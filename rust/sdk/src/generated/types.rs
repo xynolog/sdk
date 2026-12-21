@@ -1011,18 +1011,10 @@ impl AnnotationId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `AnnotationId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<AnnotationId, InvalidIdentifier> {
         let value = value.into();
-        if AnnotationId::RULE.admits(&value) {
+        if crate::required::is_id("AnnotationId", &value) {
             Ok(AnnotationId(value))
         } else {
             Err(InvalidIdentifier {
@@ -12941,18 +12933,10 @@ impl JobId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `JobId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<JobId, InvalidIdentifier> {
         let value = value.into();
-        if JobId::RULE.admits(&value) {
+        if crate::required::is_id("JobId", &value) {
             Ok(JobId(value))
         } else {
             Err(InvalidIdentifier {
@@ -14506,30 +14490,10 @@ impl KbDid {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^did:web:\\S+$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "did:web:",
-        admitted: &[
-            ('\u{0}', '\u{8}'),
-            ('\u{e}', '\u{1f}'),
-            ('!', '\u{9f}'),
-            ('\u{a1}', '\u{167f}'),
-            ('\u{1681}', '\u{1fff}'),
-            ('\u{200b}', '\u{2027}'),
-            ('\u{202a}', '\u{202e}'),
-            ('\u{2030}', '\u{205e}'),
-            ('\u{2060}', '\u{2fff}'),
-            ('\u{3001}', '\u{fefe}'),
-            ('\u{ff00}', '\u{10ffff}'),
-        ],
-        least: 1,
-        most: None,
-    };
-
     /// `value` as a `KbDid`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<KbDid, InvalidIdentifier> {
         let value = value.into();
-        if KbDid::RULE.admits(&value) {
+        if crate::required::is_id("KbDid", &value) {
             Ok(KbDid(value))
         } else {
             Err(InvalidIdentifier {
@@ -19996,18 +19960,10 @@ impl ResourceId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `ResourceId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<ResourceId, InvalidIdentifier> {
         let value = value.into();
-        if ResourceId::RULE.admits(&value) {
+        if crate::required::is_id("ResourceId", &value) {
             Ok(ResourceId(value))
         } else {
             Err(InvalidIdentifier {
@@ -25721,30 +25677,10 @@ impl UserId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^did:\\S+$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "did:",
-        admitted: &[
-            ('\u{0}', '\u{8}'),
-            ('\u{e}', '\u{1f}'),
-            ('!', '\u{9f}'),
-            ('\u{a1}', '\u{167f}'),
-            ('\u{1681}', '\u{1fff}'),
-            ('\u{200b}', '\u{2027}'),
-            ('\u{202a}', '\u{202e}'),
-            ('\u{2030}', '\u{205e}'),
-            ('\u{2060}', '\u{2fff}'),
-            ('\u{3001}', '\u{fefe}'),
-            ('\u{ff00}', '\u{10ffff}'),
-        ],
-        least: 1,
-        most: None,
-    };
-
     /// `value` as a `UserId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<UserId, InvalidIdentifier> {
         let value = value.into();
-        if UserId::RULE.admits(&value) {
+        if crate::required::is_id("UserId", &value) {
             Ok(UserId(value))
         } else {
             Err(InvalidIdentifier {

@@ -965,16 +965,7 @@ public struct AnnotationId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "".unicodeScalars) else {
-      throw InvalidIdentifier(kind: "AnnotationId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
-    }
-    let scalars = value.unicodeScalars.dropFirst(0)
-    guard scalars.count >= 1 && scalars.count <= 128,
-      scalars.allSatisfy({ c in
-        (65...90).contains(c.value) || (97...122).contains(c.value) || (48...57).contains(c.value)
-          || c.value == 95 || c.value == 45
-      })
-    else {
+    guard isID("AnnotationId", value) else {
       throw InvalidIdentifier(kind: "AnnotationId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
     }
     self.value = value
@@ -14257,16 +14248,9 @@ public struct JobId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "".unicodeScalars) else {
+    guard isID("JobId", value) else {
       throw InvalidIdentifier(kind: "JobId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
     }
-    let scalars = value.unicodeScalars.dropFirst(0)
-    guard scalars.count >= 1 && scalars.count <= 128,
-      scalars.allSatisfy({ c in
-        (65...90).contains(c.value) || (97...122).contains(c.value) || (48...57).contains(c.value)
-          || c.value == 95 || c.value == 45
-      })
-    else { throw InvalidIdentifier(kind: "JobId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value) }
     self.value = value
   }
   public static func parse(_ value: String) -> Self? { try? Self(value) }
@@ -15695,17 +15679,9 @@ public struct KbDid: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "did:web:".unicodeScalars) else {
+    guard isID("KbDid", value) else {
       throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value)
     }
-    let scalars = value.unicodeScalars.dropFirst(8)
-    guard scalars.count >= 1,
-      scalars.allSatisfy({ c in
-        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
-          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
-          || c.value == 8287 || c.value == 12288 || c.value == 65279)
-      })
-    else { throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value) }
     self.value = value
   }
   public static func parse(_ value: String) -> Self? { try? Self(value) }
@@ -21463,16 +21439,7 @@ public struct ResourceId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "".unicodeScalars) else {
-      throw InvalidIdentifier(kind: "ResourceId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
-    }
-    let scalars = value.unicodeScalars.dropFirst(0)
-    guard scalars.count >= 1 && scalars.count <= 128,
-      scalars.allSatisfy({ c in
-        (65...90).contains(c.value) || (97...122).contains(c.value) || (48...57).contains(c.value)
-          || c.value == 95 || c.value == 45
-      })
-    else {
+    guard isID("ResourceId", value) else {
       throw InvalidIdentifier(kind: "ResourceId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
     }
     self.value = value
@@ -27389,17 +27356,9 @@ public struct UserId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "did:".unicodeScalars) else {
+    guard isID("UserId", value) else {
       throw InvalidIdentifier(kind: "UserId", pattern: "^did:\\S+$", value: value)
     }
-    let scalars = value.unicodeScalars.dropFirst(4)
-    guard scalars.count >= 1,
-      scalars.allSatisfy({ c in
-        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
-          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
-          || c.value == 8287 || c.value == 12288 || c.value == 65279)
-      })
-    else { throw InvalidIdentifier(kind: "UserId", pattern: "^did:\\S+$", value: value) }
     self.value = value
   }
   public static func parse(_ value: String) -> Self? { try? Self(value) }

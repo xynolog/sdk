@@ -325,6 +325,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A trace with no `tracestate` leaves it unset. `telemetry.active()`, and the
   trace a frame whose arrival a tracer recorded is delivered in, set it to
   `None`, so what wrote the trace as it was given wrote `"tracestate": null`,

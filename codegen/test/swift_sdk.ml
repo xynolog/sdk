@@ -78,10 +78,10 @@ let () =
                  ]
                ())
             "Fixture: duplicate or reserved property aB";
-          refused "an identifier pattern with no Swift check"
-            ~identifiers:[ "FixtureId" ] ~name:"FixtureId"
-            (Author.schema ~type_:[ String ] ~pattern:"^(a|b)+$" ())
-            "FixtureId: unsupported identifier pattern";
+          refused "an identifier with no pattern" ~identifiers:[ "FixtureId" ]
+            ~name:"FixtureId"
+            (Author.schema ~type_:[ String ] ())
+            "FixtureId: identifier without a string pattern";
           refused "a code of several vocabularies in place"
             (Author.schema ~type_:[ Object ]
                ~properties:

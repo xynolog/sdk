@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
@@ -53,6 +54,14 @@ class ShapeCasesTest {
             assertTrue(schema in REQUIRED_SCHEMAS, "the table has no schema $schema")
             assertEquals(fault(case), faultOfSchema(schema, value), "$value as $schema")
         }
+    }
+
+    /** A text's repetitions are longer than a reader that calls itself for each of them reads. */
+    @Test
+    fun aTextOfAnyLengthIsHeldToItsPattern() {
+        val repeated = "a" + "-b".repeat(100_000)
+        assertNull(faultOfSchema("RunInstance", JsonPrimitive(repeated)))
+        assertEquals(Fault("", FrameRefusalReason.Malformed), faultOfSchema("RunInstance", JsonPrimitive("$repeated-")))
     }
 
     /** What the schema [schema], the one whose file is `[schema].json`, states is a code (`x-xynolog-codes`): each vocabulary it names, by its member, empty for the value itself. */

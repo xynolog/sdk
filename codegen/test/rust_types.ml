@@ -122,41 +122,11 @@ let cases =
           "pub fn new(value: impl Into<String>) -> Result<ThingId, \
            InvalidIdentifier>";
         has code "impl std::ops::Deref for ThingId {\n    type Target = str;");
-    case
-      "a kind of id's pattern is written as the rule its constructor holds a \
-       value to" (fun () ->
-        has
-          (identifier "^[A-Za-z0-9_-]{1,128}$")
-          "    const RULE: Rule = Rule {\n\
-          \        prefix: \"\",\n\
-          \        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), \
-           ('-', '-')],\n\
-          \        least: 1,\n\
-          \        most: Some(128),\n\
-          \    };";
-        has (identifier "^did:\\S+$")
-          "        prefix: \"did:\",\n\
-          \        admitted: &[\n\
-          \            ('\\u{0}', '\\u{8}'),\n\
-          \            ('\\u{e}', '\\u{1f}'),\n\
-          \            ('!', '\\u{9f}'),\n\
-          \            ('\\u{a1}', '\\u{167f}'),\n\
-          \            ('\\u{1681}', '\\u{1fff}'),\n\
-          \            ('\\u{200b}', '\\u{2027}'),\n\
-          \            ('\\u{202a}', '\\u{202e}'),\n\
-          \            ('\\u{2030}', '\\u{205e}'),\n\
-          \            ('\\u{2060}', '\\u{2fff}'),\n\
-          \            ('\\u{3001}', '\\u{fefe}'),\n\
-          \            ('\\u{ff00}', '\\u{10ffff}'),\n\
-          \        ],\n\
-          \        least: 1,\n\
-          \        most: None,";
-        has
-          (identifier "^[A-Za-z0-9_-]{1,128}$")
-          "pub const PATTERN: &'static str = \"^[A-Za-z0-9_-]{1,128}$\";");
-    case "a kind of id whose pattern cannot be written as a rule is refused"
-      (refused "ThingId: a pattern the generator cannot write as a rule"
-         (fun () -> identifier "^e-[^:]+:[^:]+:.+$"));
+    case "a kind of id's constructor holds a value to its schema's pattern"
+      (fun () ->
+        let code = identifier "^[A-Za-z0-9_-]{1,128}$" in
+        has code "if crate::required::is_id(\"ThingId\", &value) {";
+        has code "pub const PATTERN: &'static str = \"^[A-Za-z0-9_-]{1,128}$\";");
     case "a kind of id with no pattern is refused"
       (refused "ThingId: a kind of id states no pattern" (fun () ->
            generated ~identifiers:[ "ThingId" ]

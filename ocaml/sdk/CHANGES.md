@@ -338,6 +338,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A held job sends every message in its own trace, the one `Worker.trace`
   states, whatever trace the code sending it runs in (WORKER-CONTRACT T1):
   `job:start`, `job:report-progress`, `job:checkpoint`, `job:complete`,

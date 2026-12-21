@@ -229,7 +229,7 @@
     "lib/oauth_facts.ml": "c700208e22f8861ffeb78ff17afe4554723b2d54a64a4f8d6a2aa53270cbf677",
     "lib/option_defaults.ml": "c42a5259b2a07849fca3c6b19e3e6d5096308f715cc76532a8b91016617e5c51",
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
-    "lib/pattern.ml": "12ed6cf3cfc66a5fcf191d72d25367f6b3279244fc45f647c98d5a4fe8d2f58f",
+    "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
     "lib/protocol_data.ml": "e2486aef7c0ced71e93fadf17a8b2906f1da4e4eed2f0f07b37d2398830f20be",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",

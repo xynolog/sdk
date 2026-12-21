@@ -20,6 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"reflect"
 	"slices"
@@ -679,7 +680,7 @@ func inBounds(s *shape, value any) bool {
 	case string:
 		points := []rune(held)
 		return counted(s.MinLength, len(points), s.MaxLength) &&
-			(s.Pattern == nil || series(s.Pattern, points, 0, func(at int) bool { return at == len(points) }))
+			(s.Pattern == nil || isOfPattern(s.Pattern, points))
 	case float64:
 		return (s.Minimum == nil || held >= *s.Minimum) && (s.Maximum == nil || held <= *s.Maximum)
 	case []any:
@@ -697,46 +698,78 @@ func counted(least *int, count int, most *int) bool {
 	return (least == nil || count >= *least) && (most == nil || count <= *most)
 }
 
-// series is whether points, from at, are of terms, with rest taking what is
-// left after them: a step takes as many points as it may and gives them back
-// one by one, and a group repeats as often as it may and gives repetitions
-// back the same way, until rest takes what is left.
-func series(terms []term, points []rune, at int, rest func(int) bool) bool {
-	if len(terms) == 0 {
-		return rest(at)
-	}
-	first := terms[0]
-	next := func(after int) bool { return series(terms[1:], points, after, rest) }
-	if first.Either != nil {
-		return repeated(first, points, at, 0, next)
-	}
-	taken := 0
-	for at+taken < len(points) && (first.Max == nil || taken < *first.Max) && first.holds(points[at+taken]) {
-		taken++
-	}
-	for ; taken >= first.Min; taken-- {
-		if next(at + taken) {
-			return true
-		}
-	}
-	return false
+// isOfPattern is whether all of points are of terms. Every way of reading
+// them is followed at once, as the places it has come to, so neither the depth
+// of the calls nor the ways there are grow with a text's length.
+func isOfPattern(terms []term, points []rune) bool {
+	places := reached(terms, points, []int{0})
+	return len(places) > 0 && places[len(places)-1] == len(points)
 }
 
-// repeated is whether points, from at, are of group repeated once more than
-// count times or more, then of next: a repetition past the group's Min takes
-// at least one point.
-func repeated(group term, points []rune, at, count int, next func(int) bool) bool {
-	if group.Max == nil || count < *group.Max {
-		for _, alternative := range group.Either {
-			again := func(after int) bool {
-				return (count < group.Min || after > at) && repeated(group, points, after, count+1, next)
-			}
-			if series(alternative, points, at, again) {
-				return true
-			}
+// reached is the places among points that terms come to from any of places. A
+// list of places is in order, each once.
+func reached(terms []term, points []rune, places []int) []int {
+	for _, one := range terms {
+		if one.Either != nil {
+			places = repeated(one, points, places)
+		} else {
+			places = stepped(one, points, places)
 		}
 	}
-	return count >= group.Min && next(at)
+	return places
+}
+
+// stepped is the places step comes to from any of places.
+func stepped(step term, points []rune, places []int) []int {
+	var after []int
+	// end is where the points the step holds, from the last place on, have been
+	// read to, and next the first place not yet in after.
+	end, next := 0, 0
+	for _, place := range places {
+		most := len(points)
+		if step.Max != nil {
+			most = min(most, place+*step.Max)
+		}
+		end = max(end, place)
+		for end < most && step.holds(points[end]) {
+			end++
+		}
+		for next = max(next, place+step.Min); next <= end; next++ {
+			after = append(after, next)
+		}
+	}
+	return after
+}
+
+// repeated is the places group comes to from any of places, repeated as often
+// as it may be: a repetition past its Min that comes to no new place adds none.
+func repeated(group term, points []rune, places []int) []int {
+	once := func(places []int) []int {
+		var after []int
+		for _, series := range group.Either {
+			after = append(after, reached(series, points, places)...)
+		}
+		slices.Sort(after)
+		return slices.Compact(after)
+	}
+	for range group.Min {
+		places = once(places)
+	}
+	after := map[int]struct{}{}
+	for _, place := range places {
+		after[place] = struct{}{}
+	}
+	for count := group.Min; len(places) > 0 && (group.Max == nil || count < *group.Max); count++ {
+		var added []int
+		for _, place := range once(places) {
+			if _, has := after[place]; !has {
+				after[place] = struct{}{}
+				added = append(added, place)
+			}
+		}
+		places = added
+	}
+	return slices.Sorted(maps.Keys(after))
 }
 
 // memberShape is what s's member name must be: any, where s does not say.

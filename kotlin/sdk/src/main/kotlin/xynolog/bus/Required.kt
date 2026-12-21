@@ -168,42 +168,54 @@ private fun within(way: String, name: String): String = if (way.isEmpty()) name 
 /** Whether `count` is at least `least` and at most `most`, where each is stated. */
 private fun counted(least: Int?, count: Int, most: Int?): Boolean = (least == null || count >= least) && (most == null || count <= most)
 
+/** Whether `text` is one of the kind of id the component schema `name` is: text of that schema's pattern. */
+internal fun isId(name: String, text: String): Boolean =
+    isOfPattern(schema(name).pattern ?: error("$name is no kind of id: its schema states no pattern"), codePointsOf(text))
+
 /**
- * Whether the code points from `at` are of `terms`, with `rest` taking what is
- * left after them: a step takes as many code points as it may and gives them
- * back one by one, and a group repeats as often as it may and gives
- * repetitions back the same way, until `rest` takes what is left.
+ * Whether all of `points` are of `terms`. Every way of reading them is
+ * followed at once, as the places it has come to, so neither the depth of the
+ * calls nor the ways there are grow with a text's length.
  */
-private fun series(terms: List<Term>, points: IntArray, at: Int, rest: (Int) -> Boolean): Boolean {
-    val first = terms.firstOrNull() ?: return rest(at)
-    val next = { after: Int -> series(terms.subList(1, terms.size), points, after, rest) }
-    return when (first) {
-        is Group -> repeated(first, points, at, 0, next)
-        is Step -> {
-            var taken = 0
-            while (at + taken < points.size && (first.max == null || taken < first.max) && first.of.any { (from, to) -> points[at + taken] in from..to }) taken++
-            while (taken >= first.min) {
-                if (next(at + taken)) return true
-                taken--
-            }
-            false
-        }
+private fun isOfPattern(terms: List<Term>, points: IntArray): Boolean = reached(terms, points, listOf(0)).lastOrNull() == points.size
+
+/** The places among `points` that `terms` come to from any of `places`. A list of places is in order, each once. */
+private fun reached(terms: List<Term>, points: IntArray, places: List<Int>): List<Int> = terms.fold(places) { from, term ->
+    when (term) {
+        is Group -> repeated(term, points, from)
+        is Step -> stepped(term, points, from)
     }
 }
 
-/**
- * Whether the code points from `at` are of `group` repeated once more than
- * `count` times or more, then of `next`: a repetition past the group's `min`
- * takes at least one code point.
- */
-private fun repeated(group: Group, points: IntArray, at: Int, count: Int, next: (Int) -> Boolean): Boolean {
-    if (group.max == null || count < group.max) {
-        for (alternative in group.either) {
-            val again = { after: Int -> (count < group.min || after > at) && repeated(group, points, after, count + 1, next) }
-            if (series(alternative, points, at, again)) return true
-        }
+/** The places `step` comes to from any of `places`. */
+private fun stepped(step: Step, points: IntArray, places: List<Int>): List<Int> {
+    val after = mutableListOf<Int>()
+    // Where the points the step holds, from the last place on, have been read to.
+    var end = 0
+    for (place in places) {
+        val most = if (step.max == null) points.size else minOf(points.size, place + step.max)
+        end = maxOf(end, place)
+        while (end < most && step.of.any { (from, to) -> points[end] in from..to }) end++
+        after += maxOf(place + step.min, (after.lastOrNull() ?: -1) + 1)..end
     }
-    return count >= group.min && next(at)
+    return after
+}
+
+/**
+ * The places `group` comes to from any of `places`, repeated as often as it
+ * may be: a repetition past its `min` that comes to no new place adds none.
+ */
+private fun repeated(group: Group, points: IntArray, places: List<Int>): List<Int> {
+    fun once(places: List<Int>): List<Int> = group.either.flatMapTo(sortedSetOf()) { reached(it, points, places) }.toList()
+    var last = places
+    repeat(group.min) { last = once(last) }
+    val after = last.toSortedSet()
+    var count = group.min
+    while (last.isNotEmpty() && (group.max == null || count < group.max)) {
+        last = once(last).filter(after::add)
+        count++
+    }
+    return after.toList()
 }
 
 /**
@@ -219,7 +231,7 @@ private fun isAsStated(shape: Shape, value: JsonElement): Boolean {
         value !is JsonPrimitive || value is JsonNull -> true
         value.isString -> {
             val points = codePointsOf(value.content)
-            counted(shape.minLength, points.size, shape.maxLength) && (shape.pattern == null || series(shape.pattern, points, 0) { it == points.size })
+            counted(shape.minLength, points.size, shape.maxLength) && (shape.pattern == null || isOfPattern(shape.pattern, points))
         }
         value.booleanOrNull != null -> true
         else -> numberOf(value).let { it != null && (shape.minimum == null || it >= shape.minimum) && (shape.maximum == null || it <= shape.maximum) }

@@ -11,10 +11,14 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (Object, Parser)
 import Data.Char (ord)
 import Data.Foldable (toList)
+import Data.IntSet (IntSet)
+import Data.IntSet qualified as IntSet
 import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust, listToMaybe, mapMaybe)
 import Data.Scientific (Scientific, floatingOrInteger)
+import Data.Sequence (Seq)
+import Data.Sequence qualified as Seq
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding (encodeUtf8)
@@ -152,36 +156,55 @@ within way name = way <> "." <> name
 bounded :: (Ord number) => Maybe number -> number -> Maybe number -> Bool
 bounded low value high = maybe True (<= value) low && maybe True (>= value) high
 
--- | Whether text, from offset at, is of terms, with rest taking what is left
--- after them: a step takes as many code points as it may and gives them back
--- one by one, and a group repeats as often as it may and gives repetitions
--- back the same way, until rest takes what is left.
-series :: [Term] -> Int -> String -> (Int -> String -> Bool) -> Bool
-series [] at text rest = rest at text
-series (term : terms) at text rest = case term of
-  Step ranges least most ->
-    let taken = length (takeWhile (\character -> any (\(low, high) -> low <= ord character && ord character <= high) ranges) (maybe text (`take` text) most))
-     in any (\count -> next (at + count) (drop count text)) [taken, taken - 1 .. least]
-  Group alternatives least most -> repeated alternatives least most 0 at text next
+-- | Whether all of a text is of terms. Every way of reading it is followed at
+-- once, as the places it has come to, so neither the depth of the calls nor
+-- the ways there are grow with its length.
+isOfPattern :: [Term] -> Text -> Bool
+isOfPattern terms text = Seq.length points `IntSet.member` reached points terms (IntSet.singleton 0)
   where
-    next after left = series terms after left rest
+    points = Seq.fromList (Text.unpack text)
 
--- | Whether text, from offset at, is of a group's alternatives repeated once
--- more than count times or more, then of next: a repetition past the group's
--- least takes at least one code point.
-repeated :: [[Term]] -> Int -> Maybe Int -> Int -> Int -> String -> (Int -> String -> Bool) -> Bool
-repeated alternatives least most count at text next =
-  (maybe True (count <) most && any (\alternative -> series alternative at text again) alternatives)
-    || (count >= least && next at text)
+-- | The places among points that terms come to from any of places.
+reached :: Seq Char -> [Term] -> IntSet -> IntSet
+reached points terms places = foldl' from places terms
   where
-    again after left = (count < least || after > at) && repeated alternatives least most (count + 1) after left next
+    from before (Step ranges least most) = stepped points ranges least most before
+    from before (Group alternatives least most) = repeated points alternatives least most before
+
+-- | The places a step comes to from any of places. Each fold carries where the
+-- points the step holds, from the last place on, have been read to, and the
+-- first place not yet among those come to.
+stepped :: Seq Char -> [(Int, Int)] -> Int -> Maybe Int -> IntSet -> IntSet
+stepped points ranges least most places = after
+  where
+    (_, _, after) = IntSet.foldl' from (0, 0, IntSet.empty) places
+    from (!end, !next, !before) place =
+      let held = run (maybe (Seq.length points) (min (Seq.length points) . (place +)) most) (max end place)
+          start = max next (place + least)
+       in (held, max start (held + 1), foldl' (flip IntSet.insert) before [start .. held])
+    run upto at
+      | at < upto && holds (Seq.index points at) = run upto (at + 1)
+      | otherwise = at
+    holds character = any (\(low, high) -> low <= ord character && ord character <= high) ranges
+
+-- | The places a group's alternatives come to from any of places, repeated as
+-- often as they may be: a repetition past the group's least that comes to no
+-- new place adds none.
+repeated :: Seq Char -> [[Term]] -> Int -> Maybe Int -> IntSet -> IntSet
+repeated points alternatives least most places = more least start start
+  where
+    start = iterate once places !! least
+    once from = IntSet.unions [reached points alternative from | alternative <- alternatives]
+    more count lastPlaces !after
+      | IntSet.null lastPlaces || maybe False (count >=) most = after
+      | otherwise = let added = once lastPlaces `IntSet.difference` after in more (count + 1) added (after <> added)
 
 stated :: Shape -> Value -> Bool
 stated shape value =
   maybe True (value `elem`) (shapeEnum shape) && case value of
     String text ->
       bounded (minLength shape) (fromIntegral (Text.length text)) (maxLength shape)
-        && maybe True (\terms -> series terms 0 (Text.unpack text) (\_ left -> null left)) (shapePattern shape)
+        && maybe True (`isOfPattern` text) (shapePattern shape)
     Number n -> bounded (minimumValue shape) n (maximumValue shape)
     Array array -> bounded (minItems shape) (fromIntegral (Vector.length array)) (maxItems shape)
     Object fields -> bounded (minMembers shape) (fromIntegral (KM.size fields)) (maxMembers shape)
