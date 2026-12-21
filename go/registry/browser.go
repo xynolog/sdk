@@ -115,6 +115,9 @@ type XynologBrowser struct {
 	// channel, so one waiting its turn is blocked as a channel's reader is,
 	// which a paused test clock waits on.
 	turn chan struct{}
+	// listTurn lets one change of the knowledge bases run at a time, a channel
+	// as turn is.
+	listTurn chan struct{}
 	// alive ends when the registry is closed: what it runs runs under it.
 	alive context.Context
 	stop  context.CancelFunc
@@ -158,6 +161,7 @@ func NewXynologBrowser(config XynologBrowserConfig) (*XynologBrowser, error) {
 		openByKb:          openByKbOf(storage.Get(OpenResourcesByKbKey)),
 		lastViewedByKb:    lastViewedByKbOf(storage.Get(LastViewedResourceByKbKey)),
 		turn:              make(chan struct{}, 1),
+		listTurn:          make(chan struct{}, 1),
 		alive:             alive,
 		stop:              stop,
 	}
@@ -265,7 +269,7 @@ func (b *XynologBrowser) AddKb(input api.NewKnowledgeBase, session api.StoredSes
 	if err := StoreSession(b.storage, kb.Id, session); err != nil {
 		return api.KnowledgeBase{}, err
 	}
-	if err := b.putKbs(append(slices.Clone(b.knowledgeBases.Value()), kb)); err != nil {
+	if _, err := b.changeKbs(func(kbs []api.KnowledgeBase) []api.KnowledgeBase { return append(kbs, kb) }); err != nil {
 		return api.KnowledgeBase{}, err
 	}
 	return kb, b.setActiveKb(kb.Id)
@@ -294,13 +298,15 @@ func (b *XynologBrowser) RemoveKb(id string) error {
 	if err := b.forgetOpenIn(id); err != nil {
 		return err
 	}
-	rest := slices.DeleteFunc(slices.Clone(b.knowledgeBases.Value()), func(kb api.KnowledgeBase) bool { return kb.Id == id })
+	rest, err := b.changeKbs(func(kbs []api.KnowledgeBase) []api.KnowledgeBase {
+		return slices.DeleteFunc(kbs, func(kb api.KnowledgeBase) bool { return kb.Id == id })
+	})
+	if err != nil {
+		return err
+	}
 	next := ""
 	if len(rest) > 0 {
 		next = rest[0].Id
-	}
-	if err := b.putKbs(rest); err != nil {
-		return err
 	}
 	if b.activeKbID.Value() == id {
 		if err := b.setActiveKb(next); err != nil {
@@ -314,20 +320,22 @@ func (b *XynologBrowser) RemoveKb(id string) error {
 // label, unless it is nil, and a last read, unless it is nil. Its endpoint is
 // not changed in place, and its did is never changed.
 func (b *XynologBrowser) UpdateKb(id string, label *string, lastRead *api.KbRead) error {
-	kbs := slices.Clone(b.knowledgeBases.Value())
-	for i := range kbs {
-		if kbs[i].Id != id {
-			continue
+	_, err := b.changeKbs(func(kbs []api.KnowledgeBase) []api.KnowledgeBase {
+		for i := range kbs {
+			if kbs[i].Id != id {
+				continue
+			}
+			if label != nil {
+				kbs[i].Label = *label
+			}
+			if lastRead != nil {
+				read := *lastRead
+				kbs[i].LastRead = &read
+			}
 		}
-		if label != nil {
-			kbs[i].Label = *label
-		}
-		if lastRead != nil {
-			read := *lastRead
-			kbs[i].LastRead = &read
-		}
-	}
-	return b.putKbs(kbs)
+		return kbs
+	})
+	return err
 }
 
 // KbSessionStatus is what the credential stored for a knowledge base says,
@@ -495,7 +503,7 @@ func (b *XynologBrowser) SignOut(id string) error {
 		b.revokeForgotten(stored)
 	}
 	// Said again, so whoever shows each knowledge base's status reads it anew.
-	b.knowledgeBases.raise(b.knowledgeBases.Value())
+	b.knowledgeBases.again()
 	if b.activeKbID.Value() == id {
 		if taken := b.takeSession(); taken != nil {
 			taken.close()
@@ -725,6 +733,16 @@ func written(value any) string {
 		panic(err)
 	}
 	return string(text)
+}
+
+// changeKbs changes the knowledge bases, given a copy of those held, as one
+// step: no other change falls between the read and the write. It returns what
+// they became.
+func (b *XynologBrowser) changeKbs(change func([]api.KnowledgeBase) []api.KnowledgeBase) ([]api.KnowledgeBase, error) {
+	b.listTurn <- struct{}{}
+	defer func() { <-b.listTurn }()
+	kbs := change(slices.Clone(b.knowledgeBases.Value()))
+	return kbs, b.putKbs(kbs)
 }
 
 func (b *XynologBrowser) putKbs(kbs []api.KnowledgeBase) error {
