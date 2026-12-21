@@ -205,18 +205,23 @@ func (id *UserId) UnmarshalText(text []byte) error {
 	return nil
 }
 
-// A knowledge base's DID: `did:web:` and its domain, with no whitespace in
-// it. What a knowledge base reports of itself: the knowledge base a service's
-// health names, and the one a client connected to.
+// A knowledge base's DID: `did:web:` and its domain, whose parts `:`
+// separates. What a knowledge base reports of itself: the knowledge base a
+// service's health names, and the one a client connected to. It has one
+// spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as
+// themselves, and any other code point percent-encoded in upper case, but for
+// `~`, which no DID holds; and none is empty, `.` or `..`. So nothing that
+// normalizes a URL changes one, and two are the same knowledge base's only
+// when they are the same code points.
 //
 // It is made only by ParseKbDid, which holds text to the kind's rule, and
 // by decoding, which goes through the same rule. Its zero value is no id: it
 // is refused wherever an id is written, and IsZero names it.
 type KbDid struct{ text string }
 
-const kbDidPattern = "^did:web:\\S+$"
+const kbDidPattern = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$"
 
-var kbDidRule = regexp.MustCompile("^did:web:[^\\x{9}-\\x{d}\\x{20}\\x{a0}\\x{1680}\\x{2000}-\\x{200a}\\x{2028}-\\x{2029}\\x{202f}\\x{205f}\\x{3000}\\x{feff}]+$")
+var kbDidRule = regexp.MustCompile("^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$")
 
 // ParseKbDid is text as a KbDid, or an *InvalidIdentifierError when the
 // kind's rule refuses it.

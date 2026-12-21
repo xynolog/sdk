@@ -8409,50 +8409,6 @@ module Neo4j_graph_config = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Librarian_health = struct
-  module Status = struct
-    type t = Ok
-
-    let to_string = function Ok -> "ok"
-    let of_string = function "ok" -> Some Ok | _ -> None
-  end
-
-  module Actors = struct
-    type t = Matcher | Gatherer
-
-    let to_string = function Matcher -> "matcher" | Gatherer -> "gatherer"
-
-    let of_string = function
-      | "matcher" -> Some Matcher
-      | "gatherer" -> Some Gatherer
-      | _ -> None
-  end
-
-  type t = { status : Status.t; kb : string; actors : Actors.t list }
-
-  let project fields =
-    let reader = start fields in
-    {
-      status = required reader (enum Status.of_string) "status";
-      kb = required reader string "kb";
-      actors = required reader (list (enum Actors.of_string)) "actors";
-    }
-
-  let of_model (model : [ `LibrarianHealth ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("status", Some ((json_enum Status.to_string) value.status));
-        ("kb", Some (json_string value.kb));
-        ("actors", Some ((json_list (json_enum Actors.to_string)) value.actors));
-      ]
-
-  let to_model value =
-    Models.decode Models.librarian_health (Yojson.Raw.to_string (to_json value))
-end
-
 module Librarian_prompt_score = struct
   type t = { candidate : float; score : float }
 
@@ -10810,6 +10766,68 @@ module Librarian_config_search = struct
 
   let to_json (value : t) =
     write [ ("semanticFloor", Some (json_float value.semantic_floor)) ]
+end
+
+module Librarian_health_stores = struct
+  type t = {
+    graph : Enums.Librarian_store_asked.t;
+    vectors : Enums.Librarian_store_asked.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      graph =
+        required reader (enum Enums.Librarian_store_asked.of_string) "graph";
+      vectors =
+        required reader (enum Enums.Librarian_store_asked.of_string) "vectors";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "graph",
+          Some ((json_enum Enums.Librarian_store_asked.to_string) value.graph)
+        );
+        ( "vectors",
+          Some ((json_enum Enums.Librarian_store_asked.to_string) value.vectors)
+        );
+      ]
+end
+
+module Librarian_health_models = struct
+  type t = {
+    embedding : Enums.Librarian_model_asked.t;
+    matcher : Enums.Librarian_model_asked.t;
+    gatherer : Enums.Librarian_model_asked.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      embedding =
+        required reader (enum Enums.Librarian_model_asked.of_string) "embedding";
+      matcher =
+        required reader (enum Enums.Librarian_model_asked.of_string) "matcher";
+      gatherer =
+        required reader (enum Enums.Librarian_model_asked.of_string) "gatherer";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "embedding",
+          Some
+            ((json_enum Enums.Librarian_model_asked.to_string) value.embedding)
+        );
+        ( "matcher",
+          Some ((json_enum Enums.Librarian_model_asked.to_string) value.matcher)
+        );
+        ( "gatherer",
+          Some
+            ((json_enum Enums.Librarian_model_asked.to_string) value.gatherer)
+        );
+      ]
 end
 
 module Mcp_tools_tools_item_arguments_item_argument_member = struct
@@ -13940,6 +13958,64 @@ module Librarian_engine_config = struct
   let to_model value =
     Models.decode Models.librarian_engine_config
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Librarian_health = struct
+  module Status = struct
+    type t = Ok
+
+    let to_string = function Ok -> "ok"
+    let of_string = function "ok" -> Some Ok | _ -> None
+  end
+
+  module Actors = struct
+    type t = Matcher | Gatherer
+
+    let to_string = function Matcher -> "matcher" | Gatherer -> "gatherer"
+
+    let of_string = function
+      | "matcher" -> Some Matcher
+      | "gatherer" -> Some Gatherer
+      | _ -> None
+  end
+
+  type t = {
+    status : Status.t;
+    kb : string;
+    actors : Actors.t list;
+    stream : Enums.Connection_state.t;
+    stores : Librarian_health_stores.t;
+    models : Librarian_health_models.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      status = required reader (enum Status.of_string) "status";
+      kb = required reader string "kb";
+      actors = required reader (list (enum Actors.of_string)) "actors";
+      stream = required reader (enum Enums.Connection_state.of_string) "stream";
+      stores = required reader (record Librarian_health_stores.project) "stores";
+      models = required reader (record Librarian_health_models.project) "models";
+    }
+
+  let of_model (model : [ `LibrarianHealth ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("status", Some ((json_enum Status.to_string) value.status));
+        ("kb", Some (json_string value.kb));
+        ("actors", Some ((json_list (json_enum Actors.to_string)) value.actors));
+        ( "stream",
+          Some ((json_enum Enums.Connection_state.to_string) value.stream) );
+        ("stores", Some (Librarian_health_stores.to_json value.stores));
+        ("models", Some (Librarian_health_models.to_json value.models));
+      ]
+
+  let to_model value =
+    Models.decode Models.librarian_health (Yojson.Raw.to_string (to_json value))
 end
 
 module Media_types_registry = struct

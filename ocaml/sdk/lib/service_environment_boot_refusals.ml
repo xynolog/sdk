@@ -58,38 +58,12 @@ let refusals_item_of_json :
           : refusals_item)
   | _ -> malformed ""
 
-type members_item = { name : string; situation : string; line : string }
-
-let members_item_json (r : members_item) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("situation", (fun s -> `String s) r.situation);
-         Option.Some ("line", (fun s -> `String s) r.line);
-       ])
-
-let members_item_of_json :
-    Yojson.Safe.t -> (members_item, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "name"; "situation"; "line" ] members in
-      let* v_name = required string "name" members in
-      let* v_situation = required string "situation" members in
-      let* v_line = required string "line" members in
-      Ok
-        ({ name = v_name; situation = v_situation; line = v_line }
-          : members_item)
-  | _ -> malformed ""
-
 type t = {
   comment : string;
   services : service_telemetry_telemetry_services_item list;
   line : string;
   exit_code : int;
   refusals : refusals_item list;
-  members : members_item list;
 }
 
 let t_json (r : t) =
@@ -107,8 +81,6 @@ let t_json (r : t) =
          Option.Some
            ( "refusals",
              (fun l -> `List (List.map refusals_item_json l)) r.refusals );
-         Option.Some
-           ("members", (fun l -> `List (List.map members_item_json l)) r.members);
        ])
 
 let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
@@ -116,9 +88,7 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
   function
   | `Assoc members ->
       let* () =
-        only
-          [ "$comment"; "services"; "line"; "exitCode"; "refusals"; "members" ]
-          members
+        only [ "$comment"; "services"; "line"; "exitCode"; "refusals" ] members
       in
       let* v_comment = required string "$comment" members in
       let* v_services =
@@ -131,9 +101,6 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
       let* v_refusals =
         required (list (record refusals_item_of_json)) "refusals" members
       in
-      let* v_members =
-        required (list (record members_item_of_json)) "members" members
-      in
       Ok
         ({
            comment = v_comment;
@@ -141,7 +108,6 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
            line = v_line;
            exit_code = v_exit_code;
            refusals = v_refusals;
-           members = v_members;
          }
           : t)
   | _ -> malformed ""
@@ -157,24 +123,25 @@ let table : t =
         each `{name}` filled as the row's `situation` says and nothing else \
         varying. `{service}` is the service's name, as `services` writes it, \
         and `{schema}` its document's schema: `GatewayConfig`, \
-        `ArchivistConfig` or `DispatcherConfig`. A Worker service, a Librarian \
-        and a Weaver refuse in `line` too, and exit with `exitCode`, in the \
-        words of their own tables' `boot` \
+        `ArchivistConfig`, `DispatcherConfig` or `SmelterConfig`. A Worker \
+        service, a Librarian and a Weaver refuse in `line` too, and exit with \
+        `exitCode`, in the words of their own tables' `boot` \
         (definitions/tables/worker/messages.ml, \
         definitions/tables/librarian/messages.ml, \
         definitions/tables/weaver/messages.ml), a row of which may be one of \
         `refusals`, with `{service}` `worker`, `librarian` or `weaver` and \
-        `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. The \
-        Weaver's `boot` has no row for some of its refusals, whose words are \
-        the implementation's. The refusals are checked in the order they are \
-        listed, and the first that fails is the one written. A refusal never \
-        carries a value of the document or of the environment: it names \
+        `{schema}` `WorkerConfig`, `LibrarianConfig` or `WeaverConfig`. Some \
+        refusals of the Smelter and of the Weaver have no row, and their words \
+        are the implementation's. The refusals are checked in the order they \
+        are listed, and the first that fails is the one written. A refusal \
+        never carries a value of the document or of the environment: it names \
         members and variables.";
      services =
        [
          (Gateway : service_telemetry_telemetry_services_item);
          (Archivist : service_telemetry_telemetry_services_item);
          (Dispatcher : service_telemetry_telemetry_services_item);
+         (Smelter : service_telemetry_telemetry_services_item);
        ];
      line = "[fatal] {refusal}";
      exit_code = 1;
@@ -214,11 +181,14 @@ let table : t =
             name = "invalid";
             situation =
               "The document is not its schema's: `{path}` is the path as it \
-               was given, and `{members}` is one line of `members` for each \
-               way it is not, each on a line of its own.";
+               was given, and `{fault}` the document's first fault, named as a \
+               payload's is (TRANSPORT-CONTRACT.md \194\167 Identity), in the \
+               words definitions/tables/client/fault_words.ml says one in. A \
+               Gateway's `signal` of `nats` with no `servers`, which its \
+               schema does not refuse, `lacks` `signal.servers`.";
             refusal =
-              "{path} is not a {service} configuration document ({schema}):\n\
-               {members}";
+              "{path} is not a {service} configuration document ({schema}): \
+               {fault}";
           }
            : refusals_item);
          ({
@@ -245,36 +215,6 @@ let table : t =
               "{field} names the environment variable {name}, which is not set";
           }
            : refusals_item);
-       ];
-     members =
-       [
-         ({
-            name = "missing";
-            situation =
-              "An object without a member its schema requires: `{pointer}` is \
-               the object's JSON pointer, `/` for the document itself, and \
-               `{member}` the member.";
-            line = "  {pointer} is missing {member}";
-          }
-           : members_item);
-         ({
-            name = "undeclared";
-            situation =
-              "An object with members its schema does not declare: `{pointer}` \
-               is the object's JSON pointer, `/` for the document itself, and \
-               `{members}` the members, joined by `, `.";
-            line = "  {pointer} does not declare {members}";
-          }
-           : members_item);
-         ({
-            name = "other";
-            situation =
-              "Any other way a member is not its schema's: `{pointer}` is the \
-               member's JSON pointer, and `{why}` the validator's words, which \
-               vary and never carry the member's value.";
-            line = "  {pointer} {why}";
-          }
-           : members_item);
        ];
    }
     : t)

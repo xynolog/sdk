@@ -1419,25 +1419,28 @@ let gateway_openapi =
    the gateway is reached \
    over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
    model's ceilings as its engine has learned them: from the provider itself \
-   where the provider states them (Anthropic's Models API, WORKER-SERVICE.md \
-   M5; Ollama's /api/show, M2), and otherwise from the model catalogue the \
-   service's document names (B4). Semantics differ by provider shape: \
-   Anthropic reports maximum input tokens in contextTokens with a separate \
-   output ceiling in maxOutputTokens; Ollama reports the shared input+output \
-   window and mirrors it into both fields (there is no separate output \
-   ceiling), so maxOutputTokens === contextTokens signals a shared \
+   where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; \
+   Anthropic's Models API, M5; Google's models.get, M6; the window of \
+   Together's model list, M8), and otherwise from the model catalogue the \
+   service's document names (B4): all of an OpenAI model's (M7), and what a \
+   Together model writes and the most input it takes. contextTokens is the \
+   most input a model takes, and maxOutputTokens the most it writes. Ollama \
+   has one window for both and no separate ceiling on either, so it reports \
+   the window as both: maxOutputTokens === contextTokens is read as a shared \
    window.\",\"type\":\"object\",\"properties\":{\"contextTokens\":{\"description\":\"The \
-   context window in tokens. Anthropic: maximum input tokens (output has its \
-   own ceiling). Ollama: the shared input+output \
-   window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxOutputTokens\":{\"description\":\"Maximum \
+   most input the model takes, in tokens. Ollama: its window, which what it \
+   writes shares. OpenAI and Together: the window too, where nothing states \
+   that the model takes less input than \
+   that.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxOutputTokens\":{\"description\":\"Maximum \
    output tokens per generation. Equal to contextTokens when the provider has \
    a single shared \
    window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"acceptsTemperature\":{\"description\":\"Whether \
    this engine accepts a caller-supplied sampling temperature (Anthropic: \
    false, since under version 2026-10-21 of its API, which every request of an \
    Anthropic engine names, the provider refuses a temperature on every model, \
-   WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an \
-   explicit false as 'hide temperature controls' \226\128\148 absence means no \
+   WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: \
+   what the model catalogue says, M6 to M8). Consumers treat only an explicit \
+   false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
    for the inference limits of the engines one service holds a client for. \
    Answered on job:limits-requested by the worker, and on \
@@ -1952,10 +1955,15 @@ let gateway_openapi =
    sync git (`git.sync` in its committed .xynolog/config.yaml), and when its \
    tree is not a git \
    checkout.\",\"type\":\"string\"}},\"required\":[\"name\",\"domain\"]},\"KbDid\":{\"description\":\"A \
-   knowledge base's DID: `did:web:` and its domain, with no whitespace in it. \
+   knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. \
    What a knowledge base reports of itself: the knowledge base a service's \
-   health names, and the one a client connected \
-   to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"},\"KbEndpoint\":{\"description\":\"How \
+   health names, and the one a client connected to. It has one spelling. A \
+   part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and \
+   any other code point percent-encoded in upper case, but for `~`, which no \
+   DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL \
+   changes one, and two are the same knowledge base's only when they are the \
+   same code \
+   points.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$\"},\"KbEndpoint\":{\"description\":\"How \
    a knowledge base is reached: a gateway over HTTP, or a knowledge base the \
    host process has loaded. Told apart by `kind`. Only what builds a \
    transport, or signs in at an issuer, reads \
@@ -1968,7 +1976,7 @@ let gateway_openapi =
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
    a knowledge base's stack runs: on this machine (local), or in a GitHub \
    codespace whose knowledge base is forwarded here \
    (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
@@ -4051,8 +4059,9 @@ let service_schemas =
    `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs \
    are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it. A \
-   document that does not validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
+   document that is not this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
    URL the Archivist reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Archivist's service account signs in at, and whose tokens it \
@@ -4567,9 +4576,10 @@ let service_schemas =
    a field that needs one names the environment variable holding it. The \
    dispatcher's other inputs are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it, and the \
-   ones this document names. A document that does not validate is refused at \
-   boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   ones this document names. A document that is not this schema's is refused \
+   at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the dispatcher reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the dispatcher's service account signs in \
@@ -4805,10 +4815,10 @@ let service_schemas =
    that needs one names the environment variable holding it. The gateway's \
    other inputs are the environment variables \
    definitions/tables/service_environment/variables.ml lists for it, and the \
-   ones this document names. A document that does not validate is refused at \
-   boot \226\128\148 the gateway exits without serving \226\128\148 and the \
-   refusal names each failing field by its JSON \
-   pointer.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
+   ones this document names. A document that is not this schema's is refused \
+   at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"port\":{\"description\":\"The \
    port the gateway listens on, on every address the host has: IPv4 and \
    IPv6.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"publicUrl\":{\"description\":\"The \
    URL clients reach this gateway at: the `servers` entry of the OpenAPI \
@@ -5134,25 +5144,28 @@ let service_schemas =
    the gateway is reached \
    over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]},\"InferenceLimits\":{\"description\":\"A \
    model's ceilings as its engine has learned them: from the provider itself \
-   where the provider states them (Anthropic's Models API, WORKER-SERVICE.md \
-   M5; Ollama's /api/show, M2), and otherwise from the model catalogue the \
-   service's document names (B4). Semantics differ by provider shape: \
-   Anthropic reports maximum input tokens in contextTokens with a separate \
-   output ceiling in maxOutputTokens; Ollama reports the shared input+output \
-   window and mirrors it into both fields (there is no separate output \
-   ceiling), so maxOutputTokens === contextTokens signals a shared \
+   where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; \
+   Anthropic's Models API, M5; Google's models.get, M6; the window of \
+   Together's model list, M8), and otherwise from the model catalogue the \
+   service's document names (B4): all of an OpenAI model's (M7), and what a \
+   Together model writes and the most input it takes. contextTokens is the \
+   most input a model takes, and maxOutputTokens the most it writes. Ollama \
+   has one window for both and no separate ceiling on either, so it reports \
+   the window as both: maxOutputTokens === contextTokens is read as a shared \
    window.\",\"type\":\"object\",\"properties\":{\"contextTokens\":{\"description\":\"The \
-   context window in tokens. Anthropic: maximum input tokens (output has its \
-   own ceiling). Ollama: the shared input+output \
-   window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxOutputTokens\":{\"description\":\"Maximum \
+   most input the model takes, in tokens. Ollama: its window, which what it \
+   writes shares. OpenAI and Together: the window too, where nothing states \
+   that the model takes less input than \
+   that.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxOutputTokens\":{\"description\":\"Maximum \
    output tokens per generation. Equal to contextTokens when the provider has \
    a single shared \
    window.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"acceptsTemperature\":{\"description\":\"Whether \
    this engine accepts a caller-supplied sampling temperature (Anthropic: \
    false, since under version 2026-10-21 of its API, which every request of an \
    Anthropic engine names, the provider refuses a temperature on every model, \
-   WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an \
-   explicit false as 'hide temperature controls' \226\128\148 absence means no \
+   WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: \
+   what the model catalogue says, M6 to M8). Consumers treat only an explicit \
+   false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
    for the inference limits of the engines one service holds a client for. \
    Answered on job:limits-requested by the worker, and on \
@@ -5674,10 +5687,15 @@ let service_schemas =
    sync git (`git.sync` in its committed .xynolog/config.yaml), and when its \
    tree is not a git \
    checkout.\",\"type\":\"string\"}},\"required\":[\"name\",\"domain\"]},\"KbDid\":{\"description\":\"A \
-   knowledge base's DID: `did:web:` and its domain, with no whitespace in it. \
+   knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. \
    What a knowledge base reports of itself: the knowledge base a service's \
-   health names, and the one a client connected \
-   to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"},\"KbEndpoint\":{\"description\":\"How \
+   health names, and the one a client connected to. It has one spelling. A \
+   part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and \
+   any other code point percent-encoded in upper case, but for `~`, which no \
+   DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL \
+   changes one, and two are the same knowledge base's only when they are the \
+   same code \
+   points.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$\"},\"KbEndpoint\":{\"description\":\"How \
    a knowledge base is reached: a gateway over HTTP, or a knowledge base the \
    host process has loaded. Told apart by `kind`. Only what builds a \
    transport, or signs in at an issuer, reads \
@@ -5690,7 +5708,7 @@ let service_schemas =
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
    a knowledge base's stack runs: on this machine (local), or in a GitHub \
    codespace whose knowledge base is forwarded here \
    (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
@@ -5765,9 +5783,10 @@ let service_schemas =
    graph database's password, an embedding provider's key and a model \
    provider's key are each named by the environment variable that holds it, \
    and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Librarian reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Librarian's service account signs in \
@@ -5800,15 +5819,42 @@ let service_schemas =
    takes one (definitions/tables/inference/provider_keys.ml): required for one \
    that always \
    does.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"baseUrl\"],\"additionalProperties\":false},\"LibrarianHealth\":{\"description\":\"The \
-   Librarian's health answer (LIBRARIAN.md \194\167 Health). Its port opens \
-   last, after it has begun to take requests from the bus, so a Librarian \
-   whose health answers is \
-   answering.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"kb\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
+   Librarian's health answer (LIBRARIAN.md \194\167 Health): six members, each \
+   from what the Librarian holds, for it asks nothing of the gateway, its \
+   stores or its models to answer. `status` is `ok` whenever it answers, and \
+   says what else is so in the members beside it. Its port opens last, after \
+   it has begun to take requests from the bus, so a Librarian whose health \
+   answers has begun to \
+   answer.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"kb\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
    DID of the knowledge base it serves: the one its document names, which that \
    knowledge base said it is before the Librarian reached its \
    stores.\"},\"actors\":{\"description\":\"The two actors it runs, `matcher` \
    and \
-   `gatherer`.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"matcher\",\"gatherer\"]},\"minItems\":2,\"uniqueItems\":true}},\"required\":[\"status\",\"kb\",\"actors\"],\"additionalProperties\":false},\"LimitRefusal\":{\"description\":\"An \
+   `gatherer`.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"matcher\",\"gatherer\"]},\"minItems\":2,\"uniqueItems\":true},\"stream\":{\"$ref\":\"#/definitions/ConnectionState\",\"description\":\"The \
+   state of its own stream of the bus, one of \
+   definitions/tables/client/connection_states.ml's. Requests reach it while \
+   it is `open`.\"},\"stores\":{\"description\":\"How the last thing it asked \
+   of each of its stores \
+   ended.\",\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/definitions/LibrarianStoreAsked\",\"description\":\"Its \
+   graph \
+   database.\"},\"vectors\":{\"$ref\":\"#/definitions/LibrarianStoreAsked\",\"description\":\"Its \
+   vector index. One that says it has no such collection \
+   answered.\"}},\"required\":[\"graph\",\"vectors\"],\"additionalProperties\":false},\"models\":{\"description\":\"How \
+   the last thing it asked of each of its models \
+   ended.\",\"type\":\"object\",\"properties\":{\"embedding\":{\"$ref\":\"#/definitions/LibrarianModelAsked\",\"description\":\"The \
+   model that makes the vector of a search's words, by its last \
+   embedding.\"},\"matcher\":{\"$ref\":\"#/definitions/LibrarianModelAsked\",\"description\":\"The \
+   model that scores the candidates of a reference, by its last \
+   generation.\"},\"gatherer\":{\"$ref\":\"#/definitions/LibrarianModelAsked\",\"description\":\"The \
+   model that writes what a gather and a summary carry, by its last \
+   generation.\"}},\"required\":[\"embedding\",\"matcher\",\"gatherer\"],\"additionalProperties\":false}},\"required\":[\"status\",\"kb\",\"actors\",\"stream\",\"stores\",\"models\"],\"additionalProperties\":false},\"LibrarianModelAsked\":{\"description\":\"How \
+   the last thing a Librarian asked of one of its models ended (LIBRARIAN.md \
+   \194\167 Health): `unasked` of one it has asked nothing since it \
+   started.\",\"type\":\"string\",\"enum\":[\"unasked\",\"answered\",\"failed\"]},\"LibrarianStoreAsked\":{\"description\":\"How \
+   the last thing a Librarian asked of one of its stores ended (LIBRARIAN.md \
+   \194\167 Health). Reaching a store at its start is such a thing, so none is \
+   ever \
+   unasked.\",\"type\":\"string\",\"enum\":[\"answered\",\"failed\"]},\"LimitRefusal\":{\"description\":\"An \
    ErrorResponse that names, in `code`, the limit the request \
    met.\",\"allOf\":[{\"$ref\":\"#/definitions/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"description\":\"`streams`: \
    the principal already holds as many streams as its coefficient of \
@@ -6084,9 +6130,9 @@ let service_schemas =
    server nobody verified proves nothing about who answers. A private \
    certificate authority is trusted through the system certificates of the \
    container that connects. `http://` or `https://` is the server's Query API \
-   (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and \
-   refuse an HTTP address when they \
-   start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"},\"NewKnowledgeBase\":{\"description\":\"What \
+   (`http://host:7474`). A service that speaks Bolt only refuses an HTTP \
+   address when it \
+   starts.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"},\"NewKnowledgeBase\":{\"description\":\"What \
    registering a knowledge base takes: everything a registered one holds but \
    its id, which the client's list makes. It has a did, because registering \
    follows a sign-in: the knowledge base has already said what it \
@@ -6537,9 +6583,10 @@ let service_schemas =
    and says which. No secret is a value here: an embedding provider's key is \
    named by the environment variable that holds it, and the Smelter's own \
    service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Smelter reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Smelter's service account signs in \
@@ -6808,9 +6855,10 @@ let service_schemas =
    refuses to start and says which. No secret is a value here: the graph \
    database's password is named by the environment variable that holds it, and \
    the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and \
-   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not \
-   validate is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
+   `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not \
+   this schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"kb\":{\"$ref\":\"#/definitions/KbIdentity\"},\"gatewayUrl\":{\"description\":\"The \
    URL the Weaver reaches the gateway at: its route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Weaver's service account signs in \
@@ -6863,9 +6911,10 @@ let service_schemas =
    key is named by the environment variable that holds it, and the key the \
    worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` \
    in its environment, an RSA private key; each knowledge base names the \
-   client that holds its public half there. A document that does not validate \
-   is refused at boot, naming each failing \
-   field.\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
+   client that holds its public half there. A document that is not this \
+   schema's is refused at boot, by its first fault \
+   (definitions/tables/service_environment/boot_refusals.ml's \
+   `invalid`).\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
    knowledge bases this worker does jobs for. At each it signs in, confirms \
    which knowledge base it reached and claims for its engines, apart from \
    every other: one knowledge base's trouble stops that knowledge base's work \
@@ -7103,10 +7152,16 @@ let control_schemas : (string * string) list =
   [
     ( "https://xynolog.org/protocol/KbDid.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"A \
-       knowledge base's DID: `did:web:` and its domain, with no whitespace in \
-       it. What a knowledge base reports of itself: the knowledge base a \
-       service's health names, and the one a client connected \
-       to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"}" );
+       knowledge base's DID: `did:web:` and its domain, whose parts `:` \
+       separates. What a knowledge base reports of itself: the knowledge base \
+       a service's health names, and the one a client connected to. It has one \
+       spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as \
+       themselves, and any other code point percent-encoded in upper case, but \
+       for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing \
+       that normalizes a URL changes one, and two are the same knowledge \
+       base's only when they are the same code \
+       points.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$\"}"
+    );
     ( "https://xynolog.org/protocol/AboutParams.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/AboutParams.json\",\"title\":\"AboutParams\",\"description\":\"launcher.about's \
        params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
@@ -7479,7 +7534,8 @@ let control_schemas : (string * string) list =
        local directory in which to create the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"The \
        permanent did:web domain, in colon-path form, such as \
-       owner.github.io:repo.\",\"type\":\"string\",\"minLength\":1},\"name\":{\"description\":\"Project \
+       owner.github.io:repo, spelled as its DID spells it \
+       (definitions/schemas/components/schemas/kb_did.ml).\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"},\"name\":{\"description\":\"Project \
        name. Absent: the directory \
        basename.\",\"type\":\"string\",\"minLength\":1},\"siteName\":{\"description\":\"Human-readable \
        site name. Absent: the project \
@@ -8174,10 +8230,9 @@ let stack_schemas : (string * string) list =
        refused, since encryption to a server nobody verified proves nothing \
        about who answers. A private certificate authority is trusted through \
        the system certificates of the container that connects. `http://` or \
-       `https://` is the server's Query API (`http://host:7474`). The Python \
-       Weaver and Librarian speak Bolt only, and refuse an HTTP address when \
-       they \
-       start.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"}"
+       `https://` is the server's Query API (`http://host:7474`). A service \
+       that speaks Bolt only refuses an HTTP address when it \
+       starts.\",\"type\":\"string\",\"pattern\":\"^(bolt|bolt\\\\+s|http|https)://\\\\S+$\"}"
     );
     ( "https://xynolog.org/protocol/ProjectConfig.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ProjectConfig.json\",\"title\":\"ProjectConfig\",\"description\":\"A \
@@ -8200,9 +8255,8 @@ let stack_schemas : (string * string) list =
        identity.\",\"type\":\"object\",\"properties\":{\"domain\":{\"description\":\"The \
        knowledge base's permanent identity, in did:web's colon-path form \
        (`owner.github.io:repo`): stamped into every event it records, so never \
-       a machine's address and never changed. With no white space in it, which \
-       no DID holds \
-       (definitions/schemas/components/schemas/user_id.ml).\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"},\"siteName\":{\"description\":\"The \
+       a machine's address and never changed. Spelled as its DID spells it \
+       (definitions/schemas/components/schemas/kb_did.ml).\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"},\"siteName\":{\"description\":\"The \
        name people see for the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"domain\",\"siteName\"],\"additionalProperties\":false}},\"required\":[\"project\",\"git\",\"site\"],\"additionalProperties\":false}"
     );

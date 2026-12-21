@@ -6510,6 +6510,529 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `links_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesLinksItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let link: String
+    public let knowledgeBase: String
+    public let resourceId: String?
+    public let annotationId: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "link", "knowledgeBase", "resourceId", "annotationId"],
+        in: "ProtocolData.IdentifiersLinkCasesLinksItem")
+      self.why = try c.value("why")
+      self.link = try c.value("link")
+      self.knowledgeBase = try c.value("knowledgeBase")
+      self.resourceId = try c.value("resourceId")
+      self.annotationId = try c.value("annotationId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.link, as: "link")
+      try c.encode(self.knowledgeBase, as: "knowledgeBase")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.annotationId, as: "annotationId")
+    }
+  }
+  /// `spellings_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesSpellingsItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let spelling: String
+    public let knowledgeBase: String
+    public let resourceId: String?
+    public let annotationId: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "spelling", "knowledgeBase", "resourceId", "annotationId"],
+        in: "ProtocolData.IdentifiersLinkCasesSpellingsItem")
+      self.why = try c.value("why")
+      self.spelling = try c.value("spelling")
+      self.knowledgeBase = try c.value("knowledgeBase")
+      self.resourceId = try c.value("resourceId")
+      self.annotationId = try c.value("annotationId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.spelling, as: "spelling")
+      try c.encode(self.knowledgeBase, as: "knowledgeBase")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.annotationId, as: "annotationId")
+    }
+  }
+  /// `refused_item` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesRefusedItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let link: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "link"], in: "ProtocolData.IdentifiersLinkCasesRefusedItem")
+      self.why = try c.value("why")
+      self.link = try c.value("link")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.link, as: "link")
+    }
+  }
+  /// The table, as its schema's model `identifiers_link_cases` states it.
+  public struct IdentifiersLinkCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let links: [IdentifiersLinkCasesLinksItem]
+    public let spellings: [IdentifiersLinkCasesSpellingsItem]
+    public let refused: [IdentifiersLinkCasesRefusedItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["$comment", "links", "spellings", "refused"], in: "ProtocolData.IdentifiersLinkCasesTable")
+      self.comment = try c.value("$comment")
+      self.links = try c.value("links")
+      self.spellings = try c.value("spellings")
+      self.refused = try c.value("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.links, as: "links")
+      try c.encode(self.spellings, as: "spellings")
+      try c.encode(self.refused, as: "refused")
+    }
+  }
+  /// `inference_provider` of the model `inference_driver_cases`.
+  public enum InferenceDriverCasesInferenceProvider: String, Codable, Sendable, CaseIterable,
+    CodingKeyRepresentable
+  {
+    case anthropic = "anthropic"
+    case google = "google"
+    case llamacpp = "llamacpp"
+    case ollama = "ollama"
+    case openai = "openai"
+    case together = "together"
+    case vllm = "vllm"
+  }
+  /// `providers_value` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesProvidersValue: Codable, Sendable, Hashable {
+    public let keyHeader: String
+    public let keyValue: String
+    public let atOnce: Int
+    public let checksYield: Bool
+    public let connectSeconds: Int
+    public let limitsSeconds: Int?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["keyHeader", "keyValue", "atOnce", "checksYield", "connectSeconds", "limitsSeconds"],
+        in: "ProtocolData.InferenceDriverCasesProvidersValue")
+      self.keyHeader = try c.value("keyHeader")
+      self.keyValue = try c.value("keyValue")
+      self.atOnce = try c.value("atOnce")
+      self.checksYield = try c.value("checksYield")
+      self.connectSeconds = try c.value("connectSeconds")
+      self.limitsSeconds = try c.ifPresent("limitsSeconds")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.keyHeader, as: "keyHeader")
+      try c.encode(self.keyValue, as: "keyValue")
+      try c.encode(self.atOnce, as: "atOnce")
+      try c.encode(self.checksYield, as: "checksYield")
+      try c.encode(self.connectSeconds, as: "connectSeconds")
+      try c.encodeIfPresent(self.limitsSeconds, as: "limitsSeconds")
+    }
+  }
+  /// `models_value` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesModelsValue: Codable, Sendable, Hashable {
+    public let provider: InferenceDriverCasesInferenceProvider
+    public let contextTokens: Int
+    public let maxInputTokens: Int?
+    public let maxOutputTokens: Int
+    public let acceptsTemperature: Bool?
+    public let holdsToSchema: Bool?
+    public let thinkingOff: Bool
+    public let efforts: [String]?
+    public let leastBudget: Int?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "provider", "contextTokens", "maxInputTokens", "maxOutputTokens", "acceptsTemperature",
+          "holdsToSchema", "thinkingOff", "efforts", "leastBudget",
+        ], in: "ProtocolData.InferenceDriverCasesModelsValue")
+      self.provider = try c.value("provider")
+      self.contextTokens = try c.value("contextTokens")
+      self.maxInputTokens = try c.ifPresent("maxInputTokens")
+      self.maxOutputTokens = try c.value("maxOutputTokens")
+      self.acceptsTemperature = try c.ifPresent("acceptsTemperature")
+      self.holdsToSchema = try c.ifPresent("holdsToSchema")
+      self.thinkingOff = try c.statesFixed("thinkingOff", true)
+      self.efforts = try c.ifPresent("efforts")
+      self.leastBudget = try c.ifPresent("leastBudget")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.provider, as: "provider")
+      try c.encode(self.contextTokens, as: "contextTokens")
+      try c.encodeIfPresent(self.maxInputTokens, as: "maxInputTokens")
+      try c.encode(self.maxOutputTokens, as: "maxOutputTokens")
+      try c.encodeIfPresent(self.acceptsTemperature, as: "acceptsTemperature")
+      try c.encodeIfPresent(self.holdsToSchema, as: "holdsToSchema")
+      if self.thinkingOff { try c.encode(true, as: "thinkingOff") }
+      try c.encodeIfPresent(self.efforts, as: "efforts")
+      try c.encodeIfPresent(self.leastBudget, as: "leastBudget")
+    }
+  }
+  /// `failure` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesFailure: Codable, Sendable, Hashable {
+    public let row: String
+    public let says: String
+    public let raises: String?
+    public let status: Int?
+    public let stopReason: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["row", "says", "raises", "status", "stopReason"],
+        in: "ProtocolData.InferenceDriverCasesFailure")
+      self.row = try c.value("row")
+      self.says = try c.value("says")
+      self.raises = try c.ifPresent("raises")
+      self.status = try c.ifPresent("status")
+      self.stopReason = try c.ifPresent("stopReason")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.row, as: "row")
+      try c.encode(self.says, as: "says")
+      try c.encodeIfPresent(self.raises, as: "raises")
+      try c.encodeIfPresent(self.status, as: "status")
+      try c.encodeIfPresent(self.stopReason, as: "stopReason")
+    }
+  }
+  /// `unmade_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesUnmadeItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let name: String
+    public let model: String
+    public let failure: InferenceDriverCasesFailure
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "name", "model", "failure"], in: "ProtocolData.InferenceDriverCasesUnmadeItem")
+      self.why = try c.value("why")
+      self.name = try c.value("name")
+      self.model = try c.value("model")
+      self.failure = try c.value("failure")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.name, as: "name")
+      try c.encode(self.model, as: "model")
+      try c.encode(self.failure, as: "failure")
+    }
+  }
+  /// `limits_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesLimitsItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let name: String
+    public let model: String
+    public let asked: [String]
+    public let status: Int?
+    public let answer: JSONValue?
+    public let answerText: String?
+    public let limits: JSONValue?
+    public let failure: InferenceDriverCasesFailure?
+    public let logged: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "why", "name", "model", "asked", "status", "answer", "answerText", "limits", "failure",
+          "logged",
+        ], in: "ProtocolData.InferenceDriverCasesLimitsItem")
+      self.why = try c.value("why")
+      self.name = try c.value("name")
+      self.model = try c.value("model")
+      self.asked = try c.value("asked")
+      self.status = try c.ifPresent("status")
+      self.answer = try c.ifPresent("answer")
+      self.answerText = try c.ifPresent("answerText")
+      self.limits = try c.ifPresent("limits")
+      self.failure = try c.ifPresent("failure")
+      self.logged = try c.value("logged")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.name, as: "name")
+      try c.encode(self.model, as: "model")
+      try c.encode(self.asked, as: "asked")
+      try c.encodeIfPresent(self.status, as: "status")
+      try c.encodeIfPresent(self.answer, as: "answer")
+      try c.encodeIfPresent(self.answerText, as: "answerText")
+      try c.encodeIfPresent(self.limits, as: "limits")
+      try c.encodeIfPresent(self.failure, as: "failure")
+      try c.encode(self.logged, as: "logged")
+    }
+  }
+  /// `service` of the model `inference_driver_cases`.
+  public enum InferenceDriverCasesService: String, Codable, Sendable, CaseIterable {
+    case worker = "worker"
+    case librarian = "librarian"
+  }
+  /// `elements` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesElements: Codable, Sendable, Hashable {
+    public let service: InferenceDriverCasesService
+    public let format: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["service", "format"], in: "ProtocolData.InferenceDriverCasesElements")
+      self.service = try c.value("service")
+      self.format = try c.value("format")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.service, as: "service")
+      try c.encode(self.format, as: "format")
+    }
+  }
+  /// `requests_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesRequestsItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let name: String
+    public let model: String
+    public let prompt: String
+    public let maxTokens: Int
+    public let temperature: Double
+    public let elements: InferenceDriverCasesElements?
+    public let path: String?
+    public let body: [String: JSONValue]?
+    public let failure: InferenceDriverCasesFailure?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "why", "name", "model", "prompt", "maxTokens", "temperature", "elements", "path", "body",
+          "failure",
+        ], in: "ProtocolData.InferenceDriverCasesRequestsItem")
+      self.why = try c.value("why")
+      self.name = try c.value("name")
+      self.model = try c.value("model")
+      self.prompt = try c.value("prompt")
+      self.maxTokens = try c.value("maxTokens")
+      self.temperature = try c.value("temperature")
+      self.elements = try c.ifPresent("elements")
+      self.path = try c.ifPresent("path")
+      self.body = try c.ifPresent("body")
+      self.failure = try c.ifPresent("failure")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.name, as: "name")
+      try c.encode(self.model, as: "model")
+      try c.encode(self.prompt, as: "prompt")
+      try c.encode(self.maxTokens, as: "maxTokens")
+      try c.encode(self.temperature, as: "temperature")
+      try c.encodeIfPresent(self.elements, as: "elements")
+      try c.encodeIfPresent(self.path, as: "path")
+      try c.encodeIfPresent(self.body, as: "body")
+      try c.encodeIfPresent(self.failure, as: "failure")
+    }
+  }
+  /// `answers_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesAnswersItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let name: String
+    public let model: String
+    public let structured: Bool
+    public let status: Int?
+    public let answer: JSONValue?
+    public let answerText: String?
+    public let text: String?
+    public let elements: [[String: JSONValue]]?
+    public let stopReason: String?
+    public let inputTokens: Int?
+    public let outputTokens: Int?
+    public let failure: InferenceDriverCasesFailure?
+    public let logged: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "why", "name", "model", "structured", "status", "answer", "answerText", "text",
+          "elements", "stopReason", "inputTokens", "outputTokens", "failure", "logged",
+        ], in: "ProtocolData.InferenceDriverCasesAnswersItem")
+      self.why = try c.value("why")
+      self.name = try c.value("name")
+      self.model = try c.value("model")
+      self.structured = try c.value("structured")
+      self.status = try c.ifPresent("status")
+      self.answer = try c.ifPresent("answer")
+      self.answerText = try c.ifPresent("answerText")
+      self.text = try c.ifPresent("text")
+      self.elements = try c.ifPresent("elements")
+      self.stopReason = try c.ifPresent("stopReason")
+      self.inputTokens = try c.ifPresent("inputTokens")
+      self.outputTokens = try c.ifPresent("outputTokens")
+      self.failure = try c.ifPresent("failure")
+      self.logged = try c.value("logged")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.name, as: "name")
+      try c.encode(self.model, as: "model")
+      try c.encode(self.structured, as: "structured")
+      try c.encodeIfPresent(self.status, as: "status")
+      try c.encodeIfPresent(self.answer, as: "answer")
+      try c.encodeIfPresent(self.answerText, as: "answerText")
+      try c.encodeIfPresent(self.text, as: "text")
+      try c.encodeIfPresent(self.elements, as: "elements")
+      try c.encodeIfPresent(self.stopReason, as: "stopReason")
+      try c.encodeIfPresent(self.inputTokens, as: "inputTokens")
+      try c.encodeIfPresent(self.outputTokens, as: "outputTokens")
+      try c.encodeIfPresent(self.failure, as: "failure")
+      try c.encode(self.logged, as: "logged")
+    }
+  }
+  /// `item_answers_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesItemAnswersItem: Codable, Sendable, Hashable {
+    public let status: Int?
+    public let headers: [String: String]?
+    public let dateIn: Int?
+    public let body: [String: JSONValue]?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["status", "headers", "dateIn", "body"],
+        in: "ProtocolData.InferenceDriverCasesItemAnswersItem")
+      self.status = try c.ifPresent("status")
+      self.headers = try c.ifPresent("headers")
+      self.dateIn = try c.ifPresent("dateIn")
+      self.body = try c.ifPresent("body")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encodeIfPresent(self.status, as: "status")
+      try c.encodeIfPresent(self.headers, as: "headers")
+      try c.encodeIfPresent(self.dateIn, as: "dateIn")
+      try c.encodeIfPresent(self.body, as: "body")
+    }
+  }
+  /// `askings_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesAskingsItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let name: String
+    public let provider: InferenceDriverCasesInferenceProvider?
+    public let answers: [InferenceDriverCasesItemAnswersItem]
+    public let leastWaitsMs: [Int]
+    public let mostWaitsMs: [Int]?
+    public let fails: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "name", "provider", "answers", "leastWaitsMs", "mostWaitsMs", "fails"],
+        in: "ProtocolData.InferenceDriverCasesAskingsItem")
+      self.why = try c.value("why")
+      self.name = try c.value("name")
+      self.provider = try c.ifPresent("provider")
+      self.answers = try c.value("answers")
+      self.leastWaitsMs = try c.value("leastWaitsMs")
+      self.mostWaitsMs = try c.ifPresent("mostWaitsMs")
+      self.fails = try c.ifPresent("fails")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.name, as: "name")
+      try c.encodeIfPresent(self.provider, as: "provider")
+      try c.encode(self.answers, as: "answers")
+      try c.encode(self.leastWaitsMs, as: "leastWaitsMs")
+      try c.encodeIfPresent(self.mostWaitsMs, as: "mostWaitsMs")
+      try c.encodeIfPresent(self.fails, as: "fails")
+    }
+  }
+  /// `counted_item` of the model `inference_driver_cases`.
+  public struct InferenceDriverCasesCountedItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let name: String
+    public let providers: [InferenceDriverCasesInferenceProvider]
+    public let structured: Bool
+    public let fails: String?
+    public let detail: String?
+    public let outcome: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "name", "providers", "structured", "fails", "detail", "outcome"],
+        in: "ProtocolData.InferenceDriverCasesCountedItem")
+      self.why = try c.value("why")
+      self.name = try c.value("name")
+      self.providers = try c.value("providers")
+      self.structured = try c.value("structured")
+      self.fails = try c.ifPresent("fails")
+      self.detail = try c.ifPresent("detail")
+      self.outcome = try c.ifPresent("outcome")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.name, as: "name")
+      try c.encode(self.providers, as: "providers")
+      try c.encode(self.structured, as: "structured")
+      try c.encodeIfPresent(self.fails, as: "fails")
+      try c.encodeIfPresent(self.detail, as: "detail")
+      try c.encodeIfPresent(self.outcome, as: "outcome")
+    }
+  }
+  /// The table, as its schema's model `inference_driver_cases` states it.
+  public struct InferenceDriverCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let providers:
+      [InferenceDriverCasesInferenceProvider: InferenceDriverCasesProvidersValue]
+    public let models: [String: InferenceDriverCasesModelsValue]
+    public let unmade: [InferenceDriverCasesUnmadeItem]
+    public let limits: [InferenceDriverCasesLimitsItem]
+    public let requests: [InferenceDriverCasesRequestsItem]
+    public let answers: [InferenceDriverCasesAnswersItem]
+    public let askings: [InferenceDriverCasesAskingsItem]
+    public let counted: [InferenceDriverCasesCountedItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        [
+          "$comment", "providers", "models", "unmade", "limits", "requests", "answers", "askings",
+          "counted",
+        ], in: "ProtocolData.InferenceDriverCasesTable")
+      self.comment = try c.value("$comment")
+      self.providers = try c.value("providers")
+      self.models = try c.value("models")
+      self.unmade = try c.value("unmade")
+      self.limits = try c.value("limits")
+      self.requests = try c.value("requests")
+      self.answers = try c.value("answers")
+      self.askings = try c.value("askings")
+      self.counted = try c.value("counted")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.providers, as: "providers")
+      try c.encode(self.models, as: "models")
+      try c.encode(self.unmade, as: "unmade")
+      try c.encode(self.limits, as: "limits")
+      try c.encode(self.requests, as: "requests")
+      try c.encode(self.answers, as: "answers")
+      try c.encode(self.askings, as: "askings")
+      try c.encode(self.counted, as: "counted")
+    }
+  }
   /// `job_type` of the model `jobs_filter_cases`.
   public enum JobsFilterCasesJobType: String, Codable, Sendable, CaseIterable {
     case mark = "mark"
@@ -8815,7 +9338,7 @@ extension ProtocolData {
   public struct LibrarianSearchCasesPreviewPreview: Codable, Sendable, Hashable {
     public let resources: [JSONValue]
     public let served: [String: LibrarianSearchCasesServedValue]
-    public let previews: [String]
+    public let previews: [String?]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(

@@ -269,45 +269,63 @@ private func counted<Count: Comparable>(_ least: Count?, _ count: Count, _ most:
   return true
 }
 
-/// Whether the code points from `at` are of `terms`, with `rest` taking what is left after them: a
-/// step takes as many points as it may and gives them back one by one, and a group repeats as often
-/// as it may and gives repetitions back the same way, until `rest` takes what is left.
-private func series(
-  _ terms: ArraySlice<Term>, _ points: [UInt32], _ at: Int, _ rest: (Int) -> Bool
-) -> Bool {
-  guard let first = terms.first else { return rest(at) }
-  switch first {
-  case .group(let group):
-    return repeated(group, points, at, 0) { series(terms.dropFirst(), points, $0, rest) }
-  case .step(let step):
-    var taken = 0
-    while at + taken < points.count, counted(nil, taken + 1, step.max),
-      step.of.contains(where: { $0.contains(points[at + taken]) })
-    {
-      taken += 1
+/// Whether `text` is one of the kind of id the component schema `name` is: text of that schema's
+/// pattern.
+func isID(_ name: String, _ text: String) -> Bool {
+  guard let pattern = component(name).pattern else {
+    preconditionFailure("\(name) is no kind of id: its schema states no pattern")
+  }
+  return isOfPattern(pattern, text.unicodeScalars.map(\.value))
+}
+
+/// Whether all of `points` are of `terms`. Every way of reading them is followed at once, as the
+/// places it has come to, so neither the depth of the calls nor the ways there are grow with a
+/// text's length.
+private func isOfPattern(_ terms: [Term], _ points: [UInt32]) -> Bool {
+  reached(terms, points, [0]).last == points.count
+}
+
+/// The places among `points` that `terms` come to from any of `places`. A list of places is in
+/// order, each once.
+private func reached(_ terms: [Term], _ points: [UInt32], _ places: [Int]) -> [Int] {
+  terms.reduce(places) { places, term in
+    switch term {
+    case .step(let step): stepped(step, points, places)
+    case .group(let group): repeated(group, points, places)
     }
-    while taken >= step.min {
-      if series(terms.dropFirst(), points, at + taken, rest) { return true }
-      taken -= 1
-    }
-    return false
   }
 }
 
-/// Whether the code points from `at` are of `group` repeated once more than `count` times or more,
-/// then of `next`: a repetition past the group's `min` takes at least one code point.
-private func repeated(
-  _ group: Group, _ points: [UInt32], _ at: Int, _ count: Int, _ next: (Int) -> Bool
-) -> Bool {
-  if counted(nil, count + 1, group.max) {
-    for alternative in group.either {
-      let matched = series(alternative[...], points, at) { after in
-        (count < group.min || after > at) && repeated(group, points, after, count + 1, next)
-      }
-      if matched { return true }
-    }
+/// The places `step` comes to from any of `places`.
+private func stepped(_ step: Step, _ points: [UInt32], _ places: [Int]) -> [Int] {
+  var after: [Int] = []
+  // Where the points the step holds, from the last place on, have been read to.
+  var end = 0
+  for place in places {
+    let most = step.max.map { min(points.count, place + $0) } ?? points.count
+    end = max(end, place)
+    while end < most, step.of.contains(where: { $0.contains(points[end]) }) { end += 1 }
+    let least = max(place + step.min, after.last.map { $0 + 1 } ?? 0)
+    if least <= end { after.append(contentsOf: least...end) }
   }
-  return count >= group.min && next(at)
+  return after
+}
+
+/// The places `group` comes to from any of `places`, repeated as often as it may be: a repetition
+/// past its `min` that comes to no new place adds none.
+private func repeated(_ group: Group, _ points: [UInt32], _ places: [Int]) -> [Int] {
+  func once(_ places: [Int]) -> [Int] {
+    Set(group.either.flatMap { reached($0, points, places) }).sorted()
+  }
+  var places = places
+  for _ in 0..<group.min { places = once(places) }
+  var after = Set(places)
+  var count = group.min
+  while !places.isEmpty, counted(nil, count + 1, group.max) {
+    places = once(places).filter { after.insert($0).inserted }
+    count += 1
+  }
+  return after.sorted()
 }
 
 /// Whether `value` is one of `shape`'s values, a text is of its pattern and has as many code
@@ -320,7 +338,7 @@ private func isAsStated(_ shape: Shape, _ value: JSONValue) -> Bool {
     let points = text.unicodeScalars.map(\.value)
     guard counted(shape.minLength, points.count, shape.maxLength) else { return false }
     guard let pattern = shape.pattern else { return true }
-    return series(pattern[...], points, 0) { $0 == points.count }
+    return isOfPattern(pattern, points)
   case .number(let number): return counted(shape.minimum, number, shape.maximum)
   case .array(let items): return counted(shape.minItems, items.count, shape.maxItems)
   case .object(let members): return counted(shape.minMembers, members.count, shape.maxMembers)

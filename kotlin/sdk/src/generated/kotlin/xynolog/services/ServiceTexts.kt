@@ -296,9 +296,6 @@ public object ServiceTexts {
     /** The `WWW-Authenticate` of a 401. For a request whose credential, a bearer token or a media token, is refused. The challenge. `{origin}` is the origin the Unauthorized response names: `http://` and the request's `Host`, or, for a request that names none, the gateway's `publicUrl`. protocol/specs/src/gateway/messages.json, /challenges/refused. */
     public fun gatewayMessagesChallengesRefused(origin: String): String = "Bearer error=\"invalid_token\", resource_metadata=\"" + origin + "/.well-known/oauth-protected-resource\""
 
-    /** The document is not a LibrarianConfig: `{path}` is the path as it was given, and `{reasons}` one line of definitions/tables/worker/messages.ml's `reasons`, for the first way it is not. protocol/specs/src/librarian/messages.json, /boot/3/refusal. */
-    public fun librarianMessagesBootInvalid(path: String, reasons: String): String = path + " is not a librarian configuration document (LibrarianConfig):\n" + reasons
-
     /** A graph whose `type` is `memory`. protocol/specs/src/librarian/messages.json, /boot/4/refusal. */
     public fun librarianMessagesBootGraphInMemory(): String = "graph.type is memory: a graph held in the librarian's own memory is not the graph the Weaver writes"
 
@@ -317,11 +314,89 @@ public object ServiceTexts {
     /** An actor whose provider always takes a key (definitions/tables/inference/provider_keys.ml) names no variable for one by its `apiKeyEnv`: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `key-required`. protocol/specs/src/librarian/messages.json, /boot/9/refusal. */
     public fun librarianMessagesBootApiKeyUnnamed(actor: String, provider: String, refused: String): String = actor + ".apiKeyEnv is not stated, and " + actor + ".engine.provider is " + provider + ": " + refused
 
-    /** An actor whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable` or `catalogue-lacks-model`. protocol/specs/src/librarian/messages.json, /boot/10/refusal. */
+    /** An actor whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read, states nothing of the model, or names a least reasoning effort the provider has no level for: `{catalogue}` is `modelCatalogue`, `{actor}` the actor, `matcher` or `gatherer`, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`. protocol/specs/src/librarian/messages.json, /boot/10/refusal. */
     public fun librarianMessagesBootCatalogueRefused(catalogue: String, actor: String, refused: String): String = "modelCatalogue names " + catalogue + ", which does not serve the " + actor + ": " + refused
 
-    /** An actor of a provider the implementation makes no client of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made`. protocol/specs/src/librarian/messages.json, /boot/11/refusal. */
+    /** An actor of a provider the implementation makes no client of, or can make none of: `{actor}` is the actor, `matcher` or `gatherer`, `{provider}` its provider, and `{refused}` definitions/tables/worker/messages.ml's `factory` row `not-made` or `unready`. protocol/specs/src/librarian/messages.json, /boot/11/refusal. */
     public fun librarianMessagesBootProviderUnmade(actor: String, provider: String, refused: String): String = actor + ".engine.provider is " + provider + ": " + refused
+
+    /** An actor whose model's provider says that it does not hold a reply to a schema, or does not say that it does (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, `{model}` its model, and `{refused}` definitions/tables/worker/messages.ml's `errors` row `no-structured-outputs` or `catalogue-no-structured-outputs`. protocol/specs/src/librarian/messages.json, /boot/12/refusal. */
+    public fun librarianMessagesBootSchemaUnheld(actor: String, model: String, refused: String): String = actor + ".engine.model is " + model + ": " + refused
+
+    /** A request that arrives while as many of its channel wait as definitions/tables/librarian/places.ml lets wait: `{channel}` is the channel, and `{waiting}` how many wait, in decimal digits. protocol/specs/src/librarian/messages.json, /failures/0/message. */
+    public fun librarianMessagesFailuresBusy(waiting: String, channel: String): String = "The librarian is busy: " + waiting + " requests on " + channel + " already wait to be answered. Ask again later"
+
+    /** An actor whose model's provider did not say, within `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether the model holds a reply to a schema, or failed to (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its model. `error` says why. protocol/specs/src/librarian/messages.json, /logged/0/fields/actor. */
+    public fun librarianMessagesLoggedSchemaUnansweredFieldsActor(actor: String): String = actor
+
+    /** An actor whose model's provider did not say, within `inferenceSchemaTimeoutMs` of definitions/tables/client/timing.ml, whether the model holds a reply to a schema, or failed to (LIBRARIAN.md § Boot): `{actor}` is the actor, `matcher` or `gatherer`, and `{model}` its model. `error` says why. protocol/specs/src/librarian/messages.json, /logged/0/fields/model. */
+    public fun librarianMessagesLoggedSchemaUnansweredFieldsModel(model: String): String = model
+
+    /** A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/1/fields/channel. */
+    public fun librarianMessagesLoggedRequestMalformedFieldsChannel(channel: String): String = channel
+
+    /** A request whose payload is not its channel's (LIBRARIAN.md § What it answers), answered or not: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/1/fields/fault. */
+    public fun librarianMessagesLoggedRequestMalformedFieldsFault(fault: String): String = fault
+
+    /** A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/2/fields/channel. */
+    public fun librarianMessagesLoggedSignalMalformedFieldsChannel(channel: String): String = channel
+
+    /** A signal it follows (definitions/tables/librarian/followed.ml) whose payload is not its channel's: `{channel}` is the channel, and `{fault}` the frame's first fault, in the words of definitions/tables/client/fault_words.ml. protocol/specs/src/librarian/messages.json, /logged/2/fields/fault. */
+    public fun librarianMessagesLoggedSignalMalformedFieldsFault(fault: String): String = fault
+
+    /** A view that only adds to an answer and cannot be read (LIBRARIAN.md § What a failed read does): `{resourceId}` is the resource it is the view of. `error` says why. protocol/specs/src/librarian/messages.json, /logged/3/fields/resourceId. */
+    public fun librarianMessagesLoggedViewUnreadFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource of a lexical page whose bytes, which are its text, cannot be read or decoded (LIBRARIAN.md § Text search): `{resourceId}` is the resource. `error` says why. protocol/specs/src/librarian/messages.json, /logged/5/fields/resourceId. */
+    public fun librarianMessagesLoggedPreviewUnreadFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A reply that cannot be sent, once the transport gives up (LIBRARIAN.md § Order): `{channel}` is the channel of the request. `correlationId` is the request's, and `error` says why. protocol/specs/src/librarian/messages.json, /logged/6/fields/channel. */
+    public fun librarianMessagesLoggedReplyUnsentFieldsChannel(channel: String): String = channel
+
+    /** The failure that tells whoever asked of a `reply-unsent`, where it cannot be sent either: `{channel}` is the channel of the request. `correlationId` is the request's, and `error` says why. protocol/specs/src/librarian/messages.json, /logged/7/fields/channel. */
+    public fun librarianMessagesLoggedFailureUnsentFieldsChannel(channel: String): String = channel
+
+    /** A reference search (LIBRARIAN.md § Reference search) that had neighbours the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/10/fields/count. */
+    public fun librarianMessagesLoggedNeighboursFromViewsFieldsCount(count: String): String = count
+
+    /** A reference search (LIBRARIAN.md § Reference search) that had resources the vector index answered the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/11/fields/count. */
+    public fun librarianMessagesLoggedVectorHitsFromViewsFieldsCount(count: String): String = count
+
+    /** A text search answered by meaning (LIBRARIAN.md § Text search) that had resources on its page the graph does not hold, or could not read, and the views do, so that each is described from its view: `{count}` is how many, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/12/fields/count. */
+    public fun librarianMessagesLoggedTextHitsFromViewsFieldsCount(count: String): String = count
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/13/fields/chunkHits. */
+    public fun librarianMessagesLoggedTextScoresFieldsChunkHits(chunkHits: String): String = chunkHits
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/13/fields/resources. */
+    public fun librarianMessagesLoggedTextScoresFieldsResources(resources: String): String = resources
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/13/fields/aboveFloor. */
+    public fun librarianMessagesLoggedTextScoresFieldsAboveFloor(aboveFloor: String): String = aboveFloor
+
+    /** A text search the vector index answered (LIBRARIAN.md § Text search): `{chunkHits}` is how many chunks it answered, `{resources}` how many resources they are of, and `{aboveFloor}` and `{belowFloor}` how many of those are kept and are not, each in decimal digits. `topScore` and `bottomScore` are the highest and the lowest score of those resources, each null where there are none, and `floor` the semantic floor: three numbers. protocol/specs/src/librarian/messages.json, /logged/13/fields/belowFloor. */
+    public fun librarianMessagesLoggedTextScoresFieldsBelowFloor(belowFloor: String): String = belowFloor
+
+    /** A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/15/fields/resourceId. */
+    public fun librarianMessagesLoggedGraphBehindFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence. */
+    public fun librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: String): String = lastSequence
+
+    /** A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId. */
+    public fun librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/17/fields/resourceId. */
+    public fun librarianMessagesLoggedCitationsSoughtFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/17/fields/motivation. */
+    public fun librarianMessagesLoggedCitationsSoughtFieldsMotivation(motivation: String): String = motivation
+
+    /** A resource a page's annotations are on (LIBRARIAN.md § What refers to a resource) that the graph does not hold, or could not read, and the views do: `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/18/fields/resourceId. */
+    public fun librarianMessagesLoggedCitingFromViewFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A resource a page's annotations are on that neither the graph nor a view that can be read describes, so that its entries state no name (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource. Where its view could not be read, `view-unread` is logged too. protocol/specs/src/librarian/messages.json, /logged/19/fields/resourceId. */
+    public fun librarianMessagesLoggedCitingUndescribedFieldsResourceId(resourceId: String): String = resourceId
 
     /** The one line the service writes to stderr, its refusal in place of `{refusal}`, before it exits. protocol/specs/src/service-environment/boot-refusals.json, /line. */
     public fun serviceEnvironmentBootRefusalsLine(refusal: String): String = "[fatal] " + refusal
@@ -335,23 +410,14 @@ public object ServiceTexts {
     /** The file is not JSON: `{path}` is the path as it was given, and `{reason}` the parser's reason, which varies. protocol/specs/src/service-environment/boot-refusals.json, /refusals/2/refusal. */
     public fun serviceEnvironmentBootRefusalsRefusalsNotJson(path: String, reason: String): String = path + " is not JSON: " + reason
 
-    /** The document is not its schema's: `{path}` is the path as it was given, and `{members}` is one line of `members` for each way it is not, each on a line of its own. protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal. */
-    public fun serviceEnvironmentBootRefusalsRefusalsInvalid(path: String, service: String, schema: String, members: String): String = path + " is not a " + service + " configuration document (" + schema + "):\n" + members
+    /** The document is not its schema's: `{path}` is the path as it was given, and `{fault}` the document's first fault, named as a payload's is (TRANSPORT-CONTRACT.md § Identity), in the words definitions/tables/client/fault_words.ml says one in. A Gateway's `signal` of `nats` with no `servers`, which its schema does not refuse, `lacks` `signal.servers`. protocol/specs/src/service-environment/boot-refusals.json, /refusals/3/refusal. */
+    public fun serviceEnvironmentBootRefusalsRefusalsInvalid(path: String, service: String, schema: String, fault: String): String = path + " is not a " + service + " configuration document (" + schema + "): " + fault
 
     /** `XYNOLOG_OIDC_CLIENT_ID` or `XYNOLOG_OIDC_CLIENT_SECRET` is unset or empty: `{missing}` is each that is, in that order, joined by ` and `. protocol/specs/src/service-environment/boot-refusals.json, /refusals/4/refusal. */
     public fun serviceEnvironmentBootRefusalsRefusalsNoServiceAccount(missing: String, service: String): String = missing + " not set — this " + service + " has no service account to sign in with.\nThe launcher passes both for each service it starts; a " + service + " started another way needs the client its realm registers for it (XYNOLOG_OIDC_CLIENT_ID=xynolog-" + service + ")."
 
     /** A member of the document names an environment variable that is unset or empty: `{field}` is the member's JSON pointer, and `{name}` the variable. protocol/specs/src/service-environment/boot-refusals.json, /refusals/5/refusal. */
     public fun serviceEnvironmentBootRefusalsRefusalsUnset(field: String, name: String): String = field + " names the environment variable " + name + ", which is not set"
-
-    /** An object without a member its schema requires: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{member}` the member. protocol/specs/src/service-environment/boot-refusals.json, /members/0/line. */
-    public fun serviceEnvironmentBootRefusalsMembersMissing(pointer: String, member: String): String = "  " + pointer + " is missing " + member
-
-    /** An object with members its schema does not declare: `{pointer}` is the object's JSON pointer, `/` for the document itself, and `{members}` the members, joined by `, `. protocol/specs/src/service-environment/boot-refusals.json, /members/1/line. */
-    public fun serviceEnvironmentBootRefusalsMembersUndeclared(pointer: String, members: String): String = "  " + pointer + " does not declare " + members
-
-    /** Any other way a member is not its schema's: `{pointer}` is the member's JSON pointer, and `{why}` the validator's words, which vary and never carry the member's value. protocol/specs/src/service-environment/boot-refusals.json, /members/2/line. */
-    public fun serviceEnvironmentBootRefusalsMembersOther(pointer: String, why: String): String = "  " + pointer + " " + why
 
     /** The lines of a service's logger. A line of the `simple` format. protocol/specs/src/service-telemetry/log-lines.json, /logger/simple. */
     public fun serviceTelemetryLogLinesLoggerSimple(timestamp: String, level: String, message: String): String = timestamp + " [" + level + "] " + message
@@ -425,9 +491,6 @@ public object ServiceTexts {
     /** A `weave:rebuild` whose payload is not its channel's (WEAVER.md § Rebuild): `{fault}` is the payload's first fault, in the words TRANSPORT-CONTRACT.md § Identity says a fault in. protocol/specs/src/weaver/messages.json, /logged/7/fields/error. */
     public fun weaverMessagesLoggedRebuildMalformedFieldsError(fault: String): String = fault
 
-    /** The document is not a WorkerConfig: `{path}` is the path as it was given, and `{reasons}` one line of `reasons`, for the first way it is not. protocol/specs/src/worker/messages.json, /boot/3/refusal. */
-    public fun workerMessagesBootInvalid(path: String, reasons: String): String = path + " is not a worker configuration document (WorkerConfig):\n" + reasons
-
     /** `XYNOLOG_OIDC_CLIENT_KEY` is unset or empty. protocol/specs/src/worker/messages.json, /boot/4/refusal. */
     public fun workerMessagesBootKeyUnset(): String = "XYNOLOG_OIDC_CLIENT_KEY is not set in the worker's environment: a worker signs in as a service account"
 
@@ -443,10 +506,10 @@ public object ServiceTexts {
     /** An engine whose provider always takes a key (definitions/tables/inference/provider_keys.ml) names no variable for one by its `apiKeyEnv`: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `key-required`. protocol/specs/src/worker/messages.json, /boot/8/refusal. */
     public fun workerMessagesBootApiKeyUnnamed(knowledgeBase: String, engine: String, provider: String, refused: String): String = "knowledgeBases[" + knowledgeBase + "].engines[" + engine + "].apiKeyEnv is not stated, and knowledgeBases[" + knowledgeBase + "].engines[" + engine + "].engine.provider is " + provider + ": " + refused
 
-    /** An engine whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read or states nothing of the model: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index of the engine's knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s `catalogue-unreadable` or `catalogue-lacks-model`. protocol/specs/src/worker/messages.json, /boot/9/refusal. */
+    /** An engine whose client is made with what the model catalogue says of its model, where the file `modelCatalogue` names cannot be read, states nothing of the model, or names a least reasoning effort the provider has no level for: `{catalogue}` is `modelCatalogue`, `{knowledgeBase}` the index of the engine's knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, and `{refused}` `factory`'s `catalogue-unreadable`, `catalogue-lacks-model` or `effort-unsendable`. protocol/specs/src/worker/messages.json, /boot/9/refusal. */
     public fun workerMessagesBootCatalogueRefused(catalogue: String, knowledgeBase: String, engine: String, refused: String): String = "modelCatalogue names " + catalogue + ", which does not serve knowledgeBases[" + knowledgeBase + "].engines[" + engine + "]: " + refused
 
-    /** An engine of a provider the implementation makes no client of: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `not-made`. protocol/specs/src/worker/messages.json, /boot/10/refusal. */
+    /** An engine of a provider the implementation makes no client of, or can make none of: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{provider}` its provider, and `{refused}` `factory`'s `not-made` or `unready`. protocol/specs/src/worker/messages.json, /boot/10/refusal. */
     public fun workerMessagesBootProviderUnmade(knowledgeBase: String, engine: String, provider: String, refused: String): String = "knowledgeBases[" + knowledgeBase + "].engines[" + engine + "].engine.provider is " + provider + ": " + refused
 
     /** Two of `knowledgeBases` name one `domain`: `{later}` is the index of the later, and `{earlier}` of the earlier, each in decimal digits. protocol/specs/src/worker/messages.json, /boot/11/refusal. */
@@ -457,12 +520,6 @@ public object ServiceTexts {
 
     /** The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /boot/13/refusal. */
     public fun workerMessagesBootCannotListen(port: String, why: String): String = "Cannot listen on port " + port + ": " + why
-
-    /** An object without a member its schema requires: `{member}` is the member's name. protocol/specs/src/worker/messages.json, /reasons/0/line. */
-    public fun workerMessagesReasonsMissing(member: String): String = "  Missing required property: " + member
-
-    /** Any other way the document is not its schema's: `{member}` is the names on the way from the document to the member, joined by `.`, with no index of an array. protocol/specs/src/worker/messages.json, /reasons/1/line. */
-    public fun workerMessagesReasonsOther(member: String): String = "  " + member + ": is not what the schema states"
 
     /** How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation. protocol/specs/src/worker/messages.json, /job/mark. */
     public fun workerMessagesJobMark(motivation: String): String = "mark (" + motivation + ")"
@@ -485,38 +542,38 @@ public object ServiceTexts {
     /** A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/5/error. */
     public fun workerMessagesErrorsWindowTooSmall(contextTokens: String, scaffoldTokens: String, inputBudget: String): String = "Inference window too small for detection: context " + contextTokens + " tokens minus scaffold " + scaffoldTokens + " leaves an input budget of " + inputBudget + " (need > 64). Use a model with a larger context window or reduce the prompt scaffold."
 
-    /** An Ollama engine's generation refused: `{status}` is the status, and `{body}` the body, as it was sent. protocol/specs/src/worker/messages.json, /errors/6/error. */
-    public fun workerMessagesErrorsOllamaRefused(status: String, body: String): String = "Ollama API error (" + status + "): " + body
+    /** A generation the provider refused: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text. protocol/specs/src/worker/messages.json, /errors/6/error. */
+    public fun workerMessagesErrorsRefused(called: String, status: String, message: String): String = called + " API error (" + status + "): " + message
 
-    /** An Anthropic engine's request refused: `{said}` is `said`'s `anthropic`. protocol/specs/src/worker/messages.json, /errors/7/error. */
-    public fun workerMessagesErrorsAnthropicRefused(said: String): String = said
+    /** A generation that ended with no status and no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, as one that ends part of the way through a stream does, or with no message in it, or it held an event that is not JSON. `{model}` is the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json, /errors/7/error. */
+    public fun workerMessagesErrorsGenerationUnanswered(model: String, called: String): String = "Failed to generate with '" + model + "' from " + called + ": no whole answer came"
 
-    /** An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped, `end_turn` where an Ollama engine's says `stop`. protocol/specs/src/worker/messages.json, /errors/8/error. */
+    /** A generation the provider says failed, for a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` event in the stream an Anthropic answer is. `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `explanation`, where its situation holds. protocol/specs/src/worker/messages.json, /errors/8/error. */
+    public fun workerMessagesErrorsGenerationFailed(called: String, code: String, why: String): String = called + " reported that the generation failed: " + code + why
+
+    /** An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the provider's own word for any other reason, and `unknown` where the provider states none. protocol/specs/src/worker/messages.json, /errors/9/error. */
     public fun workerMessagesErrorsUnreadable(detail: String, stopReason: String): String = "Structured response could not be read: " + detail + " (stop_reason: " + stopReason + ")"
 
-    /** A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `anthropic-refused` or `anthropic-limits-refused`, and `{said}` one of `waits`. protocol/specs/src/worker/messages.json, /errors/9/error. */
+    /** A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`, and `{said}` one of `waits`. protocol/specs/src/worker/messages.json, /errors/10/error. */
     public fun workerMessagesErrorsWaitStated(failure: String, said: String): String = failure + "; the provider said to wait (" + said + "), which is longer than the 120 seconds this driver waits"
 
-    /** An answer the provider withheld, an Anthropic `stop_reason` of `refusal`: `{why}` is made of `stopDetails`' parts, each where its situation holds. A streamed answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`. protocol/specs/src/worker/messages.json, /errors/10/error. */
-    public fun workerMessagesErrorsWithheld(why: String): String = "The provider withheld its answer: refusal" + why
+    /** An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts, each where its situation holds. The word is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that is incomplete for that reason, and the `error.code` of one that failed for what was asked; and of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`. protocol/specs/src/worker/messages.json, /errors/11/error. */
+    public fun workerMessagesErrorsWithheld(reason: String, why: String): String = "The provider withheld its answer: " + reason + why
 
-    /** A mark job on an Anthropic model the Models API does not report strict structured outputs for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/11/error. */
+    /** A mark job on an Anthropic model the Models API does not report strict structured outputs for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/12/error. */
     public fun workerMessagesErrorsNoStructuredOutputs(model: String): String = "Model '" + model + "' does not report support for strict structured outputs (Models API capabilities.structured_outputs). It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model that reports supported: true."
 
-    /** `/api/show` refused: `{model}` is the model, `{status}` the status, and `{said}` the body, as it was sent. protocol/specs/src/worker/messages.json, /errors/12/error. */
-    public fun workerMessagesErrorsOllamaLimitsRefused(model: String, status: String, said: String): String = "Failed to discover model limits for '" + model + "' from Ollama's /api/show: refused with status " + status + ": " + said
+    /** A generation of an array of objects on a Google, an OpenAI or a Together engine whose model the model catalogue does not say holds a reply to a schema, whether it says that it does not or says nothing of it: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/13/error. */
+    public fun workerMessagesErrorsCatalogueNoStructuredOutputs(model: String): String = "Model '" + model + "' is not known to hold a reply to a JSON Schema: the model catalogue does not say that it does. It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model the catalogue says holds a reply to a schema."
 
-    /** The Models API refused: `{model}` is the model, `{status}` the status, and `{said}` what `anthropic-refused` says of the refusal. protocol/specs/src/worker/messages.json, /errors/13/error. */
-    public fun workerMessagesErrorsAnthropicLimitsRefused(model: String, status: String, said: String): String = "Failed to discover model limits for '" + model + "' from the Models API: refused with status " + status + ": " + said
+    /** A request that learns a model's limits refused: `{model}` is the model, `{source}` what was asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /errors/14/error. */
+    public fun workerMessagesErrorsLimitsRefused(model: String, source: String, status: String, message: String): String = "Failed to discover model limits for '" + model + "' from " + source + ": refused with status " + status + ": " + message
 
-    /** `/api/show` answered with no context length: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/14/error. */
-    public fun workerMessagesErrorsNoContextLength(model: String): String = "/api/show reports no context length for '" + model + "'"
+    /** A request that learns a model's limits that ended with no status and no whole answer, on every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. protocol/specs/src/worker/messages.json, /errors/15/error. */
+    public fun workerMessagesErrorsLimitsUnanswered(model: String, source: String): String = "Failed to discover model limits for '" + model + "' from " + source + ": no whole answer came"
 
-    /** The Models API answered without a `max_input_tokens` or without a `max_tokens`, or with either null: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/15/error. */
-    public fun workerMessagesErrorsNoCeilings(model: String): String = "Models API reports no context/output ceilings for '" + model + "'"
-
-    /** A request that learns an Anthropic model's limits that ended with no answer and no status on every asking, as a connection that ends unanswered does: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/16/error. */
-    public fun workerMessagesErrorsAnthropicLimitsUnanswered(model: String): String = "Failed to discover model limits for '" + model + "' from the Models API"
+    /** A request that learns a model's limits answered without them: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/16/error. */
+    public fun workerMessagesErrorsLimitsUnstated(model: String, source: String): String = "Failed to discover model limits for '" + model + "' from " + source + ": its answer states none"
 
     /** A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `. protocol/specs/src/worker/messages.json, /errors/17/error. */
     public fun workerMessagesErrorsUnsupportedOutput(mediaType: String, generatable: String): String = "Unsupported outputMediaType for generation: " + mediaType + ". Generation produces " + generatable + "."
@@ -542,8 +599,14 @@ public object ServiceTexts {
     /** A provider whose client is made with what the model catalogue says of its model, where the catalogue states nothing of that model: `{generatedAt}` is when the catalogue says it was made, as it says it, `{model}` the model, and `{provider}` the provider. protocol/specs/src/worker/messages.json, /factory/2/refused. */
     public fun workerMessagesFactoryCatalogueLacksModel(generatedAt: String, model: String, provider: String): String = "the model catalogue (models.dev, " + generatedAt + ") states nothing of the model " + model + " of the provider " + provider
 
-    /** A provider the implementation makes no client of: `{provider}` is the provider. protocol/specs/src/worker/messages.json, /factory/3/refused. */
+    /** A provider whose client is made with what the model catalogue says of its model, where the least reasoning effort the catalogue names is one the provider's API has no level for: `{effort}` is the effort, `{model}` the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json, /factory/3/refused. */
+    public fun workerMessagesFactoryEffortUnsendable(effort: String, model: String, called: String): String = "the model catalogue names " + effort + " as the least reasoning effort of the model " + model + ", which " + called + "'s API has no level for"
+
+    /** A provider the implementation makes no client of: `{provider}` is the provider. protocol/specs/src/worker/messages.json, /factory/4/refused. */
     public fun workerMessagesFactoryNotMade(provider: String): String = "this implementation makes no client of the provider " + provider
+
+    /** A process that can make no client to send the provider's requests with, as one on a machine with no certificates to trust: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, and `{why}` is the reason, which varies. protocol/specs/src/worker/messages.json, /factory/5/refused. */
+    public fun workerMessagesFactoryUnready(called: String, why: String): String = "no client can be made to ask " + called + " with: " + why
 
     /** An answer that is not JSON. protocol/specs/src/worker/messages.json, /details/0/detail. */
     public fun workerMessagesDetailsNotJson(): String = "response is not valid JSON"
@@ -554,8 +617,14 @@ public object ServiceTexts {
     /** An answer with no text. protocol/specs/src/worker/messages.json, /details/2/detail. */
     public fun workerMessagesDetailsEmpty(): String = "response is empty"
 
-    /** An Ollama engine's answer whose body is not a JSON object, so that it states no text and no reason the model stopped, which is then `unknown`. protocol/specs/src/worker/messages.json, /details/3/detail. */
+    /** An answer given whole, and not as a stream, whose body is not a JSON object, so that it states no text and no reason the model stopped, which is then `unknown`. protocol/specs/src/worker/messages.json, /details/3/detail. */
     public fun workerMessagesDetailsNotAnObject(): String = "the provider's answer is not a JSON object"
+
+    /** An answer that holds more than the one asked for, none of which is chosen: `{count}` is how many, in decimal digits: a Google answer's candidates, an OpenAI answer's final texts, or a Together answer's choices. protocol/specs/src/worker/messages.json, /details/4/detail. */
+    public fun workerMessagesDetailsSeveral(count: String): String = "the reply holds " + count + " answers, not one"
+
+    /** An OpenAI engine's answer that is JSON, and is not an object whose `elements` is an array (WORKER-SERVICE.md D24). protocol/specs/src/worker/messages.json, /details/5/detail. */
+    public fun workerMessagesDetailsNoElements(): String = "the reply is no object whose `elements` is an array"
 
     /** A `retry-after` of `{seconds}`, as it was sent. protocol/specs/src/worker/messages.json, /waits/0/said. */
     public fun workerMessagesWaitsSeconds(seconds: String): String = "retry-after: " + seconds
@@ -563,16 +632,31 @@ public object ServiceTexts {
     /** A `retry-after-ms` of `{milliseconds}`, as it was sent. protocol/specs/src/worker/messages.json, /waits/1/said. */
     public fun workerMessagesWaitsMilliseconds(milliseconds: String): String = "retry-after-ms: " + milliseconds
 
-    /** An Anthropic engine's request refused: `{status}` is the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text. protocol/specs/src/worker/messages.json, /said/0/said. */
-    public fun workerMessagesSaidAnthropic(status: String, message: String): String = "Anthropic API error (" + status + "): " + message
+    /** A `retryDelay` of `{delay}`, as it was sent, in the `google.rpc.RetryInfo` of a Google refusal's body. protocol/specs/src/worker/messages.json, /waits/2/said. */
+    public fun workerMessagesWaitsDelay(delay: String): String = "retryDelay: " + delay
 
-    /** A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits. protocol/specs/src/worker/messages.json, /said/1/said. */
+    /** What is asked of an Ollama model's limits (WORKER-SERVICE.md M2): the `{source}` of each error of learning them. protocol/specs/src/worker/messages.json, /said/0/said. */
+    public fun workerMessagesSaidLimitsFromOllama(): String = "Ollama's /api/show"
+
+    /** What is asked of an Anthropic model's limits (WORKER-SERVICE.md M5): the `{source}` of each error of learning them. protocol/specs/src/worker/messages.json, /said/1/said. */
+    public fun workerMessagesSaidLimitsFromAnthropic(): String = "the Models API"
+
+    /** What is asked of a Google model's limits (WORKER-SERVICE.md M6): the `{source}` of each error of learning them. protocol/specs/src/worker/messages.json, /said/2/said. */
+    public fun workerMessagesSaidLimitsFromGoogle(): String = "Google's models.get"
+
+    /** What is asked of a Together model's limits (WORKER-SERVICE.md M8): the `{source}` of each error of learning them. protocol/specs/src/worker/messages.json, /said/3/said. */
+    public fun workerMessagesSaidLimitsFromTogether(): String = "Together's model list"
+
+    /** A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits. protocol/specs/src/worker/messages.json, /said/4/said. */
     public fun workerMessagesSaidCompileTimedOut(seconds: String): String = "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
 
-    /** The withheld answer's `stop_details.category` is a text that is not empty: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names. protocol/specs/src/worker/messages.json, /stopDetails/0/said. */
+    /** The withheld answer's `stop_details.category` is a text that is not empty, as an Anthropic one's can be: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names. protocol/specs/src/worker/messages.json, /stopDetails/0/said. */
     public fun workerMessagesStopDetailsCategory(category: String): String = " (" + category + ")"
 
-    /** The withheld answer's `stop_details.explanation` is a text that is not empty: `{explanation}` is that text. It is null or absent where the refusal maps to no category the provider names. protocol/specs/src/worker/messages.json, /stopDetails/1/said. */
+    /** What a Google engine's provider withheld it withheld for its prompt: the answer's `promptFeedback` states a `blockReason`. protocol/specs/src/worker/messages.json, /stopDetails/1/said. */
+    public fun workerMessagesStopDetailsPromptBlocked(): String = " (the prompt was blocked)"
+
+    /** The provider explains why in a text that is not empty: `{explanation}` is that text. It is an Anthropic answer's `stop_details.explanation`, a Google candidate's `finishMessage`, the `refusal` of an OpenAI answer's part of that `type`, or the `error.message` of an OpenAI answer that failed or of an `error` event in an Anthropic stream. protocol/specs/src/worker/messages.json, /stopDetails/2/said. */
     public fun workerMessagesStopDetailsExplanation(explanation: String): String = ": " + explanation
 
     /** A knowledge base that refused the worker: `{domain}` is its domain. `reason` says why. protocol/specs/src/worker/messages.json, /logged/0/fields/domain. */
@@ -596,123 +680,360 @@ public object ServiceTexts {
     /** An Ollama engine's answer that carries a `thinking` although it was asked with `think: false`, said once for the answer: `{model}` is the model, and `{thinkingChars}` the length of its `thinking` in code points, in decimal digits. protocol/specs/src/worker/messages.json, /logged/3/fields/thinkingChars. */
     public fun workerMessagesLoggedOllamaThinkingFieldsThinkingChars(thinkingChars: String): String = thinkingChars
 
-    /** An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}` the status, in decimal digits, and `{body}` the body, as it was sent. protocol/specs/src/worker/messages.json, /logged/4/fields/model. */
-    public fun workerMessagesLoggedOllamaRefusedFieldsModel(model: String): String = model
-
-    /** An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}` the status, in decimal digits, and `{body}` the body, as it was sent. protocol/specs/src/worker/messages.json, /logged/4/fields/status. */
-    public fun workerMessagesLoggedOllamaRefusedFieldsStatus(status: String): String = status
-
-    /** An Ollama engine's generation refused (`ollama-refused`): `{model}` is the model, `{status}` the status, in decimal digits, and `{body}` the body, as it was sent. protocol/specs/src/worker/messages.json, /logged/4/fields/body. */
-    public fun workerMessagesLoggedOllamaRefusedFieldsBody(body: String): String = body
-
-    /** An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `thinking` in code points, or null where it carries none. protocol/specs/src/worker/messages.json, /logged/5/fields/model. */
+    /** An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `thinking` in code points, or null where it carries none. protocol/specs/src/worker/messages.json, /logged/4/fields/model. */
     public fun workerMessagesLoggedOllamaEmptyFieldsModel(model: String): String = model
 
-    /** An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `thinking` in code points, or null where it carries none. protocol/specs/src/worker/messages.json, /logged/5/fields/stopReason. */
+    /** An Ollama engine's answer with no text (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `thinking` in code points, or null where it carries none. protocol/specs/src/worker/messages.json, /logged/4/fields/stopReason. */
     public fun workerMessagesLoggedOllamaEmptyFieldsStopReason(stopReason: String): String = stopReason
 
-    /** An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/6/fields/model. */
+    /** An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/5/fields/model. */
     public fun workerMessagesLoggedOllamaAnsweredFieldsModel(model: String): String = model
 
-    /** An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/6/fields/textLength. */
+    /** An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/5/fields/textLength. */
     public fun workerMessagesLoggedOllamaAnsweredFieldsTextLength(textLength: String): String = textLength
 
-    /** An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/6/fields/stopReason. */
+    /** An Ollama engine's generation answered with text: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/5/fields/stopReason. */
     public fun workerMessagesLoggedOllamaAnsweredFieldsStopReason(stopReason: String): String = stopReason
 
-    /** An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent. protocol/specs/src/worker/messages.json, /logged/7/fields/model. */
-    public fun workerMessagesLoggedAnthropicAskedFieldsModel(model: String): String = model
+    /** A generation of text on an engine of any provider but Ollama, before it is asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent. protocol/specs/src/worker/messages.json, /logged/6/fields/model. */
+    public fun workerMessagesLoggedAskedFieldsModel(model: String): String = model
 
-    /** An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent. protocol/specs/src/worker/messages.json, /logged/7/fields/promptLength. */
-    public fun workerMessagesLoggedAnthropicAskedFieldsPromptLength(promptLength: String): String = promptLength
+    /** A generation of text on an engine of any provider but Ollama, before it is asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent. protocol/specs/src/worker/messages.json, /logged/6/fields/promptLength. */
+    public fun workerMessagesLoggedAskedFieldsPromptLength(promptLength: String): String = promptLength
 
-    /** An Anthropic engine's generation of text, before it is asked (WORKER-SERVICE.md D20, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent. protocol/specs/src/worker/messages.json, /logged/7/fields/maxTokens. */
-    public fun workerMessagesLoggedAnthropicAskedFieldsMaxTokens(maxTokens: String): String = maxTokens
+    /** A generation of text on an engine of any provider but Ollama, before it is asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent. protocol/specs/src/worker/messages.json, /logged/6/fields/maxTokens. */
+    public fun workerMessagesLoggedAskedFieldsMaxTokens(maxTokens: String): String = maxTokens
 
-    /** An Anthropic engine's generation of an array of objects, once its model is known to hold a reply to a schema (F13) and before it is asked (D20): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent. protocol/specs/src/worker/messages.json, /logged/8/fields/model. */
-    public fun workerMessagesLoggedAnthropicAskedStructuredFieldsModel(model: String): String = model
+    /** A generation of an array of objects on an engine of any provider but Ollama, once its model is known to hold a reply to a schema (F13) and before it is asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent. protocol/specs/src/worker/messages.json, /logged/7/fields/model. */
+    public fun workerMessagesLoggedAskedStructuredFieldsModel(model: String): String = model
 
-    /** An Anthropic engine's generation of an array of objects, once its model is known to hold a reply to a schema (F13) and before it is asked (D20): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent. protocol/specs/src/worker/messages.json, /logged/8/fields/promptLength. */
-    public fun workerMessagesLoggedAnthropicAskedStructuredFieldsPromptLength(promptLength: String): String = promptLength
+    /** A generation of an array of objects on an engine of any provider but Ollama, once its model is known to hold a reply to a schema (F13) and before it is asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent. protocol/specs/src/worker/messages.json, /logged/7/fields/promptLength. */
+    public fun workerMessagesLoggedAskedStructuredFieldsPromptLength(promptLength: String): String = promptLength
 
-    /** An Anthropic engine's generation of an array of objects, once its model is known to hold a reply to a schema (F13) and before it is asked (D20): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, which is not sent. protocol/specs/src/worker/messages.json, /logged/8/fields/maxTokens. */
-    public fun workerMessagesLoggedAnthropicAskedStructuredFieldsMaxTokens(maxTokens: String): String = maxTokens
+    /** A generation of an array of objects on an engine of any provider but Ollama, once its model is known to hold a reply to a schema (F13) and before it is asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, each number in decimal digits. `temperature` is the temperature the caller asked for, whether or not it is sent. protocol/specs/src/worker/messages.json, /logged/7/fields/maxTokens. */
+    public fun workerMessagesLoggedAskedStructuredFieldsMaxTokens(maxTokens: String): String = maxTokens
 
-    /** An Anthropic engine's generation of text answered, whether asked with `stream` or not: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/model. */
-    public fun workerMessagesLoggedAnthropicAnsweredFieldsModel(model: String): String = model
+    /** A generation of text answered, whether asked for as a stream or not, on an engine of any provider but Ollama: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none. protocol/specs/src/worker/messages.json, /logged/8/fields/model. */
+    public fun workerMessagesLoggedAnsweredFieldsModel(model: String): String = model
 
-    /** An Anthropic engine's generation of text answered, whether asked with `stream` or not: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/textLength. */
-    public fun workerMessagesLoggedAnthropicAnsweredFieldsTextLength(textLength: String): String = textLength
+    /** A generation of text answered, whether asked for as a stream or not, on an engine of any provider but Ollama: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none. protocol/specs/src/worker/messages.json, /logged/8/fields/textLength. */
+    public fun workerMessagesLoggedAnsweredFieldsTextLength(textLength: String): String = textLength
 
-    /** An Anthropic engine's generation of text answered, whether asked with `stream` or not: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/stopReason. */
-    public fun workerMessagesLoggedAnthropicAnsweredFieldsStopReason(stopReason: String): String = stopReason
+    /** A generation of text answered, whether asked for as a stream or not, on an engine of any provider but Ollama: `{model}` is the model, `{textLength}` the text's length in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none. protocol/specs/src/worker/messages.json, /logged/8/fields/stopReason. */
+    public fun workerMessagesLoggedAnsweredFieldsStopReason(stopReason: String): String = stopReason
 
-    /** An Anthropic engine's generation of an array of objects answered with one: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none. protocol/specs/src/worker/messages.json, /logged/10/fields/model. */
-    public fun workerMessagesLoggedAnthropicAnsweredStructuredFieldsModel(model: String): String = model
+    /** A generation of an array of objects answered with one, on an engine of any provider but Ollama: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/model. */
+    public fun workerMessagesLoggedAnsweredStructuredFieldsModel(model: String): String = model
 
-    /** An Anthropic engine's generation of an array of objects answered with one: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none. protocol/specs/src/worker/messages.json, /logged/10/fields/items. */
-    public fun workerMessagesLoggedAnthropicAnsweredStructuredFieldsItems(items: String): String = items
+    /** A generation of an array of objects answered with one, on an engine of any provider but Ollama: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/items. */
+    public fun workerMessagesLoggedAnsweredStructuredFieldsItems(items: String): String = items
 
-    /** An Anthropic engine's generation of an array of objects answered with one: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` its `stop_reason`. `requestId` is the answer's `request-id` header, or null where it has none. protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason. */
-    public fun workerMessagesLoggedAnthropicAnsweredStructuredFieldsStopReason(stopReason: String): String = stopReason
+    /** A generation of an array of objects answered with one, on an engine of any provider but Ollama: `{model}` is the model, `{items}` how many objects it holds, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequestId` is what the provider names the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId`, or a Together answer's `id`; or null where it has none. protocol/specs/src/worker/messages.json, /logged/9/fields/stopReason. */
+    public fun workerMessagesLoggedAnsweredStructuredFieldsStopReason(stopReason: String): String = stopReason
 
-    /** An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` its `stop_reason`. `contentTypes` is the `type` of each block of its `content`, in order. protocol/specs/src/worker/messages.json, /logged/11/fields/model. */
+    /** An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `contentTypes` is the `type` of each block of its `content`, in order. protocol/specs/src/worker/messages.json, /logged/10/fields/model. */
     public fun workerMessagesLoggedAnthropicEmptyFieldsModel(model: String): String = model
 
-    /** An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` its `stop_reason`. `contentTypes` is the `type` of each block of its `content`, in order. protocol/specs/src/worker/messages.json, /logged/11/fields/stopReason. */
+    /** An Anthropic engine's answer with no text block, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `contentTypes` is the `type` of each block of its `content`, in order. protocol/specs/src/worker/messages.json, /logged/10/fields/stopReason. */
     public fun workerMessagesLoggedAnthropicEmptyFieldsStopReason(stopReason: String): String = stopReason
 
-    /** An answer the provider withheld (`withheld`): `{model}` is the model. `category` is its `stop_details.category`, or null where it states none. protocol/specs/src/worker/messages.json, /logged/12/fields/model. */
+    /** A Google engine's answer with no text but the model's thoughts, or none (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thoughtsTokens` is the answer's `thoughtsTokenCount`, or null where it states none. protocol/specs/src/worker/messages.json, /logged/11/fields/model. */
+    public fun workerMessagesLoggedGoogleEmptyFieldsModel(model: String): String = model
+
+    /** A Google engine's answer with no text but the model's thoughts, or none (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thoughtsTokens` is the answer's `thoughtsTokenCount`, or null where it states none. protocol/specs/src/worker/messages.json, /logged/11/fields/stopReason. */
+    public fun workerMessagesLoggedGoogleEmptyFieldsStopReason(stopReason: String): String = stopReason
+
+    /** An OpenAI engine's answer with no final text, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `outputTypes` is the `type` of each item of its `output`, in order. protocol/specs/src/worker/messages.json, /logged/12/fields/model. */
+    public fun workerMessagesLoggedOpenaiEmptyFieldsModel(model: String): String = model
+
+    /** An OpenAI engine's answer with no final text, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `outputTypes` is the `type` of each item of its `output`, in order. protocol/specs/src/worker/messages.json, /logged/12/fields/stopReason. */
+    public fun workerMessagesLoggedOpenaiEmptyFieldsStopReason(stopReason: String): String = stopReason
+
+    /** A Together engine's answer with no `content`, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `reasoning`, or of its `reasoning_content`, in code points, or null where it carries neither. protocol/specs/src/worker/messages.json, /logged/13/fields/model. */
+    public fun workerMessagesLoggedTogetherEmptyFieldsModel(model: String): String = model
+
+    /** A Together engine's answer with no `content`, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the length of its `reasoning`, or of its `reasoning_content`, in code points, or null where it carries neither. protocol/specs/src/worker/messages.json, /logged/13/fields/stopReason. */
+    public fun workerMessagesLoggedTogetherEmptyFieldsStopReason(stopReason: String): String = stopReason
+
+    /** A Together engine's answer that carries a `reasoning` or a `reasoning_content` although it was asked with `reasoning.enabled` false, said once for the answer: `{model}` is the model, and `{thinkingChars}` its length in code points, in decimal digits. protocol/specs/src/worker/messages.json, /logged/14/fields/model. */
+    public fun workerMessagesLoggedTogetherThinkingFieldsModel(model: String): String = model
+
+    /** A Together engine's answer that carries a `reasoning` or a `reasoning_content` although it was asked with `reasoning.enabled` false, said once for the answer: `{model}` is the model, and `{thinkingChars}` its length in code points, in decimal digits. protocol/specs/src/worker/messages.json, /logged/14/fields/thinkingChars. */
+    public fun workerMessagesLoggedTogetherThinkingFieldsThinkingChars(thinkingChars: String): String = thinkingChars
+
+    /** A Together model whose entry in the model list states no context length, so that its window is the model catalogue's (WORKER-SERVICE.md M8): `{model}` is the model, and `{contextTokens}` that window, in decimal digits. protocol/specs/src/worker/messages.json, /logged/15/fields/model. */
+    public fun workerMessagesLoggedTogetherWindowFieldsModel(model: String): String = model
+
+    /** A Together model whose entry in the model list states no context length, so that its window is the model catalogue's (WORKER-SERVICE.md M8): `{model}` is the model, and `{contextTokens}` that window, in decimal digits. protocol/specs/src/worker/messages.json, /logged/15/fields/contextTokens. */
+    public fun workerMessagesLoggedTogetherWindowFieldsContextTokens(contextTokens: String): String = contextTokens
+
+    /** A generation the provider refused, once it is not to be asked again (`refused`): `{provider}` is the provider, `{model}` the model, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /logged/16/fields/provider. */
+    public fun workerMessagesLoggedGenerationRefusedFieldsProvider(provider: String): String = provider
+
+    /** A generation the provider refused, once it is not to be asked again (`refused`): `{provider}` is the provider, `{model}` the model, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /logged/16/fields/model. */
+    public fun workerMessagesLoggedGenerationRefusedFieldsModel(model: String): String = model
+
+    /** A generation the provider refused, once it is not to be asked again (`refused`): `{provider}` is the provider, `{model}` the model, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /logged/16/fields/status. */
+    public fun workerMessagesLoggedGenerationRefusedFieldsStatus(status: String): String = status
+
+    /** A generation the provider refused, once it is not to be asked again (`refused`): `{provider}` is the provider, `{model}` the model, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /logged/16/fields/said. */
+    public fun workerMessagesLoggedGenerationRefusedFieldsSaid(message: String): String = message
+
+    /** A generation that ended with no status and no whole answer, once it is not to be asked again (`generation-unanswered`): `{provider}` is the provider, and `{model}` the model. `reason` is the failure's words and those of what caused it. protocol/specs/src/worker/messages.json, /logged/17/fields/provider. */
+    public fun workerMessagesLoggedGenerationUnansweredFieldsProvider(provider: String): String = provider
+
+    /** A generation that ended with no status and no whole answer, once it is not to be asked again (`generation-unanswered`): `{provider}` is the provider, and `{model}` the model. `reason` is the failure's words and those of what caused it. protocol/specs/src/worker/messages.json, /logged/17/fields/model. */
+    public fun workerMessagesLoggedGenerationUnansweredFieldsModel(model: String): String = model
+
+    /** A generation the provider answered as failed (`generation-failed`): `{provider}` is the provider, `{model}` the model, and `{code}` the code it states, or `unknown` where it states none. protocol/specs/src/worker/messages.json, /logged/18/fields/provider. */
+    public fun workerMessagesLoggedGenerationFailedFieldsProvider(provider: String): String = provider
+
+    /** A generation the provider answered as failed (`generation-failed`): `{provider}` is the provider, `{model}` the model, and `{code}` the code it states, or `unknown` where it states none. protocol/specs/src/worker/messages.json, /logged/18/fields/model. */
+    public fun workerMessagesLoggedGenerationFailedFieldsModel(model: String): String = model
+
+    /** A generation the provider answered as failed (`generation-failed`): `{provider}` is the provider, `{model}` the model, and `{code}` the code it states, or `unknown` where it states none. protocol/specs/src/worker/messages.json, /logged/18/fields/code. */
+    public fun workerMessagesLoggedGenerationFailedFieldsCode(code: String): String = code
+
+    /** An answer given whole, and not as a stream, whose body is not a JSON object (`details`' `not-an-object`): `{provider}` is the provider, and `{model}` the model. protocol/specs/src/worker/messages.json, /logged/19/fields/provider. */
+    public fun workerMessagesLoggedNotAnObjectFieldsProvider(provider: String): String = provider
+
+    /** An answer given whole, and not as a stream, whose body is not a JSON object (`details`' `not-an-object`): `{provider}` is the provider, and `{model}` the model. protocol/specs/src/worker/messages.json, /logged/19/fields/model. */
+    public fun workerMessagesLoggedNotAnObjectFieldsModel(model: String): String = model
+
+    /** An answer that holds more than the one asked for (`details`' `several`): `{provider}` is the provider, `{model}` the model, `{stopReason}` why the model stopped, as `unreadable` says it, and `{count}` how many it holds, in decimal digits. protocol/specs/src/worker/messages.json, /logged/20/fields/provider. */
+    public fun workerMessagesLoggedSeveralFieldsProvider(provider: String): String = provider
+
+    /** An answer that holds more than the one asked for (`details`' `several`): `{provider}` is the provider, `{model}` the model, `{stopReason}` why the model stopped, as `unreadable` says it, and `{count}` how many it holds, in decimal digits. protocol/specs/src/worker/messages.json, /logged/20/fields/model. */
+    public fun workerMessagesLoggedSeveralFieldsModel(model: String): String = model
+
+    /** An answer that holds more than the one asked for (`details`' `several`): `{provider}` is the provider, `{model}` the model, `{stopReason}` why the model stopped, as `unreadable` says it, and `{count}` how many it holds, in decimal digits. protocol/specs/src/worker/messages.json, /logged/20/fields/stopReason. */
+    public fun workerMessagesLoggedSeveralFieldsStopReason(stopReason: String): String = stopReason
+
+    /** An answer that holds more than the one asked for (`details`' `several`): `{provider}` is the provider, `{model}` the model, `{stopReason}` why the model stopped, as `unreadable` says it, and `{count}` how many it holds, in decimal digits. protocol/specs/src/worker/messages.json, /logged/20/fields/answers. */
+    public fun workerMessagesLoggedSeveralFieldsAnswers(count: String): String = count
+
+    /** An answer the provider withheld (`withheld`): `{model}` is the model, and `{reason}` the provider's word for why, as `withheld` fills it. `category` is an Anthropic answer's `stop_details.category`, or null where it states none or is another provider's. protocol/specs/src/worker/messages.json, /logged/21/fields/model. */
     public fun workerMessagesLoggedWithheldFieldsModel(model: String): String = model
 
-    /** An answer the provider withheld (`withheld`): `{model}` is the model. `category` is its `stop_details.category`, or null where it states none. protocol/specs/src/worker/messages.json, /logged/12/fields/stopReason. */
-    public fun workerMessagesLoggedWithheldFieldsStopReason(): String = "refusal"
+    /** An answer the provider withheld (`withheld`): `{model}` is the model, and `{reason}` the provider's word for why, as `withheld` fills it. `category` is an Anthropic answer's `stop_details.category`, or null where it states none or is another provider's. protocol/specs/src/worker/messages.json, /logged/21/fields/stopReason. */
+    public fun workerMessagesLoggedWithheldFieldsStopReason(reason: String): String = reason
 
-    /** An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/13/fields/model. */
+    /** An answer asked for as an array of objects that has a text and cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/22/fields/model. */
     public fun workerMessagesLoggedUnreadableFieldsModel(model: String): String = model
 
-    /** An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/13/fields/textLength. */
+    /** An answer asked for as an array of objects that has a text and cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/22/fields/textLength. */
     public fun workerMessagesLoggedUnreadableFieldsTextLength(textLength: String): String = textLength
 
-    /** An answer an Ollama or an Anthropic engine was asked for as an array of objects that cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/13/fields/stopReason. */
+    /** An answer asked for as an array of objects that has a text and cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/22/fields/stopReason. */
     public fun workerMessagesLoggedUnreadableFieldsStopReason(stopReason: String): String = stopReason
 
-    /** An engine left out of a limits answer because its limits could not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/14/fields/engine. */
+    /** An engine left out of a limits answer because its limits could not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/23/fields/engine. */
     public fun workerMessagesLoggedLimitsUnlearnedFieldsEngine(provider: String, model: String): String = provider + " " + model
 
-    /** An engine left out of a limits answer because its limits were not learned within 1.5 seconds (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. protocol/specs/src/worker/messages.json, /logged/15/fields/engine. */
+    /** An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/engine. */
     public fun workerMessagesLoggedLimitsLateFieldsEngine(provider: String, model: String): String = provider + " " + model
 
-    /** A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words. protocol/specs/src/worker/messages.json, /logged/16/fields/operation. */
+    /** An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs. */
+    public fun workerMessagesLoggedLimitsLateFieldsBudgetMs(budgetMs: String): String = budgetMs
+
+    /** Requests a service never read, because it fell behind the stream that carries them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request. protocol/specs/src/worker/messages.json, /logged/25/fields/missed. */
+    public fun workerMessagesLoggedLimitsMissedFieldsMissed(missed: String): String = missed
+
+    /** A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words. protocol/specs/src/worker/messages.json, /logged/26/fields/operation. */
     public fun workerMessagesLoggedLimitsUnsentFieldsOperation(operation: String): String = operation
 
-    /** A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/17/fields/attempt. */
+    /** A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/27/fields/attempt. */
     public fun workerMessagesLoggedPdfRepairedFieldsAttempt(attempt: String): String = attempt
 
-    /** A PDF whose source compiles, and does not with each claim's end marked, so that it is uploaded without its citations (Y13): `{citations}` is how many there were, in decimal digits. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/18/fields/citations. */
+    /** A PDF whose source compiles, and does not with each claim's end marked, so that it is uploaded without its citations (Y13): `{citations}` is how many there were, in decimal digits. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/28/fields/citations. */
     public fun workerMessagesLoggedCitationsUnmarkedFieldsCitations(citations: String): String = citations
 
-    /** A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or the claim's first 80 code points. protocol/specs/src/worker/messages.json, /logged/19/fields/citedResourceId. */
+    /** A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or the claim's first 80 code points. protocol/specs/src/worker/messages.json, /logged/29/fields/citedResourceId. */
     public fun workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId: String): String = citedResourceId
 
-    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/20/fields/jobId. */
+    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/30/fields/jobId. */
     public fun workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId: String): String = jobId
 
-    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/20/fields/resourceId. */
+    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId. */
     public fun workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId: String): String = resourceId
 
-    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/20/fields/citations. */
+    /** A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/30/fields/citations. */
     public fun workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: String): String = citations
 
-    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/jobId. */
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/jobId. */
     public fun workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: String): String = jobId
 
-    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/resourceId. */
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId. */
     public fun workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: String): String = resourceId
 
-    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/citedResourceId. */
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId. */
     public fun workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId: String): String = citedResourceId
 
-    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/21/fields/landedPage. */
+    /** A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage. */
     public fun workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: String): String = landedPage
+
+    /** A claim refused for any reason but `unauthorized`, after which the engine claims again at its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said. protocol/specs/src/worker/messages.json, /logged/32/fields/domain. */
+    public fun workerMessagesLoggedClaimDeclinedFieldsDomain(domain: String): String = domain
+
+    /** A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job. protocol/specs/src/worker/messages.json, /logged/33/fields/jobId. */
+    public fun workerMessagesLoggedCancelRequestedFieldsJobId(jobId: String): String = jobId
+
+    /** What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words, and `failureClass` its class, or null where it has none. protocol/specs/src/worker/messages.json, /logged/34/fields/jobId. */
+    public fun workerMessagesLoggedJobFailedFieldsJobId(jobId: String): String = jobId
+
+    /** A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/35/fields/jobId. */
+    public fun workerMessagesLoggedFailureUnsentFieldsJobId(jobId: String): String = jobId
+
+    /** A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/provider. */
+    public fun workerMessagesLoggedGenerationOutOfTimeFieldsProvider(provider: String): String = provider
+
+    /** A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/model. */
+    public fun workerMessagesLoggedGenerationOutOfTimeFieldsModel(model: String): String = model
+
+    /** A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/label. */
+    public fun workerMessagesLoggedGenerationOutOfTimeFieldsLabel(provider: String, model: String): String = provider + ":" + model
+
+    /** A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs. */
+    public fun workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(boundMs: String): String = boundMs
+
+    /** A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/depth. */
+    public fun workerMessagesLoggedPieceHalvedFieldsDepth(depth: String): String = depth
+
+    /** A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/pieceChars. */
+    public fun workerMessagesLoggedPieceHalvedFieldsPieceChars(pieceChars: String): String = pieceChars
+
+    /** A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/nextChunkSizeTokens. */
+    public fun workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(size: String): String = size
+
+    /** A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars. */
+    public fun workerMessagesLoggedPieceAskedAgainFieldsPieceChars(pieceChars: String): String = pieceChars
+
+    /** A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/pieceTokens. */
+    public fun workerMessagesLoggedPieceAskedAgainFieldsPieceTokens(pieceTokens: String): String = pieceTokens
+
+    /** A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars. */
+    public fun workerMessagesLoggedPieceKeptFieldsPieceChars(pieceChars: String): String = pieceChars
+
+    /** A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens. */
+    public fun workerMessagesLoggedPieceKeptFieldsPieceTokens(pieceTokens: String): String = pieceTokens
+
+    /** A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged. */
+    public fun workerMessagesLoggedPieceKeptFieldsSalvaged(mentions: String): String = mentions
+
+    /** An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes. */
+    public fun workerMessagesLoggedExtractionAskedFieldsEntityTypes(entityType: String): String = entityType
+
+    /** An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/chars. */
+    public fun workerMessagesLoggedExtractionAskedFieldsChars(textLength: String): String = textLength
+
+    /** An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/openingChunkSizeTokens. */
+    public fun workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(size: String): String = size
+
+    /** An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/ceilingChunkSizeTokens. */
+    public fun workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(ceiling: String): String = ceiling
+
+    /** An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget. */
+    public fun workerMessagesLoggedExtractionAskedFieldsOutputBudget(output: String): String = output
+
+    /** An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/at. */
+    public fun workerMessagesLoggedExtractionAnsweredFieldsAt(at: String): String = at
+
+    /** An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars. */
+    public fun workerMessagesLoggedExtractionAnsweredFieldsTotalChars(textLength: String): String = textLength
+
+    /** An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens. */
+    public fun workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(size: String): String = size
+
+    /** An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars. */
+    public fun workerMessagesLoggedExtractionAnsweredFieldsPieceChars(pieceChars: String): String = pieceChars
+
+    /** An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/items. */
+    public fun workerMessagesLoggedExtractionAnsweredFieldsItems(items: String): String = items
+
+    /** A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars. */
+    public fun workerMessagesLoggedCountFailedFieldsPieceChars(pieceChars: String): String = pieceChars
+
+    /** A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars. */
+    public fun workerMessagesLoggedCountUnansweredFieldsPieceChars(pieceChars: String): String = pieceChars
+
+    /** A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason. */
+    public fun workerMessagesLoggedCountUnansweredFieldsStopReason(stopReason: String): String = stopReason
+
+    /** A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/43/fields/elements. */
+    public fun workerMessagesLoggedCountUnansweredFieldsElements(elements: String): String = elements
+
+    /** A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/44/fields/motivation. */
+    public fun workerMessagesLoggedProposalsReadFieldsMotivation(motivation: String): String = motivation
+
+    /** A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/44/fields/proposals. */
+    public fun workerMessagesLoggedProposalsReadFieldsProposals(proposals: String): String = proposals
+
+    /** A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/44/fields/elements. */
+    public fun workerMessagesLoggedProposalsReadFieldsElements(elements: String): String = elements
+
+    /** A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it. protocol/specs/src/worker/messages.json, /logged/46/fields/text. */
+    public fun workerMessagesLoggedMentionOfAnotherTypeFieldsText(exact: String): String = exact
+
+    /** A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it. protocol/specs/src/worker/messages.json, /logged/46/fields/entityType. */
+    public fun workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(entityType: String): String = entityType
+
+    /** A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json, /logged/47/fields/text. */
+    public fun workerMessagesLoggedMentionUnfoundFieldsText(exact: String): String = exact
+
+    /** A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json, /logged/47/fields/entityType. */
+    public fun workerMessagesLoggedMentionUnfoundFieldsEntityType(entityType: String): String = entityType
+
+    /** A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/48/fields/motivation. */
+    public fun workerMessagesLoggedProposalUnfoundFieldsMotivation(motivation: String): String = motivation
+
+    /** A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/48/fields/text. */
+    public fun workerMessagesLoggedProposalUnfoundFieldsText(exact: String): String = exact
+
+    /** A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/motivation. */
+    public fun workerMessagesLoggedTagUnfoundFieldsMotivation(): String = "tagging"
+
+    /** A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/category. */
+    public fun workerMessagesLoggedTagUnfoundFieldsCategory(category: String): String = category
+
+    /** A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/text. */
+    public fun workerMessagesLoggedTagUnfoundFieldsText(exact: String): String = exact
+
+    /** A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/label. */
+    public fun workerMessagesLoggedAnchoredInDoubtFieldsLabel(label: String): String = label
+
+    /** A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/text. */
+    public fun workerMessagesLoggedAnchoredInDoubtFieldsText(exact: String): String = exact
+
+    /** A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod. */
+    public fun workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(anchorMethod: String): String = anchorMethod
+
+    /** A yield job whose `task` is none GenerationJobRequest names, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json, /logged/51/fields/task. */
+    public fun workerMessagesLoggedTaskUnknownFieldsTask(task: String): String = task
+
+    /** A yield job whose `structure` is not empty and none GenerationJobRequest names, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure. protocol/specs/src/worker/messages.json, /logged/52/fields/structure. */
+    public fun workerMessagesLoggedStructureUnknownFieldsStructure(structure: String): String = structure
+
+    /** A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote. protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId. */
+    public fun workerMessagesLoggedCitationUnshownFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it. protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId. */
+    public fun workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it. protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId. */
+    public fun workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(annotationId: String): String = annotationId
+
+    /** A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source. protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId. */
+    public fun workerMessagesLoggedCitationUnnamedFieldsResourceId(resourceId: String): String = resourceId
+
+    /** A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/jobId. */
+    public fun workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(jobId: String): String = jobId
+
+    /** A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/storageUri. */
+    public fun workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(storageUri: String): String = storageUri
+
+    /** A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/format. */
+    public fun workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(mediaType: String): String = mediaType
+
+    /** A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/expectedExtension. */
+    public fun workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(extension: String): String = extension
 }

@@ -1,4 +1,5 @@
-(* Haskell: module Xynolog.Internal.Generated.FaultSaid, [faultSaid], and
+(* Haskell: module Xynolog.Internal.Generated.FaultSaid, whose [said]
+   Xynolog.Refusals exports, and
    under test/ Xynolog.Internal.Generated.FaultSaidRows, which Main.hs
    reads. *)
 
@@ -53,7 +54,7 @@ let file (t : Table.t) =
           H.Value
             {
               about = [ Table.about ];
-              name = "faultSaid";
+              name = "said";
               type_ = T_fun (T_name "Fault", T_name "Text");
               clauses = List.concat_map clauses t.said;
             };

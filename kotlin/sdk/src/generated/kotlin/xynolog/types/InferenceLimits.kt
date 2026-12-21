@@ -8,16 +8,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window. */
+/** A model's ceilings as its engine has learned them: from the provider itself where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the window of Together's model list, M8), and otherwise from the model catalogue the service's document names (B4): all of an OpenAI model's (M7), and what a Together model writes and the most input it takes. contextTokens is the most input a model takes, and maxOutputTokens the most it writes. Ollama has one window for both and no separate ceiling on either, so it reports the window as both: maxOutputTokens === contextTokens is read as a shared window. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class InferenceLimits(
-    /** The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window. */
+    /** The most input the model takes, in tokens. Ollama: its window, which what it writes shares. OpenAI and Together: the window too, where nothing states that the model takes less input than that. */
     public val contextTokens: Long,
     /** Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window. */
     public val maxOutputTokens: Long,
-    /** Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim. */
+    /** Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: what the model catalogue says, M6 to M8). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim. */
     public val acceptsTemperature: Boolean? = null,
 ) {
     /** How Java makes a `InferenceLimits`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

@@ -530,106 +530,60 @@ let lacking : (item * (Coverage_sdk.t * lack) list) list =
       [
         ( Typescript,
           Absent
-            "TypeScript's transport finds a body's fault with faultOf and says \
-             it with said." );
+            "TypeScript finds a value's fault with faultOf and says it with \
+             said." );
         ( Python,
           Absent
-            "Its HTTP transport is in the SDK's own package, and reads its \
-             answers by the table there." );
+            "Python finds a value's fault with fault_of and says it with said."
+        );
         ( Go,
           Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Csharp, Absent "Its HTTP transport is in the SDK's own assembly.");
+            "The SDK holds what it reads to the table itself, and a Fault says \
+             itself (String)." );
+        ( Csharp,
+          Absent
+            "The SDK holds what it reads to the table itself, and says a fault \
+             with Said." );
         ( Haskell,
           Absent
-            "Its HTTP transport is in the same Cabal package and reads \
-             refusals internally." );
+            "The SDK holds what it reads to the table itself, and says a fault \
+             with said." );
         ( Kotlin,
           Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Ocaml, Absent "OCaml renders the shared fault with said.");
-        (Swift, Absent "Its HTTP transport is in the SDK's own package.");
+            "The SDK holds what it reads to the table itself, and says a fault \
+             with said." );
+        ( Ocaml,
+          Absent
+            "OCaml takes a refused read's fault with fault_of and says it with \
+             said." );
+        ( Swift,
+          Absent
+            "Swift finds a value's fault with faultOf and says it with said." );
       ] );
     ( Module_member ("refusals", "faultOf"),
       [
-        ( Python,
-          Absent
-            "Its HTTP transport is in the SDK's own package, and reads its \
-             answers by the table there." );
         ( Rust,
           Absent
             "Rust's transport crate is told a body's fault in words \
              (fault_said), and a refused frame's as its refusal \
              (FrameRefusal::of)." );
-        ( Go,
-          Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Csharp, Absent "Its HTTP transport is in the SDK's own assembly.");
-        ( Haskell,
-          Absent
-            "Its HTTP transport is in the same Cabal package and reads \
-             refusals internally." );
-        ( Kotlin,
-          Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Swift, Absent "Its HTTP transport is in the SDK's own package.");
+        (Go, Absent "The SDK holds what it reads to the table itself.");
+        (Csharp, Absent "The SDK holds what it reads to the table itself.");
+        (Haskell, Absent "The SDK holds what it reads to the table itself.");
+        (Kotlin, Absent "The SDK holds what it reads to the table itself.");
       ] );
     ( Module_member ("refusals", "said"),
       [
-        ( Python,
-          Absent
-            "Its HTTP transport is in the SDK's own package, and reads its \
-             answers by the table there." );
-        ( Rust,
-          Absent
-            "Rust's transport crate is told a body's fault in words \
-             (fault_said), and a refused frame's as its refusal \
-             (FrameRefusal::of)." );
-        ( Go,
-          Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Csharp, Absent "Its HTTP transport is in the SDK's own assembly.");
-        ( Haskell,
-          Absent
-            "Its HTTP transport is in the same Cabal package and reads \
-             refusals internally." );
-        ( Kotlin,
-          Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Swift, Absent "Its HTTP transport is in the SDK's own package.");
+        (Rust, Absent "A Fault says itself, as Rust has it: its Display.");
+        (Go, Absent "A Fault says itself, as Go has it: its String.");
       ] );
     ( Module_member ("refusals", "Fault"),
       [
-        ( Python,
-          Absent
-            "Its HTTP transport is in the SDK's own package, and reads its \
-             answers by the table there." );
-        ( Rust,
-          Absent
-            "Rust's transport crate is told a body's fault in words \
-             (fault_said), and a refused frame's as its refusal \
-             (FrameRefusal::of)." );
-        ( Go,
-          Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
-        (Csharp, Absent "Its HTTP transport is in the SDK's own assembly.");
-        ( Kotlin,
-          Absent
-            "Its HTTP transport is in the SDK's own module, and reads its \
-             answers by the table there." );
         ( Ocaml,
           Absent
             "OCaml's fault is the generated Fault.t, a module of its own that \
              every reader of a schema shares; Refusals.fault_of reads one and \
              Refusals.said says it." );
-        (Swift, Absent "Its HTTP transport is in the SDK's own package.");
       ] );
     ( Worker_member ("claims", "next"),
       [

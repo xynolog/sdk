@@ -9,6 +9,11 @@ let case name test = Alcotest.test_case name `Quick test
 let lays ?(indent = 0) ?(prefix = "") expr expected () =
   Alcotest.(check string) "layout" expected (P.statement ~indent prefix expr)
 
+let assigns ?(indent = 0) annotation value expected () =
+  Alcotest.(check (list string))
+    "layout" [ expected ]
+    (P.stmt ~indent (P.assign "X" ~annotation ~value))
+
 let names = List.map (fun n -> P.item (P.Name n))
 let strings = List.map (fun s -> P.item (P.Str s))
 
@@ -203,6 +208,19 @@ let cases =
         ^ String.make 70 'z' ^ ",\n    )\n)"));
     case "a string with more double quotes than single is in single quotes"
       (lays (P.Str {|"a'b\c"|}) {|'"a\'b\\c"'|});
+    case "a text too long for its line after a subscript is in parentheses"
+      (let text = String.make 140 'x' in
+       assigns ~indent:4
+         (P.sub "ClassVar" (names [ "str" ]))
+         (P.Str text)
+         ("    X: ClassVar[str] = (\n        \"" ^ text ^ "\"\n    )"));
+    case "one that fits is on it"
+      (assigns
+         (P.sub "ClassVar" (names [ "str" ]))
+         (P.Str "x") {|X: ClassVar[str] = "x"|});
+    case "a text too long for its line after a name stays on it"
+      (let text = String.make 140 'x' in
+       assigns (P.Name "str") (P.Str text) ("X: str = \"" ^ text ^ "\""));
     case "an import too long for its line is one name a line" (fun () ->
         Alcotest.(check string)
           "import"

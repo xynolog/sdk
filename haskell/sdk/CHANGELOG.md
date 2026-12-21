@@ -8,6 +8,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Added
 
+- `Xynolog.Refusals.said`: what every SDK says of a `Fault`, in the words of
+  Protocol's `client/fault-words.json`. It was internal. A service can refuse
+  its settings document in the words a transport refuses an answer in.
 - `Xynolog.ProtocolData`: Protocol's printed tree, laid at the root a caller
   names, read as types. A function for each table reads it as its type:
   `Xynolog.Types`' type of it where the SDK has one, else a type the module
@@ -42,6 +45,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 330d400 (protocol#263): a knowledge base's DID has one
+  spelling, and `KbDid` refuses every other. A part of its domain is ASCII
+  letters, digits, `.`, `-` and `_`, written as themselves, and any other
+  character percent-encoded in upper case, but for `~`, which it never holds;
+  and none is empty, `.` or `..`. So `did:web:localhost%3a4000`,
+  `did:web:example.org:%72esearch` and `did:web:bücher.example`, which it took,
+  it refuses. The `domain` a project file states, `roots init` is given and a
+  knowledge base's identity holds is held to the same rule.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Xynolog.Identity.kbDid` returns `Either String KbDid`, the type
   `LibrarianHealth`, `SmelterHealth` and `WeaverHealth` take for `kb`, where it
@@ -214,9 +225,107 @@ the coming release's, and gathers its changes as they land.
   (`WorkerPromptCasesRepair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `LibrarianMessages` gains
+  `librarianMessagesLogged`, and `Xynolog.ServiceTexts` a function for each
+  text a row fills, such as `librarianMessagesLoggedTextScoresFieldsResources`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` of `Xynolog.ServiceTexts`
+  writes that line, and its last parameter is `fault`, where it was `members`:
+  the document's first fault in the words of Protocol's
+  `client/fault-words.json`, in place of a line for each way the document is
+  not its schema's. A call that gives its arguments by position still compiles,
+  and says the wrong thing until it is given the fault. The functions that
+  wrote those lines are gone: `serviceEnvironmentBootRefusalsMembersMissing`,
+  `serviceEnvironmentBootRefusalsMembersUndeclared`,
+  `serviceEnvironmentBootRefusalsMembersOther`, `workerMessagesReasonsMissing`
+  and `workerMessagesReasonsOther`. So are `workerMessagesBootInvalid` and
+  `librarianMessagesBootInvalid`:
+  `serviceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `ServiceEnvironmentBootRefusalsMembersItem` and
+  `WorkerMessagesReasonsItem` are gone with the field
+  `serviceEnvironmentBootRefusalsMembers` and the field
+  `workerMessagesReasons`. The table of the shared refusals lists the Smelter
+  among its `services`, and the Weaver's `boot` has the rows `unnamed`,
+  `unreadable`, `not-json`, `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `Xynolog.ServiceTexts` gains a function
+  for each text a row fills, such as
+  `workerMessagesLoggedClaimDeclinedFieldsDomain`.
+  `Xynolog.Timing.inferenceTimeoutMs` is how long a worker gives one
+  generation, and `Xynolog.Timing.inferenceHeartbeatMs` how often it says again
+  where a detection stands while it awaits one.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `Xynolog.ServiceTexts`, `workerMessagesErrorsRefused`
+  is the error of a generation a provider refused, given what the provider is
+  called, the status and the message, in place of
+  `workerMessagesErrorsOllamaRefused`, `workerMessagesErrorsAnthropicRefused`
+  and `workerMessagesSaidAnthropic`. `workerMessagesErrorsLimitsRefused`,
+  `workerMessagesErrorsLimitsUnanswered` and
+  `workerMessagesErrorsLimitsUnstated` are the errors of learning a model's
+  limits, given what was asked, such as `workerMessagesSaidLimitsFromOllama`,
+  in place of `workerMessagesErrorsOllamaLimitsRefused`,
+  `workerMessagesErrorsAnthropicLimitsRefused`,
+  `workerMessagesErrorsAnthropicLimitsUnanswered`,
+  `workerMessagesErrorsNoContextLength` and `workerMessagesErrorsNoCeilings`.
+  `workerMessagesErrorsWithheld` takes `reason`, the provider's word for why,
+  before `why`, and `workerMessagesLoggedWithheldFieldsStopReason` takes it
+  too, where it took nothing. The functions of the log lines of a generation
+  asked for and answered no longer name Anthropic, so
+  `workerMessagesLoggedAnthropicAskedFieldsModel` is
+  `workerMessagesLoggedAskedFieldsModel`, and those of a refused one are named
+  `workerMessagesLoggedGenerationRefusedFieldsStatus` and the like, where they
+  were named `workerMessagesLoggedOllamaRefusedFieldsStatus`. The keys of
+  `inferenceProviderKeysProviders` in `InferenceProviderKeys` are each an
+  inference provider, a string before.
+- Protocol ce5d8f8 (protocol#245): `Xynolog.ProtocolData.inferenceDriverCases`
+  reads Protocol's new `inference/driver-cases.json`, what a driver of Google,
+  OpenAI or Together sends and how it reads each answer, as
+  `InferenceDriverCasesTable`. No SDK calls a provider, so the SDK runs none of
+  its cases. `ServiceTelemetryTelemetryMetricsItem` gains
+  `serviceTelemetryTelemetryMetricsItemUnit`, what a metric's values are in.
+  `Xynolog.Timing.inferenceLimitsTimeoutMs` is how long a service asked for its
+  engines' limits waits for what a provider says of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. The `job` rule of
+  `Xynolog.Tables.retryRules` lists the status.
+- **Breaking:** Protocol cf5c3f7 (protocol#256): a Librarian's health says more
+  than that it is up. `LibrarianHealth` requires `librarianHealthStream`,
+  `librarianHealthStores` and `librarianHealthModels`: the state of its stream
+  of the bus, and how the last thing it asked of each store and of each model
+  ended, as `LibrarianStoreAsked` and `LibrarianModelAsked`.
+- Protocol cf5c3f7 (protocol#256):
+  `Xynolog.ServiceTexts.librarianMessagesBootSchemaUnheld` is a Librarian's
+  refusal to start with a model that holds no reply to a schema.
+  `Xynolog.Timing.inferenceSchemaTimeoutMs` is how long one that starts waits
+  to learn whether its models hold a reply to a schema.
+  `Xynolog.ServiceTables.librarianPlaces` is `librarian/places.json`, how many
+  requests of a channel it answers at once and how many wait, and
+  `Xynolog.ServiceTexts.librarianMessagesFailuresBusy` is what it says to one
+  more. The other messages it logs of its own have a function for each text
+  they fill.
+- Protocol cf5c3f7 (protocol#255) and 330d400 (protocol#263):
+  `Xynolog.ProtocolData.identifiersLinkCases` reads Protocol's new
+  `identifiers/link-cases.json`, how a link to a knowledge base, a resource or
+  an annotation (`xyno:` and the knowledge base's DID, then `/resources/<id>`,
+  then `/annotations/<id>`) is written and read, as
+  `IdentifiersLinkCasesTable`. The SDK writes and reads no link yet, so it runs
+  none of its cases.
+- Protocol 1e7bd6e (protocol#257): `inferenceLimitsContextTokens` is the most
+  input a model takes, which is its window but for a model of OpenAI's or
+  Together's that the model catalogue says reads less.
+  `InferenceDriverCasesModelsValue` gains
+  `inferenceDriverCasesModelsValueMaxInputTokens`, the most input a case's model
+  reads, where the case states it.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - An emit or an upload made inside a span the installed tracer dropped is
   sent in that span's trace, unsampled. hs-opentelemetry begins a dropped
   span's child with no span id, so the SDK's `bus.emit` and `content.put`

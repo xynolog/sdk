@@ -74,7 +74,7 @@ pub const BOOT: RetryRule = RetryRule {
 };
 
 /// A job's retry budget, where not retrying discards a long attempt already
-/// paid for: any server fault, a limit, and an explicit timeout.
+/// paid for: any server fault, a limit, a conflict, and an explicit timeout.
 pub const JOB: RetryRule = RetryRule {
     name: "job",
     retryable: |facts| {

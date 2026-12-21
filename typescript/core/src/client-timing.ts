@@ -64,7 +64,7 @@ export const GENERATION_STALL_PER_TOKEN_MS = 75;
 /** The length assumed of a generation whose request states no `maxTokens`: the worker's own ceiling for one. At this length the floor decides the wait. */
 export const GENERATION_STALL_ASSUMED_TOKENS_COUNT = 500;
 
-/** How long a delegated job a client's state is following may say nothing before that state says the job has gone quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes on, the state keeps following it, and a completion that arrives later still ends it. Above the worker's heartbeat, so reaching it means silence and not a long call. */
+/** How long a delegated job a client's state is following may say nothing before that state says the job has gone quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes on, the state keeps following it, and a completion that arrives later still ends it. Above `inferenceHeartbeatMs`, so reaching it means silence and not a long call. */
 export const DELEGATE_SILENCE_MS = 180000;
 
 /** How long a party that takes jobs waits for the answer to one claim (`job:claim`), from the call and its emit included, as `busRequestTimeoutMs` is for any request. A claim is answered at once, with a job or with nothing pending; one still unanswered here is given up and reported as a refusal, and the party asks again at its next idle moment. */
@@ -85,6 +85,12 @@ export const GENERATED_TEXT_ASKS_COUNT = 8;
 /** How long a worker lets one run of the `typst` program go on: a compile of the source its model wrote for a PDF, and the asking where that source's marks landed. One still running here is ended, and the source is as one the compiler refused (WORKER-SERVICE.md Y19). Typst is a language with loops, and a model can write one that runs for days. A source of 64000 tokens of prose compiles in under a fifth of a second, so one that reaches this is at fault, and is not only long. */
 export const PDF_COMPILE_TIMEOUT_MS = 30000;
 
+/** How long a worker gives one generation, from its request to the whole of its answer, with every asking again of it and the waits between them (WORKER-SERVICE.md F9). One not answered by then is ended. Without it a request its provider never answers holds its engine for good, since an engine that holds a job claims no other. A slow model on a long prompt writes for minutes, and not for tens of them: a detection asks for no more than is written in half of this (definitions/tables/worker/chunk_plan_cases.ml). */
+export const INFERENCE_TIMEOUT_MS = 600000;
+
+/** How often a worker says again where a detection stands while it awaits a generation (`job:report-progress`). A text that is one piece crosses no boundary between pieces, so a job on it would otherwise say nothing from its first asking to its last, and whoever follows it would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`). */
+export const INFERENCE_HEARTBEAT_MS = 15000;
+
 /** How long a viewer waits before it asks again for a resource's anchored text (`GET /resources/{id}/anchored-text`), after an answer that the text is not there yet or an ask that got no answer. The Archivist holds an ask while the Smelter reads the content and answers as soon as it has, so this wait is only for the answers that come at once: a text that is not there and is not being read, and a failure. A viewer does not annotate a resource until it holds the resource's text. */
 export const ANCHORED_TEXT_REASK_MS = 5000;
 
@@ -99,6 +105,12 @@ export const DISCOVERY_INTERVAL_MS = 5000;
 
 /** How many of the resources open in a knowledge base a registry checks against it at once when its session comes up. A connection that has just opened is not handed every check together. */
 export const CHECKS_AT_ONCE_COUNT = 4;
+
+/** How long a service asked for its engines' limits waits for what a provider says of one (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one provider that is slow or gone does not keep back what the others said. Whoever asks is choosing a model, and is told of the rest at once. */
+export const INFERENCE_LIMITS_TIMEOUT_MS = 1500;
+
+/** How long a Librarian that starts waits to learn whether each of its actors' models holds a reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from starting: it logs that it does not know, and starts. */
+export const INFERENCE_SCHEMA_TIMEOUT_MS = 1500;
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
 export interface ClientTiming {

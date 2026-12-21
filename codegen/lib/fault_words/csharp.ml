@@ -1,5 +1,5 @@
-(* C#: csharp/sdk/src/Xynolog/Generated/FaultSaid.g.cs, [Said] of the
-   Required that Serialization/Required.cs writes the rest of, and
+(* C#: csharp/sdk/src/Xynolog/Generated/FaultSaid.g.cs, Xynolog.Refusals,
+   whose [Said] any caller of the SDK may say a fault with, and
    csharp/sdk/tests/Xynolog.Tests/Generated/FaultSaidRows.g.cs, which
    RequiredTests.cs reads. *)
 
@@ -39,17 +39,17 @@ let file (t : Table.t) =
       C.text
         {
           header;
-          nullable = false;
+          nullable = true;
           usings = [ "Xynolog.Types" ];
-          namespace = "Xynolog.Serialization";
+          namespace = "Xynolog";
           decls =
             [
               C.Type
                 {
                   attributes = [];
-                  modifiers = [ Internal; Static; Partial ];
+                  modifiers = [ Public; Static ];
                   kind = Class;
-                  name = "Required";
+                  name = "Refusals";
                   generics = [];
                   params = None;
                   base = None;
@@ -61,7 +61,7 @@ let file (t : Table.t) =
                             ( Table.about,
                               C.Method
                                 {
-                                  modifiers = [ Internal; Static ];
+                                  modifiers = [ Public; Static ];
                                   returns = T "string";
                                   name = "Said";
                                   params =

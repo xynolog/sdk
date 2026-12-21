@@ -26,9 +26,9 @@ RULES: Final[RetryRules] = RetryRules.model_validate_json(
     "did not answer. `follow` is asked only about the code a job's follower's ask for"
     " the job's status failed with, and asks it again at its next poll when the code "
     "is one of `codes`. No rule retries 401: a refused credential is renewed before a"
-    'ny rule is asked.","boot":{"statuses":[429,503,504]},"job":{"statuses":[408,429]'
-    ',"statusFrom":500},"transport":{"statuses":[408,413,429,500,502,503,504],"idempo'
-    'tentMethods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},"refresh":{"status'
-    'es":[408,429],"statusFrom":500,"noResponse":true},"follow":{"codes":["bus.timeou'
-    't","bus.peer-unavailable","rate-limited","unavailable"]}}'
+    'ny rule is asked.","boot":{"statuses":[429,503,504]},"job":{"statuses":[408,409,'
+    '429],"statusFrom":500},"transport":{"statuses":[408,413,429,500,502,503,504],"id'
+    'empotentMethods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},"refresh":{"st'
+    'atuses":[408,429],"statusFrom":500,"noResponse":true},"follow":{"codes":["bus.ti'
+    'meout","bus.peer-unavailable","rate-limited","unavailable"]}}'
 )

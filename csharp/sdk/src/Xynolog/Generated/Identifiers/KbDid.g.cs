@@ -19,7 +19,7 @@ public readonly record struct KbDid
 
     public static bool TryParse(string? text, out KbDid parsed)
     {
-        if (text is not null && global::System.Text.RegularExpressions.Regex.IsMatch(text, "\\Adid:web:[^\\u0009-\\u000D\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028-\\u2029\\u202F\\u205F\\u3000\\uFEFF]+\\z", global::System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+        if (text is not null && global::System.Text.RegularExpressions.Regex.IsMatch(text, "\\Adid:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+\\z", global::System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {
             parsed = new KbDid(text);
             return true;

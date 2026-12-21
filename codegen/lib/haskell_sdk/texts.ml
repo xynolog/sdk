@@ -13,10 +13,15 @@ let camel = function
   | [] -> invalid_arg "Haskell_sdk.Texts: a name of no words"
   | first :: rest -> first ^ pascal rest
 
-(* Haskell's reserved words, and what the Prelude names that an argument
-   would shadow: such an argument is written with a prime after it. *)
+(* What the module takes of the Prelude, which is all it imports of it, so no
+   other name of the Prelude's is there for an argument to shadow. *)
+let prelude = [ H.Plain "show"; Op "-"; Op "<>" ]
+
+(* [show] and Haskell's reserved words: an argument so named is written with a
+   prime after it. *)
 let taken =
   [
+    "show";
     "case";
     "class";
     "data";
@@ -39,40 +44,6 @@ let taken =
     "then";
     "type";
     "where";
-    "id";
-    "max";
-    "min";
-    "lines";
-    "words";
-    "show";
-    "read";
-    "error";
-    "length";
-    "head";
-    "tail";
-    "last";
-    "init";
-    "filter";
-    "map";
-    "not";
-    "seq";
-    "mod";
-    "div";
-    "rem";
-    "sum";
-    "product";
-    "maybe";
-    "either";
-    "fst";
-    "snd";
-    "const";
-    "flip";
-    "zip";
-    "concat";
-    "print";
-    "span";
-    "lookup";
-    "until";
   ]
 
 let argument hole =
@@ -138,6 +109,7 @@ let module_ texts =
         H.import "Data.Text" ~items:[ Plain "Text" ];
         H.import "Data.Text" ~qualified:"T";
         H.import "Numeric.Natural" ~items:[ Plain "Natural" ];
+        H.import "Prelude" ~items:prelude;
       ];
     body = List.map text texts;
   }

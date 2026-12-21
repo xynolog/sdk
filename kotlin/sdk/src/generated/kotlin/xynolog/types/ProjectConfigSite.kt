@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class ProjectConfigSite(
-    /** The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (definitions/schemas/components/schemas/user_id.ml). */
+    /** The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. Spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml). */
     public val domain: String,
     /** The name people see for the knowledge base. */
     public val siteName: String,

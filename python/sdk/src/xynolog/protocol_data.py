@@ -46,6 +46,7 @@ from xynolog.types import (
     LibrarianAnswerFormats,
     LibrarianFollowed,
     LibrarianMessages,
+    LibrarianPlaces,
     McpTools,
     MediaTypesRegistry,
     PrincipalsRoles,
@@ -349,6 +350,24 @@ __all__ = [
     "GraphStoreCasesResourcesListed",
     "GraphStoreCasesTable",
     "GraphStoreCasesWritesItem",
+    "IdentifiersLinkCasesLinksItem",
+    "IdentifiersLinkCasesRefusedItem",
+    "IdentifiersLinkCasesSpellingsItem",
+    "IdentifiersLinkCasesTable",
+    "InferenceDriverCasesAnswersItem",
+    "InferenceDriverCasesAskingsItem",
+    "InferenceDriverCasesCountedItem",
+    "InferenceDriverCasesElements",
+    "InferenceDriverCasesFailure",
+    "InferenceDriverCasesInferenceProvider",
+    "InferenceDriverCasesItemAnswersItem",
+    "InferenceDriverCasesLimitsItem",
+    "InferenceDriverCasesModelsValue",
+    "InferenceDriverCasesProvidersValue",
+    "InferenceDriverCasesRequestsItem",
+    "InferenceDriverCasesService",
+    "InferenceDriverCasesTable",
+    "InferenceDriverCasesUnmadeItem",
     "JobsFilterCasesCasesItem",
     "JobsFilterCasesJob",
     "JobsFilterCasesJobType",
@@ -869,6 +888,8 @@ __all__ = [
     "graph_schema",
     "graph_store_cases",
     "identifiers_kinds",
+    "identifiers_link_cases",
+    "inference_driver_cases",
     "inference_provider_keys",
     "jobs_budgets",
     "jobs_filter_cases",
@@ -882,6 +903,7 @@ __all__ = [
     "librarian_followed",
     "librarian_knowledge_graph_cases",
     "librarian_messages",
+    "librarian_places",
     "librarian_prompt_cases",
     "librarian_reply_cases",
     "librarian_score_cases",
@@ -2669,6 +2691,163 @@ class GraphStoreCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[GraphStoreCasesCasesItem]
 
 
+class IdentifiersLinkCasesLinksItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    link: str
+    knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
+    resource_id: Annotated[str | None, Field(alias="resourceId")]
+    annotation_id: Annotated[str | None, Field(alias="annotationId")]
+
+
+class IdentifiersLinkCasesSpellingsItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    spelling: str
+    knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
+    resource_id: Annotated[str | None, Field(alias="resourceId")]
+    annotation_id: Annotated[str | None, Field(alias="annotationId")]
+
+
+class IdentifiersLinkCasesRefusedItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    link: str
+
+
+class IdentifiersLinkCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    links: list[IdentifiersLinkCasesLinksItem]
+    spellings: list[IdentifiersLinkCasesSpellingsItem]
+    refused: list[IdentifiersLinkCasesRefusedItem]
+
+
+type InferenceDriverCasesInferenceProvider = Literal["anthropic", "google", "llamacpp", "ollama", "openai", "together", "vllm"]
+
+
+class InferenceDriverCasesProvidersValue(WireModel, frozen=True, extra="forbid"):
+    key_header: Annotated[str, Field(alias="keyHeader")]
+    key_value: Annotated[str, Field(alias="keyValue")]
+    at_once: Annotated[int, Field(alias="atOnce")]
+    checks_yield: Annotated[bool, Field(alias="checksYield")]
+    connect_seconds: Annotated[int, Field(alias="connectSeconds")]
+    limits_seconds: Annotated[int | None, Field(alias="limitsSeconds")] = None
+
+
+class InferenceDriverCasesModelsValue(WireModel, frozen=True, extra="forbid"):
+    provider: InferenceDriverCasesInferenceProvider
+    context_tokens: Annotated[int, Field(alias="contextTokens")]
+    max_input_tokens: Annotated[int | None, Field(alias="maxInputTokens")] = None
+    max_output_tokens: Annotated[int, Field(alias="maxOutputTokens")]
+    accepts_temperature: Annotated[bool | None, Field(alias="acceptsTemperature")] = None
+    holds_to_schema: Annotated[bool | None, Field(alias="holdsToSchema")] = None
+    thinking_off: Annotated[Literal[True] | None, Field(alias="thinkingOff")] = None
+    efforts: list[str] | None = None
+    least_budget: Annotated[int | None, Field(alias="leastBudget")] = None
+
+
+class InferenceDriverCasesFailure(WireModel, frozen=True, extra="forbid"):
+    row: str
+    says: str
+    raises: str | None = None
+    status: int | None = None
+    stop_reason: Annotated[str | None, Field(alias="stopReason")] = None
+
+
+class InferenceDriverCasesUnmadeItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    name: str
+    model: str
+    failure: InferenceDriverCasesFailure
+
+
+class InferenceDriverCasesLimitsItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    name: str
+    model: str
+    asked: list[str]
+    status: int | None = None
+    answer: JsonValue | None = None
+    answer_text: Annotated[str | None, Field(alias="answerText")] = None
+    limits: JsonValue | None = None
+    failure: InferenceDriverCasesFailure | None = None
+    logged: list[str]
+
+
+type InferenceDriverCasesService = Literal["worker", "librarian"]
+
+
+class InferenceDriverCasesElements(WireModel, frozen=True, extra="forbid"):
+    service: InferenceDriverCasesService
+    format: str
+
+
+class InferenceDriverCasesRequestsItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    name: str
+    model: str
+    prompt: str
+    max_tokens: Annotated[int, Field(alias="maxTokens")]
+    temperature: float
+    elements: InferenceDriverCasesElements | None = None
+    path: str | None = None
+    body: dict[str, JsonValue] | None = None
+    failure: InferenceDriverCasesFailure | None = None
+
+
+class InferenceDriverCasesAnswersItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    name: str
+    model: str
+    structured: bool
+    status: int | None = None
+    answer: JsonValue | None = None
+    answer_text: Annotated[str | None, Field(alias="answerText")] = None
+    text: str | None = None
+    elements: list[dict[str, JsonValue]] | None = None
+    stop_reason: Annotated[str | None, Field(alias="stopReason")] = None
+    input_tokens: Annotated[int | None, Field(alias="inputTokens")] = None
+    output_tokens: Annotated[int | None, Field(alias="outputTokens")] = None
+    failure: InferenceDriverCasesFailure | None = None
+    logged: list[str]
+
+
+class InferenceDriverCasesItemAnswersItem(WireModel, frozen=True, extra="forbid"):
+    status: int | None = None
+    headers: dict[str, str] | None = None
+    date_in: Annotated[int | None, Field(alias="dateIn")] = None
+    body: dict[str, JsonValue] | None = None
+
+
+class InferenceDriverCasesAskingsItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    name: str
+    provider: InferenceDriverCasesInferenceProvider | None = None
+    answers: list[InferenceDriverCasesItemAnswersItem]
+    least_waits_ms: Annotated[list[int], Field(alias="leastWaitsMs")]
+    most_waits_ms: Annotated[list[int] | None, Field(alias="mostWaitsMs")] = None
+    fails: str | None = None
+
+
+class InferenceDriverCasesCountedItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    name: str
+    providers: list[InferenceDriverCasesInferenceProvider]
+    structured: bool
+    fails: str | None = None
+    detail: str | None = None
+    outcome: str | None = None
+
+
+class InferenceDriverCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    providers: dict[InferenceDriverCasesInferenceProvider, InferenceDriverCasesProvidersValue]
+    models: dict[str, InferenceDriverCasesModelsValue]
+    unmade: list[InferenceDriverCasesUnmadeItem]
+    limits: list[InferenceDriverCasesLimitsItem]
+    requests: list[InferenceDriverCasesRequestsItem]
+    answers: list[InferenceDriverCasesAnswersItem]
+    askings: list[InferenceDriverCasesAskingsItem]
+    counted: list[InferenceDriverCasesCountedItem]
+
+
 type JobsFilterCasesJobType = Literal["mark", "yield"]
 
 type JobsFilterCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
@@ -3253,7 +3432,7 @@ type LibrarianSearchCasesServedValue = LibrarianSearchCasesServedValueAnswers | 
 class LibrarianSearchCasesPreviewPreview(WireModel, frozen=True, extra="forbid"):
     resources: list[JsonValue]
     served: dict[str, LibrarianSearchCasesServedValue]
-    previews: list[str]
+    previews: list[str | None]
 
 
 class LibrarianSearchCasesPreview(WireModel, frozen=True, extra="forbid"):
@@ -6080,6 +6259,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Neo4jGraphConfig.json": "specs/src/graph/Neo4jGraphConfig.json",
         "https://xynolog.org/protocol/Neo4jUri.json": "specs/src/graph/Neo4jUri.json",
         "https://xynolog.org/protocol/IdentifiersKinds.json": "specs/src/identifiers/IdentifiersKinds.json",
+        "https://xynolog.org/protocol/IdentifiersLinkCases.json": "specs/src/identifiers/IdentifiersLinkCases.json",
+        "https://xynolog.org/protocol/InferenceDriverCases.json": "specs/src/inference/InferenceDriverCases.json",
         "https://xynolog.org/protocol/InferenceProviderKeys.json": "specs/src/inference/InferenceProviderKeys.json",
         "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",
         "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
@@ -6097,10 +6278,13 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/LibrarianHealth.json": "specs/src/librarian/LibrarianHealth.json",
         "https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json": "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
         "https://xynolog.org/protocol/LibrarianMessages.json": "specs/src/librarian/LibrarianMessages.json",
+        "https://xynolog.org/protocol/LibrarianModelAsked.json": "specs/src/librarian/LibrarianModelAsked.json",
+        "https://xynolog.org/protocol/LibrarianPlaces.json": "specs/src/librarian/LibrarianPlaces.json",
         "https://xynolog.org/protocol/LibrarianPromptCases.json": "specs/src/librarian/LibrarianPromptCases.json",
         "https://xynolog.org/protocol/LibrarianReplyCases.json": "specs/src/librarian/LibrarianReplyCases.json",
         "https://xynolog.org/protocol/LibrarianScoreCases.json": "specs/src/librarian/LibrarianScoreCases.json",
         "https://xynolog.org/protocol/LibrarianSearchCases.json": "specs/src/librarian/LibrarianSearchCases.json",
+        "https://xynolog.org/protocol/LibrarianStoreAsked.json": "specs/src/librarian/LibrarianStoreAsked.json",
         "https://xynolog.org/protocol/LibrarianWindowCases.json": "specs/src/librarian/LibrarianWindowCases.json",
         "https://xynolog.org/protocol/LibrarianPromptScore.json": "specs/src/librarian/elements/LibrarianPromptScore.json",
         "https://xynolog.org/protocol/LibrarianPromptSuggestion.json": "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
@@ -6560,6 +6744,16 @@ def identifiers_kinds(root: Path) -> IdentifiersKinds:
     return read_model(root, "specs/src/identifiers/kinds.json", IdentifiersKinds)
 
 
+def identifiers_link_cases(root: Path) -> IdentifiersLinkCasesTable:
+    """`identifiers/link-cases.json`, read as `IdentifiersLinkCasesTable`."""
+    return read_model(root, "specs/src/identifiers/link-cases.json", IdentifiersLinkCasesTable)
+
+
+def inference_driver_cases(root: Path) -> InferenceDriverCasesTable:
+    """`inference/driver-cases.json`, read as `InferenceDriverCasesTable`."""
+    return read_model(root, "specs/src/inference/driver-cases.json", InferenceDriverCasesTable)
+
+
 def inference_provider_keys(root: Path) -> InferenceProviderKeys:
     """`inference/provider-keys.json`, read as `InferenceProviderKeys`."""
     return read_model(root, "specs/src/inference/provider-keys.json", InferenceProviderKeys)
@@ -6623,6 +6817,11 @@ def librarian_knowledge_graph_cases(root: Path) -> LibrarianKnowledgeGraphCasesT
 def librarian_messages(root: Path) -> LibrarianMessages:
     """`librarian/messages.json`, read as `LibrarianMessages`."""
     return read_model(root, "specs/src/librarian/messages.json", LibrarianMessages)
+
+
+def librarian_places(root: Path) -> LibrarianPlaces:
+    """`librarian/places.json`, read as `LibrarianPlaces`."""
+    return read_model(root, "specs/src/librarian/places.json", LibrarianPlaces)
 
 
 def librarian_prompt_cases(root: Path) -> LibrarianPromptCasesTable:
@@ -6981,6 +7180,8 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "graph_schema": graph_schema,
         "graph_store_cases": graph_store_cases,
         "identifiers_kinds": identifiers_kinds,
+        "identifiers_link_cases": identifiers_link_cases,
+        "inference_driver_cases": inference_driver_cases,
         "inference_provider_keys": inference_provider_keys,
         "jobs_budgets": jobs_budgets,
         "jobs_filter_cases": jobs_filter_cases,
@@ -6994,6 +7195,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "librarian_followed": librarian_followed,
         "librarian_knowledge_graph_cases": librarian_knowledge_graph_cases,
         "librarian_messages": librarian_messages,
+        "librarian_places": librarian_places,
         "librarian_prompt_cases": librarian_prompt_cases,
         "librarian_reply_cases": librarian_reply_cases,
         "librarian_score_cases": librarian_score_cases,

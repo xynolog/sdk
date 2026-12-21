@@ -53,6 +53,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 330d400 (protocol#263): a knowledge base's DID has one
+  spelling, and `Identifiers.Kb_did` refuses every other. A part of its domain
+  is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any
+  other character percent-encoded in upper case, but for `~`, which it never
+  holds; and none is empty, `.` or `..`. So `did:web:localhost%3a4000`,
+  `did:web:example.org:%72esearch` and `did:web:bücher.example`, which it took,
+  it refuses. The `domain` a project file states, `roots init` is given and a
+  knowledge base's identity holds is held to the same rule.
 - **Breaking:** an account has one token in a process (protocol#221).
   `Agent.sign_in` takes `~service`, the account's `Service_token`, which a
   client the process makes as the same account shares, in place of
@@ -138,6 +146,105 @@ the coming release's, and gathers its changes as they land.
   (`Protocol_data.Worker_prompt_cases.repair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `Service_tables.Librarian_messages.t` gains
+  `logged`, and `Service_texts` a function for each text a row fills, such as
+  `librarian_messages_logged_text_scores_fields_resources ~resources`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
+  `service_environment_boot_refusals_refusals_invalid` of `Service_texts`
+  writes that line, and its last parameter is `fault`, where it was `members`:
+  what `Refusals.said` says of the document's first fault, in place of a line
+  for each way the document is not its schema's. The functions that wrote those
+  lines are gone: `service_environment_boot_refusals_members_missing`,
+  `service_environment_boot_refusals_members_undeclared`,
+  `service_environment_boot_refusals_members_other`,
+  `worker_messages_reasons_missing` and `worker_messages_reasons_other`. So are
+  `worker_messages_boot_invalid` and `librarian_messages_boot_invalid`:
+  `service_environment_boot_refusals_refusals_invalid` writes a Worker's
+  refusal, given `worker` and `WorkerConfig`, and a Librarian's, given
+  `librarian` and `LibrarianConfig`. The types
+  `Service_tables.Service_environment_boot_refusals.members_item` and
+  `Service_tables.Worker_messages.reasons_item`, each with its `_json` and
+  `_of_json`, are gone with `members` of
+  `Service_tables.Service_environment_boot_refusals.t` and `reasons` of
+  `Service_tables.Worker_messages.t`. The table of the shared refusals lists
+  the Smelter among its `services`, and the Weaver's `boot` has the rows
+  `unnamed`, `unreadable`, `not-json`, `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `Service_texts` gains a function for each
+  text a row fills, such as
+  `worker_messages_logged_claim_declined_fields_domain`.
+  `Client_timing.inference_timeout_ms` is how long a worker gives one
+  generation, and `Client_timing.inference_heartbeat_ms` how often it says
+  again where a detection stands while it awaits one.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `Service_texts`, `worker_messages_errors_refused` is
+  the error of a generation a provider refused, given what the provider is
+  called, the status and the message, in place of
+  `worker_messages_errors_ollama_refused`,
+  `worker_messages_errors_anthropic_refused` and
+  `worker_messages_said_anthropic`. `worker_messages_errors_limits_refused`,
+  `worker_messages_errors_limits_unanswered` and
+  `worker_messages_errors_limits_unstated` are the errors of learning a model's
+  limits, given what was asked, such as
+  `worker_messages_said_limits_from_ollama`, in place of
+  `worker_messages_errors_ollama_limits_refused`,
+  `worker_messages_errors_anthropic_limits_refused`,
+  `worker_messages_errors_anthropic_limits_unanswered`,
+  `worker_messages_errors_no_context_length` and
+  `worker_messages_errors_no_ceilings`. `worker_messages_errors_withheld` takes
+  `reason`, the provider's word for why, before `why`, and
+  `worker_messages_logged_withheld_fields_stop_reason` takes it too, where it
+  took nothing. The functions of the log lines of a generation asked for and
+  answered no longer name Anthropic, so
+  `worker_messages_logged_anthropic_asked_fields_model` is
+  `worker_messages_logged_asked_fields_model`, and those of a refused one are
+  named `worker_messages_logged_generation_refused_fields_status` and the like,
+  where they were named `worker_messages_logged_ollama_refused_fields_status`.
+  The keys of `providers` in `Service_tables.Inference_provider_keys.t` are
+  each an inference provider, a string before.
+- Protocol ce5d8f8 (protocol#245): `Protocol_data.inference_driver_cases` reads
+  Protocol's new `inference/driver-cases.json`, what a driver of Google, OpenAI
+  or Together sends and how it reads each answer, as a
+  `Protocol_data.Inference_driver_cases.t`. No SDK calls a provider, so the SDK
+  runs none of its cases.
+  `Service_tables.Service_telemetry_telemetry.metrics_item` gains `unit`, what
+  a metric's values are in. `Client_timing.inference_limits_timeout_ms` is how
+  long a service asked for its engines' limits waits for what a provider says
+  of one.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `Retry.Job` is the rule
+  that says so, and it answers that the status is worth another attempt, where
+  it answered that it was not.
+- **Breaking:** Protocol cf5c3f7 (protocol#256): a Librarian's health says more
+  than that it is up. `Records.Librarian_health` requires `stream`, `stores` and
+  `models`: the state of its stream of the bus, and how the last thing it asked
+  of each store and of each model ended, as `Enums.Librarian_store_asked` and
+  `Enums.Librarian_model_asked`.
+- Protocol cf5c3f7 (protocol#256):
+  `Service_texts.librarian_messages_boot_schema_unheld` is a Librarian's
+  refusal to start with a model that holds no reply to a schema.
+  `Client_timing.inference_schema_timeout_ms` is how long one that starts waits
+  to learn whether its models hold a reply to a schema.
+  `Service_tables.Librarian_places.table` is `librarian/places.json`, how many
+  requests of a channel it answers at once and how many wait, and
+  `Service_texts.librarian_messages_failures_busy` is what it says to one more.
+  The other messages it logs of its own have a function for each text they
+  fill.
+- Protocol cf5c3f7 (protocol#255) and 330d400 (protocol#263):
+  `Protocol_data.identifiers_link_cases` reads Protocol's new
+  `identifiers/link-cases.json`, how a link to a knowledge base, a resource or
+  an annotation (`xyno:` and the knowledge base's DID, then `/resources/<id>`,
+  then `/annotations/<id>`) is written and read, as
+  `Protocol_data.Identifiers_link_cases.t`. The SDK writes and reads no link
+  yet, so it runs none of its cases.
+- Protocol 1e7bd6e (protocol#257): `Records.Inference_limits`' `context_tokens`
+  is the most input a model takes, which is its window but for a model of
+  OpenAI's or Together's that the model catalogue says reads less.
+  `Protocol_data.Inference_driver_cases.models_value` gains `max_input_tokens`,
+  the most input a case's model reads, where the case states it.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `Identity.knowledge_base_did` returns
   `(Identifiers.Kb_did.t, string) result`, where it returned a `string`.
@@ -241,6 +348,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A held job sends every message in its own trace, the one `Worker.trace`
   states, whatever trace the code sending it runs in (WORKER-CONTRACT T1):
   `job:start`, `job:report-progress`, `job:checkpoint`, `job:complete`,

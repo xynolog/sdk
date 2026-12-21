@@ -235,6 +235,21 @@ let instrument_of_value = function
   | "histogram" -> Some (Histogram : instrument)
   | _ -> None
 
+type unit = Ms | S | By
+
+let unit_value = function
+  | (Ms : unit) -> "ms"
+  | (S : unit) -> "s"
+  | (By : unit) -> "By"
+
+let unit_json v = `String (unit_value v)
+
+let unit_of_value = function
+  | "ms" -> Some (Ms : unit)
+  | "s" -> Some (S : unit)
+  | "By" -> Some (By : unit)
+  | _ -> None
+
 type gateway_config_type = In_process | Nats
 
 let gateway_config_type_value = function
@@ -252,6 +267,7 @@ type metrics_item = {
   name : string;
   services : services_item list;
   instrument : instrument;
+  unit : unit option;
   when_ : when_;
   planes : gateway_config_type list option;
   meaning : string;
@@ -267,6 +283,7 @@ let metrics_item_json (r : metrics_item) =
            ( "services",
              (fun l -> `List (List.map services_item_json l)) r.services );
          Option.Some ("instrument", instrument_json r.instrument);
+         Option.map (fun v -> ("unit", unit_json v)) r.unit;
          Option.Some ("when", when__json r.when_);
          Option.map
            (fun v ->
@@ -289,6 +306,7 @@ let metrics_item_of_json :
             "name";
             "services";
             "instrument";
+            "unit";
             "when";
             "planes";
             "meaning";
@@ -303,6 +321,7 @@ let metrics_item_of_json :
       let* v_instrument =
         required (enum instrument_of_value) "instrument" members
       in
+      let* v_unit = optional (enum unit_of_value) "unit" members in
       let* v_when_ = required (enum when__of_value) "when" members in
       let* v_planes =
         optional (list (enum gateway_config_type_of_value)) "planes" members
@@ -316,6 +335,7 @@ let metrics_item_of_json :
            name = v_name;
            services = v_services;
            instrument = v_instrument;
+           unit = v_unit;
            when_ = v_when_;
            planes = v_planes;
            meaning = v_meaning;
@@ -793,6 +813,7 @@ let table : t =
             name = "xynolog.bus.emit";
             services = [ (Gateway : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning = "Emits the gateway accepted.";
@@ -813,6 +834,7 @@ let table : t =
             name = "xynolog.bus.reply.suppressed";
             services = [ (Gateway : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -829,6 +851,7 @@ let table : t =
             name = "xynolog.bus.resume_gap";
             services = [ (Gateway : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning = "Resumes answered with a gap, by the gap's reason.";
@@ -843,6 +866,7 @@ let table : t =
             name = "xynolog.bus.unanswerable";
             services = [ (Gateway : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = Some [ (In_process : gateway_config_type) ];
             meaning =
@@ -859,6 +883,7 @@ let table : t =
             name = "xynolog.sse.subscribers";
             services = [ (Gateway : services_item) ];
             instrument = (Up_down_counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning = "Open bus streams.";
@@ -869,6 +894,7 @@ let table : t =
             name = "xynolog.gateway.refused";
             services = [ (Gateway : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -900,6 +926,7 @@ let table : t =
             name = "xynolog.gateway.unauthenticated";
             services = [ (Gateway : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -926,6 +953,7 @@ let table : t =
             name = "xynolog.bus.correlation.size";
             services = [ (Gateway : services_item) ];
             instrument = (Gauge : instrument);
+            unit = None;
             when_ = (Export : when_);
             planes = None;
             meaning = "Outstanding request claims, and the cap on them.";
@@ -958,6 +986,7 @@ let table : t =
                 (Librarian : services_item);
               ];
             instrument = (Gauge : instrument);
+            unit = Some (S : unit);
             when_ = (Export : when_);
             planes = None;
             meaning = "When the process started.";
@@ -977,6 +1006,7 @@ let table : t =
                 (Librarian : services_item);
               ];
             instrument = (Gauge : instrument);
+            unit = Some (Ms : unit);
             when_ = (Export : when_);
             planes = None;
             meaning =
@@ -1012,6 +1042,7 @@ let table : t =
                 (Librarian : services_item);
               ];
             instrument = (Gauge : instrument);
+            unit = Some (By : unit);
             when_ = (Export : when_);
             planes = None;
             meaning = "Memory in use, allocated, allowed, and resident.";
@@ -1046,6 +1077,7 @@ let table : t =
                 (Librarian : services_item);
               ];
             instrument = (Gauge : instrument);
+            unit = None;
             when_ = (Supervised : when_);
             planes = None;
             meaning = "Lives the supervisor recorded, less one.";
@@ -1065,6 +1097,7 @@ let table : t =
                 (Librarian : services_item);
               ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Fatal : when_);
             planes = None;
             meaning = "A fatal error, just before the process exits.";
@@ -1088,6 +1121,7 @@ let table : t =
             name = "xynolog.job.queue.size";
             services = [ (Dispatcher : services_item) ];
             instrument = (Gauge : instrument);
+            unit = None;
             when_ = (Export : when_);
             planes = None;
             meaning = "The jobs in the queue, by status.";
@@ -1114,6 +1148,7 @@ let table : t =
             name = "xynolog.vector.index.size";
             services = [ (Smelter : services_item) ];
             instrument = (Gauge : instrument);
+            unit = None;
             when_ = (Export : when_);
             planes = None;
             meaning =
@@ -1126,6 +1161,7 @@ let table : t =
             name = "xynolog.archivist.fact_pump.depth";
             services = [ (Archivist : services_item) ];
             instrument = (Gauge : instrument);
+            unit = None;
             when_ = (Export : when_);
             planes = None;
             meaning =
@@ -1139,11 +1175,12 @@ let table : t =
             name = "xynolog.git.duration";
             services = [ (Archivist : services_item) ];
             instrument = (Histogram : instrument);
+            unit = Some (Ms : unit);
             when_ = (Traffic : when_);
             planes = None;
             meaning =
-              "How long each git command the staging driver ran took, in \
-               milliseconds, the failing ones too.";
+              "How long each git command the staging driver ran took, the \
+               failing ones too.";
             attributes =
               [
                 ({
@@ -1165,6 +1202,7 @@ let table : t =
             name = "xynolog.git.staging.failures";
             services = [ (Archivist : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1189,6 +1227,7 @@ let table : t =
             name = "xynolog.job.outcome";
             services = [ (Worker : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning = "The jobs a worker concluded, by how.";
@@ -1240,9 +1279,10 @@ let table : t =
             name = "xynolog.job.duration";
             services = [ (Worker : services_item) ];
             instrument = (Histogram : instrument);
+            unit = Some (Ms : unit);
             when_ = (Traffic : when_);
             planes = None;
-            meaning = "How long a worker held a job, in milliseconds.";
+            meaning = "How long a worker held a job.";
             attributes =
               [
                 ({
@@ -1291,6 +1331,7 @@ let table : t =
             name = "xynolog.inference.calls";
             services = [ (Worker : services_item); (Librarian : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1334,11 +1375,10 @@ let table : t =
             name = "xynolog.inference.duration";
             services = [ (Worker : services_item); (Librarian : services_item) ];
             instrument = (Histogram : instrument);
+            unit = Some (Ms : unit);
             when_ = (Traffic : when_);
             planes = None;
-            meaning =
-              "How long each generation took, in milliseconds, the failing \
-               ones too.";
+            meaning = "How long each generation took, the failing ones too.";
             attributes =
               [
                 ({
@@ -1377,6 +1417,7 @@ let table : t =
             name = "xynolog.inference.tokens";
             services = [ (Worker : services_item); (Librarian : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1420,6 +1461,7 @@ let table : t =
             name = "xynolog.detection.calls";
             services = [ (Worker : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1478,11 +1520,11 @@ let table : t =
             name = "xynolog.detection.call.duration";
             services = [ (Worker : services_item) ];
             instrument = (Histogram : instrument);
+            unit = Some (Ms : unit);
             when_ = (Traffic : when_);
             planes = None;
             meaning =
-              "How long each of those generations took, in milliseconds, the \
-               failing ones too.";
+              "How long each of those generations took, the failing ones too.";
             attributes =
               [
                 ({
@@ -1535,6 +1577,7 @@ let table : t =
             name = "xynolog.detection.call.items";
             services = [ (Worker : services_item) ];
             instrument = (Histogram : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1592,6 +1635,7 @@ let table : t =
             name = "xynolog.detection.call.tokens";
             services = [ (Worker : services_item) ];
             instrument = (Histogram : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1661,6 +1705,7 @@ let table : t =
             name = "xynolog.detection.anchors";
             services = [ (Worker : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1704,6 +1749,7 @@ let table : t =
             name = "xynolog.gather.degraded";
             services = [ (Librarian : services_item) ];
             instrument = (Counter : instrument);
+            unit = None;
             when_ = (Traffic : when_);
             planes = None;
             meaning =
@@ -1726,6 +1772,34 @@ let table : t =
                          (String "suggestions" : values_item);
                          (String "summary" : values_item);
                          (String "relationship" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+              ];
+          }
+           : metrics_item);
+         ({
+            name = "xynolog.search.degraded";
+            services = [ (Librarian : services_item) ];
+            instrument = (Counter : instrument);
+            unit = None;
+            when_ = (Traffic : when_);
+            planes = None;
+            meaning =
+              "Searches answered without something, by what each went without: \
+               what the vector index holds, where the embedding or the index \
+               failed; or the scores a model gives the candidates of a \
+               reference, where the model failed.";
+            attributes =
+              [
+                ({
+                   key = "source";
+                   only = None;
+                   values =
+                     Some
+                       [
+                         (String "vectors" : values_item);
+                         (String "scores" : values_item);
                        ];
                  }
                   : attributes_item);

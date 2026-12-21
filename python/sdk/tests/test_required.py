@@ -153,6 +153,9 @@ def test_a_patterns_group_is_one_of_its_alternatives_repeated_as_often_as_it_say
         (RunInstance, "one--two", malformed("")),
         (RunInstance, "one-", malformed("")),
         (RunInstance, "-one", malformed("")),
+        # Longer than a reader that calls itself for each repetition reads.
+        (RunInstance, "a" + "-b" * 100_000, None),
+        (RunInstance, "a" + "-b" * 100_000 + "-", malformed("")),
         (Metadata, {"name": "a"}, None),
         (Metadata, {"name": "a-b-c"}, None),
         (Metadata, {"name": "a-"}, malformed("name")),

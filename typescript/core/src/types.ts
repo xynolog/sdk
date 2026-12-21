@@ -419,8 +419,8 @@ export interface components {
      * the committed `.xynolog/config.yaml` of the tree at `root`. The
      * Archivist's other inputs are the environment variables
      * definitions/tables/service_environment/variables.ml lists for it. A
-     * document that does not validate is refused at boot, naming each failing
-     * field.
+     * document that is not this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     ArchivistConfig: {
       /**
@@ -1737,8 +1737,9 @@ export interface components {
      * Secrets are never values here: a field that needs one names the
      * environment variable holding it. The dispatcher's other inputs are the
      * environment variables definitions/tables/service_environment/variables.ml
-     * lists for it, and the ones this document names. A document that does not
-     * validate is refused at boot, naming each failing field.
+     * lists for it, and the ones this document names. A document that is not
+     * this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     DispatcherConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -2146,9 +2147,9 @@ export interface components {
      * field that needs one names the environment variable holding it. The
      * gateway's other inputs are the environment variables
      * definitions/tables/service_environment/variables.ml lists for it, and the
-     * ones this document names. A document that does not validate is refused at
-     * boot — the gateway exits without serving — and the refusal names each
-     * failing field by its JSON pointer.
+     * ones this document names. A document that is not this schema's is refused
+     * at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     GatewayConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -2727,19 +2728,21 @@ export interface components {
     };
     /**
      * A model's ceilings as its engine has learned them: from the provider
-     * itself where the provider states them (Anthropic's Models API,
-     * WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the
-     * model catalogue the service's document names (B4). Semantics differ by
-     * provider shape: Anthropic reports maximum input tokens in contextTokens
-     * with a separate output ceiling in maxOutputTokens; Ollama reports the
-     * shared input+output window and mirrors it into both fields (there is no
-     * separate output ceiling), so maxOutputTokens === contextTokens signals a
-     * shared window.
+     * itself where the provider states them (WORKER-SERVICE.md: Ollama's
+     * /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the
+     * window of Together's model list, M8), and otherwise from the model
+     * catalogue the service's document names (B4): all of an OpenAI model's
+     * (M7), and what a Together model writes and the most input it takes.
+     * contextTokens is the most input a model takes, and maxOutputTokens the
+     * most it writes. Ollama has one window for both and no separate ceiling on
+     * either, so it reports the window as both: maxOutputTokens ===
+     * contextTokens is read as a shared window.
      */
     InferenceLimits: {
       /**
-       * The context window in tokens. Anthropic: maximum input tokens (output
-       * has its own ceiling). Ollama: the shared input+output window.
+       * The most input the model takes, in tokens. Ollama: its window, which
+       * what it writes shares. OpenAI and Together: the window too, where
+       * nothing states that the model takes less input than that.
        */
       contextTokens: number;
       /**
@@ -2752,7 +2755,8 @@ export interface components {
        * (Anthropic: false, since under version 2026-10-21 of its API, which
        * every request of an Anthropic engine names, the provider refuses a
        * temperature on every model, WORKER-SERVICE.md M5; Ollama: always true,
-       * M2). Consumers treat only an explicit false as 'hide temperature
+       * M2; Google, OpenAI and Together: what the model catalogue says, M6 to
+       * M8). Consumers treat only an explicit false as 'hide temperature
        * controls' — absence means no claim.
        */
       acceptsTemperature?: boolean;
@@ -3628,9 +3632,14 @@ export interface components {
       gitBranch?: string;
     };
     /**
-     * A knowledge base's DID: `did:web:` and its domain, with no whitespace in
-     * it. What a knowledge base reports of itself: the knowledge base a
-     * service's health names, and the one a client connected to.
+     * A knowledge base's DID: `did:web:` and its domain, whose parts `:`
+     * separates. What a knowledge base reports of itself: the knowledge base a
+     * service's health names, and the one a client connected to. It has one
+     * spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as
+     * themselves, and any other code point percent-encoded in upper case, but
+     * for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing
+     * that normalizes a URL changes one, and two are the same knowledge base's
+     * only when they are the same code points.
      */
     KbDid: string & { readonly __brand: 'KbDid' };
     /**
@@ -3881,8 +3890,9 @@ export interface components {
      * model provider's key are each named by the environment variable that
      * holds it, and the Librarian's own service account is
      * `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its
-     * environment. A document that does not validate is refused at boot, naming
-     * each failing field.
+     * environment. A document that is not this schema's is refused at boot, by
+     * its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     LibrarianConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -3934,9 +3944,12 @@ export interface components {
       apiKeyEnv?: string;
     };
     /**
-     * The Librarian's health answer (LIBRARIAN.md § Health). Its port opens
-     * last, after it has begun to take requests from the bus, so a Librarian
-     * whose health answers is answering.
+     * The Librarian's health answer (LIBRARIAN.md § Health): six members, each
+     * from what the Librarian holds, for it asks nothing of the gateway, its
+     * stores or its models to answer. `status` is `ok` whenever it answers, and
+     * says what else is so in the members beside it. Its port opens last, after
+     * it has begun to take requests from the bus, so a Librarian whose health
+     * answers has begun to answer.
      */
     LibrarianHealth: {
       status: 'ok';
@@ -3948,7 +3961,23 @@ export interface components {
       kb: components['schemas']['KbDid'];
       /** The two actors it runs, `matcher` and `gatherer`. */
       actors: LibrarianHealthActorsItem[];
+      /**
+       * The state of its own stream of the bus, one of
+       * definitions/tables/client/connection_states.ml's. Requests reach it
+       * while it is `open`.
+       */
+      stream: components['schemas']['ConnectionState'];
+      /** How the last thing it asked of each of its stores ended. */
+      stores: LibrarianHealthStores;
+      /** How the last thing it asked of each of its models ended. */
+      models: LibrarianHealthModels;
     };
+    /**
+     * How the last thing a Librarian asked of one of its models ended
+     * (LIBRARIAN.md § Health): `unasked` of one it has asked nothing since it
+     * started.
+     */
+    LibrarianModelAsked: 'unasked' | 'answered' | 'failed';
     LibrarianPromptScore: {
       candidate: number;
       score: number;
@@ -3956,6 +3985,12 @@ export interface components {
     LibrarianPromptSuggestion: {
       suggestion: string;
     };
+    /**
+     * How the last thing a Librarian asked of one of its stores ended
+     * (LIBRARIAN.md § Health). Reaching a store at its start is such a thing,
+     * so none is ever unasked.
+     */
+    LibrarianStoreAsked: 'answered' | 'failed';
     /** An ErrorResponse that names, in `code`, the limit the request met. */
     LimitRefusal: components['schemas']['ErrorResponse'] & LimitRefusalValue;
     /**
@@ -4623,9 +4658,8 @@ export interface components {
      * refused, since encryption to a server nobody verified proves nothing
      * about who answers. A private certificate authority is trusted through the
      * system certificates of the container that connects. `http://` or
-     * `https://` is the server's Query API (`http://host:7474`). The Python
-     * Weaver and Librarian speak Bolt only, and refuse an HTTP address when
-     * they start.
+     * `https://` is the server's Query API (`http://host:7474`). A service that
+     * speaks Bolt only refuses an HTTP address when it starts.
      */
     Neo4jUri: string & { readonly __brand: 'Neo4jUri' };
     /**
@@ -5349,7 +5383,8 @@ export interface components {
       path: string;
       /**
        * The permanent did:web domain, in colon-path form, such as
-       * owner.github.io:repo.
+       * owner.github.io:repo, spelled as its DID spells it
+       * (definitions/schemas/components/schemas/kb_did.ml).
        */
       domain: string;
       /** Project name. Absent: the directory basename. */
@@ -6117,8 +6152,9 @@ export interface components {
      * Smelter refuses to start and says which. No secret is a value here: an
      * embedding provider's key is named by the environment variable that holds
      * it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-     * validate is refused at boot, naming each failing field.
+     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+     * this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     SmelterConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -6884,8 +6920,9 @@ export interface components {
      * start and says which. No secret is a value here: the graph database's
      * password is named by the environment variable that holds it, and the
      * Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and
-     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
-     * validate is refused at boot, naming each failing field.
+     * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not
+     * this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     WeaverConfig: {
       kb: components['schemas']['KbIdentity'];
@@ -6948,8 +6985,8 @@ export interface components {
      * it, and the key the worker signs in with at every knowledge base is
      * `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each
      * knowledge base names the client that holds its public half there. A
-     * document that does not validate is refused at boot, naming each failing
-     * field.
+     * document that is not this schema's is refused at boot, by its first fault
+     * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
      */
     WorkerConfig: {
       /**
@@ -8921,7 +8958,12 @@ export interface tables {
      * Each provider, by its name (InferenceProvider): every provider, and no
      * other.
      */
-    providers: { [key: string]: InferenceProviderKeysProvidersValue };
+    providers: Partial<
+      Record<
+        components['schemas']['InferenceProvider'],
+        InferenceProviderKeysProvidersValue
+      >
+    >;
   };
   /** definitions/tables/jobs/budgets.ml: the retry budget of each job type. */
   JobsBudgets: {
@@ -8967,7 +9009,9 @@ export interface tables {
   };
   /**
    * definitions/tables/librarian/messages.ml: the words of a Librarian's
-   * refusals to start on its document or its environment.
+   * refusals to start on its document or its environment, of the failures it
+   * answers that are the Librarian's own, and of the messages it logs that a
+   * reader relies on.
    */
   LibrarianMessages: {
     /** The rule the table states, in prose. */
@@ -8977,6 +9021,32 @@ export interface tables {
      * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
+    /**
+     * Each failure of a request that is the Librarian's own, on the request's
+     * failure channel.
+     */
+    failures: ArchivistMessagesUnsentItem[];
+    /**
+     * Each message the Librarian logs that a reader of its output relies on.
+     */
+    logged: SmelterMessagesLoggedItem[];
+  };
+  /**
+   * definitions/tables/librarian/places.ml: how many requests of one channel a
+   * Librarian answers at once, and how many wait.
+   */
+  LibrarianPlaces: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** Each request the two bounds are of: each has places of its own. */
+    requests: string[];
+    /** How many requests of one channel are answered at once, at most. */
+    atOnce: number;
+    /**
+     * How many requests of one channel wait, at most, beside those being
+     * answered.
+     */
+    waiting: number;
   };
   /**
    * definitions/tables/retry/rules.ml: what each of the five retry rules
@@ -9028,11 +9098,6 @@ export interface tables {
     exitCode: number;
     /** Each refusal. */
     refusals: ServiceEnvironmentBootRefusalsRefusalsItem[];
-    /**
-     * Each line of the refusal `invalid`: one for each way the document is not
-     * its schema's.
-     */
-    members: ServiceEnvironmentBootRefusalsMembersItem[];
   };
   /**
    * definitions/tables/service_environment/variables.ml: every environment
@@ -9159,8 +9224,6 @@ export interface tables {
      * definitions/tables/service_environment/boot_refusals.ml's `line`.
      */
     boot: WorkerMessagesBootItem[];
-    /** Each line of the `{reasons}` of `invalid`. */
-    reasons: WorkerMessagesReasonsItem[];
     /**
      * How an error names the job, by its type, as `{job}`: `{motivation}` is a
      * mark job's motivation.
@@ -9181,14 +9244,15 @@ export interface tables {
     /** Each `{said}` of `wait-stated`. */
     waits: WorkerMessagesWaitsItem[];
     /**
-     * Each `{said}` that is a refusal's own words: a provider's, in
-     * `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and
-     * `pdf-uncompiled`, where the compiler had none.
+     * Each hole of an error that has words of its own: the `{source}` of an
+     * error of learning a model's limits, by provider, and the `{said}` of
+     * `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
      */
     said: WorkerMessagesSaidItem[];
     /**
-     * Each part of `withheld`'s `{why}`, in the order of its rows: a part is
-     * there where its `situation` holds, and `{why}` is empty where none does.
+     * Each part of the `{why}` of `withheld` and of `generation-failed`, in the
+     * order of its rows: a part is there where its `situation` holds, and
+     * `{why}` is empty where none does.
      */
     stopDetails: WorkerMessagesStopDetailsItem[];
     /**
@@ -9385,7 +9449,8 @@ export type ApiVersion = components['schemas']['ApiVersion'];
  * and its `git.sync` are read from the committed `.xynolog/config.yaml` of the
  * tree at `root`. The Archivist's other inputs are the environment variables
  * definitions/tables/service_environment/variables.ml lists for it. A document
- * that does not validate is refused at boot, naming each failing field.
+ * that is not this schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type ArchivistConfig = components['schemas']['ArchivistConfig'];
 
@@ -9994,8 +10059,9 @@ export type DiscoveryDocument = components['schemas']['DiscoveryDocument'];
  * needs one names the environment variable holding it. The dispatcher's other
  * inputs are the environment variables
  * definitions/tables/service_environment/variables.ml lists for it, and the
- * ones this document names. A document that does not validate is refused at
- * boot, naming each failing field.
+ * ones this document names. A document that is not this schema's is refused at
+ * boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type DispatcherConfig = components['schemas']['DispatcherConfig'];
 
@@ -10208,9 +10274,9 @@ export type FrameAddTagSchemaCommand =
  * and says which. Secrets are never values here: a field that needs one names
  * the environment variable holding it. The gateway's other inputs are the
  * environment variables definitions/tables/service_environment/variables.ml
- * lists for it, and the ones this document names. A document that does not
- * validate is refused at boot — the gateway exits without serving — and the
- * refusal names each failing field by its JSON pointer.
+ * lists for it, and the ones this document names. A document that is not this
+ * schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type GatewayConfig = components['schemas']['GatewayConfig'];
 
@@ -10442,13 +10508,14 @@ export type Inference = components['schemas']['Inference'];
 
 /**
  * A model's ceilings as its engine has learned them: from the provider itself
- * where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5;
- * Ollama's /api/show, M2), and otherwise from the model catalogue the service's
- * document names (B4). Semantics differ by provider shape: Anthropic reports
- * maximum input tokens in contextTokens with a separate output ceiling in
- * maxOutputTokens; Ollama reports the shared input+output window and mirrors it
- * into both fields (there is no separate output ceiling), so maxOutputTokens
- * === contextTokens signals a shared window.
+ * where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2;
+ * Anthropic's Models API, M5; Google's models.get, M6; the window of Together's
+ * model list, M8), and otherwise from the model catalogue the service's
+ * document names (B4): all of an OpenAI model's (M7), and what a Together model
+ * writes and the most input it takes. contextTokens is the most input a model
+ * takes, and maxOutputTokens the most it writes. Ollama has one window for both
+ * and no separate ceiling on either, so it reports the window as both:
+ * maxOutputTokens === contextTokens is read as a shared window.
  */
 export type InferenceLimits = components['schemas']['InferenceLimits'];
 
@@ -10812,9 +10879,14 @@ export type JobType = components['schemas']['JobType'];
 export type KbDescription = components['schemas']['KbDescription'];
 
 /**
- * A knowledge base's DID: `did:web:` and its domain, with no whitespace in it.
+ * A knowledge base's DID: `did:web:` and its domain, whose parts `:` separates.
  * What a knowledge base reports of itself: the knowledge base a service's
- * health names, and the one a client connected to.
+ * health names, and the one a client connected to. It has one spelling. A part
+ * is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any
+ * other code point percent-encoded in upper case, but for `~`, which no DID
+ * holds; and none is empty, `.` or `..`. So nothing that normalizes a URL
+ * changes one, and two are the same knowledge base's only when they are the
+ * same code points.
  */
 export type KbDid = components['schemas']['KbDid'];
 
@@ -10908,8 +10980,9 @@ export type KnowledgeIndex = components['schemas']['KnowledgeIndex'];
  * database's password, an embedding provider's key and a model provider's key
  * are each named by the environment variable that holds it, and the Librarian's
  * own service account is `XYNOLOG_OIDC_CLIENT_ID` and
- * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not
- * validate is refused at boot, naming each failing field.
+ * `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this
+ * schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type LibrarianConfig = components['schemas']['LibrarianConfig'];
 
@@ -10921,17 +10994,33 @@ export type LibrarianEngineConfig =
   components['schemas']['LibrarianEngineConfig'];
 
 /**
- * The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last,
- * after it has begun to take requests from the bus, so a Librarian whose health
- * answers is answering.
+ * The Librarian's health answer (LIBRARIAN.md § Health): six members, each from
+ * what the Librarian holds, for it asks nothing of the gateway, its stores or
+ * its models to answer. `status` is `ok` whenever it answers, and says what
+ * else is so in the members beside it. Its port opens last, after it has begun
+ * to take requests from the bus, so a Librarian whose health answers has begun
+ * to answer.
  */
 export type LibrarianHealth = components['schemas']['LibrarianHealth'];
+
+/**
+ * How the last thing a Librarian asked of one of its models ended (LIBRARIAN.md
+ * § Health): `unasked` of one it has asked nothing since it started.
+ */
+export type LibrarianModelAsked = components['schemas']['LibrarianModelAsked'];
 
 export type LibrarianPromptScore =
   components['schemas']['LibrarianPromptScore'];
 
 export type LibrarianPromptSuggestion =
   components['schemas']['LibrarianPromptSuggestion'];
+
+/**
+ * How the last thing a Librarian asked of one of its stores ended (LIBRARIAN.md
+ * § Health). Reaching a store at its start is such a thing, so none is ever
+ * unasked.
+ */
+export type LibrarianStoreAsked = components['schemas']['LibrarianStoreAsked'];
 
 /** An ErrorResponse that names, in `code`, the limit the request met. */
 export type LimitRefusal = components['schemas']['LimitRefusal'];
@@ -11747,8 +11836,9 @@ export type SmelterChunking = components['schemas']['SmelterChunking'];
  * and says which. No secret is a value here: an embedding provider's key is
  * named by the environment variable that holds it, and the Smelter's own
  * service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`
- * in its environment. A document that does not validate is refused at boot,
- * naming each failing field.
+ * in its environment. A document that is not this schema's is refused at boot,
+ * by its first fault (definitions/tables/service_environment/boot_refusals.ml's
+ * `invalid`).
  */
 export type SmelterConfig = components['schemas']['SmelterConfig'];
 
@@ -12020,8 +12110,8 @@ export type WeaveRebuildCommand = components['schemas']['WeaveRebuildCommand'];
  * value here: the graph database's password is named by the environment
  * variable that holds it, and the Weaver's own service account is
  * `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment.
- * A document that does not validate is refused at boot, naming each failing
- * field.
+ * A document that is not this schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type WeaverConfig = components['schemas']['WeaverConfig'];
 
@@ -12049,8 +12139,8 @@ export type WorkerActiveJob = components['schemas']['WorkerActiveJob'];
  * variable that holds it, and the key the worker signs in with at every
  * knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA
  * private key; each knowledge base names the client that holds its public half
- * there. A document that does not validate is refused at boot, naming each
- * failing field.
+ * there. A document that is not this schema's is refused at boot, by its first
+ * fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type WorkerConfig = components['schemas']['WorkerConfig'];
 
@@ -13537,6 +13627,30 @@ export type WorkerMessagesBootItemSharedBootRefusal = {
   bootRefusal: string;
 };
 
+export type SmelterMessagesLoggedItem = {
+  /** The situation's name. */
+  name: string;
+  level: components['schemas']['LogLevel'];
+  /**
+   * When it is written, what fills each `{name}` of its fields, and what each
+   * fact it carries says.
+   */
+  situation: string;
+  /** The line's message, word for word. */
+  message: string;
+  /**
+   * The facts the line is logged with whose form is stated, by name: each a
+   * text whose `{name}` is filled as the row's `situation` says. A fact that is
+   * a number is its decimal digits.
+   */
+  fields: { [key: string]: string };
+  /**
+   * The facts the line is logged with beside `fields`, whose value the row's
+   * `situation` says and whose form is not stated. The line may carry others.
+   */
+  carries: string[];
+};
+
 /** A boot pass or a bus request, asked about a response's status. */
 export type RetryRulesBoot = {
   /** The statuses the rule retries, in ascending order. */
@@ -13618,15 +13732,6 @@ export type ServiceEnvironmentBootRefusalsRefusalsItem = {
    * and nothing else in it varies.
    */
   refusal: string;
-};
-
-export type ServiceEnvironmentBootRefusalsMembersItem = {
-  /** The situation's name. */
-  name: string;
-  /** When it is written, and what fills each `{name}` of its text. */
-  situation: string;
-  /** The line, filled as the row's `situation` says. */
-  line: string;
 };
 
 export type ServiceEnvironmentVariablesVariablesItem = {
@@ -13711,30 +13816,6 @@ export type ServiceTelemetryLogLinesSupervisor = {
   counted: string;
 };
 
-export type SmelterMessagesLoggedItem = {
-  /** The situation's name. */
-  name: string;
-  level: components['schemas']['LogLevel'];
-  /**
-   * When it is written, what fills each `{name}` of its fields, and what each
-   * fact it carries says.
-   */
-  situation: string;
-  /** The line's message, word for word. */
-  message: string;
-  /**
-   * The facts the line is logged with whose form is stated, by name: each a
-   * text whose `{name}` is filled as the row's `situation` says. A fact that is
-   * a number is its decimal digits.
-   */
-  fields: { [key: string]: string };
-  /**
-   * The facts the line is logged with beside `fields`, whose value the row's
-   * `situation` says and whose form is not stated. The line may carry others.
-   */
-  carries: string[];
-};
-
 /**
  * An attribute of the resource the services' spans and metrics are exported
  * under.
@@ -13807,6 +13888,11 @@ export type ServiceTelemetryTelemetryMetricsItem = {
   services: ServiceTelemetryTelemetrySpansItemServicesItem[];
   /** The metric's instrument. */
   instrument: ServiceTelemetryTelemetryMetricsItemInstrument;
+  /**
+   * What its values are in, as UCUM writes it: the unit the metric is exported
+   * with. Absent where its values count things, and it is exported with none.
+   */
+  unit?: ServiceTelemetryTelemetryMetricsItemUnit;
   /** When the row arrives. */
   when: ServiceTelemetryTelemetrySpansItemWhen;
   /** The only signal planes a gateway row arrives on. */
@@ -13820,6 +13906,12 @@ export type ServiceTelemetryTelemetryMetricsItem = {
 /** The metric's instrument. */
 export type ServiceTelemetryTelemetryMetricsItemInstrument =
   'counter' | 'up-down counter' | 'gauge' | 'histogram';
+
+/**
+ * What its values are in, as UCUM writes it: the unit the metric is exported
+ * with. Absent where its values count things, and it is exported with none.
+ */
+export type ServiceTelemetryTelemetryMetricsItemUnit = 'ms' | 's' | 'By';
 
 export type GatewayConfigSignalType = 'in-process' | 'nats';
 
@@ -13866,18 +13958,6 @@ export type WorkerAnswerFormatsFormatsItem = {
   about: string;
   /** The JSON Schema of one element of the answer. */
   element: unknown;
-};
-
-export type WorkerMessagesReasonsItem = {
-  /** The situation's name. */
-  name: string;
-  /** When it is written, and what fills each `{name}` of its text. */
-  situation: string;
-  /**
-   * The line, indented by two spaces. A `{name}` in it is filled with what the
-   * row's `situation` names, and nothing else in it varies.
-   */
-  line: string;
 };
 
 /**
@@ -13932,8 +14012,8 @@ export type WorkerMessagesWaitsItem = {
   /** When it is written, and what fills each `{name}` of its text. */
   situation: string;
   /**
-   * The wait, as the header stated it. A `{name}` in it is filled with what the
-   * row's `situation` names, and nothing else in it varies.
+   * The wait, as the refusal stated it. A `{name}` in it is filled with what
+   * the row's `situation` names, and nothing else in it varies.
    */
   said: string;
 };
@@ -13944,8 +14024,8 @@ export type WorkerMessagesSaidItem = {
   /** When it is written, and what fills each `{name}` of its text. */
   situation: string;
   /**
-   * What the refusal says. A `{name}` in it is filled with what the row's
-   * `situation` names, and nothing else in it varies.
+   * The words. A `{name}` in it is filled with what the row's `situation`
+   * names, and nothing else in it varies.
    */
   said: string;
 };
@@ -16256,6 +16336,32 @@ export type LibrarianConfigSearch = {
 
 export type LibrarianHealthActorsItem = 'matcher' | 'gatherer';
 
+/** How the last thing it asked of each of its stores ended. */
+export type LibrarianHealthStores = {
+  /** Its graph database. */
+  graph: components['schemas']['LibrarianStoreAsked'];
+  /** Its vector index. One that says it has no such collection answered. */
+  vectors: components['schemas']['LibrarianStoreAsked'];
+};
+
+/** How the last thing it asked of each of its models ended. */
+export type LibrarianHealthModels = {
+  /**
+   * The model that makes the vector of a search's words, by its last embedding.
+   */
+  embedding: components['schemas']['LibrarianModelAsked'];
+  /**
+   * The model that scores the candidates of a reference, by its last
+   * generation.
+   */
+  matcher: components['schemas']['LibrarianModelAsked'];
+  /**
+   * The model that writes what a gather and a summary carry, by its last
+   * generation.
+   */
+  gatherer: components['schemas']['LibrarianModelAsked'];
+};
+
 export type LimitRefusalValue = {
   /**
    * `streams`: the principal already holds as many streams as its coefficient
@@ -16533,8 +16639,8 @@ export type ProjectConfigSite = {
   /**
    * The knowledge base's permanent identity, in did:web's colon-path form
    * (`owner.github.io:repo`): stamped into every event it records, so never a
-   * machine's address and never changed. With no white space in it, which no
-   * DID holds (definitions/schemas/components/schemas/user_id.ml).
+   * machine's address and never changed. Spelled as its DID spells it
+   * (definitions/schemas/components/schemas/kb_did.ml).
    */
   domain: string;
   /** The name people see for the knowledge base. */

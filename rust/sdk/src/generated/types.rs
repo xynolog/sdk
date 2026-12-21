@@ -1011,18 +1011,10 @@ impl AnnotationId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `AnnotationId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<AnnotationId, InvalidIdentifier> {
         let value = value.into();
-        if AnnotationId::RULE.admits(&value) {
+        if crate::required::is_id("AnnotationId", &value) {
             Ok(AnnotationId(value))
         } else {
             Err(InvalidIdentifier {
@@ -1276,7 +1268,7 @@ impl ApiVersion {
 schema!(ApiVersion);
 held!(ApiVersion);
 
-/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that does not validate is refused at boot, naming each failing field.
+/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistConfig {
@@ -8343,7 +8335,7 @@ impl DiscoveryUnchangedKind {
     }
 }
 
-/// Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot, naming each failing field.
+/// Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherConfig {
@@ -9735,7 +9727,7 @@ impl FrameRefusalReason {
 schema!(FrameRefusalReason);
 held!(FrameRefusalReason);
 
-/// Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that does not validate is refused at boot — the gateway exits without serving — and the refusal names each failing field by its JSON pointer.
+/// Everything the gateway reads at boot: nothing in it is defaulted by the gateway. The launcher writes it for the gateway it starts — from the knowledge base's committed identity and its stack documents — and a gateway started any other way is given the same document at the path its `--config` flag names (the image passes `/etc/xynolog/gateway.json`). Started without `--config`, or with a path that names no file, the gateway refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The gateway's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GatewayConfig {
@@ -11646,16 +11638,16 @@ impl InferenceKind {
     }
 }
 
-/// A model's ceilings as its engine has learned them: from the provider itself where the provider states them (Anthropic's Models API, WORKER-SERVICE.md M5; Ollama's /api/show, M2), and otherwise from the model catalogue the service's document names (B4). Semantics differ by provider shape: Anthropic reports maximum input tokens in contextTokens with a separate output ceiling in maxOutputTokens; Ollama reports the shared input+output window and mirrors it into both fields (there is no separate output ceiling), so maxOutputTokens === contextTokens signals a shared window.
+/// A model's ceilings as its engine has learned them: from the provider itself where the provider states them (WORKER-SERVICE.md: Ollama's /api/show, M2; Anthropic's Models API, M5; Google's models.get, M6; the window of Together's model list, M8), and otherwise from the model catalogue the service's document names (B4): all of an OpenAI model's (M7), and what a Together model writes and the most input it takes. contextTokens is the most input a model takes, and maxOutputTokens the most it writes. Ollama has one window for both and no separate ceiling on either, so it reports the window as both: maxOutputTokens === contextTokens is read as a shared window.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimits {
-    /// The context window in tokens. Anthropic: maximum input tokens (output has its own ceiling). Ollama: the shared input+output window.
+    /// The most input the model takes, in tokens. Ollama: its window, which what it writes shares. OpenAI and Together: the window too, where nothing states that the model takes less input than that.
     #[serde(rename = "contextTokens")]
     pub context_tokens: u64,
     /// Maximum output tokens per generation. Equal to contextTokens when the provider has a single shared window.
     #[serde(rename = "maxOutputTokens")]
     pub max_output_tokens: u64,
-    /// Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
+    /// Whether this engine accepts a caller-supplied sampling temperature (Anthropic: false, since under version 2026-10-21 of its API, which every request of an Anthropic engine names, the provider refuses a temperature on every model, WORKER-SERVICE.md M5; Ollama: always true, M2; Google, OpenAI and Together: what the model catalogue says, M6 to M8). Consumers treat only an explicit false as 'hide temperature controls' — absence means no claim.
     #[serde(rename = "acceptsTemperature")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepts_temperature: Option<bool>,
@@ -11743,7 +11735,8 @@ pub struct InferenceProviderKeys {
     #[serde(rename = "$comment")]
     pub _comment: String,
     /// Each provider, by its name (InferenceProvider): every provider, and no other.
-    pub providers: std::collections::BTreeMap<String, InferenceProviderKeysProvidersValue>,
+    pub providers:
+        std::collections::BTreeMap<InferenceProvider, InferenceProviderKeysProvidersValue>,
 }
 
 schema!(InferenceProviderKeys);
@@ -12940,18 +12933,10 @@ impl JobId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `JobId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<JobId, InvalidIdentifier> {
         let value = value.into();
-        if JobId::RULE.admits(&value) {
+        if crate::required::is_id("JobId", &value) {
             Ok(JobId(value))
         } else {
             Err(InvalidIdentifier {
@@ -14494,7 +14479,7 @@ impl KbDescription {
 schema!(KbDescription);
 held!(KbDescription);
 
-/// A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to.
+/// A knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to. It has one spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any other code point percent-encoded in upper case, but for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL changes one, and two are the same knowledge base's only when they are the same code points.
 #[derive(
     Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -14503,32 +14488,12 @@ pub struct KbDid(String);
 
 impl KbDid {
     /// The rule a value is held to, as the spec writes it.
-    pub const PATTERN: &'static str = "^did:web:\\S+$";
-
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "did:web:",
-        admitted: &[
-            ('\u{0}', '\u{8}'),
-            ('\u{e}', '\u{1f}'),
-            ('!', '\u{9f}'),
-            ('\u{a1}', '\u{167f}'),
-            ('\u{1681}', '\u{1fff}'),
-            ('\u{200b}', '\u{2027}'),
-            ('\u{202a}', '\u{202e}'),
-            ('\u{2030}', '\u{205e}'),
-            ('\u{2060}', '\u{2fff}'),
-            ('\u{3001}', '\u{fefe}'),
-            ('\u{ff00}', '\u{10ffff}'),
-        ],
-        least: 1,
-        most: None,
-    };
+    pub const PATTERN: &'static str = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$";
 
     /// `value` as a `KbDid`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<KbDid, InvalidIdentifier> {
         let value = value.into();
-        if KbDid::RULE.admits(&value) {
+        if crate::required::is_id("KbDid", &value) {
             Ok(KbDid(value))
         } else {
             Err(InvalidIdentifier {
@@ -15478,7 +15443,7 @@ pub struct LibrarianAnswerFormatsFormatsItem {
     pub element: serde_json::Value,
 }
 
-/// Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
+/// Everything a Librarian reads at boot: nothing in it is defaulted by the Librarian. Whoever starts a Librarian writes it, from the knowledge base's stack documents, and the Librarian reads it from the path its `--config` flag names. This schema is the contract, and a Librarian needs no launcher. Started without `--config`, or with a path that names no file, the Librarian refuses to start and says which. No secret is a value here: the graph database's password, an embedding provider's key and a model provider's key are each named by the environment variable that holds it, and the Librarian's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianConfig {
@@ -15573,7 +15538,7 @@ pub struct LibrarianFollowed {
 
 schema!(LibrarianFollowed);
 
-/// The Librarian's health answer (LIBRARIAN.md § Health). Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers is answering.
+/// The Librarian's health answer (LIBRARIAN.md § Health): six members, each from what the Librarian holds, for it asks nothing of the gateway, its stores or its models to answer. `status` is `ok` whenever it answers, and says what else is so in the members beside it. Its port opens last, after it has begun to take requests from the bus, so a Librarian whose health answers has begun to answer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianHealth {
@@ -15582,15 +15547,30 @@ pub struct LibrarianHealth {
     pub kb: KbDid,
     /// The two actors it runs, `matcher` and `gatherer`.
     pub actors: Vec<LibrarianHealthActorsItem>,
+    /// The state of its own stream of the bus, one of definitions/tables/client/connection_states.ml's. Requests reach it while it is `open`.
+    pub stream: ConnectionState,
+    /// How the last thing it asked of each of its stores ended.
+    pub stores: LibrarianHealthStores,
+    /// How the last thing it asked of each of its models ended.
+    pub models: LibrarianHealthModels,
 }
 
 impl LibrarianHealth {
     /// The `LibrarianHealth` that states these and nothing else.
-    pub fn new(kb: KbDid, actors: Vec<LibrarianHealthActorsItem>) -> Self {
+    pub fn new(
+        kb: KbDid,
+        actors: Vec<LibrarianHealthActorsItem>,
+        stream: ConnectionState,
+        stores: LibrarianHealthStores,
+        models: LibrarianHealthModels,
+    ) -> Self {
         Self {
             status: LibrarianHealthStatus::Ok,
             kb,
             actors,
+            stream,
+            stores,
+            models,
         }
     }
 }
@@ -15618,6 +15598,18 @@ impl LibrarianHealthActorsItem {
     }
 }
 
+/// How the last thing it asked of each of its models ended.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianHealthModels {
+    /// The model that makes the vector of a search's words, by its last embedding.
+    pub embedding: LibrarianModelAsked,
+    /// The model that scores the candidates of a reference, by its last generation.
+    pub matcher: LibrarianModelAsked,
+    /// The model that writes what a gather and a summary carry, by its last generation.
+    pub gatherer: LibrarianModelAsked,
+}
+
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -15635,7 +15627,17 @@ impl LibrarianHealthStatus {
     }
 }
 
-/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment.
+/// How the last thing it asked of each of its stores ended.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianHealthStores {
+    /// Its graph database.
+    pub graph: LibrarianStoreAsked,
+    /// Its vector index. One that says it has no such collection answered.
+    pub vectors: LibrarianStoreAsked,
+}
+
+/// definitions/tables/librarian/messages.ml: the words of a Librarian's refusals to start on its document or its environment, of the failures it answers that are the Librarian's own, and of the messages it logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianMessages {
@@ -15644,9 +15646,58 @@ pub struct LibrarianMessages {
     pub _comment: String,
     /// Each refusal to start on its document or its environment, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
+    /// Each failure of a request that is the Librarian's own, on the request's failure channel.
+    pub failures: Vec<ArchivistMessagesUnsentItem>,
+    /// Each message the Librarian logs that a reader of its output relies on.
+    pub logged: Vec<SmelterMessagesLoggedItem>,
 }
 
 schema!(LibrarianMessages);
+
+/// How the last thing a Librarian asked of one of its models ended (LIBRARIAN.md § Health): `unasked` of one it has asked nothing since it started.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum LibrarianModelAsked {
+    #[serde(rename = "unasked")]
+    Unasked,
+    #[serde(rename = "answered")]
+    Answered,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+impl LibrarianModelAsked {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            LibrarianModelAsked::Unasked => "unasked",
+            LibrarianModelAsked::Answered => "answered",
+            LibrarianModelAsked::Failed => "failed",
+        }
+    }
+}
+
+schema!(LibrarianModelAsked);
+held!(LibrarianModelAsked);
+
+/// definitions/tables/librarian/places.ml: how many requests of one channel a Librarian answers at once, and how many wait.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LibrarianPlaces {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// Each request the two bounds are of: each has places of its own.
+    pub requests: Vec<String>,
+    /// How many requests of one channel are answered at once, at most.
+    #[serde(rename = "atOnce")]
+    pub at_once: u64,
+    /// How many requests of one channel wait, at most, beside those being answered.
+    pub waiting: u64,
+}
+
+schema!(LibrarianPlaces);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -15668,6 +15719,30 @@ pub struct LibrarianPromptSuggestion {
 
 schema!(LibrarianPromptSuggestion);
 held!(LibrarianPromptSuggestion);
+
+/// How the last thing a Librarian asked of one of its stores ended (LIBRARIAN.md § Health). Reaching a store at its start is such a thing, so none is ever unasked.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum LibrarianStoreAsked {
+    #[serde(rename = "answered")]
+    Answered,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+impl LibrarianStoreAsked {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            LibrarianStoreAsked::Answered => "answered",
+            LibrarianStoreAsked::Failed => "failed",
+        }
+    }
+}
+
+schema!(LibrarianStoreAsked);
+held!(LibrarianStoreAsked);
 
 /// An ErrorResponse that names, in `code`, the limit the request met.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -17768,7 +17843,7 @@ impl Neo4jGraphConfigType {
     }
 }
 
-/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). The Python Weaver and Librarian speak Bolt only, and refuse an HTTP address when they start.
+/// Where a Neo4j listens, and how it is reached: the scheme picks the connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt encrypted, with the server's certificate verified. There is no `bolt+ssc://`: a server's certificate is verified or the connection is refused, since encryption to a server nobody verified proves nothing about who answers. A private certificate authority is trusted through the system certificates of the container that connects. `http://` or `https://` is the server's Query API (`http://host:7474`). A service that speaks Bolt only refuses an HTTP address when it starts.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -18586,7 +18661,7 @@ impl ProjectConfigProject {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectConfigSite {
-    /// The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (definitions/schemas/components/schemas/user_id.ml).
+    /// The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. Spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml).
     pub domain: String,
     /// The name people see for the knowledge base.
     #[serde(rename = "siteName")]
@@ -19885,18 +19960,10 @@ impl ResourceId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `ResourceId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<ResourceId, InvalidIdentifier> {
         let value = value.into();
-        if ResourceId::RULE.admits(&value) {
+        if crate::required::is_id("ResourceId", &value) {
             Ok(ResourceId(value))
         } else {
             Err(InvalidIdentifier {
@@ -20376,7 +20443,7 @@ pub struct RootsInitParams {
     pub api_version: ApiVersion,
     /// Existing local directory in which to create the knowledge base.
     pub path: String,
-    /// The permanent did:web domain, in colon-path form, such as owner.github.io:repo.
+    /// The permanent did:web domain, in colon-path form, such as owner.github.io:repo, spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml).
     pub domain: String,
     /// Project name. Absent: the directory basename.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -21248,22 +21315,9 @@ pub struct ServiceEnvironmentBootRefusals {
     pub exit_code: u16,
     /// Each refusal.
     pub refusals: Vec<ServiceEnvironmentBootRefusalsRefusalsItem>,
-    /// Each line of the refusal `invalid`: one for each way the document is not its schema's.
-    pub members: Vec<ServiceEnvironmentBootRefusalsMembersItem>,
 }
 
 schema!(ServiceEnvironmentBootRefusals);
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ServiceEnvironmentBootRefusalsMembersItem {
-    /// The situation's name.
-    pub name: String,
-    /// When it is written, and what fills each `{name}` of its text.
-    pub situation: String,
-    /// The line, filled as the row's `situation` says.
-    pub line: String,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -22005,6 +22059,9 @@ pub struct ServiceTelemetryTelemetryMetricsItem {
     pub services: Vec<ServiceTelemetryTelemetrySpansItemServicesItem>,
     /// The metric's instrument.
     pub instrument: ServiceTelemetryTelemetryMetricsItemInstrument,
+    /// What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<ServiceTelemetryTelemetryMetricsItemUnit>,
     /// When the row arrives.
     pub when: ServiceTelemetryTelemetrySpansItemWhen,
     /// The only signal planes a gateway row arrives on.
@@ -22030,6 +22087,7 @@ impl ServiceTelemetryTelemetryMetricsItem {
             name: name.into(),
             services,
             instrument,
+            unit: None,
             when,
             planes: None,
             meaning: meaning.into(),
@@ -22119,6 +22177,30 @@ impl ServiceTelemetryTelemetryMetricsItemInstrument {
             ServiceTelemetryTelemetryMetricsItemInstrument::UpDownCounter => "up-down counter",
             ServiceTelemetryTelemetryMetricsItemInstrument::Gauge => "gauge",
             ServiceTelemetryTelemetryMetricsItemInstrument::Histogram => "histogram",
+        }
+    }
+}
+
+/// What its values are in, as UCUM writes it: the unit the metric is exported with. Absent where its values count things, and it is exported with none.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ServiceTelemetryTelemetryMetricsItemUnit {
+    #[serde(rename = "ms")]
+    Ms,
+    #[serde(rename = "s")]
+    S,
+    #[serde(rename = "By")]
+    By,
+}
+
+impl ServiceTelemetryTelemetryMetricsItemUnit {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ServiceTelemetryTelemetryMetricsItemUnit::Ms => "ms",
+            ServiceTelemetryTelemetryMetricsItemUnit::S => "s",
+            ServiceTelemetryTelemetryMetricsItemUnit::By => "By",
         }
     }
 }
@@ -23091,7 +23173,7 @@ pub struct SmelterChunking {
 schema!(SmelterChunking);
 held!(SmelterChunking);
 
-/// Everything a Smelter reads at boot: nothing in it is defaulted by the Smelter. Whoever starts a Smelter writes it, from the knowledge base's stack documents, and the Smelter reads it from the path its `--config` flag names. This schema is the contract, and a Smelter needs no launcher. Started without `--config`, or with a path that names no file, the Smelter refuses to start and says which. No secret is a value here: an embedding provider's key is named by the environment variable that holds it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
+/// Everything a Smelter reads at boot: nothing in it is defaulted by the Smelter. Whoever starts a Smelter writes it, from the knowledge base's stack documents, and the Smelter reads it from the path its `--config` flag names. This schema is the contract, and a Smelter needs no launcher. Started without `--config`, or with a path that names no file, the Smelter refuses to start and says which. No secret is a value here: an embedding provider's key is named by the environment variable that holds it, and the Smelter's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SmelterConfig {
@@ -25595,30 +25677,10 @@ impl UserId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^did:\\S+$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "did:",
-        admitted: &[
-            ('\u{0}', '\u{8}'),
-            ('\u{e}', '\u{1f}'),
-            ('!', '\u{9f}'),
-            ('\u{a1}', '\u{167f}'),
-            ('\u{1681}', '\u{1fff}'),
-            ('\u{200b}', '\u{2027}'),
-            ('\u{202a}', '\u{202e}'),
-            ('\u{2030}', '\u{205e}'),
-            ('\u{2060}', '\u{2fff}'),
-            ('\u{3001}', '\u{fefe}'),
-            ('\u{ff00}', '\u{10ffff}'),
-        ],
-        least: 1,
-        most: None,
-    };
-
     /// `value` as a `UserId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<UserId, InvalidIdentifier> {
         let value = value.into();
-        if UserId::RULE.admits(&value) {
+        if crate::required::is_id("UserId", &value) {
             Ok(UserId(value))
         } else {
             Err(InvalidIdentifier {
@@ -25881,7 +25943,7 @@ pub struct WeaveRebuildCommand {
 schema!(WeaveRebuildCommand);
 held!(WeaveRebuildCommand);
 
-/// Everything a Weaver reads at boot: nothing in it is defaulted by the Weaver. The launcher writes it for the Weaver it starts, from the knowledge base's stack documents, and the Weaver reads it from the path its `--config` flag names (its image passes `/etc/xynolog/weaver.json`). Whoever starts a Weaver another way writes the same document: this schema is the contract, and a Weaver needs no launcher. Started without `--config`, or with a path that names no file, the Weaver refuses to start and says which. No secret is a value here: the graph database's password is named by the environment variable that holds it, and the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that does not validate is refused at boot, naming each failing field.
+/// Everything a Weaver reads at boot: nothing in it is defaulted by the Weaver. The launcher writes it for the Weaver it starts, from the knowledge base's stack documents, and the Weaver reads it from the path its `--config` flag names (its image passes `/etc/xynolog/weaver.json`). Whoever starts a Weaver another way writes the same document: this schema is the contract, and a Weaver needs no launcher. Started without `--config`, or with a path that names no file, the Weaver refuses to start and says which. No secret is a value here: the graph database's password is named by the environment variable that holds it, and the Weaver's own service account is `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET` in its environment. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WeaverConfig {
@@ -26084,7 +26146,7 @@ pub struct WorkerAnswerFormatsFormatsItem {
     pub element: serde_json::Value,
 }
 
-/// Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that does not validate is refused at boot, naming each failing field.
+/// Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerConfig {
@@ -26298,8 +26360,6 @@ pub struct WorkerMessages {
     pub _comment: String,
     /// Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
-    /// Each line of the `{reasons}` of `invalid`.
-    pub reasons: Vec<WorkerMessagesReasonsItem>,
     /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
     pub job: WorkerMessagesJob,
     /// Each error a job is failed with that is the worker's own: the `error` of its `job:fail`.
@@ -26310,9 +26370,9 @@ pub struct WorkerMessages {
     pub details: Vec<WorkerMessagesDetailsItem>,
     /// Each `{said}` of `wait-stated`.
     pub waits: Vec<WorkerMessagesWaitsItem>,
-    /// Each `{said}` that is a refusal's own words: a provider's, in `anthropic-refused`, and a PDF's compile's, in `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
+    /// Each hole of an error that has words of its own: the `{source}` of an error of learning a model's limits, by provider, and the `{said}` of `pdf-cut-off` and `pdf-uncompiled`, where the compiler had none.
     pub said: Vec<WorkerMessagesSaidItem>,
-    /// Each part of `withheld`'s `{why}`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.
+    /// Each part of the `{why}` of `withheld` and of `generation-failed`, in the order of its rows: a part is there where its `situation` holds, and `{why}` is empty where none does.
     #[serde(rename = "stopDetails")]
     pub stop_details: Vec<WorkerMessagesStopDetailsItem>,
     /// Each message a Worker service logs that a reader of its output relies on, among them what its inference drivers and its limits answers log, which a Librarian logs too.
@@ -26416,23 +26476,12 @@ pub struct WorkerMessagesJob {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct WorkerMessagesReasonsItem {
-    /// The situation's name.
-    pub name: String,
-    /// When it is written, and what fills each `{name}` of its text.
-    pub situation: String,
-    /// The line, indented by two spaces. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
-    pub line: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
 pub struct WorkerMessagesSaidItem {
     /// The situation's name.
     pub name: String,
     /// When it is written, and what fills each `{name}` of its text.
     pub situation: String,
-    /// What the refusal says. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    /// The words. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub said: String,
 }
 
@@ -26454,7 +26503,7 @@ pub struct WorkerMessagesWaitsItem {
     pub name: String,
     /// When it is written, and what fills each `{name}` of its text.
     pub situation: String,
-    /// The wait, as the header stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
+    /// The wait, as the refusal stated it. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
     pub said: String,
 }
 

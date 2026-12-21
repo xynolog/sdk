@@ -963,7 +963,6 @@ and identifier name pattern description =
     | Some p -> p
     | None -> refuse "%s: a kind of id states no pattern" name
   in
-  let rule = Rule.of_pattern name pattern in
   K.class_ ?about:(doc description)
     ~annotations:
       [
@@ -1069,7 +1068,9 @@ and identifier name pattern description =
                         K.Null )));
               K.function_ ~visibility:K.Private
                 ~params:[ K.param "value" (t "String") ]
-                ~returns:(t "Boolean") "admits" (Rule.check rule);
+                ~returns:(t "Boolean") "admits"
+                (K.Same_line
+                   (K.call (K.Name "isId") [ K.Str name; K.Name "value" ]));
             ]
           K.Companion_object "Companion";
       ]

@@ -64,6 +64,8 @@ var Tables = []Table{
 	{Name: "GraphSchema", Load: protocoltable.Untyped(LoadGraphSchema)},
 	{Name: "GraphStoreCases", Load: protocoltable.Untyped(LoadGraphStoreCases)},
 	{Name: "IdentifiersKinds", Load: protocoltable.Untyped(LoadIdentifiersKinds)},
+	{Name: "IdentifiersLinkCases", Load: protocoltable.Untyped(LoadIdentifiersLinkCases)},
+	{Name: "InferenceDriverCases", Load: protocoltable.Untyped(LoadInferenceDriverCases)},
 	{Name: "InferenceProviderKeys", Load: protocoltable.Untyped(LoadInferenceProviderKeys)},
 	{Name: "JobsBudgets", Load: protocoltable.Untyped(LoadJobsBudgets)},
 	{Name: "JobsFilterCases", Load: protocoltable.Untyped(LoadJobsFilterCases)},
@@ -77,6 +79,7 @@ var Tables = []Table{
 	{Name: "LibrarianFollowed", Load: protocoltable.Untyped(LoadLibrarianFollowed)},
 	{Name: "LibrarianKnowledgeGraphCases", Load: protocoltable.Untyped(LoadLibrarianKnowledgeGraphCases)},
 	{Name: "LibrarianMessages", Load: protocoltable.Untyped(LoadLibrarianMessages)},
+	{Name: "LibrarianPlaces", Load: protocoltable.Untyped(LoadLibrarianPlaces)},
 	{Name: "LibrarianPromptCases", Load: protocoltable.Untyped(LoadLibrarianPromptCases)},
 	{Name: "LibrarianReplyCases", Load: protocoltable.Untyped(LoadLibrarianReplyCases)},
 	{Name: "LibrarianScoreCases", Load: protocoltable.Untyped(LoadLibrarianScoreCases)},
@@ -394,6 +397,18 @@ func LoadIdentifiersKinds(root string) api.IdentifiersKinds {
 	return protocoltable.Load[api.IdentifiersKinds](root, "specs/src/identifiers/kinds.json")
 }
 
+// LoadIdentifiersLinkCases is specs/src/identifiers/link-cases.json of the
+// tree laid at root.
+func LoadIdentifiersLinkCases(root string) IdentifiersLinkCases {
+	return protocoltable.Load[IdentifiersLinkCases](root, "specs/src/identifiers/link-cases.json")
+}
+
+// LoadInferenceDriverCases is specs/src/inference/driver-cases.json of the
+// tree laid at root.
+func LoadInferenceDriverCases(root string) InferenceDriverCases {
+	return protocoltable.Load[InferenceDriverCases](root, "specs/src/inference/driver-cases.json")
+}
+
 // LoadInferenceProviderKeys is specs/src/inference/provider-keys.json of the
 // tree laid at root.
 func LoadInferenceProviderKeys(root string) api.InferenceProviderKeys {
@@ -468,6 +483,12 @@ func LoadLibrarianKnowledgeGraphCases(root string) LibrarianKnowledgeGraphCases 
 // at root.
 func LoadLibrarianMessages(root string) api.LibrarianMessages {
 	return protocoltable.Load[api.LibrarianMessages](root, "specs/src/librarian/messages.json")
+}
+
+// LoadLibrarianPlaces is specs/src/librarian/places.json of the tree laid at
+// root.
+func LoadLibrarianPlaces(root string) api.LibrarianPlaces {
+	return protocoltable.Load[api.LibrarianPlaces](root, "specs/src/librarian/places.json")
 }
 
 // LoadLibrarianPromptCases is specs/src/librarian/prompt-cases.json of the
@@ -1342,6 +1363,8 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Neo4jGraphConfig.json",
 	"https://xynolog.org/protocol/Neo4jUri.json",
 	"https://xynolog.org/protocol/IdentifiersKinds.json",
+	"https://xynolog.org/protocol/IdentifiersLinkCases.json",
+	"https://xynolog.org/protocol/InferenceDriverCases.json",
 	"https://xynolog.org/protocol/InferenceProviderKeys.json",
 	"https://xynolog.org/protocol/JobsBudgets.json",
 	"https://xynolog.org/protocol/JobsFilterCases.json",
@@ -1359,10 +1382,13 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/LibrarianHealth.json",
 	"https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json",
 	"https://xynolog.org/protocol/LibrarianMessages.json",
+	"https://xynolog.org/protocol/LibrarianModelAsked.json",
+	"https://xynolog.org/protocol/LibrarianPlaces.json",
 	"https://xynolog.org/protocol/LibrarianPromptCases.json",
 	"https://xynolog.org/protocol/LibrarianReplyCases.json",
 	"https://xynolog.org/protocol/LibrarianScoreCases.json",
 	"https://xynolog.org/protocol/LibrarianSearchCases.json",
+	"https://xynolog.org/protocol/LibrarianStoreAsked.json",
 	"https://xynolog.org/protocol/LibrarianWindowCases.json",
 	"https://xynolog.org/protocol/LibrarianPromptScore.json",
 	"https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
@@ -1994,6 +2020,8 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Neo4jGraphConfig.json":                        "specs/src/graph/Neo4jGraphConfig.json",
 	"https://xynolog.org/protocol/Neo4jUri.json":                                "specs/src/graph/Neo4jUri.json",
 	"https://xynolog.org/protocol/IdentifiersKinds.json":                        "specs/src/identifiers/IdentifiersKinds.json",
+	"https://xynolog.org/protocol/IdentifiersLinkCases.json":                    "specs/src/identifiers/IdentifiersLinkCases.json",
+	"https://xynolog.org/protocol/InferenceDriverCases.json":                    "specs/src/inference/InferenceDriverCases.json",
 	"https://xynolog.org/protocol/InferenceProviderKeys.json":                   "specs/src/inference/InferenceProviderKeys.json",
 	"https://xynolog.org/protocol/JobsBudgets.json":                             "specs/src/jobs/JobsBudgets.json",
 	"https://xynolog.org/protocol/JobsFilterCases.json":                         "specs/src/jobs/JobsFilterCases.json",
@@ -2011,10 +2039,13 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/LibrarianHealth.json":                         "specs/src/librarian/LibrarianHealth.json",
 	"https://xynolog.org/protocol/LibrarianKnowledgeGraphCases.json":            "specs/src/librarian/LibrarianKnowledgeGraphCases.json",
 	"https://xynolog.org/protocol/LibrarianMessages.json":                       "specs/src/librarian/LibrarianMessages.json",
+	"https://xynolog.org/protocol/LibrarianModelAsked.json":                     "specs/src/librarian/LibrarianModelAsked.json",
+	"https://xynolog.org/protocol/LibrarianPlaces.json":                         "specs/src/librarian/LibrarianPlaces.json",
 	"https://xynolog.org/protocol/LibrarianPromptCases.json":                    "specs/src/librarian/LibrarianPromptCases.json",
 	"https://xynolog.org/protocol/LibrarianReplyCases.json":                     "specs/src/librarian/LibrarianReplyCases.json",
 	"https://xynolog.org/protocol/LibrarianScoreCases.json":                     "specs/src/librarian/LibrarianScoreCases.json",
 	"https://xynolog.org/protocol/LibrarianSearchCases.json":                    "specs/src/librarian/LibrarianSearchCases.json",
+	"https://xynolog.org/protocol/LibrarianStoreAsked.json":                     "specs/src/librarian/LibrarianStoreAsked.json",
 	"https://xynolog.org/protocol/LibrarianWindowCases.json":                    "specs/src/librarian/LibrarianWindowCases.json",
 	"https://xynolog.org/protocol/LibrarianPromptScore.json":                    "specs/src/librarian/elements/LibrarianPromptScore.json",
 	"https://xynolog.org/protocol/LibrarianPromptSuggestion.json":               "specs/src/librarian/elements/LibrarianPromptSuggestion.json",

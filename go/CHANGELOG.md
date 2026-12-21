@@ -44,6 +44,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 330d400 (protocol#263): a knowledge base's DID has one
+  spelling, and `api.KbDid` refuses every other. A part of its domain is ASCII
+  letters, digits, `.`, `-` and `_`, written as themselves, and any other
+  character percent-encoded in upper case, but for `~`, which it never holds;
+  and none is empty, `.` or `..`. So `did:web:localhost%3a4000`,
+  `did:web:example.org:%72esearch` and `did:web:bücher.example`, which it took,
+  it refuses. The `domain` a project file states, `roots init` is given and a
+  knowledge base's identity holds is held to the same rule.
 - An account has one token in a process (protocol#221). `ServiceToken.Renew`
   renews a token of the account that was refused or fell due, while it is the
   one held, and otherwise gives the one held with no grant. The agent renews
@@ -126,6 +134,91 @@ the coming release's, and gathers its changes as they land.
   (`protocoldata.WorkerPromptCasesRepair`). The `count` element of
   `worker/answer-formats.json` states no `minimum` and no `maximum`. The doc
   comments of the worker's messages say more, as Protocol does.
+- Protocol 31a720e (protocol#243): the messages a Librarian logs that a reader
+  of its output relies on are rows. `api.LibrarianMessages` gains `Logged`, and
+  `servicetexts` a function for each text a row fills, such as
+  `LibrarianMessagesLoggedTextScoresFieldsResources(resources)`.
+- **Breaking:** Protocol 31a720e (protocol#236, protocol#242): a service
+  refuses a configuration document that is not its schema's in one line.
+  `ServiceEnvironmentBootRefusalsRefusalsInvalid` of `servicetexts` writes that
+  line, and its last parameter is `fault`, where it was `members`: what
+  `api.Fault`'s `String` says of the document's first fault, in place of a line
+  for each way the document is not its schema's. A call that gives its
+  arguments by position still compiles, and says the wrong thing until it is
+  given the fault. The functions that wrote those lines are gone:
+  `ServiceEnvironmentBootRefusalsMembersMissing`,
+  `ServiceEnvironmentBootRefusalsMembersUndeclared`,
+  `ServiceEnvironmentBootRefusalsMembersOther`, `WorkerMessagesReasonsMissing`
+  and `WorkerMessagesReasonsOther`. So are `WorkerMessagesBootInvalid` and
+  `LibrarianMessagesBootInvalid`:
+  `ServiceEnvironmentBootRefusalsRefusalsInvalid` writes a Worker's refusal,
+  given `worker` and `WorkerConfig`, and a Librarian's, given `librarian` and
+  `LibrarianConfig`. The types `api.ServiceEnvironmentBootRefusalsMembersItem`
+  and `api.WorkerMessagesReasonsItem` are gone with `Members` of
+  `api.ServiceEnvironmentBootRefusals` and `Reasons` of `api.WorkerMessages`.
+  The table of the shared refusals lists the Smelter among its `services`, and
+  the Weaver's `boot` has the rows `unnamed`, `unreadable`, `not-json`,
+  `invalid` and `unset`.
+- Protocol ce5d8f8 (protocol#244): the messages a Worker logs that a reader of
+  its output relies on are rows, and `servicetexts` gains a function for each
+  text a row fills, such as `WorkerMessagesLoggedClaimDeclinedFieldsDomain`.
+- **Breaking:** Protocol ce5d8f8 (protocol#245): what every inference
+  provider's driver says is one set of rows, where Ollama's and Anthropic's had
+  rows of their own. Of `servicetexts`, `WorkerMessagesErrorsRefused` is the
+  error of a generation a provider refused, given what the provider is called,
+  the status and the message, in place of `WorkerMessagesErrorsOllamaRefused`,
+  `WorkerMessagesErrorsAnthropicRefused` and `WorkerMessagesSaidAnthropic`.
+  `WorkerMessagesErrorsLimitsRefused`, `WorkerMessagesErrorsLimitsUnanswered`
+  and `WorkerMessagesErrorsLimitsUnstated` are the errors of learning a model's
+  limits, given what was asked, such as `WorkerMessagesSaidLimitsFromOllama`,
+  in place of `WorkerMessagesErrorsOllamaLimitsRefused`,
+  `WorkerMessagesErrorsAnthropicLimitsRefused`,
+  `WorkerMessagesErrorsAnthropicLimitsUnanswered`,
+  `WorkerMessagesErrorsNoContextLength` and `WorkerMessagesErrorsNoCeilings`.
+  `WorkerMessagesErrorsWithheld` takes `reason`, the provider's word for why,
+  before `why`, and `WorkerMessagesLoggedWithheldFieldsStopReason` takes it
+  too, where it took nothing. The functions of the log lines of a generation
+  asked for and answered no longer name Anthropic, so
+  `WorkerMessagesLoggedAnthropicAskedFieldsModel` is
+  `WorkerMessagesLoggedAskedFieldsModel`, and those of a refused one are named
+  `WorkerMessagesLoggedGenerationRefusedFieldsStatus` and the like, where they
+  were named `WorkerMessagesLoggedOllamaRefusedFieldsStatus`. The keys of
+  `Providers` in `api.InferenceProviderKeys` are each an inference provider, a
+  string before.
+- Protocol ce5d8f8 (protocol#245): `protocoldata.LoadInferenceDriverCases`
+  reads Protocol's new `inference/driver-cases.json`, what a driver of Google,
+  OpenAI or Together sends and how it reads each answer, as
+  `protocoldata.InferenceDriverCases`. No SDK calls a provider, so the SDK runs
+  none of its cases. `api.ServiceTelemetryTelemetryMetricsItem` gains `Unit`,
+  what a metric's values are in.
+- Protocol 77a4fb7 (protocol#249): a job that fails on a 409, a conflict with
+  what something else holds just then, is tried again. `RetryRuleJob` is the
+  rule that says so, and it answers that the status is worth another attempt,
+  where it answered that it was not.
+- **Breaking:** Protocol cf5c3f7 (protocol#256): a Librarian's health says more
+  than that it is up. `api.LibrarianHealth` requires `Stream`, `Stores` and
+  `Models`: the state of its stream of the bus, and how the last thing it asked
+  of each store and of each model ended, as `api.LibrarianStoreAsked` and
+  `api.LibrarianModelAsked`.
+- Protocol cf5c3f7 (protocol#256):
+  `servicetexts.LibrarianMessagesBootSchemaUnheld` is a Librarian's refusal to
+  start with a model that holds no reply to a schema.
+  `servicetables.LibrarianPlaces` is `librarian/places.json`, how many requests
+  of a channel it answers at once and how many wait, and
+  `servicetexts.LibrarianMessagesFailuresBusy` is what it says to one more. The
+  other messages it logs of its own have a function for each text they fill.
+- Protocol cf5c3f7 (protocol#255) and 330d400 (protocol#263):
+  `protocoldata.LoadIdentifiersLinkCases` reads Protocol's new
+  `identifiers/link-cases.json`, how a link to a knowledge base, a resource or
+  an annotation (`xyno:` and the knowledge base's DID, then `/resources/<id>`,
+  then `/annotations/<id>`) is written and read, as
+  `protocoldata.IdentifiersLinkCases`. The SDK writes and reads no link yet, so
+  it runs none of its cases.
+- Protocol 1e7bd6e (protocol#257): `api.InferenceLimits.ContextTokens` is the
+  most input a model takes, which is its window but for a model of OpenAI's or
+  Together's that the model catalogue says reads less.
+  `protocoldata.InferenceDriverCasesModelsValue` gains `MaxInputTokens`, the
+  most input a case's model reads, where the case states it.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `KbDid` returns an `api.KbDid`, the type `api.LibrarianHealth`,
   `api.SmelterHealth` and `api.WeaverHealth` take for `Kb`, where it returned an
@@ -215,6 +308,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A held job sends every message in its own trace (WORKER-CONTRACT T1): its
   start, progress, checkpoints and settle, its commits, and the question an
   unacknowledged commit asks. Sent under a span of the job's trace, a

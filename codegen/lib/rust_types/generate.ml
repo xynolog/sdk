@@ -32,9 +32,9 @@
    that is none of the enumeration's is refused. What the schema says that a
    type cannot (a pattern, a length, a bound) is the validators' to hold at
    the boundary, before a value is decoded. A kind of id is the exception:
-   its pattern is written as the rule its only constructor holds a value to
-   (rust/sdk/src/types.rs's [Rule]), and decoding goes through that
-   constructor, so a value of the type has always passed its rule. *)
+   its only constructor holds a value to its schema as the Required table
+   states it (rust/sdk/src/required.rs's [is_id]), and decoding goes through
+   that constructor, so a value of the type has always passed its rule. *)
 
 module R = Rust_syntax
 module T = Typing
@@ -48,15 +48,7 @@ let invalid_identifier = "InvalidIdentifier"
 let schema_trait = "Schema"
 
 let own_names =
-  [
-    invalid_identifier;
-    schema_trait;
-    "Rule";
-    "Signature";
-    "Kind";
-    "Literal";
-    "Found";
-  ]
+  [ invalid_identifier; schema_trait; "Signature"; "Kind"; "Literal"; "Found" ]
 
 let ty name = R.Named ([ name ], [])
 let string_ty = ty "String"
@@ -140,119 +132,6 @@ let rec blank_between = function
 
 let impl ?(generics = []) ?trait_ for_ items =
   R.Impl { generics; trait_; for_; items }
-
-(* A kind of id's pattern as the rule a value is held to: anchored at both
-   ends, text every value begins with, and then one set of characters a
-   stated number of times. Any other pattern is refused rather than link a
-   regular-expression engine into every client for a few rules. *)
-module Rule = struct
-  type t = {
-    prefix : string;
-    admitted : (Uchar.t * Uchar.t) list;
-        (** The code points admitted after the prefix, as ranges: [\S] is every
-            one but Ecma_classes.white_space, ECMA-262's. *)
-    least : int;
-    most : int option;
-  }
-
-  let point c = Uchar.of_char c
-
-  let set text =
-    if
-      text = ""
-      || text.[0] = '^'
-      || String.exists (fun c -> c = '\\' || c = '[' || c = '\'') text
-    then None
-    else
-      let n = String.length text in
-      let rec go at acc =
-        if at >= n then Some (List.rev acc)
-        else if at + 2 < n && text.[at + 1] = '-' then
-          go (at + 3) ((point text.[at], point text.[at + 2]) :: acc)
-        else go (at + 1) ((point text.[at], point text.[at]) :: acc)
-      in
-      go 0 []
-
-  let of_pattern pattern =
-    let ( let* ) = Option.bind in
-    let n = String.length pattern in
-    let* body =
-      if n >= 2 && pattern.[0] = '^' && pattern.[n - 1] = '$' then
-        Some (String.sub pattern 1 (n - 2))
-      else None
-    in
-    let* set_at =
-      match (String.index_opt body '[', String.index_opt body '\\') with
-      | Some a, Some b -> Some (min a b)
-      | Some a, None | None, Some a -> Some a
-      | None, None -> None
-    in
-    let prefix = String.sub body 0 set_at in
-    let rest = String.sub body set_at (String.length body - set_at) in
-    if String.exists (fun c -> String.contains ".|?*+(){}^$]" c) prefix then
-      None
-    else
-      let* admitted, times =
-        if String.starts_with ~prefix:"\\S" rest then
-          Some
-            ( List.map
-                (fun (low, high) -> (Uchar.of_int low, Uchar.of_int high))
-                (Ecma_classes.complement Ecma_classes.white_space),
-              String.sub rest 2 (String.length rest - 2) )
-        else if String.starts_with ~prefix:"[" rest then
-          let* close = String.index_opt rest ']' in
-          let* chars = set (String.sub rest 1 (close - 1)) in
-          Some
-            (chars, String.sub rest (close + 1) (String.length rest - close - 1))
-        else None
-      in
-      let* least, most =
-        match times with
-        | "+" -> Some (1, None)
-        | "*" -> Some (0, None)
-        | _ -> (
-            let m = String.length times in
-            let* bounds =
-              if m >= 2 && times.[0] = '{' && times.[m - 1] = '}' then
-                Some (String.sub times 1 (m - 2))
-              else None
-            in
-            match String.index_opt bounds ',' with
-            | Some comma -> (
-                let* least = int_of_string_opt (String.sub bounds 0 comma) in
-                match
-                  String.sub bounds (comma + 1)
-                    (String.length bounds - comma - 1)
-                with
-                | "" -> Some (least, None)
-                | most ->
-                    let* most = int_of_string_opt most in
-                    Some (least, Some most))
-            | None ->
-                let* exactly = int_of_string_opt bounds in
-                Some (exactly, Some exactly))
-      in
-      Some { prefix; admitted; least; most }
-
-  let expr r =
-    R.Struct
-      ( [ "Rule" ],
-        [
-          ("prefix", R.Str r.prefix);
-          ( "admitted",
-            R.Ref_of
-              (R.Array
-                 (List.map
-                    (fun (a, b) -> R.Tuple [ R.Char a; R.Char b ])
-                    r.admitted)) );
-          ("least", R.Int r.least);
-          ( "most",
-            match r.most with
-            | None -> R.p "None"
-            | Some m -> R.call "Some" [ R.Int m ] );
-        ],
-        None )
-end
 
 type state = {
   typing : T.t;
@@ -887,13 +766,6 @@ and identifier name pattern doc =
     | Some p -> p
     | None -> refuse "%s: a kind of id states no pattern" name
   in
-  let rule =
-    match Rule.of_pattern pattern with
-    | Some r -> r
-    | None ->
-        refuse "%s: a pattern the generator cannot write as a rule: %s" name
-          pattern
-  in
   let self_name = ty name in
   let result = generic "Result" [ self_name; ty invalid_identifier ] in
   let as_ref_body = [ R.Tail (R.Ref_of (R.Field (R.p "self", "0"))) ] in
@@ -963,15 +835,6 @@ and identifier name pattern doc =
               value = Some (R.Str pattern);
             };
           R.I_blank;
-          R.I_const
-            {
-              doc = [ "The pattern as the rule `new` holds a value to." ];
-              vis = Private;
-              name = "RULE";
-              ty = ty "Rule";
-              value = Some (Rule.expr rule);
-            };
-          R.I_blank;
           R.I_fn
             (R.fn_
                ~doc:
@@ -989,10 +852,8 @@ and identifier name pattern doc =
                  R.Let ("value", R.Method (R.p "value", "into", []));
                  R.Tail
                    (R.If
-                      ( R.Method
-                          ( path [ name; "RULE" ],
-                            "admits",
-                            [ R.Ref_of (R.p "value") ] ),
+                      ( R.call "crate::required::is_id"
+                          [ R.Str name; R.Ref_of (R.p "value") ],
                         [
                           R.Tail
                             (R.call "Ok"

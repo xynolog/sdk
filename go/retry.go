@@ -58,8 +58,8 @@ var (
 	}}
 
 	// RetryRuleJob is a job's retry budget, where not trying again discards a
-	// long attempt already paid for: any server fault, a limit, and an
-	// explicit timeout.
+	// long attempt already paid for: any server fault, a limit, a conflict,
+	// and an explicit timeout.
 	RetryRuleJob = RetryRule{Name: "job", retryable: func(facts RetryFacts) bool {
 		rule := retryRules.Job
 		if facts.Status == nil {

@@ -193,47 +193,55 @@ def _counted(least: float | None, count: float, most: float | None) -> bool:
     return (least is None or count >= least) and (most is None or count <= most)
 
 
-def _series(terms: tuple[_Step | _Group, ...], text: str, at: int, rest: Callable[[int], bool]) -> bool:
-    """Whether the code points of `text` from `at` are of `terms`, with `rest` taking what is left after them.
+def _is_of_pattern(terms: tuple[_Step | _Group, ...], text: str) -> bool:
+    """Whether all of `text` is of `terms`.
 
-    A step takes as many of them as it may and gives them back one by one, and
-    a group repeats as often as it may and gives repetitions back the same way,
-    until `rest` takes what is left.
+    Every way of reading it is followed at once, as the places it has come to,
+    so neither the depth of the calls nor the ways there are grow with its
+    length.
     """
-    if not terms:
-        return rest(at)
-    first, after_first = terms[0], terms[1:]
-
-    def then(after: int) -> bool:
-        return _series(after_first, text, after, rest)
-
-    if isinstance(first, _Group):
-        return _repeated(first, text, at, 0, then)
-    taken = 0
-    while (
-        at + taken < len(text)
-        and (first.most is None or taken < first.most)
-        and any(low <= ord(text[at + taken]) <= high for low, high in first.of)
-    ):
-        taken += 1
-    return any(then(at + count) for count in range(taken, first.least - 1, -1))
+    return _reached(terms, text, [0])[-1:] == [len(text)]
 
 
-def _repeated(group: _Group, text: str, at: int, count: int, then: Callable[[int], bool]) -> bool:
-    """Whether the code points of `text` from `at` are of `group`, repeated `count` times already, repeated more, then of `then`.
+def _reached(terms: tuple[_Step | _Group, ...], text: str, places: list[int]) -> list[int]:
+    """The places in `text` that `terms` come to from any of `places`. A list of places is in order, each once."""
+    for term in terms:
+        places = _repeated(term, text, places) if isinstance(term, _Group) else _stepped(term, text, places)
+    return places
 
-    The group repeats as often as it may and gives repetitions back one by
-    one, a repetition past its `least` taking at least one code point.
+
+def _stepped(step: _Step, text: str, places: list[int]) -> list[int]:
+    """The places `step` comes to from any of `places`."""
+    after: list[int] = []
+    # Where the code points the step holds, from the last place on, have been read to.
+    end = 0
+    for place in places:
+        most = len(text) if step.most is None else min(len(text), place + step.most)
+        end = max(end, place)
+        while end < most and any(low <= ord(text[end]) <= high for low, high in step.of):
+            end += 1
+        after.extend(range(max(place + step.least, after[-1] + 1 if after else 0), end + 1))
+    return after
+
+
+def _repeated(group: _Group, text: str, places: list[int]) -> list[int]:
+    """The places `group` comes to from any of `places`, repeated as often as it may be.
+
+    A repetition past its `least` that comes to no new place adds none.
     """
-    if group.most is None or count < group.most:
 
-        def again(after: int) -> bool:
-            return (count < group.least or after > at) and _repeated(group, text, after, count + 1, then)
+    def once(places: list[int]) -> list[int]:
+        return sorted({place for series in group.either for place in _reached(series, text, places)})
 
-        for alternative in group.either:
-            if _series(alternative, text, at, again):
-                return True
-    return count >= group.least and then(at)
+    for _ in range(group.least):
+        places = once(places)
+    after = set(places)
+    count = group.least
+    while places and (group.most is None or count < group.most):
+        places = [place for place in once(places) if place not in after]
+        after.update(places)
+        count += 1
+    return sorted(after)
 
 
 def _is_as_stated(shape: _Shape, value: JsonValue) -> bool:
@@ -248,9 +256,7 @@ def _is_as_stated(shape: _Shape, value: JsonValue) -> bool:
         return False
     if isinstance(value, str):
         end = len(value)
-        return _counted(shape.min_length, end, shape.max_length) and (
-            shape.pattern is None or _series(shape.pattern, value, 0, lambda at: at == end)
-        )
+        return _counted(shape.min_length, end, shape.max_length) and (shape.pattern is None or _is_of_pattern(shape.pattern, value))
     if isinstance(value, int | float) and not isinstance(value, bool):
         return _counted(shape.minimum, value, shape.maximum)
     if isinstance(value, list):

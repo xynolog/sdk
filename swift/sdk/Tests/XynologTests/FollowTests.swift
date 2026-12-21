@@ -579,8 +579,9 @@ private struct UnexpectedStatusFailure: Error {}
   }
 }
 @Test func jobPollingReportsEveryStatusUntilCompletion() async throws {
+  let clock = AskedClock()
   let probe = ProbeTransport(channels: bridgedChannels)
-  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
   let calls = Mutex(0)
   probe.handle { _, _ in
@@ -592,11 +593,20 @@ private struct UnexpectedStatusFailure: Error {}
       JobStatusResult(response: statusFixture(status: count == 1 ? .pending : .complete)))
   }
   let statuses = Mutex<[JobStatusResponseStatus]>([])
-  _ = try await client.job.pollUntilComplete(
-    JobId("job-1"), options: JobPollOptions(everyMs: 1, withinMs: 10000)
-  ) {
-    value in statuses.withLock { $0.append(value.status) }
+  let nextAsk = clock.now.advanced(by: .milliseconds(1000))
+  let polling = Task {
+    try await client.job.pollUntilComplete(
+      JobId("job-1"), options: JobPollOptions(everyMs: 1000, withinMs: 10000)
+    ) {
+      value in statuses.withLock { $0.append(value.status) }
+    }
   }
+  try await withinTestDeadline {
+    while clock.asked(nextAsk) < 1 { try await Task.sleep(for: .milliseconds(1)) }
+  }
+  #expect(statuses.withLock { $0 } == [.pending])
+  clock.clock.advance(by: .milliseconds(1000))
+  _ = try await withinTestDeadline { try await polling.value }
   #expect(statuses.withLock { $0 } == [.pending, .complete])
   #expect(probe.calls.count == 2)
 }
