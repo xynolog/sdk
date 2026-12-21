@@ -118,8 +118,7 @@ extend-immutable-calls = ["xynolog.types.RetryBudget"]
 "tests/refusals/*" = ["ANN", "B", "F", "RUF", "SIM"]
 
 [tool.mypy]
-# requires-python's floor, which mypy does not read. lint:python-version holds
-# this, pyright's, the classifiers and CI's matrix to it.
+# requires-python's floor, which mypy does not read.
 python_version = "3.12"
 files = ["src", "tests", "conformance"]
 strict = true
