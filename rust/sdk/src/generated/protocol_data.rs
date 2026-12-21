@@ -5774,38 +5774,6 @@ pub struct IdentifiersLinkCasesSpellingsItem {
     pub annotation_id: Option<String>,
 }
 
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum IdentifiersLinkCasesReason {
-    #[serde(rename = "reads-as-resource")]
-    ReadsAsResource,
-    #[serde(rename = "reads-as-annotation")]
-    ReadsAsAnnotation,
-    #[serde(rename = "not-did-web")]
-    NotDidWeb,
-}
-
-impl IdentifiersLinkCasesReason {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            IdentifiersLinkCasesReason::ReadsAsResource => "reads-as-resource",
-            IdentifiersLinkCasesReason::ReadsAsAnnotation => "reads-as-annotation",
-            IdentifiersLinkCasesReason::NotDidWeb => "not-did-web",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct IdentifiersLinkCasesUnwritableItem {
-    pub why: String,
-    #[serde(rename = "knowledgeBase")]
-    pub knowledge_base: String,
-    pub reason: IdentifiersLinkCasesReason,
-}
-
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct IdentifiersLinkCasesRefusedItem {
@@ -5820,7 +5788,6 @@ pub struct IdentifiersLinkCases {
     pub _comment: String,
     pub links: Vec<IdentifiersLinkCasesLinksItem>,
     pub spellings: Vec<IdentifiersLinkCasesSpellingsItem>,
-    pub unwritable: Vec<IdentifiersLinkCasesUnwritableItem>,
     pub refused: Vec<IdentifiersLinkCasesRefusedItem>,
 }
 

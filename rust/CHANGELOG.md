@@ -65,6 +65,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 330d400 (protocol#263): a knowledge base's DID has one
+  spelling, and `types::KbDid` refuses every other. A part of its domain is
+  ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any other
+  character percent-encoded in upper case, but for `~`, which it never holds;
+  and none is empty, `.` or `..`. So `did:web:localhost%3a4000`,
+  `did:web:example.org:%72esearch` and `did:web:bücher.example`, which it took,
+  it refuses. The `domain` a project file states, `roots init` is given and a
+  knowledge base's identity holds is held to the same rule.
 - **Breaking:** an account has one token in a process (protocol#221).
   `AgentToken::sign_in` takes its `ServiceToken` in an `Arc`, which a client
   the process makes as the same account shares. `ServiceToken::token(renewed)`
@@ -235,11 +243,12 @@ the coming release's, and gathers its changes as they land.
   `service_texts::librarian_messages_failures_busy` is what it says to one
   more. The other messages it logs of its own have a function for each text
   they fill.
-- Protocol cf5c3f7 (protocol#255): `protocol_data::identifiers_link_cases`
-  reads Protocol's new `identifiers/link-cases.json`, how a `xynolog://` link
-  to a knowledge base, a resource or an annotation is written and read, as
-  `IdentifiersLinkCases`. The SDK writes and reads no link yet, so it runs none
-  of its cases.
+- Protocol cf5c3f7 (protocol#255) and 330d400 (protocol#263):
+  `protocol_data::identifiers_link_cases` reads Protocol's new
+  `identifiers/link-cases.json`, how a link to a knowledge base, a resource or
+  an annotation (`xyno:` and the knowledge base's DID, then `/resources/<id>`,
+  then `/annotations/<id>`) is written and read, as `IdentifiersLinkCases`. The
+  SDK writes and reads no link yet, so it runs none of its cases.
 - Protocol 1e7bd6e (protocol#257): `types::InferenceLimits::context_tokens` is
   the most input a model takes, which is its window but for a model of OpenAI's
   or Together's that the model catalogue says reads less.

@@ -241,7 +241,9 @@ let entry (name, s) =
                (children b))
   in
   let tuple e = R.Tuple [ R.Str name; e ] in
-  lay ~test:(fun e -> fits (schemas [ tuple e ])) [ name ] s;
+  (* Beside another, as in the table: rustfmt lays an array's only item nearer
+     the margin than one of several. *)
+  lay ~test:(fun e -> fits (schemas [ tuple e; tuple e ])) [ name ] s;
   ( tuple (shape ~constant:constant_at ~place:[ name ] s),
     List.map (fun (place, e) -> constant (constant_name place) e) !constants )
 

@@ -351,11 +351,9 @@ __all__ = [
     "GraphStoreCasesTable",
     "GraphStoreCasesWritesItem",
     "IdentifiersLinkCasesLinksItem",
-    "IdentifiersLinkCasesReason",
     "IdentifiersLinkCasesRefusedItem",
     "IdentifiersLinkCasesSpellingsItem",
     "IdentifiersLinkCasesTable",
-    "IdentifiersLinkCasesUnwritableItem",
     "InferenceDriverCasesAnswersItem",
     "InferenceDriverCasesAskingsItem",
     "InferenceDriverCasesCountedItem",
@@ -2709,15 +2707,6 @@ class IdentifiersLinkCasesSpellingsItem(WireModel, frozen=True, extra="forbid"):
     annotation_id: Annotated[str | None, Field(alias="annotationId")]
 
 
-type IdentifiersLinkCasesReason = Literal["reads-as-resource", "reads-as-annotation", "not-did-web"]
-
-
-class IdentifiersLinkCasesUnwritableItem(WireModel, frozen=True, extra="forbid"):
-    why: str
-    knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
-    reason: IdentifiersLinkCasesReason
-
-
 class IdentifiersLinkCasesRefusedItem(WireModel, frozen=True, extra="forbid"):
     why: str
     link: str
@@ -2727,7 +2716,6 @@ class IdentifiersLinkCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     links: list[IdentifiersLinkCasesLinksItem]
     spellings: list[IdentifiersLinkCasesSpellingsItem]
-    unwritable: list[IdentifiersLinkCasesUnwritableItem]
     refused: list[IdentifiersLinkCasesRefusedItem]
 
 

@@ -232,6 +232,38 @@ let () =
     true
     (Result.is_ok
        (Xynolog.Identifiers.Kb_did.of_string "did:web:localhost%3A4000"));
+  Alcotest.check Alcotest.bool "KbDid: a domain of several parts" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:group:deep-kb"));
+  Alcotest.check Alcotest.bool "KbDid: a DID keeps its case" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:Example.ORG:My_KB"));
+  Alcotest.check Alcotest.bool
+    "KbDid: a character outside ASCII, percent-encoded" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:b%C3%BCcher.example"));
+  Alcotest.check Alcotest.bool
+    "KbDid: one that a URL reads as its own, which its escape keeps from being \
+     read so"
+    true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:a%2Fb%3Fc%23d"));
+  Alcotest.check Alcotest.bool
+    "KbDid: an escaped `%`, which is not unescaped again" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:%2572esearch"));
+  Alcotest.check Alcotest.bool
+    "KbDid: a part that begins with a dot, and one of three" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:.kb:..."));
+  Alcotest.check Alcotest.bool "KbDid: as many escapes as a name needs" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string
+          "did:web:example.org:%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5"));
+  Alcotest.check Alcotest.bool "KbDid: as many parts as a domain has" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string
+          "did:web:example.org:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a:a"));
   Alcotest.check Alcotest.bool "KbDid: a DID names something" false
     (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string ""));
   Alcotest.check Alcotest.bool "KbDid: and names it by a domain" false
@@ -250,4 +282,70 @@ let () =
     (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:kb example"));
   Alcotest.check Alcotest.bool "KbDid: a line end is whitespace too" false
     (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:kb.example\n"));
+  Alcotest.check Alcotest.bool "KbDid: a method's name is lower case" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:WEB:kb.example"));
+  Alcotest.check Alcotest.bool "KbDid: no part of a domain is empty" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org::kb"));
+  Alcotest.check Alcotest.bool "KbDid: nor is the last" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:"));
+  Alcotest.check Alcotest.bool "KbDid: nor the first" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web::kb"));
+  Alcotest.check Alcotest.bool
+    "KbDid: nor is one `..`, which a path takes as a step" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:.."));
+  Alcotest.check Alcotest.bool "KbDid: nor `.`, the host among them" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:."));
+  Alcotest.check Alcotest.bool "KbDid: a DID has no path" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org/kb"));
+  Alcotest.check Alcotest.bool "KbDid: nor a query" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org?kb"));
+  Alcotest.check Alcotest.bool "KbDid: nor a fragment" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org#kb"));
+  Alcotest.check Alcotest.bool "KbDid: nor a user before its host" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:a@b"));
+  Alcotest.check Alcotest.bool "KbDid: nor an address in brackets" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:[::1]"));
+  Alcotest.check Alcotest.bool
+    "KbDid: nor any other punctuation, which it percent-encodes" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:kb.example:a,b=c"));
+  Alcotest.check Alcotest.bool
+    "KbDid: a character outside ASCII is percent-encoded" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:b\195\188cher.example"));
+  Alcotest.check Alcotest.bool
+    "KbDid: an escape's digits are upper case: a DID has one spelling" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:localhost%3a4000"));
+  Alcotest.check Alcotest.bool
+    "KbDid: a letter is written as itself, and never escaped" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:%72esearch"));
+  Alcotest.check Alcotest.bool "KbDid: a digit too" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:kb%31.example"));
+  Alcotest.check Alcotest.bool "KbDid: a `.` too" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:kb%2Eexample"));
+  Alcotest.check Alcotest.bool "KbDid: a `-` too" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:my%2Dkb"));
+  Alcotest.check Alcotest.bool "KbDid: a `_` too" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:my%5Fkb"));
+  Alcotest.check Alcotest.bool "KbDid: a DID holds no `~`" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:a~b"));
+  Alcotest.check Alcotest.bool
+    "KbDid: nor one escaped, which a URL library may unescape" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:a%7Eb"));
+  Alcotest.check Alcotest.bool "KbDid: `%` begins two hexadecimal digits" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:a%zz"));
+  Alcotest.check Alcotest.bool "KbDid: two, and not one" false
+    (Result.is_ok (Xynolog.Identifiers.Kb_did.of_string "did:web:a%2"));
   ()

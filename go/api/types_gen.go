@@ -13322,8 +13322,8 @@ type ProjectConfigProject struct {
 type ProjectConfigSite struct {
 	// Domain The knowledge base's permanent identity, in did:web's colon-path
 	// form (`owner.github.io:repo`): stamped into every event it records, so
-	// never a machine's address and never changed. With no white space in it,
-	// which no DID holds (definitions/schemas/components/schemas/user_id.ml).
+	// never a machine's address and never changed. Spelled as its DID spells it
+	// (definitions/schemas/components/schemas/kb_did.ml).
 	Domain string `json:"domain"`
 	// SiteName The name people see for the knowledge base.
 	SiteName string `json:"siteName"`
@@ -14561,7 +14561,8 @@ type RootsInitParams struct {
 	// Path Existing local directory in which to create the knowledge base.
 	Path string `json:"path"`
 	// Domain The permanent did:web domain, in colon-path form, such as
-	// owner.github.io:repo.
+	// owner.github.io:repo, spelled as its DID spells it
+	// (definitions/schemas/components/schemas/kb_did.ml).
 	Domain string `json:"domain"`
 	// Name Project name. Absent: the directory basename.
 	Name *string `json:"name,omitempty"`

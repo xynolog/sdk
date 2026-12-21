@@ -51,7 +51,10 @@ export const isUserId = USER_ID.is;
 /** `value` as a `UserId`. Throws a `TypeError` when the kind's rule refuses it. */
 export const userId = USER_ID.of;
 
-const KB_DID = identifierKind<KbDid>('KbDid', '^did:web:\\S+$');
+const KB_DID = identifierKind<KbDid>(
+  'KbDid',
+  '^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$',
+);
 
 /** Whether `value` is a `KbDid`: where text enters and what is not an id is an answer, not a fault. */
 export const isKbDid = KB_DID.is;

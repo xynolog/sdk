@@ -182,7 +182,7 @@
     "lib/http_facts.ml": "6339ec623d841e8c60fa0a5be4cf8b112fd9465ec102c85ddc9d4bb893d558a8",
     "lib/http_wire.ml": "810958b93b68560968062564a72fc248d98cf7281fa17f93fe04d295af99b9fe",
     "lib/http_wire.mli": "8abfe924933913556633e05967d6ef5cb1638a13c4660e5a32c41fb800ec2aae",
-    "lib/identifiers.ml": "7a32b41ce8d3ede29609908c62b00654e02cea28378786c61c94328aadfd2107",
+    "lib/identifiers.ml": "8a73c2a82b09612242038cff350ef375af99d3a9af7ed272b3399d5e0c890352",
     "lib/identifiers.mli": "27e3719971e75e7eeab8e14ae518d9736aef22a2b9d2d38f9e2b05cc70c65150",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
     "lib/inference_provider_keys.ml": "d8dbcf735dbccd8dec5f4f65068bc00a0d36ea60a775601c752898682ea7e43d",
@@ -231,7 +231,7 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "e2486aef7c0ced71e93fadf17a8b2906f1da4e4eed2f0f07b37d2398830f20be",
+    "lib/protocol_data.ml": "1b5710fb6262cbd5adf27c851e5f3af540a31a3be9d03eb2c6f3cfc4a99ca31a",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "472e3ed7fffb2e8d322005b98ae42f9bd22938a540ac7aff5e00cb3d3940b025",
@@ -254,8 +254,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "66a31cbb436c642a69ebc692a10189a81561cc0ad84c057598cdf9ac0275b339",
-    "lib/schema_texts.ml": "da7464f544e8c5cb511eb6b07762d157f21e076189e7c5dcb650a1b2d596bbff",
+    "lib/schema_shapes.ml": "cf951967af933284a5f5ed0a8d4423493bb8de3173f1bdc524e2b87eced7a810",
+    "lib/schema_texts.ml": "346a8b01905cc26423a7dc3be6e11c8e1bdd991b698630f159faa58ab464ce5d",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -55014,7 +55014,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases",
-      "declaration": "module Identifiers_link_cases :\n  sig\n    type links_item = {\n      why : string;\n      link : string;\n      knowledge_base : string;\n      resource_id : string option;\n      annotation_id : string option;\n    }\n    val links_item_json :\n      links_item ->\n      [> `Assoc of (string * [> `Null | `String of string ]) list ]\n    val links_item_of_json :\n      Yojson.Safe.t -> (links_item, Xynolog__.Fault.t) result\n    type spellings_item = {\n      why : string;\n      spelling : string;\n      knowledge_base : string;\n      resource_id : string option;\n      annotation_id : string option;\n    }\n    val spellings_item_json :\n      spellings_item ->\n      [> `Assoc of (string * [> `Null | `String of string ]) list ]\n    val spellings_item_of_json :\n      Yojson.Safe.t -> (spellings_item, Xynolog__.Fault.t) result\n    type reason = Reads_as_resource | Reads_as_annotation | Not_did_web\n    val reason_value : reason -> string\n    val reason_json : reason -> [> `String of string ]\n    val reason_of_value : string -> reason option\n    type unwritable_item = {\n      why : string;\n      knowledge_base : string;\n      reason : reason;\n    }\n    val unwritable_item_json :\n      unwritable_item ->\n      [> `Assoc of (string * [> `String of string ]) list ]\n    val unwritable_item_of_json :\n      Yojson.Safe.t -> (unwritable_item, Xynolog__.Fault.t) result\n    type refused_item = { why : string; link : string; }\n    val refused_item_json :\n      refused_item -> [> `Assoc of (string * [> `String of string ]) list ]\n    val refused_item_of_json :\n      Yojson.Safe.t -> (refused_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      links : links_item list;\n      spellings : spellings_item list;\n      unwritable : unwritable_item list;\n      refused : refused_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of (string * [> `Null | `String of string ]) list\n                 ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Identifiers_link_cases :\n  sig\n    type links_item = {\n      why : string;\n      link : string;\n      knowledge_base : string;\n      resource_id : string option;\n      annotation_id : string option;\n    }\n    val links_item_json :\n      links_item ->\n      [> `Assoc of (string * [> `Null | `String of string ]) list ]\n    val links_item_of_json :\n      Yojson.Safe.t -> (links_item, Xynolog__.Fault.t) result\n    type spellings_item = {\n      why : string;\n      spelling : string;\n      knowledge_base : string;\n      resource_id : string option;\n      annotation_id : string option;\n    }\n    val spellings_item_json :\n      spellings_item ->\n      [> `Assoc of (string * [> `Null | `String of string ]) list ]\n    val spellings_item_of_json :\n      Yojson.Safe.t -> (spellings_item, Xynolog__.Fault.t) result\n    type refused_item = { why : string; link : string; }\n    val refused_item_json :\n      refused_item -> [> `Assoc of (string * [> `String of string ]) list ]\n    val refused_item_of_json :\n      Yojson.Safe.t -> (refused_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      links : links_item list;\n      spellings : spellings_item list;\n      refused : refused_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of (string * [> `Null | `String of string ]) list\n                 ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -55064,70 +55064,6 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.reason",
-      "declaration": "type reason = Reads_as_resource | Reads_as_annotation | Not_did_web",
-      "representation": "variant",
-      "constructors": [
-        "Reads_as_resource",
-        "Reads_as_annotation",
-        "Not_did_web"
-      ],
-      "variants": [
-        {
-          "name": "Reads_as_resource",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Reads_as_annotation",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Not_did_web",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.reason_value",
-      "declaration": "val reason_value : reason -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.reason_json",
-      "declaration": "val reason_json : reason -> [> `String of string ]"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.reason_of_value",
-      "declaration": "val reason_of_value : string -> reason option"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.unwritable_item",
-      "declaration": "type unwritable_item = {\n  why : string;\n  knowledge_base : string;\n  reason : reason;\n}",
-      "representation": "record",
-      "fields": [
-        "why",
-        "knowledge_base",
-        "reason"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.unwritable_item_json",
-      "declaration": "val unwritable_item_json :\n  unwritable_item -> [> `Assoc of (string * [> `String of string ]) list ]"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.unwritable_item_of_json",
-      "declaration": "val unwritable_item_of_json :\n  Yojson.Safe.t -> (unwritable_item, Xynolog__.Fault.t) result"
-    },
-    {
-      "kind": "type",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases.refused_item",
       "declaration": "type refused_item = { why : string; link : string; }",
       "representation": "record",
@@ -55149,13 +55085,12 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases.t",
-      "declaration": "type t = {\n  comment : string;\n  links : links_item list;\n  spellings : spellings_item list;\n  unwritable : unwritable_item list;\n  refused : refused_item list;\n}",
+      "declaration": "type t = {\n  comment : string;\n  links : links_item list;\n  spellings : spellings_item list;\n  refused : refused_item list;\n}",
       "representation": "record",
       "fields": [
         "comment",
         "links",
         "spellings",
-        "unwritable",
         "refused"
       ]
     },

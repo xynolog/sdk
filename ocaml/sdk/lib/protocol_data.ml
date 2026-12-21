@@ -10720,50 +10720,6 @@ module Identifiers_link_cases = struct
             : spellings_item)
     | _ -> malformed ""
 
-  type reason = Reads_as_resource | Reads_as_annotation | Not_did_web
-
-  let reason_value = function
-    | (Reads_as_resource : reason) -> "reads-as-resource"
-    | (Reads_as_annotation : reason) -> "reads-as-annotation"
-    | (Not_did_web : reason) -> "not-did-web"
-
-  let reason_json v = `String (reason_value v)
-
-  let reason_of_value = function
-    | "reads-as-resource" -> Some (Reads_as_resource : reason)
-    | "reads-as-annotation" -> Some (Reads_as_annotation : reason)
-    | "not-did-web" -> Some (Not_did_web : reason)
-    | _ -> None
-
-  type unwritable_item = {
-    why : string;
-    knowledge_base : string;
-    reason : reason;
-  }
-
-  let unwritable_item_json (r : unwritable_item) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("why", (fun s -> `String s) r.why);
-           Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
-           Option.Some ("reason", reason_json r.reason);
-         ])
-
-  let unwritable_item_of_json :
-      Yojson.Safe.t -> (unwritable_item, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () = only [ "why"; "knowledgeBase"; "reason" ] members in
-        let* v_why = required string "why" members in
-        let* v_knowledge_base = required string "knowledgeBase" members in
-        let* v_reason = required (enum reason_of_value) "reason" members in
-        Ok
-          ({ why = v_why; knowledge_base = v_knowledge_base; reason = v_reason }
-            : unwritable_item)
-    | _ -> malformed ""
-
   type refused_item = { why : string; link : string }
 
   let refused_item_json (r : refused_item) =
@@ -10789,7 +10745,6 @@ module Identifiers_link_cases = struct
     comment : string;
     links : links_item list;
     spellings : spellings_item list;
-    unwritable : unwritable_item list;
     refused : refused_item list;
   }
 
@@ -10804,10 +10759,6 @@ module Identifiers_link_cases = struct
              ( "spellings",
                (fun l -> `List (List.map spellings_item_json l)) r.spellings );
            Option.Some
-             ( "unwritable",
-               (fun l -> `List (List.map unwritable_item_json l)) r.unwritable
-             );
-           Option.Some
              ( "refused",
                (fun l -> `List (List.map refused_item_json l)) r.refused );
          ])
@@ -10817,9 +10768,7 @@ module Identifiers_link_cases = struct
     function
     | `Assoc members ->
         let* () =
-          only
-            [ "$comment"; "links"; "spellings"; "unwritable"; "refused" ]
-            members
+          only [ "$comment"; "links"; "spellings"; "refused" ] members
         in
         let* v_comment = required string "$comment" members in
         let* v_links =
@@ -10827,9 +10776,6 @@ module Identifiers_link_cases = struct
         in
         let* v_spellings =
           required (list (record spellings_item_of_json)) "spellings" members
-        in
-        let* v_unwritable =
-          required (list (record unwritable_item_of_json)) "unwritable" members
         in
         let* v_refused =
           required (list (record refused_item_of_json)) "refused" members
@@ -10839,7 +10785,6 @@ module Identifiers_link_cases = struct
              comment = v_comment;
              links = v_links;
              spellings = v_spellings;
-             unwritable = v_unwritable;
              refused = v_refused;
            }
             : t)
