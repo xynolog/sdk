@@ -1225,12 +1225,12 @@ log keeps) is written as `[withheld]`.
 | `servicetables` | Every table the services keep to, each a value of `api`'s type of its own schema (`ArchivistLayout`, `JobsBudgets`, `BusReplyBounds`, `WorkerAnswerFormats`, …) | the services' tables in [`protocol/definitions/tables`](https://github.com/xynolog/protocol/tree/main/definitions/tables), through `api` |
 | `bus` | The bus's channels, each typed by its payload, its request and reply operations, and the channels a transport delivers | [`protocol/definitions/tables/bus/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/registry.ml) |
 | `state` | The state units a client's bus moves | hand-written |
-| `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.4/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.4/codegen/lib/unicode_case) |
+| `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.5/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.5/codegen/lib/unicode_case) |
 | `registry` | Several knowledge bases: `XynologBrowser`, its storage and its keys, `HttpSessionFactory`, and a person's sign-in landing on the knowledge base that answered | hand-written |
 | `discovery` | The document a launcher publishes of the knowledge bases it manages, read and followed | [`protocol/definitions/schemas/discovery/discovery_document.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/discovery/discovery_document.ml), through `api` |
 | `xynologtest` | What a consumer's tests are built on: `NewTestClient`, a real client over `FaultyTransport`, `InMemoryContent` and `StubGateway`; `NewTestSession`; `ScriptedSessions` and `SharedStorage`, for a registry; `AssertStateUnitAxioms`; and the liveness axioms | hand-written |
 | `mediatypes` | The media types a knowledge base admits, and `ForExtension` | [`protocol/definitions/tables/media_types/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/registry.ml) |
-| `protocoldata` | Protocol's printed tree, read from the root a test names: a loader for each table (`LoadRetryCases`, `LoadArchivistLayout`, …), each as `api`'s type of the table's schema where `api` has one, else a type of its own written from the table's model, a oneOf a struct with a field for each member, of which the one a row is is set; each schema by its `$id` (`LoadSchema`); each OpenAPI document (`LoadOpenapi`, `LoadArchivistOpenapi`) and each suite of the conformance corpus (`LoadSdkSuite`, `LoadWorkerSuite`) as its JSON; and what it has (`Tables`, `SchemaIDs`). It reads Protocol when a loader is called, and a program that calls none reads nothing of Protocol's | each table's model, and the printed tree's files, by [`codegen/lib/loaders/go.ml`](https://github.com/xynolog/sdk/blob/v0.8.4/codegen/lib/loaders/go.ml) |
+| `protocoldata` | Protocol's printed tree, read from the root a test names: a loader for each table (`LoadRetryCases`, `LoadArchivistLayout`, …), each as `api`'s type of the table's schema where `api` has one, else a type of its own written from the table's model, a oneOf a struct with a field for each member, of which the one a row is is set; each schema by its `$id` (`LoadSchema`); each OpenAPI document (`LoadOpenapi`, `LoadArchivistOpenapi`) and each suite of the conformance corpus (`LoadSdkSuite`, `LoadWorkerSuite`) as its JSON; and what it has (`Tables`, `SchemaIDs`). It reads Protocol when a loader is called, and a program that calls none reads nothing of Protocol's | each table's model, and the printed tree's files, by [`codegen/lib/loaders/go.ml`](https://github.com/xynolog/sdk/blob/v0.8.5/codegen/lib/loaders/go.ml) |
 | `internal/readme` | The programs this page shows, each run by its tests. It is internal, so no program outside the module can import it | hand-written |
 
 Everything generated is committed, as this repository's other generated
@@ -1240,7 +1240,7 @@ differs from what the spec generates.
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.4/LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE).
 
 Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).
 
@@ -1259,10 +1259,10 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [conformance]: https://github.com/xynolog/protocol/blob/main/conformance/sdk/README.md
 [worker-contract]: https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md
 [worker-conformance]: https://github.com/xynolog/protocol/blob/main/conformance/worker/README.md
-[sdk-typescript]: https://github.com/xynolog/sdk/blob/v0.8.4/typescript/sdk/README.md
-[sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.4/rust/sdk/README.md
-[sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.4/python/sdk/README.md
-[sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.4/kotlin/sdk/README.md
+[sdk-typescript]: https://github.com/xynolog/sdk/blob/v0.8.5/typescript/sdk/README.md
+[sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md
+[sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.5/python/sdk/README.md
+[sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.5/kotlin/sdk/README.md
 [launcher]: https://github.com/xynolog/cli/blob/main/README.md
 [surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
 [refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml
