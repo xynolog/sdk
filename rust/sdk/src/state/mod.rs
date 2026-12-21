@@ -83,6 +83,14 @@ impl<T> Held<T> {
         }
     }
 
+    /// Every reader is told of the value again: an occurrence that changes
+    /// nothing.
+    pub fn again(&self) {
+        if let Some(sender) = locked(&self.sender).as_ref() {
+            sender.send_modify(|_| ());
+        }
+    }
+
     pub fn end(&self) {
         *locked(&self.sender) = None;
     }

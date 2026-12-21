@@ -356,6 +356,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- `XynologBrowser` changes its knowledge bases one change at a time. One removed
+  while another was being recorded on another thread, as a session that comes up
+  records what its knowledge base says of itself, came back, held and stored.
 - Text of any length is held to its schema's pattern. Where a pattern repeats a
   group, as base64's does, a function called itself once for each repetition,
   so a long text could exhaust the stack.
