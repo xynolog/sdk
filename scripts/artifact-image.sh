@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# artifact-image.sh LANGUAGE: print the reference of the image a language's
+# artifact is built in, which the bundle's manifest records too
+# (create-artifact-bundle.py).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+source "$ROOT/scripts/ci-image.sh"
+case "$*" in
+  typescript) ci_image copy node ;;
+  python|rust|go|haskell) ci_image copy "$1" ;;
+  csharp) ci_image copy dotnet ;;
+  kotlin) ci_image copy jdk ;;
+  ocaml|swift) ci_image built "$1-artifact" ;;
+  *) echo 'Usage: artifact-image.sh LANGUAGE' >&2; exit 2 ;;
+esac

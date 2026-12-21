@@ -1,0 +1,60 @@
+{
+  "package": "ci-sdk",
+  "pulls": {
+    "node": "node:26-bookworm",
+    "node-slim": "node:26-trixie-slim",
+    "python": "python:3.12-bookworm",
+    "python-slim": "python:3.12-slim-trixie",
+    "rust": {"command": ["sh", "rust/scripts/rust-toolchain.sh"], "image": "rust:{}-bookworm"},
+    "go": {"command": ["sh", "go/scripts/go-toolchain.sh"], "image": "golang:{}-bookworm"},
+    "dotnet": {"command": ["sh", "csharp/scripts/dotnet-version.sh", "--image-tag"], "image": "mcr.microsoft.com/dotnet/sdk:{}"},
+    "jdk": {"command": ["sh", "kotlin/scripts/jdk-version.sh"], "image": "eclipse-temurin:{}-jdk-resolute"},
+    "jre": {"command": ["sh", "kotlin/scripts/jdk-version.sh"], "image": "eclipse-temurin:{}-jre-resolute"},
+    "swift": {"command": ["sh", "swift/scripts/swift-version.sh"], "image": "swift:{}"},
+    "swift-slim": {"command": ["sh", "swift/scripts/swift-version.sh"], "image": "swift:{}-slim"},
+    "haskell": {"command": ["bash", "haskell/toolchain/toolchain.sh", "--ghc"], "image": "haskell:{}"},
+    "ocaml": {"command": ["python3", "build-tools/ocaml/check-toolchain.py", "--base-image"], "image": "{}"},
+    "debian": "debian:trixie-slim",
+    "nats": "nats:2.15.2-alpine",
+    "clean-room-typescript": {"command": ["bash", "scripts/clean-room-runtimes.sh", "typescript"], "image": "node:{}-bookworm"},
+    "clean-room-python": {"command": ["bash", "scripts/clean-room-runtimes.sh", "python"], "image": "python:{}-bookworm"},
+    "clean-room-rust": {"command": ["bash", "scripts/clean-room-runtimes.sh", "rust"], "image": "rust:{}-bookworm"},
+    "clean-room-go": {"command": ["bash", "scripts/clean-room-runtimes.sh", "go"], "image": "golang:{}-bookworm"},
+    "clean-room-csharp": {"command": ["bash", "scripts/clean-room-runtimes.sh", "csharp"], "image": "mcr.microsoft.com/dotnet/sdk:{}"},
+    "clean-room-maven": {"command": ["sh", "kotlin/scripts/jdk-version.sh"], "image": "maven:3.9-eclipse-temurin-{}"},
+    "clean-room-haskell": {"command": ["bash", "scripts/clean-room-runtimes.sh", "haskell"], "image": "haskell:{}"},
+    "clean-room-ocaml": {"command": ["bash", "scripts/clean-room-runtimes.sh", "ocaml"], "image": "ocaml/opam:debian-13-ocaml-{}"},
+    "clean-room-swift": {"command": ["bash", "scripts/clean-room-runtimes.sh", "swift"], "image": "swift:{}-bookworm"}
+  },
+  "builds": {
+    "conformance-base": {
+      "dockerfile": "conformance/Containerfile.base",
+      "inputs": [],
+      "images": {"SWIFT_IMAGE": "swift-slim", "NATS_IMAGE": "nats", "NODE_IMAGE": "node-slim", "JRE_IMAGE": "jre", "PYTHON_IMAGE": "python-slim"}
+    },
+    "haskell-toolchain": {
+      "dockerfile": "haskell/toolchain/Dockerfile",
+      "inputs": ["haskell/toolchain/cabal-install.version", "haskell/toolchain/cabal-install.sha256"],
+      "images": {"GHC_IMAGE": "haskell", "BASE_IMAGE": "debian"},
+      "values": {"GHC_VERSION": {"command": ["bash", "haskell/toolchain/toolchain.sh", "--ghc"], "value": "{}"}}
+    },
+    "python-checks": {
+      "dockerfile": "scripts/ci-images/python-checks/Dockerfile",
+      "inputs": [],
+      "images": {"PYTHON_IMAGE": "python", "NODE_IMAGE": "node"}
+    },
+    "ocaml-artifact": {
+      "dockerfile": "scripts/ci-images/ocaml-artifact/Dockerfile",
+      "inputs": ["ocaml/sdk/xynolog.opam"],
+      "images": {"BASE_IMAGE": "ocaml"}
+    },
+    "swift-artifact": {
+      "dockerfile": "scripts/ci-images/swift-artifact/Dockerfile",
+      "inputs": [],
+      "images": {"BASE_IMAGE": "swift"}
+    }
+  },
+  "elsewhere": {
+    "scripts/clean-room/ocaml/install.sh": "The clean room installs the package as a consumer does, with what it needs from the registries."
+  }
+}

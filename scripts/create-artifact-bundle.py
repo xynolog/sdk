@@ -23,12 +23,9 @@ SDK_COMMIT = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD
 PROTOCOL_COMMIT = subprocess.check_output(["git", "-C", str(ROOT / "protocol"), "rev-parse", "HEAD"], text=True).strip()
 
 
-def rust_toolchain() -> str:
-    return subprocess.check_output(["sh", str(ROOT / "rust/scripts/rust-toolchain.sh")], text=True).strip()
-
-
-def go_toolchain() -> str:
-    return subprocess.check_output(["sh", str(ROOT / "go/scripts/go-toolchain.sh")], text=True).strip()
+def artifact_image(language: str) -> str:
+    """The image the language's artifact was built in."""
+    return subprocess.check_output(["bash", str(ROOT / "scripts/artifact-image.sh"), language], text=True).strip()
 
 
 def digest(path: Path) -> str:
@@ -194,17 +191,6 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
         )
         copied.append((copy, relative))
 
-    toolchains = {
-        "typescript": "node:26-bookworm",
-        "python": "python:3.12-bookworm",
-        "rust": f"rust:{rust_toolchain()}-bookworm",
-        "go": f"golang:{go_toolchain()}-bookworm",
-        "csharp": "mcr.microsoft.com/dotnet/sdk (version from csharp/sdk/global.json)",
-        "haskell": "haskell:9.10.3",
-        "kotlin": "eclipse-temurin (version from kotlin/sdk/.java-version)",
-        "ocaml": "ocaml/opam:debian-13-ocaml-5.5",
-        "swift": f"swift:{(ROOT / 'swift/sdk/.swift-version').read_text().strip()}",
-    }
     release = sdk_version.config()
     verifier_source = ROOT / "scripts/verify-artifact-bundle.py"
     verifier_path = Path("tools/verify-artifact-bundle.py")
@@ -234,7 +220,7 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
             "tree": {"path": tree_path.as_posix(), "files": tree_files(tree_source), "sha256": digest(tree_source)},
         },
         "languages": languages,
-        "toolchains": {language: toolchains[language] for language in languages},
+        "toolchains": {language: artifact_image(language) for language in languages},
         "artifacts": artifacts,
     }
     encoded = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
