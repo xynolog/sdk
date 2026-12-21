@@ -668,7 +668,7 @@
     "internal/Xynolog/Internal/Queries.hs": "49f3ef8eb3a52d15246fa0ea4a37a2d4f4678ba63e067277235ce67fdd190cf7",
     "internal/Xynolog/Internal/ReadJson.hs": "25a45855e2b4d161c8b50cfcab12f3f0d7652e512f6641cf886a4479197e8a48",
     "internal/Xynolog/Internal/Refresh.hs": "c03e3d79e81e170536ec17249f1118900537ef2eccc5e4e0af02db61d3dd85c3",
-    "internal/Xynolog/Internal/Required.hs": "addc82b8d8604d701dd7ffaa52b04d402f60b518247021ba51571e82b86854e3",
+    "internal/Xynolog/Internal/Required.hs": "0e4f78a73493ccdf3b6eca8c89779277538a4cbdae28af8a5aeb117381429bba",
     "internal/Xynolog/Internal/Required.hs-boot": "8f80be2ab630d3db447ba58aed6ee785bca44ea57d996bda82d61be585cb4ae0",
     "internal/Xynolog/Internal/RetryPolicy.hs": "8e36ff3dedaba147129efab746ee506ab565cecf5c670515f796fd2e32cb176a",
     "internal/Xynolog/Internal/Running.hs": "7b9941a32d9f8d3d744ad56d819ba8b2683e59b11bbab17ea9ec01d9787bbe4f",

@@ -313,6 +313,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - An emit or an upload made inside a span the installed tracer dropped is
   sent in that span's trace, unsampled. hs-opentelemetry begins a dropped
   span's child with no span id, so the SDK's `bus.emit` and `content.put`

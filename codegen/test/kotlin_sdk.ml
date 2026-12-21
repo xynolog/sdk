@@ -195,13 +195,10 @@ let cases =
                      ]
                    () );
              ]));
-    case "a kind of id with a pattern it cannot check is refused" (fun () ->
-        says ~what:"refusal" "ThingId"
+    case "a kind of id with no pattern is refused" (fun () ->
+        says ~what:"refusal" "ThingId: a kind of id states no pattern"
           (refused ~identifiers:[ "ThingId" ]
-             [
-               ( "ThingId",
-                 Author.schema ~type_:[ String ] ~pattern:"^(a|b)+$" () );
-             ]));
+             [ ("ThingId", Author.schema ~type_:[ String ] ()) ]));
     case "a union member that takes the name of its serializer is refused"
       (fun () ->
         says ~what:"refusal"
@@ -330,6 +327,10 @@ let cases =
         says ~what:"code" "public value class ThingId(" code;
         says ~what:"code"
           "if (!admits(value)) throw InvalidIdentifier(\"ThingId\", PATTERN, \
+           value)"
+          code;
+        says ~what:"code"
+          "private fun admits(value: String): Boolean = isId(\"ThingId\", \
            value)"
           code;
         if contains code "typealias ThingId" then

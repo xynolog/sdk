@@ -332,6 +332,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A held job sends every message in its own trace as C# does
   (WORKER-CONTRACT T1): its lifecycle messages, `mark:commit` and the
   `browse:annotation-requested` question an unacknowledged commit asks. A

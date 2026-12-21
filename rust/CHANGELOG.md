@@ -347,6 +347,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - What a caller asks for in a span leaves in that span's trace where the SDK
   sends it from a task of its own: a cached read's question, a report nobody
   awaits (`browse.resource_viewed`), and the cancellation of a job its

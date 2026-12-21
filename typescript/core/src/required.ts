@@ -181,56 +181,82 @@ const counted = (
   (most === undefined || count <= most);
 
 /**
- * Whether the code points from `at` are of `terms`, with `rest` taking what
- * is left after them: a step takes as many points as it may and gives them
- * back one by one, and a group repeats as often as it may and gives
- * repetitions back the same way, until `rest` takes what is left.
+ * Whether all of `points` are of `terms`. Every way of reading them is
+ * followed at once, as the places it has come to, so neither the depth of the
+ * calls nor the ways there are grow with a text's length.
  */
-function series(
+const isOfPattern = (
   terms: readonly Term[],
   points: readonly number[],
-  at: number,
-  rest: (after: number) => boolean,
-): boolean {
-  const [first, ...others] = terms;
-  if (first === undefined) return rest(at);
-  const next = (after: number): boolean => series(others, points, after, rest);
-  if (first.either !== undefined) return repeated(first, points, at, 0, next);
-  let taken = 0;
-  while (
-    at + taken < points.length &&
-    (first.max === undefined || taken < first.max) &&
-    first.of.some(
-      ([from, to]) => from <= points[at + taken]! && points[at + taken]! <= to,
-    )
-  ) {
-    taken += 1;
+): boolean => reached(terms, points, [0]).at(-1) === points.length;
+
+/** The places among `points` that `terms` come to from any of `places`. A list of places is in order, each once. */
+const reached = (
+  terms: readonly Term[],
+  points: readonly number[],
+  places: readonly number[],
+): readonly number[] =>
+  terms.reduce(
+    (from, term) =>
+      term.either === undefined
+        ? stepped(term, points, from)
+        : repeated(term, points, from),
+    places,
+  );
+
+/** The places `step` comes to from any of `places`. */
+function stepped(
+  step: Step,
+  points: readonly number[],
+  places: readonly number[],
+): number[] {
+  const after: number[] = [];
+  // Where the points the step holds, from the last place on, have been read
+  // to, and the first place not yet in `after`.
+  let end = 0;
+  let next = 0;
+  for (const place of places) {
+    const most = Math.min(points.length, place + (step.max ?? points.length));
+    end = Math.max(end, place);
+    while (
+      end < most &&
+      step.of.some(([from, to]) => from <= points[end]! && points[end]! <= to)
+    ) {
+      end += 1;
+    }
+    for (next = Math.max(next, place + step.min); next <= end; next += 1)
+      after.push(next);
   }
-  for (; taken >= first.min; taken -= 1) if (next(at + taken)) return true;
-  return false;
+  return after;
 }
 
 /**
- * Whether the code points from `at` are of `group` repeated once more than
- * `count` times or more, then of `next`: a repetition past the group's `min`
- * takes at least one point.
+ * The places `group` comes to from any of `places`, repeated as often as it
+ * may be: a repetition past its `min` that comes to no new place adds none.
  */
 function repeated(
   group: Group,
   points: readonly number[],
-  at: number,
-  count: number,
-  next: (after: number) => boolean,
-): boolean {
-  if (group.max === undefined || count < group.max) {
-    for (const alternative of group.either) {
-      const again = (after: number): boolean =>
-        (count < group.min || after > at) &&
-        repeated(group, points, after, count + 1, next);
-      if (series(alternative, points, at, again)) return true;
-    }
+  places: readonly number[],
+): number[] {
+  const inOrder = (from: Set<number>): number[] =>
+    [...from].sort((one, other) => one - other);
+  const once = (from: readonly number[]): number[] =>
+    inOrder(
+      new Set(group.either.flatMap((series) => reached(series, points, from))),
+    );
+  let last = places;
+  for (let count = 0; count < group.min; count += 1) last = once(last);
+  const after = new Set(last);
+  for (
+    let count = group.min;
+    last.length > 0 && (group.max === undefined || count < group.max);
+    count += 1
+  ) {
+    last = once(last).filter((place) => !after.has(place));
+    for (const place of last) after.add(place);
   }
-  return count >= group.min && next(at);
+  return inOrder(after);
 }
 
 /**
@@ -245,8 +271,7 @@ function isAsStated(shape: Shape, value: unknown): boolean {
     const points = Array.from(value, (point) => point.codePointAt(0)!);
     return (
       counted(shape.minLength, points.length, shape.maxLength) &&
-      (shape.pattern === undefined ||
-        series(shape.pattern, points, 0, (at) => at === points.length))
+      (shape.pattern === undefined || isOfPattern(shape.pattern, points))
     );
   }
   if (typeof value === 'number')

@@ -344,6 +344,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A held job sends every message in its own trace whether or not a tracer is
   installed (WORKER-CONTRACT T1). A job handed over in no trace has an
   unsampled trace begun for it. Its `job:start`, progress, checkpoints and

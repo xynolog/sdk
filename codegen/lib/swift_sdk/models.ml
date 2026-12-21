@@ -1399,131 +1399,13 @@ and tagged_codec t ~parameters n (u : T.union) (tag : T.tag) =
     extension (S.Named "Hashable") [];
   ]
 
-(* An identifier kind's checked struct: its pattern is a prefix, then one
-   character set repeated. *)
+(* An identifier kind's checked struct, whose initializer holds text to the
+   kind's schema as the Required table states it. *)
 and identifier n pattern =
   let pattern =
     match pattern with
     | Some p -> p
     | None -> refuse "%s: identifier without a string pattern" n
-  in
-  let length = String.length pattern in
-  if
-    not
-      (length >= 2
-      && String.starts_with ~prefix:"^" pattern
-      && String.ends_with ~suffix:"$" pattern)
-  then refuse "%s: identifier pattern is not anchored" n;
-  let body = String.sub pattern 1 (length - 2) in
-  let start =
-    match
-      List.find_opt
-        (fun i -> body.[i] = '[' || body.[i] = '\\')
-        (List.init (String.length body) Fun.id)
-    with
-    | Some i -> i
-    | None -> refuse "%s: unsupported identifier pattern" n
-  in
-  let prefix = String.sub body 0 start in
-  let rest = String.sub body start (String.length body - start) in
-  if
-    String.exists
-      (fun c ->
-        String.contains " \t\n\r\x0b\x0c" c || String.contains ".|?*+(){}^$]" c)
-      prefix
-  then refuse "%s: unsupported identifier prefix" n;
-  let value_of = member (name "c") "value" in
-  let is code = S.Binary (value_of, "==", S.Int code) in
-  let within low high =
-    call
-      (member (S.Tuple [ S.Binary (S.Int low, "...", S.Int high) ]) "contains")
-      [ value_of ]
-  in
-  let any terms =
-    match terms with
-    | [] -> refuse "%s: empty identifier character set" n
-    | first :: others ->
-        List.fold_left
-          (fun left right -> S.Binary (left, "||", right))
-          first others
-  in
-  let predicate, times =
-    if String.starts_with ~prefix:"\\S" rest then
-      ( S.Not
-          (S.Tuple
-             [
-               any
-                 (List.map
-                    (fun (low, high) ->
-                      if low = high then is low else within low high)
-                    Ecma_classes.white_space);
-             ]),
-        String.sub rest 2 (String.length rest - 2) )
-    else
-      let close =
-        match String.index_opt rest ']' with
-        | Some i when rest.[0] = '[' -> i
-        | _ -> refuse "%s: unsupported identifier character set" n
-      in
-      let characters =
-        List.rev
-          (Text.fold_uchars
-             (fun acc u -> Uchar.to_int u :: acc)
-             []
-             (String.sub rest 1 (close - 1)))
-        |> Array.of_list
-      in
-      let count = Array.length characters in
-      let rec terms i =
-        if i >= count then []
-        else
-          let c = characters.(i) in
-          if List.mem c [ 94; 92; 91 ] then
-            refuse "%s: unsupported identifier character set" n
-          else if i + 2 < count && characters.(i + 1) = 45 then
-            within c characters.(i + 2) :: terms (i + 3)
-          else is c :: terms (i + 1)
-      in
-      ( any (terms 0),
-        String.sub rest (close + 1) (String.length rest - close - 1) )
-  in
-  let low, high =
-    if times = "+" then (1, None)
-    else if times = "*" then (0, None)
-    else if
-      String.length times >= 2
-      && String.starts_with ~prefix:"{" times
-      && String.ends_with ~suffix:"}" times
-    then
-      let invalid () = refuse "%s: invalid identifier repetition" n in
-      let count text =
-        match int_of_string_opt text with
-        | Some k
-          when k >= 0 && text <> ""
-               && String.for_all (fun c -> c >= '0' && c <= '9') text ->
-            k
-        | _ -> invalid ()
-      in
-      match
-        String.split_on_char ',' (String.sub times 1 (String.length times - 2))
-      with
-      | [ least ] ->
-          let k = count least in
-          (k, Some k)
-      | [ least; "" ] -> (count least, None)
-      | [ least; most ] ->
-          let low = count least and high = count most in
-          if high < low then invalid () else (low, Some high)
-      | _ -> invalid ()
-    else refuse "%s: unsupported identifier repetition" n
-  in
-  let scalars_count = member (name "scalars") "count" in
-  let count_check =
-    let least = S.Binary (scalars_count, ">=", S.Int low) in
-    match high with
-    | None -> least
-    | Some high ->
-        S.Binary (least, "&&", S.Binary (scalars_count, "<=", S.Int high))
   in
   let value = name "value" in
   let invalid =
@@ -1535,7 +1417,6 @@ and identifier n pattern =
            arg "value" value;
          ])
   in
-  let unicode_scalars e = member e "unicodeScalars" in
   let self_type = S.Named "Self" in
   let c = name "c" in
   let value_param =
@@ -1578,41 +1459,7 @@ and identifier n pattern =
                               conditions =
                                 [
                                   S.Is
-                                    (labelled
-                                       (member (unicode_scalars value) "starts")
-                                       [
-                                         arg "with"
-                                           (unicode_scalars (S.String prefix));
-                                       ]);
-                                ];
-                              else_ = inline_block [ invalid ];
-                            };
-                          S.Let
-                            {
-                              var = false;
-                              name = "scalars";
-                              type_ = None;
-                              value =
-                                call
-                                  (member (unicode_scalars value) "dropFirst")
-                                  [ S.Int (Text.length prefix) ];
-                            };
-                          S.Guard
-                            {
-                              conditions =
-                                [
-                                  S.Is count_check;
-                                  S.Is
-                                    (call
-                                       (member (name "scalars") "allSatisfy")
-                                       [
-                                         S.Closure
-                                           {
-                                             params = [ "c" ];
-                                             layout = S.Inline;
-                                             body = [ S.Expr predicate ];
-                                           };
-                                       ]);
+                                    (call (name "isID") [ S.String n; value ]);
                                 ];
                               else_ = inline_block [ invalid ];
                             };

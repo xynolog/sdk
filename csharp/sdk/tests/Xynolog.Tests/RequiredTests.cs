@@ -33,6 +33,10 @@ public sealed class RequiredTests
         FaultsAs(kebab, "\"one-two-three\"", null);
         FaultsAs(kebab, "\"one--two\"", Malformed(""));
         FaultsAs(kebab, "\"one-\"", Malformed(""));
+        // Longer than a reader that calls itself for each repetition reads.
+        var repeated = string.Concat(Enumerable.Repeat("-b", 100_000));
+        FaultsAs(kebab, "\"a" + repeated + "\"", null);
+        FaultsAs(kebab, "\"a" + repeated + "-\"", Malformed(""));
 
         var twoOrThreeLetters = """{"kinds":["string"],"pattern":[{"either":[[""" + Letter + """]],"min":2,"max":3}]}""";
         FaultsAs(twoOrThreeLetters, "\"ab\"", null);

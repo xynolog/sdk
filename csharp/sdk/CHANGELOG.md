@@ -302,6 +302,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - `HttpTransport` opens its stream once for a change it is opened with. A
   token given, or a resource subscribed, while the stream was being opened
   could be read into that stream and still wake it once it was open, so it

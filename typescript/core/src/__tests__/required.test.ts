@@ -255,6 +255,18 @@ describe('readOfShape', () => {
         ['"aaab"', undefined],
         ['"aaa"', malformed('')],
         ['"aac"', malformed('')],
+        // Longer than a reader that calls itself for each repetition reads.
+        [`"${'a'.repeat(100_000)}b"`, undefined],
+      ],
+    );
+    faultsAs(
+      {
+        kinds: ['string'],
+        pattern: [{ either: [spelled('ab')], min: 0 }, ...spelled('ab')],
+      },
+      [
+        [`"${'ab'.repeat(100_000)}"`, undefined],
+        [`"${'ab'.repeat(100_000)}a"`, malformed('')],
       ],
     );
   });

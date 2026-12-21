@@ -9,6 +9,7 @@ import Data.Aeson (Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Foldable (toList)
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Xynolog.ErrorCodes (codeVocabularies)
@@ -60,6 +61,11 @@ shapeCases protocol = do
       (Text.unpack why ++ ": " ++ show value ++ " as " ++ Text.unpack name ++ " has the fault " ++ show actual ++ ", not " ++ show expected)
       (actual == expected)
   putStrLn "PASS every shape case, each value's first fault as its case states"
+  let repeated = "a" <> Text.replicate 100000 "-b"
+      faulty = isJust . Required.faultOf "RunInstance" . String
+  require "a text of 100000 repetitions is of its pattern" (not (faulty repeated))
+  require "a text of 100000 repetitions and what its pattern refuses is not" (faulty (repeated <> "-"))
+  putStrLn "PASS a text longer than a reader that calls itself for each repetition reads"
   held <- fmap sum . forM rows $ \row -> do
     let (why, schema, value, expected) = stated row
         refusedAt = faultMember <$> expected
