@@ -29,6 +29,11 @@ Every JSON text the package reads, received or stored, is read by
 `json_value` reads with. A decoder of JSON text called anywhere else, in
 `src`, the conformance drivers or the tests, is one `JSON_READERS` states,
 with why; one a source no longer calls fails as one it newly calls does.
+
+The oldest Python the package supports is stated once, as `requires-python`.
+What cannot read it there restates it: mypy's `python_version`, pyright's
+`pythonVersion`, the lowest Python classifier and the README's "Python X.Y or
+later". Each is held to it.
 """
 
 import ast
@@ -529,3 +534,23 @@ def test_every_json_text_is_read_by_the_one_reader_or_is_stated() -> None:
     found = Counter(str(path.relative_to(PACKAGE)) for path in SOURCES for _ in json_reads(path.read_text(encoding="utf-8")))
     stated = {path: count for path, (count, _) in JSON_READERS.items()}
     assert dict(found) == stated, f"JSON text read past json_value, against what JSON_READERS states: {dict(found)}"
+
+
+def test_every_restatement_of_the_oldest_python_is_requires_python() -> None:
+    with (PACKAGE / "pyproject.toml").open("rb") as file:
+        manifest = tomllib.load(file)
+    stated = re.fullmatch(r">=(\d+)\.(\d+)", manifest["project"]["requires-python"])
+    assert stated is not None, f"requires-python is {manifest['project']['requires-python']!r}, not >=X.Y"
+    oldest = f"{stated[1]}.{stated[2]}"
+    classified = [
+        (int(version[1]), int(version[2]))
+        for classifier in manifest["project"]["classifiers"]
+        if (version := re.fullmatch(r"Programming Language :: Python :: (\d+)\.(\d+)", classifier))
+    ]
+    assert classified, "no classifier names a Python version"
+    lowest = min(classified)
+    assert f"{lowest[0]}.{lowest[1]}" == oldest, f"the lowest Python classifier is {lowest[0]}.{lowest[1]}, not {oldest}"
+    assert manifest["tool"]["mypy"]["python_version"] == oldest, f"mypy's python_version is not {oldest}"
+    assert manifest["tool"]["pyright"]["pythonVersion"] == oldest, f"pyright's pythonVersion is not {oldest}"
+    readme = (PACKAGE / "README.md").read_text(encoding="utf-8")
+    assert f"It requires Python {oldest} or later" in readme, f"the README does not say it requires Python {oldest} or later"

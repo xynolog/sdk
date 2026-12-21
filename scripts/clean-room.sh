@@ -14,6 +14,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 source "$ROOT/build-tools/container-runtime.sh"
+source "$ROOT/scripts/python-floor.sh"
 (($# == 2)) || { echo 'Usage: clean-room.sh <language> <bundle dir>' >&2; exit 2; }
 LANGUAGE=$1
 BUNDLE="$(cd "$2" && pwd -P)"
@@ -67,7 +68,7 @@ case "$LANGUAGE" in
       node consume.mjs'
     ;;
   python)
-    floor="$(field python/sdk/pyproject.toml '^requires-python = ">=([0-9]+\.[0-9]+)"$')"
+    floor="$(python_floor "$ROOT")"
     in_clean_room 4g "python:$floor-bookworm" '
       python -m venv /tmp/venv
       /tmp/venv/bin/pip install --quiet --find-links /bundle "xynolog==$VERSION"

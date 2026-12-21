@@ -8,6 +8,7 @@ source "$ROOT/scripts/ocaml-dune-cache.sh"
 source "$ROOT/scripts/generator-workspace.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/checkout-build-dir.sh"
+source "$ROOT/scripts/python-floor.sh"
 
 prune_checkout_dirs "$ROOT"
 
@@ -64,7 +65,7 @@ esac
 
 RUNTIME="$(detect_container_runtime)"
 require_protocol_pin "$ROOT" >/dev/null
-PYTHON_IMAGE=python:3.12-bookworm
+PYTHON_IMAGE="python:$(python_floor "$ROOT")-bookworm"
 NODE_MAJOR=26
 
 # A language's tests, and the conformance harness's cases, read Protocol's

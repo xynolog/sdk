@@ -6,6 +6,7 @@ source "$ROOT/build-tools/container-runtime.sh"
 source "$ROOT/scripts/run-container-quietly.sh"
 source "$ROOT/scripts/checkout-archive.sh"
 source "$ROOT/scripts/local-state.sh"
+source "$ROOT/scripts/python-floor.sh"
 RUNTIME="$(detect_container_runtime)"
 prune_checkout_dirs "$ROOT"
 
@@ -84,13 +85,14 @@ fi
 if has_language python; then
   echo 'Building Python source and wheel archives in a Python container…'
   python_version="$(python3 "$ROOT/scripts/sdk_version.py" python)"
+  python_image="python:$(python_floor "$ROOT")-bookworm"
   checkout_archive "$ROOT" . |
     run_container_quietly "$RUNTIME" run --rm --interactive \
     --volume "$LOCAL_CACHES/uv-cache:/root/.cache/uv" \
     --volume "$LOCAL_PACKAGES/python/packages:/artifacts" \
     --env "XYNOLOG_SDK_VERSION=$python_version" \
     --workdir /tmp \
-    python:3.12-bookworm bash -euc "$UNPACK_SOURCE"'
+    "$python_image" bash -euc "$UNPACK_SOURCE"'
       python -m pip install --disable-pip-version-check --no-cache-dir --root-user-action=ignore uv
       bash /source/scripts/publish-python-local.sh "$XYNOLOG_SDK_VERSION"
     '
