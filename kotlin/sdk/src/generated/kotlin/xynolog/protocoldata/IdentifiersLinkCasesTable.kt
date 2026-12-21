@@ -29,32 +29,6 @@ public data class IdentifiersLinkCasesSpellingsItem(
     public val annotationId: String?,
 )
 
-/** `reason` of the model of IdentifiersLinkCases. */
-@Generated
-@Serializable
-public enum class IdentifiersLinkCasesReason(
-    /** The value as the wire spells it. */
-    public val value: String,
-) {
-    @SerialName("reads-as-resource")
-    ReadsAsResource("reads-as-resource"),
-
-    @SerialName("reads-as-annotation")
-    ReadsAsAnnotation("reads-as-annotation"),
-
-    @SerialName("not-did-web")
-    NotDidWeb("not-did-web"),
-}
-
-/** `unwritable_item` of the model of IdentifiersLinkCases. */
-@Generated
-@Serializable
-public data class IdentifiersLinkCasesUnwritableItem(
-    public val why: String,
-    public val knowledgeBase: String,
-    public val reason: IdentifiersLinkCasesReason,
-)
-
 /** `refused_item` of the model of IdentifiersLinkCases. */
 @Generated
 @Serializable
@@ -71,6 +45,5 @@ public data class IdentifiersLinkCasesTable(
     public val comment: String,
     public val links: List<IdentifiersLinkCasesLinksItem>,
     public val spellings: List<IdentifiersLinkCasesSpellingsItem>,
-    public val unwritable: List<IdentifiersLinkCasesUnwritableItem>,
     public val refused: List<IdentifiersLinkCasesRefusedItem>,
 )

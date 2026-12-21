@@ -2841,33 +2841,6 @@ type IdentifiersLinkCasesSpellingsItem struct {
 	AnnotationId  *string `json:"annotationId"`
 }
 
-// IdentifiersLinkCasesReason is reason of IdentifiersLinkCases's model.
-type IdentifiersLinkCasesReason string
-
-// The values of IdentifiersLinkCasesReason.
-const (
-	IdentifiersLinkCasesReasonReadsAsResource   IdentifiersLinkCasesReason = "reads-as-resource"
-	IdentifiersLinkCasesReasonReadsAsAnnotation IdentifiersLinkCasesReason = "reads-as-annotation"
-	IdentifiersLinkCasesReasonNotDidWeb         IdentifiersLinkCasesReason = "not-did-web"
-)
-
-// Valid is whether e is one of IdentifiersLinkCasesReason's values.
-func (e IdentifiersLinkCasesReason) Valid() bool {
-	switch e {
-	case IdentifiersLinkCasesReasonReadsAsResource, IdentifiersLinkCasesReasonReadsAsAnnotation, IdentifiersLinkCasesReasonNotDidWeb:
-		return true
-	}
-	return false
-}
-
-// IdentifiersLinkCasesUnwritableItem is unwritable_item of
-// IdentifiersLinkCases's model.
-type IdentifiersLinkCasesUnwritableItem struct {
-	Why           string                     `json:"why"`
-	KnowledgeBase string                     `json:"knowledgeBase"`
-	Reason        IdentifiersLinkCasesReason `json:"reason"`
-}
-
 // IdentifiersLinkCasesRefusedItem is refused_item of IdentifiersLinkCases's
 // model.
 type IdentifiersLinkCasesRefusedItem struct {
@@ -2877,11 +2850,10 @@ type IdentifiersLinkCasesRefusedItem struct {
 
 // IdentifiersLinkCases is the table, as its schema's model states it.
 type IdentifiersLinkCases struct {
-	Comment    string                               `json:"$comment"`
-	Links      []IdentifiersLinkCasesLinksItem      `json:"links"`
-	Spellings  []IdentifiersLinkCasesSpellingsItem  `json:"spellings"`
-	Unwritable []IdentifiersLinkCasesUnwritableItem `json:"unwritable"`
-	Refused    []IdentifiersLinkCasesRefusedItem    `json:"refused"`
+	Comment   string                              `json:"$comment"`
+	Links     []IdentifiersLinkCasesLinksItem     `json:"links"`
+	Spellings []IdentifiersLinkCasesSpellingsItem `json:"spellings"`
+	Refused   []IdentifiersLinkCasesRefusedItem   `json:"refused"`
 }
 
 // InferenceDriverCasesInferenceProvider is inference_provider of

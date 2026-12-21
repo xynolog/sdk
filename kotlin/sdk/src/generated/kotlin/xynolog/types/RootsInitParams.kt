@@ -13,7 +13,7 @@ public data class RootsInitParams(
     public val apiVersion: ApiVersion,
     /** Existing local directory in which to create the knowledge base. */
     public val path: String,
-    /** The permanent did:web domain, in colon-path form, such as owner.github.io:repo. */
+    /** The permanent did:web domain, in colon-path form, such as owner.github.io:repo, spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml). */
     public val domain: String,
     /** Project name. Absent: the directory basename. */
     public val name: String? = null,

@@ -279,7 +279,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
       | Swift ->
-          Absent "No SDK writes or reads a xynolog:// link yet." );
+          Absent "No SDK writes or reads a xyno: link yet." );
     ( "inference/driver-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

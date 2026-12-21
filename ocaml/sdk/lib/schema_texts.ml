@@ -1955,10 +1955,15 @@ let gateway_openapi =
    sync git (`git.sync` in its committed .xynolog/config.yaml), and when its \
    tree is not a git \
    checkout.\",\"type\":\"string\"}},\"required\":[\"name\",\"domain\"]},\"KbDid\":{\"description\":\"A \
-   knowledge base's DID: `did:web:` and its domain, with no whitespace in it. \
+   knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. \
    What a knowledge base reports of itself: the knowledge base a service's \
-   health names, and the one a client connected \
-   to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"},\"KbEndpoint\":{\"description\":\"How \
+   health names, and the one a client connected to. It has one spelling. A \
+   part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and \
+   any other code point percent-encoded in upper case, but for `~`, which no \
+   DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL \
+   changes one, and two are the same knowledge base's only when they are the \
+   same code \
+   points.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$\"},\"KbEndpoint\":{\"description\":\"How \
    a knowledge base is reached: a gateway over HTTP, or a knowledge base the \
    host process has loaded. Told apart by `kind`. Only what builds a \
    transport, or signs in at an issuer, reads \
@@ -1971,7 +1976,7 @@ let gateway_openapi =
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
    a knowledge base's stack runs: on this machine (local), or in a GitHub \
    codespace whose knowledge base is forwarded here \
    (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
@@ -5682,10 +5687,15 @@ let service_schemas =
    sync git (`git.sync` in its committed .xynolog/config.yaml), and when its \
    tree is not a git \
    checkout.\",\"type\":\"string\"}},\"required\":[\"name\",\"domain\"]},\"KbDid\":{\"description\":\"A \
-   knowledge base's DID: `did:web:` and its domain, with no whitespace in it. \
+   knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. \
    What a knowledge base reports of itself: the knowledge base a service's \
-   health names, and the one a client connected \
-   to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"},\"KbEndpoint\":{\"description\":\"How \
+   health names, and the one a client connected to. It has one spelling. A \
+   part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and \
+   any other code point percent-encoded in upper case, but for `~`, which no \
+   DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL \
+   changes one, and two are the same knowledge base's only when they are the \
+   same code \
+   points.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$\"},\"KbEndpoint\":{\"description\":\"How \
    a knowledge base is reached: a gateway over HTTP, or a knowledge base the \
    host process has loaded. Told apart by `kind`. Only what builds a \
    transport, or signs in at an issuer, reads \
@@ -5698,7 +5708,7 @@ let service_schemas =
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
    a knowledge base's stack runs: on this machine (local), or in a GitHub \
    codespace whose knowledge base is forwarded here \
    (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
@@ -7142,10 +7152,16 @@ let control_schemas : (string * string) list =
   [
     ( "https://xynolog.org/protocol/KbDid.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"A \
-       knowledge base's DID: `did:web:` and its domain, with no whitespace in \
-       it. What a knowledge base reports of itself: the knowledge base a \
-       service's health names, and the one a client connected \
-       to.\",\"type\":\"string\",\"pattern\":\"^did:web:\\\\S+$\"}" );
+       knowledge base's DID: `did:web:` and its domain, whose parts `:` \
+       separates. What a knowledge base reports of itself: the knowledge base \
+       a service's health names, and the one a client connected to. It has one \
+       spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as \
+       themselves, and any other code point percent-encoded in upper case, but \
+       for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing \
+       that normalizes a URL changes one, and two are the same knowledge \
+       base's only when they are the same code \
+       points.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$\"}"
+    );
     ( "https://xynolog.org/protocol/AboutParams.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/AboutParams.json\",\"title\":\"AboutParams\",\"description\":\"launcher.about's \
        params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
@@ -7518,7 +7534,8 @@ let control_schemas : (string * string) list =
        local directory in which to create the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"The \
        permanent did:web domain, in colon-path form, such as \
-       owner.github.io:repo.\",\"type\":\"string\",\"minLength\":1},\"name\":{\"description\":\"Project \
+       owner.github.io:repo, spelled as its DID spells it \
+       (definitions/schemas/components/schemas/kb_did.ml).\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"},\"name\":{\"description\":\"Project \
        name. Absent: the directory \
        basename.\",\"type\":\"string\",\"minLength\":1},\"siteName\":{\"description\":\"Human-readable \
        site name. Absent: the project \
@@ -8238,9 +8255,8 @@ let stack_schemas : (string * string) list =
        identity.\",\"type\":\"object\",\"properties\":{\"domain\":{\"description\":\"The \
        knowledge base's permanent identity, in did:web's colon-path form \
        (`owner.github.io:repo`): stamped into every event it records, so never \
-       a machine's address and never changed. With no white space in it, which \
-       no DID holds \
-       (definitions/schemas/components/schemas/user_id.ml).\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"},\"siteName\":{\"description\":\"The \
+       a machine's address and never changed. Spelled as its DID spells it \
+       (definitions/schemas/components/schemas/kb_did.ml).\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"},\"siteName\":{\"description\":\"The \
        name people see for the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"domain\",\"siteName\"],\"additionalProperties\":false}},\"required\":[\"project\",\"git\",\"site\"],\"additionalProperties\":false}"
     );

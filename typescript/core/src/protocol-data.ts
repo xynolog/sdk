@@ -6217,15 +6217,6 @@ export type IdentifiersLinkCasesSpellingsItem = {
   annotationId: string | null;
 };
 
-export type IdentifiersLinkCasesReason =
-  'reads-as-resource' | 'reads-as-annotation' | 'not-did-web';
-
-export type IdentifiersLinkCasesUnwritableItem = {
-  why: string;
-  knowledgeBase: string;
-  reason: IdentifiersLinkCasesReason;
-};
-
 export type IdentifiersLinkCasesRefusedItem = {
   why: string;
   link: string;
@@ -6235,7 +6226,6 @@ export type IdentifiersLinkCasesTable = {
   $comment: string;
   links: IdentifiersLinkCasesLinksItem[];
   spellings: IdentifiersLinkCasesSpellingsItem[];
-  unwritable: IdentifiersLinkCasesUnwritableItem[];
   refused: IdentifiersLinkCasesRefusedItem[];
 };
 
@@ -6265,22 +6255,6 @@ const identifiersLinkCasesSpellingsItemShape: Shape = {
   closed: ['why', 'spelling', 'knowledgeBase', 'resourceId', 'annotationId'],
 };
 
-const identifiersLinkCasesReasonShape: Shape = {
-  kinds: ['string'],
-  enum: ['reads-as-resource', 'reads-as-annotation', 'not-did-web'],
-};
-
-const identifiersLinkCasesUnwritableItemShape: Shape = {
-  kinds: ['object'],
-  required: ['why', 'knowledgeBase', 'reason'],
-  members: {
-    why: { kinds: ['string'] },
-    knowledgeBase: { kinds: ['string'] },
-    reason: identifiersLinkCasesReasonShape,
-  },
-  closed: ['why', 'knowledgeBase', 'reason'],
-};
-
 const identifiersLinkCasesRefusedItemShape: Shape = {
   kinds: ['object'],
   required: ['why', 'link'],
@@ -6293,7 +6267,7 @@ const identifiersLinkCasesRefusedItemShape: Shape = {
 
 const identifiersLinkCasesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'links', 'spellings', 'unwritable', 'refused'],
+  required: ['$comment', 'links', 'spellings', 'refused'],
   members: {
     $comment: { kinds: ['string'] },
     links: { kinds: ['array'], items: identifiersLinkCasesLinksItemShape },
@@ -6301,13 +6275,9 @@ const identifiersLinkCasesTableShape: Shape = {
       kinds: ['array'],
       items: identifiersLinkCasesSpellingsItemShape,
     },
-    unwritable: {
-      kinds: ['array'],
-      items: identifiersLinkCasesUnwritableItemShape,
-    },
     refused: { kinds: ['array'], items: identifiersLinkCasesRefusedItemShape },
   },
-  closed: ['$comment', 'links', 'spellings', 'unwritable', 'refused'],
+  closed: ['$comment', 'links', 'spellings', 'refused'],
 };
 
 /** protocol/specs/src/identifiers/link-cases.json, read as its table's model. */
