@@ -286,14 +286,15 @@ and joined opening texts =
    itself, and a text can only overflow. *)
 and assigned = function
   | (Binary _ | Name _ | Int _ | Octal _ | Hex _ | Ellipsis) as e ->
-      L.group
-        [
-          L.Broken_text "(";
-          L.Indent [ L.Break; doc e ];
-          L.Break;
-          L.Broken_text ")";
-        ]
+      parenthesized e
   | e -> doc e
+
+(* [e] in parentheses of its own where it is too long for its line. *)
+and parenthesized e =
+  L.group
+    [
+      L.Broken_text "("; L.Indent [ L.Break; doc e ]; L.Break; L.Broken_text ")";
+    ]
 
 and operand = function
   | Binary _ ->
@@ -406,21 +407,23 @@ let rec stmt ~indent s =
   | Comment about -> comment ~indent about
   | Assign { about; target; annotation; value; doc = d } ->
       (* An annotation is laid out as a value is: a subscript too long for
-         its line breaks, and what follows it stays after its bracket. *)
+         its line breaks, and what follows it stays after its bracket. But
+         before a text a subscript never breaks: it is the text that goes in
+         parentheses, which it does after no other annotation. *)
+      let assigned =
+        match (annotation, value) with
+        | Some (Subscript _ as a), Some ((Str _ | Ascii _) as v) ->
+            [ L.Text (": " ^ flat a ^ " = "); parenthesized v ]
+        | _ ->
+            Option.fold ~none:[]
+              ~some:(fun a -> [ L.Text ": "; doc a ])
+              annotation
+            @ Option.fold ~none:[]
+                ~some:(fun v -> [ L.Text " = "; assigned v ])
+                value
+      in
       comment ~indent about
-      @ [
-          L.render ~indent
-            [
-              L.group
-                ([ L.Text (checked target) ]
-                @ Option.fold ~none:[]
-                    ~some:(fun a -> [ L.Text ": "; doc a ])
-                    annotation
-                @ Option.fold ~none:[]
-                    ~some:(fun v -> [ L.Text " = "; assigned v ])
-                    value);
-            ];
-        ]
+      @ [ L.render ~indent [ L.group (L.Text (checked target) :: assigned) ] ]
       @ Option.fold ~none:[] ~some:(docstring ~indent) d
   | Alias { about; name; params; value; doc = d } ->
       comment ~indent about

@@ -5,7 +5,6 @@
    kotlin/sdk/src/generated/kotlin. *)
 
 module Names = Names
-module Rule = Rule
 module Types = Types
 module Service_tables = Service_tables
 module Control = Control
@@ -140,8 +139,8 @@ let generate (spec : Spec.t) =
         ({
            Output.path = path Types.identifiers_package "Identifiers";
            text =
-             file ~package:Types.identifiers_package ~imports:[]
-               generated.identifier_decls;
+             file ~package:Types.identifiers_package
+               ~imports:[ "xynolog.bus.isId" ] generated.identifier_decls;
          }
         :: List.map
              (fun (name, decls) ->

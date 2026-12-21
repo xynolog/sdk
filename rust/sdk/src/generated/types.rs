@@ -1011,18 +1011,10 @@ impl AnnotationId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `AnnotationId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<AnnotationId, InvalidIdentifier> {
         let value = value.into();
-        if AnnotationId::RULE.admits(&value) {
+        if crate::required::is_id("AnnotationId", &value) {
             Ok(AnnotationId(value))
         } else {
             Err(InvalidIdentifier {
@@ -12941,18 +12933,10 @@ impl JobId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `JobId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<JobId, InvalidIdentifier> {
         let value = value.into();
-        if JobId::RULE.admits(&value) {
+        if crate::required::is_id("JobId", &value) {
             Ok(JobId(value))
         } else {
             Err(InvalidIdentifier {
@@ -14495,7 +14479,7 @@ impl KbDescription {
 schema!(KbDescription);
 held!(KbDescription);
 
-/// A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to.
+/// A knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to. It has one spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any other code point percent-encoded in upper case, but for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL changes one, and two are the same knowledge base's only when they are the same code points.
 #[derive(
     Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -14504,32 +14488,12 @@ pub struct KbDid(String);
 
 impl KbDid {
     /// The rule a value is held to, as the spec writes it.
-    pub const PATTERN: &'static str = "^did:web:\\S+$";
-
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "did:web:",
-        admitted: &[
-            ('\u{0}', '\u{8}'),
-            ('\u{e}', '\u{1f}'),
-            ('!', '\u{9f}'),
-            ('\u{a1}', '\u{167f}'),
-            ('\u{1681}', '\u{1fff}'),
-            ('\u{200b}', '\u{2027}'),
-            ('\u{202a}', '\u{202e}'),
-            ('\u{2030}', '\u{205e}'),
-            ('\u{2060}', '\u{2fff}'),
-            ('\u{3001}', '\u{fefe}'),
-            ('\u{ff00}', '\u{10ffff}'),
-        ],
-        least: 1,
-        most: None,
-    };
+    pub const PATTERN: &'static str = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$";
 
     /// `value` as a `KbDid`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<KbDid, InvalidIdentifier> {
         let value = value.into();
-        if KbDid::RULE.admits(&value) {
+        if crate::required::is_id("KbDid", &value) {
             Ok(KbDid(value))
         } else {
             Err(InvalidIdentifier {
@@ -18697,7 +18661,7 @@ impl ProjectConfigProject {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectConfigSite {
-    /// The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (definitions/schemas/components/schemas/user_id.ml).
+    /// The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. Spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml).
     pub domain: String,
     /// The name people see for the knowledge base.
     #[serde(rename = "siteName")]
@@ -19996,18 +19960,10 @@ impl ResourceId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^[A-Za-z0-9_-]{1,128}$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "",
-        admitted: &[('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')],
-        least: 1,
-        most: Some(128),
-    };
-
     /// `value` as a `ResourceId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<ResourceId, InvalidIdentifier> {
         let value = value.into();
-        if ResourceId::RULE.admits(&value) {
+        if crate::required::is_id("ResourceId", &value) {
             Ok(ResourceId(value))
         } else {
             Err(InvalidIdentifier {
@@ -20487,7 +20443,7 @@ pub struct RootsInitParams {
     pub api_version: ApiVersion,
     /// Existing local directory in which to create the knowledge base.
     pub path: String,
-    /// The permanent did:web domain, in colon-path form, such as owner.github.io:repo.
+    /// The permanent did:web domain, in colon-path form, such as owner.github.io:repo, spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml).
     pub domain: String,
     /// Project name. Absent: the directory basename.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -25721,30 +25677,10 @@ impl UserId {
     /// The rule a value is held to, as the spec writes it.
     pub const PATTERN: &'static str = "^did:\\S+$";
 
-    /// The pattern as the rule `new` holds a value to.
-    const RULE: Rule = Rule {
-        prefix: "did:",
-        admitted: &[
-            ('\u{0}', '\u{8}'),
-            ('\u{e}', '\u{1f}'),
-            ('!', '\u{9f}'),
-            ('\u{a1}', '\u{167f}'),
-            ('\u{1681}', '\u{1fff}'),
-            ('\u{200b}', '\u{2027}'),
-            ('\u{202a}', '\u{202e}'),
-            ('\u{2030}', '\u{205e}'),
-            ('\u{2060}', '\u{2fff}'),
-            ('\u{3001}', '\u{fefe}'),
-            ('\u{ff00}', '\u{10ffff}'),
-        ],
-        least: 1,
-        most: None,
-    };
-
     /// `value` as a `UserId`, or that it is not one.
     pub fn new(value: impl Into<String>) -> Result<UserId, InvalidIdentifier> {
         let value = value.into();
-        if UserId::RULE.admits(&value) {
+        if crate::required::is_id("UserId", &value) {
             Ok(UserId(value))
         } else {
             Err(InvalidIdentifier {

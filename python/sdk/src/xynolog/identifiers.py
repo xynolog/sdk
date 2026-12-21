@@ -78,13 +78,18 @@ class UserId(Identifier):
 
 @final
 class KbDid(Identifier):
-    """A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a
+    """A knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. What a
     knowledge base reports of itself: the knowledge base a service's health names, and the one a
-    client connected to.
+    client connected to. It has one spelling. A part is ASCII letters, digits, `.`, `-` and `_`,
+    written as themselves, and any other code point percent-encoded in upper case, but for `~`,
+    which no DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL changes
+    one, and two are the same knowledge base's only when they are the same code points.
     """
 
     __slots__ = ()
-    PATTERN: ClassVar[str] = "^did:web:\\S+$"
+    PATTERN: ClassVar[str] = (
+        "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$"
+    )
     _RULE: ClassVar[re.Pattern[str]] = re.compile(
-        "did:web:[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028-\\u2029\\u202f\\u205f\\u3000\\ufeff]+"
+        "did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+"
     )

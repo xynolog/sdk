@@ -24,22 +24,6 @@ public sealed record IdentifiersLinkCasesSpellingsItem
     [global::Xynolog.Serialization.Wire("annotationId")] public required string? AnnotationId { get; init; }
 }
 
-[global::Xynolog.Serialization.WireEnum]
-public enum IdentifiersLinkCasesReason
-{
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("reads-as-resource")] ReadsAsResource,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("reads-as-annotation")] ReadsAsAnnotation,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-did-web")] NotDidWeb,
-}
-
-[global::Xynolog.Serialization.WireObject]
-public sealed record IdentifiersLinkCasesUnwritableItem
-{
-    [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
-    [global::Xynolog.Serialization.Wire("knowledgeBase")] public required string KnowledgeBase { get; init; }
-    [global::Xynolog.Serialization.Wire("reason")] public required global::Xynolog.Protocol.IdentifiersLinkCasesReason Reason { get; init; }
-}
-
 [global::Xynolog.Serialization.WireObject]
 public sealed record IdentifiersLinkCasesRefusedItem
 {
@@ -53,6 +37,5 @@ public sealed record IdentifiersLinkCasesTable
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
     [global::Xynolog.Serialization.Wire("links")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.IdentifiersLinkCasesLinksItem> Links { get; init; }
     [global::Xynolog.Serialization.Wire("spellings")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.IdentifiersLinkCasesSpellingsItem> Spellings { get; init; }
-    [global::Xynolog.Serialization.Wire("unwritable")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.IdentifiersLinkCasesUnwritableItem> Unwritable { get; init; }
     [global::Xynolog.Serialization.Wire("refused")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.IdentifiersLinkCasesRefusedItem> Refused { get; init; }
 }

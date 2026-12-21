@@ -470,6 +470,17 @@ let span_of_row ({ start; end_; exact; prefix; suffix } : Builders.span) :
 
 let created = "2026-01-01T00:00:00.000Z"
 
+(* A text's repetitions are more than a reader that calls itself for each of
+   them reads. *)
+let text_of_any_length () =
+  let repeated = "a" ^ String.concat "" (List.init 100_000 (fun _ -> "-b")) in
+  let read text =
+    Result.is_ok
+      (Models.decode Models.run_instance (Yojson.Safe.to_string (`String text)))
+  in
+  Alcotest.(check bool) "read" true (read repeated);
+  Alcotest.(check bool) "refused" false (read (repeated ^ "-"))
+
 (* A body given as the caller's own values: a double or an int past 2^53 is
    refused, by a builder too, and 2^53 as a double is written as its digits. *)
 let caller_values () =
@@ -707,6 +718,9 @@ let () =
           (function Ids.Derived { why; _ } | Refused { why; _ } -> why)
           identity
         @ [ Alcotest.test_case "a caller's own values" `Quick caller_values ] );
+      ( "patterns",
+        [ Alcotest.test_case "a text of any length" `Quick text_of_any_length ]
+      );
       ( "reconciliation",
         cases annotations_reconcile_cases.cases
           (fun (r : Reconcile.cases_item) -> r.why)

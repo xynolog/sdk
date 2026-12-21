@@ -965,16 +965,7 @@ public struct AnnotationId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "".unicodeScalars) else {
-      throw InvalidIdentifier(kind: "AnnotationId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
-    }
-    let scalars = value.unicodeScalars.dropFirst(0)
-    guard scalars.count >= 1 && scalars.count <= 128,
-      scalars.allSatisfy({ c in
-        (65...90).contains(c.value) || (97...122).contains(c.value) || (48...57).contains(c.value)
-          || c.value == 95 || c.value == 45
-      })
-    else {
+    guard isID("AnnotationId", value) else {
       throw InvalidIdentifier(kind: "AnnotationId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
     }
     self.value = value
@@ -14257,16 +14248,9 @@ public struct JobId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "".unicodeScalars) else {
+    guard isID("JobId", value) else {
       throw InvalidIdentifier(kind: "JobId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
     }
-    let scalars = value.unicodeScalars.dropFirst(0)
-    guard scalars.count >= 1 && scalars.count <= 128,
-      scalars.allSatisfy({ c in
-        (65...90).contains(c.value) || (97...122).contains(c.value) || (48...57).contains(c.value)
-          || c.value == 95 || c.value == 45
-      })
-    else { throw InvalidIdentifier(kind: "JobId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value) }
     self.value = value
   }
   public static func parse(_ value: String) -> Self? { try? Self(value) }
@@ -15695,17 +15679,13 @@ public struct KbDid: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "did:web:".unicodeScalars) else {
-      throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value)
+    guard isID("KbDid", value) else {
+      throw InvalidIdentifier(
+        kind: "KbDid",
+        pattern:
+          "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+$",
+        value: value)
     }
-    let scalars = value.unicodeScalars.dropFirst(8)
-    guard scalars.count >= 1,
-      scalars.allSatisfy({ c in
-        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
-          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
-          || c.value == 8287 || c.value == 12288 || c.value == 65279)
-      })
-    else { throw InvalidIdentifier(kind: "KbDid", pattern: "^did:web:\\S+$", value: value) }
     self.value = value
   }
   public static func parse(_ value: String) -> Self? { try? Self(value) }
@@ -21463,16 +21443,7 @@ public struct ResourceId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "".unicodeScalars) else {
-      throw InvalidIdentifier(kind: "ResourceId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
-    }
-    let scalars = value.unicodeScalars.dropFirst(0)
-    guard scalars.count >= 1 && scalars.count <= 128,
-      scalars.allSatisfy({ c in
-        (65...90).contains(c.value) || (97...122).contains(c.value) || (48...57).contains(c.value)
-          || c.value == 95 || c.value == 45
-      })
-    else {
+    guard isID("ResourceId", value) else {
       throw InvalidIdentifier(kind: "ResourceId", pattern: "^[A-Za-z0-9_-]{1,128}$", value: value)
     }
     self.value = value
@@ -27389,17 +27360,9 @@ public struct UserId: Identifier {
   public let value: String
   public var description: String { value }
   public init(_ value: String) throws {
-    guard value.unicodeScalars.starts(with: "did:".unicodeScalars) else {
+    guard isID("UserId", value) else {
       throw InvalidIdentifier(kind: "UserId", pattern: "^did:\\S+$", value: value)
     }
-    let scalars = value.unicodeScalars.dropFirst(4)
-    guard scalars.count >= 1,
-      scalars.allSatisfy({ c in
-        !((9...13).contains(c.value) || c.value == 32 || c.value == 160 || c.value == 5760
-          || (8192...8202).contains(c.value) || (8232...8233).contains(c.value) || c.value == 8239
-          || c.value == 8287 || c.value == 12288 || c.value == 65279)
-      })
-    else { throw InvalidIdentifier(kind: "UserId", pattern: "^did:\\S+$", value: value) }
     self.value = value
   }
   public static func parse(_ value: String) -> Self? { try? Self(value) }
@@ -35578,12 +35541,107 @@ internal let requiredSchemas: [String: Shape] = {
       .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [105...105], min: 1, max: 1)),
       .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [58...58], min: 1, max: 1)),
       .step(Step(of: [119...119], min: 1, max: 1)), .step(Step(of: [101...101], min: 1, max: 1)),
-      .step(Step(of: [98...98], min: 1, max: 1)), .step(Step(of: [58...58], min: 1, max: 1)),
-      .step(
-        Step(
-          of: [
-            0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
-            8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
+      .step(Step(of: [98...98], min: 1, max: 1)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [58...58], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [46...46], min: 0, max: 2)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 1
+                                ))
+                            ],
+                            [
+                              .step(Step(of: [37...37], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [50...50], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [51...51], min: 1, max: 1)),
+                                      .step(Step(of: [65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [52...52], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [53...53], min: 1, max: 1)),
+                                      .step(Step(of: [66...69], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [54...54], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [55...55], min: 1, max: 1)),
+                                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                  ], min: 1, max: 1)),
+              .step(Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [37...37], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [50...50], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [51...51], min: 1, max: 1)),
+                              .step(Step(of: [65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [52...52], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [53...53], min: 1, max: 1)),
+                              .step(Step(of: [66...69], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [54...54], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [55...55], min: 1, max: 1)),
+                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                      .step(
+                        Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                    ]
+                  ], min: 0, max: nil)),
+            ]
           ], min: 1, max: nil)),
     ])
   shapes["KbEndpoint"] = Shape(
@@ -35595,13 +35653,205 @@ internal let requiredSchemas: [String: Shape] = {
       "domain": Shape(
         kinds: [.string],
         pattern: [
-          .step(
-            Step(
-              of: [
-                0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
-                8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
-              ], min: 1, max: nil))
-        ], minLength: 1), "name": Shape(kinds: [.string], minLength: 1),
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [46...46], min: 0, max: 2)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(
+                            Step(
+                              of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 1))
+                        ],
+                        [
+                          .step(Step(of: [37...37], min: 1, max: 1)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [50...50], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [51...51], min: 1, max: 1)),
+                                  .step(Step(of: [65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [52...52], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [53...53], min: 1, max: 1)),
+                                  .step(Step(of: [66...69], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [54...54], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [55...55], min: 1, max: 1)),
+                                  .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                ],
+                              ], min: 1, max: 1)),
+                        ],
+                      ], min: 1, max: 1)),
+                ], [.step(Step(of: [46...46], min: 3, max: 3))],
+              ], min: 1, max: 1)),
+          .step(Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [37...37], min: 1, max: 1)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [50...50], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [51...51], min: 1, max: 1)),
+                          .step(Step(of: [65...70], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [52...52], min: 1, max: 1)),
+                          .step(Step(of: [48...48], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [53...53], min: 1, max: 1)),
+                          .step(Step(of: [66...69], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [54...54], min: 1, max: 1)),
+                          .step(Step(of: [48...48], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [55...55], min: 1, max: 1)),
+                          .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                        ],
+                      ], min: 1, max: 1)),
+                  .step(
+                    Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                ]
+              ], min: 0, max: nil)),
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [58...58], min: 1, max: 1)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [46...46], min: 0, max: 2)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(
+                                    Step(
+                                      of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1,
+                                      max: 1))
+                                ],
+                                [
+                                  .step(Step(of: [37...37], min: 1, max: 1)),
+                                  .group(
+                                    Group(
+                                      either: [
+                                        [
+                                          .step(
+                                            Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                          .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [50...50], min: 1, max: 1)),
+                                          .step(
+                                            Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [51...51], min: 1, max: 1)),
+                                          .step(Step(of: [65...70], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [52...52], min: 1, max: 1)),
+                                          .step(Step(of: [48...48], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [53...53], min: 1, max: 1)),
+                                          .step(Step(of: [66...69], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [54...54], min: 1, max: 1)),
+                                          .step(Step(of: [48...48], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [55...55], min: 1, max: 1)),
+                                          .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                        ],
+                                      ], min: 1, max: 1)),
+                                ],
+                              ], min: 1, max: 1)),
+                        ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                      ], min: 1, max: 1)),
+                  .step(
+                    Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [37...37], min: 1, max: 1)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [50...50], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [51...51], min: 1, max: 1)),
+                                  .step(Step(of: [65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [52...52], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [53...53], min: 1, max: 1)),
+                                  .step(Step(of: [66...69], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [54...54], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [55...55], min: 1, max: 1)),
+                                  .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                ],
+                              ], min: 1, max: 1)),
+                          .step(
+                            Step(
+                              of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                        ]
+                      ], min: 0, max: nil)),
+                ]
+              ], min: 0, max: nil)),
+        ]), "name": Shape(kinds: [.string], minLength: 1),
     ], closed: ["domain", "name"])
   shapes["KbIdentityConflict"] = Shape(
     kinds: [.object], required: ["expectedDid", "observedDid"],
@@ -36833,13 +37083,209 @@ internal let requiredSchemas: [String: Shape] = {
           "domain": Shape(
             kinds: [.string],
             pattern: [
-              .step(
-                Step(
-                  of: [
-                    0...8, 14...31, 33...159, 161...5759, 5761...8191, 8203...8231, 8234...8238,
-                    8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
-                  ], min: 1, max: nil))
-            ], minLength: 1), "siteName": Shape(kinds: [.string], minLength: 1),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [46...46], min: 0, max: 2)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 1
+                                ))
+                            ],
+                            [
+                              .step(Step(of: [37...37], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [50...50], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [51...51], min: 1, max: 1)),
+                                      .step(Step(of: [65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [52...52], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [53...53], min: 1, max: 1)),
+                                      .step(Step(of: [66...69], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [54...54], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [55...55], min: 1, max: 1)),
+                                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                  ], min: 1, max: 1)),
+              .step(Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [37...37], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [50...50], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [51...51], min: 1, max: 1)),
+                              .step(Step(of: [65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [52...52], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [53...53], min: 1, max: 1)),
+                              .step(Step(of: [66...69], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [54...54], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [55...55], min: 1, max: 1)),
+                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                      .step(
+                        Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                    ]
+                  ], min: 0, max: nil)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [58...58], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [46...46], min: 0, max: 2)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 65...90, 95...95, 97...122],
+                                          min: 1, max: 1))
+                                    ],
+                                    [
+                                      .step(Step(of: [37...37], min: 1, max: 1)),
+                                      .group(
+                                        Group(
+                                          either: [
+                                            [
+                                              .step(
+                                                Step(
+                                                  of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [50...50], min: 1, max: 1)),
+                                              .step(
+                                                Step(
+                                                  of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [51...51], min: 1, max: 1)),
+                                              .step(Step(of: [65...70], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [52...52], min: 1, max: 1)),
+                                              .step(Step(of: [48...48], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [53...53], min: 1, max: 1)),
+                                              .step(Step(of: [66...69], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [54...54], min: 1, max: 1)),
+                                              .step(Step(of: [48...48], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [55...55], min: 1, max: 1)),
+                                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                            ],
+                                          ], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                          ], min: 1, max: 1)),
+                      .step(
+                        Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [37...37], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [50...50], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [51...51], min: 1, max: 1)),
+                                      .step(Step(of: [65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [52...52], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [53...53], min: 1, max: 1)),
+                                      .step(Step(of: [66...69], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [54...54], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [55...55], min: 1, max: 1)),
+                                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                              .step(
+                                Step(
+                                  of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0,
+                                  max: nil)),
+                            ]
+                          ], min: 0, max: nil)),
+                    ]
+                  ], min: 0, max: nil)),
+            ]), "siteName": Shape(kinds: [.string], minLength: 1),
         ], closed: ["domain", "siteName"]),
     ], closed: ["git", "project", "site"])
   shapes["ProtectedResourceMetadata"] = Shape(
@@ -37143,8 +37589,208 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "anthropicEndpoint": Shape(kinds: [.string], minLength: 1),
       "apiVersion": Shape(ref: "ApiVersion"), "configName": Shape(kinds: [.string], minLength: 1),
-      "domain": Shape(kinds: [.string], minLength: 1),
-      "embedding": Shape(kinds: [.string], minLength: 1),
+      "domain": Shape(
+        kinds: [.string],
+        pattern: [
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [46...46], min: 0, max: 2)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(
+                            Step(
+                              of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 1))
+                        ],
+                        [
+                          .step(Step(of: [37...37], min: 1, max: 1)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [50...50], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [51...51], min: 1, max: 1)),
+                                  .step(Step(of: [65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [52...52], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [53...53], min: 1, max: 1)),
+                                  .step(Step(of: [66...69], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [54...54], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [55...55], min: 1, max: 1)),
+                                  .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                ],
+                              ], min: 1, max: 1)),
+                        ],
+                      ], min: 1, max: 1)),
+                ], [.step(Step(of: [46...46], min: 3, max: 3))],
+              ], min: 1, max: 1)),
+          .step(Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [37...37], min: 1, max: 1)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [50...50], min: 1, max: 1)),
+                          .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [51...51], min: 1, max: 1)),
+                          .step(Step(of: [65...70], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [52...52], min: 1, max: 1)),
+                          .step(Step(of: [48...48], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [53...53], min: 1, max: 1)),
+                          .step(Step(of: [66...69], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [54...54], min: 1, max: 1)),
+                          .step(Step(of: [48...48], min: 1, max: 1)),
+                        ],
+                        [
+                          .step(Step(of: [55...55], min: 1, max: 1)),
+                          .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                        ],
+                      ], min: 1, max: 1)),
+                  .step(
+                    Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                ]
+              ], min: 0, max: nil)),
+          .group(
+            Group(
+              either: [
+                [
+                  .step(Step(of: [58...58], min: 1, max: 1)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [46...46], min: 0, max: 2)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(
+                                    Step(
+                                      of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1,
+                                      max: 1))
+                                ],
+                                [
+                                  .step(Step(of: [37...37], min: 1, max: 1)),
+                                  .group(
+                                    Group(
+                                      either: [
+                                        [
+                                          .step(
+                                            Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                          .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [50...50], min: 1, max: 1)),
+                                          .step(
+                                            Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [51...51], min: 1, max: 1)),
+                                          .step(Step(of: [65...70], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [52...52], min: 1, max: 1)),
+                                          .step(Step(of: [48...48], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [53...53], min: 1, max: 1)),
+                                          .step(Step(of: [66...69], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [54...54], min: 1, max: 1)),
+                                          .step(Step(of: [48...48], min: 1, max: 1)),
+                                        ],
+                                        [
+                                          .step(Step(of: [55...55], min: 1, max: 1)),
+                                          .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                        ],
+                                      ], min: 1, max: 1)),
+                                ],
+                              ], min: 1, max: 1)),
+                        ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                      ], min: 1, max: 1)),
+                  .step(
+                    Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                  .group(
+                    Group(
+                      either: [
+                        [
+                          .step(Step(of: [37...37], min: 1, max: 1)),
+                          .group(
+                            Group(
+                              either: [
+                                [
+                                  .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [50...50], min: 1, max: 1)),
+                                  .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [51...51], min: 1, max: 1)),
+                                  .step(Step(of: [65...70], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [52...52], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [53...53], min: 1, max: 1)),
+                                  .step(Step(of: [66...69], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [54...54], min: 1, max: 1)),
+                                  .step(Step(of: [48...48], min: 1, max: 1)),
+                                ],
+                                [
+                                  .step(Step(of: [55...55], min: 1, max: 1)),
+                                  .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                ],
+                              ], min: 1, max: 1)),
+                          .step(
+                            Step(
+                              of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                        ]
+                      ], min: 0, max: nil)),
+                ]
+              ], min: 0, max: nil)),
+        ]), "embedding": Shape(kinds: [.string], minLength: 1),
       "inference": Shape(kinds: [.string], enumeration: [.string("anthropic"), .string("ollama")]),
       "model": Shape(kinds: [.string], minLength: 1),
       "modelLight": Shape(kinds: [.string], minLength: 1),

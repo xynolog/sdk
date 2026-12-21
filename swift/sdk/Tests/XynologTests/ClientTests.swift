@@ -932,6 +932,10 @@ private let malformedItself = Fault(member: "", reason: .malformed)
   #expect(faultOf(kebab, .string("one-two-three")) == nil)
   #expect(faultOf(kebab, .string("one--two")) == malformedItself)
   #expect(faultOf(kebab, .string("one-")) == malformedItself)
+  // Longer than a reader that calls itself for each repetition reads.
+  let repeated = "a" + String(repeating: "-b", count: 100_000)
+  #expect(faultOf(kebab, .string(repeated)) == nil)
+  #expect(faultOf(kebab, .string(repeated + "-")) == malformedItself)
 
   let letter = Term.step(Step(of: [97...122], min: 1, max: 1))
   let twoOrThreeLetters = Shape(

@@ -13,6 +13,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import xynolog.Generated
+import xynolog.bus.isId
 
 /** An annotation's id: a name, never the annotation's URI. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. */
 @Generated
@@ -54,7 +55,7 @@ public value class AnnotationId(
         @JvmExposeBoxed
         public fun parse(value: String): AnnotationId? = if (admits(value)) AnnotationId(value) else null
 
-        private fun admits(value: String): Boolean = value.codePointCount(0, value.length) in 1..128 && value.codePoints().allMatch { c -> c in 'A'.code..'Z'.code || c in 'a'.code..'z'.code || c in '0'.code..'9'.code || c == '_'.code || c == '-'.code }
+        private fun admits(value: String): Boolean = isId("AnnotationId", value)
     }
 }
 
@@ -98,11 +99,11 @@ public value class JobId(
         @JvmExposeBoxed
         public fun parse(value: String): JobId? = if (admits(value)) JobId(value) else null
 
-        private fun admits(value: String): Boolean = value.codePointCount(0, value.length) in 1..128 && value.codePoints().allMatch { c -> c in 'A'.code..'Z'.code || c in 'a'.code..'z'.code || c in '0'.code..'9'.code || c == '_'.code || c == '-'.code }
+        private fun admits(value: String): Boolean = isId("JobId", value)
     }
 }
 
-/** A knowledge base's DID: `did:web:` and its domain, with no whitespace in it. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to. */
+/** A knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. What a knowledge base reports of itself: the knowledge base a service's health names, and the one a client connected to. It has one spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any other code point percent-encoded in upper case, but for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing that normalizes a URL changes one, and two are the same knowledge base's only when they are the same code points. */
 @Generated
 @Serializable(with = KbDid.Serializer::class)
 @JvmExposeBoxed
@@ -135,18 +136,14 @@ public value class KbDid(
 
     public companion object {
         /** The rule a value is held to, as the spec writes it. */
-        public const val PATTERN: String = "^did:web:\\S+\$"
+        public const val PATTERN: String = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+\$"
 
         /** `value` as a `KbDid`, or null when it is not one. */
         @JvmStatic
         @JvmExposeBoxed
         public fun parse(value: String): KbDid? = if (admits(value)) KbDid(value) else null
 
-        private fun admits(value: String): Boolean {
-            if (!value.startsWith("did:web:")) return false
-            val rest = value.substring(8)
-            return rest.codePointCount(0, rest.length) >= 1 && rest.codePoints().allMatch { c -> !(c in 0x0009..0x000D || c == 0x0020 || c == 0x00A0 || c == 0x1680 || c in 0x2000..0x200A || c in 0x2028..0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF) }
-        }
+        private fun admits(value: String): Boolean = isId("KbDid", value)
     }
 }
 
@@ -190,7 +187,7 @@ public value class ResourceId(
         @JvmExposeBoxed
         public fun parse(value: String): ResourceId? = if (admits(value)) ResourceId(value) else null
 
-        private fun admits(value: String): Boolean = value.codePointCount(0, value.length) in 1..128 && value.codePoints().allMatch { c -> c in 'A'.code..'Z'.code || c in 'a'.code..'z'.code || c in '0'.code..'9'.code || c == '_'.code || c == '-'.code }
+        private fun admits(value: String): Boolean = isId("ResourceId", value)
     }
 }
 
@@ -234,10 +231,6 @@ public value class UserId(
         @JvmExposeBoxed
         public fun parse(value: String): UserId? = if (admits(value)) UserId(value) else null
 
-        private fun admits(value: String): Boolean {
-            if (!value.startsWith("did:")) return false
-            val rest = value.substring(4)
-            return rest.codePointCount(0, rest.length) >= 1 && rest.codePoints().allMatch { c -> !(c in 0x0009..0x000D || c == 0x0020 || c == 0x00A0 || c == 0x1680 || c in 0x2000..0x200A || c in 0x2028..0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF) }
-        }
+        private fun admits(value: String): Boolean = isId("UserId", value)
     }
 }

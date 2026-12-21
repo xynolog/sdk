@@ -513,33 +513,3 @@ impl std::fmt::Display for InvalidIdentifier {
 }
 
 impl std::error::Error for InvalidIdentifier {}
-
-/// A kind of id's pattern as the check a value is held to: text every value
-/// begins with, then characters of one set, a number of them within bounds.
-/// The generator refuses a pattern of any other form, rather than link a
-/// regular-expression engine into every client for a few rules.
-struct Rule {
-    prefix: &'static str,
-    /// The characters admitted after the prefix, as ranges: a single
-    /// character is a range of one.
-    admitted: &'static [(char, char)],
-    least: usize,
-    most: Option<usize>,
-}
-
-impl Rule {
-    /// Whether `value` passes the rule.
-    fn admits(&self, value: &str) -> bool {
-        let Some(value) = value.strip_prefix(self.prefix) else {
-            return false;
-        };
-        let count = value.chars().count();
-        count >= self.least
-            && self.most.is_none_or(|most| count <= most)
-            && value.chars().all(|c| {
-                self.admitted
-                    .iter()
-                    .any(|&(low, high)| (low..=high).contains(&c))
-            })
-    }
-}

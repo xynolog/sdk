@@ -335,46 +335,51 @@ internal static partial class Required
     private static bool Counted(double? least, double count, double? most) =>
         (least is not { } floor || count >= floor) && (most is not { } ceiling || count <= ceiling);
 
-    /// <summary>Whether the code points from <paramref name="at"/> are of <paramref name="terms"/> from
-    /// <paramref name="term"/>, with <paramref name="rest"/> taking what is left after them: a step takes as many code
-    /// points as it may and gives them back one by one, and a group repeats as often as it may and gives repetitions back
-    /// the same way, until <paramref name="rest"/> takes what is left.</summary>
-    private static bool Series(IReadOnlyList<Term> terms, int term, int[] points, int at, Func<int, bool> rest)
+    /// <summary>Whether all of <paramref name="points"/> are of <paramref name="terms"/>. Every way of reading them is
+    /// followed at once, as the places it has come to, so neither the depth of the calls nor the ways there are grow with
+    /// a text's length.</summary>
+    private static bool IsOfPattern(IReadOnlyList<Term> terms, int[] points) =>
+        Reached(terms, points, [0]) is [.., var last] && last == points.Length;
+
+    /// <summary>The places among <paramref name="points"/> that <paramref name="terms"/> come to from any of
+    /// <paramref name="places"/>. A list of places is in order, each once.</summary>
+    private static List<int> Reached(IReadOnlyList<Term> terms, int[] points, List<int> places)
     {
-        if (term == terms.Count) return rest(at);
-        bool Next(int after) => Series(terms, term + 1, points, after, rest);
-        if (terms[term] is Group group) return Repeated(group, points, at, 0, Next);
-        var step = (Step)terms[term];
-        var taken = 0;
-        while (at + taken < points.Length && (step.Max is not { } most || taken < most)
-            && step.Of.Any(range => range.From <= points[at + taken] && points[at + taken] <= range.To))
+        foreach (var term in terms)
         {
-            taken++;
+            places = term is Group group ? Repeated(group, points, places) : Stepped((Step)term, points, places);
         }
-        for (; taken >= step.Min; taken--)
-        {
-            if (Next(at + taken)) return true;
-        }
-        return false;
+        return places;
     }
 
-    /// <summary>Whether the code points from <paramref name="at"/> are of <paramref name="group"/> repeated once more
-    /// than <paramref name="count"/> times or more, then of <paramref name="next"/>: a repetition past the group's
-    /// <c>Min</c> takes at least one code point.</summary>
-    private static bool Repeated(Group group, int[] points, int at, int count, Func<int, bool> next)
+    /// <summary>The places <paramref name="step"/> comes to from any of <paramref name="places"/>.</summary>
+    private static List<int> Stepped(Step step, int[] points, List<int> places)
     {
-        if (group.Max is not { } most || count < most)
+        List<int> after = [];
+        // Where the points the step holds, from the last place on, have been read to.
+        var end = 0;
+        foreach (var place in places)
         {
-            foreach (var alternative in group.Either)
-            {
-                if (Series(alternative, 0, points, at,
-                    after => (count < group.Min || after > at) && Repeated(group, points, after, count + 1, next)))
-                {
-                    return true;
-                }
-            }
+            var most = step.Max is { } max ? Math.Min(points.Length, place + max) : points.Length;
+            end = Math.Max(end, place);
+            while (end < most && step.Of.Any(range => range.From <= points[end] && points[end] <= range.To)) end++;
+            for (var next = Math.Max(place + step.Min, after is [.., var last] ? last + 1 : 0); next <= end; next++) after.Add(next);
         }
-        return count >= group.Min && next(at);
+        return after;
+    }
+
+    /// <summary>The places <paramref name="group"/> comes to from any of <paramref name="places"/>, repeated as often as
+    /// it may be: a repetition past its <c>Min</c> that comes to no new place adds none.</summary>
+    private static List<int> Repeated(Group group, int[] points, List<int> places)
+    {
+        List<int> Once(List<int> from) => [.. new SortedSet<int>(group.Either.SelectMany(series => Reached(series, points, from)))];
+        for (var count = 0; count < group.Min; count++) places = Once(places);
+        var after = new SortedSet<int>(places);
+        for (var count = group.Min; places.Count > 0 && (group.Max is not { } most || count < most); count++)
+        {
+            places = Once(places).FindAll(after.Add);
+        }
+        return [.. after];
     }
 
     /// <summary>Whether <paramref name="value"/> is one of the shape's values, a text is of its pattern and has as many
@@ -388,7 +393,7 @@ internal static partial class Required
             case JsonValueKind.String:
                 var points = Text(value).EnumerateRunes().Select(rune => rune.Value).ToArray();
                 return Counted(shape.MinLength, points.Length, shape.MaxLength)
-                    && (shape.Pattern is not { } pattern || Series(pattern, 0, points, 0, end => end == points.Length));
+                    && (shape.Pattern is not { } pattern || IsOfPattern(pattern, points));
             case JsonValueKind.Number:
                 return Counted(shape.Minimum, NumberOf(value), shape.Maximum);
             case JsonValueKind.Array:

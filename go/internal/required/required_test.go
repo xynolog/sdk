@@ -181,6 +181,9 @@ func TestAPatternsGroupIsOneOfItsAlternatives(t *testing.T) {
 	faultsAs(t, kebab, `"one-two-three"`, none)
 	faultsAs(t, kebab, `"one--two"`, malformed(""))
 	faultsAs(t, kebab, `"one-"`, malformed(""))
+	// Longer than a reader that calls itself for each repetition reads.
+	faultsAs(t, kebab, `"a`+strings.Repeat("-b", 100_000)+`"`, none)
+	faultsAs(t, kebab, `"a`+strings.Repeat("-b", 100_000)+`-"`, malformed(""))
 
 	twoOrThreeLetters := `{"kinds":["string"],"pattern":[{"either":[[` + letter + `]],"min":2,"max":3}]}`
 	faultsAs(t, twoOrThreeLetters, `"ab"`, none)

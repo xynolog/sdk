@@ -6564,32 +6564,6 @@ extension ProtocolData {
       try c.encode(self.annotationId, as: "annotationId")
     }
   }
-  /// `reason` of the model `identifiers_link_cases`.
-  public enum IdentifiersLinkCasesReason: String, Codable, Sendable, CaseIterable {
-    case readsAsResource = "reads-as-resource"
-    case readsAsAnnotation = "reads-as-annotation"
-    case notDidWeb = "not-did-web"
-  }
-  /// `unwritable_item` of the model `identifiers_link_cases`.
-  public struct IdentifiersLinkCasesUnwritableItem: Codable, Sendable, Hashable {
-    public let why: String
-    public let knowledgeBase: String
-    public let reason: IdentifiersLinkCasesReason
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["why", "knowledgeBase", "reason"], in: "ProtocolData.IdentifiersLinkCasesUnwritableItem")
-      self.why = try c.value("why")
-      self.knowledgeBase = try c.value("knowledgeBase")
-      self.reason = try c.value("reason")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.why, as: "why")
-      try c.encode(self.knowledgeBase, as: "knowledgeBase")
-      try c.encode(self.reason, as: "reason")
-    }
-  }
   /// `refused_item` of the model `identifiers_link_cases`.
   public struct IdentifiersLinkCasesRefusedItem: Codable, Sendable, Hashable {
     public let why: String
@@ -6611,17 +6585,14 @@ extension ProtocolData {
     public let comment: String
     public let links: [IdentifiersLinkCasesLinksItem]
     public let spellings: [IdentifiersLinkCasesSpellingsItem]
-    public let unwritable: [IdentifiersLinkCasesUnwritableItem]
     public let refused: [IdentifiersLinkCasesRefusedItem]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["$comment", "links", "spellings", "unwritable", "refused"],
-        in: "ProtocolData.IdentifiersLinkCasesTable")
+        ["$comment", "links", "spellings", "refused"], in: "ProtocolData.IdentifiersLinkCasesTable")
       self.comment = try c.value("$comment")
       self.links = try c.value("links")
       self.spellings = try c.value("spellings")
-      self.unwritable = try c.value("unwritable")
       self.refused = try c.value("refused")
     }
     public func encode(to encoder: any Encoder) throws {
@@ -6629,7 +6600,6 @@ extension ProtocolData {
       try c.encode(self.comment, as: "$comment")
       try c.encode(self.links, as: "links")
       try c.encode(self.spellings, as: "spellings")
-      try c.encode(self.unwritable, as: "unwritable")
       try c.encode(self.refused, as: "refused")
     }
   }

@@ -11,6 +11,7 @@ use crate::types::Schema;
 use crate::types::{Fault, FrameRefusalReason};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+use std::collections::BTreeSet;
 use std::fmt;
 
 /// A kind of JSON value, as a schema names it. An integer is a number with no
@@ -250,49 +251,74 @@ fn counted(least: Option<usize>, count: usize, most: Option<usize>) -> bool {
     least.is_none_or(|least| count >= least) && most.is_none_or(|most| count <= most)
 }
 
-/// Whether `points`, from `at`, are of `terms`, with `rest` taking what is
-/// left after them: a step takes as many points as it may and gives them back
-/// one by one, and a group repeats as often as it may and gives repetitions
-/// back the same way, until `rest` takes what is left.
-fn series(terms: &[Term], points: &[char], at: usize, rest: &dyn Fn(usize) -> bool) -> bool {
-    let Some((first, after)) = terms.split_first() else {
-        return rest(at);
+/// Whether `text` is one of the kind of id the component schema `name` is:
+/// text of that schema's pattern.
+pub(crate) fn is_id(name: &str, text: &str) -> bool {
+    let Some(pattern) = schema(name).pattern else {
+        panic!("{name} is no kind of id: its schema states no pattern")
     };
-    let next = |from: usize| series(after, points, from, rest);
-    match first {
-        Term::Step(step) => {
-            let most = step
-                .max
-                .map_or(points.len(), |max| points.len().min(at + max));
-            let taken = points[at..most]
-                .iter()
-                .take_while(|point| step.holds(**point))
-                .count();
-            (step.min..=taken).rev().any(|count| next(at + count))
-        }
-        Term::Group(group) => repeated(group, points, at, 0, &next),
-    }
+    is_of_pattern(pattern, &text.chars().collect::<Vec<char>>())
 }
 
-/// Whether `points`, from `at`, are of `group` repeated once more than
-/// `count` times or more, then of `next`: a repetition past the group's `min`
-/// takes at least one point.
-fn repeated(
-    group: &Group,
-    points: &[char],
-    at: usize,
-    count: usize,
-    next: &dyn Fn(usize) -> bool,
-) -> bool {
-    let again = |after: usize| {
-        (count < group.min || after > at) && repeated(group, points, after, count + 1, next)
-    };
-    let once_more = group.max.is_none_or(|max| count < max)
-        && group
+/// Whether all of `points` are of `terms`. Every way of reading them is
+/// followed at once, as the places it has come to, so neither the depth of
+/// the calls nor the ways there are grow with a text's length.
+fn is_of_pattern(terms: &[Term], points: &[char]) -> bool {
+    reached(terms, points, vec![0]).last() == Some(&points.len())
+}
+
+/// The places among `points` that `terms` come to from any of `places`. A
+/// list of places is in order, each once.
+fn reached(terms: &[Term], points: &[char], places: Vec<usize>) -> Vec<usize> {
+    terms.iter().fold(places, |places, term| match term {
+        Term::Step(step) => stepped(step, points, &places),
+        Term::Group(group) => repeated(group, points, places),
+    })
+}
+
+/// The places `step` comes to from any of `places`.
+fn stepped(step: &Step, points: &[char], places: &[usize]) -> Vec<usize> {
+    let mut after = Vec::new();
+    // Where the points the step holds, from the last place on, have been read to.
+    let mut end = 0;
+    for &place in places {
+        let most = step
+            .max
+            .map_or(points.len(), |max| points.len().min(place + max));
+        end = end.max(place);
+        while end < most && step.holds(points[end]) {
+            end += 1;
+        }
+        let least = after.last().map_or(0, |last| last + 1);
+        after.extend(least.max(place + step.min)..=end);
+    }
+    after
+}
+
+/// The places `group` comes to from any of `places`, repeated as often as it
+/// may be: a repetition past its `min` that comes to no new place adds none.
+fn repeated(group: &Group, points: &[char], places: Vec<usize>) -> Vec<usize> {
+    let once = |places: &[usize]| -> BTreeSet<usize> {
+        group
             .either
             .iter()
-            .any(|alternative| series(alternative, points, at, &again));
-    once_more || (count >= group.min && next(at))
+            .flat_map(|series| reached(series, points, places.to_vec()))
+            .collect()
+    };
+    let mut places = places;
+    for _ in 0..group.min {
+        places = once(&places).into_iter().collect();
+    }
+    let mut after: BTreeSet<usize> = places.iter().copied().collect();
+    let mut count = group.min;
+    while !places.is_empty() && group.max.is_none_or(|max| count < max) {
+        places = once(&places)
+            .into_iter()
+            .filter(|place| after.insert(*place))
+            .collect();
+        count += 1;
+    }
+    after.into_iter().collect()
 }
 
 /// Whether `value` is one of `shape`'s values, a text is of its pattern and
@@ -310,7 +336,7 @@ fn is_as_stated(shape: &Shape, value: &Value) -> bool {
             counted(shape.min_length, points.len(), shape.max_length)
                 && shape
                     .pattern
-                    .is_none_or(|terms| series(terms, &points, 0, &|at: usize| at == points.len()))
+                    .is_none_or(|terms| is_of_pattern(terms, &points))
         }
         Value::Number(number) => number.as_f64().is_some_and(|number| {
             shape.minimum.is_none_or(|least| number >= least)
@@ -798,6 +824,8 @@ mod tests {
 
     #[test]
     fn a_text_is_of_a_pattern_when_some_way_of_reading_it_takes_all_of_it() {
+        // Longer than a reader that calls itself for each repetition reads.
+        let long = format!("a{}", "-b".repeat(100_000));
         let cases = [
             (&REQUEST_LINE, json!("GET /"), None),
             (&REQUEST_LINE, json!("POST /resources?x=1 \u{1f600}"), None),
@@ -818,6 +846,12 @@ mod tests {
             (schema("RunInstance"), json!("web"), None),
             (schema("RunInstance"), json!("web-"), malformed("")),
             (schema("RunInstance"), json!("web--a"), malformed("")),
+            (schema("RunInstance"), json!(long), None),
+            (
+                schema("RunInstance"),
+                json!(format!("{long}-")),
+                malformed(""),
+            ),
         ];
         for (shape, mut value, fault) in cases {
             assert_eq!(fault_of(shape, &mut value), fault, "{value}");

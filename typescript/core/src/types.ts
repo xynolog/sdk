@@ -3632,9 +3632,14 @@ export interface components {
       gitBranch?: string;
     };
     /**
-     * A knowledge base's DID: `did:web:` and its domain, with no whitespace in
-     * it. What a knowledge base reports of itself: the knowledge base a
-     * service's health names, and the one a client connected to.
+     * A knowledge base's DID: `did:web:` and its domain, whose parts `:`
+     * separates. What a knowledge base reports of itself: the knowledge base a
+     * service's health names, and the one a client connected to. It has one
+     * spelling. A part is ASCII letters, digits, `.`, `-` and `_`, written as
+     * themselves, and any other code point percent-encoded in upper case, but
+     * for `~`, which no DID holds; and none is empty, `.` or `..`. So nothing
+     * that normalizes a URL changes one, and two are the same knowledge base's
+     * only when they are the same code points.
      */
     KbDid: string & { readonly __brand: 'KbDid' };
     /**
@@ -5378,7 +5383,8 @@ export interface components {
       path: string;
       /**
        * The permanent did:web domain, in colon-path form, such as
-       * owner.github.io:repo.
+       * owner.github.io:repo, spelled as its DID spells it
+       * (definitions/schemas/components/schemas/kb_did.ml).
        */
       domain: string;
       /** Project name. Absent: the directory basename. */
@@ -10873,9 +10879,14 @@ export type JobType = components['schemas']['JobType'];
 export type KbDescription = components['schemas']['KbDescription'];
 
 /**
- * A knowledge base's DID: `did:web:` and its domain, with no whitespace in it.
+ * A knowledge base's DID: `did:web:` and its domain, whose parts `:` separates.
  * What a knowledge base reports of itself: the knowledge base a service's
- * health names, and the one a client connected to.
+ * health names, and the one a client connected to. It has one spelling. A part
+ * is ASCII letters, digits, `.`, `-` and `_`, written as themselves, and any
+ * other code point percent-encoded in upper case, but for `~`, which no DID
+ * holds; and none is empty, `.` or `..`. So nothing that normalizes a URL
+ * changes one, and two are the same knowledge base's only when they are the
+ * same code points.
  */
 export type KbDid = components['schemas']['KbDid'];
 
@@ -16628,8 +16639,8 @@ export type ProjectConfigSite = {
   /**
    * The knowledge base's permanent identity, in did:web's colon-path form
    * (`owner.github.io:repo`): stamped into every event it records, so never a
-   * machine's address and never changed. With no white space in it, which no
-   * DID holds (definitions/schemas/components/schemas/user_id.ml).
+   * machine's address and never changed. Spelled as its DID spells it
+   * (definitions/schemas/components/schemas/kb_did.ml).
    */
   domain: string;
   /** The name people see for the knowledge base. */

@@ -47,6 +47,14 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** Protocol 330d400 (protocol#263): a knowledge base's DID has one
+  spelling, and `KbDid` refuses every other. A part of its domain is ASCII
+  letters, digits, `.`, `-` and `_`, written as themselves, and any other
+  character percent-encoded in upper case, but for `~`, which it never holds;
+  and none is empty, `.` or `..`. So `did:web:localhost%3a4000`,
+  `did:web:example.org:%72esearch` and `did:web:bücher.example`, which it took,
+  it refuses. The `domain` a project file states, `roots init` is given and a
+  knowledge base's identity holds is held to the same rule.
 - **Breaking:** Protocol 870ead1 (protocol#196): a knowledge base's DID is a
   kind of id. `kbDid` returns a `KbDid`, the type `LibrarianHealth`,
   `SmelterHealth` and `WeaverHealth` take for `kb`, where it returned a
@@ -324,11 +332,12 @@ the coming release's, and gathers its changes as they land.
   and how many wait, and `librarianMessagesFailuresBusy` is what it says to one
   more. The other messages it logs of its own have a function for each text
   they fill.
-- Protocol cf5c3f7 (protocol#255): `identifiersLinkCases` reads Protocol's new
-  `identifiers/link-cases.json`, how a `xynolog://` link to a knowledge base, a
-  resource or an annotation is written and read, as
-  `IdentifiersLinkCasesTable`. The SDK writes and reads no link yet, so it runs
-  none of its cases.
+- Protocol cf5c3f7 (protocol#255) and 330d400 (protocol#263):
+  `identifiersLinkCases` reads Protocol's new `identifiers/link-cases.json`,
+  how a link to a knowledge base, a resource or an annotation (`xyno:` and the
+  knowledge base's DID, then `/resources/<id>`, then `/annotations/<id>`) is
+  written and read, as `IdentifiersLinkCasesTable`. The SDK writes and reads no
+  link yet, so it runs none of its cases.
 - Protocol 1e7bd6e (protocol#257): `InferenceLimits`' `contextTokens` is the
   most input a model takes, which is its window but for a model of OpenAI's or
   Together's that the model catalogue says reads less.
@@ -344,6 +353,9 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- Text of any length is held to its schema's pattern. Where a pattern repeats a
+  group, as base64's does, a function called itself once for each repetition,
+  so a long text could exhaust the stack.
 - A held job sends every message in its own trace whether or not a tracer is
   installed (WORKER-CONTRACT T1). A job handed over in no trace has an
   unsampled trace begun for it. Its `job:start`, progress, checkpoints and

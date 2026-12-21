@@ -615,7 +615,7 @@
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "fc77af245bb9ab64745c8c7d75819dea350d374381f8b048a22c6cba90e512c4",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "5f0ab71951983304e9c3fc0258f2edffec8661e85faa4db02b723ef8d26ec2cf",
+    "generated/Xynolog/Internal/Generated/Required.hs": "cac6159e70fa00dc5878b19ce5148939737f3472613b64135caede22b0ac6ae5",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "913cc5244a366c1863e843793db93399e5b8a82fafb3caa3d3e94867cfc55587",
@@ -630,8 +630,8 @@
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "3616fa7cf2a1900c242ee740bce64be2c53a5dc8d7d0508ad61baf86f53e44d2",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
     "generated/Xynolog/McpTools.hs": "9638cc9890b3521c61fc5b21be030c78d891c7f376c69e9316a1ac6882013a3e",
-    "generated/Xynolog/ProtocolData.hs": "763363750b4add292598ea6e323c20f725226ef3e5487f34dc4798b70e62f08d",
-    "generated/Xynolog/SchemaTexts.hs": "b47107c001395abc145d3b6d315f90c812e41b12f183af49f7ed5088080d7880",
+    "generated/Xynolog/ProtocolData.hs": "6489d222ac76d36b42bda34dcf5d5eff2a5c4bf3ae415881717b6a20bb60a414",
+    "generated/Xynolog/SchemaTexts.hs": "5fe3f072d9a8bb5970f24257b305d6cf9e45c0e071dbe31574f09a62ae5250ac",
     "generated/Xynolog/ServiceTexts.hs": "81279fe9419f4d2307b832448d8f647ef9f7b9510a5623ad5900e71a55cad94f",
     "internal/Xynolog/Internal/Annotations/Id.hs": "eddc1c1b438c8456cf7274e7a537585cbc4a004c685d2b5eb465427f64c93e00",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
@@ -668,7 +668,7 @@
     "internal/Xynolog/Internal/Queries.hs": "49f3ef8eb3a52d15246fa0ea4a37a2d4f4678ba63e067277235ce67fdd190cf7",
     "internal/Xynolog/Internal/ReadJson.hs": "25a45855e2b4d161c8b50cfcab12f3f0d7652e512f6641cf886a4479197e8a48",
     "internal/Xynolog/Internal/Refresh.hs": "c03e3d79e81e170536ec17249f1118900537ef2eccc5e4e0af02db61d3dd85c3",
-    "internal/Xynolog/Internal/Required.hs": "addc82b8d8604d701dd7ffaa52b04d402f60b518247021ba51571e82b86854e3",
+    "internal/Xynolog/Internal/Required.hs": "0e4f78a73493ccdf3b6eca8c89779277538a4cbdae28af8a5aeb117381429bba",
     "internal/Xynolog/Internal/Required.hs-boot": "8f80be2ab630d3db447ba58aed6ee785bca44ea57d996bda82d61be585cb4ae0",
     "internal/Xynolog/Internal/RetryPolicy.hs": "8e36ff3dedaba147129efab746ee506ab565cecf5c670515f796fd2e32cb176a",
     "internal/Xynolog/Internal/Running.hs": "7b9941a32d9f8d3d744ad56d819ba8b2683e59b11bbab17ea9ec01d9787bbe4f",
@@ -3409,10 +3409,6 @@
           "definition": "data Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem = ...",
           "kind": "*"
         },
-        "IdentifiersLinkCasesReason": {
-          "definition": "data Xynolog.ProtocolData.IdentifiersLinkCasesReason = ...",
-          "kind": "*"
-        },
         "IdentifiersLinkCasesRefusedItem": {
           "definition": "data Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem = ...",
           "kind": "*"
@@ -3423,10 +3419,6 @@
         },
         "IdentifiersLinkCasesTable": {
           "definition": "data Xynolog.ProtocolData.IdentifiersLinkCasesTable = ...",
-          "kind": "*"
-        },
-        "IdentifiersLinkCasesUnwritableItem": {
-          "definition": "data Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem = ...",
           "kind": "*"
         },
         "InferenceDriverCasesAnswersItem": {
@@ -5840,13 +5832,9 @@
         "GraphStoreCasesWritesItemResourceDeleted": "Xynolog.ProtocolData.GraphStoreCasesResourceDeleted -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
         "GraphStoreCasesWritesItemResourceStored": "Xynolog.ProtocolData.GraphStoreCasesResourceStored -> Xynolog.ProtocolData.GraphStoreCasesWritesItem",
         "IdentifiersLinkCasesLinksItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem",
-        "IdentifiersLinkCasesReasonNotDidWeb": "Xynolog.ProtocolData.IdentifiersLinkCasesReason",
-        "IdentifiersLinkCasesReasonReadsAsAnnotation": "Xynolog.ProtocolData.IdentifiersLinkCasesReason",
-        "IdentifiersLinkCasesReasonReadsAsResource": "Xynolog.ProtocolData.IdentifiersLinkCasesReason",
         "IdentifiersLinkCasesRefusedItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem",
         "IdentifiersLinkCasesSpellingsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.IdentifiersLinkCasesSpellingsItem",
-        "IdentifiersLinkCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem] -> [Xynolog.ProtocolData.IdentifiersLinkCasesSpellingsItem] -> [Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem] -> [Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem] -> Xynolog.ProtocolData.IdentifiersLinkCasesTable",
-        "IdentifiersLinkCasesUnwritableItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.ProtocolData.IdentifiersLinkCasesReason -> Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem",
+        "IdentifiersLinkCasesTable": "Data.Text.Internal.Text -> [Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem] -> [Xynolog.ProtocolData.IdentifiersLinkCasesSpellingsItem] -> [Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem] -> Xynolog.ProtocolData.IdentifiersLinkCasesTable",
         "InferenceDriverCasesAnswersItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text -> Bool -> Maybe Integer -> Maybe Data.Aeson.Types.Internal.Value -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe [Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value] -> Maybe Data.Text.Internal.Text -> Maybe Integer -> Maybe Integer -> Maybe Xynolog.ProtocolData.InferenceDriverCasesFailure -> [Data.Text.Internal.Text] -> Xynolog.ProtocolData.InferenceDriverCasesAnswersItem",
         "InferenceDriverCasesAskingsItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Maybe Xynolog.ProtocolData.InferenceDriverCasesInferenceProvider -> [Xynolog.ProtocolData.InferenceDriverCasesItemAnswersItem] -> [Integer] -> Maybe [Integer] -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.InferenceDriverCasesAskingsItem",
         "InferenceDriverCasesCountedItem": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> [Xynolog.ProtocolData.InferenceDriverCasesInferenceProvider] -> Bool -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Xynolog.ProtocolData.InferenceDriverCasesCountedItem",
@@ -7361,7 +7349,6 @@
         "identifiersLinkCasesLinksItemLink": "Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem -> Data.Text.Internal.Text",
         "identifiersLinkCasesLinksItemResourceId": "Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem -> Maybe Data.Text.Internal.Text",
         "identifiersLinkCasesLinksItemWhy": "Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem -> Data.Text.Internal.Text",
-        "identifiersLinkCasesReasonText": "Xynolog.ProtocolData.IdentifiersLinkCasesReason -> Data.Text.Internal.Text",
         "identifiersLinkCasesRefusedItemLink": "Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem -> Data.Text.Internal.Text",
         "identifiersLinkCasesRefusedItemWhy": "Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem -> Data.Text.Internal.Text",
         "identifiersLinkCasesSpellingsItemAnnotationId": "Xynolog.ProtocolData.IdentifiersLinkCasesSpellingsItem -> Maybe Data.Text.Internal.Text",
@@ -7373,10 +7360,6 @@
         "identifiersLinkCasesTableLinks": "Xynolog.ProtocolData.IdentifiersLinkCasesTable -> [Xynolog.ProtocolData.IdentifiersLinkCasesLinksItem]",
         "identifiersLinkCasesTableRefused": "Xynolog.ProtocolData.IdentifiersLinkCasesTable -> [Xynolog.ProtocolData.IdentifiersLinkCasesRefusedItem]",
         "identifiersLinkCasesTableSpellings": "Xynolog.ProtocolData.IdentifiersLinkCasesTable -> [Xynolog.ProtocolData.IdentifiersLinkCasesSpellingsItem]",
-        "identifiersLinkCasesTableUnwritable": "Xynolog.ProtocolData.IdentifiersLinkCasesTable -> [Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem]",
-        "identifiersLinkCasesUnwritableItemKnowledgeBase": "Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem -> Data.Text.Internal.Text",
-        "identifiersLinkCasesUnwritableItemReason": "Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem -> Xynolog.ProtocolData.IdentifiersLinkCasesReason",
-        "identifiersLinkCasesUnwritableItemWhy": "Xynolog.ProtocolData.IdentifiersLinkCasesUnwritableItem -> Data.Text.Internal.Text",
         "inferenceDriverCases": "FilePath -> IO Xynolog.ProtocolData.InferenceDriverCasesTable",
         "inferenceDriverCasesAnswersItemAnswer": "Xynolog.ProtocolData.InferenceDriverCasesAnswersItem -> Maybe Data.Aeson.Types.Internal.Value",
         "inferenceDriverCasesAnswersItemAnswerText": "Xynolog.ProtocolData.InferenceDriverCasesAnswersItem -> Maybe Data.Text.Internal.Text",

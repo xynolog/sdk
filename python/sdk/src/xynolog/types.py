@@ -10281,7 +10281,7 @@ class ProjectConfigSite(WireModel, frozen=True, extra="forbid"):
     domain: Annotated[
         str,
         Field(
-            description="The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. With no white space in it, which no DID holds (definitions/schemas/components/schemas/user_id.ml)."
+            description="The knowledge base's permanent identity, in did:web's colon-path form (`owner.github.io:repo`): stamped into every event it records, so never a machine's address and never changed. Spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml)."
         ),
     ]
     site_name: Annotated[str, Field(alias="siteName", description="The name people see for the knowledge base.")]
@@ -10872,7 +10872,12 @@ class RootsInitParams(WireModel, frozen=True, extra="forbid"):
 
     api_version: Annotated[ApiVersion, Field(alias="apiVersion")]
     path: Annotated[str, Field(description="Existing local directory in which to create the knowledge base.")]
-    domain: Annotated[str, Field(description="The permanent did:web domain, in colon-path form, such as owner.github.io:repo.")]
+    domain: Annotated[
+        str,
+        Field(
+            description="The permanent did:web domain, in colon-path form, such as owner.github.io:repo, spelled as its DID spells it (definitions/schemas/components/schemas/kb_did.ml)."
+        ),
+    ]
     name: Annotated[str | None, Field(description="Project name. Absent: the directory basename.")] = None
     site_name: Annotated[str | None, Field(alias="siteName", description="Human-readable site name. Absent: the project name.")] = None
     inference: RootsInitParamsInference | None = None
