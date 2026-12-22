@@ -39,7 +39,7 @@ const length = await withSpan('read-document', async (span) => {
 - **[`@xynolog/http-transport`](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/http-transport/README.md)** runs each request in a span and carries the trace across the wire. That is how this package comes to be in the Browser's bundle.
 - **[`@xynolog/sdk`](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/sdk/README.md)** carries the trace of a job from the request that made it to the worker that claims it.
 
-No Xynolog service is a Node process. The gateway, the dispatcher and the Archivist are Rust and have a crate of their own for this; the Python services have `xynolog_service`.
+No Xynolog service is a Node process. The gateway, the dispatcher, the Archivist, the Smelter, the Weaver, the Librarian and the Worker are Rust, and have a crate of their own for this.
 
 **Building an application?** You do not need this package. The SDK's transport reports through OpenTelemetry's global API, so an application that registers a tracer of its own sees the transport's spans in its traces.
 

@@ -27,6 +27,8 @@ case "$*" in
     [[ "$floors" =~ ^\>=([0-9]+\.[0-9]+\.[0-9]+)$ ]] || fail "the packages' engines.node differ or are not one floor: $floors"
     printf '%s\n' "${BASH_REMATCH[1]}"
     ;;
+  # The lowest Python the package admits. Its build, its checks and its
+  # conformance drivers run on it too (ci-images.json).
   python) field python/sdk/pyproject.toml '^requires-python = ">=([0-9]+\.[0-9]+)"$' ;;
   # The lowest Rust the crates declare.
   rust) field rust/Cargo.toml '^rust-version = "([0-9]+\.[0-9]+)"$' ;;

@@ -3,8 +3,8 @@
   "pulls": {
     "node": "node:26-bookworm",
     "node-slim": "node:26-trixie-slim",
-    "python": "python:3.12-bookworm",
-    "python-slim": "python:3.12-slim-trixie",
+    "python": {"command": ["bash", "scripts/clean-room-runtimes.sh", "python"], "image": "python:{}-bookworm"},
+    "python-slim": {"command": ["bash", "scripts/clean-room-runtimes.sh", "python"], "image": "python:{}-slim-trixie"},
     "rust": {"command": ["sh", "rust/scripts/rust-toolchain.sh"], "image": "rust:{}-bookworm"},
     "go": {"command": ["sh", "go/scripts/go-toolchain.sh"], "image": "golang:{}-bookworm"},
     "dotnet": {"command": ["sh", "csharp/scripts/dotnet-version.sh", "--image-tag"], "image": "mcr.microsoft.com/dotnet/sdk:{}"},

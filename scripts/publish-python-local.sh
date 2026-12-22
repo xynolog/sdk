@@ -15,7 +15,6 @@ trap 'rm -rf "$SCRATCH"' EXIT
 
 mkdir -p "$SCRATCH/python"
 cp -a "$ROOT/python/sdk" "$SCRATCH/python/sdk"
-cp -a "$ROOT/python/scripts" "$SCRATCH/python/scripts"
 cp -a /protocol "$SCRATCH/protocol"
 mkdir -p "$SCRATCH/scripts"
 # What the checkout's pyproject.toml derives its version from, until

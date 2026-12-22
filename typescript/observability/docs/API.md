@@ -104,7 +104,7 @@ await withSpan('job', async () => {
 
 ### Metrics
 
-Each service emits its own metrics: the gateway, the dispatcher and the Archivist are Rust, and the others are Python. The one recorder here is the transport's, `xynolog.bus.sent`:
+Each service emits its own metrics: the gateway, the dispatcher, the Archivist, the Smelter, the Weaver, the Librarian and the Worker, each in Rust. The one recorder here is the transport's, `xynolog.bus.sent`:
 
 ```ts
 import { recordBusSent } from '@xynolog/observability';
