@@ -71,6 +71,7 @@ internal static class UploadField
     internal const string SourceAnnotationId = "sourceAnnotationId";
     internal const string SourceResourceId = "sourceResourceId";
     internal const string GenerationPrompt = "generationPrompt";
+    internal const string OriginatedFrom = "originatedFrom";
     internal const string Generator = "generator";
     internal const string JobId = "jobId";
     internal const string IsDraft = "isDraft";

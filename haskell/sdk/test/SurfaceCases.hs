@@ -158,6 +158,7 @@ withAnswers fixtures answerOverride action = do
 surfaceCases :: FilePath -> FilePath -> Map.Map Text Value -> IO ()
 surfaceCases root protocol fixtures = do
   searchFailureCase fixtures
+  uploadFormCase fixtures
   result <- timeout 15000000 $ do
     surface <- ProtocolData.clientSurface protocol
     examples <- decode (toJSON (ProtocolData.clientSurfaceTableFixtures surface)) :: IO (Map.Map Text Value)
@@ -376,6 +377,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
         <*> optional "sourceAnnotationId" input
         <*> optional "sourceResourceId" input
         <*> optional "generationPrompt" input
+        <*> optional "originatedFrom" input
         <*> optional "generator" input
         <*> optional "jobId" input
         <*> optional "isDraft" input
@@ -453,3 +455,50 @@ searchFailureCase fixtures = do
       case outcome of
         Left problem -> require "search failure lost its channel's words" (busRequestErrorMessage problem == "the search was refused")
         Right _ -> ioError (userError "refused search returned a result")
+
+-- An upload's form states each member the upload has beside its bytes, each as
+-- text: a text as it is, any other value as its JSON.
+uploadFormCase :: Map.Map Text Value -> IO ()
+uploadFormCase fixtures = do
+  annotation <- either (ioError . userError) pure (mkAnnotationId "a1")
+  source <- either (ioError . userError) pure (mkResourceId "r1")
+  job <- either (ioError . userError) pure (mkJobId "j1")
+  let every =
+        PutBinaryRequest
+          { putBinaryRequestName = "A name",
+            putBinaryRequestFile = Content.byteSourceOf "its bytes",
+            putBinaryRequestFormat = "text/plain",
+            putBinaryRequestStorageUri = "file://a.txt",
+            putBinaryRequestLanguage = Just "en",
+            putBinaryRequestEntityTypes = Just ["Person"],
+            putBinaryRequestSourceAnnotationId = Just annotation,
+            putBinaryRequestSourceResourceId = Just source,
+            putBinaryRequestGenerationPrompt = Just "Write it.",
+            putBinaryRequestOriginatedFrom = Just (ResourceOrigin {resourceOriginAddress = "https://example.org/a.txt", resourceOriginLearned = OriginLearnedRead}),
+            putBinaryRequestGenerator = Just (OneOrMoreAgentsList []),
+            putBinaryRequestJobId = Just job,
+            putBinaryRequestIsDraft = Just True,
+            putBinaryRequestCloneToken = Just "t1",
+            putBinaryRequestArchiveOriginal = Just False
+          }
+      form =
+        [ ("name", "A name"),
+          ("content", "its bytes"),
+          ("format", "text/plain"),
+          ("storageUri", "file://a.txt"),
+          ("language", "en"),
+          ("entityTypes", "[\"Person\"]"),
+          ("sourceAnnotationId", "a1"),
+          ("sourceResourceId", "r1"),
+          ("generationPrompt", "Write it."),
+          ("originatedFrom", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}"),
+          ("generator", "[]"),
+          ("jobId", "j1"),
+          ("isDraft", "true"),
+          ("cloneToken", "t1"),
+          ("archiveOriginal", "false")
+        ]
+  withAnswers fixtures Nothing $ \(Rig client _ _ calls) -> do
+    Yield.resource (Client.yield client) every >>= void . Running.await
+    sent <- atomically (readTQueue calls)
+    require ("an upload's form is not its members as text: " ++ show sent) (sent == Called "content:putBinary" (Object (KM.fromList (map (fmap String) form))))

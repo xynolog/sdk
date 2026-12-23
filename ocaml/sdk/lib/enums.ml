@@ -259,6 +259,21 @@ module Motivation = struct
     | _ -> None
 end
 
+module Origin_learned = struct
+  type t = Given | Read | Stated
+
+  let to_string = function
+    | Given -> "given"
+    | Read -> "read"
+    | Stated -> "stated"
+
+  let of_string = function
+    | "given" -> Some Given
+    | "read" -> Some Read
+    | "stated" -> Some Stated
+    | _ -> None
+end
+
 module Output_stream = struct
   type t = Stdout | Stderr
 

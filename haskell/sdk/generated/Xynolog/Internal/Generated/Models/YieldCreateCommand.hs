@@ -13,6 +13,7 @@ import Xynolog.Internal.Generated.Models.ContentFormat
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.OneOrMoreAgents
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Generated.Models.ResourceOrigin
 import Xynolog.Internal.Generated.Models.UserId
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
@@ -30,13 +31,14 @@ data YieldCreateCommand = YieldCreateCommand
     yieldCreateCommandIsDraft :: Maybe Bool,
     yieldCreateCommandGeneratedFrom :: Maybe YieldCreateCommandGeneratedFrom,
     yieldCreateCommandGenerationPrompt :: Maybe Text,
+    yieldCreateCommandOriginatedFrom :: Maybe ResourceOrigin,
     yieldCreateCommandGenerator :: Maybe OneOrMoreAgents
   }
   deriving (Eq, Show)
 
-instance FromJSON YieldCreateCommand where parseJSON = checked "YieldCreateCommand" $ withObject "YieldCreateCommand" (\fields -> YieldCreateCommand <$> optional fields "_userId" <*> optional fields "_roles" <*> optional fields "jobId" <*> (fields .: "name") <*> (fields .: "storageUri") <*> (fields .: "contentChecksum") <*> (fields .: "byteSize") <*> (fields .: "format") <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "isDraft" <*> optional fields "generatedFrom" <*> optional fields "generationPrompt" <*> optional fields "generator")
+instance FromJSON YieldCreateCommand where parseJSON = checked "YieldCreateCommand" $ withObject "YieldCreateCommand" (\fields -> YieldCreateCommand <$> optional fields "_userId" <*> optional fields "_roles" <*> optional fields "jobId" <*> (fields .: "name") <*> (fields .: "storageUri") <*> (fields .: "contentChecksum") <*> (fields .: "byteSize") <*> (fields .: "format") <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "isDraft" <*> optional fields "generatedFrom" <*> optional fields "generationPrompt" <*> optional fields "originatedFrom" <*> optional fields "generator")
 
-instance ToJSON YieldCreateCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldCreateCommandUserId value), optionalPair "_roles" (yieldCreateCommandRoles value), optionalPair "jobId" (yieldCreateCommandJobId value), [("name", toJSON (yieldCreateCommandName value))], [("storageUri", toJSON (yieldCreateCommandStorageUri value))], [("contentChecksum", toJSON (yieldCreateCommandContentChecksum value))], [("byteSize", toJSON (yieldCreateCommandByteSize value))], [("format", toJSON (yieldCreateCommandFormat value))], optionalPair "language" (yieldCreateCommandLanguage value), optionalPair "entityTypes" (yieldCreateCommandEntityTypes value), optionalPair "isDraft" (yieldCreateCommandIsDraft value), optionalPair "generatedFrom" (yieldCreateCommandGeneratedFrom value), optionalPair "generationPrompt" (yieldCreateCommandGenerationPrompt value), optionalPair "generator" (yieldCreateCommandGenerator value)]))
+instance ToJSON YieldCreateCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldCreateCommandUserId value), optionalPair "_roles" (yieldCreateCommandRoles value), optionalPair "jobId" (yieldCreateCommandJobId value), [("name", toJSON (yieldCreateCommandName value))], [("storageUri", toJSON (yieldCreateCommandStorageUri value))], [("contentChecksum", toJSON (yieldCreateCommandContentChecksum value))], [("byteSize", toJSON (yieldCreateCommandByteSize value))], [("format", toJSON (yieldCreateCommandFormat value))], optionalPair "language" (yieldCreateCommandLanguage value), optionalPair "entityTypes" (yieldCreateCommandEntityTypes value), optionalPair "isDraft" (yieldCreateCommandIsDraft value), optionalPair "generatedFrom" (yieldCreateCommandGeneratedFrom value), optionalPair "generationPrompt" (yieldCreateCommandGenerationPrompt value), optionalPair "originatedFrom" (yieldCreateCommandOriginatedFrom value), optionalPair "generator" (yieldCreateCommandGenerator value)]))
 
 instance Held YieldCreateCommand where heldAs _ = Component "YieldCreateCommand"
 

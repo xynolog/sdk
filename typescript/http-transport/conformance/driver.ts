@@ -24,6 +24,7 @@ import {
   baseUrl,
   binaryText,
   byteSourceOf,
+  faultOf,
   jobId,
   resourceId,
   type BusOperationKey,
@@ -32,6 +33,7 @@ import {
   type EventMap,
   type PutBinaryRequest,
   type ResourceId,
+  type ResourceOrigin,
   type RetryBudget,
   type TransportTiming,
   DEFAULT_CLIENT_TIMING,
@@ -112,6 +114,16 @@ function texts(args: Arguments, name: string): string[] {
     !value.every((v): v is string => typeof v === 'string')
   )
     throw new Misuse(`${name} must be a list of strings`);
+  return value;
+}
+
+const isResourceOrigin = (value: unknown): value is ResourceOrigin =>
+  faultOf('ResourceOrigin', value) === undefined;
+
+function origin(args: Arguments, name: string): ResourceOrigin {
+  const value = args[name];
+  if (!isResourceOrigin(value))
+    throw new Misuse(`${name} must be a ResourceOrigin`);
   return value;
 }
 
@@ -223,6 +235,9 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
     ...(args['generationPrompt'] === undefined
       ? {}
       : { generationPrompt: text(args, 'generationPrompt') }),
+    ...(args['originatedFrom'] === undefined
+      ? {}
+      : { originatedFrom: origin(args, 'originatedFrom') }),
     ...(args['jobId'] === undefined
       ? {}
       : { jobId: jobId(text(args, 'jobId')) }),

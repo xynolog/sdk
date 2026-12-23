@@ -6,7 +6,7 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 
 | Contract | Items | TypeScript | Python | Rust | Go | C# | Haskell | Kotlin | OCaml | Swift |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| schemas | 482 | 482 | 482 | 482 | 482 | 482 | 482 | 482 | 482 | 482 |
+| schemas | 484 | 484 | 484 | 484 | 484 | 484 | 484 | 484 | 484 | 484 |
 | client registry types | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
 | bus channels | 187 | 187 | 187 | 187 | 187 | 187 | 187 | 187 | 187 | 187 |
 | control methods | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 |

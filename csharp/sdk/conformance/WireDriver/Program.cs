@@ -209,7 +209,7 @@ internal sealed class WireDriver : IDisposable
     }
 
     private static readonly string[] UploadArguments =
-        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "jobId", "isDraft"];
+        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "jobId", "isDraft"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
 
     // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
@@ -237,6 +237,7 @@ internal sealed class WireDriver : IDisposable
             SourceResourceId = Stated("sourceResourceId") is { } resource ? ResourceId.Parse(resource) : null,
             SourceAnnotationId = Stated("sourceAnnotationId") is { } annotation ? AnnotationId.Parse(annotation) : null,
             GenerationPrompt = Stated("generationPrompt"),
+            OriginatedFrom = args.TryGetProperty("originatedFrom", out var originatedFrom) ? originatedFrom.Deserialize<ResourceOrigin>() ?? throw new InvalidOperationException("originatedFrom is null") : null,
             JobId = Stated("jobId") is { } job ? JobId.Parse(job) : null,
             IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
         };

@@ -1965,6 +1965,7 @@ module Put_binary_request = struct
     source_annotation_id : Identifiers.Annotation_id.t option;
     source_resource_id : Identifiers.Resource_id.t option;
     generation_prompt : string option;
+    originated_from : [ `ResourceOrigin ] Models.t option;
     generator : [ `OneOrMoreAgents ] Models.t option;
     job_id : Identifiers.Job_id.t option;
     is_draft : bool option;
@@ -4932,6 +4933,31 @@ module Resource_archived_payload = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Resource_origin = struct
+  type t = { address : string; learned : Enums.Origin_learned.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      address = required reader string "address";
+      learned = required reader (enum Enums.Origin_learned.of_string) "learned";
+    }
+
+  let of_model (model : [ `ResourceOrigin ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("address", Some (json_string value.address));
+        ( "learned",
+          Some ((json_enum Enums.Origin_learned.to_string) value.learned) );
+      ]
+
+  let to_model value =
+    Models.decode Models.resource_origin (Yojson.Raw.to_string (to_json value))
+end
+
 module Resource_moved_payload = struct
   type t = { from_uri : string; to_uri : string }
 
@@ -5783,6 +5809,7 @@ module Resource_upload = struct
     source_annotation_id : string option;
     source_resource_id : string option;
     generation_prompt : string option;
+    originated_from : string option;
     generator : string option;
     job_id : string option;
     is_draft : string option;
@@ -5802,6 +5829,7 @@ module Resource_upload = struct
       source_annotation_id = maybe reader string "sourceAnnotationId";
       source_resource_id = maybe reader string "sourceResourceId";
       generation_prompt = maybe reader string "generationPrompt";
+      originated_from = maybe reader string "originatedFrom";
       generator = maybe reader string "generator";
       job_id = maybe reader string "jobId";
       is_draft = maybe reader string "isDraft";
@@ -5824,6 +5852,7 @@ module Resource_upload = struct
         ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
         ("sourceResourceId", Option.map json_string value.source_resource_id);
         ("generationPrompt", Option.map json_string value.generation_prompt);
+        ("originatedFrom", Option.map json_string value.originated_from);
         ("generator", Option.map json_string value.generator);
         ("jobId", Option.map json_string value.job_id);
         ("isDraft", Option.map json_string value.is_draft);
@@ -20328,6 +20357,7 @@ module Resource_created_payload = struct
     job_id : string option;
     generated_from : Resource_created_payload_generated_from.t option;
     generation_prompt : string option;
+    originated_from : Resource_origin.t option;
     generator : One_or_more_agents.t option;
     creator : Agent.t option;
     was_attributed_to : One_or_more_agents.t option;
@@ -20350,6 +20380,8 @@ module Resource_created_payload = struct
           (record Resource_created_payload_generated_from.project)
           "generatedFrom";
       generation_prompt = maybe reader string "generationPrompt";
+      originated_from =
+        maybe reader (record Resource_origin.project) "originatedFrom";
       generator = maybe reader One_or_more_agents.read "generator";
       creator = maybe reader Agent.read "creator";
       was_attributed_to = maybe reader One_or_more_agents.read "wasAttributedTo";
@@ -20374,6 +20406,8 @@ module Resource_created_payload = struct
           Option.map Resource_created_payload_generated_from.to_json
             value.generated_from );
         ("generationPrompt", Option.map json_string value.generation_prompt);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
         ("generator", Option.map One_or_more_agents.to_json value.generator);
         ("creator", Option.map Agent.to_json value.creator);
         ( "wasAttributedTo",
@@ -20412,7 +20446,7 @@ module Resource_descriptor = struct
     is_draft : bool option;
     source_annotation_id : string option;
     source_resource_id : string option;
-    originated_from : string option;
+    originated_from : Resource_origin.t option;
     extra : (string * Yojson.Raw.t) list;
   }
 
@@ -20452,7 +20486,8 @@ module Resource_descriptor = struct
         is_draft = maybe reader bool "isDraft";
         source_annotation_id = maybe reader string "sourceAnnotationId";
         source_resource_id = maybe reader string "sourceResourceId";
-        originated_from = maybe reader string "originatedFrom";
+        originated_from =
+          maybe reader (record Resource_origin.project) "originatedFrom";
         extra = [];
       }
     in
@@ -20498,7 +20533,8 @@ module Resource_descriptor = struct
         ("isDraft", Option.map json_bool value.is_draft);
         ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
         ("sourceResourceId", Option.map json_string value.source_resource_id);
-        ("originatedFrom", Option.map json_string value.originated_from);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
       ]
       value.extra
 
@@ -20534,7 +20570,7 @@ module Scored_resource = struct
     is_draft : bool option;
     source_annotation_id : string option;
     source_resource_id : string option;
-    originated_from : string option;
+    originated_from : Resource_origin.t option;
     score : float option;
     match_reason : string option;
     extra : (string * Yojson.Raw.t) list;
@@ -20576,7 +20612,8 @@ module Scored_resource = struct
         is_draft = maybe reader bool "isDraft";
         source_annotation_id = maybe reader string "sourceAnnotationId";
         source_resource_id = maybe reader string "sourceResourceId";
-        originated_from = maybe reader string "originatedFrom";
+        originated_from =
+          maybe reader (record Resource_origin.project) "originatedFrom";
         score = maybe reader float "score";
         match_reason = maybe reader string "matchReason";
         extra = [];
@@ -20624,7 +20661,8 @@ module Scored_resource = struct
         ("isDraft", Option.map json_bool value.is_draft);
         ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
         ("sourceResourceId", Option.map json_string value.source_resource_id);
-        ("originatedFrom", Option.map json_string value.originated_from);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
         ("score", Option.map json_float value.score);
         ("matchReason", Option.map json_string value.match_reason);
       ]
@@ -20649,6 +20687,7 @@ module Yield_create_command = struct
     is_draft : bool option;
     generated_from : Yield_create_command_generated_from.t option;
     generation_prompt : string option;
+    originated_from : Resource_origin.t option;
     generator : One_or_more_agents.t option;
   }
 
@@ -20671,6 +20710,8 @@ module Yield_create_command = struct
           (record Yield_create_command_generated_from.project)
           "generatedFrom";
       generation_prompt = maybe reader string "generationPrompt";
+      originated_from =
+        maybe reader (record Resource_origin.project) "originatedFrom";
       generator = maybe reader One_or_more_agents.read "generator";
     }
 
@@ -20695,6 +20736,8 @@ module Yield_create_command = struct
           Option.map Yield_create_command_generated_from.to_json
             value.generated_from );
         ("generationPrompt", Option.map json_string value.generation_prompt);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
         ("generator", Option.map One_or_more_agents.to_json value.generator);
       ]
 

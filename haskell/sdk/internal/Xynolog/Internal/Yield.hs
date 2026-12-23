@@ -41,6 +41,7 @@ resource (YieldNamespace _ _ content follower) upload = Running.newRunning $ \re
 formOf :: PutBinaryRequest -> IO ResourceUploadMetadata
 formOf upload = do
   entityTypes <- traverse json (case putBinaryRequestEntityTypes upload of Just names@(_ : _) -> Just names; _ -> Nothing)
+  originatedFrom <- traverse json (putBinaryRequestOriginatedFrom upload)
   generator <- traverse json (putBinaryRequestGenerator upload)
   pure
     ResourceUploadMetadata
@@ -52,6 +53,7 @@ formOf upload = do
         resourceUploadMetadataSourceAnnotationId = putBinaryRequestSourceAnnotationId upload,
         resourceUploadMetadataSourceResourceId = putBinaryRequestSourceResourceId upload,
         resourceUploadMetadataGenerationPrompt = said (putBinaryRequestGenerationPrompt upload),
+        resourceUploadMetadataOriginatedFrom = originatedFrom,
         resourceUploadMetadataGenerator = generator,
         resourceUploadMetadataJobId = putBinaryRequestJobId upload,
         resourceUploadMetadataIsDraft = flag <$> putBinaryRequestIsDraft upload,
@@ -103,6 +105,7 @@ createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromToken
             putBinaryRequestSourceAnnotationId = Nothing,
             putBinaryRequestSourceResourceId = Nothing,
             putBinaryRequestGenerationPrompt = Nothing,
+            putBinaryRequestOriginatedFrom = Nothing,
             putBinaryRequestGenerator = Nothing,
             putBinaryRequestJobId = Nothing,
             putBinaryRequestIsDraft = Nothing,

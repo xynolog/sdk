@@ -294,6 +294,21 @@ let () =
     (Model.of_string "tagging" = Some Model.Tagging);
   Alcotest.check Alcotest.bool "Motivation rejects unknown values" true
     (Model.of_string "" = None);
+  let module Model = Xynolog.Enums.Origin_learned in
+  Alcotest.check Alcotest.string "Origin_learned encode" "given"
+    (Model.to_string Model.Given);
+  Alcotest.check Alcotest.bool "Origin_learned decode" true
+    (Model.of_string "given" = Some Model.Given);
+  Alcotest.check Alcotest.string "Origin_learned encode" "read"
+    (Model.to_string Model.Read);
+  Alcotest.check Alcotest.bool "Origin_learned decode" true
+    (Model.of_string "read" = Some Model.Read);
+  Alcotest.check Alcotest.string "Origin_learned encode" "stated"
+    (Model.to_string Model.Stated);
+  Alcotest.check Alcotest.bool "Origin_learned decode" true
+    (Model.of_string "stated" = Some Model.Stated);
+  Alcotest.check Alcotest.bool "Origin_learned rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Output_stream in
   Alcotest.check Alcotest.string "Output_stream encode" "stdout"
     (Model.to_string Model.Stdout);

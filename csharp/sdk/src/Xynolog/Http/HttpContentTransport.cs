@@ -120,6 +120,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             (UploadField.SourceAnnotationId, request.SourceAnnotationId?.Value),
             (UploadField.SourceResourceId, request.SourceResourceId?.Value),
             (UploadField.GenerationPrompt, request.GenerationPrompt),
+            (UploadField.OriginatedFrom, Json(request.OriginatedFrom)),
             (UploadField.Generator, Json(request.Generator)),
             (UploadField.JobId, request.JobId?.Value),
             (UploadField.IsDraft, Json(request.IsDraft)),

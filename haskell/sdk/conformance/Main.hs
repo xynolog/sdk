@@ -222,8 +222,11 @@ upload driver identifier progress sourceOf args = do
   http <- opened driver
   bytes <- bytesArgument args
   let fields = foldr KM.delete args ["id", "op", "bytes"]
+      jsonText :: (ToJSON value) => value -> IO Value
+      jsonText = either (throwIO . Misuse . Text.unpack) (pure . String . decodeUtf8 . Lazy.toStrict) . wireJson
       formValue key value
-        | key `elem` ["entityTypes", "isDraft"] = either (throwIO . Misuse . Text.unpack) (pure . String . decodeUtf8 . Lazy.toStrict) (wireJson value)
+        | key `elem` ["entityTypes", "isDraft"] = jsonText value
+        | key == "originatedFrom" = (decode value :: IO ResourceOrigin) >>= jsonText
         | otherwise = pure value
   metadata <- decode . Object =<< KM.traverseWithKey formValue fields
   -- The driver protocol reports the bytes sent: the upload's start and its end are its answer's.

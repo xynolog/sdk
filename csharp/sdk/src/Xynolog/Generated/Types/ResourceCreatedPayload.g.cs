@@ -18,6 +18,7 @@ public sealed record ResourceCreatedPayload
     [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
     [global::Xynolog.Serialization.Wire("generatedFrom")] public global::Xynolog.Types.ResourceCreatedPayloadGeneratedFrom? GeneratedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("generationPrompt")] public string? GenerationPrompt { get; init; }
+    [global::Xynolog.Serialization.Wire("originatedFrom")] public global::Xynolog.Types.ResourceOrigin? OriginatedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
     [global::Xynolog.Serialization.Wire("creator")] public global::Xynolog.Types.Agent? Creator { get; init; }
     [global::Xynolog.Serialization.Wire("wasAttributedTo")] public global::Xynolog.Types.OneOrMoreAgents? WasAttributedTo { get; init; }

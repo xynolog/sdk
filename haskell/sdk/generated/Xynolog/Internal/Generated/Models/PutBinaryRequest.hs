@@ -10,6 +10,7 @@ import Xynolog.Internal.Generated.Models.ByteSource
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.OneOrMoreAgents
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Generated.Models.ResourceOrigin
 
 data PutBinaryRequest = PutBinaryRequest
   { putBinaryRequestName :: Text,
@@ -21,6 +22,7 @@ data PutBinaryRequest = PutBinaryRequest
     putBinaryRequestSourceAnnotationId :: Maybe AnnotationId,
     putBinaryRequestSourceResourceId :: Maybe ResourceId,
     putBinaryRequestGenerationPrompt :: Maybe Text,
+    putBinaryRequestOriginatedFrom :: Maybe ResourceOrigin,
     putBinaryRequestGenerator :: Maybe OneOrMoreAgents,
     putBinaryRequestJobId :: Maybe JobId,
     putBinaryRequestIsDraft :: Maybe Bool,

@@ -161,12 +161,12 @@
     "lib/dune": "02733767e52e60cc7fcab3bb63f98c82d0c2f55847919cff45938d2c9c604af5",
     "lib/embedding_requests.ml": "0025ea4f0b50ce7651db8d519daada0154c46065783fac57eed2cebea9f3481d",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
-    "lib/enums.ml": "3ef6f16730c10a6d0ae2678459b94e3d38efff120c0f25a49f57183aa39ece8a",
+    "lib/enums.ml": "2ece57493961729c1fffa16a711faa3816c878b828593257d84f177fde9e7e5a",
     "lib/error_codes.ml": "1138c009d5ded274208f4965960c53c6b6dd2dbf1ed6de0394c2639a7a0abdd1",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
     "lib/frame.ml": "81a91e238234330e44067c5ad291672ee0db0c7f08ed47ae27ef5b91c8010280",
-    "lib/gateway_http.ml": "6450f31ec1dddebbc313cd30b13d06e5eef57c3f34ac2d430e45f20f07f1a313",
+    "lib/gateway_http.ml": "d33107ba5dcc6c80d258bd322426168f46af1dca3fd39e559b7b2eb26de0f3a2",
     "lib/gateway_media_token.ml": "40af5be2b56bee81bb388e46e06f340b832008053383c78a38f36d2afc385b45",
     "lib/gateway_messages.ml": "e178307771d0a65b3c182a79a38efe31f0abb470c0b5678177c1dd5bdbcb2034",
     "lib/gateway_response_headers.ml": "17abf0b5b549be974a592cd0e8d0fb23edcbb7a4443cf6c3a80e0d574d3b6152",
@@ -180,7 +180,7 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "6339ec623d841e8c60fa0a5be4cf8b112fd9465ec102c85ddc9d4bb893d558a8",
-    "lib/http_wire.ml": "810958b93b68560968062564a72fc248d98cf7281fa17f93fe04d295af99b9fe",
+    "lib/http_wire.ml": "75f2f6acf77a7f26aae3f9fbb50315fe3e8ab4ae604d873095e0e6fbae992a6d",
     "lib/http_wire.mli": "8abfe924933913556633e05967d6ef5cb1638a13c4660e5a32c41fb800ec2aae",
     "lib/identifiers.ml": "8a73c2a82b09612242038cff350ef375af99d3a9af7ed272b3399d5e0c890352",
     "lib/identifiers.mli": "27e3719971e75e7eeab8e14ae518d9736aef22a2b9d2d38f9e2b05cc70c65150",
@@ -217,12 +217,12 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "0f1a4b7f0a79cf102192ad107c3ead6e5d011d9b043ad4ef83f1a399954b63bd",
+    "lib/mcp_tools.ml": "51727204ae33a96403cd20c40581de2cf326c003aba40d850b792751b48cc823",
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
     "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
     "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
-    "lib/models.ml": "dff94d8e0c046eac5ac128b148b7aeed406fcb40b9a67ccebc44040fe2682c60",
-    "lib/models.mli": "2f023e50a827c6911eecd1569046f166b886fdc051cf6a2c204ab1747cda0b82",
+    "lib/models.ml": "40169888729925b8a2d97c8e62203eb21f6dcc0b9477d6b2c45cc9ea09b5e78e",
+    "lib/models.mli": "53e10eef08d14d77dd93889aa7ea94cdb7075830a969147304d523753fb61fc4",
     "lib/namespace_types.ml": "9fae4a19b01137157100f1b3241d05a5b22b8058c4a816664622fd57582e49c0",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -231,11 +231,11 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "1b5710fb6262cbd5adf27c851e5f3af540a31a3be9d03eb2c6f3cfc4a99ca31a",
+    "lib/protocol_data.ml": "5b9bcc53cdefe9628c89d18e57f08a7749bd9fe97954ecaf9fd937c4da078cdc",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "472e3ed7fffb2e8d322005b98ae42f9bd22938a540ac7aff5e00cb3d3940b025",
-    "lib/records.mli": "364b1ec705a510dee776f52c20d6f535e6b15db7196ec695d424d4e4320b4d8d",
+    "lib/records.ml": "3915f754d3607f2e3f09d7211e5b7d65b4b90bd696504b2a3cece748f82fc7d8",
+    "lib/records.mli": "9cb21627415e90de80b4c413eae8841844a631592252044bd2f1f67e05baddbf",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -254,8 +254,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "cf951967af933284a5f5ed0a8d4423493bb8de3173f1bdc524e2b87eced7a810",
-    "lib/schema_texts.ml": "346a8b01905cc26423a7dc3be6e11c8e1bdd991b698630f159faa58ab464ce5d",
+    "lib/schema_shapes.ml": "7b85658a878b7d3001b0c2c2ce97a39fead11596d4a7cd47e03c10029965279f",
+    "lib/schema_texts.ml": "68ab493db519af1b8c16b9883adf05d94263495ff37fd55ce48840e839063173",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -329,7 +329,7 @@
     "lib/worker_messages.ml": "1cca6b0f122858db011f1a7f0456ddc7e0b00f2318afd3bae593803d4269b5c8",
     "lib/xynolog.ml": "ea1c0c57ceffafa9f66340092cf5e400140eb315c3a28495e2935c9c6cb71147",
     "lib/xynolog.mli": "b2b0882be6797bd156c59bf2e0555e1db9fa55d42b5622a303883f2a9a9e67b7",
-    "lib/yield.ml": "7f35fb716dca2b2c8b99a59a97b7ef5836c03fb4e148c7bd8e18ff8103e66141",
+    "lib/yield.ml": "e99ee24690ffcadaa57521e47a4b0058beb1b9fa3276c410492c87fc75ae4d98",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
     "lib/yield_state.mli": "e907af950156dadbd822c89f9a93004978c9023b1490df6f172ec32ed844324d",
@@ -1315,6 +1315,49 @@
     {
       "kind": "value",
       "path": "Xynolog.Enums.Motivation.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Enums.Origin_learned",
+      "declaration": "module Origin_learned :\n  sig\n    type t = Given | Read | Stated\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Enums.Origin_learned.t",
+      "declaration": "type t = Given | Read | Stated",
+      "representation": "variant",
+      "constructors": [
+        "Given",
+        "Read",
+        "Stated"
+      ],
+      "variants": [
+        {
+          "name": "Given",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Read",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Stated",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Origin_learned.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Enums.Origin_learned.of_string",
       "declaration": "val of_string : string -> t option"
     },
     {
@@ -8828,6 +8871,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.origin_learned",
+      "declaration": "val origin_learned : [ `OriginLearned ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.output_stream",
       "declaration": "val output_stream : [ `OutputStream ] descriptor"
     },
@@ -9005,6 +9053,11 @@
       "kind": "value",
       "path": "Xynolog.Models.resource_moved_payload",
       "declaration": "val resource_moved_payload : [ `ResourceMovedPayload ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.resource_origin",
+      "declaration": "val resource_origin : [ `ResourceOrigin ] descriptor"
     },
     {
       "kind": "value",
@@ -11630,12 +11683,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Put_binary_request",
-      "declaration": "module Put_binary_request :\n  sig\n    type t = {\n      name : string;\n      file : Byte_source.t;\n      format : string;\n      storage_uri : string;\n      language : string option;\n      entity_types : string list option;\n      source_annotation_id : Xynolog__.Identifiers.Annotation_id.t option;\n      source_resource_id : Xynolog__.Identifiers.Resource_id.t option;\n      generation_prompt : string option;\n      generator : [ `OneOrMoreAgents ] Xynolog__.Models.t option;\n      job_id : Xynolog__.Identifiers.Job_id.t option;\n      is_draft : bool option;\n      clone_token : string option;\n      archive_original : bool option;\n    }\n  end"
+      "declaration": "module Put_binary_request :\n  sig\n    type t = {\n      name : string;\n      file : Byte_source.t;\n      format : string;\n      storage_uri : string;\n      language : string option;\n      entity_types : string list option;\n      source_annotation_id : Xynolog__.Identifiers.Annotation_id.t option;\n      source_resource_id : Xynolog__.Identifiers.Resource_id.t option;\n      generation_prompt : string option;\n      originated_from : [ `ResourceOrigin ] Xynolog__.Models.t option;\n      generator : [ `OneOrMoreAgents ] Xynolog__.Models.t option;\n      job_id : Xynolog__.Identifiers.Job_id.t option;\n      is_draft : bool option;\n      clone_token : string option;\n      archive_original : bool option;\n    }\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Put_binary_request.t",
-      "declaration": "type t = {\n  name : string;\n  file : Byte_source.t;\n  format : string;\n  storage_uri : string;\n  language : string option;\n  entity_types : string list option;\n  source_annotation_id : Xynolog__.Identifiers.Annotation_id.t option;\n  source_resource_id : Xynolog__.Identifiers.Resource_id.t option;\n  generation_prompt : string option;\n  generator : [ `OneOrMoreAgents ] Xynolog__.Models.t option;\n  job_id : Xynolog__.Identifiers.Job_id.t option;\n  is_draft : bool option;\n  clone_token : string option;\n  archive_original : bool option;\n}",
+      "declaration": "type t = {\n  name : string;\n  file : Byte_source.t;\n  format : string;\n  storage_uri : string;\n  language : string option;\n  entity_types : string list option;\n  source_annotation_id : Xynolog__.Identifiers.Annotation_id.t option;\n  source_resource_id : Xynolog__.Identifiers.Resource_id.t option;\n  generation_prompt : string option;\n  originated_from : [ `ResourceOrigin ] Xynolog__.Models.t option;\n  generator : [ `OneOrMoreAgents ] Xynolog__.Models.t option;\n  job_id : Xynolog__.Identifiers.Job_id.t option;\n  is_draft : bool option;\n  clone_token : string option;\n  archive_original : bool option;\n}",
       "representation": "record",
       "fields": [
         "name",
@@ -11647,6 +11700,7 @@
         "source_annotation_id",
         "source_resource_id",
         "generation_prompt",
+        "originated_from",
         "generator",
         "job_id",
         "is_draft",
@@ -15559,6 +15613,36 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Resource_origin",
+      "declaration": "module Resource_origin :\n  sig\n    type t = {\n      address : string;\n      learned : Xynolog__.Enums.Origin_learned.t;\n    }\n    val of_model : [ `ResourceOrigin ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceOrigin ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Resource_origin.t",
+      "declaration": "type t = { address : string; learned : Xynolog__.Enums.Origin_learned.t; }",
+      "representation": "record",
+      "fields": [
+        "address",
+        "learned"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Resource_origin.of_model",
+      "declaration": "val of_model : [ `ResourceOrigin ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Resource_origin.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Resource_origin.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `ResourceOrigin ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Resource_moved_payload",
       "declaration": "module Resource_moved_payload :\n  sig\n    type t = { from_uri : string; to_uri : string; }\n    val of_model : [ `ResourceMovedPayload ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceMovedPayload ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -16677,12 +16761,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Resource_upload",
-      "declaration": "module Resource_upload :\n  sig\n    type t = {\n      name : string;\n      file : Binary.t;\n      format : string;\n      storage_uri : string;\n      language : string option;\n      entity_types : string option;\n      source_annotation_id : string option;\n      source_resource_id : string option;\n      generation_prompt : string option;\n      generator : string option;\n      job_id : string option;\n      is_draft : string option;\n      clone_token : string option;\n      archive_original : string option;\n    }\n    val of_model : [ `ResourceUpload ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceUpload ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Resource_upload :\n  sig\n    type t = {\n      name : string;\n      file : Binary.t;\n      format : string;\n      storage_uri : string;\n      language : string option;\n      entity_types : string option;\n      source_annotation_id : string option;\n      source_resource_id : string option;\n      generation_prompt : string option;\n      originated_from : string option;\n      generator : string option;\n      job_id : string option;\n      is_draft : string option;\n      clone_token : string option;\n      archive_original : string option;\n    }\n    val of_model : [ `ResourceUpload ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceUpload ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Resource_upload.t",
-      "declaration": "type t = {\n  name : string;\n  file : Binary.t;\n  format : string;\n  storage_uri : string;\n  language : string option;\n  entity_types : string option;\n  source_annotation_id : string option;\n  source_resource_id : string option;\n  generation_prompt : string option;\n  generator : string option;\n  job_id : string option;\n  is_draft : string option;\n  clone_token : string option;\n  archive_original : string option;\n}",
+      "declaration": "type t = {\n  name : string;\n  file : Binary.t;\n  format : string;\n  storage_uri : string;\n  language : string option;\n  entity_types : string option;\n  source_annotation_id : string option;\n  source_resource_id : string option;\n  generation_prompt : string option;\n  originated_from : string option;\n  generator : string option;\n  job_id : string option;\n  is_draft : string option;\n  clone_token : string option;\n  archive_original : string option;\n}",
       "representation": "record",
       "fields": [
         "name",
@@ -16694,6 +16778,7 @@
         "source_annotation_id",
         "source_resource_id",
         "generation_prompt",
+        "originated_from",
         "generator",
         "job_id",
         "is_draft",
@@ -32366,12 +32451,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Resource_created_payload",
-      "declaration": "module Resource_created_payload :\n  sig\n    type t = {\n      name : string;\n      format : Content_format.t;\n      content_checksum : string;\n      content_byte_size : int option;\n      entity_types : string list option;\n      storage_uri : string option;\n      language : string option;\n      is_draft : bool option;\n      job_id : string option;\n      generated_from : Resource_created_payload_generated_from.t option;\n      generation_prompt : string option;\n      generator : One_or_more_agents.t option;\n      creator : Agent.t option;\n      was_attributed_to : One_or_more_agents.t option;\n    }\n    val of_model : [ `ResourceCreatedPayload ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceCreatedPayload ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Resource_created_payload :\n  sig\n    type t = {\n      name : string;\n      format : Content_format.t;\n      content_checksum : string;\n      content_byte_size : int option;\n      entity_types : string list option;\n      storage_uri : string option;\n      language : string option;\n      is_draft : bool option;\n      job_id : string option;\n      generated_from : Resource_created_payload_generated_from.t option;\n      generation_prompt : string option;\n      originated_from : Resource_origin.t option;\n      generator : One_or_more_agents.t option;\n      creator : Agent.t option;\n      was_attributed_to : One_or_more_agents.t option;\n    }\n    val of_model : [ `ResourceCreatedPayload ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceCreatedPayload ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Resource_created_payload.t",
-      "declaration": "type t = {\n  name : string;\n  format : Content_format.t;\n  content_checksum : string;\n  content_byte_size : int option;\n  entity_types : string list option;\n  storage_uri : string option;\n  language : string option;\n  is_draft : bool option;\n  job_id : string option;\n  generated_from : Resource_created_payload_generated_from.t option;\n  generation_prompt : string option;\n  generator : One_or_more_agents.t option;\n  creator : Agent.t option;\n  was_attributed_to : One_or_more_agents.t option;\n}",
+      "declaration": "type t = {\n  name : string;\n  format : Content_format.t;\n  content_checksum : string;\n  content_byte_size : int option;\n  entity_types : string list option;\n  storage_uri : string option;\n  language : string option;\n  is_draft : bool option;\n  job_id : string option;\n  generated_from : Resource_created_payload_generated_from.t option;\n  generation_prompt : string option;\n  originated_from : Resource_origin.t option;\n  generator : One_or_more_agents.t option;\n  creator : Agent.t option;\n  was_attributed_to : One_or_more_agents.t option;\n}",
       "representation": "record",
       "fields": [
         "name",
@@ -32385,6 +32470,7 @@
         "job_id",
         "generated_from",
         "generation_prompt",
+        "originated_from",
         "generator",
         "creator",
         "was_attributed_to"
@@ -32408,12 +32494,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Resource_descriptor",
-      "declaration": "module Resource_descriptor :\n  sig\n    type t = {\n      field_context : Resource_descriptor_context.t;\n      field_id : string;\n      field_type : One_or_more_strings.t option;\n      name : string;\n      description : string option;\n      identifier : Resource_descriptor_identifier.t option;\n      about : One_or_more_strings.t option;\n      same_as : string list option;\n      is_part_of : string list option;\n      has_part : string list option;\n      license : string option;\n      version : string option;\n      date_created : string option;\n      date_modified : string option;\n      was_derived_from : Resource_descriptor_was_derived_from.t option;\n      was_attributed_to : One_or_more_agents.t option;\n      generator : One_or_more_agents.t option;\n      conforms_to : One_or_more_uris.t option;\n      available_formats : string list option;\n      representations : Resource_descriptor_representations.t;\n      archived : bool option;\n      entity_types : string list option;\n      is_draft : bool option;\n      source_annotation_id : string option;\n      source_resource_id : string option;\n      originated_from : string option;\n      extra : (string * Yojson.Raw.t) list;\n    }\n    val of_model : [ `ResourceDescriptor ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceDescriptor ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Resource_descriptor :\n  sig\n    type t = {\n      field_context : Resource_descriptor_context.t;\n      field_id : string;\n      field_type : One_or_more_strings.t option;\n      name : string;\n      description : string option;\n      identifier : Resource_descriptor_identifier.t option;\n      about : One_or_more_strings.t option;\n      same_as : string list option;\n      is_part_of : string list option;\n      has_part : string list option;\n      license : string option;\n      version : string option;\n      date_created : string option;\n      date_modified : string option;\n      was_derived_from : Resource_descriptor_was_derived_from.t option;\n      was_attributed_to : One_or_more_agents.t option;\n      generator : One_or_more_agents.t option;\n      conforms_to : One_or_more_uris.t option;\n      available_formats : string list option;\n      representations : Resource_descriptor_representations.t;\n      archived : bool option;\n      entity_types : string list option;\n      is_draft : bool option;\n      source_annotation_id : string option;\n      source_resource_id : string option;\n      originated_from : Resource_origin.t option;\n      extra : (string * Yojson.Raw.t) list;\n    }\n    val of_model : [ `ResourceDescriptor ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ResourceDescriptor ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Resource_descriptor.t",
-      "declaration": "type t = {\n  field_context : Resource_descriptor_context.t;\n  field_id : string;\n  field_type : One_or_more_strings.t option;\n  name : string;\n  description : string option;\n  identifier : Resource_descriptor_identifier.t option;\n  about : One_or_more_strings.t option;\n  same_as : string list option;\n  is_part_of : string list option;\n  has_part : string list option;\n  license : string option;\n  version : string option;\n  date_created : string option;\n  date_modified : string option;\n  was_derived_from : Resource_descriptor_was_derived_from.t option;\n  was_attributed_to : One_or_more_agents.t option;\n  generator : One_or_more_agents.t option;\n  conforms_to : One_or_more_uris.t option;\n  available_formats : string list option;\n  representations : Resource_descriptor_representations.t;\n  archived : bool option;\n  entity_types : string list option;\n  is_draft : bool option;\n  source_annotation_id : string option;\n  source_resource_id : string option;\n  originated_from : string option;\n  extra : (string * Yojson.Raw.t) list;\n}",
+      "declaration": "type t = {\n  field_context : Resource_descriptor_context.t;\n  field_id : string;\n  field_type : One_or_more_strings.t option;\n  name : string;\n  description : string option;\n  identifier : Resource_descriptor_identifier.t option;\n  about : One_or_more_strings.t option;\n  same_as : string list option;\n  is_part_of : string list option;\n  has_part : string list option;\n  license : string option;\n  version : string option;\n  date_created : string option;\n  date_modified : string option;\n  was_derived_from : Resource_descriptor_was_derived_from.t option;\n  was_attributed_to : One_or_more_agents.t option;\n  generator : One_or_more_agents.t option;\n  conforms_to : One_or_more_uris.t option;\n  available_formats : string list option;\n  representations : Resource_descriptor_representations.t;\n  archived : bool option;\n  entity_types : string list option;\n  is_draft : bool option;\n  source_annotation_id : string option;\n  source_resource_id : string option;\n  originated_from : Resource_origin.t option;\n  extra : (string * Yojson.Raw.t) list;\n}",
       "representation": "record",
       "fields": [
         "field_context",
@@ -32463,12 +32549,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Scored_resource",
-      "declaration": "module Scored_resource :\n  sig\n    type t = {\n      field_context : Resource_descriptor_context.t;\n      field_id : string;\n      field_type : One_or_more_strings.t option;\n      name : string;\n      description : string option;\n      identifier : Resource_descriptor_identifier.t option;\n      about : One_or_more_strings.t option;\n      same_as : string list option;\n      is_part_of : string list option;\n      has_part : string list option;\n      license : string option;\n      version : string option;\n      date_created : string option;\n      date_modified : string option;\n      was_derived_from : Resource_descriptor_was_derived_from.t option;\n      was_attributed_to : One_or_more_agents.t option;\n      generator : One_or_more_agents.t option;\n      conforms_to : One_or_more_uris.t option;\n      available_formats : string list option;\n      representations : Resource_descriptor_representations.t;\n      archived : bool option;\n      entity_types : string list option;\n      is_draft : bool option;\n      source_annotation_id : string option;\n      source_resource_id : string option;\n      originated_from : string option;\n      score : float option;\n      match_reason : string option;\n      extra : (string * Yojson.Raw.t) list;\n    }\n    val of_model : [ `ScoredResource ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ScoredResource ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Scored_resource :\n  sig\n    type t = {\n      field_context : Resource_descriptor_context.t;\n      field_id : string;\n      field_type : One_or_more_strings.t option;\n      name : string;\n      description : string option;\n      identifier : Resource_descriptor_identifier.t option;\n      about : One_or_more_strings.t option;\n      same_as : string list option;\n      is_part_of : string list option;\n      has_part : string list option;\n      license : string option;\n      version : string option;\n      date_created : string option;\n      date_modified : string option;\n      was_derived_from : Resource_descriptor_was_derived_from.t option;\n      was_attributed_to : One_or_more_agents.t option;\n      generator : One_or_more_agents.t option;\n      conforms_to : One_or_more_uris.t option;\n      available_formats : string list option;\n      representations : Resource_descriptor_representations.t;\n      archived : bool option;\n      entity_types : string list option;\n      is_draft : bool option;\n      source_annotation_id : string option;\n      source_resource_id : string option;\n      originated_from : Resource_origin.t option;\n      score : float option;\n      match_reason : string option;\n      extra : (string * Yojson.Raw.t) list;\n    }\n    val of_model : [ `ScoredResource ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ScoredResource ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Scored_resource.t",
-      "declaration": "type t = {\n  field_context : Resource_descriptor_context.t;\n  field_id : string;\n  field_type : One_or_more_strings.t option;\n  name : string;\n  description : string option;\n  identifier : Resource_descriptor_identifier.t option;\n  about : One_or_more_strings.t option;\n  same_as : string list option;\n  is_part_of : string list option;\n  has_part : string list option;\n  license : string option;\n  version : string option;\n  date_created : string option;\n  date_modified : string option;\n  was_derived_from : Resource_descriptor_was_derived_from.t option;\n  was_attributed_to : One_or_more_agents.t option;\n  generator : One_or_more_agents.t option;\n  conforms_to : One_or_more_uris.t option;\n  available_formats : string list option;\n  representations : Resource_descriptor_representations.t;\n  archived : bool option;\n  entity_types : string list option;\n  is_draft : bool option;\n  source_annotation_id : string option;\n  source_resource_id : string option;\n  originated_from : string option;\n  score : float option;\n  match_reason : string option;\n  extra : (string * Yojson.Raw.t) list;\n}",
+      "declaration": "type t = {\n  field_context : Resource_descriptor_context.t;\n  field_id : string;\n  field_type : One_or_more_strings.t option;\n  name : string;\n  description : string option;\n  identifier : Resource_descriptor_identifier.t option;\n  about : One_or_more_strings.t option;\n  same_as : string list option;\n  is_part_of : string list option;\n  has_part : string list option;\n  license : string option;\n  version : string option;\n  date_created : string option;\n  date_modified : string option;\n  was_derived_from : Resource_descriptor_was_derived_from.t option;\n  was_attributed_to : One_or_more_agents.t option;\n  generator : One_or_more_agents.t option;\n  conforms_to : One_or_more_uris.t option;\n  available_formats : string list option;\n  representations : Resource_descriptor_representations.t;\n  archived : bool option;\n  entity_types : string list option;\n  is_draft : bool option;\n  source_annotation_id : string option;\n  source_resource_id : string option;\n  originated_from : Resource_origin.t option;\n  score : float option;\n  match_reason : string option;\n  extra : (string * Yojson.Raw.t) list;\n}",
       "representation": "record",
       "fields": [
         "field_context",
@@ -32520,12 +32606,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Yield_create_command",
-      "declaration": "module Yield_create_command :\n  sig\n    type t = {\n      field_user_id : string option;\n      field_roles : string list option;\n      job_id : string option;\n      name : string;\n      storage_uri : string;\n      content_checksum : string;\n      byte_size : int;\n      format : Content_format.t;\n      language : string option;\n      entity_types : string list option;\n      is_draft : bool option;\n      generated_from : Yield_create_command_generated_from.t option;\n      generation_prompt : string option;\n      generator : One_or_more_agents.t option;\n    }\n    val of_model : [ `YieldCreateCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `YieldCreateCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Yield_create_command :\n  sig\n    type t = {\n      field_user_id : string option;\n      field_roles : string list option;\n      job_id : string option;\n      name : string;\n      storage_uri : string;\n      content_checksum : string;\n      byte_size : int;\n      format : Content_format.t;\n      language : string option;\n      entity_types : string list option;\n      is_draft : bool option;\n      generated_from : Yield_create_command_generated_from.t option;\n      generation_prompt : string option;\n      originated_from : Resource_origin.t option;\n      generator : One_or_more_agents.t option;\n    }\n    val of_model : [ `YieldCreateCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `YieldCreateCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Yield_create_command.t",
-      "declaration": "type t = {\n  field_user_id : string option;\n  field_roles : string list option;\n  job_id : string option;\n  name : string;\n  storage_uri : string;\n  content_checksum : string;\n  byte_size : int;\n  format : Content_format.t;\n  language : string option;\n  entity_types : string list option;\n  is_draft : bool option;\n  generated_from : Yield_create_command_generated_from.t option;\n  generation_prompt : string option;\n  generator : One_or_more_agents.t option;\n}",
+      "declaration": "type t = {\n  field_user_id : string option;\n  field_roles : string list option;\n  job_id : string option;\n  name : string;\n  storage_uri : string;\n  content_checksum : string;\n  byte_size : int;\n  format : Content_format.t;\n  language : string option;\n  entity_types : string list option;\n  is_draft : bool option;\n  generated_from : Yield_create_command_generated_from.t option;\n  generation_prompt : string option;\n  originated_from : Resource_origin.t option;\n  generator : One_or_more_agents.t option;\n}",
       "representation": "record",
       "fields": [
         "field_user_id",
@@ -32541,6 +32627,7 @@
         "is_draft",
         "generated_from",
         "generation_prompt",
+        "originated_from",
         "generator"
       ]
     },

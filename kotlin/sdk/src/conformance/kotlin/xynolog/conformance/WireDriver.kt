@@ -250,6 +250,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             sourceAnnotationId = args.optionalText("sourceAnnotationId")?.let { AnnotationId.parse(it) ?: throw Misuse("sourceAnnotationId: $it is not an annotation's id") },
             sourceResourceId = args.optionalText("sourceResourceId")?.let { resource(it, "sourceResourceId") },
             generationPrompt = args.optionalText("generationPrompt"),
+            originatedFrom = args["originatedFrom"]?.let(Stated::origin),
             jobId = args.optionalText("jobId")?.let { JobId.parse(it) ?: throw Misuse("jobId: $it is not a job's id") },
             isDraft = if ("isDraft" in args) (args["isDraft"] as? JsonPrimitive)?.booleanOrNull ?: throw Misuse("isDraft must be a boolean") else null,
         )

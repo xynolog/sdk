@@ -76,6 +76,7 @@ let upload file : Records.Put_binary_request.t =
     source_annotation_id = None;
     source_resource_id = None;
     generation_prompt = None;
+    originated_from = None;
     generator = None;
     job_id = None;
     is_draft = None;
@@ -116,11 +117,11 @@ let on_disk f =
   Eio_main.run @@ fun env ->
   Switch.run @@ fun sw -> started ~sw env (f ~fs:(Eio.Stdenv.fs env))
 
-(* Uploads [file] to a gateway whose answer to the [n]th sending is
-   [answer n]: what the upload ends with, each sending, each progress report
-   and each failure on the error stream. *)
-let uploading_with ?(read = Served_body.text) ?(on_progress = ignore) ~answer
-    file ~clock ~session =
+(* Uploads [file], as the [request] made of it, to a gateway whose answer to
+   the [n]th sending is [answer n]: what the upload ends with, each sending,
+   each progress report and each failure on the error stream. *)
+let uploading_with ?(read = Served_body.text) ?(on_progress = ignore)
+    ?(request = upload) ~answer file ~clock ~session =
   let sendings = ref [] and progress = ref [] and failures = ref [] in
   let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
     let length =
@@ -142,7 +143,7 @@ let uploading_with ?(read = Served_body.text) ?(on_progress = ignore) ~answer
   in
   let ended =
     match
-      Http_wire.put http (upload file) ~on_progress:(fun report ->
+      Http_wire.put http (request file) ~on_progress:(fun report ->
           on_progress report;
           progress := !progress @ [ report ])
     with
@@ -210,6 +211,94 @@ let sent_once ~bytes = function
         (contains sending.body ("\r\n\r\n" ^ bytes ^ "\r\n"));
       sending
   | _ -> Alcotest.fail "the upload is not sent once"
+
+(* Each text a sent form carries before its file, under its field's name. No
+   text sent here holds a line break. *)
+let texts sending =
+  let rec from = function
+    | _ :: disposition :: "" :: text :: rest ->
+        (List.nth (String.split_on_char '"' disposition) 1, text) :: from rest
+    | _ -> []
+  in
+  from (List.map String.trim (String.split_on_char '\n' sending.body))
+
+(* The members of an upload's form, as the gateway's OpenAPI document lists
+   ResourceUpload's. *)
+let form_members =
+  List.fold_left
+    (fun shape name -> Yojson.Safe.Util.member name shape)
+    (Result.get_ok (Json.read Schema_texts.gateway_openapi))
+    [ "components"; "schemas"; "ResourceUpload"; "properties" ]
+  |> Yojson.Safe.Util.keys
+
+(* An upload of every member it can state. *)
+let every =
+  {|{
+  "name": "A name",
+  "format": "text/plain",
+  "storageUri": "file://a.txt",
+  "language": "en",
+  "entityTypes": ["Person"],
+  "sourceAnnotationId": "a1",
+  "sourceResourceId": "r1",
+  "generationPrompt": "Write it.",
+  "originatedFrom": {
+    "address": "https://example.org/a.txt",
+    "learned": "read"
+  },
+  "generator": { "@type": "Software" },
+  "jobId": "j1",
+  "isDraft": true,
+  "cloneToken": "t1",
+  "archiveOriginal": false
+}|}
+
+let every_member () =
+  let bytes = "its bytes" in
+  let file = Byte_source.byte_source_of bytes in
+  let input = Result.get_ok (Json.read every) in
+  let request file = Upload_request.of_json input ~file in
+  let answer _ = created () in
+  let ended, sendings, _, _ = run (uploading_with ~request ~answer file) in
+  resolved ended;
+  let sent = texts (sent_once ~bytes sendings) in
+  Alcotest.(check (list string))
+    "each member but the file is a part under its own name"
+    (List.filter (( <> ) "file") form_members)
+    (List.map fst sent);
+  Alcotest.(check (list string))
+    "a text is sent as it is, any other value as its JSON"
+    [
+      "A name";
+      "text/plain";
+      "file://a.txt";
+      "en";
+      {|["Person"]|};
+      "a1";
+      "r1";
+      "Write it.";
+      {|{"address":"https://example.org/a.txt","learned":"read"}|};
+      {|{"@type":"Software"}|};
+      "j1";
+      "true";
+      "t1";
+      "false";
+    ]
+    (List.map snd sent)
+
+let unstated_members () =
+  let bytes = "its bytes" in
+  let file = Byte_source.byte_source_of bytes in
+  let ended, sendings, _, _ = uploading ~answer:(fun _ -> created ()) file in
+  resolved ended;
+  Alcotest.(check (list (pair string string)))
+    "a member the upload does not state is not sent"
+    [
+      ("name", "No length stated");
+      ("format", "text/plain");
+      ("storageUri", "file://uploads/no-length-stated.txt");
+    ]
+    (texts (sent_once ~bytes sendings))
 
 let unsized_progress () =
   let bytes = "no length stated, every byte sent" in
@@ -713,6 +802,12 @@ let () =
           Alcotest.test_case "an empty source" `Quick (empty ~length:None);
           Alcotest.test_case "an empty source stating its length" `Quick
             (empty ~length:(Some 0));
+        ] );
+      ( "its form",
+        [
+          Alcotest.test_case "every member, as text" `Quick every_member;
+          Alcotest.test_case "no member it does not state" `Quick
+            unstated_members;
         ] );
       ( "a source that fails",
         [

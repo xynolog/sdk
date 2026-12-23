@@ -38,6 +38,8 @@ public data class YieldCreateCommand(
     public val isDraft: Boolean? = null,
     public val generatedFrom: YieldCreateCommandGeneratedFrom? = null,
     public val generationPrompt: String? = null,
+    /** The address the content came from and how it was learned. Absent when the emitter knows none. */
+    public val originatedFrom: ResourceOrigin? = null,
     /** The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job. */
     public val generator: OneOrMoreAgents? = null,
 ) {
@@ -57,6 +59,7 @@ public data class YieldCreateCommand(
         private var isDraft: Boolean? = null
         private var generatedFrom: YieldCreateCommandGeneratedFrom? = null
         private var generationPrompt: String? = null
+        private var originatedFrom: ResourceOrigin? = null
         private var generator: OneOrMoreAgents? = null
 
         @JvmExposeBoxed
@@ -72,9 +75,10 @@ public data class YieldCreateCommand(
         public fun isDraft(isDraft: Boolean?): Builder = apply { this.isDraft = isDraft }
         public fun generatedFrom(generatedFrom: YieldCreateCommandGeneratedFrom?): Builder = apply { this.generatedFrom = generatedFrom }
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
+        public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
 
-        public fun build(): YieldCreateCommand = YieldCreateCommand(userId = userId, roles = roles, jobId = jobId, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, isDraft = isDraft, generatedFrom = generatedFrom, generationPrompt = generationPrompt, generator = generator)
+        public fun build(): YieldCreateCommand = YieldCreateCommand(userId = userId, roles = roles, jobId = jobId, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, isDraft = isDraft, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator)
     }
 
     public companion object {

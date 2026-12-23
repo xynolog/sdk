@@ -6,6 +6,26 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.5
 
+### Added
+
+- `api.ResourceOrigin` and `api.OriginLearned` (Protocol c307272,
+  protocol#267): the `Address` a resource came from, an absolute URI, and how
+  that address was `Learned`: `given`, `read` or `stated`. An upload states one
+  as `api.PutBinaryRequest`'s `OriginatedFrom`, and its form carries it as JSON
+  text, in one field, `originatedFrom`. An upload that states none sends no
+  such field. `api.YieldCreateCommand` and `api.ResourceCreatedPayload` have
+  the member too.
+- The sdk conformance driver's `put` takes `originatedFrom`, an
+  `api.ResourceOrigin`, for Protocol's `sdk/wire/content-upload`.
+
+### Changed
+
+- **Breaking:** Protocol c307272 (protocol#267): the `OriginatedFrom` of an
+  `api.ResourceDescriptor` and of an `api.ScoredResource` is an
+  `*api.ResourceOrigin`, where it was a `*string` that no released service
+  wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
+  holds one.
+
 ## 0.8.4
 
 ### Added

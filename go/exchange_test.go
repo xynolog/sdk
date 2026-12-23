@@ -301,6 +301,22 @@ func TestAnUploadReportsItsSizeWhatIsSentAndTheResourceMade(t *testing.T) {
 	}
 }
 
+// An upload's form carries the address its content came from, and how it was
+// learned, as JSON text in one field.
+func TestAnUploadSendsItsOriginAsJSONText(t *testing.T) {
+	gateway := newUploadGateway(t, create)
+	request := anUpload()
+	request.OriginatedFrom = &api.ResourceOrigin{Address: "https://example.org/pictures?name=every", Learned: api.OriginLearnedGiven}
+	if _, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request)); err != nil {
+		t.Fatal(err)
+	}
+	_, bodies := gateway.sent()
+	field := "name=\"originatedFrom\"\r\n\r\n" + `{"address":"https://example.org/pictures?name=every","learned":"given"}` + "\r\n"
+	if !bytes.Contains(bodies[0], []byte(field)) {
+		t.Errorf("the upload's body is %q, want it to carry %q", bodies[0], field)
+	}
+}
+
 // An upload that fails reports no resource made.
 func TestARefusedUploadReportsNoResourceMade(t *testing.T) {
 	gateway := newUploadGateway(t, refuse(http.StatusBadRequest))

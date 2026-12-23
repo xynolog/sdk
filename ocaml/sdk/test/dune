@@ -183,7 +183,7 @@
 (test
  (name upload_behavior)
  (modules upload_behavior)
- (libraries xynolog served_body eio.mock eio_main unix alcotest))
+ (libraries xynolog served_body upload_request eio.mock eio_main unix yojson alcotest))
 
 (test
  (name bus_log_behavior)

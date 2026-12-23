@@ -16712,6 +16712,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/OneOrMoreUris.json",
     ),
     (
+        "https://xynolog.org/protocol/OriginLearned.json",
+        "specs/src/components/schemas/OriginLearned.json",
+    ),
+    (
         "https://xynolog.org/protocol/PdfClass.json",
         "specs/src/components/schemas/PdfClass.json",
     ),
@@ -16790,6 +16794,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ResourceMovedPayload.json",
         "specs/src/components/schemas/ResourceMovedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ResourceOrigin.json",
+        "specs/src/components/schemas/ResourceOrigin.json",
     ),
     (
         "https://xynolog.org/protocol/ResourceUnarchivedPayload.json",

@@ -33,6 +33,7 @@ from xynolog.types import (
     ByteSource,
     ProducedBytes,
     PutBinaryRequest,
+    ResourceOrigin,
     ResourceUpload,
     UploadProgressFinished,
     UploadProgressProgress,
@@ -55,8 +56,8 @@ def test_an_upload_names_every_field_the_form_has_and_no_other() -> None:
     assert {field.name for field in fields(PutBinaryRequest)} == set(ResourceUpload.model_fields)
 
 
-def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name() -> None:
-    request = PutBinaryRequest(
+def an_upload_of_every_member() -> PutBinaryRequest:
+    return PutBinaryRequest(
         name='A "quoted"\r\nname',
         file=byte_source_of(EVERY_BYTE),
         format="image/png",
@@ -66,15 +67,29 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
         source_resource_id=ResourceId("res-source"),
         source_annotation_id=AnnotationId("ann-source"),
         generation_prompt="a prompt",
+        originated_from=ResourceOrigin(address="https://example.org/pictures?name=every", learned="given"),
         generator=AgentSoftware.model_validate({"@type": "Software", "name": "a model"}),
         job_id=JobId("job-1"),
         is_draft=True,
+        clone_token="a clone token",
         archive_original=False,
     )
 
+
+def test_the_form_carries_every_member_an_upload_can_state() -> None:
+    # `form_of` is written by hand: a member the form gains is missing here until `form_of` writes it and the upload states it.
+    async def scenario() -> set[str]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            await transport.content.put_binary(an_upload_of_every_member())
+            return set(gateway.of("POST", "/resources")[0].form())
+
+    assert run(scenario()) == {field.alias or name for name, field in ResourceUpload.model_fields.items()}
+
+
+def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name() -> None:
     async def scenario() -> tuple[ResourceId, dict[str, tuple[bytes, dict[str, str]]], str, list[UploadProgress]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
-            upload = transport.content.put_binary(request)
+            upload = transport.content.put_binary(an_upload_of_every_member())
             reports = [progress async for progress in upload]
             created = await upload
             sent = gateway.of("POST", "/resources")[0]
@@ -95,9 +110,11 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
         "sourceAnnotationId": "ann-source",
         "sourceResourceId": "res-source",
         "generationPrompt": "a prompt",
+        "originatedFrom": '{"address":"https://example.org/pictures?name=every","learned":"given"}',
         "generator": '{"@type":"Software","name":"a model"}',
         "jobId": "job-1",
         "isDraft": "true",
+        "cloneToken": "a clone token",
         "archiveOriginal": "false",
     }
     # The request states its length, the whole of it, since its source states its own.

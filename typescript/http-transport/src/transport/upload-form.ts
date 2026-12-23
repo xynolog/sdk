@@ -45,6 +45,10 @@ const UPLOAD_FORM: {
   sourceResourceId: (request) =>
     request.sourceResourceId ? String(request.sourceResourceId) : undefined,
   generationPrompt: (request) => request.generationPrompt || undefined,
+  originatedFrom: (request) =>
+    request.originatedFrom
+      ? JSON.stringify(request.originatedFrom, refuseNonFinite)
+      : undefined,
   generator: (request) =>
     request.generator
       ? JSON.stringify(request.generator, refuseNonFinite)

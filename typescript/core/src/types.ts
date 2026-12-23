@@ -2708,7 +2708,7 @@ export interface components {
     };
     /**
      * The container image a service runs, as a registry names it:
-     * `ghcr.io/xynolog/xynolog-gateway:latest`.
+     * `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
      */
     Image: string & { readonly __brand: 'Image' };
     /**
@@ -4750,6 +4750,15 @@ export interface components {
        */
       storageUri?: string;
     };
+    /**
+     * How the address a resource came from was learned, in the word of whoever
+     * yielded the resource. 'given': the application the content was in handed
+     * the address over with it. 'read': the address was looked for, as in the
+     * page a browser had in front, so it may be the wrong one. 'stated': a
+     * person typed the address, or corrected it. Never defaulted: an address
+     * whose learning is not known is not recorded.
+     */
+    OriginLearned: 'given' | 'read' | 'stated';
     /** Which of a container's streams a line was on. */
     OutputStream: 'stdout' | 'stderr';
     /**
@@ -5117,6 +5126,12 @@ export interface components {
        */
       generatedFrom?: ResourceCreatedPayloadGeneratedFrom;
       generationPrompt?: string;
+      /**
+       * The address this resource came from and how it was learned, as the
+       * create stated them. The resource's descriptor carries the same. Absent
+       * when the create stated none.
+       */
+      originatedFrom?: components['schemas']['ResourceOrigin'];
       generator?: components['schemas']['OneOrMoreAgents'];
       /**
        * Who requested this resource — derived by the knowledge base at write
@@ -5193,10 +5208,14 @@ export interface components {
       /** Application-specific: ID of source resource for clones/derivatives */
       sourceResourceId?: components['schemas']['ResourceId'];
       /**
-       * Original URI from a source knowledge base when this resource was
-       * imported
+       * The address this resource came from and how it was learned, as its
+       * `yield:created` records them. It says how the resource came to be, so
+       * new content leaves it as it is. A descriptor read from the record
+       * carries it when one was stated. One read from the graph, as a search's
+       * may be, does not carry it. A clone has none of its own; its source,
+       * `sourceResourceId`, may.
        */
-      originatedFrom?: string;
+      originatedFrom?: components['schemas']['ResourceOrigin'];
     } & { [key: string]: unknown };
     /**
      * A client-local notice that a command on a resource failed, for a UI to
@@ -5227,6 +5246,21 @@ export interface components {
       fromUri: string;
       /** New file:// URI */
       toUri: string;
+    };
+    /**
+     * The address a resource came from, and how that address was learned. A
+     * whole page and a passage of it have the same one: nothing here says which
+     * the resource is. It is the word of whoever yielded the resource: the
+     * knowledge base records it and does not check it.
+     */
+    ResourceOrigin: {
+      /**
+       * Where the content was: any absolute URI, a web page's (`https:`) or a
+       * mail message's (`message:`) among them. A reader makes a link of it
+       * only when it knows the scheme to be safe to open.
+       */
+      address: string;
+      learned: components['schemas']['OriginLearned'];
     };
     /** Payload for mark:unarchived domain event (empty payload) */
     ResourceUnarchivedPayload: Record<string, never>;
@@ -5274,6 +5308,11 @@ export interface components {
       /** For AI-generated resources: the prompt that drove generation */
       generationPrompt?: string;
       /**
+       * The address the content came from and how it was learned: a
+       * JSON-stringified ResourceOrigin. Absent when the uploader knows none.
+       */
+      originatedFrom?: string;
+      /**
        * For AI-generated resources: JSON-stringified Agent naming the
        * model/worker that produced the content. Its identity must be the
        * uploading agent's own — the knowledge base refuses a generator naming
@@ -5293,8 +5332,8 @@ export interface components {
       /**
        * A clone token from `yield:clone-token-requested`. With it, the resource
        * is created as a clone of the token's source, inheriting its entity
-       * types; `language`, `entityTypes` and the generation fields are then not
-       * read.
+       * types; `language`, `entityTypes`, `originatedFrom` and the generation
+       * fields are then not read.
        */
       cloneToken?: string;
       /**
@@ -7285,6 +7324,11 @@ export interface components {
       isDraft?: boolean;
       generatedFrom?: YieldCreateCommandGeneratedFrom;
       generationPrompt?: string;
+      /**
+       * The address the content came from and how it was learned. Absent when
+       * the emitter knows none.
+       */
+      originatedFrom?: components['schemas']['ResourceOrigin'];
       /**
        * The Software peer that produced the content, when software did. Its
        * identity must be the emitter's own — the knowledge base refuses a
@@ -11304,6 +11348,16 @@ export type OneOrMoreUris = components['schemas']['OneOrMoreUris'];
  */
 export type OpenResource = components['schemas']['OpenResource'];
 
+/**
+ * How the address a resource came from was learned, in the word of whoever
+ * yielded the resource. 'given': the application the content was in handed the
+ * address over with it. 'read': the address was looked for, as in the page a
+ * browser had in front, so it may be the wrong one. 'stated': a person typed
+ * the address, or corrected it. Never defaulted: an address whose learning is
+ * not known is not recorded.
+ */
+export type OriginLearned = components['schemas']['OriginLearned'];
+
 /** Which of a container's streams a line was on. */
 export type OutputStream = components['schemas']['OutputStream'];
 
@@ -11473,6 +11527,14 @@ export type ResourceId = components['schemas']['ResourceId'];
 /** Payload for yield:moved domain event */
 export type ResourceMovedPayload =
   components['schemas']['ResourceMovedPayload'];
+
+/**
+ * The address a resource came from, and how that address was learned. A whole
+ * page and a passage of it have the same one: nothing here says which the
+ * resource is. It is the word of whoever yielded the resource: the knowledge
+ * base records it and does not check it.
+ */
+export type ResourceOrigin = components['schemas']['ResourceOrigin'];
 
 /** Payload for mark:unarchived domain event (empty payload) */
 export type ResourceUnarchivedPayload =
@@ -12830,6 +12892,7 @@ export type PutBinaryRequest = {
   sourceResourceId?: components['schemas']['ResourceId'];
   /** For AI-generated resources: the prompt that drove generation */
   generationPrompt?: string;
+  originatedFrom?: components['schemas']['ResourceOrigin'];
   /**
    * The Software peer that produced the content, when software did. Its
    * identity must be the emitter's own — the knowledge base refuses a generator
@@ -12843,7 +12906,8 @@ export type PutBinaryRequest = {
   /**
    * A clone token from `yield:clone-token-requested`. With it, the resource is
    * created as a clone of the token's source, inheriting its entity types;
-   * `language`, `entityTypes` and the generation fields are then not read.
+   * `language`, `entityTypes`, `originatedFrom` and the generation fields are
+   * then not read.
    */
   cloneToken?: string;
   archiveOriginal?: boolean;

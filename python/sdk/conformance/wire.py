@@ -40,7 +40,7 @@ from protocol import (
     timing_of,
     transport_timing,
 )
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 from xynolog.bus import request
 from xynolog.errors import TransportError
@@ -61,6 +61,7 @@ from xynolog.types import (
     FrameRefusal,
     ProducedBytes,
     PutBinaryRequest,
+    ResourceOrigin,
     UploadProgressProgress,
 )
 from xynolog.watched import Variable
@@ -86,6 +87,13 @@ def _bytes(args: Arguments) -> bytes:
         raise Misuse(f"bytes is not base64: {error}") from error
 
 
+def _origin(args: Arguments, name: str) -> ResourceOrigin:
+    try:
+        return ResourceOrigin.model_validate(object_of(args, name), strict=True)
+    except ValidationError as error:
+        raise Misuse(f"{name}: {error}") from error
+
+
 def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
     """The upload `put`, `upload`, `upload-unsized` and `upload-held` are asked for, its bytes given as `source` makes them."""
     try:
@@ -99,6 +107,7 @@ def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBin
             source_resource_id=None if args.get("sourceResourceId") is None else ResourceId(text(args, "sourceResourceId")),
             source_annotation_id=None if args.get("sourceAnnotationId") is None else AnnotationId(text(args, "sourceAnnotationId")),
             generation_prompt=optional_text(args, "generationPrompt"),
+            originated_from=_origin(args, "originatedFrom") if "originatedFrom" in args else None,
             job_id=None if args.get("jobId") is None else JobId(text(args, "jobId")),
             is_draft=args.get("isDraft") is True if "isDraft" in args else None,
         )

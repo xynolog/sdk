@@ -6,6 +6,26 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.5
 
+### Added
+
+- `Xynolog.Types.ResourceOrigin`: the address a resource came from (`Address`,
+  an absolute URI) and how that address was learned (`Learned`, the new
+  `Xynolog.Types.OriginLearned`: `Given`, `Read` or `Stated`). An upload states
+  one as `PutBinaryRequest.OriginatedFrom`, and its form carries it as JSON
+  text in the field `originatedFrom`. One that states none sends no such field
+  (Protocol c307272, protocol#267).
+- The sdk conformance driver's `put` takes `originatedFrom`, an object, for
+  Protocol's `sdk/wire/content-upload`.
+
+### Changed
+
+- **Breaking:** Protocol c307272 (protocol#267):
+  `ResourceDescriptor.OriginatedFrom` and `ScoredResource.OriginatedFrom` are
+  a `ResourceOrigin`, where each was a `string` that no released service
+  wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
+  holds one. `YieldCreateCommand` and `ResourceCreatedPayload` gain the same
+  member, null unless it is stated.
+
 ## 0.8.4
 
 ### Added

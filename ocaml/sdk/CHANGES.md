@@ -6,6 +6,28 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.5
 
+### Added
+
+- `Records.Resource_origin.t`: the address a resource came from (`address`, an
+  absolute URI) and how that address was learned (`learned`, the new
+  `Enums.Origin_learned.t`: `Given`, `Read` or `Stated`). An upload states one
+  as `Records.Put_binary_request.t`'s `originated_from`, a
+  ``[ `ResourceOrigin ] Models.t``, which `Records.Resource_origin.to_model`
+  makes, and its form carries it as JSON text in the field `originatedFrom`.
+  One that states none sends no such field (Protocol c307272, protocol#267).
+- The sdk conformance driver's `put` takes `originatedFrom`, an object, for
+  Protocol's `sdk/wire/content-upload`.
+
+### Changed
+
+- **Breaking:** Protocol c307272 (protocol#267): the `originated_from` of a
+  `Records.Resource_descriptor.t` and of a `Records.Scored_resource.t` is a
+  `Records.Resource_origin.t`, where it was a `string` that no released service
+  wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
+  holds one. `Records.Put_binary_request.t`, `Records.Resource_upload.t`,
+  `Records.Yield_create_command.t` and `Records.Resource_created_payload.t`
+  gain an `originated_from`, so a record literal of any of them states one.
+
 ## 0.8.4
 
 ### Added

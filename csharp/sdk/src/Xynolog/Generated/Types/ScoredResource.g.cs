@@ -32,7 +32,7 @@ public sealed record ScoredResource
     [global::Xynolog.Serialization.Wire("isDraft")] public bool? IsDraft { get; init; }
     [global::Xynolog.Serialization.Wire("sourceAnnotationId")] public global::Xynolog.Identifiers.AnnotationId? SourceAnnotationId { get; init; }
     [global::Xynolog.Serialization.Wire("sourceResourceId")] public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("originatedFrom")] public string? OriginatedFrom { get; init; }
+    [global::Xynolog.Serialization.Wire("originatedFrom")] public global::Xynolog.Types.ResourceOrigin? OriginatedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("score")] public double? Score { get; init; }
     [global::Xynolog.Serialization.Wire("matchReason")] public string? MatchReason { get; init; }
     [global::Xynolog.Serialization.WireRest] public global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Text.Json.JsonElement> AdditionalProperties { get; init; } = new global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement>();

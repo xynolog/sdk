@@ -65,6 +65,7 @@ module Upload_field = struct
   let source_annotation_id = "sourceAnnotationId"
   let source_resource_id = "sourceResourceId"
   let generation_prompt = "generationPrompt"
+  let originated_from = "originatedFrom"
   let generator = "generator"
   let job_id = "jobId"
   let is_draft = "isDraft"
@@ -82,6 +83,7 @@ module Upload_field = struct
       source_annotation_id;
       source_resource_id;
       generation_prompt;
+      originated_from;
       generator;
       job_id;
       is_draft;

@@ -16343,6 +16343,18 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "OriginLearned",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("given"),
+                Listed::Text("read"),
+                Listed::Text("stated"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "OutputStream",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -17384,6 +17396,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
+                ("originatedFrom", reference("ResourceOrigin")),
                 ("storageUri", of(&[Kind::String])),
                 ("wasAttributedTo", reference("OneOrMoreAgents")),
             ],
@@ -17485,7 +17498,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("license", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
-                ("originatedFrom", of(&[Kind::String])),
+                ("originatedFrom", reference("ResourceOrigin")),
                 (
                     "representations",
                     Shape {
@@ -17565,6 +17578,19 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("fromUri", of(&[Kind::String])),
                 ("toUri", of(&[Kind::String])),
             ],
+            ..NONE
+        },
+    ),
+    (
+        "ResourceOrigin",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["address", "learned"],
+            members: &[
+                ("address", of(&[Kind::String])),
+                ("learned", reference("OriginLearned")),
+            ],
+            closed: Some(&["address", "learned"]),
             ..NONE
         },
     ),
@@ -17656,6 +17682,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
+                ("originatedFrom", of(&[Kind::String])),
                 ("sourceAnnotationId", reference("AnnotationId")),
                 ("sourceResourceId", reference("ResourceId")),
                 ("storageUri", of(&[Kind::String])),
@@ -23765,6 +23792,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
+                ("originatedFrom", reference("ResourceOrigin")),
                 ("storageUri", of(&[Kind::String])),
             ],
             ..NONE

@@ -512,6 +512,51 @@ private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) a
   #expect(counted.openedAndReleased == (1, [1]))
   try expectReported(reported, size: sampleBytes.count, total: sampleBytes.count)
 }
+/// The form a gateway is sent of `request`.
+private func formSent(of request: PutBinaryRequest) async throws -> Data {
+  let script = UploadScript([.answer(202, #"{"resourceId":"uploaded"}"#)])
+  try await server(.uploads(script)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+    defer { transport.dispose() }
+    _ = try await withinTestDeadline { try await transport.putBinary(request).completed() }
+  }
+  return try #require(script.arrivals.value.first).body
+}
+/// What `form` holds under `field`'s name, nil when it has no such field.
+private func text(of field: UploadField, in form: Data) -> Data? {
+  guard let name = form.range(of: Data("name=\"\(field.rawValue)\"\r\n\r\n".utf8)),
+    let end = form.range(of: Data("\r\n--".utf8), in: name.upperBound..<form.endIndex)
+  else { return nil }
+  return Data(form[name.upperBound..<end.lowerBound])
+}
+@Test func aFormCarriesEveryMemberARequestStates() async throws {
+  let request = try PutBinaryRequest(
+    name: sampleUpload.name, file: sampleUpload.file, format: sampleUpload.format,
+    storageUri: sampleUpload.storageUri, language: "en", entityTypes: ["Person"],
+    sourceAnnotationId: AnnotationId("ann-1"), sourceResourceId: ResourceId("res-1"),
+    generationPrompt: "Write it.",
+    originatedFrom: ResourceOrigin(address: "https://example.org/sample?page=1", learned: .read),
+    generator: .agent(.agentSoftware(AgentSoftware(name: "a-model"))), jobId: JobId("job-1"),
+    isDraft: true, cloneToken: "a-token", archiveOriginal: false)
+  let form = try await formSent(of: request)
+  // The generated form's members, so one it gains fails here until Multipart sends it.
+  for field in UploadField.allCases where field != .file {
+    #expect(text(of: field, in: form) != nil, "\(field) is not sent")
+  }
+}
+@Test func anUploadsOriginIsSentAsItsJSONTextAndNoneWhenItStatesNone() async throws {
+  let origin = ResourceOrigin(address: "https://example.org/sample?page=1", learned: .given)
+  var request = sampleUpload
+  request.originatedFrom = origin
+  let form = try await formSent(of: request)
+  let written = try #require(text(of: .originatedFrom, in: form))
+  #expect(
+    try readJSON(JSONValue.self, from: written)
+      == .object(["address": .string(origin.address), "learned": .string("given")]))
+  let without = try await formSent(of: sampleUpload)
+  #expect(text(of: .originatedFrom, in: without) == nil)
+}
 @Test(arguments: [true, false])
 func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
   let empty = byteSourceOf(Data())

@@ -15,6 +15,7 @@ import Xynolog.Internal.Generated.Models.OneOrMoreStrings
 import Xynolog.Internal.Generated.Models.OneOrMoreUris
 import Xynolog.Internal.Generated.Models.ResourceDescriptor
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Generated.Models.ResourceOrigin
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ScoredResource = ScoredResource
@@ -43,7 +44,7 @@ data ScoredResource = ScoredResource
     scoredResourceIsDraft :: Maybe Bool,
     scoredResourceSourceAnnotationId :: Maybe AnnotationId,
     scoredResourceSourceResourceId :: Maybe ResourceId,
-    scoredResourceOriginatedFrom :: Maybe Text,
+    scoredResourceOriginatedFrom :: Maybe ResourceOrigin,
     scoredResourceScore :: Maybe Scientific,
     scoredResourceMatchReason :: Maybe Text,
     scoredResourceAdditionalProperties :: KM.KeyMap Value

@@ -29,12 +29,13 @@ public data class PutBinaryRequest(
     public val sourceResourceId: ResourceId? = null,
     /** For AI-generated resources: the prompt that drove generation */
     public val generationPrompt: String? = null,
+    public val originatedFrom: ResourceOrigin? = null,
     /** The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job. */
     public val generator: OneOrMoreAgents? = null,
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
     public val isDraft: Boolean? = null,
-    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read. */
+    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read. */
     public val cloneToken: String? = null,
     public val archiveOriginal: Boolean? = null,
 ) {
@@ -50,6 +51,7 @@ public data class PutBinaryRequest(
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
         private var generationPrompt: String? = null
+        private var originatedFrom: ResourceOrigin? = null
         private var generator: OneOrMoreAgents? = null
         private var jobId: JobId? = null
         private var isDraft: Boolean? = null
@@ -66,6 +68,7 @@ public data class PutBinaryRequest(
         public fun sourceResourceId(sourceResourceId: ResourceId?): Builder = apply { this.sourceResourceId = sourceResourceId }
 
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
+        public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
 
         @JvmExposeBoxed
@@ -75,7 +78,7 @@ public data class PutBinaryRequest(
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: Boolean?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

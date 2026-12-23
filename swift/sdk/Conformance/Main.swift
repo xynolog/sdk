@@ -43,6 +43,18 @@ extension Dictionary where Key == String, Value == JSONValue {
       return text
     }
   }
+  func decoded<T: Decodable>(_ key: String, as type: T.Type) throws -> T {
+    guard let value = self[key] else { throw Misuse(description: "\(key) is required") }
+    do {
+      return try JSONDecoder().decode(type, from: JSONEncoder().encode(value))
+    } catch {
+      throw Misuse(description: "\(key) is invalid: \(error)")
+    }
+  }
+  func optional<T: Decodable>(_ key: String, as type: T.Type) throws -> T? {
+    guard self[key] != nil else { return nil }
+    return try decoded(key, as: type)
+  }
 }
 func encoded<Value: Encodable>(_ value: Value) throws -> JSONValue {
   try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
@@ -372,6 +384,7 @@ private actor Driver {
         sourceAnnotationId: try args.optionalText("sourceAnnotationId").map(AnnotationId.init),
         sourceResourceId: try args.optionalText("sourceResourceId").map(ResourceId.init),
         generationPrompt: try args.optionalText("generationPrompt"),
+        originatedFrom: try args.optional("originatedFrom", as: ResourceOrigin.self),
         jobId: try args.optionalText("jobId").map(JobId.init),
         isDraft: try args.optionalBool("isDraft"), cloneToken: try args.optionalText("cloneToken"),
         archiveOriginal: try args.optionalBool("archiveOriginal"))
