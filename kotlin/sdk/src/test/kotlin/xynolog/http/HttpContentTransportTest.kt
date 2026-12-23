@@ -22,10 +22,15 @@ import xynolog.TransportTiming
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
+import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.types.AgentSoftware
 import xynolog.types.ByteSource
 import xynolog.types.CreateResourceResponse
+import xynolog.types.OriginLearned
 import xynolog.types.PutBinaryRequest
+import xynolog.types.ResourceOrigin
 import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
@@ -77,6 +82,10 @@ private class ChangedUnanswered(val change: () -> Unit) : UploadReply
 private class UploadAttempt(val key: String?, val length: String?, val body: ByteArray) {
     /** Whether `bytes` came in it whole. */
     fun carries(bytes: ByteArray): Boolean = String(body, Charsets.ISO_8859_1).contains(String(bytes, Charsets.ISO_8859_1))
+
+    /** The form's fields but the file, each one's text by its name. */
+    fun fields(): Map<String, String> =
+        Regex("""name="([^"]+)"\r\n\r\n(.*?)\r\n--""", RegexOption.DOT_MATCHES_ALL).findAll(String(body, Charsets.UTF_8)).associate { it.groupValues[1] to it.groupValues[2] }
 }
 
 /** A gateway that takes uploads: it reads each attempt whole, keeps it, and replies as the test scripted, in order. */
@@ -327,6 +336,40 @@ class HttpContentTransportTest {
             assertEquals(setOf(size), progress.map { it.totalBytes }.toSet())
             assertEquals(progress.map { it.bytesUploaded }.distinct().sorted(), progress.map { it.bytesUploaded }, "a count was said twice, or went back")
             assertEquals(size, progress.last().bytesUploaded)
+        }
+    }
+
+    @Test
+    fun aFormCarriesEveryMemberARequestStates() = runBlocking {
+        val whole = request.copy(
+            language = "en",
+            entityTypes = listOf("Person"),
+            sourceAnnotationId = AnnotationId("ann-1"),
+            sourceResourceId = ResourceId("res-1"),
+            generationPrompt = "Write it.",
+            originatedFrom = ResourceOrigin("https://example.org/a.txt?page=1", OriginLearned.Read),
+            generator = AgentSoftware(name = "a-model"),
+            jobId = JobId("job-1"),
+            isDraft = true,
+            cloneToken = "a-token",
+            archiveOriginal = false,
+        )
+        UploadGateway(Answered(202, CREATED)).use { gateway ->
+            uploaded(gateway, whole)
+            // The generated form's members, so one it gains fails here until the upload sends it.
+            assertEquals(UploadField.entries.filter { it != UploadField.File }.map { it.wire }.toSet(), gateway.attempts.single().fields().keys)
+        }
+    }
+
+    @Test
+    fun anUploadsOriginIsSentAsItsJsonTextAndNoneWhenItStatesNone() = runBlocking {
+        val origin = ResourceOrigin("https://example.org/a.txt?page=1", OriginLearned.Given)
+        UploadGateway(Answered(202, CREATED), Answered(202, CREATED)).use { gateway ->
+            uploaded(gateway, request.copy(originatedFrom = origin))
+            uploaded(gateway)
+            val (stated, unstated) = gateway.attempts.map { it.fields()["originatedFrom"] }
+            assertEquals("""{"address":"https://example.org/a.txt?page=1","learned":"given"}""", stated)
+            assertNull(unstated)
         }
     }
 

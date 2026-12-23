@@ -706,6 +706,7 @@ __all__ = [
     "OneOrMoreUris",
     "OpenResource",
     "OperationName",
+    "OriginLearned",
     "OutputStream",
     "PdfClass",
     "PdfCoordinate",
@@ -759,6 +760,7 @@ __all__ = [
     "ResourceDescriptorIdentifierObject",
     "ResourceErrorEvent",
     "ResourceMovedPayload",
+    "ResourceOrigin",
     "ResourceRepresentation",
     "ResourceRepresentationStream",
     "ResourceSearchFilters",
@@ -2432,6 +2434,28 @@ class Representation(WireModel, frozen=True, extra="allow"):
     rel: RepresentationRel | None = None
 
 
+type OriginLearned = Annotated[
+    Literal["given", "read", "stated"],
+    Field(
+        description="How the address a resource came from was learned, in the word of whoever yielded the resource. 'given': the application the content was in handed the address over with it. 'read': the address was looked for, as in the page a browser had in front, so it may be the wrong one. 'stated': a person typed the address, or corrected it. Never defaulted: an address whose learning is not known is not recorded."
+    ),
+]
+
+
+class ResourceOrigin(WireModel, frozen=True, extra="forbid"):
+    """
+    The address a resource came from, and how that address was learned. A whole page and a passage of it have the same one: nothing here says which the resource is. It is the word of whoever yielded the resource: the knowledge base records it and does not check it.
+    """
+
+    address: Annotated[
+        str,
+        Field(
+            description="Where the content was: any absolute URI, a web page's (`https:`) or a mail message's (`message:`) among them. A reader makes a link of it only when it knows the scheme to be safe to open."
+        ),
+    ]
+    learned: OriginLearned
+
+
 class ResourceDescriptor(WireModel, frozen=True, extra="allow"):
     """
     Metadata about a resource (1:1 with its URI). JSON-LD subject is @id. Link to concrete bytes via representations.
@@ -2495,7 +2519,11 @@ class ResourceDescriptor(WireModel, frozen=True, extra="allow"):
         ResourceId | None, Field(alias="sourceResourceId", description="Application-specific: ID of source resource for clones/derivatives")
     ] = None
     originated_from: Annotated[
-        str | None, Field(alias="originatedFrom", description="Original URI from a source knowledge base when this resource was imported")
+        ResourceOrigin | None,
+        Field(
+            alias="originatedFrom",
+            description="The address this resource came from and how it was learned, as its `yield:created` records them. It says how the resource came to be, so new content leaves it as it is. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it. A clone has none of its own; its source, `sourceResourceId`, may.",
+        ),
     ] = None
 
 
@@ -2999,7 +3027,7 @@ class Metadata(WireModel, frozen=True, extra="forbid"):
 
 Image = NewType("Image", str)
 """
-The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.
+The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 """
 
 
@@ -10343,12 +10371,13 @@ class PutBinaryRequest:
     source_resource_id: ResourceId | None = None
     generation_prompt: str | None = None
     """For AI-generated resources: the prompt that drove generation"""
+    originated_from: ResourceOrigin | None = None
     generator: OneOrMoreAgents | None = None
     """The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."""
     job_id: JobId | None = None
     is_draft: bool | None = None
     clone_token: str | None = None
-    """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read."""
+    """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read."""
     archive_original: bool | None = None
 
 
@@ -10578,6 +10607,13 @@ class ResourceCreatedPayload(WireModel, frozen=True):
     ] = None
     generated_from: Annotated[ResourceCreatedPayloadGeneratedFrom | None, Field(alias="generatedFrom")] = None
     generation_prompt: Annotated[str | None, Field(alias="generationPrompt")] = None
+    originated_from: Annotated[
+        ResourceOrigin | None,
+        Field(
+            alias="originatedFrom",
+            description="The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none.",
+        ),
+    ] = None
     generator: OneOrMoreAgents | None = None
     creator: Annotated[
         Agent | None,
@@ -10696,6 +10732,13 @@ class ResourceUpload(WireModel, frozen=True):
     generation_prompt: Annotated[
         str | None, Field(alias="generationPrompt", description="For AI-generated resources: the prompt that drove generation")
     ] = None
+    originated_from: Annotated[
+        str | None,
+        Field(
+            alias="originatedFrom",
+            description="The address the content came from and how it was learned: a JSON-stringified ResourceOrigin. Absent when the uploader knows none.",
+        ),
+    ] = None
     generator: Annotated[
         str | None,
         Field(
@@ -10714,7 +10757,7 @@ class ResourceUpload(WireModel, frozen=True):
         str | None,
         Field(
             alias="cloneToken",
-            description="A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read.",
+            description="A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read.",
         ),
     ] = None
     archive_original: Annotated[
@@ -13437,6 +13480,13 @@ class YieldCreateCommand(WireModel, frozen=True):
     is_draft: Annotated[bool | None, Field(alias="isDraft")] = None
     generated_from: Annotated[YieldCreateCommandGeneratedFrom | None, Field(alias="generatedFrom")] = None
     generation_prompt: Annotated[str | None, Field(alias="generationPrompt")] = None
+    originated_from: Annotated[
+        ResourceOrigin | None,
+        Field(
+            alias="originatedFrom",
+            description="The address the content came from and how it was learned. Absent when the emitter knows none.",
+        ),
+    ] = None
     generator: Annotated[
         OneOrMoreAgents | None,
         Field(

@@ -161,7 +161,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -235,9 +242,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -245,7 +257,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false}}}";
     };
     {
       name = "browse_resources";
@@ -329,7 +350,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -403,9 +431,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -413,7 +446,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false}}}";
     };
     {
       name = "browse_resource";
@@ -502,7 +544,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -576,9 +625,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -586,7 +640,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false}}}";
     };
     {
       name = "browse_annotations";
@@ -1070,7 +1133,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -1144,9 +1214,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -1154,7 +1229,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
            single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SemanticMatch\":{\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"The \
@@ -1483,7 +1567,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -1557,9 +1648,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -1567,7 +1663,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
            single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SemanticMatch\":{\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"The \
@@ -1797,7 +1902,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -1871,9 +1983,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -1881,7 +1998,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
            single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
@@ -2356,7 +2482,14 @@ let tools : tool list =
            several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
            URI, or a non-empty list of them: a JSON-LD term that may name one \
            resource or \
-           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"Representation\":{\"description\":\"A \
+           several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+           the address a resource came from was learned, in the word of \
+           whoever yielded the resource. 'given': the application the content \
+           was in handed the address over with it. 'read': the address was \
+           looked for, as in the page a browser had in front, so it may be the \
+           wrong one. 'stated': a person typed the address, or corrected it. \
+           Never defaulted: an address whose learning is not known is not \
+           recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"Representation\":{\"description\":\"A \
            specific, byte-addressable rendition of a resource \
            (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
            ID for this \
@@ -2430,9 +2563,14 @@ let tools : tool list =
            ID of annotation that triggered \
            generation\"},\"sourceResourceId\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"Application-specific: \
            ID of source resource for \
-           clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original \
-           URI from a source knowledge base when this resource was \
-           imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+           clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/$defs/ResourceOrigin\",\"description\":\"The \
+           address this resource came from and how it was learned, as its \
+           `yield:created` records them. It says how the resource came to be, \
+           so new content leaves it as it is. A descriptor read from the \
+           record carries it when one was stated. One read from the graph, as \
+           a search's may be, does not carry it. A clone has none of its own; \
+           its source, `sourceResourceId`, \
+           may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
            resource's id: a name, never the resource's URI or a path. 1 to 128 \
            of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the \
            digits, `_` and `-`. It is one segment of a URL and one name in a \
@@ -2440,7 +2578,16 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the rule. `__system__` is the one that names no resource: \
            the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ScoredResource\":{\"description\":\"A \
+           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           address a resource came from, and how that address was learned. A \
+           whole page and a passage of it have the same one: nothing here says \
+           which the resource is. It is the word of whoever yielded the \
+           resource: the knowledge base records it and does not check \
+           it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+           the content was: any absolute URI, a web page's (`https:`) or a \
+           mail message's (`message:`) among them. A reader makes a link of it \
+           only when it knows the scheme to be safe to \
+           open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/$defs/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"ScoredResource\":{\"description\":\"A \
            resource returned by a search, carrying its relevance score and the \
            reason it \
            matched.\",\"allOf\":[{\"$ref\":\"#/$defs/ResourceDescriptor\"},{\"type\":\"object\",\"properties\":{\"score\":{\"description\":\"Relevance \

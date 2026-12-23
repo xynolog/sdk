@@ -384,6 +384,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 source_annotation_id: None,
                 source_resource_id: None,
                 generation_prompt: None,
+                originated_from: None,
                 generator: None,
                 job_id: None,
                 is_draft: None,

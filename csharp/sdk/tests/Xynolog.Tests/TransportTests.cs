@@ -1579,6 +1579,7 @@ public sealed partial class TransportTests
             SourceAnnotationId = AnnotationId.Parse("a1"),
             SourceResourceId = ResourceId.Parse("r1"),
             GenerationPrompt = "Write it.",
+            OriginatedFrom = new ResourceOrigin { Address = "https://example.org/a.txt", Learned = OriginLearned.Read },
             Generator = new OneOrMoreAgents.List([]),
             JobId = JobId.Parse("j1"),
             IsDraft = true,
@@ -1588,7 +1589,7 @@ public sealed partial class TransportTests
         var sent = HttpContentTransport.Fields(every).ToArray();
         Assert.Equal(fields, sent.Select(field => field.Field));
         Assert.Equal(
-            ["A name", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "[]", "j1", "true", "t1", "false"],
+            ["A name", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}", "[]", "j1", "true", "t1", "false"],
             sent.Select(field => field.Value));
         Assert.Equal([UploadField.Name, UploadField.Format, UploadField.StorageUri],
             HttpContentTransport.Fields(Upload(ByteSources.ByteSourceOf(SampleBytes))).Select(field => field.Field));

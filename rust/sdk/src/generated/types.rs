@@ -11584,7 +11584,7 @@ pub struct IdentityUsersListResult {
 schema!(IdentityUsersListResult);
 held!(IdentityUsersListResult);
 
-/// The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`.
+/// The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -18236,6 +18236,33 @@ impl OperationName {
 schema!(OperationName);
 held!(OperationName);
 
+/// How the address a resource came from was learned, in the word of whoever yielded the resource. 'given': the application the content was in handed the address over with it. 'read': the address was looked for, as in the page a browser had in front, so it may be the wrong one. 'stated': a person typed the address, or corrected it. Never defaulted: an address whose learning is not known is not recorded.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum OriginLearned {
+    #[serde(rename = "given")]
+    Given,
+    #[serde(rename = "read")]
+    Read,
+    #[serde(rename = "stated")]
+    Stated,
+}
+
+impl OriginLearned {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            OriginLearned::Given => "given",
+            OriginLearned::Read => "read",
+            OriginLearned::Stated => "stated",
+        }
+    }
+}
+
+schema!(OriginLearned);
+held!(OriginLearned);
+
 /// Which of a container's streams a line was on.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -18753,11 +18780,12 @@ pub struct PutBinaryRequest {
     pub source_resource_id: Option<ResourceId>,
     /// For AI-generated resources: the prompt that drove generation
     pub generation_prompt: Option<String>,
+    pub originated_from: Option<ResourceOrigin>,
     /// The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job.
     pub generator: Option<OneOrMoreAgents>,
     pub job_id: Option<JobId>,
     pub is_draft: Option<bool>,
-    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read.
+    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read.
     pub clone_token: Option<String>,
     pub archive_original: Option<bool>,
 }
@@ -18780,6 +18808,7 @@ impl PutBinaryRequest {
             source_annotation_id: None,
             source_resource_id: None,
             generation_prompt: None,
+            originated_from: None,
             generator: None,
             job_id: None,
             is_draft: None,
@@ -19550,6 +19579,10 @@ pub struct ResourceCreatedPayload {
     #[serde(rename = "generationPrompt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation_prompt: Option<String>,
+    /// The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none.
+    #[serde(rename = "originatedFrom")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub originated_from: Option<ResourceOrigin>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generator: Option<OneOrMoreAgents>,
     /// Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. Absent on events written before derivation existed, whose emitter was their only party.
@@ -19580,6 +19613,7 @@ impl ResourceCreatedPayload {
             job_id: None,
             generated_from: None,
             generation_prompt: None,
+            originated_from: None,
             generator: None,
             creator: None,
             was_attributed_to: None,
@@ -19692,10 +19726,10 @@ pub struct ResourceDescriptor {
     #[serde(rename = "sourceResourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_resource_id: Option<ResourceId>,
-    /// Original URI from a source knowledge base when this resource was imported
+    /// The address this resource came from and how it was learned, as its `yield:created` records them. It says how the resource came to be, so new content leaves it as it is. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it. A clone has none of its own; its source, `sourceResourceId`, may.
     #[serde(rename = "originatedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub originated_from: Option<String>,
+    pub originated_from: Option<ResourceOrigin>,
     /// Every property the schema does not name, as it came.
     #[serde(flatten)]
     pub rest: serde_json::Map<String, serde_json::Value>,
@@ -20050,6 +20084,18 @@ pub struct ResourceMovedPayload {
 schema!(ResourceMovedPayload);
 held!(ResourceMovedPayload);
 
+/// The address a resource came from, and how that address was learned. A whole page and a passage of it have the same one: nothing here says which the resource is. It is the word of whoever yielded the resource: the knowledge base records it and does not check it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceOrigin {
+    /// Where the content was: any absolute URI, a web page's (`https:`) or a mail message's (`message:`) among them. A reader makes a link of it only when it knows the scheme to be safe to open.
+    pub address: String,
+    pub learned: OriginLearned,
+}
+
+schema!(ResourceOrigin);
+held!(ResourceOrigin);
+
 /// A resource's bytes as the content transport answers them, whole, with the media type it answered with.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -20154,6 +20200,10 @@ pub struct ResourceUpload {
     #[serde(rename = "generationPrompt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation_prompt: Option<String>,
+    /// The address the content came from and how it was learned: a JSON-stringified ResourceOrigin. Absent when the uploader knows none.
+    #[serde(rename = "originatedFrom")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub originated_from: Option<String>,
     /// For AI-generated resources: JSON-stringified Agent naming the model/worker that produced the content. Its identity must be the uploading agent's own — the knowledge base refuses a generator naming anyone else. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the cited job.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generator: Option<String>,
@@ -20165,7 +20215,7 @@ pub struct ResourceUpload {
     #[serde(rename = "isDraft")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_draft: Option<String>,
-    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read.
+    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read.
     #[serde(rename = "cloneToken")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clone_token: Option<String>,
@@ -20193,6 +20243,7 @@ impl ResourceUpload {
             source_annotation_id: None,
             source_resource_id: None,
             generation_prompt: None,
+            originated_from: None,
             generator: None,
             job_id: None,
             is_draft: None,
@@ -20904,10 +20955,10 @@ pub struct ScoredResource {
     #[serde(rename = "sourceResourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_resource_id: Option<ResourceId>,
-    /// Original URI from a source knowledge base when this resource was imported
+    /// The address this resource came from and how it was learned, as its `yield:created` records them. It says how the resource came to be, so new content leaves it as it is. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it. A clone has none of its own; its source, `sourceResourceId`, may.
     #[serde(rename = "originatedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub originated_from: Option<String>,
+    pub originated_from: Option<ResourceOrigin>,
     /// Relevance score assigned by the matcher; higher is a better candidate.
     #[serde(serialize_with = "crate::json_number::write")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -26831,6 +26882,10 @@ pub struct YieldCreateCommand {
     #[serde(rename = "generationPrompt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation_prompt: Option<String>,
+    /// The address the content came from and how it was learned. Absent when the emitter knows none.
+    #[serde(rename = "originatedFrom")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub originated_from: Option<ResourceOrigin>,
     /// The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generator: Option<OneOrMoreAgents>,
@@ -26859,6 +26914,7 @@ impl YieldCreateCommand {
             is_draft: None,
             generated_from: None,
             generation_prompt: None,
+            originated_from: None,
             generator: None,
         }
     }

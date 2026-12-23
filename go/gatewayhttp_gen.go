@@ -123,6 +123,7 @@ const (
 	uploadFieldSourceAnnotationId = "sourceAnnotationId"
 	uploadFieldSourceResourceId   = "sourceResourceId"
 	uploadFieldGenerationPrompt   = "generationPrompt"
+	uploadFieldOriginatedFrom     = "originatedFrom"
 	uploadFieldGenerator          = "generator"
 	uploadFieldJobId              = "jobId"
 	uploadFieldIsDraft            = "isDraft"
@@ -141,6 +142,7 @@ var uploadFields = []uploadField{
 	{name: uploadFieldSourceAnnotationId, required: false},
 	{name: uploadFieldSourceResourceId, required: false},
 	{name: uploadFieldGenerationPrompt, required: false},
+	{name: uploadFieldOriginatedFrom, required: false},
 	{name: uploadFieldGenerator, required: false},
 	{name: uploadFieldJobId, required: false},
 	{name: uploadFieldIsDraft, required: false},

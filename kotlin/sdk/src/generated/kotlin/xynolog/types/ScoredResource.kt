@@ -66,8 +66,8 @@ public data class ScoredResource(
     /** Application-specific: ID of source resource for clones/derivatives */
     @get:JvmExposeBoxed
     public val sourceResourceId: ResourceId? = null,
-    /** Original URI from a source knowledge base when this resource was imported */
-    public val originatedFrom: String? = null,
+    /** The address this resource came from and how it was learned, as its `yield:created` records them. It says how the resource came to be, so new content leaves it as it is. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it. A clone has none of its own; its source, `sourceResourceId`, may. */
+    public val originatedFrom: ResourceOrigin? = null,
     /** Relevance score assigned by the matcher; higher is a better candidate. */
     public val score: WireNumber? = null,
     /** Human-readable reason for the match. */
@@ -104,7 +104,7 @@ public data class ScoredResource(
         private var isDraft: Boolean? = null
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
-        private var originatedFrom: String? = null
+        private var originatedFrom: ResourceOrigin? = null
         private var score: Double? = null
         private var matchReason: String? = null
         private var rest: JsonObject = JsonObject(emptyMap())
@@ -135,7 +135,7 @@ public data class ScoredResource(
         @JvmExposeBoxed
         public fun sourceResourceId(sourceResourceId: ResourceId?): Builder = apply { this.sourceResourceId = sourceResourceId }
 
-        public fun originatedFrom(originatedFrom: String?): Builder = apply { this.originatedFrom = originatedFrom }
+        public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun score(score: Double?): Builder = apply { this.score = score }
         public fun matchReason(matchReason: String?): Builder = apply { this.matchReason = matchReason }
         public fun rest(rest: JsonObject): Builder = apply { this.rest = rest }

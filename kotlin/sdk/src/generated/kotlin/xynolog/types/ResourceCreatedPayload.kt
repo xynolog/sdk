@@ -31,6 +31,8 @@ public data class ResourceCreatedPayload(
     /** What this resource was generated from: the resource, and the annotation on it when the generation was for one. The resource's descriptor names the resource as `wasDerivedFrom`. */
     public val generatedFrom: ResourceCreatedPayloadGeneratedFrom? = null,
     public val generationPrompt: String? = null,
+    /** The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none. */
+    public val originatedFrom: ResourceOrigin? = null,
     public val generator: OneOrMoreAgents? = null,
     /** Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. Absent on events written before derivation existed, whose emitter was their only party. */
     public val creator: Agent? = null,
@@ -51,6 +53,7 @@ public data class ResourceCreatedPayload(
         private var jobId: JobId? = null
         private var generatedFrom: ResourceCreatedPayloadGeneratedFrom? = null
         private var generationPrompt: String? = null
+        private var originatedFrom: ResourceOrigin? = null
         private var generator: OneOrMoreAgents? = null
         private var creator: Agent? = null
         private var wasAttributedTo: OneOrMoreAgents? = null
@@ -66,11 +69,12 @@ public data class ResourceCreatedPayload(
 
         public fun generatedFrom(generatedFrom: ResourceCreatedPayloadGeneratedFrom?): Builder = apply { this.generatedFrom = generatedFrom }
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
+        public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
         public fun creator(creator: Agent?): Builder = apply { this.creator = creator }
         public fun wasAttributedTo(wasAttributedTo: OneOrMoreAgents?): Builder = apply { this.wasAttributedTo = wasAttributedTo }
 
-        public fun build(): ResourceCreatedPayload = ResourceCreatedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, entityTypes = entityTypes, storageUri = storageUri, language = language, isDraft = isDraft, jobId = jobId, generatedFrom = generatedFrom, generationPrompt = generationPrompt, generator = generator, creator = creator, wasAttributedTo = wasAttributedTo)
+        public fun build(): ResourceCreatedPayload = ResourceCreatedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, entityTypes = entityTypes, storageUri = storageUri, language = language, isDraft = isDraft, jobId = jobId, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, creator = creator, wasAttributedTo = wasAttributedTo)
     }
 
     public companion object {

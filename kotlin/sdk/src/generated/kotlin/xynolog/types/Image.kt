@@ -7,7 +7,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:latest`. */
+/** The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`. */
 @Generated
 @Serializable
 @JvmExposeBoxed

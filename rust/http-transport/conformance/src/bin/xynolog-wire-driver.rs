@@ -25,7 +25,7 @@ use xynolog::types::{
     ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
     ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
-    ResourceId, UploadProgress, byte_source_of,
+    ResourceId, ResourceOrigin, UploadProgress, byte_source_of,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
@@ -356,6 +356,10 @@ impl Wire {
             source_annotation_id: optional_identifier(args, "sourceAnnotationId")?,
             source_resource_id: optional_identifier(args, "sourceResourceId")?,
             generation_prompt: optional_text(args, "generationPrompt")?,
+            originated_from: match args.get("originatedFrom") {
+                None => None,
+                Some(_) => Some(origin(args)?),
+            },
             generator: None,
             job_id: optional_identifier(args, "jobId")?,
             is_draft: args.get("isDraft").map(|value| value == &Value::Bool(true)),
@@ -461,6 +465,12 @@ fn decoded(args: &Arguments) -> Result<Vec<u8>, Ended> {
     STANDARD
         .decode(text(args, "bytes")?)
         .map_err(|e| Ended::Misuse(format!("bytes is not base64: {e}")))
+}
+
+/// The operation's `originatedFrom`.
+fn origin(args: &Arguments) -> Result<ResourceOrigin, Ended> {
+    serde_json::from_value(Value::Object(object(args, "originatedFrom")?.clone()))
+        .map_err(|e| Ended::Misuse(format!("originatedFrom: {e}")))
 }
 
 /// The directory the driver keeps its held files in, its own by its

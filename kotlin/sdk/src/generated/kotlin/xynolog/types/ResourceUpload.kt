@@ -36,6 +36,8 @@ public data class ResourceUpload(
     public val sourceResourceId: ResourceId? = null,
     /** For AI-generated resources: the prompt that drove generation */
     public val generationPrompt: String? = null,
+    /** The address the content came from and how it was learned: a JSON-stringified ResourceOrigin. Absent when the uploader knows none. */
+    public val originatedFrom: String? = null,
     /** For AI-generated resources: JSON-stringified Agent naming the model/worker that produced the content. Its identity must be the uploading agent's own — the knowledge base refuses a generator naming anyone else. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the cited job. */
     public val generator: String? = null,
     /** The job this resource fulfils, when a worker is creating it. Forwarded onto yield:create; the knowledge base derives who requested the resource from the cited job's own events, and refuses a worker-role create that cites none. Absent for a person's own upload. */
@@ -43,7 +45,7 @@ public data class ResourceUpload(
     public val jobId: JobId? = null,
     /** 'true' or 'false' — whether the resource is a draft */
     public val isDraft: String? = null,
-    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes` and the generation fields are then not read. */
+    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read. */
     public val cloneToken: String? = null,
     /** With `cloneToken`: 'true' archives the source once the clone exists. */
     public val archiveOriginal: String? = null,
@@ -60,6 +62,7 @@ public data class ResourceUpload(
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
         private var generationPrompt: String? = null
+        private var originatedFrom: String? = null
         private var generator: String? = null
         private var jobId: JobId? = null
         private var isDraft: String? = null
@@ -76,6 +79,7 @@ public data class ResourceUpload(
         public fun sourceResourceId(sourceResourceId: ResourceId?): Builder = apply { this.sourceResourceId = sourceResourceId }
 
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
+        public fun originatedFrom(originatedFrom: String?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun generator(generator: String?): Builder = apply { this.generator = generator }
 
         @JvmExposeBoxed
@@ -85,7 +89,7 @@ public data class ResourceUpload(
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: String?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

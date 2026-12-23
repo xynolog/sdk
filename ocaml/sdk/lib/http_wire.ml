@@ -492,6 +492,7 @@ let[@warning "+9"] upload_parts
        source_annotation_id = source_annotation_id_;
        source_resource_id = source_resource_id_;
        generation_prompt = generation_prompt_;
+       originated_from = originated_from_;
        generator = generator_;
        job_id = job_id_;
        is_draft = is_draft_;
@@ -519,6 +520,10 @@ let[@warning "+9"] upload_parts
       ( source_resource_id,
         Option.map Identifiers.Resource_id.to_string source_resource_id_ );
       (generation_prompt, generation_prompt_);
+      ( originated_from,
+        Option.map
+          (fun o -> Strict_json.write (Table_codec.json_model o))
+          originated_from_ );
       ( generator,
         Option.map
           (fun g -> Strict_json.write (Table_codec.json_model g))

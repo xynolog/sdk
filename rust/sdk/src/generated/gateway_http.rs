@@ -158,6 +158,7 @@ pub enum UploadField {
     SourceAnnotationId,
     SourceResourceId,
     GenerationPrompt,
+    OriginatedFrom,
     Generator,
     JobId,
     IsDraft,
@@ -167,7 +168,7 @@ pub enum UploadField {
 
 impl UploadField {
     /// Every member, in the schema's order.
-    pub const ALL: [UploadField; 14] = [
+    pub const ALL: [UploadField; 15] = [
         UploadField::Name,
         UploadField::File,
         UploadField::Format,
@@ -177,6 +178,7 @@ impl UploadField {
         UploadField::SourceAnnotationId,
         UploadField::SourceResourceId,
         UploadField::GenerationPrompt,
+        UploadField::OriginatedFrom,
         UploadField::Generator,
         UploadField::JobId,
         UploadField::IsDraft,
@@ -196,6 +198,7 @@ impl UploadField {
             UploadField::SourceAnnotationId => "sourceAnnotationId",
             UploadField::SourceResourceId => "sourceResourceId",
             UploadField::GenerationPrompt => "generationPrompt",
+            UploadField::OriginatedFrom => "originatedFrom",
             UploadField::Generator => "generator",
             UploadField::JobId => "jobId",
             UploadField::IsDraft => "isDraft",
@@ -216,6 +219,7 @@ impl UploadField {
             UploadField::SourceAnnotationId => false,
             UploadField::SourceResourceId => false,
             UploadField::GenerationPrompt => false,
+            UploadField::OriginatedFrom => false,
             UploadField::Generator => false,
             UploadField::JobId => false,
             UploadField::IsDraft => false,

@@ -101,6 +101,7 @@ fn sent(request: &PutBinaryRequest, member: UploadField) -> Option<String> {
             stated(request.source_resource_id.as_ref().map(ResourceId::as_str))
         }
         UploadField::GenerationPrompt => stated(request.generation_prompt.as_deref()),
+        UploadField::OriginatedFrom => request.originated_from.as_ref().map(written),
         UploadField::Generator => request.generator.as_ref().map(written),
         UploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
         UploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
@@ -535,7 +536,10 @@ fn interrupted(resource_id: &ResourceId, error: &reqwest::Error) -> TransportErr
 mod tests {
     use super::*;
     use xynolog::testing::as_id;
-    use xynolog::types::{Agent, AgentSoftware, ByteSource, OneOrMoreAgents, byte_source_of};
+    use xynolog::types::{
+        Agent, AgentSoftware, ByteSource, OneOrMoreAgents, OriginLearned, ResourceOrigin,
+        byte_source_of,
+    };
 
     fn request() -> PutBinaryRequest {
         PutBinaryRequest {
@@ -548,6 +552,10 @@ mod tests {
             source_annotation_id: None,
             source_resource_id: None,
             generation_prompt: None,
+            originated_from: Some(ResourceOrigin {
+                address: "https://example.org/pictures?name=a".to_owned(),
+                learned: OriginLearned::Given,
+            }),
             generator: None,
             job_id: Some(as_id("job-1")),
             is_draft: Some(true),
@@ -574,6 +582,9 @@ mod tests {
             }
         ));
         assert!(after.contains("name=\"entityTypes\"\r\n\r\n[\"Person\",\"Place\"]\r\n"));
+        assert!(after.contains(
+            "name=\"originatedFrom\"\r\n\r\n{\"address\":\"https://example.org/pictures?name=a\",\"learned\":\"given\"}\r\n"
+        ));
         assert!(after.contains("name=\"jobId\"\r\n\r\njob-1\r\n"));
         assert!(after.contains("name=\"isDraft\"\r\n\r\ntrue\r\n"));
         assert!(

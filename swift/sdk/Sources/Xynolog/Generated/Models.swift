@@ -19599,6 +19599,16 @@ extension OperationName: Held {
   public static var heldShape: Shape { Shape(ref: "OperationName") }
 }
 
+public enum OriginLearned: String, Codable, Sendable, CaseIterable {
+  case given = "given"
+  case read = "read"
+  case stated = "stated"
+}
+
+extension OriginLearned: Held {
+  public static var heldShape: Shape { Shape(ref: "OriginLearned") }
+}
+
 public enum OutputStream: String, Codable, Sendable, CaseIterable {
   case stdout = "stdout"
   case stderr = "stderr"
@@ -20197,6 +20207,7 @@ public struct PutBinaryRequest: Sendable {
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
   public var generationPrompt: String?
+  public var originatedFrom: ResourceOrigin?
   public var generator: OneOrMoreAgents?
   public var jobId: JobId?
   public var isDraft: Bool?
@@ -20206,8 +20217,8 @@ public struct PutBinaryRequest: Sendable {
     name: String, file: ByteSource, format: String, storageUri: String, language: String? = nil,
     entityTypes: [String]? = nil, sourceAnnotationId: AnnotationId? = nil,
     sourceResourceId: ResourceId? = nil, generationPrompt: String? = nil,
-    generator: OneOrMoreAgents? = nil, jobId: JobId? = nil, isDraft: Bool? = nil,
-    cloneToken: String? = nil, archiveOriginal: Bool? = nil
+    originatedFrom: ResourceOrigin? = nil, generator: OneOrMoreAgents? = nil, jobId: JobId? = nil,
+    isDraft: Bool? = nil, cloneToken: String? = nil, archiveOriginal: Bool? = nil
   ) {
     self.name = name
     self.file = file
@@ -20218,6 +20229,7 @@ public struct PutBinaryRequest: Sendable {
     self.sourceAnnotationId = sourceAnnotationId
     self.sourceResourceId = sourceResourceId
     self.generationPrompt = generationPrompt
+    self.originatedFrom = originatedFrom
     self.generator = generator
     self.jobId = jobId
     self.isDraft = isDraft
@@ -20992,6 +21004,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
   public var jobId: JobId?
   public var generatedFrom: ResourceCreatedPayloadGeneratedFrom?
   public var generationPrompt: String?
+  public var originatedFrom: ResourceOrigin?
   public var generator: OneOrMoreAgents?
   public var creator: Agent?
   public var wasAttributedTo: OneOrMoreAgents?
@@ -21000,7 +21013,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     entityTypes: [String]? = nil, storageUri: String? = nil, language: String? = nil,
     isDraft: Bool? = nil, jobId: JobId? = nil,
     generatedFrom: ResourceCreatedPayloadGeneratedFrom? = nil, generationPrompt: String? = nil,
-    generator: OneOrMoreAgents? = nil, creator: Agent? = nil,
+    originatedFrom: ResourceOrigin? = nil, generator: OneOrMoreAgents? = nil, creator: Agent? = nil,
     wasAttributedTo: OneOrMoreAgents? = nil
   ) {
     self.name = name
@@ -21014,6 +21027,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     self.jobId = jobId
     self.generatedFrom = generatedFrom
     self.generationPrompt = generationPrompt
+    self.originatedFrom = originatedFrom
     self.generator = generator
     self.creator = creator
     self.wasAttributedTo = wasAttributedTo
@@ -21031,6 +21045,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     self.jobId = try c.ifPresent("jobId")
     self.generatedFrom = try c.ifPresent("generatedFrom")
     self.generationPrompt = try c.ifPresent("generationPrompt")
+    self.originatedFrom = try c.ifPresent("originatedFrom")
     self.generator = try c.ifPresent("generator")
     self.creator = try c.ifPresent("creator")
     self.wasAttributedTo = try c.ifPresent("wasAttributedTo")
@@ -21048,6 +21063,7 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.jobId, as: "jobId")
     try c.encodeIfPresent(self.generatedFrom, as: "generatedFrom")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
+    try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
     try c.encodeIfPresent(self.generator, as: "generator")
     try c.encodeIfPresent(self.creator, as: "creator")
     try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
@@ -21103,7 +21119,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
   public var isDraft: Bool?
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
-  public var originatedFrom: String?
+  public var originatedFrom: ResourceOrigin?
   public var rest: [String: JSONValue]
   public init(
     context: ResourceDescriptorContext, id: ResourceId, type: OneOrMoreStrings? = nil, name: String,
@@ -21116,7 +21132,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     conformsTo: OneOrMoreUris? = nil, availableFormats: [String]? = nil,
     representations: ResourceDescriptorRepresentations, archived: Bool? = nil,
     entityTypes: [String]? = nil, isDraft: Bool? = nil, sourceAnnotationId: AnnotationId? = nil,
-    sourceResourceId: ResourceId? = nil, originatedFrom: String? = nil,
+    sourceResourceId: ResourceId? = nil, originatedFrom: ResourceOrigin? = nil,
     rest: [String: JSONValue] = [:]
   ) {
     self.context = context
@@ -21493,6 +21509,30 @@ extension ResourceMovedPayload: Held {
   public static var heldShape: Shape { Shape(ref: "ResourceMovedPayload") }
 }
 
+public struct ResourceOrigin: Codable, Sendable, Hashable {
+  public var address: String
+  public var learned: OriginLearned
+  public init(address: String, learned: OriginLearned) {
+    self.address = address
+    self.learned = learned
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["address", "learned"], in: "ResourceOrigin")
+    self.address = try c.value("address")
+    self.learned = try c.value("learned")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.address, as: "address")
+    try c.encode(self.learned, as: "learned")
+  }
+}
+
+extension ResourceOrigin: Held {
+  public static var heldShape: Shape { Shape(ref: "ResourceOrigin") }
+}
+
 public struct ResourceRepresentation: Codable, Sendable, Hashable {
   public var data: Binary
   public var contentType: String
@@ -21608,6 +21648,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
   public var generationPrompt: String?
+  public var originatedFrom: String?
   public var generator: String?
   public var jobId: JobId?
   public var isDraft: String?
@@ -21616,9 +21657,9 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
   public init(
     name: String, file: Binary, format: String, storageUri: String, language: String? = nil,
     entityTypes: String? = nil, sourceAnnotationId: AnnotationId? = nil,
-    sourceResourceId: ResourceId? = nil, generationPrompt: String? = nil, generator: String? = nil,
-    jobId: JobId? = nil, isDraft: String? = nil, cloneToken: String? = nil,
-    archiveOriginal: String? = nil
+    sourceResourceId: ResourceId? = nil, generationPrompt: String? = nil,
+    originatedFrom: String? = nil, generator: String? = nil, jobId: JobId? = nil,
+    isDraft: String? = nil, cloneToken: String? = nil, archiveOriginal: String? = nil
   ) {
     self.name = name
     self.file = file
@@ -21629,6 +21670,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     self.sourceAnnotationId = sourceAnnotationId
     self.sourceResourceId = sourceResourceId
     self.generationPrompt = generationPrompt
+    self.originatedFrom = originatedFrom
     self.generator = generator
     self.jobId = jobId
     self.isDraft = isDraft
@@ -21646,6 +21688,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     self.sourceAnnotationId = try c.ifPresent("sourceAnnotationId")
     self.sourceResourceId = try c.ifPresent("sourceResourceId")
     self.generationPrompt = try c.ifPresent("generationPrompt")
+    self.originatedFrom = try c.ifPresent("originatedFrom")
     self.generator = try c.ifPresent("generator")
     self.jobId = try c.ifPresent("jobId")
     self.isDraft = try c.ifPresent("isDraft")
@@ -21663,6 +21706,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.sourceAnnotationId, as: "sourceAnnotationId")
     try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
+    try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
     try c.encodeIfPresent(self.generator, as: "generator")
     try c.encodeIfPresent(self.jobId, as: "jobId")
     try c.encodeIfPresent(self.isDraft, as: "isDraft")
@@ -22378,7 +22422,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
   public var isDraft: Bool?
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
-  public var originatedFrom: String?
+  public var originatedFrom: ResourceOrigin?
   public var score: Double?
   public var matchReason: String?
   public var rest: [String: JSONValue]
@@ -22393,8 +22437,8 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     conformsTo: OneOrMoreUris? = nil, availableFormats: [String]? = nil,
     representations: ResourceDescriptorRepresentations, archived: Bool? = nil,
     entityTypes: [String]? = nil, isDraft: Bool? = nil, sourceAnnotationId: AnnotationId? = nil,
-    sourceResourceId: ResourceId? = nil, originatedFrom: String? = nil, score: Double? = nil,
-    matchReason: String? = nil, rest: [String: JSONValue] = [:]
+    sourceResourceId: ResourceId? = nil, originatedFrom: ResourceOrigin? = nil,
+    score: Double? = nil, matchReason: String? = nil, rest: [String: JSONValue] = [:]
   ) {
     self.context = context
     self.id = id
@@ -28851,13 +28895,14 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
   public var isDraft: Bool?
   public var generatedFrom: YieldCreateCommandGeneratedFrom?
   public var generationPrompt: String?
+  public var originatedFrom: ResourceOrigin?
   public var generator: OneOrMoreAgents?
   public init(
     _userId: UserId? = nil, _roles: [String]? = nil, jobId: JobId? = nil, name: String,
     storageUri: String, contentChecksum: String, byteSize: Int, format: ContentFormat,
     language: String? = nil, entityTypes: [String]? = nil, isDraft: Bool? = nil,
     generatedFrom: YieldCreateCommandGeneratedFrom? = nil, generationPrompt: String? = nil,
-    generator: OneOrMoreAgents? = nil
+    originatedFrom: ResourceOrigin? = nil, generator: OneOrMoreAgents? = nil
   ) {
     self._userId = _userId
     self._roles = _roles
@@ -28872,6 +28917,7 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
     self.isDraft = isDraft
     self.generatedFrom = generatedFrom
     self.generationPrompt = generationPrompt
+    self.originatedFrom = originatedFrom
     self.generator = generator
   }
   public init(from decoder: any Decoder) throws {
@@ -28889,6 +28935,7 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
     self.isDraft = try c.ifPresent("isDraft")
     self.generatedFrom = try c.ifPresent("generatedFrom")
     self.generationPrompt = try c.ifPresent("generationPrompt")
+    self.originatedFrom = try c.ifPresent("originatedFrom")
     self.generator = try c.ifPresent("generator")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -28906,6 +28953,7 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.isDraft, as: "isDraft")
     try c.encodeIfPresent(self.generatedFrom, as: "generatedFrom")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
+    try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
     try c.encodeIfPresent(self.generator, as: "generator")
   }
 }
@@ -36952,6 +37000,8 @@ internal let requiredSchemas: [String: Shape] = {
       .string("yield:clone-create"), .string("yield:clone-resource-requested"),
       .string("yield:clone-token-requested"),
     ])
+  shapes["OriginLearned"] = Shape(
+    kinds: [.string], enumeration: [.string("given"), .string("read"), .string("stated")])
   shapes["OutputStream"] = Shape(
     kinds: [.string], enumeration: [.string("stdout"), .string("stderr")])
   shapes["PdfClass"] = Shape(
@@ -37455,7 +37505,8 @@ internal let requiredSchemas: [String: Shape] = {
         ]), "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "OneOrMoreAgents"),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
       "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "storageUri": Shape(kinds: [.string]), "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
+      "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
+      "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
     ])
   shapes["ResourceDescriptor"] = Shape(
     kinds: [.object], required: ["@context", "@id", "name", "representations"],
@@ -37490,7 +37541,7 @@ internal let requiredSchemas: [String: Shape] = {
         ]), "isDraft": Shape(kinds: [.boolean]),
       "isPartOf": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "license": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "originatedFrom": Shape(kinds: [.string]),
+      "originatedFrom": Shape(ref: "ResourceOrigin"),
       "representations": Shape(
         kinds: [.object, .array],
         oneOf: [
@@ -37512,6 +37563,10 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ResourceMovedPayload"] = Shape(
     kinds: [.object], required: ["fromUri", "toUri"],
     members: ["fromUri": Shape(kinds: [.string]), "toUri": Shape(kinds: [.string])])
+  shapes["ResourceOrigin"] = Shape(
+    kinds: [.object], required: ["address", "learned"],
+    members: ["address": Shape(kinds: [.string]), "learned": Shape(ref: "OriginLearned")],
+    closed: ["address", "learned"])
   shapes["ResourceRepresentation"] = Shape(
     kinds: [.object], required: ["data", "contentType"],
     members: ["contentType": Shape(kinds: [.string], minLength: 1), "data": Shape(ref: "Binary")],
@@ -37538,7 +37593,8 @@ internal let requiredSchemas: [String: Shape] = {
       "format": Shape(kinds: [.string]), "generationPrompt": Shape(kinds: [.string]),
       "generator": Shape(kinds: [.string]), "isDraft": Shape(kinds: [.string]),
       "jobId": Shape(ref: "JobId"), "language": Shape(kinds: [.string]),
-      "name": Shape(kinds: [.string]), "sourceAnnotationId": Shape(ref: "AnnotationId"),
+      "name": Shape(kinds: [.string]), "originatedFrom": Shape(kinds: [.string]),
+      "sourceAnnotationId": Shape(ref: "AnnotationId"),
       "sourceResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   shapes["ResourceView"] = Shape(
@@ -39321,7 +39377,7 @@ internal let requiredSchemas: [String: Shape] = {
         ]), "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "OneOrMoreAgents"),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
       "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "storageUri": Shape(kinds: [.string]),
+      "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
     ])
   shapes["YieldCreateOk"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])

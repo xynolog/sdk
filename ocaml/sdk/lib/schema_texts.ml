@@ -194,9 +194,10 @@ let gateway_openapi =
    creation\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"The \
    upload is not multipart/form-data, or not a ResourceUpload (a field it \
    requires is missing, or one is not what it must be); the format's base \
-   media type is not a SupportedMediaType; `entityTypes` or `generator` is not \
-   what it must be; or the upload carries no `Idempotency-Key`, or one that is \
-   not 1 to 255 characters. The message names what is \
+   media type is not a SupportedMediaType; `entityTypes`, `generator` or \
+   `originatedFrom` is not what it must be; or the upload carries no \
+   `Idempotency-Key`, or one that is not 1 to 255 characters. The message \
+   names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an upload the Archivist recorded with other fields \
    or other bytes: a key used for two different uploads. Nothing is stored or \
@@ -2320,7 +2321,14 @@ let gateway_openapi =
    several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
    URI, or a non-empty list of them: a JSON-LD term that may name one resource \
    or \
-   several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"PdfClass\":{\"description\":\"The \
+   several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+   the address a resource came from was learned, in the word of whoever \
+   yielded the resource. 'given': the application the content was in handed \
+   the address over with it. 'read': the address was looked for, as in the \
+   page a browser had in front, so it may be the wrong one. 'stated': a person \
+   typed the address, or corrected it. Never defaulted: an address whose \
+   learning is not known is not \
+   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
    definitions/tables/smelter/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
@@ -2485,7 +2493,11 @@ let gateway_openapi =
    here.\"},\"generatedFrom\":{\"description\":\"What this resource was \
    generated from: the resource, and the annotation on it when the generation \
    was for one. The resource's descriptor names the resource as \
-   `wasDerivedFrom`.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"resourceId\"]},\"generationPrompt\":{\"type\":\"string\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   `wasDerivedFrom`.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"resourceId\"]},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
+   address this resource came from and how it was learned, as the create \
+   stated them. The resource's descriptor carries the same. Absent when the \
+   create stated \
+   none.\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
    requested this resource \226\128\148 derived by the knowledge base at write \
    time, never sent by the emitter. For a resource created in fulfilment of a \
    job, the requester recorded on that job's job:assigned; otherwise the \
@@ -2535,9 +2547,13 @@ let gateway_openapi =
    ID of annotation that triggered \
    generation\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Application-specific: \
    ID of source resource for \
-   clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original URI \
-   from a source knowledge base when this resource was \
-   imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceErrorEvent\":{\"description\":\"A \
+   clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
+   address this resource came from and how it was learned, as its \
+   `yield:created` records them. It says how the resource came to be, so new \
+   content leaves it as it is. A descriptor read from the record carries it \
+   when one was stated. One read from the graph, as a search's may be, does \
+   not carry it. A clone has none of its own; its source, `sourceResourceId`, \
+   may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceErrorEvent\":{\"description\":\"A \
    client-local notice that a command on a resource failed, for a UI to show: \
    the payload of `mark:create-error`, `mark:delete-error` and \
    `bind:body-error`. Emitted by the caller that awaited the command, which \
@@ -2558,7 +2574,16 @@ let gateway_openapi =
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
    file:// URI\",\"type\":\"string\"},\"toUri\":{\"description\":\"New file:// \
-   URI\",\"type\":\"string\"}},\"required\":[\"fromUri\",\"toUri\"]},\"ResourceUnarchivedPayload\":{\"description\":\"Payload \
+   URI\",\"type\":\"string\"}},\"required\":[\"fromUri\",\"toUri\"]},\"ResourceOrigin\":{\"description\":\"The \
+   address a resource came from, and how that address was learned. A whole \
+   page and a passage of it have the same one: nothing here says which the \
+   resource is. It is the word of whoever yielded the resource: the knowledge \
+   base records it and does not check \
+   it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+   the content was: any absolute URI, a web page's (`https:`) or a mail \
+   message's (`message:`) among them. A reader makes a link of it only when it \
+   knows the scheme to be safe to \
+   open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/components/schemas/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"ResourceUnarchivedPayload\":{\"description\":\"Payload \
    for mark:unarchived domain event (empty \
    payload)\",\"type\":\"object\"},\"ResourceUpdatedPayload\":{\"description\":\"Payload \
    for yield:updated domain \
@@ -2589,7 +2614,10 @@ let gateway_openapi =
    on. Nested into generatedFrom.resourceId on the persisted \
    event.\"},\"generationPrompt\":{\"description\":\"For AI-generated \
    resources: the prompt that drove \
-   generation\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
+   generation\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
+   address the content came from and how it was learned: a JSON-stringified \
+   ResourceOrigin. Absent when the uploader knows \
+   none.\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
    AI-generated resources: JSON-stringified Agent naming the model/worker that \
    produced the content. Its identity must be the uploading agent's own \
    \226\128\148 the knowledge base refuses a generator naming anyone else. \
@@ -2605,7 +2633,7 @@ let gateway_openapi =
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
-   `entityTypes` and the generation fields are then not \
+   `entityTypes`, `originatedFrom` and the generation fields are then not \
    read.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"ResourceView\":{\"description\":\"A \
@@ -2943,7 +2971,10 @@ let gateway_openapi =
    Representation (`Representation.storageUri`), which is its single home; \
    this field is the message that puts it there. Working-tree URI, only \
    file:// is supported (e.g. \
-   file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"The \
+   file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
+   address the content came from and how it was learned. Absent when the \
+   emitter knows \
+   none.\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"The \
    Software peer that produced the content, when software did. Its identity \
    must be the emitter's own \226\128\148 the knowledge base refuses a \
    generator naming anyone else, and supplies it from the verified emitter \
@@ -3166,8 +3197,8 @@ let archivist_openapi =
    key.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
    or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
    not a ResourceUpload; the base media type is not supported; or \
-   `entityTypes` or `generator` is not what it must be. The message names what \
-   is \
+   `entityTypes`, `generator` or `originatedFrom` is not what it must be. The \
+   message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"422\":{\"description\":\"The \
    `Idempotency-Key` names a resource its principal recorded from other fields \
    or other bytes. Nothing is stored or \
@@ -3620,7 +3651,14 @@ let archivist_openapi =
    several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
    URI, or a non-empty list of them: a JSON-LD term that may name one resource \
    or \
-   several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"PdfClass\":{\"description\":\"The \
+   several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+   the address a resource came from was learned, in the word of whoever \
+   yielded the resource. 'given': the application the content was in handed \
+   the address over with it. 'read': the address was looked for, as in the \
+   page a browser had in front, so it may be the wrong one. 'stated': a person \
+   typed the address, or corrected it. Never defaulted: an address whose \
+   learning is not known is not \
+   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
    definitions/tables/smelter/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
@@ -3708,9 +3746,13 @@ let archivist_openapi =
    ID of annotation that triggered \
    generation\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Application-specific: \
    ID of source resource for \
-   clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original URI \
-   from a source knowledge base when this resource was \
-   imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
+   clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
+   address this resource came from and how it was learned, as its \
+   `yield:created` records them. It says how the resource came to be, so new \
+   content leaves it as it is. A descriptor read from the record carries it \
+   when one was stated. One read from the graph, as a search's may be, does \
+   not carry it. A clone has none of its own; its source, `sourceResourceId`, \
+   may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceId\":{\"description\":\"A \
    resource's id: a name, never the resource's URI or a path. 1 to 128 of the \
    letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
    It is one segment of a URL and one name in a file system, and it is held to \
@@ -3718,7 +3760,16 @@ let archivist_openapi =
    else. How one is made is no part of the rule. `__system__` is the one that \
    names no resource: the scope events about the knowledge base itself are \
    logged \
-   under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceUpload\":{\"description\":\"The \
+   under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+   address a resource came from, and how that address was learned. A whole \
+   page and a passage of it have the same one: nothing here says which the \
+   resource is. It is the word of whoever yielded the resource: the knowledge \
+   base records it and does not check \
+   it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+   the content was: any absolute URI, a web page's (`https:`) or a mail \
+   message's (`message:`) among them. A reader makes a link of it only when it \
+   knows the scheme to be safe to \
+   open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/components/schemas/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"ResourceUpload\":{\"description\":\"The \
    multipart upload that creates a resource. A client sends it to the \
    gateway's `POST /resources`; the gateway forwards it untouched to the \
    Archivist's `POST /resources`, which stores the bytes and records the \
@@ -3743,7 +3794,10 @@ let archivist_openapi =
    on. Nested into generatedFrom.resourceId on the persisted \
    event.\"},\"generationPrompt\":{\"description\":\"For AI-generated \
    resources: the prompt that drove \
-   generation\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
+   generation\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
+   address the content came from and how it was learned: a JSON-stringified \
+   ResourceOrigin. Absent when the uploader knows \
+   none.\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
    AI-generated resources: JSON-stringified Agent naming the model/worker that \
    produced the content. Its identity must be the uploading agent's own \
    \226\128\148 the knowledge base refuses a generator naming anyone else. \
@@ -3759,7 +3813,7 @@ let archivist_openapi =
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
-   `entityTypes` and the generation fields are then not \
+   `entityTypes`, `originatedFrom` and the generation fields are then not \
    read.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"Selector\":{\"description\":\"One \
@@ -6166,7 +6220,14 @@ let service_schemas =
    several.\",\"oneOf\":[{\"type\":\"string\"},{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1}]},\"OneOrMoreUris\":{\"description\":\"One \
    URI, or a non-empty list of them: a JSON-LD term that may name one resource \
    or \
-   several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"PdfClass\":{\"description\":\"The \
+   several.\",\"oneOf\":[{\"type\":\"string\",\"format\":\"uri\"},{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"uri\"},\"minItems\":1}]},\"OriginLearned\":{\"description\":\"How \
+   the address a resource came from was learned, in the word of whoever \
+   yielded the resource. 'given': the application the content was in handed \
+   the address over with it. 'read': the address was looked for, as in the \
+   page a browser had in front, so it may be the wrong one. 'stated': a person \
+   typed the address, or corrected it. Never defaulted: an address whose \
+   learning is not known is not \
+   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
    definitions/tables/smelter/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
@@ -6346,7 +6407,11 @@ let service_schemas =
    here.\"},\"generatedFrom\":{\"description\":\"What this resource was \
    generated from: the resource, and the annotation on it when the generation \
    was for one. The resource's descriptor names the resource as \
-   `wasDerivedFrom`.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"resourceId\"]},\"generationPrompt\":{\"type\":\"string\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   `wasDerivedFrom`.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"resourceId\"]},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/definitions/ResourceOrigin\",\"description\":\"The \
+   address this resource came from and how it was learned, as the create \
+   stated them. The resource's descriptor carries the same. Absent when the \
+   create stated \
+   none.\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
    requested this resource \226\128\148 derived by the knowledge base at write \
    time, never sent by the emitter. For a resource created in fulfilment of a \
    job, the requester recorded on that job's job:assigned; otherwise the \
@@ -6396,9 +6461,13 @@ let service_schemas =
    ID of annotation that triggered \
    generation\"},\"sourceResourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Application-specific: \
    ID of source resource for \
-   clones/derivatives\"},\"originatedFrom\":{\"description\":\"Original URI \
-   from a source knowledge base when this resource was \
-   imported\",\"type\":\"string\",\"format\":\"uri\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceErrorEvent\":{\"description\":\"A \
+   clones/derivatives\"},\"originatedFrom\":{\"$ref\":\"#/definitions/ResourceOrigin\",\"description\":\"The \
+   address this resource came from and how it was learned, as its \
+   `yield:created` records them. It says how the resource came to be, so new \
+   content leaves it as it is. A descriptor read from the record carries it \
+   when one was stated. One read from the graph, as a search's may be, does \
+   not carry it. A clone has none of its own; its source, `sourceResourceId`, \
+   may.\"}},\"required\":[\"@context\",\"@id\",\"name\",\"representations\"],\"additionalProperties\":true},\"ResourceErrorEvent\":{\"description\":\"A \
    client-local notice that a command on a resource failed, for a UI to show: \
    the payload of `mark:create-error`, `mark:delete-error` and \
    `bind:body-error`. Emitted by the caller that awaited the command, which \
@@ -6419,7 +6488,16 @@ let service_schemas =
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
    file:// URI\",\"type\":\"string\"},\"toUri\":{\"description\":\"New file:// \
-   URI\",\"type\":\"string\"}},\"required\":[\"fromUri\",\"toUri\"]},\"ResourceUnarchivedPayload\":{\"description\":\"Payload \
+   URI\",\"type\":\"string\"}},\"required\":[\"fromUri\",\"toUri\"]},\"ResourceOrigin\":{\"description\":\"The \
+   address a resource came from, and how that address was learned. A whole \
+   page and a passage of it have the same one: nothing here says which the \
+   resource is. It is the word of whoever yielded the resource: the knowledge \
+   base records it and does not check \
+   it.\",\"type\":\"object\",\"properties\":{\"address\":{\"description\":\"Where \
+   the content was: any absolute URI, a web page's (`https:`) or a mail \
+   message's (`message:`) among them. A reader makes a link of it only when it \
+   knows the scheme to be safe to \
+   open.\",\"type\":\"string\",\"format\":\"uri\"},\"learned\":{\"$ref\":\"#/definitions/OriginLearned\"}},\"required\":[\"address\",\"learned\"],\"additionalProperties\":false},\"ResourceUnarchivedPayload\":{\"description\":\"Payload \
    for mark:unarchived domain event (empty \
    payload)\",\"type\":\"object\"},\"ResourceUpdatedPayload\":{\"description\":\"Payload \
    for yield:updated domain \
@@ -6450,7 +6528,10 @@ let service_schemas =
    on. Nested into generatedFrom.resourceId on the persisted \
    event.\"},\"generationPrompt\":{\"description\":\"For AI-generated \
    resources: the prompt that drove \
-   generation\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
+   generation\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
+   address the content came from and how it was learned: a JSON-stringified \
+   ResourceOrigin. Absent when the uploader knows \
+   none.\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
    AI-generated resources: JSON-stringified Agent naming the model/worker that \
    produced the content. Its identity must be the uploading agent's own \
    \226\128\148 the knowledge base refuses a generator naming anyone else. \
@@ -6466,7 +6547,7 @@ let service_schemas =
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
-   `entityTypes` and the generation fields are then not \
+   `entityTypes`, `originatedFrom` and the generation fields are then not \
    read.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"ResourceView\":{\"description\":\"A \
@@ -7068,7 +7149,10 @@ let service_schemas =
    Representation (`Representation.storageUri`), which is its single home; \
    this field is the message that puts it there. Working-tree URI, only \
    file:// is supported (e.g. \
-   file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"The \
+   file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/definitions/ResourceOrigin\",\"description\":\"The \
+   address the content came from and how it was learned. Absent when the \
+   emitter knows \
+   none.\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"The \
    Software peer that produced the content, when software did. Its identity \
    must be the emitter's own \226\128\148 the knowledge base refuses a \
    generator naming anyone else, and supplies it from the verified emitter \
@@ -8285,7 +8369,7 @@ let stack_schemas : (string * string) list =
     ( "https://xynolog.org/protocol/Image.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Image.json\",\"title\":\"Image\",\"description\":\"The \
        container image a service runs, as a registry names it: \
-       `ghcr.io/xynolog/xynolog-gateway:latest`.\",\"type\":\"string\",\"minLength\":1}"
+       `ghcr.io/xynolog/xynolog-gateway:26.12.0`.\",\"type\":\"string\",\"minLength\":1}"
     );
     ( "https://xynolog.org/protocol/Inference.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Inference.json\",\"title\":\"Inference\",\"description\":\"The \

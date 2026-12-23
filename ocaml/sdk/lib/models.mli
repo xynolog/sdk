@@ -425,6 +425,7 @@ val one_or_more_strings : [ `OneOrMoreStrings ] descriptor
 val one_or_more_uris : [ `OneOrMoreUris ] descriptor
 val open_resource : [ `OpenResource ] descriptor
 val operation_name : [ `OperationName ] descriptor
+val origin_learned : [ `OriginLearned ] descriptor
 val output_stream : [ `OutputStream ] descriptor
 val pdf_class : [ `PdfClass ] descriptor
 val pdf_coordinate : [ `PdfCoordinate ] descriptor
@@ -464,6 +465,7 @@ val resource_descriptor : [ `ResourceDescriptor ] descriptor
 val resource_error_event : [ `ResourceErrorEvent ] descriptor
 val resource_id : [ `ResourceId ] descriptor
 val resource_moved_payload : [ `ResourceMovedPayload ] descriptor
+val resource_origin : [ `ResourceOrigin ] descriptor
 val resource_representation : [ `ResourceRepresentation ] descriptor
 val resource_search_filters : [ `ResourceSearchFilters ] descriptor
 val resource_unarchived_payload : [ `ResourceUnarchivedPayload ] descriptor

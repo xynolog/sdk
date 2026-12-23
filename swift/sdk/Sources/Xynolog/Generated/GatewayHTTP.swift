@@ -137,6 +137,7 @@ public enum UploadField: String, Sendable, CaseIterable {
   case sourceAnnotationId
   case sourceResourceId
   case generationPrompt
+  case originatedFrom
   case generator
   case jobId
   case isDraft

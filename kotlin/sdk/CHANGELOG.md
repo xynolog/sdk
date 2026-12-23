@@ -6,6 +6,30 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.5
 
+### Added
+
+- `xynolog.types.ResourceOrigin`: the address a resource came from (`address`,
+  an absolute URI) and how that address was learned (`learned`, the new
+  `xynolog.types.OriginLearned`: `Given`, `Read` or `Stated`). An upload
+  states one as `PutBinaryRequest.originatedFrom`, which a Java caller sets on
+  its builder, and its form carries it as JSON text in the field
+  `originatedFrom`. One that states none sends no such field (Protocol
+  c307272, protocol#267).
+- The sdk conformance driver's `put` takes `originatedFrom`, an object, for
+  Protocol's `sdk/wire/content-upload`.
+
+### Changed
+
+- **Breaking:** Protocol c307272 (protocol#267):
+  `ResourceDescriptor.originatedFrom` and `ScoredResource.originatedFrom` are
+  a `ResourceOrigin`, where each was a `String` that no released service
+  wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
+  holds one. `YieldCreateCommand` and `ResourceCreatedPayload` gain the same
+  member, null unless it is stated. The constructor, `copy` and `componentN` of
+  `PutBinaryRequest`, `ResourceUpload`, `YieldCreateCommand` and
+  `ResourceCreatedPayload` take it before `generator`, so a call that gives a
+  later member by position changes meaning or no longer compiles.
+
 ## 0.8.4
 
 ### Added

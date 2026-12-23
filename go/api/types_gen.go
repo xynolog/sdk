@@ -8358,7 +8358,7 @@ func (v IdentityUsersListResult) MarshalJSON() ([]byte, error) {
 }
 
 // Image The container image a service runs, as a registry names it:
-// `ghcr.io/xynolog/xynolog-gateway:latest`.
+// `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 type Image string
 
 // Inference The engines a machine uses for a knowledge base: the providers it
@@ -13003,6 +13003,30 @@ func (e OperationName) Valid() bool {
 	return false
 }
 
+// OriginLearned How the address a resource came from was learned, in the word
+// of whoever yielded the resource. 'given': the application the content was
+// in handed the address over with it. 'read': the address was looked for, as
+// in the page a browser had in front, so it may be the wrong one. 'stated': a
+// person typed the address, or corrected it. Never defaulted: an address
+// whose learning is not known is not recorded.
+type OriginLearned string
+
+// The values of OriginLearned.
+const (
+	OriginLearnedGiven  OriginLearned = "given"
+	OriginLearnedRead   OriginLearned = "read"
+	OriginLearnedStated OriginLearned = "stated"
+)
+
+// Valid is whether e is one of OriginLearned's values.
+func (e OriginLearned) Valid() bool {
+	switch e {
+	case OriginLearnedGiven, OriginLearnedRead, OriginLearnedStated:
+		return true
+	}
+	return false
+}
+
 // OutputStream Which of a container's streams a line was on.
 type OutputStream string
 
@@ -13411,6 +13435,7 @@ type PutBinaryRequest struct {
 	// GenerationPrompt For AI-generated resources: the prompt that drove
 	// generation
 	GenerationPrompt *string
+	OriginatedFrom   *ResourceOrigin
 	// Generator The Software peer that produced the content, when software did.
 	// Its identity must be the emitter's own — the knowledge base refuses a
 	// generator naming anyone else, and supplies it from the verified emitter
@@ -13421,8 +13446,8 @@ type PutBinaryRequest struct {
 	IsDraft   *bool
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
-	// entity types; `language`, `entityTypes` and the generation fields are then
-	// not read.
+	// entity types; `language`, `entityTypes`, `originatedFrom` and the
+	// generation fields are then not read.
 	CloneToken      *string
 	ArchiveOriginal *bool
 }
@@ -13932,7 +13957,11 @@ type ResourceCreatedPayload struct {
 	// descriptor names the resource as `wasDerivedFrom`.
 	GeneratedFrom    *ResourceCreatedPayloadGeneratedFrom `json:"generatedFrom,omitempty"`
 	GenerationPrompt *string                              `json:"generationPrompt,omitempty"`
-	Generator        *OneOrMoreAgents                     `json:"generator,omitempty"`
+	// OriginatedFrom The address this resource came from and how it was learned,
+	// as the create stated them. The resource's descriptor carries the same.
+	// Absent when the create stated none.
+	OriginatedFrom *ResourceOrigin  `json:"originatedFrom,omitempty"`
+	Generator      *OneOrMoreAgents `json:"generator,omitempty"`
 	// Creator Who requested this resource — derived by the knowledge base at
 	// write time, never sent by the emitter. For a resource created in
 	// fulfilment of a job, the requester recorded on that job's job:assigned;
@@ -14009,9 +14038,13 @@ type ResourceDescriptor struct {
 	// SourceResourceId Application-specific: ID of source resource for
 	// clones/derivatives
 	SourceResourceId *ResourceId `json:"sourceResourceId,omitempty"`
-	// OriginatedFrom Original URI from a source knowledge base when this
-	// resource was imported
-	OriginatedFrom *string `json:"originatedFrom,omitempty"`
+	// OriginatedFrom The address this resource came from and how it was learned,
+	// as its `yield:created` records them. It says how the resource came to be,
+	// so new content leaves it as it is. A descriptor read from the record
+	// carries it when one was stated. One read from the graph, as a search's may
+	// be, does not carry it. A clone has none of its own; its source,
+	// `sourceResourceId`, may.
+	OriginatedFrom *ResourceOrigin `json:"originatedFrom,omitempty"`
 	// AdditionalProperties is every member the schema does not name, as it came.
 	AdditionalProperties map[string]any `json:"-"`
 }
@@ -14253,6 +14286,18 @@ type ResourceMovedPayload struct {
 	ToUri string `json:"toUri"`
 }
 
+// ResourceOrigin The address a resource came from, and how that address was
+// learned. A whole page and a passage of it have the same one: nothing here
+// says which the resource is. It is the word of whoever yielded the resource:
+// the knowledge base records it and does not check it.
+type ResourceOrigin struct {
+	// Address Where the content was: any absolute URI, a web page's (`https:`)
+	// or a mail message's (`message:`) among them. A reader makes a link of it
+	// only when it knows the scheme to be safe to open.
+	Address string        `json:"address"`
+	Learned OriginLearned `json:"learned"`
+}
+
 // ResourceRepresentation A resource's bytes as the content transport answers
 // them, whole, with the media type it answered with.
 type ResourceRepresentation struct {
@@ -14326,6 +14371,9 @@ type ResourceUpload struct {
 	// GenerationPrompt For AI-generated resources: the prompt that drove
 	// generation
 	GenerationPrompt *string `json:"generationPrompt,omitempty"`
+	// OriginatedFrom The address the content came from and how it was learned: a
+	// JSON-stringified ResourceOrigin. Absent when the uploader knows none.
+	OriginatedFrom *string `json:"originatedFrom,omitempty"`
 	// Generator For AI-generated resources: JSON-stringified Agent naming the
 	// model/worker that produced the content. Its identity must be the uploading
 	// agent's own — the knowledge base refuses a generator naming anyone else.
@@ -14341,8 +14389,8 @@ type ResourceUpload struct {
 	IsDraft *string `json:"isDraft,omitempty"`
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
-	// entity types; `language`, `entityTypes` and the generation fields are then
-	// not read.
+	// entity types; `language`, `entityTypes`, `originatedFrom` and the
+	// generation fields are then not read.
 	CloneToken *string `json:"cloneToken,omitempty"`
 	// ArchiveOriginal With `cloneToken`: 'true' archives the source once the
 	// clone exists.
@@ -14856,9 +14904,13 @@ type ScoredResource struct {
 	// SourceResourceId Application-specific: ID of source resource for
 	// clones/derivatives
 	SourceResourceId *ResourceId `json:"sourceResourceId,omitempty"`
-	// OriginatedFrom Original URI from a source knowledge base when this
-	// resource was imported
-	OriginatedFrom *string `json:"originatedFrom,omitempty"`
+	// OriginatedFrom The address this resource came from and how it was learned,
+	// as its `yield:created` records them. It says how the resource came to be,
+	// so new content leaves it as it is. A descriptor read from the record
+	// carries it when one was stated. One read from the graph, as a search's may
+	// be, does not carry it. A clone has none of its own; its source,
+	// `sourceResourceId`, may.
+	OriginatedFrom *ResourceOrigin `json:"originatedFrom,omitempty"`
 	// Score Relevance score assigned by the matcher; higher is a better
 	// candidate.
 	Score *float64 `json:"score,omitempty"`
@@ -19049,6 +19101,9 @@ type YieldCreateCommand struct {
 	IsDraft          *bool                            `json:"isDraft,omitempty"`
 	GeneratedFrom    *YieldCreateCommandGeneratedFrom `json:"generatedFrom,omitempty"`
 	GenerationPrompt *string                          `json:"generationPrompt,omitempty"`
+	// OriginatedFrom The address the content came from and how it was learned.
+	// Absent when the emitter knows none.
+	OriginatedFrom *ResourceOrigin `json:"originatedFrom,omitempty"`
 	// Generator The Software peer that produced the content, when software did.
 	// Its identity must be the emitter's own — the knowledge base refuses a
 	// generator naming anyone else, and supplies it from the verified emitter

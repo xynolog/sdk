@@ -20,5 +20,6 @@ public sealed record YieldCreateCommand
     [global::Xynolog.Serialization.Wire("isDraft")] public bool? IsDraft { get; init; }
     [global::Xynolog.Serialization.Wire("generatedFrom")] public global::Xynolog.Types.YieldCreateCommandGeneratedFrom? GeneratedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("generationPrompt")] public string? GenerationPrompt { get; init; }
+    [global::Xynolog.Serialization.Wire("originatedFrom")] public global::Xynolog.Types.ResourceOrigin? OriginatedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
 }

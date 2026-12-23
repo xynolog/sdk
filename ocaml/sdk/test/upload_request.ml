@@ -12,6 +12,11 @@ let decoded decode name value =
 
 let identifier of_string = decoded (fun value -> of_string (J.to_string value))
 
+let originated_from =
+  decoded (fun value ->
+      Xynolog.Models.decode Xynolog.Models.resource_origin
+        (Yojson.Safe.to_string value))
+
 let generator =
   decoded (fun value ->
       Xynolog.Models.decode Xynolog.Models.one_or_more_agents
@@ -36,6 +41,7 @@ let of_json input ~file : Xynolog.Records.Put_binary_request.t =
     source_resource_id =
       checked (identifier I.Resource_id.of_string) "sourceResourceId";
     generation_prompt = optional J.to_string "generationPrompt";
+    originated_from = checked originated_from "originatedFrom";
     generator = checked generator "generator";
     job_id = checked (identifier I.Job_id.of_string) "jobId";
     is_draft = optional J.to_bool "isDraft";

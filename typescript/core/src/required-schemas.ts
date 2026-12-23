@@ -10458,6 +10458,7 @@ export const REQUIRED_SCHEMAS: {
       'yield:clone-token-requested',
     ],
   },
+  OriginLearned: { kinds: ['string'], enum: ['given', 'read', 'stated'] },
   OutputStream: { kinds: ['string'], enum: ['stdout', 'stderr'] },
   PdfClass: { kinds: ['string'], enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
   PdfCoordinate: {
@@ -11408,6 +11409,7 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
       name: { kinds: ['string'] },
+      originatedFrom: { ref: 'ResourceOrigin' },
       storageUri: { kinds: ['string'] },
       wasAttributedTo: { ref: 'OneOrMoreAgents' },
     },
@@ -11424,6 +11426,7 @@ export const REQUIRED_SCHEMAS: {
       'jobId',
       'language',
       'name',
+      'originatedFrom',
       'storageUri',
       'wasAttributedTo',
     ],
@@ -11477,7 +11480,7 @@ export const REQUIRED_SCHEMAS: {
       isPartOf: { kinds: ['array'], items: { kinds: ['string'] } },
       license: { kinds: ['string'] },
       name: { kinds: ['string'] },
-      originatedFrom: { kinds: ['string'] },
+      originatedFrom: { ref: 'ResourceOrigin' },
       representations: {
         kinds: ['object', 'array'],
         oneOf: [
@@ -11530,6 +11533,15 @@ export const REQUIRED_SCHEMAS: {
     members: { fromUri: { kinds: ['string'] }, toUri: { kinds: ['string'] } },
     held: ['fromUri', 'toUri'],
   },
+  ResourceOrigin: {
+    kinds: ['object'],
+    required: ['address', 'learned'],
+    members: {
+      address: { kinds: ['string'] },
+      learned: { ref: 'OriginLearned' },
+    },
+    closed: ['address', 'learned'],
+  },
   ResourceRepresentation: {
     kinds: ['object'],
     required: ['data', 'contentType'],
@@ -11578,6 +11590,7 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
       name: { kinds: ['string'] },
+      originatedFrom: { kinds: ['string'] },
       sourceAnnotationId: { ref: 'AnnotationId' },
       sourceResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
@@ -11594,6 +11607,7 @@ export const REQUIRED_SCHEMAS: {
       'jobId',
       'language',
       'name',
+      'originatedFrom',
       'sourceAnnotationId',
       'sourceResourceId',
       'storageUri',
@@ -15152,6 +15166,7 @@ export const REQUIRED_SCHEMAS: {
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
       name: { kinds: ['string'] },
+      originatedFrom: { ref: 'ResourceOrigin' },
       storageUri: { kinds: ['string'] },
     },
     held: [
@@ -15168,6 +15183,7 @@ export const REQUIRED_SCHEMAS: {
       'jobId',
       'language',
       'name',
+      'originatedFrom',
       'storageUri',
     ],
   },

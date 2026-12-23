@@ -655,6 +655,7 @@ module Put_binary_request : sig
     source_annotation_id : Identifiers.Annotation_id.t option;
     source_resource_id : Identifiers.Resource_id.t option;
     generation_prompt : string option;
+    originated_from : [ `ResourceOrigin ] Models.t option;
     generator : [ `OneOrMoreAgents ] Models.t option;
     job_id : Identifiers.Job_id.t option;
     is_draft : bool option;
@@ -1994,6 +1995,14 @@ module Resource_archived_payload : sig
     t -> ([ `ResourceArchivedPayload ] Models.t, Models.decode_error) result
 end
 
+module Resource_origin : sig
+  type t = { address : string; learned : Enums.Origin_learned.t }
+
+  val of_model : [ `ResourceOrigin ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `ResourceOrigin ] Models.t, Models.decode_error) result
+end
+
 module Resource_moved_payload : sig
   type t = { from_uri : string; to_uri : string }
 
@@ -2377,6 +2386,7 @@ module Resource_upload : sig
     source_annotation_id : string option;
     source_resource_id : string option;
     generation_prompt : string option;
+    originated_from : string option;
     generator : string option;
     job_id : string option;
     is_draft : string option;
@@ -7601,6 +7611,7 @@ module Resource_created_payload : sig
     job_id : string option;
     generated_from : Resource_created_payload_generated_from.t option;
     generation_prompt : string option;
+    originated_from : Resource_origin.t option;
     generator : One_or_more_agents.t option;
     creator : Agent.t option;
     was_attributed_to : One_or_more_agents.t option;
@@ -7640,7 +7651,7 @@ module Resource_descriptor : sig
     is_draft : bool option;
     source_annotation_id : string option;
     source_resource_id : string option;
-    originated_from : string option;
+    originated_from : Resource_origin.t option;
     extra : (string * Yojson.Raw.t) list;
   }
 
@@ -7678,7 +7689,7 @@ module Scored_resource : sig
     is_draft : bool option;
     source_annotation_id : string option;
     source_resource_id : string option;
-    originated_from : string option;
+    originated_from : Resource_origin.t option;
     score : float option;
     match_reason : string option;
     extra : (string * Yojson.Raw.t) list;
@@ -7704,6 +7715,7 @@ module Yield_create_command : sig
     is_draft : bool option;
     generated_from : Yield_create_command_generated_from.t option;
     generation_prompt : string option;
+    originated_from : Resource_origin.t option;
     generator : One_or_more_agents.t option;
   }
 

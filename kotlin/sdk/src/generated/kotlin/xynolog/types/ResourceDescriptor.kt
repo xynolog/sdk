@@ -66,8 +66,8 @@ public data class ResourceDescriptor(
     /** Application-specific: ID of source resource for clones/derivatives */
     @get:JvmExposeBoxed
     public val sourceResourceId: ResourceId? = null,
-    /** Original URI from a source knowledge base when this resource was imported */
-    public val originatedFrom: String? = null,
+    /** The address this resource came from and how it was learned, as its `yield:created` records them. It says how the resource came to be, so new content leaves it as it is. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it. A clone has none of its own; its source, `sourceResourceId`, may. */
+    public val originatedFrom: ResourceOrigin? = null,
     /** Every property the schema does not name, as it came. */
     @Transient
     public val rest: JsonObject = JsonObject(emptyMap()),
@@ -100,7 +100,7 @@ public data class ResourceDescriptor(
         private var isDraft: Boolean? = null
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
-        private var originatedFrom: String? = null
+        private var originatedFrom: ResourceOrigin? = null
         private var rest: JsonObject = JsonObject(emptyMap())
 
         public fun type(type: OneOrMoreStrings?): Builder = apply { this.type = type }
@@ -129,7 +129,7 @@ public data class ResourceDescriptor(
         @JvmExposeBoxed
         public fun sourceResourceId(sourceResourceId: ResourceId?): Builder = apply { this.sourceResourceId = sourceResourceId }
 
-        public fun originatedFrom(originatedFrom: String?): Builder = apply { this.originatedFrom = originatedFrom }
+        public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
         public fun rest(rest: JsonObject): Builder = apply { this.rest = rest }
 
         public fun build(): ResourceDescriptor = ResourceDescriptor(context = context, id = id, type = type, name = name, description = description, identifier = identifier, about = about, sameAs = sameAs, isPartOf = isPartOf, hasPart = hasPart, license = license, version = version, dateCreated = dateCreated, dateModified = dateModified, wasDerivedFrom = wasDerivedFrom, wasAttributedTo = wasAttributedTo, generator = generator, conformsTo = conformsTo, availableFormats = availableFormats, representations = representations, archived = archived, entityTypes = entityTypes, isDraft = isDraft, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, originatedFrom = originatedFrom, rest = rest)

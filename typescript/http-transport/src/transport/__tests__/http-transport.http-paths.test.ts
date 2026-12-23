@@ -544,7 +544,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       expect(getPostedForm().get('entityTypes')).toBeNull();
     });
 
-    test('appends the full set of generation-provenance fields', async () => {
+    test('appends the full set of provenance fields', async () => {
       const agent = {
         '@type': 'Software' as const,
         '@id': 'did:web:example.com:agents:xynolog-worker',
@@ -561,6 +561,10 @@ describe('HttpTransport — HTTP wire shape', () => {
         sourceResourceId: resourceId('res-abc'),
         sourceAnnotationId: annotationId('ann-xyz'),
         generationPrompt: 'Summarize the key points',
+        originatedFrom: {
+          address: 'https://example.org/report',
+          learned: 'read',
+        },
         generator: agent,
         isDraft: true,
         language: 'en',
@@ -570,6 +574,9 @@ describe('HttpTransport — HTTP wire shape', () => {
       expect(form.get('sourceResourceId')).toBe('res-abc');
       expect(form.get('sourceAnnotationId')).toBe('ann-xyz');
       expect(form.get('generationPrompt')).toBe('Summarize the key points');
+      expect(form.get('originatedFrom')).toBe(
+        '{"address":"https://example.org/report","learned":"read"}',
+      );
       const generatorRaw = form.get('generator');
       expect(typeof generatorRaw).toBe('string');
       expect(JSON.parse(generatorRaw as string)).toEqual(agent);

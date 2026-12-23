@@ -202,11 +202,14 @@ var uploadSent = map[string]func(request api.PutBinaryRequest) (string, bool, er
 	uploadFieldSourceAnnotationId: func(r api.PutBinaryRequest) (string, bool, error) { return identified(r.SourceAnnotationId) },
 	uploadFieldSourceResourceId:   func(r api.PutBinaryRequest) (string, bool, error) { return identified(r.SourceResourceId) },
 	uploadFieldGenerationPrompt:   func(r api.PutBinaryRequest) (string, bool, error) { return given(r.GenerationPrompt) },
-	uploadFieldGenerator:          func(r api.PutBinaryRequest) (string, bool, error) { return encoded(r.Generator, r.Generator != nil) },
-	uploadFieldJobId:              func(r api.PutBinaryRequest) (string, bool, error) { return identified(r.JobId) },
-	uploadFieldIsDraft:            func(r api.PutBinaryRequest) (string, bool, error) { return flag(r.IsDraft) },
-	uploadFieldCloneToken:         func(r api.PutBinaryRequest) (string, bool, error) { return given(r.CloneToken) },
-	uploadFieldArchiveOriginal:    func(r api.PutBinaryRequest) (string, bool, error) { return flag(r.ArchiveOriginal) },
+	uploadFieldOriginatedFrom: func(r api.PutBinaryRequest) (string, bool, error) {
+		return encoded(r.OriginatedFrom, r.OriginatedFrom != nil)
+	},
+	uploadFieldGenerator:       func(r api.PutBinaryRequest) (string, bool, error) { return encoded(r.Generator, r.Generator != nil) },
+	uploadFieldJobId:           func(r api.PutBinaryRequest) (string, bool, error) { return identified(r.JobId) },
+	uploadFieldIsDraft:         func(r api.PutBinaryRequest) (string, bool, error) { return flag(r.IsDraft) },
+	uploadFieldCloneToken:      func(r api.PutBinaryRequest) (string, bool, error) { return given(r.CloneToken) },
+	uploadFieldArchiveOriginal: func(r api.PutBinaryRequest) (string, bool, error) { return flag(r.ArchiveOriginal) },
 }
 
 // given is text, sent when it is stated and not empty.

@@ -16,6 +16,7 @@ public sealed record ResourceUpload
     [global::Xynolog.Serialization.Wire("sourceAnnotationId")] public global::Xynolog.Identifiers.AnnotationId? SourceAnnotationId { get; init; }
     [global::Xynolog.Serialization.Wire("sourceResourceId")] public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("generationPrompt")] public string? GenerationPrompt { get; init; }
+    [global::Xynolog.Serialization.Wire("originatedFrom")] public string? OriginatedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("generator")] public string? Generator { get; init; }
     [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
     [global::Xynolog.Serialization.Wire("isDraft")] public string? IsDraft { get; init; }

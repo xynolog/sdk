@@ -92,6 +92,7 @@ internal enum class UploadField(val wire: String, val required: Boolean) {
     SourceAnnotationId("sourceAnnotationId", false),
     SourceResourceId("sourceResourceId", false),
     GenerationPrompt("generationPrompt", false),
+    OriginatedFrom("originatedFrom", false),
     Generator("generator", false),
     JobId("jobId", false),
     IsDraft("isDraft", false),

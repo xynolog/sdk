@@ -623,6 +623,7 @@ library internal
     Xynolog.Internal.Generated.Models.OneOrMoreUris
     Xynolog.Internal.Generated.Models.OpenResource
     Xynolog.Internal.Generated.Models.OperationName
+    Xynolog.Internal.Generated.Models.OriginLearned
     Xynolog.Internal.Generated.Models.OutputStream
     Xynolog.Internal.Generated.Models.PdfClass
     Xynolog.Internal.Generated.Models.PdfCoordinate
@@ -660,6 +661,7 @@ library internal
     Xynolog.Internal.Generated.Models.ResourceErrorEvent
     Xynolog.Internal.Generated.Models.ResourceId
     Xynolog.Internal.Generated.Models.ResourceMovedPayload
+    Xynolog.Internal.Generated.Models.ResourceOrigin
     Xynolog.Internal.Generated.Models.ResourceRepresentation
     Xynolog.Internal.Generated.Models.ResourceRepresentationStream
     Xynolog.Internal.Generated.Models.ResourceSearchFilters

@@ -37,6 +37,7 @@ import xynolog.types.GetResourceResponse
 import xynolog.types.OneOrMoreAgents
 import xynolog.types.Opening
 import xynolog.types.PutBinaryRequest
+import xynolog.types.ResourceOrigin
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.ResourceUpload
@@ -69,7 +70,7 @@ private class Form(request: PutBinaryRequest, private val unreleased: (Throwable
 
     init {
         // Every field the spec's form states, made from the request through the generated form: a field the
-        // request has no value for is left out, and one the form gains is a compile error here until it is set.
+        // request has no value for is left out, and one the form gains fails HttpContentTransportTest until it is set here.
         val form = wireJson.encodeToJsonElement(
             ResourceUpload.serializer(),
             ResourceUpload(
@@ -82,6 +83,7 @@ private class Form(request: PutBinaryRequest, private val unreleased: (Throwable
                 sourceAnnotationId = request.sourceAnnotationId,
                 sourceResourceId = request.sourceResourceId,
                 generationPrompt = request.generationPrompt?.takeIf { it.isNotEmpty() },
+                originatedFrom = request.originatedFrom?.let { wireText(ResourceOrigin.serializer(), it) },
                 generator = request.generator?.let { wireText(OneOrMoreAgents.serializer(), it) },
                 jobId = request.jobId,
                 isDraft = request.isDraft?.toString(),

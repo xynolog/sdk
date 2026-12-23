@@ -3,22 +3,6 @@ import Foundation
 import OpenTelemetryApi
 import Xynolog
 
-extension Dictionary where Key == String, Value == JSONValue {
-  fileprivate func decoded<T: Decodable>(_ key: String, as type: T.Type) throws -> T {
-    guard let value = self[key] else { throw Misuse(description: "\(key) is required") }
-    do {
-      return try JSONDecoder().decode(type, from: JSONEncoder().encode(value))
-    } catch {
-      throw Misuse(description: "\(key) is invalid: \(error)")
-    }
-  }
-
-  fileprivate func optional<T: Decodable>(_ key: String, as type: T.Type) throws -> T? {
-    guard self[key] != nil else { return nil }
-    return try decoded(key, as: type)
-  }
-}
-
 actor WorkerDriver {
   static let operations: Set<String> = [
     "open", "close", "subscribe-resource", "claim", "start", "progress", "checkpoint", "commit",

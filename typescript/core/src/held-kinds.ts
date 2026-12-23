@@ -85,7 +85,7 @@ export const HttpStatus = heldKind<HttpStatus, number>();
 
 /**
  * The container image a service runs, as a registry names it:
- * `ghcr.io/xynolog/xynolog-gateway:latest`.
+ * `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
  */
 export type Image = components['schemas']['Image'];
 

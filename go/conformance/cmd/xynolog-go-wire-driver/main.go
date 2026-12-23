@@ -6,6 +6,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -384,6 +385,27 @@ func resource(args protocol.Arguments, name string) (api.ResourceId, error) {
 	return id, nil
 }
 
+// origin is the argument name, a resource's origin, nil when it is not given.
+func origin(args protocol.Arguments, name string) (*api.ResourceOrigin, error) {
+	raw, given := args[name]
+	if !given {
+		return nil, nil
+	}
+	var stated api.ResourceOrigin
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&stated); err != nil {
+		return nil, protocol.Misused("%s: %v", name, err)
+	}
+	if stated.Address == "" {
+		return nil, protocol.Misused("%s states no address", name)
+	}
+	if !stated.Learned.Valid() {
+		return nil, protocol.Misused("%s: %q is no way an address is learned", name, stated.Learned)
+	}
+	return &stated, nil
+}
+
 // sourcing is how an upload gives the SDK its bytes, content, as a source.
 type sourcing func(args protocol.Arguments, content []byte) (api.ByteSource, error)
 
@@ -493,6 +515,9 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 		} else if ok {
 			*field = &text
 		}
+	}
+	if request.OriginatedFrom, err = origin(args, "originatedFrom"); err != nil {
+		return nil, err
 	}
 	if _, given := args["entityTypes"]; given {
 		entityTypes, err := protocol.Texts(args, "entityTypes")

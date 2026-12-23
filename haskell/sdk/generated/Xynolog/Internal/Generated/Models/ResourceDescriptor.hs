@@ -14,6 +14,7 @@ import Xynolog.Internal.Generated.Models.OneOrMoreStrings
 import Xynolog.Internal.Generated.Models.OneOrMoreUris
 import Xynolog.Internal.Generated.Models.Representation
 import Xynolog.Internal.Generated.Models.ResourceId
+import Xynolog.Internal.Generated.Models.ResourceOrigin
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data ResourceDescriptor = ResourceDescriptor
@@ -42,7 +43,7 @@ data ResourceDescriptor = ResourceDescriptor
     resourceDescriptorIsDraft :: Maybe Bool,
     resourceDescriptorSourceAnnotationId :: Maybe AnnotationId,
     resourceDescriptorSourceResourceId :: Maybe ResourceId,
-    resourceDescriptorOriginatedFrom :: Maybe Text,
+    resourceDescriptorOriginatedFrom :: Maybe ResourceOrigin,
     resourceDescriptorAdditionalProperties :: KM.KeyMap Value
   }
   deriving (Eq, Show)

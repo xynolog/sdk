@@ -102,6 +102,7 @@ private struct Multipart: Sendable {
       entityTypes: try request.entityTypes.flatMap { $0.isEmpty ? nil : try json($0) },
       sourceAnnotationId: request.sourceAnnotationId, sourceResourceId: request.sourceResourceId,
       generationPrompt: request.generationPrompt,
+      originatedFrom: try request.originatedFrom.map { try json($0) },
       generator: try request.generator.map { try json($0) },
       jobId: request.jobId, isDraft: request.isDraft.map(String.init),
       cloneToken: request.cloneToken, archiveOriginal: request.archiveOriginal.map(String.init))

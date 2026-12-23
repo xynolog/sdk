@@ -31897,6 +31897,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/OneOrMoreAgents.json";
     "https://xynolog.org/protocol/OneOrMoreStrings.json";
     "https://xynolog.org/protocol/OneOrMoreUris.json";
+    "https://xynolog.org/protocol/OriginLearned.json";
     "https://xynolog.org/protocol/PdfClass.json";
     "https://xynolog.org/protocol/PdfTextItem.json";
     "https://xynolog.org/protocol/PersistedEventId.json";
@@ -31917,6 +31918,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ResourceErrorEvent.json";
     "https://xynolog.org/protocol/ResourceId.json";
     "https://xynolog.org/protocol/ResourceMovedPayload.json";
+    "https://xynolog.org/protocol/ResourceOrigin.json";
     "https://xynolog.org/protocol/ResourceUnarchivedPayload.json";
     "https://xynolog.org/protocol/ResourceUpdatedPayload.json";
     "https://xynolog.org/protocol/ResourceUpload.json";
@@ -32907,6 +32909,8 @@ let schema root id =
         "specs/src/components/schemas/OneOrMoreStrings.json"
     | "https://xynolog.org/protocol/OneOrMoreUris.json" ->
         "specs/src/components/schemas/OneOrMoreUris.json"
+    | "https://xynolog.org/protocol/OriginLearned.json" ->
+        "specs/src/components/schemas/OriginLearned.json"
     | "https://xynolog.org/protocol/PdfClass.json" ->
         "specs/src/components/schemas/PdfClass.json"
     | "https://xynolog.org/protocol/PdfTextItem.json" ->
@@ -32947,6 +32951,8 @@ let schema root id =
         "specs/src/components/schemas/ResourceId.json"
     | "https://xynolog.org/protocol/ResourceMovedPayload.json" ->
         "specs/src/components/schemas/ResourceMovedPayload.json"
+    | "https://xynolog.org/protocol/ResourceOrigin.json" ->
+        "specs/src/components/schemas/ResourceOrigin.json"
     | "https://xynolog.org/protocol/ResourceUnarchivedPayload.json" ->
         "specs/src/components/schemas/ResourceUnarchivedPayload.json"
     | "https://xynolog.org/protocol/ResourceUpdatedPayload.json" ->
