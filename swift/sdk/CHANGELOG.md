@@ -62,6 +62,10 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEvent.failed` when the queue will try the job again, and `job.failed`
   with its `failureClass` when it will not.
+- **Breaking:** `extensionForMediaType`, `storageFileName` and `storageURI`
+  answer `nil` for a media type the registry has no row for, where they
+  answered `.dat`, which no row states, or a name that ended in it. A caller
+  that must name content of any type gives the extension itself.
 
 ## 0.8.4
 

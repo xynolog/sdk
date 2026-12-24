@@ -10,8 +10,9 @@ public func cloneFormat(_ source: String?) -> String {
   let base = baseMediaType(source ?? "text/plain")
   return mediaTypes.contains { $0.mediaType == base && $0.authorable } ? base : "text/plain"
 }
-public func extensionForMediaType(_ format: String) -> String {
-  mediaTypes.first { $0.mediaType == baseMediaType(format) }?.extension ?? ".dat"
+/// The extension a file of a format takes, with its dot, or nil for a type the registry has no row for.
+public func extensionForMediaType(_ format: String) -> String? {
+  mediaTypes.first { $0.mediaType == baseMediaType(format) }?.extension
 }
 public func mediaTypeForExtension(_ ext: String) -> String? {
   let lower = ext.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -20,7 +21,9 @@ public func mediaTypeForExtension(_ ext: String) -> String? {
   let stated = extensionAliases[dotted] ?? dotted
   return mediaTypes.first { $0.extension == stated }?.mediaType
 }
-public func storageFileName(_ name: String, format: String) -> String {
+/// The name content is stored under, or nil for a format the registry has no row for.
+public func storageFileName(_ name: String, format: String) -> String? {
+  guard let fileExtension = extensionForMediaType(format) else { return nil }
   var slug = ""
   var separated = true
   for point in name.lowercased().unicodeScalars {
@@ -33,10 +36,11 @@ public func storageFileName(_ name: String, format: String) -> String {
     }
   }
   if slug.hasSuffix("-") { slug.removeLast() }
-  return slug + extensionForMediaType(format)
+  return slug + fileExtension
 }
-public func storageURI(_ name: String, format: String) -> String {
-  "file://" + storageFileName(name, format: format)
+/// Where content is stored, at the root of the working tree, or nil for a format the registry has no row for.
+public func storageURI(_ name: String, format: String) -> String? {
+  storageFileName(name, format: format).map { "file://" + $0 }
 }
 public func textSourceOf(_ format: String) -> TextSource {
   let base = baseMediaType(format)

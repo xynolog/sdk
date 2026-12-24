@@ -160,7 +160,18 @@ let () =
       ( "storage filenames",
         cases
           (fun (row : Media.storage_file_name_item) -> row.why)
-          media_types_cases.storage_file_name filename );
+          media_types_cases.storage_file_name filename
+        @ [
+            Alcotest.test_case "a type the registry has no row for is refused"
+              `Quick (fun () ->
+                Alcotest.check_raises "no extension is made up"
+                  (Invalid_argument
+                     "the registry has no media type application/x-proprietary")
+                  (fun () ->
+                    ignore
+                      (Media_types.storage_file_name ~name:"Notes"
+                         ~format:"application/x-proprietary")));
+          ] );
       ( "text sources",
         cases
           (fun (row : Media.text_source_item) -> row.why)

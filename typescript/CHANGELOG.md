@@ -64,6 +64,9 @@ the coming release's, and gathers its changes as they land.
 - A commit nobody acknowledged is `probe-refused` when the knowledge base
   answers `not-found` for its last annotation (protocol#270), as it is for a
   refusal with no code. It was `probe-unreachable`.
+- **Breaking:** `extensionForMediaType` answers `undefined` for a media type
+  the registry has no row for, where it answered `.dat`, which no row states. A
+  caller that must name content of any type gives the extension itself.
 
 ## 0.8.4
 

@@ -450,15 +450,17 @@ describe('media-types registry', () => {
     });
   });
 
-  describe('extensionForMediaType (lenient, for naming foreign content)', () => {
+  describe('extensionForMediaType', () => {
     it('returns the canonical extension for registry types', () => {
       expect(extensionForMediaType('text/markdown')).toBe('.md');
       expect(extensionForMediaType('text/markdown; charset=utf-8')).toBe('.md');
     });
 
-    it('falls back to .dat on registry miss instead of refusing', () => {
-      expect(extensionForMediaType('application/x-proprietary')).toBe('.dat');
-      expect(extensionForMediaType('')).toBe('.dat');
+    it('answers nothing on registry miss', () => {
+      expect(
+        extensionForMediaType('application/x-proprietary'),
+      ).toBeUndefined();
+      expect(extensionForMediaType('')).toBeUndefined();
     });
   });
 
