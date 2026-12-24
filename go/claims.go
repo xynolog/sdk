@@ -122,9 +122,9 @@ func WillRetryAfter(retryCount, maxRetries int, failureClass *api.FailureClass) 
 
 // weakness is how weak an observation of a commit is, as evidence that the
 // batch is on the record. The two a commit is not established by are equally
-// weak: one says the record answered that the annotation is not there, the
-// other that nobody answered, and neither says more than the other. Every
-// evidence the spec names is here, and a test holds the list to the spec.
+// weak: one says the question was refused, the other that nobody answered it,
+// and neither says more than the other. Every evidence the spec names is
+// here, and a test holds the list to the spec.
 var weakness = map[api.DurabilityEvidence]int{
 	api.DurabilityEvidenceAcknowledged:     0,
 	api.DurabilityEvidenceProbeConfirmed:   1,
@@ -463,13 +463,12 @@ func (h *heldJob) askWhetherRecorded(ctx context.Context, resourceID api.Resourc
 	if err == nil {
 		return api.DurabilityEvidenceProbeConfirmed
 	}
-	// A failure reply means the question was answered and the answer was not
-	// the annotation: it is not there (bus.not-found), or the read failed for
-	// its own reasons (bus.rejected). Neither establishes the commit, so the
-	// job says what was observed, and its reader judges. Anything else
-	// (bus.timeout, bus.closed) means nobody answered.
+	// A failure reply is an answer, and not the annotation, so it does not
+	// establish the commit: the job says what was observed, and its reader
+	// judges. Only peer-unavailable is no answer: it is the gateway's word
+	// that no service is connected to give one.
 	var refused *BusRequestError
-	if errors.As(err, &refused) && (refused.Code == api.BusRequestErrorCodeNotFound || refused.Code == api.BusRequestErrorCodeRejected) {
+	if errors.As(err, &refused) && refused.Failure != nil && refused.Code != api.BusRequestErrorCodePeerUnavailable {
 		return api.DurabilityEvidenceProbeRefused
 	}
 	return api.DurabilityEvidenceProbeUnreachable

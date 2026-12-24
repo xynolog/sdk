@@ -2069,6 +2069,8 @@ public object ProtocolData {
             CorpusCase("commit-ack-lost", readJson(root, "conformance/worker/cases/commit-ack-lost.json")),
             CorpusCase("commit-acknowledged", readJson(root, "conformance/worker/cases/commit-acknowledged.json")),
             CorpusCase("commit-empty", readJson(root, "conformance/worker/cases/commit-empty.json")),
+            CorpusCase("commit-probe-any-refusal", readJson(root, "conformance/worker/cases/commit-probe-any-refusal.json")),
+            CorpusCase("commit-probe-peer-unavailable", readJson(root, "conformance/worker/cases/commit-probe-peer-unavailable.json")),
             CorpusCase("commit-probe-refused", readJson(root, "conformance/worker/cases/commit-probe-refused.json")),
             CorpusCase("commit-probe-unreachable", readJson(root, "conformance/worker/cases/commit-probe-unreachable.json")),
             CorpusCase("commit-refused", readJson(root, "conformance/worker/cases/commit-refused.json")),

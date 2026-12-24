@@ -57,6 +57,12 @@ func sayAsJob<Payload>(
     trace: jobSendingTrace(trace))
 }
 
+/// The codes of a request its service refused: every one a failure reply gives but
+/// `peer-unavailable`'s, the gateway's word that no service is connected to answer.
+private let refusals = Set(
+  CommandErrorCode.allCases.filter { $0 != .peerUnavailable }.map(busRequestCode(for:))
+    + [unrecognizedBusFailure])
+
 protocol WorkerLease: HeldJob, AnyObject {
   func signalCancellation() async
 }
@@ -196,10 +202,11 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
           over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: sendingTrace,
           enqueued: nil)
         observed(.probeConfirmed)
+      } catch let refusal as BusRequestError where refusals.contains(refusal.reason) {
+        observed(.probeRefused)
+        throw timeout
       } catch {
-        let reason = (error as? BusRequestError)?.reason
-        observed(
-          reason == .busRejected || reason == .busNotFound ? .probeRefused : .probeUnreachable)
+        observed(.probeUnreachable)
         throw timeout
       }
     }

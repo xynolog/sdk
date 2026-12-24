@@ -158,13 +158,12 @@ private let heldJobsMessages = [
   Operations.browseAnnotationRequested.request.name,
 ]
 
-// A commit nobody acknowledged is followed by a question: is its last annotation there? A refusal
-// answers it with no annotation, because none is there or because the read failed, and establishes
-// neither, so the job's failure states the refusal.
-@Test(arguments: ["not-found", nil])
-func aCommitWhoseQuestionIsRefusedIsStatedAsProbeRefused(code: String?) async throws {
+/// What the failure of a job says of a commit nobody acknowledged, whose question, whether its last
+/// annotation is there, failed with `failure`.
+private func durabilityOfACommit(whoseQuestionFailsWith failure: any Error) async throws
+  -> JSONValue?
+{
   let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
-  let question = try #require(wireOperations[Operations.browseAnnotationRequested.request.name])
   let claimed = Answers()
   probe.handle { name, _ in
     switch name {
@@ -174,9 +173,7 @@ func aCommitWhoseQuestionIsRefusedIsStatedAsProbeRefused(code: String?) async th
     case Operations.markCommit.request.name:
       throw BusRequestError(.busTimeout, "mark:commit was never acknowledged")
     case Operations.browseAnnotationRequested.request.name:
-      var refusal: [String: JSONValue] = ["message": .string("Annotation not found")]
-      if let code { refusal["code"] = .string(code) }
-      throw projectFailure(refusal, on: question.failure, stamps: question.failureStamps)
+      throw failure
     default:
       throw ShapeFailure.shape("Unscripted request: \(name)")
     }
@@ -195,8 +192,33 @@ func aCommitWhoseQuestionIsRefusedIsStatedAsProbeRefused(code: String?) async th
   } catch let error as BusRequestError { #expect(error.reason == .busTimeout) }
   try await held.fail("a commit was not established", failure: nil)
   let failed = try #require(probe.calls.first { $0.name == Channels.jobFail.name })
-  #expect(failed.payload["durability"] == .string("probe-refused"))
   await claims.stop()
+  return failed.payload["durability"]
+}
+
+// A failure reply answers the question without the annotation, under any code, one from a later
+// peer among them, or none. `peer-unavailable` alone says that no service is connected to answer.
+@Test(arguments: CommandErrorCode.allCases.map(\.rawValue) + ["not-a-code-yet", nil])
+func aQuestionAnsweredWithAFailureIsRefusedWhenAServiceAnswered(code: String?) async throws {
+  let question = try #require(wireOperations[Operations.browseAnnotationRequested.request.name])
+  var reply: [String: JSONValue] = ["message": .string("refused")]
+  if let code { reply["code"] = .string(code) }
+  let failure = projectFailure(reply, on: question.failure, stamps: question.failureStamps)
+  let unconnected = code == CommandErrorCode.peerUnavailable.rawValue
+  #expect(
+    try await durabilityOfACommit(whoseQuestionFailsWith: failure)
+      == .string(unconnected ? "probe-unreachable" : "probe-refused"))
+}
+
+@Test(arguments: [
+  BusRequestError(.busTimeout, "no reply came") as any Error,
+  BusRequestError(.busClosed, "the transport closed"),
+  BusRequestError(.busUnsubscribed, "the stream does not carry the reply"),
+  TransportError(.notFound, "the gateway did not take the question"),
+])
+func aQuestionThatFailsWithNoReplyIsOneNobodyAnswered(failure: any Error) async throws {
+  #expect(
+    try await durabilityOfACommit(whoseQuestionFailsWith: failure) == .string("probe-unreachable"))
 }
 
 // WORKER-CONTRACT T1: every message a held job sends is in its trace. Code in a span of the job's

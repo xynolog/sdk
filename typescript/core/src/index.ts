@@ -231,6 +231,8 @@ export * from './cache-refresh';
 // The client error vocabularies and their classifiers, generated from
 // protocol/specs/src/errors/codes.json — the table every SDK generates from.
 export {
+  busRequestCodeByWireCode,
+  unrecognizedFailureCode,
   transportErrorCodeForStatus,
   limitRefusalTransportCodes,
   type BusRequestErrorCode,

@@ -34,6 +34,9 @@ the coming release's, and gathers its changes as they land.
   be asked for, each with the label a client offers it by (protocol#272).
 - `useOutcomeToasts` toasts the final failure of a job whose worker went
   silent, as it does a `job:fail`.
+- `busRequestCodeByWireCode` and `unrecognizedFailureCode` (`@xynolog/core`):
+  the code a request fails with for each code its failure reply can state, and
+  for a failure that states none the SDK knows.
 
 ### Changed
 
@@ -61,9 +64,12 @@ the coming release's, and gathers its changes as they land.
   whose worker went silent is given as the `job:fail` it stands for: a `failed`
   event when the queue will try the job again, and a `JobFailedError` with its
   `failureClass` when it will not.
-- A commit nobody acknowledged is `probe-refused` when the knowledge base
-  answers `not-found` for its last annotation (protocol#270), as it is for a
-  refusal with no code. It was `probe-unreachable`.
+- A commit nobody acknowledged is `probe-refused` when the question whether its
+  last annotation is recorded is answered with any failure but
+  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
+  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
+  `probe-unreachable`, as `peer-unavailable` still is: it says that no service
+  is connected to answer.
 
 ## 0.8.4
 

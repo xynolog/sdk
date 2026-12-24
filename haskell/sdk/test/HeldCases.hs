@@ -40,6 +40,7 @@ import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
 import Xynolog.Channels qualified as Ch
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Internal.Generated.RoundTrip (enumerationCases)
 import Xynolog.Internal.Transport qualified as Internal
 import Xynolog.ProtocolData (ClientClockCasesSubject (..))
 import Xynolog.ProtocolData qualified as ProtocolData
@@ -246,28 +247,50 @@ lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
   after <- try (Worker.progress job value)
   require "settled job still reported progress" (after == Left Worker.JobAlreadySettled)
 
+-- | What answers a commit's last annotation when nobody acknowledges the commit: the annotation, a failure of the
+-- members given, or nothing.
+data Answer = Found | Failed (KM.KeyMap Value) | Silent
+
 commits :: Map.Map Text Value -> IO ()
-commits fixtures = forM_ [0 :: Int .. 4] $ \mode -> rig fixtures $ \rigValue@(Rig _ _ _ clock _) -> do
+commits fixtures = do
+  let listed = [code | ("CommandErrorCode", code, _, _, _) <- enumerationCases]
+      unconnected = toJSON CommandErrorCodePeerUnavailable
+      failed members = Failed (KM.fromList (("message", String "refused") : members))
+      refused members = (Just (failed members), Just DurabilityEvidenceProbeRefused)
+  require "no failure is listed under peer-unavailable" (unconnected `elem` listed)
+  mapM_
+    (uncurry (commitObserves fixtures))
+    ( [ (Nothing, Nothing),
+        (Just Found, Nothing),
+        (Just Silent, Just DurabilityEvidenceProbeUnreachable),
+        (Just (failed [("code", unconnected)]), Just DurabilityEvidenceProbeUnreachable),
+        refused [],
+        refused [("code", String "not-a-code-yet")]
+      ]
+        ++ [refused [("code", code)] | code <- listed, code /= unconnected]
+    )
+
+-- | A commit acknowledged, or asked after and answered as given, and the durability its job's failure then states.
+commitObserves :: Map.Map Text Value -> Maybe Answer -> Maybe DurabilityEvidence -> IO ()
+commitObserves fixtures answer expected = rig fixtures $ \rigValue@(Rig _ input _ clock _) -> do
   job <- acquire fixtures rigValue
   annotation <- fixture fixtures "Annotation"
   running <- async (Worker.commit job (Worker.resourceId job) [annotation])
   asked <- outgoing rigValue (channelName MarkCommit)
-  case mode of
-    0 -> fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
-    _ -> do
+  case answer of
+    Nothing -> fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
+    Just answered -> do
       atomically (writeTVar clock 10000000)
       probe <- outgoing rigValue (channelName BrowseAnnotationRequested)
-      case mode of
-        1 -> fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
-        2 -> reply rigValue probe BrowseAnnotationFailed (CommandError {commandErrorCode = Nothing, commandErrorDetails = Nothing, commandErrorMessage = "the view is unreadable"})
-        3 -> reply rigValue probe BrowseAnnotationFailed (CommandError {commandErrorCode = Just CommandErrorCodeNotFound, commandErrorDetails = Nothing, commandErrorMessage = "Annotation not found"})
-        _ -> atomically (writeTVar clock 20000000)
+      case answered of
+        Found -> fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
+        Failed members -> Transport.receive input (BusFrame (channelName BrowseAnnotationFailed) (busFrameCorrelationId probe) (BusFramePayload members) Nothing)
+        Silent -> atomically (writeTVar clock 20000000)
   outcome <- try (wait running) :: IO (Either BusRequestError ())
-  require "commit outcome disagrees with its observation" (case outcome of Right () -> mode < 2; Left failure -> mode >= 2 && busRequestErrorCode failure == Code.BusRequestTimeout)
+  require "commit outcome disagrees with its observation" (case outcome of Right () -> expected == Nothing; Left failure -> expected /= Nothing && busRequestErrorCode failure == Code.BusRequestTimeout)
   Worker.fail job "finished test" Nothing
   said <- outgoing rigValue (channelName JobFail)
   payload <- decode (Object (busFramePayloadAdditionalProperties (busFramePayload said)))
-  let expected = case mode of 2 -> Just DurabilityEvidenceProbeRefused; 3 -> Just DurabilityEvidenceProbeRefused; 4 -> Just DurabilityEvidenceProbeUnreachable; _ -> Nothing
   require ("failed job misstated durability or retry budget: " ++ show payload) (jobFailCommandDurability payload == expected && jobFailCommandWillRetry payload == Just True)
 
 failedSettle :: Map.Map Text Value -> IO ()

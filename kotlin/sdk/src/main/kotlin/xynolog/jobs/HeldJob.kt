@@ -280,18 +280,17 @@ public sealed class HeldJob(
     public fun commitFuture(resourceId: ResourceId, annotations: List<Annotation>): CompletableFuture<Unit> = holder.scope.futureOf { commit(resourceId, annotations) }
 
     /**
-     * What asking whether the annotation is on the resource observes. A
-     * failure reply means the question was answered and the answer was not the
-     * annotation: it is not there (`bus.not-found`), or the read failed for
-     * its own reasons (`bus.rejected`). Any other failure means nobody
-     * answered. Only the annotation establishes the commit.
+     * What asking whether the annotation is on the resource observes. Only the
+     * annotation establishes the commit. A failure reply is an answer, and not
+     * the annotation; `peer-unavailable` alone is no answer, since it is the
+     * gateway's word that no service is connected to give one.
      */
     private suspend fun askWhetherRecorded(resourceId: ResourceId, annotationId: AnnotationId): DurabilityEvidence {
         val question = BrowseAnnotationRequest(resourceId = resourceId, annotationId = annotationId)
         try {
             answered(Operations.BROWSE_ANNOTATION_REQUESTED, wireJson.encodeToJsonElement(BrowseAnnotationRequest.serializer(), question).jsonObject)
         } catch (unconfirmed: XynologError) {
-            val refused = unconfirmed is BusRequestError && (unconfirmed.reason == BusRequestErrorCode.NotFound || unconfirmed.reason == BusRequestErrorCode.Rejected)
+            val refused = unconfirmed is BusRequestError && unconfirmed.failure != null && unconfirmed.reason != BusRequestErrorCode.PeerUnavailable
             return if (refused) DurabilityEvidence.ProbeRefused else DurabilityEvidence.ProbeUnreachable
         }
         return DurabilityEvidence.ProbeConfirmed

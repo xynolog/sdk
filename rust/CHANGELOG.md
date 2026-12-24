@@ -74,9 +74,12 @@ the coming release's, and gathers its changes as they land.
 - A delegated job's events are given in the order its frames came, whichever
   of its channels each came on. Frames of two channels that were waiting at
   once could be given out of it.
-- A commit nobody acknowledged is `ProbeRefused` when the knowledge base
-  answers `not-found` for its last annotation (protocol#270), as it is for a
-  refusal with no code. It was `ProbeUnreachable`.
+- A commit nobody acknowledged is `ProbeRefused` when the question whether its
+  last annotation is recorded is answered with any failure but
+  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
+  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
+  `ProbeUnreachable`, as `peer-unavailable` still is: it says that no service
+  is connected to answer.
 
 ## 0.8.4
 

@@ -18276,6 +18276,14 @@ const WORKER_SUITE: &[(&str, &str)] = &[
     ),
     ("commit-empty", "conformance/worker/cases/commit-empty.json"),
     (
+        "commit-probe-any-refusal",
+        "conformance/worker/cases/commit-probe-any-refusal.json",
+    ),
+    (
+        "commit-probe-peer-unavailable",
+        "conformance/worker/cases/commit-probe-peer-unavailable.json",
+    ),
+    (
         "commit-probe-refused",
         "conformance/worker/cases/commit-probe-refused.json",
     ),
