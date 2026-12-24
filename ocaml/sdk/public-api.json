@@ -219,8 +219,8 @@
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
     "lib/mcp_tools.ml": "fd2bf4504ddbfe97070d0cd69279224896f4fbac3f4d5944603fb63c951c2821",
     "lib/media_facts.ml": "63b2ede1a80c311217d549f5fe28fb847b8b443a6ff0378bf6504ead0e52db84",
-    "lib/media_types.ml": "627feecc23b4f887709476ee12e6fe99099303c19e06be88240ac8bf1905413d",
-    "lib/media_types.mli": "2d65a7872184f4fedba7fb88e5ab2069b0031e9ac924fb0a093978e31ad0c7cc",
+    "lib/media_types.ml": "5b9a4393b10cd0b3638e1f47f169dd19efac8c7ffc636e538f211e20a1fb9a9b",
+    "lib/media_types.mli": "480202dae8d5e5e8496384299930a90bbc9808521a17a12a5ca37b5cbefc208d",
     "lib/models.ml": "9c20f71696b51e29048bc07cc7a3e1af13892c90c1f721b712afcd34183fe0d2",
     "lib/models.mli": "5496614f7575b9fb5fc29608b6ad47f3324abf86038ae43f6e7f3a96903a1fc9",
     "lib/namespace_types.ml": "cf946c11792bb8f2d174e4e4a02c266b05d62a3c7d6565613c6594d5acca7f61",
@@ -330,7 +330,7 @@
     "lib/worker_messages.ml": "07f30401b2b62ff93fad760ad071f3418e1812bfa9db14239fcc7a53896d54f3",
     "lib/xynolog.ml": "ea1c0c57ceffafa9f66340092cf5e400140eb315c3a28495e2935c9c6cb71147",
     "lib/xynolog.mli": "b2b0882be6797bd156c59bf2e0555e1db9fa55d42b5622a303883f2a9a9e67b7",
-    "lib/yield.ml": "6fbd6f0392c08e03b4b532f3d45fba15d936c8d9b260e428af34f4ba043073dc",
+    "lib/yield.ml": "307364977ed438f32ac31da60bb3fc8c7aeca310462deb2fe679b8d0f1e6fb6a",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
     "lib/yield_state.mli": "e907af950156dadbd822c89f9a93004978c9023b1490df6f172ec32ed844324d",
@@ -43447,7 +43447,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Media_types.storage_file_name",
-      "declaration": "val storage_file_name : name:string -> format:string -> string"
+      "declaration": "val storage_file_name : name:string -> format:string -> string option"
     },
     {
       "kind": "module",

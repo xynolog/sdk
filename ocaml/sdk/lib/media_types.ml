@@ -41,6 +41,4 @@ let slug name =
   Buffer.contents slug
 
 let storage_file_name ~name ~format =
-  match row format with
-  | Some (extension, _, _) -> slug name ^ extension
-  | None -> invalid_arg ("the registry has no media type " ^ format)
+  Option.map (fun (extension, _, _) -> slug name ^ extension) (row format)

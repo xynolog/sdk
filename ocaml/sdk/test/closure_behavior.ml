@@ -44,7 +44,8 @@ let clone (row : Xynolog.Protocol_data.Media_types_cases.clone_format_item) =
 
 let filename
     (row : Xynolog.Protocol_data.Media_types_cases.storage_file_name_item) =
-  check row.why row.file_name
+  Alcotest.(check (option string))
+    row.why (Some row.file_name)
     (Media_types.storage_file_name ~name:row.name ~format:row.format)
 
 let text_source (row : Xynolog.Protocol_data.Media_types_cases.text_source_item)
@@ -162,15 +163,12 @@ let () =
           (fun (row : Media.storage_file_name_item) -> row.why)
           media_types_cases.storage_file_name filename
         @ [
-            Alcotest.test_case "a type the registry has no row for is refused"
+            Alcotest.test_case "a type the registry has no row for names none"
               `Quick (fun () ->
-                Alcotest.check_raises "no extension is made up"
-                  (Invalid_argument
-                     "the registry has no media type application/x-proprietary")
-                  (fun () ->
-                    ignore
-                      (Media_types.storage_file_name ~name:"Notes"
-                         ~format:"application/x-proprietary")));
+                Alcotest.(check (option string))
+                  "no extension is made up" None
+                  (Media_types.storage_file_name ~name:"Notes"
+                     ~format:"application/x-proprietary"));
           ] );
       ( "text sources",
         cases

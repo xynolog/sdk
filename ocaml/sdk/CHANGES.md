@@ -83,9 +83,9 @@ the coming release's, and gathers its changes as they land.
   `job.stalled` while its status is answered too. Each ask for the status
   started the deadline again, so one whose status went on being `running`
   never ended.
-- The name a clone's content is stored under always has an extension: a media
-  type the registry has no row for is an `Invalid_argument`, where the name went
-  without one.
+- **Breaking:** `Media_types.storage_file_name` answers a `string option`: none
+  for a media type the registry has no row for, where it answered a name with no
+  extension.
 
 ### Fixed
 
