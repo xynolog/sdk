@@ -13,7 +13,7 @@ import asyncio
 from collections import deque
 from collections.abc import AsyncGenerator, Collection, Generator, Mapping, Sequence
 from contextlib import asynccontextmanager, contextmanager
-from typing import Final
+from typing import Final, get_args
 
 import pytest
 from aio import Heard, hurried, pass_time, run, soon, turns
@@ -58,6 +58,7 @@ from xynolog.types import (
     Annotation,
     ClaimOptions,
     ClaimRefusal,
+    CommandErrorCode,
     DurabilityEvidence,
     FrameRefusal,
     JobCheckpoint,
@@ -102,6 +103,16 @@ WORKER: Final = (*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
 """What a worker's stream names: what its claims read, and what its commits await."""
 NOT_THERE: Final[JsonObject] = {"message": "Annotation not found", "code": "not-found"}
 """What the record answers when it is asked of an annotation it does not hold."""
+WIRE_CODES: Final[tuple[CommandErrorCode, ...]] = get_args(get_args(CommandErrorCode.__value__)[0])
+"""Every code the wire lists for a failure."""
+UNCONNECTED: Final[CommandErrorCode] = "peer-unavailable"
+"""The code of the one failure the gateway answers a question with itself: no service is connected to answer it."""
+REFUSALS: Final[dict[str, JsonObject]] = {
+    **{code: {"message": "refused", "code": code} for code in WIRE_CODES if code != UNCONNECTED},
+    "a code from a later peer": {"message": "a code from a later peer", "code": "not-a-code-yet"},
+    "no code": {"message": "the view is unreadable"},
+}
+"""The failures a service answers a question with, by the code each states."""
 QUICK: Final = 200
 """A commit's wait, in milliseconds, for a scenario that passes the loop's clock a step at a time."""
 
@@ -1096,12 +1107,12 @@ def test_a_commit_nobody_acknowledges_asks_whether_the_batchs_last_annotation_is
     run(scenario())
 
 
-@pytest.mark.parametrize(
-    "refusal", [NOT_THERE, {"message": "the view is unreadable"}], ids=["that it is not there", "that it cannot be read"]
-)
+@pytest.mark.parametrize("refusal", REFUSALS.values(), ids=REFUSALS)
 def test_answered_with_a_refusal_the_commit_raises_what_its_unanswered_request_did_and_the_failure_says_what_was_observed(
     refusal: JsonObject,
 ) -> None:
+    assert UNCONNECTED in WIRE_CODES, "the wire's codes are not read"
+
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-refused"))
         w.asked_of["ann-1"] = refusal
@@ -1201,10 +1212,7 @@ def test_an_answer_this_sdk_cannot_type_establishes_the_commit_all_the_same() ->
     run(scenario())
 
 
-# The question's failure is read by the code it carries: `bus.not-found` and
-# `bus.rejected` are the record's answers that are not the annotation, and no
-# other code is an answer.
-def test_a_question_that_fails_under_any_code_but_the_records_refusal_is_one_nobody_answered() -> None:
+def test_a_question_that_fails_with_no_reply_or_for_want_of_a_connected_service_is_one_nobody_answered() -> None:
     async def observed(w: World) -> JsonValue:
         w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
@@ -1221,10 +1229,10 @@ def test_a_question_that_fails_under_any_code_but_the_records_refusal_is_one_nob
         # The gateway did not take the question.
         assert await observed(World(channels=WORKER, wire=[Deliver(), DropReply(), RejectEmit(), Deliver()])) == "probe-unreachable"
 
-        # The gateway answered for a record it could not reach.
-        unreachable = World(channels=WORKER, wire=wire_for("probe-refused"))
-        unreachable.asked_of["ann-1"] = {"message": "the record is not answering", "code": "peer-unavailable"}
-        assert await observed(unreachable) == "probe-unreachable"
+        # The gateway answered that no service is connected.
+        unconnected = World(channels=WORKER, wire=wire_for("probe-refused"))
+        unconnected.asked_of["ann-1"] = {"message": "nobody answers browse:annotation-requested", "code": UNCONNECTED}
+        assert await observed(unconnected) == "probe-unreachable"
 
         # The stream names the commit's replies, and not the question's.
         unnamed = (*JOB_CLAIM_CHANNELS, "mark:commit-ok", "mark:commit-failed")

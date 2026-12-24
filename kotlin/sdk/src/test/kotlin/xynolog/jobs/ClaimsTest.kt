@@ -68,6 +68,7 @@ import xynolog.transport.Frame
 import xynolog.types.Annotation
 import xynolog.types.ClaimOptions
 import xynolog.types.ClaimRefusal
+import xynolog.types.CommandErrorCode
 import xynolog.types.ConnectionState
 import xynolog.types.DurabilityEvidence
 import xynolog.types.Engine
@@ -779,22 +780,24 @@ class ClaimsTest {
     }
 
     @TestFactory
-    fun answeredWithARefusalTheCommitRaisesWhatItsRequestDidAndTheFailureSaysWhatWasObserved(): List<DynamicTest> = listOf(
-        "that it is not there" to NOT_THERE,
-        "that it cannot be read" to obj("message" to "the view is unreadable"),
-    ).map { (answered, refusal) ->
-        DynamicTest.dynamicTest(answered) {
+    fun answeredWithAFailureTheCommitRaisesWhatItsRequestDidAndTheFailureSaysWhetherAServiceAnswered(): List<DynamicTest> = (
+        CommandErrorCode.entries.map { it.value to obj("message" to "refused", "code" to it.value) } +
+            ("a code from a later peer" to obj("message" to "a code from a later peer", "code" to "not-a-code-yet")) +
+            ("no code" to obj("message" to "the view is unreadable"))
+        ).map { (stated, failure) ->
+        DynamicTest.dynamicTest("under $stated") {
             runTest(timeout = LIMIT) {
                 val w = World(this, WORKER, wire = listOf(Deliver, DropReply, Deliver, Deliver))
                 w.desk.offered += running("job-1")
-                w.desk.askedOf["ann-1"] = refusal
+                w.desk.askedOf["ann-1"] = failure
                 val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
                 val job = held(claims)
                 val unacknowledged = assertThrows<BusRequestError> { job.commit(RESOURCE, listOf(made("ann-1"))) }
                 assertEquals(BusRequestErrorCode.Timeout, unacknowledged.reason)
                 job.fail("the batch did not land", JobFailure(failureClass = FailureClass.Deterministic))
                 val failed = w.desk.sent("job:fail").single()
-                assertEquals(JsonPrimitive("probe-refused"), failed["durability"])
+                val observed = if (stated == CommandErrorCode.PeerUnavailable.value) "probe-unreachable" else "probe-refused"
+                assertEquals(JsonPrimitive(observed), failed["durability"])
                 assertEquals(JsonPrimitive(false), failed["willRetry"])
                 claims.stop()
                 w.over()

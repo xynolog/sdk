@@ -19556,6 +19556,8 @@ export const WORKER_SUITE = [
   'commit-ack-lost',
   'commit-acknowledged',
   'commit-empty',
+  'commit-probe-any-refusal',
+  'commit-probe-peer-unavailable',
   'commit-probe-refused',
   'commit-probe-unreachable',
   'commit-refused',
@@ -19596,6 +19598,10 @@ const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
   'commit-ack-lost': 'conformance/worker/cases/commit-ack-lost.json',
   'commit-acknowledged': 'conformance/worker/cases/commit-acknowledged.json',
   'commit-empty': 'conformance/worker/cases/commit-empty.json',
+  'commit-probe-any-refusal':
+    'conformance/worker/cases/commit-probe-any-refusal.json',
+  'commit-probe-peer-unavailable':
+    'conformance/worker/cases/commit-probe-peer-unavailable.json',
   'commit-probe-refused': 'conformance/worker/cases/commit-probe-refused.json',
   'commit-probe-unreachable':
     'conformance/worker/cases/commit-probe-unreachable.json',

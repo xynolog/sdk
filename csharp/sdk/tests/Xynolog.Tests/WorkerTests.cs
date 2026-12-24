@@ -6,6 +6,7 @@ using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
 using Xynolog.Protocol;
+using Xynolog.Serialization;
 using Xynolog.Types;
 using Xunit;
 
@@ -168,12 +169,30 @@ public sealed partial class TransportTests
         await worker.StopAsync().WaitAsync(deadline.Token);
     }
 
-    // A commit nobody acknowledged is asked after by its last annotation. A refusal answers the question without
-    // establishing the commit, whether the annotation is not there or cannot be read, and the job's failure says so.
+    /// <summary>The codes a failure may state: each the wire lists, one from a later peer, and none.</summary>
+    public static TheoryData<string?> StatedCodes =>
+        [.. Enum.GetValues<CommandErrorCode>().Select(WireEnumConverter<CommandErrorCode>.Wire), "not-a-code-yet", null];
+
+    // A failure answers the question without establishing the commit, and the job's failure says whether a service gave it.
     [Theory]
-    [InlineData("""{"message":"Annotation not found","code":"not-found"}""")]
-    [InlineData("""{"message":"the view is unreadable"}""")]
-    public async Task ACommitWhoseLastAnnotationIsRefusedIsProbeRefused(string refusal)
+    [MemberData(nameof(StatedCodes))]
+    public async Task ACommitWhoseLastAnnotationIsAnsweredWithAFailureSaysWhetherAServiceAnswered(string? code)
+    {
+        var failure = new JsonObject { ["message"] = "refused" };
+        if (code is not null) failure["code"] = code;
+        var observed = code == WireEnumConverter<CommandErrorCode>.Wire(CommandErrorCode.PeerUnavailable)
+            ? DurabilityEvidence.ProbeUnreachable
+            : DurabilityEvidence.ProbeRefused;
+        Assert.Equal(observed, await DurabilityOfACommitAsync(failure));
+    }
+
+    [Fact]
+    public async Task ACommitWhoseLastAnnotationIsAskedAfterWithNoReplySaysThatNobodyAnswered() =>
+        Assert.Equal(DurabilityEvidence.ProbeUnreachable, await DurabilityOfACommitAsync(failure: null));
+
+    // What a job's failure says of its one commit, which nobody acknowledged and is asked after by its last annotation:
+    // a question answered with the failure given, or not at all.
+    private static async Task<DurabilityEvidence?> DurabilityOfACommitAsync(JsonObject? failure)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
@@ -183,7 +202,7 @@ public sealed partial class TransportTests
         using var client = new XynologClient(transport, new ClientTiming());
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await OpenAsync(transport);
-        // No other wait of the client's is this long, so the clock tells the commit's from the rest.
+        // Only the commit's wait and its question's are this long, so the clock tells them from the rest.
         var unacknowledged = TimeSpan.FromMilliseconds(1234);
         var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters(), MarkCommitTimeoutMs = (long)unacknowledged.TotalMilliseconds });
         var next = worker.NextAsync(deadline.Token);
@@ -199,16 +218,21 @@ public sealed partial class TransportTests
         var (asked, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Assert.Equal(BusOperations.BrowseAnnotationRequested.Request.Name, Text(asked, "channel"));
         Assert.Equal(annotation.Id, Required<BrowseAnnotationRequest>(asked.GetProperty("payload")).AnnotationId);
-        Reply(server, asked, BusOperations.BrowseAnnotationRequested.Failure.Name, JsonSerializer.Deserialize<JsonElement>(refusal));
+        if (failure is not null) Reply(server, asked, BusOperations.BrowseAnnotationRequested.Failure.Name, failure);
+        else
+        {
+            await clock.WaitForAsync(unacknowledged);
+            clock.Advance(unacknowledged);
+        }
         var error = await Assert.ThrowsAsync<BusRequestError>(() => committing);
         Assert.Equal(BusRequestErrorCode.Timeout, error.Code);
 
         await job.FailAsync("a commit was not established", cancellation: deadline.Token);
         var failed = await ReadJobRequestAsync(server, BusChannels.JobFail.Name, deadline.Token);
-        Assert.Equal(DurabilityEvidence.ProbeRefused, Required<JobFailCommand>(failed.GetProperty("payload")).Durability);
         var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
         await worker.StopAsync().WaitAsync(deadline.Token);
+        return Required<JobFailCommand>(failed.GetProperty("payload")).Durability;
     }
 
     // A job whose params are not its job type's is failed at once, deterministically, and never handed out: no job:start,

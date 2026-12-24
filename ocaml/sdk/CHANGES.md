@@ -79,6 +79,10 @@ the coming release's, and gathers its changes as they land.
 - A delegation told that the queue will try its job again does not ask for the
   job's status until the next attempt says something, as Protocol states. It
   asked `job_status_poll_ms` after the setback, about the attempt that died.
+- A commit nobody acknowledged is `probe-unreachable` when the question whether
+  its last annotation is recorded is answered with `peer-unavailable`
+  (protocol#278), which says that no service is connected to answer. It was
+  `probe-refused`, as every other failure answered still is.
 - A followed generation that says nothing for its stall deadline ends as
   `job.stalled` while its status is answered too. Each ask for the status
   started the deadline again, so one whose status went on being `running`

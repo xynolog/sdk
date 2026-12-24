@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
-"""Verify an SDK artifact bundle's manifest identities and file digests, and Protocol's printed tree it carries."""
+"""Verify an SDK artifact bundle's manifest identities and file digests, and Protocol's printed tree it carries.
+
+Each artifact says whether release publishes it to a registry. No published artifact of a language in HELD carries a
+loader of Protocol's printed tree: its loaders are test code, in a test-only home or a package no registry takes.
+"""
 
 import argparse
 import hashlib
 import json
+import re
 import sys
 import tarfile
+import zipfile
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
+
+# The languages whose loaders have left their SDK packages. Each SDK's move adds its language, and the last of them
+# deletes this, so that every language is held.
+HELD: frozenset[str] = frozenset()
+
+# A loader's file or directory, as each language spells its name.
+LOADER = re.compile(r"protocol[-_]?data", re.IGNORECASE)
 
 
 class Tree(TypedDict):
@@ -39,6 +52,22 @@ def tree_files(tree: Path) -> int:
     return len(members)
 
 
+def loader(member: str) -> bool:
+    """Whether an archive's member is a loader, or is inside one, by the name a part of its path bears."""
+    return any(LOADER.search(part) for part in PurePosixPath(member).parts)
+
+
+def members(path: Path) -> list[str]:
+    """The members of an artifact that is a zip or a tar archive; an artifact that is neither has none."""
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            return archive.namelist()
+    if tarfile.is_tarfile(path):
+        with tarfile.open(path) as archive:
+            return archive.getnames()
+    return []
+
+
 def verify_tree(bundle: Path, tree: Tree) -> None:
     """The tree the bundle carries is the one its manifest records, by file count and digest."""
     relative = Path(tree["path"])
@@ -54,19 +83,20 @@ def verify_tree(bundle: Path, tree: Tree) -> None:
         sys.exit(f"Protocol's printed tree holds {files} files, and its manifest counts {tree['files']}")
 
 
-def main() -> None:
+def verify(arguments: list[str], held: frozenset[str]) -> None:
+    """Verify the bundle the arguments name, holding the languages in `held` to carry no loader where published."""
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--sdk-commit", required=True)
     parser.add_argument("--protocol-commit", required=True)
     parser.add_argument("--language", action="append", default=[])
-    args = parser.parse_args()
+    args = parser.parse_args(arguments)
     bundle = args.bundle.resolve()
     manifest_path = bundle / "artifacts.json"
     if not manifest_path.is_file():
         sys.exit(f"SDK artifact manifest not found: {manifest_path}")
     manifest = json.loads(manifest_path.read_text())
-    if manifest.get("schema") != "xynolog-sdk-artifacts/v2":
+    if manifest.get("schema") != "xynolog-sdk-artifacts/v3":
         sys.exit("Unsupported SDK artifact manifest schema")
     if manifest["sdk"]["commit"] != args.sdk_commit:
         sys.exit(f"SDK commit mismatch: expected {args.sdk_commit}, got {manifest['sdk']['commit']}")
@@ -86,6 +116,8 @@ def main() -> None:
         relative = Path(artifact["path"])
         if relative.is_absolute() or ".." in relative.parts:
             sys.exit(f"invalid artifact path in manifest: {relative}")
+        if not isinstance(artifact.get("published"), bool):
+            sys.exit(f"{artifact['path']} does not say whether release publishes it")
         if selected and artifact["ecosystem"] != "bundle-tool" and Path(artifact["path"]).parts[0] not in selected:
             continue
         path = bundle / relative
@@ -94,7 +126,15 @@ def main() -> None:
         actual = sha256(path)
         if actual != artifact["sha256"]:
             sys.exit(f"SDK artifact checksum mismatch: {path}")
+        if artifact["published"] and relative.parts[0] in held:
+            for member in members(path):
+                if loader(member):
+                    sys.exit(f"{artifact['path']} carries a loader ({member}); no published artifact carries one")
     print(f"Verified SDK artifact bundle {manifest['sdk']['commit']} / {manifest['protocol']['commit']}")
+
+
+def main() -> None:
+    verify(sys.argv[1:], HELD)
 
 
 if __name__ == "__main__":

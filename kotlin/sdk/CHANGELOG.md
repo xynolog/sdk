@@ -78,9 +78,12 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEvent.Failed` when the queue will try the job again, and `job.failed`
   with its `failureClass` when it will not.
-- A commit nobody acknowledged is `probe-refused` when the knowledge base
-  answers `not-found` for its last annotation (protocol#270), as it is for a
-  refusal with no code. It was `probe-unreachable`.
+- A commit nobody acknowledged is `probe-refused` when the question whether its
+  last annotation is recorded is answered with any failure but
+  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
+  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
+  `probe-unreachable`, as `peer-unavailable` still is: it says that no service
+  is connected to answer.
 
 ## 0.8.4
 

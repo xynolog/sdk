@@ -2305,6 +2305,8 @@ func LoadWorkerSuite(root string) []CorpusCase {
 		{Name: "commit-ack-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-ack-lost.json")},
 		{Name: "commit-acknowledged", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-acknowledged.json")},
 		{Name: "commit-empty", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-empty.json")},
+		{Name: "commit-probe-any-refusal", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-probe-any-refusal.json")},
+		{Name: "commit-probe-peer-unavailable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-probe-peer-unavailable.json")},
 		{Name: "commit-probe-refused", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-probe-refused.json")},
 		{Name: "commit-probe-unreachable", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-probe-unreachable.json")},
 		{Name: "commit-refused", JSON: protocoltable.Load[json.RawMessage](root, "conformance/worker/cases/commit-refused.json")},

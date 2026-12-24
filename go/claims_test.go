@@ -1029,14 +1029,30 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		}
 	})
 
-	for name, refusal := range map[string]string{
-		"unacknowledged, and answered that it is not there":   `{"message": "Annotation not found", "code": "not-found"}`,
-		"unacknowledged, and answered that it cannot be read": `{"message": "the view is unreadable"}`,
-	} {
-		t.Run(name, func(t *testing.T) {
+	// The question answered with a failure: under each code the wire lists,
+	// under one it does not yet, and under none.
+	failures := map[string]string{
+		"a code from a later peer": `{"message": "a code from a later peer", "code": "not-a-code-yet"}`,
+		"no code":                  `{"message": "the view is unreadable"}`,
+	}
+	for _, code := range api.CodeVocabularies["busRequest"] {
+		if wire, stated := api.BusRequestErrorCode(code).Wire(); stated {
+			failures[string(wire)] = fmt.Sprintf(`{"message": "refused", "code": %q}`, wire)
+		}
+	}
+	const unconnected = string(api.CommandErrorCodePeerUnavailable)
+	if _, listed := failures[unconnected]; !listed {
+		t.Fatalf("no failure is under %s: %v", unconnected, failures)
+	}
+	for stated, failure := range failures {
+		observed := "probe-refused"
+		if stated == unconnected {
+			observed = "probe-unreachable"
+		}
+		t.Run("unacknowledged, and answered with a failure under "+stated, func(t *testing.T) {
 			w := newClaimWorld(t)
 			w.unacknowledged = 1
-			w.askedOf["ann-1"] = refusal
+			w.askedOf["ann-1"] = failure
 			job, claims := held(t, w)
 			defer claims.Close()
 			var timedOut *BusRequestError
@@ -1046,7 +1062,7 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 			if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}); err != nil {
 				t.Fatal(err)
 			}
-			if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != "probe-refused" {
+			if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != observed {
 				t.Fatalf("the failure states %v", durability)
 			}
 		})

@@ -2737,6 +2737,12 @@ public enum ProtocolData: Sendable {
         name: "commit-empty",
         json: try readTable(root, "conformance/worker/cases/commit-empty.json")),
       CorpusCase(
+        name: "commit-probe-any-refusal",
+        json: try readTable(root, "conformance/worker/cases/commit-probe-any-refusal.json")),
+      CorpusCase(
+        name: "commit-probe-peer-unavailable",
+        json: try readTable(root, "conformance/worker/cases/commit-probe-peer-unavailable.json")),
+      CorpusCase(
         name: "commit-probe-refused",
         json: try readTable(root, "conformance/worker/cases/commit-probe-refused.json")),
       CorpusCase(

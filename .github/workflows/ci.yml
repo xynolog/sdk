@@ -68,7 +68,7 @@ jobs:
       - name: The coming release is not yet tagged on another commit
         run: python3 scripts/sdk_version.py unreleased
 
-      - name: The bundle verifier refuses a bundle without Protocol's printed tree, or one whose count or digest is not its manifest's
+      - name: The bundle verifier refuses a bundle without Protocol's printed tree, one whose count or digest is not its manifest's, and a published artifact that carries a loader
         run: python3 scripts/test_verify_artifact_bundle.py
 
       - name: The source archive holds no broken symlink

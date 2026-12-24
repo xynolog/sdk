@@ -74,9 +74,20 @@ the coming release's, and gathers its changes as they land.
 - A delegated job's events are given in the order its frames came, whichever
   of its channels each came on. Frames of two channels that were waiting at
   once could be given out of it.
-- A commit nobody acknowledged is `ProbeRefused` when the knowledge base
-  answers `not-found` for its last annotation (protocol#270), as it is for a
-  refusal with no code. It was `ProbeUnreachable`.
+- A commit nobody acknowledged is `ProbeRefused` when the question whether its
+  last annotation is recorded is answered with any failure but
+  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
+  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
+  `ProbeUnreachable`, as `peer-unavailable` still is: it says that no service
+  is connected to answer.
+
+### Fixed
+
+- `serde_json` is 1.0.157 or later in all three crates, past RUSTSEC-2026-0649
+  and RUSTSEC-2026-0650. 0.8.4 took it from 1.0.151, so a crate built on the
+  SDK could resolve one the advisories cover. Both need `serde_json`'s
+  `raw_value` feature, which the SDK does not turn on, but Cargo turns a
+  feature on for every crate in a build that shares the dependency.
 
 ## 0.8.4
 

@@ -62,6 +62,12 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEvent.failed` when the queue will try the job again, and `job.failed`
   with its `failureClass` when it will not.
+- A commit nobody acknowledged is `DurabilityEvidence.probeRefused` when the
+  question whether its last annotation is recorded is answered with any failure
+  but `peer-unavailable` (protocol#278), where only `not-found` and a failure
+  with no code the SDK knows were. `unauthorized` and `none-pending` were
+  `probeUnreachable`, as `peer-unavailable` still is: it says that no service is
+  connected to answer.
 - **Breaking:** `extensionForMediaType`, `storageFileName` and `storageURI`
   answer `nil` for a media type the registry has no row for, where they
   answered `.dat`, which no row states, or a name that ended in it. A caller

@@ -34071,6 +34071,18 @@ let worker_suite : string -> corpus_case list =
       json = Printed_tree.json root "conformance/worker/cases/commit-empty.json";
     };
     {
+      name = "commit-probe-any-refusal";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-probe-any-refusal.json";
+    };
+    {
+      name = "commit-probe-peer-unavailable";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-probe-peer-unavailable.json";
+    };
+    {
       name = "commit-probe-refused";
       json =
         Printed_tree.json root

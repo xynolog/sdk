@@ -6510,6 +6510,8 @@ _WORKER_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "commit-ack-lost": "conformance/worker/cases/commit-ack-lost.json",
         "commit-acknowledged": "conformance/worker/cases/commit-acknowledged.json",
         "commit-empty": "conformance/worker/cases/commit-empty.json",
+        "commit-probe-any-refusal": "conformance/worker/cases/commit-probe-any-refusal.json",
+        "commit-probe-peer-unavailable": "conformance/worker/cases/commit-probe-peer-unavailable.json",
         "commit-probe-refused": "conformance/worker/cases/commit-probe-refused.json",
         "commit-probe-unreachable": "conformance/worker/cases/commit-probe-unreachable.json",
         "commit-refused": "conformance/worker/cases/commit-refused.json",

@@ -156,7 +156,7 @@ jobs:
           os.makedirs(dist)
           manifest = json.load(open(os.path.join(bundle, "artifacts.json")))
           for artifact in manifest["artifacts"]:
-              if artifact["ecosystem"] == "python":
+              if artifact["ecosystem"] == "python" and artifact["published"]:
                   shutil.copy(os.path.join(bundle, artifact["path"]), dist)
                   print(artifact["path"])
       - uses: pypa/gh-action-pypi-publish@v1.14.3
@@ -199,6 +199,7 @@ jobs:
             for (const name of order) {
               const found = artifacts.filter((a) => a.package === name);
               if (found.length !== 1) { console.error(`the bundle holds ${found.length} packages named ${name}`); process.exit(1); }
+              if (!found[0].published) { console.error(`the bundle holds ${name} as a package release does not publish`); process.exit(1); }
               console.log(join(bundle, found[0].path));
             }
           ' > "$RUNNER_TEMP/npm-packages"

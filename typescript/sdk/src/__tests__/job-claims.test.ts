@@ -51,10 +51,12 @@ import {
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   EventBus,
   Refused,
+  TransportError,
   type Envelope,
   type ConnectionState,
   type EventMap,
   annotationId,
+  busRequestCodeByWireCode,
   jobId as makeJobId,
   userId,
   resourceId,
@@ -157,13 +159,14 @@ function fakeBus(initialState: ConnectionState = 'open') {
   const unnamed = new Set<keyof EventMap>();
   /**
    * The record, as a case has it played: what it does with a commit, and
-   * what it answers when asked whether an annotation is on a resource. It
-   * answers on the next tick, at the request's correlation id. As it starts
-   * it answers neither, and a case answers by hand.
+   * what it answers when asked whether an annotation is on a resource: that
+   * it is, or a failure. It answers on the next tick, at the request's
+   * correlation id. As it starts it answers neither, and a case answers by
+   * hand.
    */
   const record: {
     commit: 'acknowledged' | 'refused' | 'unanswered';
-    question: 'there' | 'not-there' | 'unanswered';
+    question: 'there' | EventMap['browse:annotation-failed'] | 'unanswered';
   } = { commit: 'unanswered', question: 'unanswered' };
 
   const bus: BusPrimitive = {
@@ -236,9 +239,9 @@ function fakeBus(initialState: ConnectionState = 'open') {
           record.question !== 'unanswered'
         ) {
           const asked = emitted.payload.annotationId;
-          const there = record.question === 'there';
+          const answer = record.question;
           queueMicrotask(() => {
-            if (there)
+            if (answer === 'there')
               eventBus.emit(
                 'browse:annotation-result',
                 {
@@ -251,11 +254,9 @@ function fakeBus(initialState: ConnectionState = 'open') {
                 { correlationId },
               );
             else
-              eventBus.emit(
-                'browse:annotation-failed',
-                { message: 'Annotation not found' },
-                { correlationId },
-              );
+              eventBus.emit('browse:annotation-failed', answer, {
+                correlationId,
+              });
           });
         }
         return undefined;
@@ -500,7 +501,7 @@ function commitObserving(
     how === 'probe-confirmed'
       ? 'there'
       : how === 'probe-refused'
-        ? 'not-there'
+        ? { message: 'Annotation not found', code: 'not-found' }
         : 'unanswered';
   return job.commit(resourceId('res-1'), [annotation(id)]).then(
     () => undefined,
@@ -526,6 +527,11 @@ async function holding(
 
 const isClaimedReply = (value: unknown): value is EventMap['job:claimed'] =>
   faultOf('JobClaimedResult', value) === undefined;
+
+const isCommandError = (
+  value: unknown,
+): value is components['schemas']['CommandError'] =>
+  faultOf('CommandError', value) === undefined;
 
 describe('job.claim — a worker claims when it becomes idle, and at no other time', () => {
   let h: ReturnType<typeof fakeBus>;
@@ -1757,6 +1763,41 @@ describe('job.claim — a held job commits for itself', () => {
     }
   });
 
+  it.each([
+    ...Object.keys(busRequestCodeByWireCode),
+    'not-a-code-yet',
+    undefined,
+  ])(
+    'a question answered with a failure whose code is %s says whether a service answered it',
+    async (code) => {
+      const { job, subscription } = await holding(
+        h,
+        'j1',
+        {},
+        HIGHLIGHTING,
+        QUICK_COMMIT,
+      );
+      const failure: unknown =
+        code === undefined
+          ? { message: 'refused' }
+          : { message: 'refused', code };
+      if (!isCommandError(failure))
+        throw new Error('the failure is no CommandError');
+      h.record.question = failure;
+
+      await expect(
+        job.commit(resourceId('res-1'), [annotation('ann-1')]),
+      ).rejects.toMatchObject({ code: 'bus.timeout' });
+      await job.fail('the commit was not established');
+      expect(settle().payload).toMatchObject({
+        durability:
+          code === 'peer-unavailable' ? 'probe-unreachable' : 'probe-refused',
+      });
+
+      subscription.unsubscribe();
+    },
+  );
+
   // The question's failure is read by the code it carries, never by its
   // class: a second copy of the library anywhere in the tree makes a class
   // check fail silently, and a refusal would be said as "nobody answered".
@@ -1776,11 +1817,23 @@ describe('job.claim — a held job commits for itself', () => {
       }),
     ],
     [
-      'carries another code',
+      'carries bus.peer-unavailable, whatever its class',
+      'probe-unreachable',
+      Object.assign(new Error('nobody answers browse:annotation-requested'), {
+        code: 'bus.peer-unavailable',
+      }),
+    ],
+    [
+      'carries a code no reply gives',
       'probe-unreachable',
       Object.assign(new Error('Bus closed before emit'), {
         code: 'bus.closed',
       }),
+    ],
+    [
+      "carries a transport's code",
+      'probe-unreachable',
+      new TransportError('the gateway answered 404', 'not-found'),
     ],
     [
       'carries no code',

@@ -62,6 +62,10 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEvent<T>.Failed` when the queue will try the job again, and a `JobError`,
   `job.failed`, with its `FailureClass` when it will not.
+- A commit nobody acknowledged is `DurabilityEvidence.ProbeUnreachable` when the
+  question whether its last annotation is recorded is answered with
+  `peer-unavailable` (protocol#278), which says that no service is connected to
+  answer. It was `ProbeRefused`, as every other failure answered still is.
 - The name a clone's content is stored under never ends in `.dat`, which no row
   of the registry states: a media type the registry has no row for is an error.
 
