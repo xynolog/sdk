@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 import sdk_version
 
@@ -68,42 +69,51 @@ def working_tree_digest() -> str:
     return value.hexdigest()
 
 
-def files(language: str) -> list[tuple[Path, str, str]]:
-    """Return source paths and package coordinate for a built language output."""
+class Built(NamedTuple):
+    """A package file a language's build staged, its coordinate, and whether release publishes it to a registry."""
+
+    source: Path
+    ecosystem: str
+    package: str
+    published: bool
+
+
+def files(language: str) -> list[Built]:
+    """Return the built files of a language's packages, each with its coordinate."""
     version = sdk_version.version(language)
     if language == "typescript":
         return [
-            (STATE / "npm/packages" / f"{name.removeprefix('@').replace('/', '-')}-{version}.tgz", "npm", name)
+            Built(STATE / "npm/packages" / f"{name.removeprefix('@').replace('/', '-')}-{version}.tgz", "npm", name, True)
             for name, package in sdk_version.config()["packages"].items()
             if package["publish"]
         ]
     if language == "python":
-        return [(p, "python", "xynolog") for p in sorted((STATE / "python/packages").glob(f"xynolog-{version}*"))]
+        return [Built(p, "python", "xynolog", True) for p in sorted((STATE / "python/packages").glob(f"xynolog-{version}*"))]
     if language == "rust":
         names = ["xynolog", "xynolog-telemetry", "xynolog-http-transport"]
-        return [(STATE / "rust/packages" / f"{name}-{version}.crate", "cargo", name) for name in names]
+        return [Built(STATE / "rust/packages" / f"{name}-{version}.crate", "cargo", name, True) for name in names]
     if language == "go":
         root = STATE / "go-proxy/github.com/xynolog/sdk/go/@v"
         return [
-            (root / ("list" if suffix == "list" else f"v{version}.{suffix}"), "go-module-proxy", "github.com/xynolog/sdk/go")
+            Built(root / ("list" if suffix == "list" else f"v{version}.{suffix}"), "go-module-proxy", "github.com/xynolog/sdk/go", True)
             for suffix in ("zip", "mod", "info", "list")
         ]
     if language == "csharp":
-        return [(STATE / "nuget" / f"Xynolog.{version}.{suffix}", "nuget", "Xynolog") for suffix in ("nupkg", "snupkg")]
+        return [Built(STATE / "nuget" / f"Xynolog.{version}.{suffix}", "nuget", "Xynolog", True) for suffix in ("nupkg", "snupkg")]
     if language == "haskell":
-        return [(STATE / "haskell" / f"xynolog-{version}.tar.gz", "hackage-sdist", "xynolog")]
+        return [Built(STATE / "haskell" / f"xynolog-{version}.tar.gz", "hackage-sdist", "xynolog", True)]
     if language == "kotlin":
         # What Maven Central takes of a release, before the publisher signs it
         # and sums it: Gradle's own sums are of the files as they were before
         # they were normalized.
         root = STATE / f"kotlin-maven/org/xynolog/xynolog/{version}"
         names = [f"xynolog-{version}{suffix}" for suffix in (".pom", ".module", ".jar", "-sources.jar", "-javadoc.jar")]
-        return [(root / name, "maven", "org.xynolog:xynolog") for name in names]
+        return [Built(root / name, "maven", "org.xynolog:xynolog", True) for name in names]
     if language == "ocaml":
         source = STATE / "opam-repo/repo" / f"archives/xynolog.{version}.tar.gz"
-        return [(source, "opam-source", "xynolog")]
+        return [Built(source, "opam-source", "xynolog", True)]
     if language == "swift":
-        return [(STATE / "swift" / f"sdk-swift-{version}.zip", "swiftpm-package", "sdk-swift")]
+        return [Built(STATE / "swift" / f"sdk-swift-{version}.zip", "swiftpm-package", "sdk-swift", True)]
     raise ValueError(f"unknown SDK language {language}")
 
 
@@ -146,7 +156,7 @@ def main() -> None:
     languages = sorted(languages)
     tree_digest = working_tree_digest()
     selection = "-".join(languages)
-    default_output = BUNDLES / f"v2-{SDK_COMMIT}-{PROTOCOL_COMMIT}-{tree_digest[:16]}-{selection}"
+    default_output = BUNDLES / f"v3-{SDK_COMMIT}-{PROTOCOL_COMMIT}-{tree_digest[:16]}-{selection}"
     configured_output = os.environ.get("SDK_ARTIFACTS")
     output = Path(configured_output or default_output).expanduser().resolve()
     if show_path:
@@ -162,31 +172,32 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
 
     The build containers own the cache they write the packages to; the copies are this host's to rewrite.
     """
-    selected: list[tuple[str, str, str, Path, Path]] = []
+    selected: list[tuple[str, Built, Path, Path]] = []
     for language in languages:
-        for source, ecosystem, package in files(language):
-            if not source.is_file():
-                raise SystemExit(f"required {language} SDK artifact is missing: {source}")
-            relative = Path(language) / (source.relative_to(STATE) if language == "go" else source.name)
+        for built in files(language):
+            if not built.source.is_file():
+                raise SystemExit(f"required {language} SDK artifact is missing: {built.source}")
+            relative = Path(language) / (built.source.relative_to(STATE) if language == "go" else built.source.name)
             copy = staged / relative
             copy.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, copy)
-            selected.append((language, ecosystem, package, copy, relative))
+            shutil.copyfile(built.source, copy)
+            selected.append((language, built, copy, relative))
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts/normalize-local-artifacts.py"), *(str(copy) for *_, copy, _ in selected)],
+        [sys.executable, str(ROOT / "scripts/normalize-local-artifacts.py"), *(str(copy) for _, _, copy, _ in selected)],
         check=True,
     )
 
-    artifacts: list[dict[str, str]] = []
+    artifacts: list[dict[str, str | bool]] = []
     copied: list[tuple[Path, Path]] = []
-    for language, ecosystem, package, copy, relative in selected:
+    for language, built, copy, relative in selected:
         artifacts.append(
             {
-                "ecosystem": ecosystem,
-                "package": package,
+                "ecosystem": built.ecosystem,
+                "package": built.package,
                 "version": package_version(language, copy),
                 "path": relative.as_posix(),
                 "sha256": digest(copy),
+                "published": built.published,
             }
         )
         copied.append((copy, relative))
@@ -201,6 +212,7 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
             "version": "1",
             "path": verifier_path.as_posix(),
             "sha256": digest(verifier_source),
+            "published": False,
         }
     )
     copied.append((verifier_source, verifier_path))
@@ -208,7 +220,7 @@ def write_bundle(languages: list[str], tree_digest: str, output: Path, staged: P
     tree_path = Path("protocol/tree.tar")
     copied.append((tree_source, tree_path))
     manifest: dict[str, object] = {
-        "schema": "xynolog-sdk-artifacts/v2",
+        "schema": "xynolog-sdk-artifacts/v3",
         "sdk": {
             "commit": SDK_COMMIT,
             "release": release["release"],
