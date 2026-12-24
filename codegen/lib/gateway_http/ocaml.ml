@@ -3,8 +3,9 @@
    named for its operationId in snake case; the media types each sends and
    answers with, in [Media], stated only where it has a body; each header it
    is asked with, in [Request_header], and each it answers with, in
-   [Response_header]; an upload's members, in [Upload_field], each by the name it
-   is sent under and [all] in the schema's order; a bus frame's members, in
+   [Response_header]; each query parameter, in [Query_parameter]; the members
+   of each upload, in a module named for its schema ([Resource_upload_field]),
+   each by the name it is sent under and [all] in the schema's order; a bus frame's members, in
    [Bus_frame]; and the client secret form, its fixed members as they are
    and the others the account's. *)
 
@@ -34,16 +35,15 @@ let media (m : Model.t) =
            ])
        m.routes)
 
-let upload_fields (m : Model.t) =
+let upload_fields (u : Model.upload) =
   let name (f : Model.upload_field) = Text.snake f.field in
-  O.module_ "Upload_field"
+  O.module_
+    (String.capitalize_ascii (Text.snake (u.schema ^ "Field")))
     (List.map
        (fun (f : Model.upload_field) -> O.let_ (name f) (O.string f.field))
-       m.upload_fields
-    @ [
-        O.let_ "all"
-          (O.list (List.map (fun f -> O.ident (name f)) m.upload_fields));
-      ])
+       u.fields
+    @ [ O.let_ "all" (O.list (List.map (fun f -> O.ident (name f)) u.fields)) ]
+    )
 
 (* The word of the client secret form's fixed [member], as the generated
    record names its one value ([Records.stated_enum]):
@@ -98,7 +98,11 @@ let file (m : Model.t) =
           (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.asked);
         O.module_ "Response_header"
           (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.answered);
-        upload_fields m;
+        O.module_ "Query_parameter"
+          (List.map (fun p -> O.let_ (Text.snake p) (O.string p)) m.queried);
+      ]
+    @ List.map upload_fields m.uploads
+    @ [
         O.module_ "Bus_frame"
           (List.map
              (fun member -> O.let_ (Text.snake member) (O.string member))

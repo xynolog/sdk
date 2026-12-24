@@ -514,6 +514,13 @@ module Image : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Memory_limit : sig
+  type t = Memory_limit of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Neo4j_uri : sig
   type t = Neo4j_uri of string
 
@@ -644,23 +651,13 @@ module Job_event : sig
   val to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t
 end
 
-module Put_binary_request : sig
+module Put_representation_request : sig
   type t = {
-    name : string;
     file : Byte_source.t;
     format : string;
+    rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
-    entity_types : string list option;
-    source_annotation_id : Identifiers.Annotation_id.t option;
-    source_resource_id : Identifiers.Resource_id.t option;
-    generation_prompt : string option;
-    originated_from : [ `ResourceOrigin ] Models.t option;
-    generator : [ `OneOrMoreAgents ] Models.t option;
-    job_id : Identifiers.Job_id.t option;
-    is_draft : bool option;
-    clone_token : string option;
-    archive_original : bool option;
   }
 end
 
@@ -700,6 +697,27 @@ module Discovery_diff : sig
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
   val to_json : t -> Yojson.Safe.t
+end
+
+module Put_binary_request : sig
+  type t = {
+    name : string;
+    file : Byte_source.t;
+    format : string;
+    storage_uri : string;
+    language : string option;
+    representations : Put_representation_request.t list option;
+    entity_types : string list option;
+    source_annotation_id : Identifiers.Annotation_id.t option;
+    source_resource_id : Identifiers.Resource_id.t option;
+    generation_prompt : string option;
+    originated_from : [ `ResourceOrigin ] Models.t option;
+    generator : [ `OneOrMoreAgents ] Models.t option;
+    job_id : Identifiers.Job_id.t option;
+    is_draft : bool option;
+    clone_token : string option;
+    archive_original : bool option;
+  }
 end
 
 module Agent_organization : sig
@@ -2056,6 +2074,37 @@ module Protected_resource_metadata : sig
     t -> ([ `ProtectedResourceMetadata ] Models.t, Models.decode_error) result
 end
 
+module Representation_fields : sig
+  type t = {
+    format : string;
+    rel : Enums.Added_representation_role.t;
+    storage_uri : string;
+    language : string option;
+  }
+
+  val of_model : [ `RepresentationFields ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationFields ] Models.t, Models.decode_error) result
+end
+
+module Representation_upload : sig
+  type t = {
+    format : string;
+    rel : Enums.Added_representation_role.t;
+    storage_uri : string;
+    language : string option;
+    file : Binary.t;
+  }
+
+  val of_model : [ `RepresentationUpload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationUpload ] Models.t, Models.decode_error) result
+end
+
 module Representation_removed_payload : sig
   type t = { checksum : string }
 
@@ -2440,6 +2489,8 @@ module Resource_upload : sig
   type t = {
     name : string;
     file : Binary.t;
+    representation : Binary.t list option;
+    representation_fields : string option;
     format : string;
     storage_uri : string;
     language : string option;
@@ -3256,6 +3307,21 @@ module Runtimes_status_params : sig
     t -> ([ `RuntimesStatusParams ] Models.t, Models.decode_error) result
 end
 
+module Service_container : sig
+  type t = {
+    name : string;
+    image : Image.t;
+    memory : Memory_limit.t;
+    started_at : string;
+  }
+
+  val of_model : [ `ServiceContainer ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ServiceContainer ] Models.t, Models.decode_error) result
+end
+
 module Service_host_params : sig
   type t = {
     api_version : Enums.Api_version.t;
@@ -3297,41 +3363,6 @@ module Service_signal_result : sig
 
   val to_model :
     t -> ([ `ServiceSignalResult ] Models.t, Models.decode_error) result
-end
-
-module Service_status : sig
-  module State : sig
-    type t =
-      | Running
-      | Stopped
-      | Reachable
-      | Unreachable
-      | Absent
-      | Not_configured
-      | Unknown
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    role : Enums.Service_role.t;
-    group : Enums.Service_group.t;
-    product : string option;
-    runs_on : string option;
-    state : State.t;
-    container_state : string option;
-    healthy : bool;
-    counted : bool;
-    probe : string option;
-    page : string option;
-    realm : string option;
-    serves : string list option;
-  }
-
-  val of_model : [ `ServiceStatus ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `ServiceStatus ] Models.t, Models.decode_error) result
 end
 
 module Session : sig
@@ -3751,6 +3782,24 @@ module Worker_active_job : sig
     t -> ([ `WorkerActiveJob ] Models.t, Models.decode_error) result
 end
 
+module One_or_more_strings : sig
+  type t = Text of string | List of string list
+
+  val of_model : [ `OneOrMoreStrings ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `OneOrMoreStrings ] Models.t, Models.decode_error) result
+end
+
+module One_or_more_uris : sig
+  type t = Text of string | List of string list
+
+  val of_model : [ `OneOrMoreUris ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `OneOrMoreUris ] Models.t, Models.decode_error) result
+end
+
 module Mark_job_filter_params : sig
   type t = { motivation : Enums.Motivation.t }
 
@@ -3761,16 +3810,6 @@ module Resource_descriptor_context_item : sig
   type t = Text of string | Object of (string * Yojson.Raw.t) list
 
   val to_json : t -> Yojson.Raw.t
-end
-
-module One_or_more_strings : sig
-  type t = Text of string | List of string list
-
-  val of_model : [ `OneOrMoreStrings ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `OneOrMoreStrings ] Models.t, Models.decode_error) result
 end
 
 module Resource_descriptor_identifier_object : sig
@@ -3788,14 +3827,6 @@ module Resource_descriptor_was_derived_from : sig
   type t = ResourceId of string | List of string list
 
   val to_json : t -> Yojson.Raw.t
-end
-
-module One_or_more_uris : sig
-  type t = Text of string | List of string list
-
-  val of_model : [ `OneOrMoreUris ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `OneOrMoreUris ] Models.t, Models.decode_error) result
 end
 
 module Bus_subscribe_request_scoped_item : sig
@@ -4674,7 +4705,7 @@ module Smelter_health_index_stamp_embedding : sig
 end
 
 module Resources_limits : sig
-  type t = { memory : string }
+  type t = { memory : Memory_limit.t }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -5087,7 +5118,14 @@ end
 
 module Representation : sig
   module Rel : sig
-    type t = Original | Thumbnail | Preview | Optimized | Derived | Other
+    type t =
+      | Display
+      | Source
+      | Thumbnail
+      | Preview
+      | Optimized
+      | Anchored_text
+      | Other
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -5580,6 +5618,42 @@ module Service_started : sig
   val of_model : [ `ServiceStarted ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `ServiceStarted ] Models.t, Models.decode_error) result
+end
+
+module Service_status : sig
+  module State : sig
+    type t =
+      | Running
+      | Stopped
+      | Reachable
+      | Unreachable
+      | Absent
+      | Not_configured
+      | Unknown
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    role : Enums.Service_role.t;
+    group : Enums.Service_group.t;
+    product : string option;
+    runs_on : string option;
+    state : State.t;
+    container_state : string option;
+    container : Service_container.t option;
+    healthy : bool;
+    counted : bool;
+    probe : string option;
+    page : string option;
+    realm : string option;
+    serves : string list option;
+  }
+
+  val of_model : [ `ServiceStatus ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `ServiceStatus ] Models.t, Models.decode_error) result
 end
 
 module Setting : sig
@@ -6475,6 +6549,16 @@ module Conformance_driver_line_refused : sig
   type t = { refused : Conformance_failure.t }
 
   val to_json : t -> Yojson.Raw.t
+end
+
+module Add_representation_response : sig
+  type t = { representation : Representation.t }
+
+  val of_model : [ `AddRepresentationResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AddRepresentationResponse ] Models.t, Models.decode_error) result
 end
 
 module Attributed_event : sig

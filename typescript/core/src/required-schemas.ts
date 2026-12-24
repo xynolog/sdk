@@ -50,6 +50,16 @@ export const REQUIRED_SCHEMAS: {
     ],
   },
   AccessToken: { kinds: ['string'], minLength: 1 },
+  AddRepresentationResponse: {
+    kinds: ['object'],
+    required: ['representation'],
+    members: { representation: { ref: 'Representation' } },
+    held: ['representation'],
+  },
+  AddedRepresentationRole: {
+    kinds: ['string'],
+    enum: ['source', 'thumbnail', 'preview', 'optimized', 'other'],
+  },
   Agent: {
     kinds: ['object'],
     oneOf: [
@@ -10273,6 +10283,21 @@ export const REQUIRED_SCHEMAS: {
     members: { type: { kinds: ['string'], enum: ['memory'] } },
     closed: ['type'],
   },
+  MemoryLimit: {
+    kinds: ['string'],
+    pattern: [
+      { of: [[49, 57]], min: 1, max: 1 },
+      { of: [[48, 57]], min: 0 },
+      {
+        of: [
+          [71, 71],
+          [77, 77],
+        ],
+        min: 1,
+        max: 1,
+      },
+    ],
+  },
   MemoryVectorsConfig: {
     kinds: ['object'],
     required: ['type'],
@@ -11362,11 +11387,12 @@ export const REQUIRED_SCHEMAS: {
       rel: {
         kinds: ['string'],
         enum: [
-          'original',
+          'display',
+          'source',
           'thumbnail',
           'preview',
           'optimized',
-          'derived',
+          'anchored-text',
           'other',
         ],
       },
@@ -11380,6 +11406,17 @@ export const REQUIRED_SCHEMAS: {
     required: ['representation'],
     members: { representation: { ref: 'Representation' } },
     held: ['representation'],
+  },
+  RepresentationFields: {
+    kinds: ['object'],
+    required: ['format', 'rel', 'storageUri'],
+    members: {
+      format: { kinds: ['string'] },
+      language: { kinds: ['string'] },
+      rel: { ref: 'AddedRepresentationRole' },
+      storageUri: { kinds: ['string'] },
+    },
+    held: ['format', 'language', 'rel', 'storageUri'],
   },
   RepresentationNotFound: {
     kinds: ['object'],
@@ -11400,6 +11437,18 @@ export const REQUIRED_SCHEMAS: {
     required: ['checksum'],
     members: { checksum: { kinds: ['string'] } },
     held: ['checksum'],
+  },
+  RepresentationUpload: {
+    kinds: ['object'],
+    allOf: [
+      { ref: 'RepresentationFields' },
+      {
+        kinds: ['object'],
+        required: ['file'],
+        members: { file: { ref: 'Binary' } },
+        held: ['file'],
+      },
+    ],
   },
   RequestFailureCode: {
     kinds: ['string'],
@@ -11686,6 +11735,8 @@ export const REQUIRED_SCHEMAS: {
       language: { kinds: ['string'] },
       name: { kinds: ['string'] },
       originatedFrom: { kinds: ['string'] },
+      representation: { kinds: ['array'], items: { ref: 'Binary' } },
+      representationFields: { kinds: ['string'] },
       sourceAnnotationId: { ref: 'AnnotationId' },
       sourceResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
@@ -11703,6 +11754,8 @@ export const REQUIRED_SCHEMAS: {
       'language',
       'name',
       'originatedFrom',
+      'representation',
+      'representationFields',
       'sourceAnnotationId',
       'sourceResourceId',
       'storageUri',
@@ -11729,23 +11782,7 @@ export const REQUIRED_SCHEMAS: {
       limits: {
         kinds: ['object'],
         required: ['memory'],
-        members: {
-          memory: {
-            kinds: ['string'],
-            pattern: [
-              { of: [[49, 57]], min: 1, max: 1 },
-              { of: [[48, 57]], min: 0 },
-              {
-                of: [
-                  [71, 71],
-                  [77, 77],
-                ],
-                min: 1,
-                max: 1,
-              },
-            ],
-          },
-        },
+        members: { memory: { ref: 'MemoryLimit' } },
         closed: ['memory'],
       },
     },
@@ -12627,6 +12664,17 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['host', 'port'],
   },
+  ServiceContainer: {
+    kinds: ['object'],
+    required: ['name', 'image', 'memory', 'startedAt'],
+    members: {
+      image: { ref: 'Image' },
+      memory: { ref: 'MemoryLimit' },
+      name: { kinds: ['string'], minLength: 1 },
+      startedAt: { kinds: ['string'] },
+    },
+    closed: ['image', 'memory', 'name', 'startedAt'],
+  },
   ServiceGroup: {
     kinds: ['string'],
     enum: [
@@ -12803,6 +12851,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['role', 'group', 'state', 'healthy', 'counted'],
     members: {
+      container: { ref: 'ServiceContainer' },
       containerState: { kinds: ['string'] },
       counted: { kinds: ['boolean'] },
       group: { ref: 'ServiceGroup' },
@@ -12828,6 +12877,7 @@ export const REQUIRED_SCHEMAS: {
       },
     },
     closed: [
+      'container',
       'containerState',
       'counted',
       'group',
@@ -14173,6 +14223,7 @@ export const REQUIRED_SCHEMAS: {
       'image/bmp',
       'image/tiff',
       'image/x-icon',
+      'application/vnd.apple.drawing',
       'video/mp4',
       'video/mpeg',
       'video/webm',

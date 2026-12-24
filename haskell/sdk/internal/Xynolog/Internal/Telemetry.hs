@@ -63,9 +63,10 @@ inOwnSpan name arguments action = do
       tracer <- Trace.getTracer provider scope Trace.tracerOptions
       Trace.inSpan'' tracer name arguments action
 
--- | An upload's span states its size only when its source states one. The
--- size is learnt inside the span, so a source that cannot state it fails in it.
-withUpload :: Text -> IO (Maybe Int64) -> (Maybe Int64 -> IO result) -> IO result
+-- | An upload's span states its size only when each of its sources states its
+-- length. The size is learnt inside the span, with whatever else is measured,
+-- so a source that cannot state it fails in it.
+withUpload :: Text -> IO (measured, Maybe Int64) -> ((measured, Maybe Int64) -> IO result) -> IO result
 withUpload format stating action =
   inOwnSpan
     spanContentPut
@@ -74,9 +75,9 @@ withUpload format stating action =
         Trace.attributes = HashMap.fromList [(attributeContentFormat, toAttribute format)]
       }
     $ \putting -> do
-      size <- stating
-      mapM_ (Trace.addAttribute putting attributeContentSizeBytes) size
-      action size
+      sized <- stating
+      mapM_ (Trace.addAttribute putting attributeContentSizeBytes) (snd sized)
+      action sized
 
 sending :: BusFrame -> IO result -> IO result
 sending frame action = do

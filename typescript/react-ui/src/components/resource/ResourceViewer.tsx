@@ -190,8 +190,8 @@ function ResourceViewerBody({
   }
   const rUri = resource['@id'];
 
-  // Same primary-representation semantics as the page and the worker — one helper.
-  const mimeType = getPrimaryMediaType(resource) || 'text/plain';
+  // The display's media type, as the page and the worker read it — one helper.
+  const mimeType = getPrimaryMediaType(resource);
 
   // The host's callbacks are read through refs, so a host that passes a new
   // function on every render does not re-create the handlers below, which the

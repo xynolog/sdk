@@ -6,8 +6,8 @@ module Xynolog.Internal.Generated.Models.Resources (Resources (..), ResourcesLim
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
-import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.MemoryLimit
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data Resources = Resources
@@ -22,7 +22,7 @@ instance ToJSON Resources where toJSON value = Object (KM.fromList (concat [[("l
 instance Held Resources where heldAs _ = Component "Resources"
 
 data ResourcesLimits = ResourcesLimits
-  { resourcesLimitsMemory :: Text
+  { resourcesLimitsMemory :: MemoryLimit
   }
   deriving (Eq, Show)
 

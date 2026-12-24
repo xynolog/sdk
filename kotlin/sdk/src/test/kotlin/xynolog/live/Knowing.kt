@@ -45,12 +45,15 @@ import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
 import xynolog.transport.Upload
 import xynolog.transport.Watched
+import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.CacheState
 import xynolog.types.ConnectionState
+import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.wireJson
@@ -243,15 +246,17 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
 
     private fun unasked(): Nothing = throw AssertionError("a live query makes no other read")
 
-    override fun putBinary(request: PutBinaryRequest): Upload = unasked()
+    override fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse> = unasked()
 
-    override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation = unasked()
+    override fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse> = unasked()
 
-    override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = unasked()
+    override suspend fun getBinary(resourceId: ResourceId, checksum: String?): ResourceRepresentation = unasked()
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream = unasked()
+    override fun getBinaryFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentation> = unasked()
 
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = unasked()
+    override suspend fun getBinaryStream(resourceId: ResourceId, checksum: String?): ResourceRepresentationStream = unasked()
+
+    override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> = unasked()
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = unasked()
 
@@ -384,6 +389,7 @@ internal fun event(trigger: CacheRefreshTrigger, whenIs: CacheRefreshWhen? = nul
         }
         CacheRefreshTrigger.MarkAdded, CacheRefreshTrigger.MarkEntityTagAdded, CacheRefreshTrigger.MarkEntityTagRemoved,
         CacheRefreshTrigger.MarkArchived, CacheRefreshTrigger.MarkUnarchived,
+        CacheRefreshTrigger.YieldRepresentationAdded, CacheRefreshTrigger.YieldRepresentationRemoved,
         -> Frame(name, recorded(name, resource), null, resource)
         // Heard by every client, on no scope.
         CacheRefreshTrigger.YieldCreated, CacheRefreshTrigger.YieldUpdated, CacheRefreshTrigger.YieldCloned, CacheRefreshTrigger.YieldMoved ->

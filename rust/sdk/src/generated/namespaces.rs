@@ -13,6 +13,7 @@ use crate::event_bus::BusFrames;
 use crate::namespaces::Delegation;
 use crate::running::Running;
 use crate::transport::Upload;
+use crate::types::AddRepresentationResponse;
 use crate::types::AnchorRect;
 use crate::types::AnchoredTextAnswer;
 use crate::types::Annotation;
@@ -58,6 +59,7 @@ use crate::types::MediaTokenResponse;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
 use crate::types::PutBinaryRequest;
+use crate::types::PutRepresentationRequest;
 use crate::types::ReferencedByFilters;
 use crate::types::ResourceDescriptor;
 use crate::types::ResourceErrorEvent;
@@ -115,10 +117,12 @@ pub trait BrowseNamespace {
     fn resource_representation(
         &self,
         resource_id: &ResourceId,
+        checksum: Option<&str>,
     ) -> impl Future<Output = Result<ResourceRepresentation, XynologError>> + Send;
     fn resource_representation_stream(
         &self,
         resource_id: &ResourceId,
+        checksum: Option<&str>,
     ) -> impl Future<Output = Result<ResourceRepresentationStream, XynologError>> + Send;
     fn resource_events(
         &self,
@@ -239,7 +243,12 @@ pub trait MatchNamespace {
 
 /// Creating resources: by upload, by a generation delegated as a job, by cloning.
 pub trait YieldNamespace {
-    fn resource(&self, data: PutBinaryRequest) -> Upload;
+    fn resource(&self, data: PutBinaryRequest) -> Upload<CreateResourceResponse>;
+    fn representation(
+        &self,
+        resource_id: &ResourceId,
+        data: PutRepresentationRequest,
+    ) -> Upload<AddRepresentationResponse>;
     fn delegate(
         &self,
         params: GenerationJobParams,

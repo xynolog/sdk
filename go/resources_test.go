@@ -221,18 +221,24 @@ func TestEveryReaderOfAResourceGivesWhatTheTableSays(t *testing.T) {
 				t.Errorf("%s: the entity types are %q, and the table says %q", stated.Why, got, stated.EntityTypes)
 			}
 			// What the cases must tell apart: one representation from a list of
-			// them, the first of a list from the others, a resource with none, and
-			// a resource that states entity types from one that states none.
+			// them, a display from what is none, in a list wherever it is, a
+			// resource with none, and a resource that states entity types from one
+			// that states none.
 			var representations any
 			if err := json.Unmarshal(mustField(t, stated.Resource, "representations"), &representations); err != nil {
 				t.Fatal(err)
 			}
 			switch listed := representations.(type) {
 			case map[string]any:
-				shapes["one"] = true
+				shapes["one"] = shapes["one"] || listed["rel"] == "display"
+				shapes["one that is not the display"] = shapes["one that is not the display"] || listed["rel"] != "display"
 			case []any:
 				shapes["none"] = shapes["none"] || len(listed) == 0
 				shapes["list"] = shapes["list"] || len(listed) > 1
+				if len(listed) > 0 && listed[0].(map[string]any)["rel"] != "display" {
+					shapes["the display is not the first"] = shapes["the display is not the first"] || stated.PrimaryRepresentation != nil
+					shapes["no display"] = shapes["no display"] || stated.PrimaryRepresentation == nil
+				}
 			}
 			shapes["entity types"] = shapes["entity types"] || len(stated.EntityTypes) > 0
 			shapes["no entity types"] = shapes["no entity types"] || len(stated.EntityTypes) == 0
@@ -240,7 +246,7 @@ func TestEveryReaderOfAResourceGivesWhatTheTableSays(t *testing.T) {
 			t.Fatal("a case of no kind the table's model states")
 		}
 	}
-	for _, shape := range []string{"one", "list", "none", "entity types", "no entity types", "refused, lacks", "refused, malformed"} {
+	for _, shape := range []string{"one", "one that is not the display", "list", "none", "the display is not the first", "no display", "entity types", "no entity types", "refused, lacks", "refused, malformed"} {
 		if !shapes[shape] {
 			t.Errorf("the table lacks a case of a resource: %s", shape)
 		}

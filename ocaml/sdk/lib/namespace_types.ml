@@ -63,11 +63,13 @@ module type Browse = sig
 
   val resource_representation :
     Client_core.t ->
+    ?checksum:string ->
     Identifiers.Resource_id.t ->
     (Resource_representation.t, Request_failure.t) result
 
   val resource_representation_stream :
     Client_core.t ->
+    ?checksum:string ->
     Identifiers.Resource_id.t ->
     (Resource_representation_stream.t -> 'a) ->
     ('a, Request_failure.t) result
@@ -209,6 +211,13 @@ module type Yield = sig
     Put_binary_request.t ->
     on_progress:(Upload_progress.t -> unit) ->
     Create_resource_response.t Upload.t
+
+  val representation :
+    Client_core.t ->
+    Identifiers.Resource_id.t ->
+    Put_representation_request.t ->
+    on_progress:(Upload_progress.t -> unit) ->
+    Add_representation_response.t Upload.t
 
   val delegate :
     Client_core.t ->

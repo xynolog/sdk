@@ -22,7 +22,7 @@ public data class MarkUnarchiveCommand(
     public val userId: UserId? = null,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the primary Representation). Working-tree URI, only file:// is supported. */
+    /** Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported. */
     public val storageUri: String? = null,
 ) {
     /** How Java makes a `MarkUnarchiveCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

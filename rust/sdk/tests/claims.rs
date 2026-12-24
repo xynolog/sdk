@@ -120,7 +120,7 @@ fn annotated(id: &str) -> Value {
 fn described(id: &str) -> Value {
     json!({
         "@context": "https://schema.org", "@id": id, "name": "A resource",
-        "representations": [{ "mediaType": "text/plain" }]
+        "representations": [{ "mediaType": "text/plain", "rel": "display" }]
     })
 }
 

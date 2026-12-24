@@ -369,7 +369,7 @@ attention. Each is a namespace of the client, a field of `*xynolog.Client`.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `Yield` | Introduce a resource, uploaded or generated from gathered context | `Yield.Resource`, `Yield.Delegate` |
+| Writing | `Yield` | Introduce a resource, uploaded or generated from gathered context | `Yield.Resource`, `Yield.Representation`, `Yield.Delegate` |
 | | `Mark` | Annotate a resource | `Mark.Annotation`, `Mark.Delegate`, `Mark.UpdateEntityTypes`, `Mark.Archive` |
 | | `Bind` | Resolve an ambiguous reference to a specific resource | `Bind.Body`, `Bind.Initiate` |
 | | `Frame` | Define and grow the schema vocabulary | `Frame.AddEntityTypes`, `Frame.AddTagSchema` |
@@ -452,7 +452,7 @@ Every method returns one of nine shapes, and the table says which:
 | asked once, answered once | `(T, error)`, given a context | the failure is the error |
 | a long-running operation | `*Running[T]` | `Wait(ctx)` for its final value, or `Events(ctx)` for every report and then the final value; one or the other, once |
 | a job another party does | `*Delegation[C]` | `Wait(ctx)` for the job's completion, or `Events(ctx)` for every event of the job, its completion the last; one or the other, once. A job that does not complete is a `DelegationFailure` where its completion would be |
-| an upload | `*Upload` | `Progress()` for what it reports (`api.UploadProgress`: its size, how much has been sent, the resource made), `Wait(ctx)` for the resource it created |
+| an upload | `*Upload[T]` | `Progress()` for what it reports (`api.UploadProgress`: its size, how much has been sent, the resource it is of), `Wait(ctx)` for the resource it created, or the representation it added to one |
 | a query | `*Cached[T]` | building it sends nothing; `Fresh(ctx)` reads it once, and `States(ctx)` watches it |
 | a worker's claims | `*Claims` | `All()`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `Complete`, `Fail` and `Cancel` each settle it once |
 | a signal | `error` | published on the client's own bus, or sent and not awaited; the error is a payload that does not write (a NaN or an infinity in it), and nothing is published or sent |
@@ -1098,7 +1098,7 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
 		return api.ResourceId{}, err
 	}
 
-	stored, err := content.GetBinary(ctx, created.ResourceId)
+	stored, err := content.GetBinary(ctx, created.ResourceId, nil)
 	if err != nil {
 		return api.ResourceId{}, err
 	}
@@ -1128,14 +1128,25 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   sent, and their `Length` when it is known. `api.ByteSourceOf(b)` is bytes
   in memory, as produced bytes. Each opening is closed once it is sent, and one with no length
   is sent chunked.
-- **An upload** is ranged over for what it reports and waited for the
-  resource it created, each once. It reports its size before any bytes are
-  sent, when its source states its length, how much is sent as it goes, and
-  the resource made, once the gateway has answered; an upload that fails
-  reports no resource, and `Wait` gives its failure. It carries an
+- **An upload** is ranged over for what it reports and waited for what the
+  gateway answers, each once. It reports its size before any bytes are
+  sent, when each of its sources states its length, how much is sent as it
+  goes, and the resource it is of, once the gateway has answered; an upload
+  that fails reports no resource, and `Wait` gives its failure. It carries an
   `Idempotency-Key`, so one that got no answer, or a status that promises
-  recovery, is sent once more, with the same key, its source opened again.
-- **What is read is what was stored**, byte for byte, with its media type.
+  recovery, is sent once more, with the same key, its sources opened again.
+- **A resource can hold several files**, each a representation whose `Rel`
+  says what it is for. Its content is its display, the file it is created
+  with, which is what `xynolog.PrimaryRepresentation` gives of its
+  description. A further file, such as the drawing a picture was made from,
+  is an `api.PutRepresentationRequest`: it comes with the resource, among the
+  `Representations` of an `api.PutBinaryRequest`, or later, by
+  `PutRepresentation`, which `client.Yield.Representation` calls. An upload
+  of several files reports them as one.
+- **What is read is what was stored**, byte for byte, with its media type:
+  the resource's display, or, given a `checksum`, the representation whose
+  description states it. `client.Browse.ResourceRepresentation` takes one
+  too.
 - **A resource's description and its anchored text are read here too**, by
   `GetResourceGraph` and `GetAnchoredText`, which are what
   `client.Browse.ResourceGraph` and `client.Browse.ResourceAnchoredText`

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
 using Xynolog.Types;
@@ -18,22 +20,24 @@ public sealed partial class TransportTests
     [InlineData("resourceRepresentationStream", "")]
     public async Task BrowseContentFollowsItsSurfaceCases(string method, string suffix)
     {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var row = SurfaceStated("browse", method);
 
         foreach (var example in row.Cases)
         {
+            using var server = new Handler();
+            using var http = new HttpClient(server);
+            using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
             var args = example.Args;
             var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();
-            var expected = Text(example.Sends, "resourceId");
+            var checksum = args.TryGetProperty("checksum", out _) ? Text(args, "checksum") : null;
+            var expected = "/resources/" + Text(example.Sends, "resourceId") + suffix
+                + (example.Sends.TryGetProperty("checksum", out _) ? "?checksum=" + Text(example.Sends, "checksum") : "");
             var calls = 0;
             server.Other = (request, _) =>
             {
                 Assert.Equal(HttpMethod.Get, request.Method);
-                Assert.Equal("/resources/" + expected + suffix, request.RequestUri?.AbsolutePath);
+                Assert.Equal(expected, request.RequestUri?.PathAndQuery);
                 calls++;
                 HttpContent body = method switch
                 {
@@ -49,12 +53,12 @@ public sealed partial class TransportTests
                 case "resourceGraph": Assert.Equal(resource, (await client.Browse.ResourceGraphAsync(resource, deadline.Token)).Resource.Id); break;
                 case "resourceAnchoredText": Assert.IsType<AnchoredTextAnswer.AnchoredTextAbsent>(await client.Browse.ResourceAnchoredTextAsync(resource, deadline.Token)); break;
                 case "resourceRepresentation":
-                    var bytes = await client.Browse.ResourceRepresentationAsync(resource, deadline.Token);
+                    var bytes = await client.Browse.ResourceRepresentationAsync(resource, checksum, deadline.Token);
                     Assert.StartsWith("text/plain", bytes.ContentType);
                     Assert.Equal("hello", Encoding.UTF8.GetString(bytes.Data.Value));
                     break;
                 case "resourceRepresentationStream":
-                    var streamed = await client.Browse.ResourceRepresentationStreamAsync(resource, deadline.Token);
+                    var streamed = await client.Browse.ResourceRepresentationStreamAsync(resource, checksum, deadline.Token);
                     using (streamed.Stream)
                     {
                         Assert.StartsWith("text/plain", streamed.ContentType);
@@ -234,47 +238,77 @@ public sealed partial class TransportTests
         }
     }
 
-    [Fact]
-    public async Task YieldResourceStartsImmediatelyAndReportsProgressOnce()
+    [Theory]
+    [InlineData("resource")]
+    [InlineData("representation")]
+    public async Task AYieldUploadStartsImmediatelyReportsItsProgressOnceAndGivesItsAnswer(string method)
     {
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var row = SurfaceStated("yield", "resource");
-        var created = ResourceId.Parse("uploaded");
 
-        foreach (var example in row.Cases)
+        async Task VerifyAsync<T>(ClientSurfaceCasesItem example, Func<Upload<T>> start, ResourceId finished, T answer)
         {
-            var data = example.Args.GetProperty("data");
-            var bytes = Encoding.UTF8.GetBytes(Text(data, "file"));
             var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             server.Other = async (request, cancellation) =>
             {
                 await VerifyUploadAsync(request, example.Sends, cancellation);
                 sent.SetResult();
-                return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = JsonContent.Create(new CreateResourceResponse { ResourceId = created }) };
+                return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = JsonContent.Create(answer) };
             };
-            using var upload = client.Yield.Resource(new PutBinaryRequest
-            {
-                Name = Text(data, "name"),
-                File = ByteSources.ByteSourceOf(bytes),
-                Format = Text(data, "format"),
-                StorageUri = Text(data, "storageUri"),
-            }, deadline.Token);
+            using var upload = start();
             await sent.Task.WaitAsync(deadline.Token);
             var progress = new List<UploadProgress>();
             await foreach (var update in upload.WithCancellation(deadline.Token)) progress.Add(update);
             Assert.Throws<InvalidOperationException>(() => upload.GetAsyncEnumerator());
+            var data = example.Args.GetProperty("data");
+            long[] lengths = [Text(data, "file").Length, .. data.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(file => (long)Text(file, "file").Length) : []];
+            // Each file goes in one read, so each is one report of what has gone of them all.
             UploadProgress[] reported =
             [
-                new UploadProgress.Started(new UploadProgressStarted { TotalBytes = bytes.Length }),
-                new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = bytes.Length, TotalBytes = bytes.Length }),
-                new UploadProgress.Finished(new UploadProgressFinished { ResourceId = created }),
+                new UploadProgress.Started(new UploadProgressStarted { TotalBytes = lengths.Sum() }),
+                .. lengths.Select((_, file) => new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = lengths[..(file + 1)].Sum(), TotalBytes = lengths.Sum() })),
+                new UploadProgress.Finished(new UploadProgressFinished { ResourceId = finished }),
             ];
             Assert.Equal(reported, progress);
-            Assert.Equal(created, (await upload).ResourceId);
+            Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(answer), JsonSerializer.SerializeToElement(await upload)));
         }
+
+        foreach (var example in SurfaceStated("yield", method).Cases)
+        {
+            var data = example.Args.GetProperty("data");
+            switch (method)
+            {
+                case "resource":
+                    var created = ResourceId.Parse("uploaded");
+                    await VerifyAsync(example, () => client.Yield.Resource(new PutBinaryRequest
+                    {
+                        Name = Text(data, "name"),
+                        File = FileOf(data),
+                        Format = Text(data, "format"),
+                        StorageUri = Text(data, "storageUri"),
+                        Representations = data.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(RepresentationOf).ToArray() : null,
+                    }, deadline.Token), created, new CreateResourceResponse { ResourceId = created });
+                    break;
+                case "representation":
+                    var resource = example.Args.GetProperty("resourceId").Deserialize<ResourceId>();
+                    await VerifyAsync(example, () => client.Yield.Representation(resource, RepresentationOf(data), deadline.Token), resource,
+                        new AddRepresentationResponse { Representation = new Representation { MediaType = Text(data, "format"), Rel = RepresentationRel.Source, Checksum = "9f86d081" } });
+                    break;
+                default: throw new InvalidOperationException("Unknown upload " + method);
+            }
+        }
+
+        static ByteSource FileOf(JsonElement data) => ByteSources.ByteSourceOf(Encoding.UTF8.GetBytes(Text(data, "file")));
+
+        static PutRepresentationRequest RepresentationOf(JsonElement data) => new()
+        {
+            File = FileOf(data),
+            Format = Text(data, "format"),
+            Rel = data.GetProperty("rel").Deserialize<AddedRepresentationRole>(),
+            StorageUri = Text(data, "storageUri"),
+        };
     }
 
     [Fact]
@@ -300,23 +334,40 @@ public sealed partial class TransportTests
     private static ResourceDescriptor SourceResource() => Required<ResourceDescriptor>(
         SurfaceFixture("context").GetProperty("focus").GetProperty("resource"));
 
+    /// <summary>Holds an upload to what a surface case says it sends: the text members under their own names, each file's
+    /// bytes as <c>content</c> beside what is stated of it, and the resource a file is added to by its id.</summary>
     private static async Task VerifyUploadAsync(HttpRequestMessage request, JsonElement expected, CancellationToken cancellation)
     {
         Assert.Equal(HttpMethod.Post, request.Method);
-        Assert.Equal("/resources", request.RequestUri?.AbsolutePath);
-        var multipart = Assert.IsType<MultipartFormDataContent>(request.Content);
-        var actual = new Dictionary<string, string>();
-        foreach (var part in multipart)
+        var actual = new JsonObject();
+        var path = request.RequestUri?.AbsolutePath ?? throw new InvalidOperationException("No address");
+        if (Regex.Match(path, "^/resources/([^/]+)/representations$") is { Success: true } added) actual["resourceId"] = added.Groups[1].Value;
+        else Assert.Equal("/resources", path);
+        var parts = await ReadPartsAsync(request, cancellation);
+        var further = new Queue<SentPart>(parts.Where(part => part.Name == "representation"));
+        foreach (var part in parts)
         {
-            var name = part.Headers.ContentDisposition?.Name?.Trim('"') ?? throw new InvalidOperationException("Unnamed multipart part");
-            var value = await part.ReadAsStringAsync(cancellation);
-            if (name == "file")
+            switch (part.Name)
             {
-                Assert.Equal(Text(expected, "format"), part.Headers.ContentType?.MediaType);
-                actual.Add("content", value);
+                case "file":
+                    Assert.Equal(Text(expected, "format"), part.MediaType);
+                    actual["content"] = part.Text;
+                    break;
+                case "representation": break;
+                case "representationFields":
+                    var described = Assert.IsType<JsonArray>(JsonNode.Parse(part.Text));
+                    foreach (var fields in described.Select(row => Assert.IsType<JsonObject>(row)))
+                    {
+                        var file = further.Dequeue();
+                        Assert.Equal(file.MediaType, fields["format"]?.GetValue<string>());
+                        fields["content"] = file.Text;
+                    }
+                    actual["representations"] = described;
+                    break;
+                default: actual[part.Name] = part.Text; break;
             }
-            else actual.Add(name, value);
         }
+        Assert.Empty(further);
         Assert.True(JsonElement.DeepEquals(expected, JsonSerializer.SerializeToElement(actual)));
     }
 }

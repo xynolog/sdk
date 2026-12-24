@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** Managed or referenced byte-level renditions of this resource. */
+/** Managed or referenced byte-level renditions of this resource, each with its `rel`. The one whose `rel` is `display` is the resource's content. */
 @Generated
 @Serializable(with = ResourceDescriptorRepresentationsSerializer::class)
 public sealed interface ResourceDescriptorRepresentations {
@@ -26,7 +26,7 @@ internal object ResourceDescriptorRepresentationsSerializer : SignatureUnionSeri
                 kind = Kind.OBJECT,
                 required = listOf("mediaType"),
                 allowed = null,
-                fixed = listOf("rel" to listOf(Literal.Text("original"), Literal.Text("thumbnail"), Literal.Text("preview"), Literal.Text("optimized"), Literal.Text("derived"), Literal.Text("other"))),
+                fixed = listOf("rel" to listOf(Literal.Text("display"), Literal.Text("source"), Literal.Text("thumbnail"), Literal.Text("preview"), Literal.Text("optimized"), Literal.Text("anchored-text"), Literal.Text("other"))),
                 values = null,
             ),
         ),

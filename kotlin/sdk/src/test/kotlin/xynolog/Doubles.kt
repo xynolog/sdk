@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -34,15 +35,18 @@ import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
 import xynolog.transport.Upload
 import xynolog.transport.Watched
+import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
+import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
 import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
@@ -149,7 +153,7 @@ internal class Recording :
 
     override fun getStatusFuture(): CompletableFuture<StatusResponse> = unasked()
 
-    override fun putBinary(request: PutBinaryRequest): Upload {
+    override fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse> {
         saw(
             "content",
             "putBinary",
@@ -158,19 +162,40 @@ internal class Recording :
                 "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8)),
                 "format" to JsonPrimitive(request.format),
                 "storageUri" to JsonPrimitive(request.storageUri),
-                *listOfNotNull(request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) }, request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) }).toTypedArray(),
+                *listOfNotNull(
+                    request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) },
+                    request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) },
+                    request.representations?.let { further -> "representations" to JsonArray(further.map(::added)) },
+                ).toTypedArray(),
             ),
         )
         return Upload(CompletableDeferred(), Events(emptyFlow()) {})
     }
 
-    override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation = serves ?: asked("content", "getBinary", resource(resourceId))
+    override fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse> {
+        saw("content", "putRepresentation", JsonObject(resource(resourceId) + added(request)))
+        return Upload(CompletableDeferred(), Events(emptyFlow()) {})
+    }
 
-    override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = unasked()
+    private fun added(request: PutRepresentationRequest) = obj(
+        "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8)),
+        "format" to JsonPrimitive(request.format),
+        "rel" to JsonPrimitive(request.rel.value),
+        "storageUri" to JsonPrimitive(request.storageUri),
+        *listOfNotNull(request.language?.let { "language" to JsonPrimitive(it) }).toTypedArray(),
+    )
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream = asked("content", "getBinaryStream", resource(resourceId))
+    /** What a read of a resource's bytes asks for: `checksum` too, where it is given one. */
+    private fun bytes(resourceId: ResourceId, checksum: String?) = JsonObject(resource(resourceId) + listOfNotNull(checksum?.let { "checksum" to JsonPrimitive(it) }))
 
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = unasked()
+    override suspend fun getBinary(resourceId: ResourceId, checksum: String?): ResourceRepresentation = serves ?: asked("content", "getBinary", bytes(resourceId, checksum))
+
+    override fun getBinaryFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentation> = unasked()
+
+    override suspend fun getBinaryStream(resourceId: ResourceId, checksum: String?): ResourceRepresentationStream =
+        asked("content", "getBinaryStream", bytes(resourceId, checksum))
+
+    override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> = unasked()
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = asked("content", "getResourceGraph", resource(resourceId))
 

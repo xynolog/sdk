@@ -7,10 +7,11 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireEnum]
 public enum RepresentationRel
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("original")] Original,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("display")] Display,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("source")] Source,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("thumbnail")] Thumbnail,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("preview")] Preview,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("optimized")] Optimized,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("derived")] Derived,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("anchored-text")] AnchoredText,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("other")] Other,
 }

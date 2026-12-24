@@ -38,9 +38,76 @@ the coming release's, and gathers its changes as they land.
   a generation can be asked for, each with the label a client offers it by
   (protocol#272). `Protocol_data.worker_generation_choices` reads the table from
   Protocol's tree.
+- A resource holds several files, each a representation whose `rel` says what it
+  is for (protocol#277). An upload brings further ones with it, as
+  `Records.Put_binary_request.t`'s `representations`, a list of
+  `Records.Put_representation_request.t`: `file`, `format`, `rel` (the new
+  `Enums.Added_representation_role.t`), `storage_uri` and `language`. Its form
+  carries a `representation` part for each, in order, and one
+  `representationFields`, and neither when there are none. Its progress is one
+  count, of the bytes of all its files, and its total is stated when each source
+  states its length.
+- `Client.Yield.representation` adds a file to a resource there is already, as
+  `Client.Yield.resource` uploads one: awaited, it gives the
+  `Records.Add_representation_response.t`, the representation as the resource
+  holds it. `Http_wire.put_representation` is the request it sends.
+- `Client.Browse.resource_representation`,
+  `Client.Browse.resource_representation_stream` and `Http_wire.with_content`
+  take a `?checksum`: the bytes of the resource's representation that has it,
+  where they are the display's without one. The bus log's line of such a read
+  states the checksum.
+- The media type `application/vnd.apple.drawing`,
+  `Enums.Supported_media_type.Application_vnd_apple_drawing`.
+- The sdk conformance driver's `put`, `upload`, `upload-unsized` and
+  `upload-held` take `representations`, for Protocol's
+  `sdk/wire/content-upload-representations`. Bytes that are no base64 are a
+  misuse there, where they ended the driver.
+- `Records.Service_status.t` has a `container`, a `Records.Service_container.t`:
+  the container a service runs in, by its name, the image it was started from,
+  the most memory it may use and when it was started (protocol#281).
+- `Service_texts` gains a function for each answer the Archivist gives a file
+  added to a resource, such as
+  `archivist_messages_http_representation_place_taken`, and for its refusal of
+  new content sent to another place than the display's (protocol#277).
 
 ### Changed
 
+- **Breaking:** a representation's `rel` says only what it is for
+  (protocol#277). `Records.Representation.Rel.t` is `Display`, `Source`,
+  `Thumbnail`, `Preview`, `Optimized`, `Anchored_text` or `Other`: `Original`
+  and `Derived` are gone. An SDK at this version refuses a resource whose
+  representation a service still calls `original`, and an SDK of 0.8.4 or
+  earlier refuses every resource whose display says `display`.
+- **Breaking:** the `memory` of a stack document's `Records.Resources_limits.t`
+  is a `Records.Memory_limit.t`, where it was a `string`, and a
+  `Records.Service_status.t` literal states its `container` (protocol#281).
+- **Breaking:** `Resources.primary_representation` and
+  `Resources.primary_media_type` read the display, the representation whose
+  `rel` is `Display`, wherever it is listed. They read the first one listed. A
+  resource with no display has neither: no other representation stands in for
+  it. `Client.Yield.create_from_token` takes a clone's format from its source's
+  display too.
+- **Breaking:** `Resources.primary_representation`,
+  `Resources.primary_media_type` and `Resources.entity_types` take a
+  `Records.Resource_descriptor.t`, which `Client.Browse.resource` holds. They
+  took its ``[ `ResourceDescriptor ] Models.t``.
+- **Breaking:** `Media_types.clone_format` takes a `string option`: the media
+  type of a source's display, `None` when it has no display. It took a `string`.
+- The live queries that show a resource, `Client.Browse.resource`,
+  `Client.Browse.resources` and `Client.Match.resources`, ask again on
+  `yield:representation-added` and `yield:representation-removed`: when a file
+  is added to it or removed.
+- **Breaking:** the `call` that `Client.connect`, `Http_wire.make`,
+  `Agent.sign_in` and `Registry.http_session_factory` are given, and
+  `Testing.call` and its `?content`, take a `~query` after `~path`: the names
+  and values a request's URL asks with, which the adapter percent-encodes. An
+  adapter over cohttp-eio sends `Uri.with_query' (Uri.with_path gateway path)
+  query`. Only a read by checksum asks with any.
+- **Breaking:** a `Records.Put_binary_request.t` literal states its
+  `representations`, and a `Records.Resource_upload.t` literal its
+  `representation` and `representation_fields`. A match that names every
+  constructor of `Enums.Supported_media_type.t` names
+  `Application_vnd_apple_drawing` too.
 - **Breaking:** Protocol c307272 (protocol#267): the `originated_from` of a
   `Records.Resource_descriptor.t` and of a `Records.Scored_resource.t` is a
   `Records.Resource_origin.t`, where it was a `string` that no released service
@@ -103,6 +170,9 @@ the coming release's, and gathers its changes as they land.
   established: `probe-refused` or `probe-unreachable` (WORKER-CONTRACT A6). It
   also stated `acknowledged` or `probe-confirmed` when every commit was
   established.
+- `Client.Yield.resource` and `Client.Yield.create_from_token` give the new
+  resource's id. The `resource_id` they gave was the whole text of the
+  gateway's answer, `{"resourceId":"..."}`.
 
 ## 0.8.4
 

@@ -72,7 +72,7 @@ every Xynolog SDK reports the same way.
 | `bus.emit:{channel}` | producer span | The client sends on a channel |
 | `xynolog.bus.sent` | counter | The same, counted |
 | `bus.recv:{channel}` | consumer span | A frame arrives, continuing the trace it was sent under |
-| `content.put` | client span | A resource's bytes are uploaded |
+| `content.put` | client span | A resource's files are uploaded, or one more is added to it |
 | `content.get` | client span | A resource's bytes are read |
 | `content.get_graph` | client span | A resource's linked-data description is read |
 | `content.get_anchored_text` | client span | A resource's anchored text is read |

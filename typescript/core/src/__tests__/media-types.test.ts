@@ -334,6 +334,7 @@ describe('media-types registry', () => {
       'image/bmp': '.bmp',
       'image/tiff': '.tiff',
       'image/x-icon': '.ico',
+      'application/vnd.apple.drawing': '.drawing',
       'audio/mpeg': '.mp3',
       'audio/wav': '.wav',
       'audio/ogg': '.ogg',

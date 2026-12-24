@@ -84,6 +84,37 @@ extension AccessToken: Held {
   public static var heldShape: Shape { Shape(ref: "AccessToken") }
 }
 
+public struct AddRepresentationResponse: Codable, Sendable, Hashable {
+  public var representation: Representation
+  public init(representation: Representation) {
+    self.representation = representation
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.representation = try c.value("representation")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.representation, as: "representation")
+  }
+}
+
+extension AddRepresentationResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "AddRepresentationResponse") }
+}
+
+public enum AddedRepresentationRole: String, Codable, Sendable, CaseIterable {
+  case source = "source"
+  case thumbnail = "thumbnail"
+  case preview = "preview"
+  case optimized = "optimized"
+  case other = "other"
+}
+
+extension AddedRepresentationRole: Held {
+  public static var heldShape: Shape { Shape(ref: "AddedRepresentationRole") }
+}
+
 public indirect enum Agent: Codable, Sendable, Hashable {
   case agentPerson(AgentPerson)
   case agentOrganization(AgentOrganization)
@@ -6617,14 +6648,14 @@ public indirect enum ConformanceHeldJobDescription: Codable, Sendable, Hashable 
               .text("application/x-7z-compressed"), .text("application/octet-stream"),
               .text("application/wasm"), .text("image/png"), .text("image/jpeg"),
               .text("image/gif"), .text("image/webp"), .text("image/svg+xml"), .text("image/bmp"),
-              .text("image/tiff"), .text("image/x-icon"), .text("video/mp4"), .text("video/mpeg"),
-              .text("video/webm"), .text("video/ogg"), .text("video/quicktime"),
-              .text("video/x-msvideo"), .text("audio/mpeg"), .text("audio/wav"), .text("audio/ogg"),
-              .text("audio/webm"), .text("audio/aac"), .text("audio/flac"),
-              .text("text/javascript"), .text("application/javascript"), .text("text/x-typescript"),
-              .text("application/typescript"), .text("text/x-python"), .text("text/x-java"),
-              .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"), .text("text/x-go"),
-              .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
+              .text("image/tiff"), .text("image/x-icon"), .text("application/vnd.apple.drawing"),
+              .text("video/mp4"), .text("video/mpeg"), .text("video/webm"), .text("video/ogg"),
+              .text("video/quicktime"), .text("video/x-msvideo"), .text("audio/mpeg"),
+              .text("audio/wav"), .text("audio/ogg"), .text("audio/webm"), .text("audio/aac"),
+              .text("audio/flac"), .text("text/javascript"), .text("application/javascript"),
+              .text("text/x-typescript"), .text("application/typescript"), .text("text/x-python"),
+              .text("text/x-java"), .text("text/x-c"), .text("text/x-c++"), .text("text/x-csharp"),
+              .text("text/x-go"), .text("text/x-rust"), .text("text/x-ruby"), .text("text/x-php"),
               .text("text/x-swift"), .text("text/x-kotlin"), .text("text/x-shell"),
               .text("font/woff"), .text("font/woff2"), .text("font/ttf"), .text("font/otf"),
             ])
@@ -19419,6 +19450,23 @@ public enum MemoryGraphConfigType: String, Codable, Sendable, CaseIterable {
   case memory = "memory"
 }
 
+public struct MemoryLimit: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension MemoryLimit: Held {
+  public static var heldShape: Shape { Shape(ref: "MemoryLimit") }
+}
+
 public struct MemoryVectorsConfig: Codable, Sendable, Hashable {
   public let type: MemoryVectorsConfigType
   public init() {
@@ -20434,6 +20482,7 @@ public struct PutBinaryRequest: Sendable {
   public var format: String
   public var storageUri: String
   public var language: String?
+  public var representations: [PutRepresentationRequest]?
   public var entityTypes: [String]?
   public var sourceAnnotationId: AnnotationId?
   public var sourceResourceId: ResourceId?
@@ -20446,16 +20495,18 @@ public struct PutBinaryRequest: Sendable {
   public var archiveOriginal: Bool?
   public init(
     name: String, file: ByteSource, format: String, storageUri: String, language: String? = nil,
-    entityTypes: [String]? = nil, sourceAnnotationId: AnnotationId? = nil,
-    sourceResourceId: ResourceId? = nil, generationPrompt: String? = nil,
-    originatedFrom: ResourceOrigin? = nil, generator: OneOrMoreAgents? = nil, jobId: JobId? = nil,
-    isDraft: Bool? = nil, cloneToken: String? = nil, archiveOriginal: Bool? = nil
+    representations: [PutRepresentationRequest]? = nil, entityTypes: [String]? = nil,
+    sourceAnnotationId: AnnotationId? = nil, sourceResourceId: ResourceId? = nil,
+    generationPrompt: String? = nil, originatedFrom: ResourceOrigin? = nil,
+    generator: OneOrMoreAgents? = nil, jobId: JobId? = nil, isDraft: Bool? = nil,
+    cloneToken: String? = nil, archiveOriginal: Bool? = nil
   ) {
     self.name = name
     self.file = file
     self.format = format
     self.storageUri = storageUri
     self.language = language
+    self.representations = representations
     self.entityTypes = entityTypes
     self.sourceAnnotationId = sourceAnnotationId
     self.sourceResourceId = sourceResourceId
@@ -20466,6 +20517,24 @@ public struct PutBinaryRequest: Sendable {
     self.isDraft = isDraft
     self.cloneToken = cloneToken
     self.archiveOriginal = archiveOriginal
+  }
+}
+
+public struct PutRepresentationRequest: Sendable {
+  public var file: ByteSource
+  public var format: String
+  public var rel: AddedRepresentationRole
+  public var storageUri: String
+  public var language: String?
+  public init(
+    file: ByteSource, format: String, rel: AddedRepresentationRole, storageUri: String,
+    language: String? = nil
+  ) {
+    self.file = file
+    self.format = format
+    self.rel = rel
+    self.storageUri = storageUri
+    self.language = language
   }
 }
 
@@ -20983,6 +21052,39 @@ extension RepresentationAddedPayload: Held {
   public static var heldShape: Shape { Shape(ref: "RepresentationAddedPayload") }
 }
 
+public struct RepresentationFields: Codable, Sendable, Hashable {
+  public var format: String
+  public var rel: AddedRepresentationRole
+  public var storageUri: String
+  public var language: String?
+  public init(
+    format: String, rel: AddedRepresentationRole, storageUri: String, language: String? = nil
+  ) {
+    self.format = format
+    self.rel = rel
+    self.storageUri = storageUri
+    self.language = language
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.format = try c.value("format")
+    self.rel = try c.value("rel")
+    self.storageUri = try c.value("storageUri")
+    self.language = try c.ifPresent("language")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.format, as: "format")
+    try c.encode(self.rel, as: "rel")
+    try c.encode(self.storageUri, as: "storageUri")
+    try c.encodeIfPresent(self.language, as: "language")
+  }
+}
+
+extension RepresentationFields: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationFields") }
+}
+
 public struct RepresentationNotFound: Codable, Sendable, Hashable {
   public var error: String
   public var code: RepresentationNotFoundCode
@@ -21022,11 +21124,12 @@ public enum RepresentationNotFoundCode: String, Codable, Sendable, CaseIterable 
 }
 
 public enum RepresentationRel: String, Codable, Sendable, CaseIterable {
-  case original = "original"
+  case display = "display"
+  case source = "source"
   case thumbnail = "thumbnail"
   case preview = "preview"
   case optimized = "optimized"
-  case derived = "derived"
+  case anchoredText = "anchored-text"
   case other = "other"
 }
 
@@ -21047,6 +21150,44 @@ public struct RepresentationRemovedPayload: Codable, Sendable, Hashable {
 
 extension RepresentationRemovedPayload: Held {
   public static var heldShape: Shape { Shape(ref: "RepresentationRemovedPayload") }
+}
+
+public struct RepresentationUpload: Codable, Sendable, Hashable {
+  public var format: String
+  public var rel: AddedRepresentationRole
+  public var storageUri: String
+  public var language: String?
+  public var file: Binary
+  public init(
+    format: String, rel: AddedRepresentationRole, storageUri: String, language: String? = nil,
+    file: Binary
+  ) {
+    self.format = format
+    self.rel = rel
+    self.storageUri = storageUri
+    self.language = language
+    self.file = file
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.format = try c.value("format")
+    self.rel = try c.value("rel")
+    self.storageUri = try c.value("storageUri")
+    self.language = try c.ifPresent("language")
+    self.file = try c.value("file")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.format, as: "format")
+    try c.encode(self.rel, as: "rel")
+    try c.encode(self.storageUri, as: "storageUri")
+    try c.encodeIfPresent(self.language, as: "language")
+    try c.encode(self.file, as: "file")
+  }
+}
+
+extension RepresentationUpload: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationUpload") }
 }
 
 public enum RequestFailureCode: Codable, Sendable, Hashable {
@@ -21611,8 +21752,8 @@ public indirect enum ResourceDescriptorRepresentations: Codable, Sendable, Hasha
           .init(
             property: "rel",
             values: [
-              .text("original"), .text("thumbnail"), .text("preview"), .text("optimized"),
-              .text("derived"), .text("other"),
+              .text("display"), .text("source"), .text("thumbnail"), .text("preview"),
+              .text("optimized"), .text("anchored-text"), .text("other"),
             ])
         ], values: nil)
     ],
@@ -21872,6 +22013,8 @@ extension ResourceUpdatedPayload: Held {
 public struct ResourceUpload: Codable, Sendable, Hashable {
   public var name: String
   public var file: Binary
+  public var representation: [Binary]?
+  public var representationFields: String?
   public var format: String
   public var storageUri: String
   public var language: String?
@@ -21886,14 +22029,17 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
   public var cloneToken: String?
   public var archiveOriginal: String?
   public init(
-    name: String, file: Binary, format: String, storageUri: String, language: String? = nil,
-    entityTypes: String? = nil, sourceAnnotationId: AnnotationId? = nil,
+    name: String, file: Binary, representation: [Binary]? = nil,
+    representationFields: String? = nil, format: String, storageUri: String,
+    language: String? = nil, entityTypes: String? = nil, sourceAnnotationId: AnnotationId? = nil,
     sourceResourceId: ResourceId? = nil, generationPrompt: String? = nil,
     originatedFrom: String? = nil, generator: String? = nil, jobId: JobId? = nil,
     isDraft: String? = nil, cloneToken: String? = nil, archiveOriginal: String? = nil
   ) {
     self.name = name
     self.file = file
+    self.representation = representation
+    self.representationFields = representationFields
     self.format = format
     self.storageUri = storageUri
     self.language = language
@@ -21912,6 +22058,8 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.name = try c.value("name")
     self.file = try c.value("file")
+    self.representation = try c.ifPresent("representation")
+    self.representationFields = try c.ifPresent("representationFields")
     self.format = try c.value("format")
     self.storageUri = try c.value("storageUri")
     self.language = try c.ifPresent("language")
@@ -21930,6 +22078,8 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
     try c.encode(self.file, as: "file")
+    try c.encodeIfPresent(self.representation, as: "representation")
+    try c.encodeIfPresent(self.representationFields, as: "representationFields")
     try c.encode(self.format, as: "format")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.language, as: "language")
@@ -21999,8 +22149,8 @@ extension Resources: Held {
 }
 
 public struct ResourcesLimits: Codable, Sendable, Hashable {
-  public var memory: String
-  public init(memory: String) {
+  public var memory: MemoryLimit
+  public init(memory: MemoryLimit) {
     self.memory = memory
   }
   public init(from decoder: any Decoder) throws {
@@ -23196,6 +23346,38 @@ extension ServiceAddress: Held {
   public static var heldShape: Shape { Shape(ref: "ServiceAddress") }
 }
 
+public struct ServiceContainer: Codable, Sendable, Hashable {
+  public var name: String
+  public var image: Image
+  public var memory: MemoryLimit
+  public var startedAt: String
+  public init(name: String, image: Image, memory: MemoryLimit, startedAt: String) {
+    self.name = name
+    self.image = image
+    self.memory = memory
+    self.startedAt = startedAt
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "image", "memory", "startedAt"], in: "ServiceContainer")
+    self.name = try c.value("name")
+    self.image = try c.value("image")
+    self.memory = try c.value("memory")
+    self.startedAt = try c.value("startedAt")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.image, as: "image")
+    try c.encode(self.memory, as: "memory")
+    try c.encode(self.startedAt, as: "startedAt")
+  }
+}
+
+extension ServiceContainer: Held {
+  public static var heldShape: Shape { Shape(ref: "ServiceContainer") }
+}
+
 public struct ServiceEnvironmentBootRefusals: Codable, Sendable, Hashable {
   public var comment: String
   public var services: [ServiceTelemetryTelemetrySpansItemServicesItem]
@@ -23684,6 +23866,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public var runsOn: String?
   public var state: ServiceStatusState
   public var containerState: String?
+  public var container: ServiceContainer?
   public var healthy: Bool
   public var counted: Bool
   public var probe: String?
@@ -23692,8 +23875,9 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public var serves: [String]?
   public init(
     role: ServiceRole, group: ServiceGroup, product: String? = nil, runsOn: String? = nil,
-    state: ServiceStatusState, containerState: String? = nil, healthy: Bool, counted: Bool,
-    probe: String? = nil, page: String? = nil, realm: String? = nil, serves: [String]? = nil
+    state: ServiceStatusState, containerState: String? = nil, container: ServiceContainer? = nil,
+    healthy: Bool, counted: Bool, probe: String? = nil, page: String? = nil, realm: String? = nil,
+    serves: [String]? = nil
   ) {
     self.role = role
     self.group = group
@@ -23701,6 +23885,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     self.runsOn = runsOn
     self.state = state
     self.containerState = containerState
+    self.container = container
     self.healthy = healthy
     self.counted = counted
     self.probe = probe
@@ -23712,8 +23897,8 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "role", "group", "product", "runsOn", "state", "containerState", "healthy", "counted",
-        "probe", "page", "realm", "serves",
+        "role", "group", "product", "runsOn", "state", "containerState", "container", "healthy",
+        "counted", "probe", "page", "realm", "serves",
       ], in: "ServiceStatus")
     self.role = try c.value("role")
     self.group = try c.value("group")
@@ -23721,6 +23906,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     self.runsOn = try c.ifPresent("runsOn")
     self.state = try c.value("state")
     self.containerState = try c.ifPresent("containerState")
+    self.container = try c.ifPresent("container")
     self.healthy = try c.value("healthy")
     self.counted = try c.value("counted")
     self.probe = try c.ifPresent("probe")
@@ -23736,6 +23922,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.runsOn, as: "runsOn")
     try c.encode(self.state, as: "state")
     try c.encodeIfPresent(self.containerState, as: "containerState")
+    try c.encodeIfPresent(self.container, as: "container")
     try c.encode(self.healthy, as: "healthy")
     try c.encode(self.counted, as: "counted")
     try c.encodeIfPresent(self.probe, as: "probe")
@@ -26707,6 +26894,7 @@ public enum SupportedMediaType: String, Codable, Sendable, CaseIterable {
   case imageBmp = "image/bmp"
   case imageTiff = "image/tiff"
   case imageXIcon = "image/x-icon"
+  case applicationVndAppleDrawing = "application/vnd.apple.drawing"
   case videoMp4 = "video/mp4"
   case videoMpeg = "video/mpeg"
   case videoWebm = "video/webm"
@@ -30055,11 +30243,15 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
     attributes: [
       SpecTelemetrySpansItemAttributesItem(key: "content.format"),
       SpecTelemetrySpansItemAttributesItem(
-        key: "content.size_bytes", only: "when the upload's ByteSource states its length"),
+        key: "content.size_bytes",
+        only: "when each of the upload's ByteSources states its length: all of them together"),
       SpecTelemetrySpansItemAttributesItem(
         key: "thread.id",
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
-    ], kind: "client", meaning: "An upload.", name: "content.put", transport: "content"),
+    ], kind: "client",
+    meaning:
+      "An upload: of a resource, with its further files if it has any, or of one more representation of a resource.",
+    name: "content.put", transport: "content"),
   SpecTelemetrySpansItem(
     attributes: [
       SpecTelemetrySpansItemAttributesItem(key: "resource.id"),
@@ -30297,6 +30489,10 @@ public let mediaTypes: [SpecMediaTypesItem] = [
   SpecMediaTypesItem(
     anchoring: "none", authorable: false, extension: ".ico", generatable: false, label: "Icon",
     mediaType: "image/x-icon", render: "none", textSource: .none, uploadable: true),
+  SpecMediaTypesItem(
+    anchoring: "none", authorable: false, extension: ".drawing", generatable: false,
+    label: "Apple Pencil drawing", mediaType: "application/vnd.apple.drawing", render: "none",
+    textSource: .none, uploadable: true),
   SpecMediaTypesItem(
     anchoring: "none", authorable: false, extension: ".mp4", generatable: false, label: "MP4 video",
     mediaType: "video/mp4", render: "none", textSource: .none, uploadable: true),
@@ -31912,6 +32108,15 @@ internal let requiredSchemas: [String: Shape] = {
       "version": Shape(kinds: [.string]),
     ], closed: ["apiVersions", "built", "commit", "development", "imageRegistry", "version"])
   shapes["AccessToken"] = Shape(kinds: [.string], minLength: 1)
+  shapes["AddRepresentationResponse"] = Shape(
+    kinds: [.object], required: ["representation"],
+    members: ["representation": Shape(ref: "Representation")])
+  shapes["AddedRepresentationRole"] = Shape(
+    kinds: [.string],
+    enumeration: [
+      .string("source"), .string("thumbnail"), .string("preview"), .string("optimized"),
+      .string("other"),
+    ])
   shapes["Agent"] = Shape(
     kinds: [.object],
     oneOf: [
@@ -37246,6 +37451,12 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["MemoryGraphConfig"] = Shape(
     kinds: [.object], required: ["type"],
     members: ["type": Shape(kinds: [.string], enumeration: [.string("memory")])], closed: ["type"])
+  shapes["MemoryLimit"] = Shape(
+    kinds: [.string],
+    pattern: [
+      .step(Step(of: [49...57], min: 1, max: 1)), .step(Step(of: [48...57], min: 0, max: nil)),
+      .step(Step(of: [71...71, 77...77], min: 1, max: 1)),
+    ])
   shapes["MemoryVectorsConfig"] = Shape(
     kinds: [.object], required: ["type"],
     members: ["type": Shape(kinds: [.string], enumeration: [.string("memory")])], closed: ["type"])
@@ -37841,8 +38052,8 @@ internal let requiredSchemas: [String: Shape] = {
       "rel": Shape(
         kinds: [.string],
         enumeration: [
-          .string("original"), .string("thumbnail"), .string("preview"), .string("optimized"),
-          .string("derived"), .string("other"),
+          .string("display"), .string("source"), .string("thumbnail"), .string("preview"),
+          .string("optimized"), .string("anchored-text"), .string("other"),
         ]), "storageUri": Shape(kinds: [.string]),
       "tags": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "width": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -37850,6 +38061,12 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["RepresentationAddedPayload"] = Shape(
     kinds: [.object], required: ["representation"],
     members: ["representation": Shape(ref: "Representation")])
+  shapes["RepresentationFields"] = Shape(
+    kinds: [.object], required: ["format", "rel", "storageUri"],
+    members: [
+      "format": Shape(kinds: [.string]), "language": Shape(kinds: [.string]),
+      "rel": Shape(ref: "AddedRepresentationRole"), "storageUri": Shape(kinds: [.string]),
+    ])
   shapes["RepresentationNotFound"] = Shape(
     kinds: [.object],
     allOf: [
@@ -37863,6 +38080,12 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["RepresentationRemovedPayload"] = Shape(
     kinds: [.object], required: ["checksum"], members: ["checksum": Shape(kinds: [.string])])
+  shapes["RepresentationUpload"] = Shape(
+    kinds: [.object],
+    allOf: [
+      Shape(ref: "RepresentationFields"),
+      Shape(kinds: [.object], required: ["file"], members: ["file": Shape(ref: "Binary")]),
+    ])
   shapes["RequestFailureCode"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -37996,6 +38219,8 @@ internal let requiredSchemas: [String: Shape] = {
       "generator": Shape(kinds: [.string]), "isDraft": Shape(kinds: [.string]),
       "jobId": Shape(ref: "JobId"), "language": Shape(kinds: [.string]),
       "name": Shape(kinds: [.string]), "originatedFrom": Shape(kinds: [.string]),
+      "representation": Shape(kinds: [.array], items: Shape(ref: "Binary")),
+      "representationFields": Shape(kinds: [.string]),
       "sourceAnnotationId": Shape(ref: "AnnotationId"),
       "sourceResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
@@ -38010,16 +38235,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["limits"],
     members: [
       "limits": Shape(
-        kinds: [.object], required: ["memory"],
-        members: [
-          "memory": Shape(
-            kinds: [.string],
-            pattern: [
-              .step(Step(of: [49...57], min: 1, max: 1)),
-              .step(Step(of: [48...57], min: 0, max: nil)),
-              .step(Step(of: [71...71, 77...77], min: 1, max: 1)),
-            ])
-        ], closed: ["memory"])
+        kinds: [.object], required: ["memory"], members: ["memory": Shape(ref: "MemoryLimit")],
+        closed: ["memory"])
     ], closed: ["limits"])
   shapes["RetryBudget"] = Shape(
     kinds: [.object], required: ["attempts", "initialDelayMs", "maxDelayMs"],
@@ -38480,6 +38697,12 @@ internal let requiredSchemas: [String: Shape] = {
       "host": Shape(kinds: [.string], minLength: 1),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
     ], closed: ["host", "port"])
+  shapes["ServiceContainer"] = Shape(
+    kinds: [.object], required: ["name", "image", "memory", "startedAt"],
+    members: [
+      "image": Shape(ref: "Image"), "memory": Shape(ref: "MemoryLimit"),
+      "name": Shape(kinds: [.string], minLength: 1), "startedAt": Shape(kinds: [.string]),
+    ], closed: ["image", "memory", "name", "startedAt"])
   shapes["ServiceGroup"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -38581,11 +38804,12 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ServiceStatus"] = Shape(
     kinds: [.object], required: ["role", "group", "state", "healthy", "counted"],
     members: [
-      "containerState": Shape(kinds: [.string]), "counted": Shape(kinds: [.boolean]),
-      "group": Shape(ref: "ServiceGroup"), "healthy": Shape(kinds: [.boolean]),
-      "page": Shape(kinds: [.string]), "probe": Shape(kinds: [.string]),
-      "product": Shape(kinds: [.string]), "realm": Shape(kinds: [.string]),
-      "role": Shape(ref: "ServiceRole"), "runsOn": Shape(kinds: [.string]),
+      "container": Shape(ref: "ServiceContainer"), "containerState": Shape(kinds: [.string]),
+      "counted": Shape(kinds: [.boolean]), "group": Shape(ref: "ServiceGroup"),
+      "healthy": Shape(kinds: [.boolean]), "page": Shape(kinds: [.string]),
+      "probe": Shape(kinds: [.string]), "product": Shape(kinds: [.string]),
+      "realm": Shape(kinds: [.string]), "role": Shape(ref: "ServiceRole"),
+      "runsOn": Shape(kinds: [.string]),
       "serves": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "state": Shape(
         kinds: [.string],
@@ -38595,8 +38819,8 @@ internal let requiredSchemas: [String: Shape] = {
         ]),
     ],
     closed: [
-      "containerState", "counted", "group", "healthy", "page", "probe", "product", "realm", "role",
-      "runsOn", "serves", "state",
+      "container", "containerState", "counted", "group", "healthy", "page", "probe", "product",
+      "realm", "role", "runsOn", "serves", "state",
     ])
   shapes["Session"] = Shape(
     kinds: [.object], required: ["state"],
@@ -39244,14 +39468,14 @@ internal let requiredSchemas: [String: Shape] = {
       .string("application/x-7z-compressed"), .string("application/octet-stream"),
       .string("application/wasm"), .string("image/png"), .string("image/jpeg"),
       .string("image/gif"), .string("image/webp"), .string("image/svg+xml"), .string("image/bmp"),
-      .string("image/tiff"), .string("image/x-icon"), .string("video/mp4"), .string("video/mpeg"),
-      .string("video/webm"), .string("video/ogg"), .string("video/quicktime"),
-      .string("video/x-msvideo"), .string("audio/mpeg"), .string("audio/wav"), .string("audio/ogg"),
-      .string("audio/webm"), .string("audio/aac"), .string("audio/flac"),
-      .string("text/javascript"), .string("application/javascript"), .string("text/x-typescript"),
-      .string("application/typescript"), .string("text/x-python"), .string("text/x-java"),
-      .string("text/x-c"), .string("text/x-c++"), .string("text/x-csharp"), .string("text/x-go"),
-      .string("text/x-rust"), .string("text/x-ruby"), .string("text/x-php"),
+      .string("image/tiff"), .string("image/x-icon"), .string("application/vnd.apple.drawing"),
+      .string("video/mp4"), .string("video/mpeg"), .string("video/webm"), .string("video/ogg"),
+      .string("video/quicktime"), .string("video/x-msvideo"), .string("audio/mpeg"),
+      .string("audio/wav"), .string("audio/ogg"), .string("audio/webm"), .string("audio/aac"),
+      .string("audio/flac"), .string("text/javascript"), .string("application/javascript"),
+      .string("text/x-typescript"), .string("application/typescript"), .string("text/x-python"),
+      .string("text/x-java"), .string("text/x-c"), .string("text/x-c++"), .string("text/x-csharp"),
+      .string("text/x-go"), .string("text/x-rust"), .string("text/x-ruby"), .string("text/x-php"),
       .string("text/x-swift"), .string("text/x-kotlin"), .string("text/x-shell"),
       .string("font/woff"), .string("font/woff2"), .string("font/ttf"), .string("font/otf"),
     ])
@@ -40072,6 +40296,8 @@ internal enum CacheRefreshTrigger: String, Codable, Sendable, CaseIterable {
   case yieldUpdated = "yield:updated"
   case yieldCloned = "yield:cloned"
   case yieldMoved = "yield:moved"
+  case yieldRepresentationAdded = "yield:representation-added"
+  case yieldRepresentationRemoved = "yield:representation-removed"
   case frameEntityTypeAdded = "frame:entity-type-added"
   case frameTagSchemaAdded = "frame:tag-schema-added"
 }
@@ -40158,6 +40384,14 @@ internal let cacheRefresh: [CacheRefreshRow] = [
     trigger: .yieldMoved, when: nil, reach: .subject, resource: ["resourceId"], annotation: nil,
     carries: nil, refetches: [.resource, .resources, .matchedResources], writes: [], removes: []),
   CacheRefreshRow(
+    trigger: .yieldRepresentationAdded, when: nil, reach: .subject, resource: ["resourceId"],
+    annotation: nil, carries: nil, refetches: [.resource, .resources, .matchedResources],
+    writes: [], removes: []),
+  CacheRefreshRow(
+    trigger: .yieldRepresentationRemoved, when: nil, reach: .subject, resource: ["resourceId"],
+    annotation: nil, carries: nil, refetches: [.resource, .resources, .matchedResources],
+    writes: [], removes: []),
+  CacheRefreshRow(
     trigger: .frameEntityTypeAdded, when: nil, reach: .subject, resource: nil, annotation: nil,
     carries: nil, refetches: [.entityTypes], writes: [], removes: []),
   CacheRefreshRow(
@@ -40179,6 +40413,8 @@ internal let cacheRefreshChannels: [CacheRefreshTrigger: Set<String>] = [
   .yieldUpdated: Channels.yieldUpdated.stamps,
   .yieldCloned: Channels.yieldCloned.stamps,
   .yieldMoved: Channels.yieldMoved.stamps,
+  .yieldRepresentationAdded: Channels.yieldRepresentationAdded.stamps,
+  .yieldRepresentationRemoved: Channels.yieldRepresentationRemoved.stamps,
   .frameEntityTypeAdded: Channels.frameEntityTypeAdded.stamps,
   .frameTagSchemaAdded: Channels.frameTagSchemaAdded.stamps,
 ]

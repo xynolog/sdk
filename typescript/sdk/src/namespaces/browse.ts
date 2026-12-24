@@ -569,16 +569,23 @@ export class Browse implements BrowseNamespace {
     return this.content.getResourceGraph(resourceId);
   }
 
+  /**
+   * A resource's bytes, with their media type: its display's, or, given a
+   * `checksum`, those of the representation of the resource that has it.
+   */
   async resourceRepresentation(
     resourceId: ResourceId,
+    checksum?: string,
   ): Promise<ResourceRepresentation> {
-    return this.content.getBinary(resourceId);
+    return this.content.getBinary(resourceId, { checksum });
   }
 
+  /** What `resourceRepresentation` reads, as it arrives. */
   async resourceRepresentationStream(
     resourceId: ResourceId,
+    checksum?: string,
   ): Promise<ResourceRepresentationStream> {
-    return this.content.getBinaryStream(resourceId);
+    return this.content.getBinaryStream(resourceId, { checksum });
   }
 
   async resourceEvents(resourceId: ResourceId): Promise<AttributedEvent[]> {

@@ -957,7 +957,7 @@ fn generation(max_tokens: Option<u64>) -> xynolog::types::GenerationJobParams {
         "context": {
             "focus": { "kind": "resource", "resource": {
                 "@context": "https://schema.org", "@id": "res-1", "name": "A resource",
-                "representations": [{ "mediaType": "text/plain" }]
+                "representations": [{ "mediaType": "text/plain", "rel": "display" }]
             } },
             "graph": { "nodes": [], "edges": [] },
             "metadata": {}

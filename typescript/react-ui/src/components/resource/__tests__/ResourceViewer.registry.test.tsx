@@ -59,11 +59,41 @@ const base = (): ViewerProps =>
       '@id': 'res-1',
       name: 'Doc',
       content: 'the-body',
-      representations: [{ mediaType: 'text/plain' }],
+      representations: [{ mediaType: 'text/plain', rel: 'display' }],
     },
     annotations: emptyAnnotations,
     session: fakeSession(),
   }) as unknown as ViewerProps;
+
+describe('ResourceViewer — a resource with no display', () => {
+  const noDisplay = (): ViewerProps => {
+    const props = base();
+    return {
+      ...props,
+      resource: {
+        ...props.resource,
+        representations: [{ mediaType: 'text/plain', rel: 'source' }],
+      },
+    };
+  };
+
+  it.each([
+    [false, 'Preview not available: the resource has no display'],
+    [true, 'Annotation not supported: the resource has no display'],
+  ])(
+    'with annotateMode %s, shows no content, says there is no display, and offers no download of one',
+    (annotateMode, message) => {
+      renderInEnglish(
+        <ResourceViewer {...noDisplay()} annotateMode={annotateMode} />,
+      );
+
+      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(screen.queryByTestId('default-text')).not.toBeInTheDocument();
+      expect(screen.queryByText(/the-body/)).not.toBeInTheDocument();
+      expect(screen.queryByText('Download File')).not.toBeInTheDocument();
+    },
+  );
+});
 
 describe('ResourceViewer — media-renderer registries are reachable', () => {
   it('forwards browseRenderers to the read-only path', () => {

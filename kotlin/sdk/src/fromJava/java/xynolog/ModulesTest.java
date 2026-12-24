@@ -38,6 +38,7 @@ import xynolog.registry.SessionFactoryOptions;
 import xynolog.registry.StoredKeysKt;
 import xynolog.registry.XynologBrowser;
 import xynolog.registry.XynologBrowserConfig;
+import xynolog.resources.Resources;
 import xynolog.retry.RetryKt;
 import xynolog.session.SessionSignals;
 import xynolog.session.TokensKt;
@@ -68,16 +69,21 @@ import xynolog.types.PendingAuthorizationIssuer;
 import xynolog.types.QuotedText;
 import xynolog.types.ReconciledSpan;
 import xynolog.types.ReconciledSpanFuzzyMatch;
+import xynolog.types.Representation;
+import xynolog.types.RepresentationRel;
+import xynolog.types.ResourceDescriptor;
+import xynolog.types.ResourceDescriptorContext;
+import xynolog.types.ResourceDescriptorRepresentations;
 import xynolog.types.RetryBudget;
 import xynolog.types.SignInOutcome;
 import xynolog.types.SignedIn;
 import xynolog.types.StoredSession;
 
 /**
- * The modules a Java program reaches past the client: an annotation's
- * readers, the bus's vocabulary, discovery, a host's name, a redirect
- * sign-in, the registry's keeping, retrying, a cache's persistence and a
- * token's claims.
+ * The modules a Java program reaches past the client: an annotation's and a
+ * resource's readers, the bus's vocabulary, discovery, a host's name, a
+ * redirect sign-in, the registry's keeping, retrying, a cache's persistence
+ * and a token's claims.
  */
 final class ModulesTest {
     private static final ResourceId RESOURCE = new ResourceId("res-1");
@@ -146,6 +152,20 @@ final class ModulesTest {
         ReconciledSpanFuzzyMatch fuzzy = ReconciledSpanFuzzyMatch.builder(0, 3, "Ada", MatchQuality.Fuzzy).build();
         assertEquals(AnchorMethod.FuzzyMatch.getValue(), fuzzy.getAnchorMethod().getValue());
         assertEquals(MatchQuality.Fuzzy, fuzzy.getMatchQuality());
+    }
+
+    @Test
+    void aResourcesDisplayIsReadFromJava() {
+        Representation source = Representation.builder("application/vnd.apple.drawing").rel(RepresentationRel.Source).build();
+        Representation display = Representation.builder("image/png").rel(RepresentationRel.Display).build();
+        ResourceDescriptorContext context = new ResourceDescriptorContext.Text("https://schema.org");
+        ResourceDescriptor resource = ResourceDescriptor.builder(context, RESOURCE, "A picture", new ResourceDescriptorRepresentations.List(List.of(source, display))).build();
+        assertEquals(display, Resources.primaryRepresentation(resource));
+        assertEquals("image/png", Resources.primaryMediaType(resource));
+
+        ResourceDescriptor sourceAlone = ResourceDescriptor.builder(context, RESOURCE, "A drawing", source).build();
+        assertNull(Resources.primaryRepresentation(sourceAlone));
+        assertNull(Resources.primaryMediaType(sourceAlone));
     }
 
     @Test

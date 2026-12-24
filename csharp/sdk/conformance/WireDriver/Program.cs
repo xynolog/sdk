@@ -136,7 +136,7 @@ internal sealed class WireDriver : IDisposable
                     File.WriteAllBytes(HeldFile(args).FullName, args.GetProperty("bytes").GetBytesFromBase64());
                     break;
                 case "get-stream":
-                    var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token);
+                    var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), cancellation: cancellation.Token);
                     using (read.Stream)
                     using (var destination = new MemoryStream())
                     {
@@ -146,7 +146,7 @@ internal sealed class WireDriver : IDisposable
                     break;
                 case "get":
                     var content = new HttpContentTransport(Current);
-                    var bytes = await content.GetBinaryAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token);
+                    var bytes = await content.GetBinaryAsync(ResourceId.Parse(Text(args, "resource")), cancellation: cancellation.Token);
                     answer = new { contentType = bytes.ContentType, bytes = Convert.ToBase64String(bytes.Data.Value) };
                     break;
                 case "abandon":
@@ -209,8 +209,9 @@ internal sealed class WireDriver : IDisposable
     }
 
     private static readonly string[] UploadArguments =
-        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "jobId", "isDraft"];
+        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "jobId", "isDraft", "representations"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
+    private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language"];
 
     // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
     private FileInfo HeldFile(JsonElement args)
@@ -220,25 +221,47 @@ internal sealed class WireDriver : IDisposable
         return new FileInfo(Path.Combine(heldFiles.FullName, name));
     }
 
-    // An upload of the arguments the driver protocol states for one; an argument it does not state is the suite's bug.
-    private static PutBinaryRequest Upload(JsonElement args, ByteSource file, string[] stated)
+    // An argument the driver protocol does not state is the suite's bug.
+    private static void HoldTo(string[] stated, JsonElement args)
     {
         var unstated = args.EnumerateObject().Select(member => member.Name).Except(stated, StringComparer.Ordinal).ToArray();
         if (unstated.Length > 0) throw new InvalidOperationException("An upload states what no upload argument is: " + string.Join(", ", unstated));
-        string? Stated(string name) => args.TryGetProperty(name, out var value) ? value.GetString() ?? throw new InvalidOperationException(name + " is null") : null;
+    }
+
+    private static string? TextIfStated(JsonElement args, string name) => args.TryGetProperty(name, out _) ? Text(args, name) : null;
+
+    // A further file of an upload, of the arguments the driver protocol states for one.
+    private static PutRepresentationRequest Representation(JsonElement args)
+    {
+        HoldTo(RepresentationArguments, args);
+        return new PutRepresentationRequest
+        {
+            File = ByteSources.ByteSourceOf(args.GetProperty("bytes").GetBytesFromBase64()),
+            Format = Text(args, "format"),
+            Rel = args.GetProperty("rel").Deserialize<AddedRepresentationRole>(),
+            StorageUri = Text(args, "storageUri"),
+            Language = TextIfStated(args, "language"),
+        };
+    }
+
+    // An upload of the arguments the driver protocol states for one.
+    private static PutBinaryRequest Upload(JsonElement args, ByteSource file, string[] stated)
+    {
+        HoldTo(stated, args);
         return new PutBinaryRequest
         {
             Name = Text(args, "name"),
             File = file,
             Format = Text(args, "format"),
             StorageUri = Text(args, "storageUri"),
-            Language = Stated("language"),
+            Language = TextIfStated(args, "language"),
+            Representations = args.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(Representation).ToArray() : null,
             EntityTypes = args.TryGetProperty("entityTypes", out var entityTypes) ? entityTypes.Deserialize<string[]>() ?? throw new InvalidOperationException("entityTypes is null") : null,
-            SourceResourceId = Stated("sourceResourceId") is { } resource ? ResourceId.Parse(resource) : null,
-            SourceAnnotationId = Stated("sourceAnnotationId") is { } annotation ? AnnotationId.Parse(annotation) : null,
-            GenerationPrompt = Stated("generationPrompt"),
+            SourceResourceId = TextIfStated(args, "sourceResourceId") is { } resource ? ResourceId.Parse(resource) : null,
+            SourceAnnotationId = TextIfStated(args, "sourceAnnotationId") is { } annotation ? AnnotationId.Parse(annotation) : null,
+            GenerationPrompt = TextIfStated(args, "generationPrompt"),
             OriginatedFrom = args.TryGetProperty("originatedFrom", out var originatedFrom) ? originatedFrom.Deserialize<ResourceOrigin>() ?? throw new InvalidOperationException("originatedFrom is null") : null,
-            JobId = Stated("jobId") is { } job ? JobId.Parse(job) : null,
+            JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
             IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
         };
     }

@@ -2,7 +2,8 @@
    (typescript/core/src/gateway-http.ts): each operation by its operationId,
    with its method, path and media types; each header it is asked with, and
    each it answers with, by its name in camel case; and each credential the gateway takes as a key, where it goes and
-   its name there. An upload's members are ResourceUpload's, and the client
+   its name there; and each query parameter an operation takes. An upload's
+   members are its schema's, and the client
    secret form is ClientSecretForm, both of which the generated types already
    name. *)
 
@@ -75,6 +76,8 @@ let file (m : Model.t) =
                 "Each header the gateway's operations are asked with." m.asked;
               headers "gatewayResponseHeaders"
                 "Each header the gateway's operations answer with." m.answered;
+              headers "gatewayQueryParameters"
+                "Each query parameter the gateway's operations take." m.queried;
               S.const
                 ~about:
                   [

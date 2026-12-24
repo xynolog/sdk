@@ -13,7 +13,7 @@ from typing import Final
 from pydantic import TypeAdapter
 
 from json_values import JsonObject
-from surface_arguments import PUT_BINARY_REQUEST, Args, Client, first_payload, fresh, given, maybe, member
+from surface_arguments import PUT_BINARY_REQUEST, PUT_REPRESENTATION_REQUEST, Args, Client, first_payload, fresh, given, maybe, member
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
 from xynolog.types import (
     AnchorRect,
@@ -130,11 +130,13 @@ def browse_resource_anchored_text(client: Client, args: Args) -> Awaitable[objec
 
 
 def browse_resource_representation(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.browse.resource_representation(resource_id=given(args, "resourceId", RESOURCE_ID))
+    return client.browse.resource_representation(resource_id=given(args, "resourceId", RESOURCE_ID), checksum=maybe(args, "checksum", STR))
 
 
 def browse_resource_representation_stream(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.browse.resource_representation_stream(resource_id=given(args, "resourceId", RESOURCE_ID))
+    return client.browse.resource_representation_stream(
+        resource_id=given(args, "resourceId", RESOURCE_ID), checksum=maybe(args, "checksum", STR)
+    )
 
 
 def browse_resource_events(client: Client, args: Args) -> Awaitable[object] | None:
@@ -298,6 +300,12 @@ def yield_resource(client: Client, args: Args) -> Awaitable[object] | None:
     return client.yield_.resource(data=given(args, "data", PUT_BINARY_REQUEST))
 
 
+def yield_representation(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.yield_.representation(
+        resource_id=given(args, "resourceId", RESOURCE_ID), data=given(args, "data", PUT_REPRESENTATION_REQUEST)
+    )
+
+
 def yield_delegate(client: Client, args: Args) -> Awaitable[object] | None:
     return client.yield_.delegate(
         params=given(args, "params", GENERATION_JOB_PARAMS), stall_deadline_ms=maybe(args, "stallDeadlineMs", INT)
@@ -456,6 +464,7 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("match", "requestSearch"): match_request_search,
     ("match", "resources"): match_resources,
     ("yield", "resource"): yield_resource,
+    ("yield", "representation"): yield_representation,
     ("yield", "delegate"): yield_delegate,
     ("yield", "cloneToken"): yield_clone_token,
     ("yield", "fromToken"): yield_from_token,

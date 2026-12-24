@@ -6,8 +6,10 @@ let base value =
 
 let row value = List.assoc_opt (base value) Media_facts.types
 
-let clone_format value =
-  match row value with Some (_, true, _) -> base value | _ -> "text/plain"
+let clone_format source =
+  match Option.map (fun value -> (base value, row value)) source with
+  | Some (format, Some (_, true, _)) -> format
+  | _ -> "text/plain"
 
 let text_source value =
   match row value with

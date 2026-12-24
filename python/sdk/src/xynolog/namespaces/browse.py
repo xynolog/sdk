@@ -231,7 +231,7 @@ class BrowseNamespace:
     # ── One-shot reads ──────────────────────────────────────────────────
 
     async def resource_content(self, resource_id: ResourceId) -> str:
-        """A resource's bytes as the text they are.
+        """The bytes of a resource's display as the text they are.
 
         In the charset their content type states, UTF-8 when it states none,
         and in the encoding of a byte-order mark where they begin with one.
@@ -249,13 +249,13 @@ class BrowseNamespace:
         """A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none."""
         return await self._content.get_anchored_text(resource_id)
 
-    async def resource_representation(self, resource_id: ResourceId) -> ResourceRepresentation:
-        """A resource's bytes, unchanged, with their media type."""
-        return await self._content.get_binary(resource_id)
+    async def resource_representation(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
+        """A resource's bytes, unchanged, with their media type: its display's, or those of its representation that has `checksum`."""
+        return await self._content.get_binary(resource_id, checksum)
 
-    async def resource_representation_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
+    async def resource_representation_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
         """The same, as a stream."""
-        return await self._content.get_binary_stream(resource_id)
+        return await self._content.get_binary_stream(resource_id, checksum)
 
     async def resource_events(self, resource_id: ResourceId) -> list[AttributedEvent]:
         """A resource's events, each with who it is attributed to."""

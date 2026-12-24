@@ -27,7 +27,7 @@ public data class YieldCreateCommand(
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
     public val name: String,
-    /** The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's primary Representation (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
+    /** The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,

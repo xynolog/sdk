@@ -11,7 +11,7 @@
 import { readJson, readOfShape, said, type components } from '@xynolog/core';
 import { APIError } from './api-error';
 
-type Schemas = components['schemas'];
+export type Schemas = components['schemas'];
 
 /** The parts of an answer this reads: its status, and its body. */
 interface Answer {

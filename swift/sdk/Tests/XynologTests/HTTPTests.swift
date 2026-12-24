@@ -34,6 +34,8 @@ private enum UploadReply: Sendable {
   case unansweredOnceDone(@Sendable () -> Void)
 }
 private struct UploadArrival: Sendable, Equatable {
+  let path: String
+  let authorization: String?
   let key: String?
   /// Its `Content-Length`, which an upload whose source states no length has none of.
   let length: String?
@@ -55,19 +57,22 @@ private final class UploadEndpoint: ChannelInboundHandler {
   typealias InboundIn = HTTPServerRequestPart
   typealias OutboundOut = HTTPServerResponsePart
   let script: UploadScript
-  var key: String?
-  var length: String?
+  var head: HTTPRequestHead?
   var body = Data()
   init(_ script: UploadScript) { self.script = script }
   func channelRead(context: ChannelHandlerContext, data: NIOAny) {
     switch unwrapInboundIn(data) {
     case .head(let head):
-      key = head.headers.first(name: "Idempotency-Key")
-      length = head.headers.first(name: "Content-Length")
+      self.head = head
       body = Data()
     case .body(let chunk): body.append(contentsOf: chunk.readableBytesView)
     case .end:
-      switch script.reply(to: UploadArrival(key: key, length: length, body: body)) {
+      guard let head else { return }
+      let arrival = UploadArrival(
+        path: head.uri, authorization: head.headers.first(name: "Authorization"),
+        key: head.headers.first(name: "Idempotency-Key"),
+        length: head.headers.first(name: "Content-Length"), body: body)
+      switch script.reply(to: arrival) {
       case nil: break
       case .unanswered: context.close(promise: nil)
       case .unansweredOnceDone(let act):
@@ -414,55 +419,64 @@ private final class CountedSource: Sendable {
     (openings.withLock { $0 }, released.withLock { $0 })
   }
 }
-/// An upload of `sampleBytes` from `source`, sent to a gateway that gives `replies` in turn, with
-/// what it reported.
-private func sent(_ replies: [UploadReply], from source: ByteSource) async throws -> (
+/// What the gateway answers an upload that created a resource.
+private let created = UploadReply.answer(202, #"{"resourceId":"uploaded"}"#)
+/// `run` with a transport to a gateway that gives `replies` in turn, a refused token renewed as
+/// `renewed`, and what arrived there.
+private func uploading<Value: Sendable>(
+  _ replies: [UploadReply], renewedAs renewed: String? = nil,
+  _ run: @escaping @Sendable (HttpTransport) async throws -> Value
+) async throws -> (value: Value, arrivals: [UploadArrival]) {
+  let script = UploadScript(replies)
+  let value = try await server(.uploads(script)) { base, http in
+    let transport = HttpTransport(
+      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming(),
+      refresher: { _ in renewed })
+    defer { transport.dispose() }
+    return try await withinTestDeadline { try await run(transport) }
+  }
+  return (value, script.arrivals.value)
+}
+/// The sample upload, its bytes from `source`, with `further` files beside it.
+private func sample(
+  from source: ByteSource, with further: [PutRepresentationRequest]? = nil
+) -> PutBinaryRequest {
+  PutBinaryRequest(
+    name: sampleUpload.name, file: source, format: sampleUpload.format,
+    storageUri: sampleUpload.storageUri, representations: further)
+}
+/// `request`, sent to a gateway that gives `replies` in turn, with what it reported.
+private func sent(_ replies: [UploadReply], _ request: PutBinaryRequest) async throws -> (
   arrivals: [UploadArrival], reported: [UploadProgress]
 ) {
-  let script = UploadScript(replies)
-  let reported = try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(
-      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
-    defer { transport.dispose() }
-    return try await withinTestDeadline {
-      let upload = transport.putBinary(
-        PutBinaryRequest(
-          name: sampleUpload.name, file: source, format: sampleUpload.format,
-          storageUri: sampleUpload.storageUri))
-      var reported: [UploadProgress] = []
-      for try await report in upload { reported.append(report) }
-      let created = try await upload.completed()
-      #expect(created.resourceId.value == "uploaded")
-      return reported
-    }
+  let (reported, arrivals) = try await uploading(replies) { transport in
+    let upload = transport.putBinary(request)
+    var reported: [UploadProgress] = []
+    for try await report in upload { reported.append(report) }
+    let created = try await upload.completed()
+    #expect(created.resourceId.value == "uploaded")
+    return reported
   }
-  return (script.arrivals.value, reported)
+  return (arrivals, reported)
 }
-/// How an upload from `source`, sent to a gateway that gives `replies` in turn, failed, with what
-/// its transport told its listener and what arrived.
-private func failed(_ replies: [UploadReply], from source: ByteSource) async throws -> (
-  failure: TransportError, told: [String], arrivals: [UploadArrival]
+/// How `request`, sent to a gateway that gives `replies` in turn, failed, with what its transport
+/// told its listener, what it reported and what arrived.
+private func failed(_ replies: [UploadReply], _ request: PutBinaryRequest) async throws -> (
+  failure: TransportError, told: [String], reported: [UploadProgress], arrivals: [UploadArrival]
 ) {
-  let script = UploadScript(replies)
-  let (failure, told) = try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(
-      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
-    defer { transport.dispose() }
+  let ((failure, told, reported), arrivals) = try await uploading(replies) { transport in
     let heard = Heard(listeningTo: transport)
+    let upload = transport.putBinary(request)
+    var reported: [UploadProgress] = []
+    for try await report in upload { reported.append(report) }
     do {
-      _ = try await withinTestDeadline {
-        try await transport.putBinary(
-          PutBinaryRequest(
-            name: sampleUpload.name, file: source, format: sampleUpload.format,
-            storageUri: sampleUpload.storageUri)
-        ).completed()
-      }
+      _ = try await upload.completed()
     } catch let failure as TransportError {
-      return (failure, heard.all)
+      return (failure, heard.all, reported)
     }
     throw ShapeFailure.shape("The upload succeeded")
   }
-  return (failure, told, script.arrivals.value)
+  return (failure, told, reported, arrivals)
 }
 /// Its start first, stating `total`; then the source's bytes sent, never going back, ending at
 /// `size`, each stating `total`; then the resource made.
@@ -485,9 +499,10 @@ private func expectReported(_ reported: [UploadProgress], size: Int, total: Int?
 private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) async throws {
   let counted = CountedSource()
   let (arrivals, reported) = try await sent(
-    [first, .answer(202, #"{"resourceId":"uploaded"}"#)],
-    from: counted.source(
-      [sampleBytes], then: .finishing, length: statingLength ? sampleLength : nil))
+    [first, created],
+    sample(
+      from: counted.source(
+        [sampleBytes], then: .finishing, length: statingLength ? sampleLength : nil)))
   #expect(arrivals.count == 2)
   #expect(arrivals.first?.key != nil)
   #expect(arrivals.first == arrivals.last)
@@ -502,8 +517,8 @@ private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) a
 @Test func anUploadThatSucceedsReportsItsSourcesBytesAndReleasesWhatItOpened() async throws {
   let counted = CountedSource()
   let (arrivals, reported) = try await sent(
-    [.answer(202, #"{"resourceId":"uploaded"}"#)],
-    from: counted.source([sampleBytes], then: .finishing, length: sampleLength))
+    [created],
+    sample(from: counted.source([sampleBytes], then: .finishing, length: sampleLength)))
   let arrival = try #require(arrivals.first)
   #expect(arrivals.count == 1)
   // The request carries more than the source's bytes; what is reported is the source's alone.
@@ -512,37 +527,244 @@ private func uploadSentOnceMore(after first: UploadReply, statingLength: Bool) a
   #expect(counted.openedAndReleased == (1, [1]))
   try expectReported(reported, size: sampleBytes.count, total: sampleBytes.count)
 }
-/// The form a gateway is sent of `request`.
-private func formSent(of request: PutBinaryRequest) async throws -> Data {
-  let script = UploadScript([.answer(202, #"{"resourceId":"uploaded"}"#)])
-  try await server(.uploads(script)) { base, http in
-    let transport = HttpTransport(
-      baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
-    defer { transport.dispose() }
-    _ = try await withinTestDeadline { try await transport.putBinary(request).completed() }
+/// A part of a form as it was sent: its headers, and its bytes.
+private struct SentPart: Equatable {
+  let head: String
+  let bytes: Data
+  /// The member it is sent under: the first quoted value of its first header.
+  var member: String { String(head.split(separator: "\"")[1]) }
+}
+/// The parts of the form `body` is, in their order.
+private func parts(of body: Data) throws -> [SentPart] {
+  let line = Data("\r\n".utf8)
+  // A form begins with its boundary, on a line of its own.
+  let opening = try #require(body.range(of: line))
+  let boundary = line + body[..<opening.lowerBound]
+  var rest = body[opening.upperBound...]
+  var parts: [SentPart] = []
+  while let end = rest.range(of: boundary) {
+    let part = rest[..<end.lowerBound]
+    let blank = try #require(part.range(of: line + line))
+    parts.append(
+      SentPart(
+        head: String(decoding: part[..<blank.lowerBound], as: UTF8.self),
+        bytes: Data(part[blank.upperBound...])))
+    // A boundary is followed by a line's end, or, the last, by two hyphens.
+    rest = rest[end.upperBound...].dropFirst(2)
   }
-  return try #require(script.arrivals.value.first).body
+  #expect(Data(rest) == line)
+  return parts
 }
-/// What `form` holds under `field`'s name, nil when it has no such field.
-private func text(of field: UploadField, in form: Data) -> Data? {
-  guard let name = form.range(of: Data("name=\"\(field.rawValue)\"\r\n\r\n".utf8)),
-    let end = form.range(of: Data("\r\n--".utf8), in: name.upperBound..<form.endIndex)
-  else { return nil }
-  return Data(form[name.upperBound..<end.lowerBound])
+/// The parts a gateway is sent of `request`.
+private func formSent(of request: PutBinaryRequest) async throws -> [SentPart] {
+  try parts(of: #require(try await sent([created], request).arrivals.first).body)
 }
+/// What `form` holds as text under `member`, nil when it has no such part.
+private func text(of member: String, in form: [SentPart]) -> Data? {
+  form.first { $0.head == "Content-Disposition: form-data; name=\"\(member)\"" }?.bytes
+}
+/// Holds `request` to stating every member it has, so one it gains fails here until its test
+/// states it.
+private func expectEveryMemberStated(of request: Any) {
+  for (name, value) in Mirror(reflecting: request).children {
+    let held = Mirror(reflecting: value)
+    #expect(held.displayStyle != .optional || !held.children.isEmpty, "\(name ?? "") is unstated")
+  }
+}
+private let drawingBytes = Data([0, 1, 2, 3, 253, 254, 255, 13, 10, 45, 45, 13, 10])
+/// The strokes a picture was drawn as.
+private let drawing = PutRepresentationRequest(
+  file: byteSourceOf(drawingBytes), format: "application/vnd.apple.drawing", rel: .source,
+  storageUri: "file://uploads/sketch.drawing")
+private let wordsBytes = Data("Las palabras".utf8)
+/// The words written on it.
+private let words = PutRepresentationRequest(
+  file: byteSourceOf(wordsBytes), format: "text/plain", rel: .other,
+  storageUri: "file://sketch.txt", language: "es")
 @Test func aFormCarriesEveryMemberARequestStates() async throws {
   let request = try PutBinaryRequest(
     name: sampleUpload.name, file: sampleUpload.file, format: sampleUpload.format,
-    storageUri: sampleUpload.storageUri, language: "en", entityTypes: ["Person"],
-    sourceAnnotationId: AnnotationId("ann-1"), sourceResourceId: ResourceId("res-1"),
-    generationPrompt: "Write it.",
+    storageUri: sampleUpload.storageUri, language: "en", representations: [words],
+    entityTypes: ["Person"], sourceAnnotationId: AnnotationId("ann-1"),
+    sourceResourceId: ResourceId("res-1"), generationPrompt: "Write it.",
     originatedFrom: ResourceOrigin(address: "https://example.org/sample?page=1", learned: .read),
     generator: .agent(.agentSoftware(AgentSoftware(name: "a-model"))), jobId: JobId("job-1"),
     isDraft: true, cloneToken: "a-token", archiveOriginal: false)
+  expectEveryMemberStated(of: request)
+  expectEveryMemberStated(of: words)
   let form = try await formSent(of: request)
-  // The generated form's members, so one it gains fails here until Multipart sends it.
-  for field in UploadField.allCases where field != .file {
-    #expect(text(of: field, in: form) != nil, "\(field) is not sent")
+  // The generated forms' members, so one either gains fails here until it is sent.
+  #expect(form.map(\.member).sorted() == ResourceUploadField.allCases.map(\.rawValue).sorted())
+  let described = try readJSON(
+    [[String: JSONValue]].self,
+    from: #require(text(of: ResourceUploadField.representationFields.rawValue, in: form)))
+  #expect(
+    described.map { Set($0.keys) }
+      == [Set(RepresentationUploadField.allCases.filter { $0 != .file }.map(\.rawValue))])
+}
+@Test func anAddedFilesFormCarriesEveryMemberItsRequestStates() async throws {
+  expectEveryMemberStated(of: words)
+  let form = try await formSent(adding: words)
+  #expect(
+    form.map(\.member).sorted() == RepresentationUploadField.allCases.map(\.rawValue).sorted())
+}
+@Test func anUploadSendsItsFurtherFilesInOrderWithWhatDescribesThem() async throws {
+  let form = try await formSent(of: sample(from: sampleUpload.file, with: [drawing, words]))
+  // Every text goes before the files, and the resource's display before the others.
+  #expect(
+    form.suffix(3) == [
+      SentPart(
+        head: """
+          Content-Disposition: form-data; name="file"; filename="Sample"\r
+          Content-Type: text/plain
+          """, bytes: sampleBytes),
+      SentPart(
+        head: """
+          Content-Disposition: form-data; name="representation"; filename="sketch.drawing"\r
+          Content-Type: application/vnd.apple.drawing
+          """, bytes: drawingBytes),
+      SentPart(
+        head: """
+          Content-Disposition: form-data; name="representation"; filename="sketch.txt"\r
+          Content-Type: text/plain
+          """, bytes: wordsBytes),
+    ])
+  #expect(
+    try readJSON(
+      JSONValue.self, from: #require(text(of: "representationFields", in: form)))
+      == .array([
+        .object([
+          "format": .string("application/vnd.apple.drawing"), "rel": .string("source"),
+          "storageUri": .string("file://uploads/sketch.drawing"),
+        ]),
+        .object([
+          "format": .string("text/plain"), "rel": .string("other"),
+          "storageUri": .string("file://sketch.txt"), "language": .string("es"),
+        ]),
+      ]))
+}
+/// What a gateway is sent of `request`, added to `res-1`.
+private func formSent(adding request: PutRepresentationRequest) async throws -> [SentPart] {
+  let (_, arrivals) = try await uploading([added]) { transport in
+    try await transport.putRepresentation(
+      resource: ResourceId("res-1"), request: request
+    ).completed()
+  }
+  return try parts(of: #require(arrivals.first).body)
+}
+@Test func aFileIsNamedByWhatFollowsTheLastSlashOfWhereItGoesAndWritesNoHeaderOfItsOwn()
+  async throws
+{
+  let named = [
+    ("file://uploads/a \"b\".txt", "a %22b%22.txt"),
+    ("file://uploads/a\rX-Added: 1", "a%0DX-Added: 1"),
+    ("file://uploads/a\nX-Added: 1", "a%0AX-Added: 1"),
+    ("file://uploads/a\r\nX-Added: 1", "a%0D%0AX-Added: 1"),
+    ("file://uploads/a\\b.txt", "a\\b.txt"),
+    ("file://uploads/\u{e9} \u{3bb}.txt", "\u{e9} \u{3bb}.txt"),
+    // The slash and the accent after it are one character, which is no slash.
+    ("file://uploads/\u{301}a.txt", "\u{301}a.txt"),
+    ("file://uploads/", ""), ("a.txt", "a.txt"),
+  ]
+  let files = named.map { storageUri, _ in
+    PutRepresentationRequest(
+      file: byteSourceOf(wordsBytes), format: "text/plain", rel: .other, storageUri: storageUri)
+  }
+  func headers(_ member: String) -> [String] {
+    named.map { _, filename in
+      "Content-Disposition: form-data; name=\"\(member)\"; filename=\"\(filename)\"\r\n"
+        + "Content-Type: text/plain"
+    }
+  }
+  let form = try await formSent(of: sample(from: sampleUpload.file, with: files))
+  #expect(form.suffix(files.count).map(\.head) == headers("representation"))
+  var alone: [String] = []
+  for file in files { alone.append(try #require(try await formSent(adding: file).last).head) }
+  #expect(alone == headers("file"))
+}
+@Test func anEmptyLanguageIsNoneOfAFileBesideTheDisplay() async throws {
+  var unsaid = words
+  unsaid.language = ""
+  let form = try await formSent(of: sample(from: sampleUpload.file, with: [unsaid]))
+  #expect(
+    try readJSON(
+      JSONValue.self, from: #require(text(of: "representationFields", in: form)))
+      == .array([
+        .object([
+          "format": .string("text/plain"), "rel": .string("other"),
+          "storageUri": .string("file://sketch.txt"),
+        ])
+      ]))
+  let alone = try await formSent(adding: unsaid)
+  #expect(alone.map(\.member) == ["format", "rel", "storageUri", "file"])
+}
+/// The files' lengths together, and then the whole body's, are more than a length holds.
+@Test(arguments: [Int64.max, Int64.max - 1])
+func anUploadStatingMoreBytesThanALengthHoldsFailsUnsent(ofItsDisplay length: Int64) async throws {
+  let display = CountedSource()
+  let further = CountedSource()
+  let (failure, told, reported, arrivals) = try await failed(
+    [created],
+    sample(
+      from: display.source([sampleBytes], then: .finishing, length: length),
+      with: [
+        PutRepresentationRequest(
+          file: further.source([Data([1])], then: .finishing, length: 1), format: "text/plain",
+          rel: .other, storageUri: "file://uploads/further.txt")
+      ]))
+  #expect(failure.reason == .error)
+  #expect(failure.description == "The upload's files state more bytes than one body can hold")
+  #expect(told == ["\(failure)"])
+  #expect(reported == [.started(UploadProgressStarted(totalBytes: nil))])
+  #expect(arrivals.isEmpty)
+  for source in [display, further] { #expect(source.openedAndReleased == (1, [1])) }
+}
+@Test(arguments: [true, false])
+func anUploadWithNoFurtherFilesSendsNothingOfThem(statingNone: Bool) async throws {
+  let form = try await formSent(
+    of: sample(from: sampleUpload.file, with: statingNone ? [] : nil))
+  #expect(form.map(\.member).sorted() == ["file", "format", "name", "storageUri"])
+}
+@Test(arguments: [true, false])
+func anUploadOfSeveralFilesReportsOneCountAndTheirSizeOnlyWhenEachStatesIts(
+  statingLength: Bool
+) async throws {
+  let display = CountedSource()
+  let empty = CountedSource()
+  let last = CountedSource()
+  let request = sample(
+    from: display.source([sampleBytes], then: .finishing, length: sampleLength),
+    with: [
+      PutRepresentationRequest(
+        file: empty.source([], then: .finishing, length: 0), format: "text/plain", rel: .preview,
+        storageUri: "file://uploads/empty.txt"),
+      PutRepresentationRequest(
+        file: last.source(
+          [drawingBytes, wordsBytes], then: .finishing,
+          length: statingLength ? Int64(drawingBytes.count + wordsBytes.count) : nil),
+        format: "text/plain", rel: .other, storageUri: "file://uploads/last.txt"),
+    ])
+  // Sent twice, it never reports less than it did.
+  let (arrivals, reported) = try await sent([.unanswered, created], request)
+  let size = sampleBytes.count + drawingBytes.count + wordsBytes.count
+  try expectReported(reported, size: size, total: statingLength ? size : nil)
+  #expect(arrivals.count == 2)
+  #expect(arrivals.first == arrivals.last)
+  let arrival = try #require(arrivals.last)
+  #expect(arrival.length == (statingLength ? String(arrival.body.count) : nil))
+  #expect(
+    try parts(of: arrival.body).suffix(3).map(\.bytes)
+      == [sampleBytes, Data(), drawingBytes + wordsBytes])
+  for source in [display, empty, last] { #expect(source.openedAndReleased == (2, [1, 2])) }
+}
+@Test func aFormatThatWouldBreakItsPartsHeaderIsRefusedUnsent() async throws {
+  for format in ["text/plain\r\nX-Added: 1", "text/plain\nX-Added: 1", "text/plain\rX-Added: 1"] {
+    var further = words
+    further.format = format
+    let (failure, _, _, arrivals) = try await failed(
+      [created], sample(from: sampleUpload.file, with: [further]))
+    #expect(failure.description == "Invalid multipart content type")
+    #expect(arrivals.isEmpty)
   }
 }
 @Test func anUploadsOriginIsSentAsItsJSONTextAndNoneWhenItStatesNone() async throws {
@@ -550,12 +772,123 @@ private func text(of field: UploadField, in form: Data) -> Data? {
   var request = sampleUpload
   request.originatedFrom = origin
   let form = try await formSent(of: request)
-  let written = try #require(text(of: .originatedFrom, in: form))
+  let written = try #require(text(of: "originatedFrom", in: form))
   #expect(
     try readJSON(JSONValue.self, from: written)
       == .object(["address": .string(origin.address), "learned": .string("given")]))
   let without = try await formSent(of: sampleUpload)
-  #expect(text(of: .originatedFrom, in: without) == nil)
+  #expect(text(of: "originatedFrom", in: without) == nil)
+}
+/// What the gateway answers an upload that added a representation, and that representation.
+private let added = UploadReply.answer(
+  202,
+  #"{"representation":{"mediaType":"text/plain","storageUri":"file://sketch.txt","byteSize":12,"checksum":"9f86d081","language":"es","rel":"other"}}"#
+)
+private let addedRepresentation = Representation(
+  mediaType: "text/plain", storageUri: "file://sketch.txt", byteSize: 12, checksum: "9f86d081",
+  language: "es", rel: .other)
+/// `words` added to `res-1` through a client whose gateway gives `replies` in turn, which renews a
+/// refused token as `renewed`: what it reported and answered, and what arrived.
+private func addingWords(_ replies: [UploadReply]) async throws -> (
+  reported: [UploadProgress], answer: AddRepresentationResponse, arrivals: [UploadArrival]
+) {
+  let ((reported, answer), arrivals) = try await uploading(
+    replies, renewedAs: "renewed"
+  ) { transport in
+    let client = try await XynologClient(transport: transport, timing: ClientTiming())
+    defer { client.dispose() }
+    let upload = try client.yield.representation(resourceId: ResourceId("res-1"), data: words)
+    var reported: [UploadProgress] = []
+    for try await report in upload { reported.append(report) }
+    return (reported, try await upload.completed())
+  }
+  return (reported, answer, arrivals)
+}
+@Test func anAddedFileReportsItsProgressThenItsResourceAndAnswersItsRepresentation() async throws {
+  let (reported, answer, arrivals) = try await addingWords([added])
+  let size = wordsBytes.count
+  #expect(
+    reported == [
+      .started(UploadProgressStarted(totalBytes: size)),
+      .progress(UploadProgressProgress(bytesUploaded: size, totalBytes: size)),
+      .finished(UploadProgressFinished(resourceId: try ResourceId("res-1"))),
+    ])
+  #expect(answer == AddRepresentationResponse(representation: addedRepresentation))
+  let arrival = try #require(arrivals.first)
+  #expect(arrivals.count == 1)
+  #expect(arrival.path == "/resources/res-1/representations")
+  #expect(arrival.length == String(arrival.body.count))
+  func text(_ member: String, _ value: String) -> SentPart {
+    SentPart(
+      head: "Content-Disposition: form-data; name=\"\(member)\"", bytes: Data(value.utf8))
+  }
+  #expect(
+    try parts(of: arrival.body) == [
+      text("format", "text/plain"), text("rel", "other"), text("storageUri", "file://sketch.txt"),
+      text("language", "es"),
+      SentPart(
+        head: """
+          Content-Disposition: form-data; name="file"; filename="sketch.txt"\r
+          Content-Type: text/plain
+          """, bytes: wordsBytes),
+    ])
+}
+@Test func anAddedFileIsSentOnceMoreWithItsKeyAndWithARenewedCredential() async throws {
+  let refused = UploadReply.answer(401, #"{"error":"Unauthorized"}"#)
+  let (reported, answer, arrivals) = try await addingWords([.unanswered, refused, added])
+  #expect(answer.representation == addedRepresentation)
+  guard case .finished? = reported.last else {
+    throw ShapeFailure.shape("An upload reports its end last")
+  }
+  #expect(arrivals.map(\.authorization) == ["Bearer token", "Bearer token", "Bearer renewed"])
+  #expect(arrivals.first?.key != nil)
+  #expect(Set(arrivals.map(\.key)).count == 1)
+  #expect(Set(arrivals.map(\.body)).count == 1)
+}
+@Test func anAddedFileRefusedIsNotSentAgainAndTellsItsFailureOnce() async throws {
+  let ((failure, told), arrivals) = try await uploading(
+    [.answer(409, #"{"error":"Another file is there"}"#)]
+  ) { transport in
+    let heard = Heard(listeningTo: transport)
+    do {
+      _ = try await transport.putRepresentation(
+        resource: ResourceId("res-1"), request: words
+      ).completed()
+    } catch let failure as TransportError {
+      return (failure, heard.all)
+    }
+    throw ShapeFailure.shape("A refused file was added")
+  }
+  #expect(failure.status == 409)
+  #expect(told == ["\(failure)"])
+  #expect(arrivals.count == 1)
+}
+@Test func aReadNamesARepresentationByItsChecksumAndTheDisplayByNone() async throws {
+  let asked = Mutex<[String]>([])
+  try await httpServer(
+    { path, _, _ in
+      asked.withLock { $0.append(path) }
+      return (200, ["read": .bool(true)])
+    },
+    run: { base, http in
+      let transport = HttpTransport(
+        baseUrl: base, httpClient: http, token: "token", channels: [], timing: TransportTiming())
+      let client = try await XynologClient(transport: transport, timing: ClientTiming())
+      defer { client.dispose() }
+      let resource = try ResourceId("res-1")
+      for checksum in ["9f86d081", "a b&c=+/é", nil] {
+        _ = try await client.browse.resourceRepresentation(resource, checksum: checksum)
+        let streamed = try await client.browse.resourceRepresentationStream(
+          resource, checksum: checksum)
+        for try await _ in streamed.stream {}
+      }
+      _ = try await client.browse.resourceContent(resource)
+    })
+  let named = "/resources/res-1?checksum=9f86d081"
+  let encoded = "/resources/res-1?checksum=a%20b%26c%3D%2B%2F%C3%A9"
+  let display = "/resources/res-1"
+  #expect(
+    asked.withLock { $0 } == [named, named, encoded, encoded, display, display, display])
 }
 @Test(arguments: [true, false])
 func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async throws {
@@ -564,8 +897,7 @@ func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async thro
     throw ShapeFailure.shape("Bytes held whole are a produced source")
   }
   let (_, reported) = try await sent(
-    [.answer(202, #"{"resourceId":"uploaded"}"#)],
-    from: statingLength ? empty : .produced(open: open, length: nil))
+    [created], sample(from: statingLength ? empty : .produced(open: open, length: nil)))
   let total = statingLength ? 0 : nil
   #expect(
     reported == [
@@ -577,11 +909,12 @@ func anEmptySourceReportsItsStartThenNoBytesSent(statingLength: Bool) async thro
 enum BrokenSource: Sendable, CaseIterable {
   case failingMidRead, givingFewerBytesThanItStates, givingMoreBytesThanItStates
 }
-@Test(arguments: BrokenSource.allCases)
+@Test(arguments: BrokenSource.allCases, [true, false])
 func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
-  _ broken: BrokenSource
+  _ broken: BrokenSource, ofAFurtherFile: Bool
 ) async throws {
   let counted = CountedSource()
+  let whole = CountedSource()
   let source =
     switch broken {
     case .failingMidRead: counted.source([sampleBytes], then: .failing, length: sampleLength * 2)
@@ -590,20 +923,29 @@ func aSourceThatFailsEndsItsUploadUnsentAgainAndReleasesWhatItOpened(
     case .givingMoreBytesThanItStates:
       counted.source([sampleBytes], then: .finishing, length: sampleLength - 1)
     }
-  let (failure, told, arrivals) = try await failed(
-    [.answer(202, #"{"resourceId":"uploaded"}"#)], from: source)
+  let sound = whole.source([wordsBytes], then: .finishing, length: Int64(wordsBytes.count))
+  let (failure, told, _, arrivals) = try await failed(
+    [created],
+    sample(
+      from: ofAFurtherFile ? sound : source,
+      with: [
+        PutRepresentationRequest(
+          file: ofAFurtherFile ? source : sound, format: "text/plain", rel: .other,
+          storageUri: "file://uploads/further.txt")
+      ]))
   #expect(failure.reason == .error)
   #expect(failure.description.hasPrefix("The upload's source failed: "))
   #expect((failure.cause as? SourceBroke) == (broken == .failingMidRead ? SourceBroke() : nil))
   #expect(told == ["\(failure)"])
   #expect(arrivals.isEmpty)
   #expect(counted.openedAndReleased == (1, [1]))
+  #expect(whole.openedAndReleased == (1, [1]))
 }
 @Test func anUploadTheNetworkFailsTwiceIsUnavailableAndReleasesEachOpening() async throws {
   let counted = CountedSource()
-  let (failure, told, arrivals) = try await failed(
+  let (failure, told, _, arrivals) = try await failed(
     [.unanswered, .unanswered],
-    from: counted.source([sampleBytes], then: .finishing, length: sampleLength))
+    sample(from: counted.source([sampleBytes], then: .finishing, length: sampleLength)))
   #expect(failure.reason == .unavailable)
   #expect(told == ["\(failure)"])
   #expect(arrivals.count == 2)
@@ -711,8 +1053,7 @@ private func openings(of url: URL) throws -> Int {
 }
 @Test func aHeldFileUploadsWithItsSizeAndIsReadFromItsFirstByteWhenSentOnceMore() async throws {
   try await heldFile(sampleBytes) { url in
-    let (arrivals, reported) = try await sent(
-      [.unanswered, .answer(202, #"{"resourceId":"uploaded"}"#)], from: .held(url))
+    let (arrivals, reported) = try await sent([.unanswered, created], sample(from: .held(url)))
     #expect(arrivals.count == 2)
     #expect(arrivals.first == arrivals.last)
     let arrival = try #require(arrivals.last)
@@ -786,8 +1127,7 @@ func aHeldFileThatCannotBeReadEndsItsUploadUnsentAgain(_ file: UnreadableFile) a
     case .aDirectory: directory
     case .notAFileURL: try #require(URL(string: "https://example.org/sample.txt"))
     }
-  let (failure, told, arrivals) = try await failed(
-    [.answer(202, #"{"resourceId":"uploaded"}"#)], from: .held(url))
+  let (failure, told, _, arrivals) = try await failed([created], sample(from: .held(url)))
   #expect(failure.reason == .error)
   #expect(failure.description.hasPrefix("The upload's source failed: "))
   // A directory opens, and is no regular file: nothing the file system raised is its cause.
@@ -838,12 +1178,31 @@ func aHeldFileThatCannotBeOpenedBeginsStatingNoSizeAndFailsUnsent(_ file: Unread
   #expect(started.totalBytes == nil)
   #expect(script.arrivals.value.isEmpty)
 }
+@Test func aFurtherFileThatCannotBeOpenedFailsItsUploadUnsentAndReleasesTheOthers() async throws {
+  let counted = CountedSource()
+  let missing = FileManager.default.temporaryDirectory.appendingPathComponent(
+    "xynolog-missing-" + UUID().uuidString)
+  let (failure, told, reported, arrivals) = try await failed(
+    [created],
+    sample(
+      from: counted.source([sampleBytes], then: .finishing, length: sampleLength),
+      with: [
+        PutRepresentationRequest(
+          file: .held(missing), format: "text/plain", rel: .source,
+          storageUri: "file://uploads/missing.txt")
+      ]))
+  #expect(failure.reason == .error)
+  #expect(told == ["\(failure)"])
+  #expect(reported == [.started(UploadProgressStarted(totalBytes: nil))])
+  #expect(arrivals.isEmpty)
+  #expect(counted.openedAndReleased == (1, [1]))
+}
 /// Larger than what lies between a sender and a gateway that reads nothing of it.
 private let heldBackBytes = Data(repeating: 7, count: 32 * 1024 * 1024)
 /// An upload of a held file of `heldBackBytes` to a gateway that reads none of it until `act` has
 /// been done once the first of its bytes was sent: how it ended.
 private func heldBackUpload(
-  _ act: @escaping @Sendable (URL, Upload) throws -> Void
+  _ act: @escaping @Sendable (URL, Upload<CreateResourceResponse>) throws -> Void
 ) async throws -> (outcome: Result<CreateResourceResponse, any Error>, openings: Int) {
   try await heldFile(heldBackBytes) { url in
     let held = HeldBack()
@@ -936,8 +1295,7 @@ private func heldBackUpload(
 @Test func anUploadWhoseSourceStatesNoLengthReportsNoSizeAndSendsEveryByte() async throws {
   let counted = CountedSource()
   let (arrivals, reported) = try await sent(
-    [.answer(202, #"{"resourceId":"uploaded"}"#)],
-    from: counted.source([sampleBytes], then: .finishing, length: nil))
+    [created], sample(from: counted.source([sampleBytes], then: .finishing, length: nil)))
   let arrival = try #require(arrivals.first)
   #expect(arrivals.count == 1)
   #expect(arrival.length == nil)
@@ -1238,6 +1596,37 @@ extension InstalledTelemetry {
         while !exported.ended(resource) { try await Task.sleep(for: .milliseconds(1)) }
       }
     }
+  }
+}
+
+extension InstalledTelemetry {
+  @Test(arguments: [true, false])
+  func anUploadsSpanStatesTheSizeOfAllItsFilesWhenEachStatesIts(statingLength: Bool) async throws {
+    let exported = RecordedSpans()
+    let traces = TracerProviderBuilder().add(
+      spanProcessor: SimpleSpanProcessor(spanExporter: exported)
+    ).build()
+    OpenTelemetry.registerTracerProvider(tracerProvider: traces)
+    defer {
+      traces.shutdown()
+      OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
+    }
+    // A format no other test uploads: what is installed here every test runs under.
+    var request = sample(
+      from: CountedSource().source(
+        [sampleBytes], then: .finishing, length: statingLength ? sampleLength : nil),
+      with: [drawing, words])
+    request.format = "text/x-\(statingLength ? "sized" : "unsized")"
+    let format = request.format
+    _ = try await sent([created], request)
+    traces.forceFlush()
+    let spans = exported.named(TransportSpan.contentPut.rawValue).filter {
+      $0.attributes[attributeContentFormat] == .string(format)
+    }
+    let size = sampleBytes.count + drawingBytes.count + wordsBytes.count
+    #expect(
+      spans.map { $0.attributes[attributeContentSizeBytes] }
+        == [statingLength ? .int(size) : nil])
   }
 }
 

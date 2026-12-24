@@ -18,8 +18,12 @@ import xynolog.identifiers.ResourceId
 public data class ResourceUpload(
     /** Human-readable resource name */
     public val name: String,
-    /** The bytes, as the part carries them. */
+    /** The bytes, as the part carries them: the resource's display. */
     public val file: Binary,
+    /** Further files of the resource, a part each: its representations beside the display. Each is stored and recorded as `POST /resources/{id}/representations` does. */
+    public val representation: kotlin.collections.List<Binary>? = null,
+    /** What the `representation` parts are: a JSON-stringified array of RepresentationFields, one for each part, in the parts' order. Absent when there is none. */
+    public val representationFields: String? = null,
     /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
     public val format: String,
     /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. */
@@ -57,6 +61,8 @@ public data class ResourceUpload(
         private val format: String,
         private val storageUri: String,
     ) {
+        private var representation: kotlin.collections.List<Binary>? = null
+        private var representationFields: String? = null
         private var language: String? = null
         private var entityTypes: String? = null
         private var sourceAnnotationId: AnnotationId? = null
@@ -69,6 +75,8 @@ public data class ResourceUpload(
         private var cloneToken: String? = null
         private var archiveOriginal: String? = null
 
+        public fun representation(representation: kotlin.collections.List<Binary>?): Builder = apply { this.representation = representation }
+        public fun representationFields(representationFields: String?): Builder = apply { this.representationFields = representationFields }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun entityTypes(entityTypes: String?): Builder = apply { this.entityTypes = entityTypes }
 
@@ -89,7 +97,7 @@ public data class ResourceUpload(
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: String?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, representation = representation, representationFields = representationFields, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

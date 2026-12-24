@@ -12,7 +12,8 @@ let model client_secret_form =
     G.routes = [];
     asked = [];
     answered = [];
-    upload_fields = [];
+    queried = [];
+    uploads = [];
     client_secret_form;
     bus_frame = [];
     api_keys = [];

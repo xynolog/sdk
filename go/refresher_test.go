@@ -82,7 +82,8 @@ func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.Cac
 		}
 	case xynolog.CacheRefreshMarkAdded, xynolog.CacheRefreshMarkEntityTagAdded, xynolog.CacheRefreshMarkEntityTagRemoved,
 		xynolog.CacheRefreshMarkArchived, xynolog.CacheRefreshMarkUnarchived,
-		xynolog.CacheRefreshYieldCreated, xynolog.CacheRefreshYieldUpdated, xynolog.CacheRefreshYieldCloned, xynolog.CacheRefreshYieldMoved:
+		xynolog.CacheRefreshYieldCreated, xynolog.CacheRefreshYieldUpdated, xynolog.CacheRefreshYieldCloned, xynolog.CacheRefreshYieldMoved,
+		xynolog.CacheRefreshYieldRepresentationAdded, xynolog.CacheRefreshYieldRepresentationRemoved:
 		payload = recordedEvent(string(trigger), resource, map[string]any{})
 	case xynolog.CacheRefreshFrameEntityTypeAdded, xynolog.CacheRefreshFrameTagSchemaAdded:
 		payload = recordedEvent(string(trigger), "", map[string]any{})

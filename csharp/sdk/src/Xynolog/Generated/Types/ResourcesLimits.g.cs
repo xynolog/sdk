@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record ResourcesLimits
 {
-    [global::Xynolog.Serialization.Wire("memory")] public required string Memory { get; init; }
+    [global::Xynolog.Serialization.Wire("memory")] public required global::Xynolog.Types.MemoryLimit Memory { get; init; }
 }

@@ -505,11 +505,13 @@ its `auth` and `system` namespaces are there.
   Unanswered by then, it fails as one that got no answer, and is not made
   again.
 - **Content.** An upload reports its progress and can be cancelled. It has
-  no deadline, since how long it takes is how large the resource is. A
-  download's deadline is on the bytes beginning to arrive. A read of a
-  resource's anchored text may wait at the knowledge base, while the text
-  is still being extracted, before it is answered: a deadline shortened
-  below that wait fails the read.
+  no deadline, since how long it takes is how large the resource is. The
+  files of one upload are counted as one: its total is the bytes of them all,
+  and none is stated when the source of one states no length. A file added to
+  a resource is an upload as any other. A download's deadline is on the
+  bytes beginning to arrive. A read of a resource's anchored text may wait
+  at the knowledge base, while the text is still being extracted, before it
+  is answered: a deadline shortened below that wait fails the read.
 - **A person's renewal tells a refusal from an outage.** Only no answer, or
   one that says "not now", is tried again, inside a bounded budget. A
   refusal ends the session.

@@ -226,6 +226,8 @@ library internal
     Xynolog.Internal.Generated.Models.AboutParams
     Xynolog.Internal.Generated.Models.AboutResult
     Xynolog.Internal.Generated.Models.AccessToken
+    Xynolog.Internal.Generated.Models.AddRepresentationResponse
+    Xynolog.Internal.Generated.Models.AddedRepresentationRole
     Xynolog.Internal.Generated.Models.Agent
     Xynolog.Internal.Generated.Models.AgentOrganization
     Xynolog.Internal.Generated.Models.AgentPerson
@@ -616,6 +618,7 @@ library internal
     Xynolog.Internal.Generated.Models.MediaTokenResponse
     Xynolog.Internal.Generated.Models.MediaTypesRegistry
     Xynolog.Internal.Generated.Models.MemoryGraphConfig
+    Xynolog.Internal.Generated.Models.MemoryLimit
     Xynolog.Internal.Generated.Models.MemoryVectorsConfig
     Xynolog.Internal.Generated.Models.Metadata
     Xynolog.Internal.Generated.Models.Motivation
@@ -648,6 +651,7 @@ library internal
     Xynolog.Internal.Generated.Models.ProtectedResourceMetadata
     Xynolog.Internal.Generated.Models.Provider
     Xynolog.Internal.Generated.Models.PutBinaryRequest
+    Xynolog.Internal.Generated.Models.PutRepresentationRequest
     Xynolog.Internal.Generated.Models.QdrantVectorsConfig
     Xynolog.Internal.Generated.Models.QuotedText
     Xynolog.Internal.Generated.Models.ReconciledSpan
@@ -655,8 +659,10 @@ library internal
     Xynolog.Internal.Generated.Models.ReplyEventId
     Xynolog.Internal.Generated.Models.Representation
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload
+    Xynolog.Internal.Generated.Models.RepresentationFields
     Xynolog.Internal.Generated.Models.RepresentationNotFound
     Xynolog.Internal.Generated.Models.RepresentationRemovedPayload
+    Xynolog.Internal.Generated.Models.RepresentationUpload
     Xynolog.Internal.Generated.Models.RequestFailureCode
     Xynolog.Internal.Generated.Models.RequestId
     Xynolog.Internal.Generated.Models.ResourceAnnotations
@@ -704,6 +710,7 @@ library internal
     Xynolog.Internal.Generated.Models.Selector
     Xynolog.Internal.Generated.Models.SemanticMatch
     Xynolog.Internal.Generated.Models.ServiceAddress
+    Xynolog.Internal.Generated.Models.ServiceContainer
     Xynolog.Internal.Generated.Models.ServiceEnvironmentBootRefusals
     Xynolog.Internal.Generated.Models.ServiceEnvironmentVariables
     Xynolog.Internal.Generated.Models.ServiceGroup

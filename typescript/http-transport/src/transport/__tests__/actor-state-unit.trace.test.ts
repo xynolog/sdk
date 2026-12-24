@@ -57,13 +57,16 @@ import {
   annotationId,
   baseUrl,
   busLogTagOf,
+  byteSourceOf,
   isObject,
+  resourceId,
   type EventMap,
   type TraceCarrier,
 } from '@xynolog/core';
 import {
   SPAN_BUS_EMIT,
   SPAN_BUS_RECV,
+  SPAN_CONTENT_PUT,
   TELEMETRY_CHANNEL,
   getActiveTraceparent,
   withSpan,
@@ -279,6 +282,10 @@ describe('the trace a bus log line shows', () => {
       .filter((tag) => tag?.op === op)
       .map((tag) => tag?.trace);
 
+  /** The payload each line written so far shows, as JSON: its members in the order they are written. */
+  const payloads = () =>
+    stderr.mock.calls.map((call) => JSON.stringify(call[1]));
+
   /** The first eight characters of the trace's id a `traceparent` names. */
   const shownOf = (sent: string | null | undefined) =>
     sent?.split('-')[1]?.slice(0, 8);
@@ -387,6 +394,117 @@ describe('the trace a bus log line shows', () => {
 
     expect(sent.map(shownOf)).toEqual(['4'.repeat(8)]);
     expect(shown('PUT')).toEqual(['4'.repeat(8)]);
+    transport.dispose();
+  });
+
+  it("of an upload, and its span, state how many bytes the upload's files are together, or not at all as soon as one's source states none", async () => {
+    installTracer(new AlwaysOnSampler());
+    const representation = {
+      format: 'text/markdown',
+      rel: 'source' as const,
+      storageUri: 'file://uploads/a-name.md',
+    };
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+      fetch: async (input) =>
+        Response.json(
+          (input as Request).url.endsWith('/resources')
+            ? { resourceId: 'uploaded' }
+            : { representation: { mediaType: representation.format } },
+          { status: 202 },
+        ),
+    });
+    const content = new HttpContentTransport(transport);
+    const five = byteSourceOf(new Uint8Array(5));
+    const upload = {
+      name: 'A name',
+      file: new Blob(['four']),
+      format: 'text/plain',
+      storageUri: 'file://uploads/a-name.txt',
+    };
+
+    await content.putBinary({
+      ...upload,
+      representations: [{ ...representation, file: five }],
+    });
+    await content.putBinary({
+      ...upload,
+      representations: [{ ...representation, file: { open: five.open } }],
+    });
+    await content.putRepresentation(resourceId('res-1'), {
+      ...representation,
+      file: five,
+    });
+    await content.putRepresentation(resourceId('res-1'), {
+      ...representation,
+      file: { open: five.open },
+    });
+
+    expect(payloads()).toEqual([
+      '{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":9}',
+      '{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt"}',
+      '{"resourceId":"res-1","format":"text/markdown","rel":"source","storageUri":"file://uploads/a-name.md","sizeBytes":5}',
+      '{"resourceId":"res-1","format":"text/markdown","rel":"source","storageUri":"file://uploads/a-name.md"}',
+    ]);
+    expect(
+      spansNamed(SPAN_CONTENT_PUT).map(({ attributes }) => attributes),
+    ).toEqual([
+      { 'content.format': 'text/plain', 'content.size_bytes': 9 },
+      { 'content.format': 'text/plain' },
+      { 'content.format': 'text/markdown', 'content.size_bytes': 5 },
+      { 'content.format': 'text/markdown' },
+    ]);
+    transport.dispose();
+  });
+
+  it('is not written of an upload refused before it is sent', async () => {
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+      fetch: async () => Response.json({ resourceId: 'uploaded' }),
+    });
+
+    await expect(
+      new HttpContentTransport(transport).putBinary({
+        name: 'A name',
+        file: new Blob(['what is uploaded']),
+        format: 'text/plain\r\nX-Header: d',
+        storageUri: 'file://uploads/a-name.txt',
+      }),
+    ).rejects.toMatchObject({ name: 'TransportError', code: 'error' });
+
+    expect(payloads()).toEqual([]);
+    transport.dispose();
+  });
+
+  it("of a read of a resource's bytes says the checksum it asks for, and none when it asks for the display", async () => {
+    const transport = new HttpTransport({
+      baseUrl: baseUrl('http://localhost:4000'),
+      channels: [],
+      timing: DEFAULT_TRANSPORT_TIMING,
+      fetch: async () =>
+        new Response('strokes', { headers: { 'content-type': 'text/plain' } }),
+    });
+    const content = new HttpContentTransport(transport);
+
+    for (const options of [undefined, { checksum: '9f86d081' }]) {
+      await content.getBinary(resourceId('res-1'), options);
+      const { stream } = await content.getBinaryStream(
+        resourceId('res-1'),
+        options,
+      );
+      await stream.cancel();
+    }
+
+    expect(payloads()).toEqual([
+      '{"resourceId":"res-1"}',
+      '{"resourceId":"res-1","stream":true}',
+      '{"resourceId":"res-1","checksum":"9f86d081"}',
+      '{"resourceId":"res-1","checksum":"9f86d081","stream":true}',
+    ]);
     transport.dispose();
   });
 });

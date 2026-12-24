@@ -35,6 +35,33 @@ the coming release's, and gathers its changes as they land.
 - `servicetables.WorkerGenerationChoices`: the tasks and the structures a
   generation can be asked for, each with the label a client offers it by
   (protocol#272).
+- A resource can hold several files (protocol#277), such as a picture and the
+  drawing it was made from. An upload brings the further ones with it, as the
+  `Representations` of an `api.PutBinaryRequest`; `Yield.Representation`, and
+  the content transport's `PutRepresentation`, add one to a resource there is,
+  and give the `api.Representation` it is held as. An upload of several files is
+  one upload: one `Idempotency-Key`, one count of the bytes sent, and every
+  source opened again when it is sent again.
+- A read takes a `checksum`, and gives the representation that has it:
+  `Browse.ResourceRepresentation`, `Browse.ResourceRepresentationStream`, and
+  the content transport's `GetBinary` and `GetBinaryStream`. Nil reads the
+  resource's display.
+- The media type `application/vnd.apple.drawing`, among `mediatypes`.
+- `xynologtest.InMemoryContent` holds a resource's further files, and reads
+  each by its checksum. A file added to a resource it holds nothing of is
+  `not-found`. An `xynologtest.ContentCall` states the `Checksum` a read named
+  and the file that was `Added`.
+- The sdk conformance driver's `put` and `upload` commands take
+  `representations`, a resource's further files, for Protocol's
+  `sdk/wire/content-upload-representations` and
+  `sdk/wire/upload-representations-progress`.
+- `api.ServiceStatus` has a `Container`, an `api.ServiceContainer`: the
+  container a service runs in, by its name, the image it was started from, the
+  most memory it may use and when it was started (protocol#281).
+- `servicetexts` gains a function for each answer the Archivist gives a file
+  added to a resource, such as `ArchivistMessagesHttpRepresentationPlaceTaken`,
+  and for its refusal of new content sent to another place than the display's
+  (protocol#277).
 
 ### Changed
 
@@ -56,6 +83,36 @@ the coming release's, and gathers its changes as they land.
   them is refused.
 - **Breaking:** the interface `JobNamespace` has `Conclude` and `List`, which a
   type of a caller's own that implements it must have too.
+- **Breaking:** a representation's `Rel` says only what it is for
+  (protocol#277): `display`, what a client shows, which every resource has one
+  of, `source`, what the display was made from, `thumbnail`, `preview`,
+  `optimized`, `anchored-text` or `other`. `original` and `derived` are gone.
+  `PrimaryRepresentation` and `PrimaryMediaType` give the display, wherever it
+  is listed, and nothing of a resource that lists none, where they gave the
+  first listed. An SDK at this version reads no `original` a service still
+  sends, and an SDK of 0.8.4 or earlier refuses every resource whose display
+  says `display`.
+- **Breaking:** the `Memory` of a stack document's `api.ResourcesLimits` is an
+  `api.MemoryLimit`, where it was a `string` (protocol#281).
+- **Breaking:** the interface `ContentTransport` has `PutRepresentation`, and
+  its `GetBinary` and `GetBinaryStream` take a `checksum`, nil for the
+  resource's display. The interface `YieldNamespace` has `Representation`, and
+  `BrowseNamespace`'s `ResourceRepresentation` and
+  `ResourceRepresentationStream` take a `checksum` too. A type of a caller's
+  own that implements one must follow, and every caller of a read states it.
+- **Breaking:** an upload in flight is an `Upload[T]`, of what the gateway
+  answers it with: an `api.CreateResourceResponse` or an
+  `api.AddRepresentationResponse`. `NewUpload` takes how the resource an
+  upload is of is found in its answer, and `UploadSourceFailed` the method and
+  path of the upload whose source failed.
+- An upload's form states its fields before its files, where some came after.
+- An upload of a file whose `Format` holds a line break fails under the code
+  `error` before any of it is sent, where the rest of the format headed the
+  file's part as a line of its own.
+- The live queries that show resources, `Browse.Resource`, `Browse.Resources`
+  and `Match.Resources`, ask again on `yield:representation-added` and
+  `yield:representation-removed`: when a file is added to a resource or removed
+  from it.
 - `Mark.Delegate` and `Yield.Delegate` follow `job:conclude` (protocol#273). A
   cancellation ends the delegation with `job.cancelled` when it is announced,
   not at the next ask for the job's status. The conclusion of a job whose

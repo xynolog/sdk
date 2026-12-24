@@ -15692,6 +15692,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/PutBinaryRequest.json",
     ),
     (
+        "https://xynolog.org/protocol/PutRepresentationRequest.json",
+        "specs/src/client/types/PutRepresentationRequest.json",
+    ),
+    (
         "https://xynolog.org/protocol/QuotedText.json",
         "specs/src/client/types/QuotedText.json",
     ),
@@ -15750,6 +15754,14 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/WorkerVitals.json",
         "specs/src/client/types/WorkerVitals.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AddRepresentationResponse.json",
+        "specs/src/components/schemas/AddRepresentationResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AddedRepresentationRole.json",
+        "specs/src/components/schemas/AddedRepresentationRole.json",
     ),
     (
         "https://xynolog.org/protocol/Agent.json",
@@ -16792,8 +16804,16 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/RepresentationAddedPayload.json",
     ),
     (
+        "https://xynolog.org/protocol/RepresentationFields.json",
+        "specs/src/components/schemas/RepresentationFields.json",
+    ),
+    (
         "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
         "specs/src/components/schemas/RepresentationRemovedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RepresentationUpload.json",
+        "specs/src/components/schemas/RepresentationUpload.json",
     ),
     (
         "https://xynolog.org/protocol/ResourceAnnotations.json",
@@ -17262,6 +17282,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/RuntimesStatusResult.json",
         "specs/src/control/RuntimesStatusResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ServiceContainer.json",
+        "specs/src/control/ServiceContainer.json",
     ),
     (
         "https://xynolog.org/protocol/ServiceGroup.json",
@@ -17808,6 +17832,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/stack/KnowledgeIndex.json",
     ),
     (
+        "https://xynolog.org/protocol/MemoryLimit.json",
+        "specs/src/stack/MemoryLimit.json",
+    ),
+    (
         "https://xynolog.org/protocol/Metadata.json",
         "specs/src/stack/Metadata.json",
     ),
@@ -17975,6 +18003,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
     ("chunked-stream", "conformance/sdk/wire/chunked-stream.json"),
     ("content-read", "conformance/sdk/wire/content-read.json"),
     ("content-upload", "conformance/sdk/wire/content-upload.json"),
+    (
+        "content-upload-representations",
+        "conformance/sdk/wire/content-upload-representations.json",
+    ),
     ("dedup-window", "conformance/sdk/wire/dedup-window.json"),
     (
         "emit-answer-lost",
@@ -18119,6 +18151,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
     (
         "upload-progress",
         "conformance/sdk/wire/upload-progress.json",
+    ),
+    (
+        "upload-representations-progress",
+        "conformance/sdk/wire/upload-representations-progress.json",
     ),
     (
         "upload-unanswered",

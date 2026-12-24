@@ -137,6 +137,16 @@ const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
         storageUri: 'file://a-note.txt',
       }),
   ],
+  [
+    'POST /resources/res-1/representations',
+    (_transport, content) =>
+      content.putRepresentation(RESOURCE, {
+        file: new Blob(['a drawing']),
+        format: 'application/vnd.apple.drawing',
+        rel: 'source',
+        storageUri: 'file://a-note.drawing',
+      }),
+  ],
 ];
 
 describe('a request of a token that is no header value', () => {

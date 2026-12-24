@@ -255,6 +255,7 @@ val http_session_factory :
     sw:Eio.Switch.t ->
     meth:string ->
     path:string ->
+    query:(string * string) list ->
     headers:(string * string) list ->
     body:Eio.Flow.source_ty Eio.Resource.t ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->

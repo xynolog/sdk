@@ -143,10 +143,10 @@ final class TestingTest {
         ResourceId resource = new ResourceId("res-1");
         InMemoryContent content = new InMemoryContent();
         content.seed(resource, new ResourceRepresentation(new Binary("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "text/plain"));
-        assertArrayEquals("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8), content.getBinaryFuture(resource).get(10, SECONDS).getData().getValue());
-        assertEquals("text/plain", content.getBinaryStreamFuture(resource).get(10, SECONDS).getContentType());
+        assertArrayEquals("the bytes".getBytes(java.nio.charset.StandardCharsets.UTF_8), content.getBinaryFuture(resource, null).get(10, SECONDS).getData().getValue());
+        assertEquals("text/plain", content.getBinaryStreamFuture(resource, null).get(10, SECONDS).getContentType());
         // What nobody stored is not found, never read as nothing.
-        assertThrows(ExecutionException.class, () -> content.getBinaryFuture(new ResourceId("res-2")).get(10, SECONDS));
+        assertThrows(ExecutionException.class, () -> content.getBinaryFuture(new ResourceId("res-2"), null).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getResourceGraphFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getAnnotationsFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getAnchoredTextFuture(resource).get(10, SECONDS));

@@ -58,6 +58,12 @@ export const gatewayRoutes = {
     path: '/resources/{id}',
     answers: '*/*',
   },
+  uploadRepresentation: {
+    method: 'POST',
+    path: '/resources/{id}/representations',
+    sends: 'multipart/form-data',
+    answers: 'application/json',
+  },
   getResourceJsonLd: {
     method: 'GET',
     path: '/resources/{id}/jsonld',
@@ -93,6 +99,11 @@ export const gatewayResponseHeaders = {
   link: 'Link',
   retryAfter: 'Retry-After',
   wwwAuthenticate: 'WWW-Authenticate',
+} as const;
+
+/** Each query parameter the gateway's operations take. */
+export const gatewayQueryParameters = {
+  checksum: 'checksum',
 } as const;
 
 /** Each credential the gateway takes as a key, by its security scheme: where it goes, and its name there. */

@@ -12,12 +12,14 @@ import xynolog.mediatypes.storageUri
 import xynolog.resources.primaryMediaType
 import xynolog.transport.ContentTransport
 import xynolog.transport.Upload
+import xynolog.types.AddRepresentationResponse
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
 import xynolog.types.EmptyObject
 import xynolog.types.GenerationJobParams
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceDescriptor
 import xynolog.types.YieldCloneResourceRequest
 import xynolog.types.YieldCloneTokenRequest
@@ -35,10 +37,14 @@ import java.util.concurrent.CompletableFuture
 internal fun generationStallDeadlineMs(maxTokens: Long?): Long =
     maxOf(Timings.GENERATION_STALL_FLOOR_MS, Timings.GENERATION_STALL_PER_TOKEN_MS * (maxTokens ?: Timings.GENERATION_STALL_ASSUMED_TOKENS_COUNT))
 
-/** Creating resources: by upload, by a generation delegated as a job, by cloning. */
+/** Creating resources, by upload, by a generation delegated as a job or by cloning, and adding files to them. */
 public class YieldNamespaceImpl internal constructor(private val links: Links, private val content: ContentTransport) : YieldNamespace {
-    /** Upload a resource: it began when this returns, and reports its size, what it has sent as it sends it, and the resource made. */
-    override fun resource(data: PutBinaryRequest): Upload = content.putBinary(data)
+    /** Upload a resource, and its further files with it: it began when this returns, and reports its size, what it has sent as it sends it, and the resource made. */
+    override fun resource(data: PutBinaryRequest): Upload<CreateResourceResponse> = content.putBinary(data)
+
+    /** Upload one more file of a resource, beside its display: it reports as `resource` does, and is answered with the representation as the resource holds it. */
+    @JvmExposeBoxed
+    override fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse> = content.putRepresentation(resourceId, data)
 
     /**
      * Delegate the making of a resource from a gathered context, as a `yield`

@@ -36,9 +36,58 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.ServiceTables.workerGenerationChoices`: the tasks and the structures
   a generation can be asked for, each with the label a client offers it by
   (protocol#272).
+- A resource can hold several files (protocol#277). `Yield.representation` adds
+  one to a resource, a `PutRepresentationRequest`, over the content transport's
+  `putRepresentation`: its progress is an upload's, and awaited it gives the
+  `AddRepresentationResponse`, the representation as the resource holds it.
+- `putBinaryRequestRepresentations`: a new resource's further files, each a
+  `PutRepresentationRequest`, sent with it in one upload. The upload's progress
+  is one count of all its files' bytes, and its total the sum of their lengths,
+  `Nothing` where one states none.
+- `Browse.resourceRepresentation` and `Browse.resourceRepresentationStream`
+  read the representation of a resource that has the checksum they are given.
+  Given none, they read the display. The bus log's line of a read by checksum
+  states the checksum.
+- `application/vnd.apple.drawing` is a media type of the registry,
+  `SupportedMediaTypeApplicationVndAppleDrawing`.
+- The sdk conformance driver's `put` and `upload` take `representations`, for
+  Protocol's `sdk/wire/content-upload-representations`.
+- `serviceStatusContainer`, a `ServiceContainer`: the container a service runs
+  in, by its name, the image it was started from, the most memory it may use and
+  when it was started (protocol#281).
+- `Xynolog.ServiceTexts` gains a function for each answer the Archivist gives a
+  file added to a resource, such as
+  `archivistMessagesHttpRepresentationPlaceTaken`, and for its refusal of new
+  content sent to another place than the display's (protocol#277).
 
 ### Changed
 
+- **Breaking:** the `rel` of a `Representation` says only what the file is for:
+  `RepresentationRelDisplay`, `Source`, `Thumbnail`, `Preview`, `Optimized`,
+  `AnchoredText` or `Other` (protocol#277). `original` and `derived` are gone.
+  `Resources.getPrimaryRepresentation` returns the display, wherever in the list
+  it is, and `Nothing` where there is none, where it returned the first of the
+  list; `getPrimaryMediaType` reads the same one. This SDK reads no `original`
+  that a service still sends, and an SDK of 0.8.4 or earlier refuses every
+  resource whose display says `display`.
+- **Breaking:** a stack document's `resourcesLimitsMemory` is a `MemoryLimit`,
+  where it was a `Text`, and a `ServiceStatus` built whole states its
+  `serviceStatusContainer`, after its `serviceStatusContainerState` in one built
+  by position (protocol#281).
+- The live queries that show a resource, `Browse.resource`, `Browse.resources`
+  and `Match.resources`, ask again on `yield:representation-added` and
+  `yield:representation-removed`: when a file is added to it or removed.
+- **Breaking:** a `ContentTransport` has a `putRepresentation`, after its
+  `putBinary`, and its `getBinary` and `getBinaryStream` take a `Maybe Text`
+  after the resource, the checksum of the representation to read. So do
+  `Browse.resourceRepresentation` and `Browse.resourceRepresentationStream`:
+  `Nothing` reads what they read before.
+- **Breaking:** a content transport's `putBinary` takes the `PutBinaryRequest`
+  that `Yield.resource` is given, where it took a `ResourceUploadMetadata` and a
+  `ByteSource`. The HTTP transport makes the form of it, so that what the form
+  says of a resource's further files is said of the files it sends.
+  `PutBinaryRequest` and `ResourceUpload` gain their further files, and
+  `ResourceUploadMetadata` and `ResourceUpload` what is said of them.
 - **Breaking:** Protocol c307272 (protocol#267):
   `resourceDescriptorOriginatedFrom` and `scoredResourceOriginatedFrom` hold a
   `ResourceOrigin`, where each held a `Text` that no released service wrote. A

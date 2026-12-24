@@ -299,7 +299,7 @@ let controlled () =
           in
           let never, _ = Promise.create () in
           let source = Served_body.source (Served_body.create ()) in
-          let call ~sw ~meth:_ ~path ~headers:_ ~body:_ =
+          let call ~sw ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
             assert (path = "/bus/subscribe");
             if subject = Clock_cases.Handoff_linger then
               Switch.on_release sw (fun () -> incr count)
@@ -394,7 +394,7 @@ let controlled () =
             read
               {|{"response":{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:kb.example:users:one","created":"2026-01-01T00:00:00Z","retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}}|}
           in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
+          let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body =
             if path = "/bus/subscribe" then (
               let queue = Served_body.create () in
               newest := Some queue;
@@ -523,13 +523,13 @@ let controlled () =
           in
           let fallback = Testing.call transport in
           let retry_after = Option.get (given ()).retry_after_seconds in
-          let call ~sw ~meth ~path ~headers ~body =
+          let call ~sw ~meth ~path ~query ~headers ~body =
             if path = "/bus/emit" then (
               if count_attempts then incr count;
               ( 503,
                 [ ("retry-after", string_of_int retry_after) ],
                 Eio.Flow.string_source "{}" ))
-            else fallback ~sw ~meth ~path ~headers ~body
+            else fallback ~sw ~meth ~path ~query ~headers ~body
           in
           let client =
             Client.connect ~client_timing:Client_timing.client_defaults
@@ -568,7 +568,7 @@ let controlled () =
           in
           let never, _ = Promise.create () in
           let attempts = ref 0 in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+          let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
             assert (path = if emit then "/bus/emit" else "/api/health");
             incr attempts;
             if emit then incr count;
@@ -655,7 +655,7 @@ let controlled () =
                   {|{"access_token":"agent-token","token_type":"Bearer","expires_in":3600}|}
                 )
           in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+          let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
             assert (path = "/api/users/me");
             incr count;
             match subject with
@@ -695,7 +695,7 @@ let controlled () =
                          ("expires_in", `Int 3600);
                        ]) ))
           in
-          let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+          let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
             assert (path = "/api/users/me");
             ( 200,
               [],
@@ -1333,7 +1333,7 @@ let session_unit startup () =
       ~timing:Client_timing.transport_defaults ~http:issuer
   in
   let asks = ref 0 in
-  let call ~sw:_ ~meth:_ ~path ~headers ~body:_ =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers ~body:_ =
     match path with
     | "/bus/subscribe" ->
         (* The stream opener waits here while the test drives credential changes. *)
@@ -1427,7 +1427,7 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
       ~key:(fun () ->
         incr serial;
         "claims-" ^ string_of_int !serial)
-      ~call:(fun ~sw ~meth ~path ~headers ~body ->
+      ~call:(fun ~sw ~meth ~path ~query ~headers ~body ->
         let body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
         let channel =
           match Yojson.Safe.from_string body with
@@ -1444,7 +1444,7 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
         if Option.fold ~none:false ~some:refuses channel then
           (400, [], Eio.Flow.string_source "{}")
         else
-          Testing.call testing ~sw ~meth ~path ~headers
+          Testing.call testing ~sw ~meth ~path ~query ~headers
             ~body:(Eio.Flow.string_source body))
       ~global:(Claims.job_claim_channels @ Claims.job_commit_channels)
       ~on_event:ignore ()
@@ -1561,7 +1561,7 @@ let followed ?(delegate = mark_delegated) ?(early = []) ~status check =
       ^ "\n\n")
   in
   let asks = ref 0 and cancels = ref 0 in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body =
     if path = "/bus/subscribe" then (
       let queue = Served_body.create () in
       stream := Some queue;
@@ -3725,7 +3725,7 @@ let scripted_session ~sw ~clock ~handed ?persistence
         Session.Refused)
       ()
   in
-  let content ~meth:_ ~path ~headers:_ ~body:_ =
+  let content ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     match path with
     | "/api/users/me" ->
         ( 200,
@@ -4353,7 +4353,7 @@ let client_errors_kept () =
         None)
   in
   let refused = ref 0 in
-  let content ~meth:_ ~path ~headers:_ ~body:_ =
+  let content ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     match path with
     | "/api/health" ->
         incr refused;

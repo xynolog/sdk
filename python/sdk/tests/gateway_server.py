@@ -5,6 +5,7 @@ would, on this machine, and does only what a test tells it to.
 """
 
 import asyncio
+import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from types import TracebackType
@@ -38,16 +39,20 @@ class Asked:
         return _OBJECT.validate_json(self.body)
 
     def form(self) -> dict[str, tuple[bytes, dict[str, str]]]:
-        """Its body, which is `multipart/form-data`: each part's bytes and the headers it came under, by its name."""
+        """Its body, as `parts` reads it, by each part's name: of parts of one name, the last."""
+        return {name: (data, headers) for name, data, headers in self.parts()}
+
+    def parts(self) -> list[tuple[str, bytes, dict[str, str]]]:
+        """Its body, which is `multipart/form-data`: each part's name, its bytes and the headers it came under, in the order they came."""
         boundary = self.headers["content-type"].split("boundary=")[1].encode()
-        parts: dict[str, tuple[bytes, dict[str, str]]] = {}
+        parts: list[tuple[str, bytes, dict[str, str]]] = []
         for part in self.body.split(b"--" + boundary)[1:-1]:
             head, _, data = part.removeprefix(b"\r\n").partition(b"\r\n\r\n")
             headers = {
                 name.strip().lower(): value.strip() for name, _, value in (line.partition(":") for line in head.decode().split("\r\n"))
             }
             name = headers["content-disposition"].split('name="')[1].split('"')[0]
-            parts[name] = (data.removesuffix(b"\r\n"), headers)
+            parts.append((name, data.removesuffix(b"\r\n"), headers))
         return parts
 
 
@@ -95,6 +100,14 @@ class Recording(httpx.AsyncBaseTransport):
         await self._sending.aclose()
 
 
+def added(asked: Asked) -> JsonObject:
+    """The representation a resource holds of a file uploaded to it."""
+    form = asked.form()
+    data, _ = form.pop("file")
+    said = {name: value.decode() for name, (value, _) in form.items()}
+    return {"mediaType": said.pop("format"), **said, "checksum": hashlib.sha256(data).hexdigest(), "byteSize": len(data)}
+
+
 async def _body(reader: asyncio.StreamReader, headers: dict[str, str]) -> bytes:
     """A request's body: as long as it states, or, sent in chunks, every chunk to the last."""
     if headers.get("transfer-encoding") != "chunked":
@@ -119,7 +132,8 @@ class GatewayServer:
         self.on_emit: Callable[[JsonObject], None] | None = None
         """What the gateway does when it has accepted an emit."""
         self.stored: dict[str, tuple[str, bytes]] = {}
-        """Each resource's media type and bytes."""
+        """What each read of a resource's bytes is answered, a media type and bytes, by what it asks after `/resources/`:
+        the resource's id, and the query of a read by checksum."""
         self.described: dict[str, JsonObject] = {}
         """Each resource's description."""
         self.annotations: dict[str, JsonObject] = {}
@@ -216,6 +230,8 @@ class GatewayServer:
             return Answer(status=202, body=b'{"subscribers":1}')
         if (method, path) == ("POST", "/resources"):
             return Answer(status=202, body=_JSON.dump_json({"resourceId": f"res-uploaded-{len(self.of(method, path))}"}))
+        if method == "POST" and path.startswith("/resources/") and path.endswith("/representations"):
+            return Answer(status=202, body=_JSON.dump_json({"representation": added(asked)}))
         if method == "GET" and path.startswith("/resources/"):
             resource, _, what = path.removeprefix("/resources/").partition("/")
             if what == "jsonld" and resource in self.described:

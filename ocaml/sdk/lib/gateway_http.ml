@@ -15,6 +15,7 @@ let subscribe_to_bus = ("POST", "/bus/subscribe")
 let emit_on_bus = ("POST", "/bus/emit")
 let upload_resource = ("POST", "/resources")
 let get_resource_representation = ("GET", "/resources/{id}")
+let upload_representation = ("POST", "/resources/{id}/representations")
 let get_resource_json_ld = ("GET", "/resources/{id}/jsonld")
 let get_resource_annotations = ("GET", "/resources/{id}/annotations")
 let get_resource_anchored_text = ("GET", "/resources/{id}/anchored-text")
@@ -36,6 +37,8 @@ module Media = struct
   let upload_resource_sends = "multipart/form-data"
   let upload_resource_answers = "application/json"
   let get_resource_representation_answers = "*/*"
+  let upload_representation_sends = "multipart/form-data"
+  let upload_representation_answers = "application/json"
   let get_resource_json_ld_answers = "application/ld+json"
   let get_resource_annotations_answers = "application/json"
   let get_resource_anchored_text_answers = "application/json"
@@ -55,9 +58,15 @@ module Response_header = struct
   let www_authenticate = "WWW-Authenticate"
 end
 
-module Upload_field = struct
+module Query_parameter = struct
+  let checksum = "checksum"
+end
+
+module Resource_upload_field = struct
   let name = "name"
   let file = "file"
+  let representation = "representation"
+  let representation_fields = "representationFields"
   let format = "format"
   let storage_uri = "storageUri"
   let language = "language"
@@ -76,6 +85,8 @@ module Upload_field = struct
     [
       name;
       file;
+      representation;
+      representation_fields;
       format;
       storage_uri;
       language;
@@ -90,6 +101,15 @@ module Upload_field = struct
       clone_token;
       archive_original;
     ]
+end
+
+module Representation_upload_field = struct
+  let format = "format"
+  let rel = "rel"
+  let storage_uri = "storageUri"
+  let language = "language"
+  let file = "file"
+  let all = [ format; rel; storage_uri; language; file ]
 end
 
 module Bus_frame = struct

@@ -195,6 +195,7 @@ type gateway = {
     sw:Switch.t ->
     meth:string ->
     path:string ->
+    query:(string * string) list ->
     headers:(string * string) list ->
     body:Eio.Flow.source_ty Eio.Resource.t ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t;
@@ -205,14 +206,14 @@ type gateway = {
 let gateway ~sw ~clock ~who_is =
   let transport = Testing.transport ~sw ~clock ~schedule:[] ~respond in
   let connects = ref [] in
-  let content ~meth:_ ~path ~headers ~body:_ =
+  let content ~meth:_ ~path ~query:_ ~headers ~body:_ =
     match path with
     | "/api/users/me" ->
         let status, body = who_is (List.assoc "authorization" headers) in
         (status, [], Eio.Flow.string_source body)
     | _ -> Alcotest.fail ("the gateway is asked for " ^ path)
   in
-  let call ~gateway:_ ~sw ~meth ~path ~headers ~body =
+  let call ~gateway:_ ~sw ~meth ~path ~query ~headers ~body =
     if path = "/bus/subscribe" then (
       let text = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
       connects :=
@@ -221,9 +222,9 @@ let gateway ~sw ~clock ~who_is =
             Records.Bus_subscribe_request.of_model
               (Result.get_ok (Models.decode Models.bus_subscribe_request text));
           ];
-      Testing.call ~content transport ~sw ~meth ~path ~headers
+      Testing.call ~content transport ~sw ~meth ~path ~query ~headers
         ~body:(Eio.Flow.string_source text))
-    else Testing.call ~content transport ~sw ~meth ~path ~headers ~body
+    else Testing.call ~content transport ~sw ~meth ~path ~query ~headers ~body
   in
   { transport; connects; call }
 

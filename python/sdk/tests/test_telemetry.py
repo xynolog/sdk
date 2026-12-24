@@ -15,6 +15,7 @@ import subprocess
 import sys
 from collections.abc import Mapping
 from contextlib import aclosing
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -56,7 +57,7 @@ from xynolog.telemetry_table import (
 from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame, byte_source_of
-from xynolog.types import ClaimOptions, ClaimRefusal, PutBinaryRequest, TraceCarrier
+from xynolog.types import ClaimOptions, ClaimRefusal, PutBinaryRequest, PutRepresentationRequest, TraceCarrier
 from xynolog.watched import Variable, reached
 
 KINDS: dict[SpanKindName, SpanKind] = {"client": SpanKind.CLIENT, "consumer": SpanKind.CONSUMER, "producer": SpanKind.PRODUCER}
@@ -114,6 +115,9 @@ async def traffic() -> tuple[Frame, str | None]:
         await transport.emit("beckon:sparkle", {"annotationId": "a-3"}, scope=RESOURCE)
         await transport.content.put_binary(
             PutBinaryRequest(name="n", file=byte_source_of(b"12345"), format="image/png", storage_uri="file://n")
+        )
+        await transport.content.put_representation(
+            RESOURCE, PutRepresentationRequest(file=byte_source_of(b"123"), format="text/plain", rel="source", storage_uri="file://n.txt")
         )
         await transport.content.get_binary(RESOURCE)
         streamed = await transport.content.get_binary_stream(RESOURCE)
@@ -176,6 +180,39 @@ def test_what_is_exported_is_what_the_table_lists(exported: tuple[InMemorySpanEx
     assert sent.context is not None
     assert carried is not None
     assert carried.split("-")[1:3] == [f"{sent.context.trace_id:032x}", f"{sent.context.span_id:016x}"]
+
+
+def test_an_upload_s_span_has_the_size_of_all_its_files_and_none_when_one_states_none(
+    exported: tuple[InMemorySpanExporter, InMemoryMetricReader],
+) -> None:
+    exporter, _ = exported
+    exporter.clear()
+
+    async def scenario() -> None:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(
+                gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=TransportTiming()
+            ) as transport,
+        ):
+            for drawn in (byte_source_of(b"123"), replace(byte_source_of(b"123"), length=None)):
+                drawing = PutRepresentationRequest(
+                    file=drawn, format="application/vnd.apple.drawing", rel="source", storage_uri="file://n.drawing"
+                )
+                await transport.content.put_binary(
+                    PutBinaryRequest(
+                        name="n", file=byte_source_of(b"12345"), format="image/png", storage_uri="file://n", representations=[drawing]
+                    )
+                )
+                await transport.content.put_representation(RESOURCE, drawing)
+
+    run(scenario())
+    assert [dict(span.attributes or {}) for span in of(CONTENT_PUT, exporter.get_finished_spans())] == [
+        {ATTR_CONTENT_FORMAT: "image/png", ATTR_CONTENT_SIZE_BYTES: 8},
+        {ATTR_CONTENT_FORMAT: "application/vnd.apple.drawing", ATTR_CONTENT_SIZE_BYTES: 3},
+        {ATTR_CONTENT_FORMAT: "image/png"},
+        {ATTR_CONTENT_FORMAT: "application/vnd.apple.drawing"},
+    ]
 
 
 def test_an_upload_of_a_held_file_that_cannot_be_opened_is_in_its_span_with_no_size(

@@ -24,7 +24,10 @@ import { Yield } from '../yield';
 import { Job } from '../job';
 import { JobFailedError } from '../job-status-poll';
 import type {
+  AddRepresentationResponse,
+  ByteSource,
   PutBinaryProgress,
+  PutRepresentationRequest,
   UploadProgress,
   FailedJobConclusion,
   JobCompleteCommand,
@@ -129,6 +132,7 @@ function createMockTransport(
 function makeMockContent(): IContentTransport {
   return {
     putBinary: vi.fn().mockResolvedValue({ resourceId: 'res-new' }),
+    putRepresentation: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
     getResourceGraph: vi.fn(),
@@ -1668,6 +1672,100 @@ describe('Yield', () => {
       { phase: 'started' },
       { phase: 'progress', bytesUploaded: 256 },
     ]);
+  });
+
+  it("resource() states as its total the sum of its files' lengths, or none as soon as one states none", () => {
+    (content.putBinary as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise(() => {}),
+    );
+    const startedOf = (further: ByteSource): UploadProgress[] => {
+      const events: UploadProgress[] = [];
+      yld
+        .resource({
+          name: 'doc',
+          file: new Blob([new Uint8Array(1024)]),
+          format: 'text/plain',
+          storageUri: 'file://x',
+          representations: [
+            {
+              file: further,
+              format: 'text/markdown',
+              rel: 'source',
+              storageUri: 'file://x.md',
+            },
+          ],
+        })
+        .subscribe((e) => events.push(e));
+      return events;
+    };
+
+    const further = byteSourceOf(new Uint8Array(512));
+    expect(startedOf(further)).toEqual([
+      { phase: 'started', totalBytes: 1536 },
+    ]);
+    expect(startedOf({ open: further.open })).toEqual([{ phase: 'started' }]);
+  });
+
+  const DRAWING: PutRepresentationRequest = {
+    file: byteSourceOf(new Uint8Array(1024)),
+    format: 'application/vnd.apple.drawing',
+    rel: 'source',
+    storageUri: 'file://sketch.drawing',
+  };
+
+  it('representation() says its progress and then the resource it was added to, and awaited gives the answer whole, from ONE upload', async () => {
+    const answer: AddRepresentationResponse = {
+      representation: { mediaType: DRAWING.format, rel: 'source' },
+    };
+    const putRepresentation = vi.fn<IContentTransport['putRepresentation']>(
+      async (_resourceId, _request, options) => {
+        options?.onProgress?.({ bytesUploaded: 512, totalBytes: 1024 });
+        options?.onProgress?.({ bytesUploaded: 1024, totalBytes: 1024 });
+        return answer;
+      },
+    );
+    content.putRepresentation = putRepresentation;
+
+    const events: UploadProgress[] = [];
+    const result = await yld
+      .representation(RID, DRAWING)
+      .run((e) => events.push(e));
+
+    expect(result).toBe(answer);
+    expect(events).toEqual([
+      { phase: 'started', totalBytes: 1024 },
+      { phase: 'progress', bytesUploaded: 512, totalBytes: 1024 },
+      { phase: 'progress', bytesUploaded: 1024, totalBytes: 1024 },
+      { phase: 'finished', resourceId: RID },
+    ]);
+    expect(putRepresentation).toHaveBeenCalledTimes(1);
+    expect(putRepresentation).toHaveBeenCalledWith(
+      RID,
+      DRAWING,
+      expect.anything(),
+    );
+    expect(content.putBinary).not.toHaveBeenCalled();
+  });
+
+  it('representation() fails as its upload fails, and is cancelled by unsubscribing', async () => {
+    const failure = new Error('refused');
+    let signal: AbortSignal | undefined;
+    content.putRepresentation = vi
+      .fn<IContentTransport['putRepresentation']>()
+      .mockRejectedValueOnce(failure)
+      .mockImplementationOnce((_resourceId, _request, options) => {
+        signal = options?.signal;
+        return new Promise(() => {});
+      });
+
+    await expect(
+      Promise.resolve(yld.representation(RID, DRAWING)),
+    ).rejects.toBe(failure);
+
+    const sub = yld.representation(RID, DRAWING).subscribe();
+    expect(signal?.aborted).toBe(false);
+    sub.unsubscribe();
+    expect(signal?.aborted).toBe(true);
   });
 
   it('resource() of an empty source over the in-memory content says started, then none of it sent, then finished', async () => {

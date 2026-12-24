@@ -32,7 +32,8 @@ type request struct {
 	authenticated bool
 	// body opens the request's body afresh for each attempt, with its length,
 	// or -1 where that is not known; nil for none. The attempt closes it. A
-	// body whose source, an upload's, fails ends the request, unretried.
+	// body one of whose sources, an upload's, fails ends the request,
+	// unretried.
 	body        func() (io.ReadCloser, int64, *opening.Failure)
 	contentType string
 	// idempotencyKey is the Idempotency-Key every attempt carries, made once
@@ -96,7 +97,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			var failed *opening.Failure
 			if body, length, failed = spec.body(); failed != nil {
 				cancel()
-				return answered{}, s.failures.Report(UploadSourceFailed(failed))
+				return answered{}, s.failures.Report(UploadSourceFailed(spec.method, spec.path, failed))
 			}
 		}
 		made, err := http.NewRequestWithContext(attempt, spec.method, s.baseURL+spec.path, body)
@@ -137,7 +138,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			case ctx.Err() != nil:
 				return answered{}, ctx.Err()
 			case errors.As(err, &failed):
-				return answered{}, s.failures.Report(UploadSourceFailed(failed))
+				return answered{}, s.failures.Report(UploadSourceFailed(spec.method, spec.path, failed))
 			case timedOut.Load():
 				return answered{}, s.failures.Report(unanswered(spec.method, spec.path, spec.deadline))
 			case !retried && repeatable:

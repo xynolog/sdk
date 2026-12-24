@@ -349,6 +349,7 @@ function createWire(opts: HarnessOptions) {
   );
   const content: IContentTransport = {
     putBinary: vi.fn(),
+    putRepresentation: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
     getResourceGraph: vi.fn(),

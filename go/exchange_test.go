@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -61,15 +62,17 @@ func TestARefusalWhoseBodyNeverEndsIsReportedAtTheRequestDeadline(t *testing.T) 
 	}
 }
 
-// uploadGateway answers the uploads it is sent with its answers, in turn, and
-// keeps each one's Idempotency-Key, body and stated length (-1 for none). An
-// upload past its answers is one too many. One whose body did not arrive
-// whole is counted as broken, and answered nothing.
+// uploadGateway answers the uploads it is sent, of a resource or of one more
+// file of res-1, with its answers, in turn, and keeps each one's path,
+// headers, body and stated length (-1 for none). An upload past its answers is
+// one too many. One whose body did not arrive whole is counted as broken, and
+// answered nothing.
 type uploadGateway struct {
 	*httptest.Server
 	mu      sync.Mutex
 	answers []func(http.ResponseWriter, *http.Request)
-	keys    []string
+	paths   []string
+	headers []http.Header
 	bodies  [][]byte
 	lengths []int64
 	broken  int
@@ -78,8 +81,8 @@ type uploadGateway struct {
 func newUploadGateway(t *testing.T, answers ...func(http.ResponseWriter, *http.Request)) *uploadGateway {
 	g := &uploadGateway{answers: answers}
 	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/resources" {
-			t.Errorf("%s %s is not an upload", r.Method, r.URL.Path)
+		if r.Method != http.MethodPost || (r.RequestURI != "/resources" && r.RequestURI != "/resources/res-1/representations") {
+			t.Errorf("%s %s is not an upload", r.Method, r.RequestURI)
 			http.NotFound(w, r)
 			return
 		}
@@ -90,10 +93,11 @@ func newUploadGateway(t *testing.T, answers ...func(http.ResponseWriter, *http.R
 			g.mu.Unlock()
 			return
 		}
-		g.keys = append(g.keys, r.Header.Get("Idempotency-Key"))
+		g.paths = append(g.paths, r.RequestURI)
+		g.headers = append(g.headers, r.Header)
 		g.bodies = append(g.bodies, body)
 		g.lengths = append(g.lengths, r.ContentLength)
-		made := len(g.keys)
+		made := len(g.bodies)
 		var answer func(http.ResponseWriter, *http.Request)
 		if made <= len(g.answers) {
 			answer = g.answers[made-1]
@@ -112,16 +116,33 @@ func newUploadGateway(t *testing.T, answers ...func(http.ResponseWriter, *http.R
 
 // sent is each upload's Idempotency-Key and body, in the order they arrived.
 func (g *uploadGateway) sent() (keys []string, bodies [][]byte) {
+	return g.stating("Idempotency-Key"), g.whole()
+}
+
+// stating is what each upload stated in its header name, in the order they
+// arrived.
+func (g *uploadGateway) stating(name string) []string {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return slices.Clone(g.keys), slices.Clone(g.bodies)
+	var stated []string
+	for _, header := range g.headers {
+		stated = append(stated, header.Get(name))
+	}
+	return stated
+}
+
+// whole is each upload's body, in the order they arrived.
+func (g *uploadGateway) whole() [][]byte {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return slices.Clone(g.bodies)
 }
 
 // begun is how many uploads arrived, whole or broken.
 func (g *uploadGateway) begun() int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return len(g.keys) + g.broken
+	return len(g.bodies) + g.broken
 }
 
 // stated is the length each upload stated, -1 for none, in the order they
@@ -195,12 +216,21 @@ func refuse(status int) func(http.ResponseWriter, *http.Request) {
 	}
 }
 
-// create answers an upload with the resource it made.
-func create(w http.ResponseWriter, _ *http.Request) {
+// create answers an upload with the resource it made, or the representation
+// it added to one.
+func create(w http.ResponseWriter, r *http.Request) {
+	answer := `{"resourceId":"res-1"}`
+	if r.URL.Path != "/resources" {
+		answer = `{"representation":` + anAddedRepresentation + `}`
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
-	_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+	_, _ = w.Write([]byte(answer))
 }
+
+// anAddedRepresentation is what the gateway says a resource holds once a file
+// is added to it.
+const anAddedRepresentation = `{"mediaType":"application/vnd.apple.drawing","storageUri":"file://uploads/sketch.drawing","byteSize":8,"checksum":"19e95faba16b7003dff32e73267061023ba8ab9b97ade4e0c1664c063a5448ac","rel":"source"}`
 
 // hangUp closes an upload's connection, unanswered.
 func hangUp(t *testing.T) func(http.ResponseWriter, *http.Request) {
@@ -240,7 +270,7 @@ func anUpload() api.PutBinaryRequest {
 }
 
 // waitFor is what upload is answered, within ten seconds.
-func waitFor(t *testing.T, upload *xynolog.Upload) (api.CreateResourceResponse, error) {
+func waitFor[T any](t *testing.T, upload *xynolog.Upload[T]) (T, error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -248,7 +278,7 @@ func waitFor(t *testing.T, upload *xynolog.Upload) (api.CreateResourceResponse, 
 }
 
 // reported is each member an upload reports, until it ends.
-func reported(t *testing.T, upload *xynolog.Upload) []any {
+func reported[T any](t *testing.T, upload *xynolog.Upload[T]) []any {
 	t.Helper()
 	var reports []any
 	for progress := range upload.Progress() {
@@ -259,6 +289,69 @@ func reported(t *testing.T, upload *xynolog.Upload) []any {
 		reports = append(reports, member)
 	}
 	return reports
+}
+
+// eachUpload is each upload the SDK makes, of file: a resource's, and that of
+// one more file of res-1. One path sends both, so what holds of one is held of
+// the other. send is what the upload reported, and its failure.
+var eachUpload = []struct {
+	name string
+	send func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error)
+}{
+	{"a resource", func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+		request := anUpload()
+		request.File = file
+		return settled(t, content.PutBinary(ctx, request))
+	}},
+	{"a representation", func(ctx context.Context, t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+		return settled(t, content.PutRepresentation(ctx, resourceOf(t, "res-1"), api.PutRepresentationRequest{
+			File: file, Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://uploads/sketch.drawing",
+		}))
+	}},
+}
+
+// settled is each member upload reports, until it ends, and its failure.
+func settled[T any](t *testing.T, upload *xynolog.Upload[T]) ([]any, error) {
+	t.Helper()
+	reports := reported(t, upload)
+	_, err := waitFor(t, upload)
+	return reports, err
+}
+
+// countsForward fails t unless reports are an upload's of total bytes, whole:
+// that it began, how much is sent, each saying more than the one before and
+// the last all of it, and the resource it is of, res-1. Each states size, nil
+// for none.
+func countsForward(t *testing.T, reports []any, total int, size *int) {
+	t.Helper()
+	if len(reports) < 3 {
+		t.Fatalf("the upload reported %+v, want that it began, how much is sent and that it finished", reports)
+	}
+	if started, ok := reports[0].(api.UploadProgressStarted); !ok || !reflect.DeepEqual(started.TotalBytes, size) {
+		t.Errorf("the upload began by reporting %+v, want its size, %v", reports[0], optionalCount(size))
+	}
+	last := -1
+	for _, report := range reports[1 : len(reports)-1] {
+		sent, ok := report.(api.UploadProgressProgress)
+		if !ok || !reflect.DeepEqual(sent.TotalBytes, size) || sent.BytesUploaded <= last {
+			t.Fatalf("after %d bytes of %v sent, the upload reported %+v", last, optionalCount(size), report)
+		}
+		last = sent.BytesUploaded
+	}
+	if last != total {
+		t.Errorf("the upload last reported %d bytes sent, of %d", last, total)
+	}
+	if finished, ok := reports[len(reports)-1].(api.UploadProgressFinished); !ok || finished.ResourceId.String() != "res-1" {
+		t.Errorf("the upload ended by reporting %+v, want the resource it is of, res-1", reports[len(reports)-1])
+	}
+}
+
+// optionalCount is count as a failure words it.
+func optionalCount(count *int) any {
+	if count == nil {
+		return "none"
+	}
+	return *count
 }
 
 // An upload reports its size first, its source's length; then how much of
@@ -345,77 +438,156 @@ func sentTwiceWithOneKey(t *testing.T, gateway *uploadGateway) {
 	}
 }
 
-// A keyed upload answered 503 is sent once more, with the same key, bytes and
-// fields, and resolves with what that attempt is answered.
-func TestAnUploadAnsweredUnavailableIsSentOnceMore(t *testing.T) {
-	gateway := newUploadGateway(t, refuse(http.StatusServiceUnavailable), create)
-	created, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), anUpload()))
-	if err != nil {
-		t.Fatalf("the upload sent once more failed: %v", err)
+// A keyed upload answered 503, or whose connection closed before any answer,
+// is sent once more, with the same key, bytes and fields, its source opened
+// again, and resolves with what that attempt is answered. Nothing is reported
+// on the failure stream, and what the upload reports of its bytes goes only
+// forward.
+func TestAnUploadUnansweredOrAnsweredUnavailableIsSentOnceMore(t *testing.T) {
+	for _, upload := range eachUpload {
+		for _, first := range []struct {
+			name   string
+			answer func(http.ResponseWriter, *http.Request)
+		}{{"answered 503", refuse(http.StatusServiceUnavailable)}, {"unanswered", hangUp(t)}} {
+			t.Run(upload.name+", "+first.name, func(t *testing.T) {
+				gateway := newUploadGateway(t, first.answer, create)
+				content, failures := listening(t, gateway.URL, nil)
+				file := bytes.Repeat([]byte("sent twice "), 20000)
+				var counted countedSource
+				reports, err := upload.send(context.Background(), t, content, counted.source(file, true))
+				if err != nil {
+					t.Fatalf("the upload sent once more failed: %v", err)
+				}
+				countsForward(t, reports, len(file), new(len(file)))
+				sentTwiceWithOneKey(t, gateway)
+				counted.releasedAll(t, 2)
+				if said := failures(); len(said) != 0 {
+					t.Errorf("the failure stream said %v of an upload that was made", said)
+				}
+			})
+		}
 	}
-	if created.ResourceId.String() != "res-1" {
-		t.Errorf("the upload created %q", created.ResourceId)
-	}
-	sentTwiceWithOneKey(t, gateway)
 }
 
-// A keyed upload whose connection closed before any answer is sent once
-// more, and resolves.
-func TestAnUploadThatGotNoAnswerIsSentOnceMore(t *testing.T) {
-	gateway := newUploadGateway(t, hangUp(t), create)
-	created, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), anUpload()))
-	if err != nil {
-		t.Fatalf("the upload sent once more failed: %v", err)
+// renewing gives renewed in place of each token refused.
+type renewing struct{ renewed string }
+
+func (r renewing) Refresh(context.Context, string) (string, bool) { return r.renewed, true }
+
+// listening is content over a transport to the gateway at url, which renews
+// its token with refresher, nil for one that cannot, and what the transport's
+// failure stream has said.
+func listening(t *testing.T, url string, refresher xynolog.TokenRefresher) (*xynolog.HTTPContentTransport, func() []*xynolog.TransportError) {
+	t.Helper()
+	transport := xynolog.NewHTTPTransport(xynolog.HTTPTransportConfig{BaseURL: url, Token: xynolog.NewVariable("a-token"), Refresher: refresher, HTTP: &http.Client{Transport: &http.Transport{}}, Timing: xynolog.DefaultTransportTiming()})
+	t.Cleanup(transport.Close)
+	var mu sync.Mutex
+	var said []*xynolog.TransportError
+	t.Cleanup(transport.Failures(func(failure *xynolog.TransportError) {
+		mu.Lock()
+		defer mu.Unlock()
+		said = append(said, failure)
+	}))
+	return xynolog.NewHTTPContentTransport(transport), func() []*xynolog.TransportError {
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(said)
 	}
-	if created.ResourceId.String() != "res-1" {
-		t.Errorf("the upload created %q", created.ResourceId)
+}
+
+// An upload whose credential is refused is sent again once, with the key it
+// was first sent with and the renewed token, its source opened again, and
+// what it reports of its bytes goes only forward. One refused again with the
+// renewed token fails, reported once.
+func TestAnUploadWhoseCredentialIsRefusedIsSentAgainWithTheRenewedOne(t *testing.T) {
+	for _, upload := range eachUpload {
+		t.Run(upload.name, func(t *testing.T) {
+			gateway := newUploadGateway(t, refuse(http.StatusUnauthorized), create)
+			content, failures := listening(t, gateway.URL, renewing{"renewed"})
+			file := bytes.Repeat([]byte("renewed "), 20000)
+			var counted countedSource
+			reports, err := upload.send(context.Background(), t, content, counted.source(file, true))
+			if err != nil {
+				t.Fatalf("the upload sent with a renewed credential failed: %v", err)
+			}
+			countsForward(t, reports, len(file), new(len(file)))
+			sentTwiceWithOneKey(t, gateway)
+			if tokens := gateway.stating("Authorization"); !slices.Equal(tokens, []string{"Bearer a-token", "Bearer renewed"}) {
+				t.Errorf("the attempts carried %q, want the token, then the renewed one", tokens)
+			}
+			counted.releasedAll(t, 2)
+			if said := failures(); len(said) != 0 {
+				t.Errorf("the failure stream said %v of an upload that was made", said)
+			}
+		})
+		t.Run(upload.name+", refused again", func(t *testing.T) {
+			gateway := newUploadGateway(t, refuse(http.StatusUnauthorized), refuse(http.StatusUnauthorized))
+			content, failures := listening(t, gateway.URL, renewing{"renewed"})
+			_, err := upload.send(context.Background(), t, content, api.ByteSourceOf([]byte("refused twice")))
+			var refused *xynolog.TransportError
+			if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeUnauthorized {
+				t.Errorf("the upload failed with %v, want the code %q", err, api.TransportErrorCodeUnauthorized)
+			}
+			sentTwiceWithOneKey(t, gateway)
+			if said := failures(); len(said) != 1 || said[0] != refused {
+				t.Errorf("the failure stream said %v, want the upload's own failure, once", said)
+			}
+		})
 	}
-	sentTwiceWithOneKey(t, gateway)
 }
 
 // An upload refused 400 or 422 would be refused again, so it is not sent
 // again, and fails under the code its status has.
 func TestARefusedUploadIsNotSentAgain(t *testing.T) {
-	for _, refusal := range []struct {
-		status int
-		code   api.TransportErrorCode
-	}{
-		{http.StatusBadRequest, api.TransportErrorCodeBadRequest},
-		{http.StatusUnprocessableEntity, api.TransportErrorCodeUnprocessable},
-	} {
-		t.Run(http.StatusText(refusal.status), func(t *testing.T) {
-			gateway := newUploadGateway(t, refuse(refusal.status))
-			_, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), anUpload()))
-			var refused *xynolog.TransportError
-			if !errors.As(err, &refused) || refused.Code != refusal.code {
-				t.Errorf("the upload failed with %v, want the code %q", err, refusal.code)
-			}
-			if keys, _ := gateway.sent(); len(keys) != 1 {
-				t.Errorf("the upload was sent %d times, want once", len(keys))
-			}
-		})
+	for _, upload := range eachUpload {
+		for _, refusal := range []struct {
+			status int
+			code   api.TransportErrorCode
+		}{
+			{http.StatusBadRequest, api.TransportErrorCodeBadRequest},
+			{http.StatusUnprocessableEntity, api.TransportErrorCodeUnprocessable},
+		} {
+			t.Run(upload.name+", "+http.StatusText(refusal.status), func(t *testing.T) {
+				gateway := newUploadGateway(t, refuse(refusal.status))
+				_, err := upload.send(context.Background(), t, uploader(t, gateway), api.ByteSourceOf([]byte("refused")))
+				var refused *xynolog.TransportError
+				if !errors.As(err, &refused) || refused.Code != refusal.code {
+					t.Errorf("the upload failed with %v, want the code %q", err, refusal.code)
+				}
+				if keys, _ := gateway.sent(); len(keys) != 1 {
+					t.Errorf("the upload was sent %d times, want once", len(keys))
+				}
+			})
+		}
 	}
 }
 
 // An upload its caller abandons while the gateway holds it is not sent
 // again, though its connection closed unanswered.
 func TestAnAbandonedUploadIsNotSentAgain(t *testing.T) {
-	arrived := make(chan struct{}, 1)
-	gateway := newUploadGateway(t, hold(arrived))
-	ctx, abandon := context.WithCancel(context.Background())
-	defer abandon()
-	upload := uploader(t, gateway).PutBinary(ctx, anUpload())
-	select {
-	case <-arrived:
-	case <-time.After(10 * time.Second):
-		t.Fatal("the upload never arrived")
-	}
-	abandon()
-	if _, err := waitFor(t, upload); !errors.Is(err, context.Canceled) {
-		t.Errorf("the abandoned upload failed with %v, want its caller's cancellation", err)
-	}
-	if keys, _ := gateway.sent(); len(keys) != 1 {
-		t.Errorf("the abandoned upload was sent %d times, want once", len(keys))
+	for _, upload := range eachUpload {
+		t.Run(upload.name, func(t *testing.T) {
+			arrived := make(chan struct{}, 1)
+			gateway := newUploadGateway(t, hold(arrived))
+			content, failures := listening(t, gateway.URL, nil)
+			ctx, abandon := context.WithTimeout(context.Background(), 10*time.Second)
+			defer abandon()
+			go func() {
+				<-arrived
+				abandon()
+			}()
+			var counted countedSource
+			if _, err := upload.send(ctx, t, content, counted.source([]byte("abandoned"), true)); !errors.Is(err, context.Canceled) {
+				t.Errorf("the abandoned upload failed with %v, want its caller's cancellation", err)
+			}
+			if keys, _ := gateway.sent(); len(keys) != 1 {
+				t.Errorf("the abandoned upload was sent %d times, want once", len(keys))
+			}
+			counted.releasedAll(t, 1)
+			if said := failures(); len(said) != 0 {
+				t.Errorf("the failure stream said %v of an upload its caller abandoned", said)
+			}
+		})
 	}
 }
 

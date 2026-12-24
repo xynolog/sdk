@@ -41,22 +41,24 @@ instance ToJSON Representation where toJSON value = Object (KM.fromList (concat 
 
 instance Held Representation where heldAs _ = Component "Representation"
 
-data RepresentationRel = RepresentationRelOriginal | RepresentationRelThumbnail | RepresentationRelPreview | RepresentationRelOptimized | RepresentationRelDerived | RepresentationRelOther deriving (Eq, Show)
+data RepresentationRel = RepresentationRelDisplay | RepresentationRelSource | RepresentationRelThumbnail | RepresentationRelPreview | RepresentationRelOptimized | RepresentationRelAnchoredText | RepresentationRelOther deriving (Eq, Show)
 
-instance FromJSON RepresentationRel where parseJSON = \value -> if value == String "original" then pure RepresentationRelOriginal else if value == String "thumbnail" then pure RepresentationRelThumbnail else if value == String "preview" then pure RepresentationRelPreview else if value == String "optimized" then pure RepresentationRelOptimized else if value == String "derived" then pure RepresentationRelDerived else if value == String "other" then pure RepresentationRelOther else fail "unknown enumeration member"
+instance FromJSON RepresentationRel where parseJSON = \value -> if value == String "display" then pure RepresentationRelDisplay else if value == String "source" then pure RepresentationRelSource else if value == String "thumbnail" then pure RepresentationRelThumbnail else if value == String "preview" then pure RepresentationRelPreview else if value == String "optimized" then pure RepresentationRelOptimized else if value == String "anchored-text" then pure RepresentationRelAnchoredText else if value == String "other" then pure RepresentationRelOther else fail "unknown enumeration member"
 
 instance ToJSON RepresentationRel where
-  toJSON RepresentationRelOriginal = String "original"
+  toJSON RepresentationRelDisplay = String "display"
+  toJSON RepresentationRelSource = String "source"
   toJSON RepresentationRelThumbnail = String "thumbnail"
   toJSON RepresentationRelPreview = String "preview"
   toJSON RepresentationRelOptimized = String "optimized"
-  toJSON RepresentationRelDerived = String "derived"
+  toJSON RepresentationRelAnchoredText = String "anchored-text"
   toJSON RepresentationRelOther = String "other"
 
 representationRelText :: RepresentationRel -> Text
-representationRelText RepresentationRelOriginal = "original"
+representationRelText RepresentationRelDisplay = "display"
+representationRelText RepresentationRelSource = "source"
 representationRelText RepresentationRelThumbnail = "thumbnail"
 representationRelText RepresentationRelPreview = "preview"
 representationRelText RepresentationRelOptimized = "optimized"
-representationRelText RepresentationRelDerived = "derived"
+representationRelText RepresentationRelAnchoredText = "anchored-text"
 representationRelText RepresentationRelOther = "other"

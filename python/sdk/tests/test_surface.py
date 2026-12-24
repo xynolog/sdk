@@ -29,6 +29,7 @@ from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
+from xynolog.identifiers import ResourceId
 from xynolog.protocol_data import (
     ClientSurfaceCasesItem,
     ClientSurfaceContent,
@@ -53,10 +54,12 @@ from xynolog.testing import (
     GetResourceGraph,
     InMemoryContent,
     PutBinary,
+    PutRepresentation,
     StubGateway,
 )
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
+from xynolog.types import PutRepresentationRequest
 
 TABLE: Final = protocol_data.client_surface(PROTOCOL)
 FIXTURES: Final[Mapping[str, JsonValue]] = TABLE.fixtures.model_dump(mode="json", by_alias=True)
@@ -89,10 +92,23 @@ def numbers(value: JsonValue) -> JsonValue:
     return value
 
 
+def file_given(request: PutRepresentationRequest, data: bytes) -> JsonObject:
+    """A file beside a resource's display, as the table states what an upload was given of it."""
+    given: JsonObject = {"content": data.decode(), "format": request.format, "rel": request.rel, "storageUri": request.storage_uri}
+    if request.language is not None:
+        given["language"] = request.language
+    return given
+
+
+def bytes_asked(resource_id: ResourceId, checksum: str | None) -> JsonObject:
+    """What a read of a resource's bytes was given, as the table states it."""
+    return {"resourceId": resource_id} if checksum is None else {"resourceId": resource_id, "checksum": checksum}
+
+
 def content_call(call: ContentCall) -> tuple[str, JsonObject]:
     """A call of the content transport, as the table names it and states what it was given."""
     match call:
-        case PutBinary(request=request, data=data):
+        case PutBinary(request=request, data=data, representations=further):
             given: JsonObject = {
                 "name": request.name,
                 "content": data.decode(),
@@ -101,11 +117,15 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             }
             if request.clone_token is not None:
                 given["cloneToken"] = request.clone_token
+            if request.representations is not None:
+                given["representations"] = [file_given(file, its) for file, its in zip(request.representations, further, strict=True)]
             return "putBinary", given
-        case GetBinary(resource_id=resource_id):
-            return "getBinary", {"resourceId": resource_id}
-        case GetBinaryStream(resource_id=resource_id):
-            return "getBinaryStream", {"resourceId": resource_id}
+        case PutRepresentation(resource_id=resource_id, request=file, data=data):
+            return "putRepresentation", {"resourceId": resource_id, **file_given(file, data)}
+        case GetBinary(resource_id=resource_id, checksum=checksum):
+            return "getBinary", bytes_asked(resource_id, checksum)
+        case GetBinaryStream(resource_id=resource_id, checksum=checksum):
+            return "getBinaryStream", bytes_asked(resource_id, checksum)
         case GetResourceGraph(resource_id=resource_id):
             return "getResourceGraph", {"resourceId": resource_id}
         case GetAnnotations(resource_id=resource_id):

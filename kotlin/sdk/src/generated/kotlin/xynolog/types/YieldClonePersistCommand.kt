@@ -29,7 +29,7 @@ public data class YieldClonePersistCommand(
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
     public val name: String,
-    /** The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's primary Representation, the one home of a storage URI. */
+    /** The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI. */
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,

@@ -24,7 +24,7 @@ public data class AnchoredTextAbsent(
      *
      * `no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.
      *
-     * `unknown` — no content identity to look up: the resource is not in the view store, or its primary representation carries no checksum. TERMINAL.
+     * `unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL.
      */
     public val kind: AnchoredTextAbsentKind,
 ) : AnchoredTextAnswer {

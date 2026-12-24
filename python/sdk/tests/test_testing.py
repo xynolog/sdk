@@ -5,6 +5,7 @@ never answers with a value of its own making.
 """
 
 import asyncio
+import hashlib
 import os
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import aclosing
@@ -24,6 +25,7 @@ from xynolog.channels import BECKON_FOCUS, BRIDGED_CHANNELS
 from xynolog.client import CachePersistence, ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, TransportError, XynologError
 from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.model import written
 from xynolog.operations import BROWSE_RESOURCE_REQUESTED, GATHER_REQUESTED, GATHER_RESOURCE_REQUESTED, MARK_DELETE, MATCH_SEARCH_REQUESTED
 from xynolog.session import MemorySignIn, XynologSession
 from xynolog.storage import MemoryStorage
@@ -41,6 +43,7 @@ from xynolog.testing import (
     GetResourceGraph,
     InMemoryContent,
     PutBinary,
+    PutRepresentation,
     RejectEmit,
     RequestLogEntry,
     StubGateway,
@@ -69,6 +72,7 @@ from xynolog.types import (
     MediaTokenResponse,
     ProducedBytes,
     PutBinaryRequest,
+    PutRepresentationRequest,
     ResourceRepresentation,
     StatusResponse,
     StoredSession,
@@ -583,21 +587,141 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
 
         # Every call, in order, answered or not.
         assert content.calls == [
-            GetBinary(RESOURCE),
-            GetBinaryStream(RESOURCE),
+            GetBinary(RESOURCE, None),
+            GetBinaryStream(RESOURCE, None),
             GetResourceGraph(RESOURCE),
             GetAnnotations(RESOURCE),
             GetAnchoredText(RESOURCE),
-            GetBinary(RESOURCE),
-            GetBinaryStream(RESOURCE),
+            GetBinary(RESOURCE, None),
+            GetBinaryStream(RESOURCE, None),
             GetResourceGraph(RESOURCE),
             GetAnnotations(RESOURCE),
             GetAnchoredText(RESOURCE),
-            GetBinary(OTHER),
-            PutBinary(put, b"some notes"),
-            GetBinary(ResourceId("test-content-2")),
-            PutBinary(put, b"some notes"),
+            GetBinary(OTHER, None),
+            PutBinary(put, b"some notes", ()),
+            GetBinary(ResourceId("test-content-2"), None),
+            PutBinary(put, b"some notes", ()),
         ]
+
+    run(scenario())
+
+
+def the_outline(file: ByteSource) -> PutRepresentationRequest:
+    return PutRepresentationRequest(file=file, format="text/markdown", rel="source", storage_uri="file://outline.md", language="en")
+
+
+def test_content_in_memory_keeps_every_file_of_a_resource_and_gives_each_by_its_checksum() -> None:
+    thumbnail = PutRepresentationRequest(
+        file=byte_source_of(b"small"), format="image/png", rel="thumbnail", storage_uri="file://thumbnail.png"
+    )
+    put = PutBinaryRequest(
+        name="Notes",
+        file=byte_source_of(b"some notes"),
+        format="text/plain",
+        storage_uri="file://notes.txt",
+        representations=[thumbnail],
+    )
+    outline = the_outline(byte_source_of(b"# Notes"))
+
+    async def scenario() -> None:
+        content = InMemoryContent()
+        upload = content.put_binary(put)
+        reports = [progress async for progress in upload]
+        resource = (await upload).resource_id
+        # One upload, one count: its size is that of its files together.
+        assert reports == [
+            UploadProgressStarted(phase="started", total_bytes=15),
+            UploadProgressProgress(phase="progress", bytes_uploaded=15, total_bytes=15),
+            UploadProgressFinished(phase="finished", resource_id=resource),
+        ]
+
+        adding = content.put_representation(resource, outline)
+        reports = [progress async for progress in adding]
+        assert reports == [
+            UploadProgressStarted(phase="started", total_bytes=7),
+            UploadProgressProgress(phase="progress", bytes_uploaded=7, total_bytes=7),
+            UploadProgressFinished(phase="finished", resource_id=resource),
+        ]
+        checksum = hashlib.sha256(b"# Notes").hexdigest()
+        assert written((await adding).representation) == {
+            "mediaType": "text/markdown",
+            "rel": "source",
+            "storageUri": "file://outline.md",
+            "language": "en",
+            "checksum": checksum,
+            "byteSize": 7,
+        }
+
+        display = ResourceRepresentation(data=b"some notes", content_type="text/plain")
+        kept = {b"some notes": "text/plain", b"small": "image/png", b"# Notes": "text/markdown"}
+        for data, content_type in kept.items():
+            by_checksum = hashlib.sha256(data).hexdigest()
+            assert await content.get_binary(resource, by_checksum) == ResourceRepresentation(data=data, content_type=content_type)
+            streamed = await content.get_binary_stream(resource, by_checksum)
+            async with aclosing(streamed.stream) as pieces:
+                assert [piece async for piece in pieces] == [data]
+        # A read that names none is of the display, whatever was added since.
+        assert await content.get_binary(resource) == display
+        # What another resource holds is not this one's.
+        with pytest.raises(TransportError) as missing:
+            await content.get_binary(OTHER, checksum)
+        assert str(missing.value) == f"InMemoryContent: no content with the checksum {checksum} stored for res-2"
+        assert content.calls[:2] == [PutBinary(put, b"some notes", (b"small",)), PutRepresentation(resource, outline, b"# Notes")]
+        assert content.calls[-1] == GetBinary(OTHER, checksum)
+
+    run(scenario())
+
+
+def test_content_in_memory_stores_bytes_a_resource_holds_once_and_gives_the_representation_that_holds_them() -> None:
+    def again(data: bytes) -> PutRepresentationRequest:
+        return PutRepresentationRequest(file=byte_source_of(data), format="application/json", rel="other", storage_uri="file://again.json")
+
+    def as_uploaded(data: bytes, **said: str) -> JsonObject:
+        return {**said, "checksum": hashlib.sha256(data).hexdigest(), "byteSize": len(data)}
+
+    put = PutBinaryRequest(
+        name="Notes",
+        file=byte_source_of(b"some notes"),
+        format="text/plain",
+        storage_uri="file://notes.txt",
+        language="en",
+        # The second of these is the first again, and the third the display.
+        representations=[the_outline(byte_source_of(b"# Notes")), again(b"# Notes"), again(b"some notes")],
+    )
+
+    async def scenario() -> None:
+        content = InMemoryContent()
+        resource = (await content.put_binary(put)).resource_id
+        display = as_uploaded(b"some notes", mediaType="text/plain", rel="display", storageUri="file://notes.txt", language="en")
+        outline = as_uploaded(b"# Notes", mediaType="text/markdown", rel="source", storageUri="file://outline.md", language="en")
+        added = as_uploaded(b"{}", mediaType="application/json", rel="other", storageUri="file://again.json")
+        for data, held in ((b"some notes", display), (b"# Notes", outline), (b"{}", added)):
+            for _ in range(2):
+                answered = await content.put_representation(resource, again(data))
+                assert written(answered.representation) == held
+                read = await content.get_binary(resource, hashlib.sha256(data).hexdigest())
+                assert read == ResourceRepresentation(data=data, content_type=str(held["mediaType"]))
+
+        # What a test seeded says nothing of where it is stored.
+        content.seed(RESOURCE, ResourceRepresentation(data=b"seeded", content_type="text/plain"))
+        seeded = as_uploaded(b"seeded", mediaType="text/plain", rel="display")
+        assert written((await content.put_representation(RESOURCE, again(b"seeded"))).representation) == seeded
+
+    run(scenario())
+
+
+def test_content_in_memory_refuses_a_file_added_to_a_resource_nobody_stored_and_keeps_nothing_of_it() -> None:
+    outline = the_outline(byte_source_of(b"# Notes"))
+
+    async def scenario() -> None:
+        content = InMemoryContent()
+        with pytest.raises(TransportError) as missing:
+            await content.put_representation(OTHER, outline)
+        assert (missing.value.code, missing.value.status) == ("not-found", 404)
+        assert str(missing.value) == "InMemoryContent: no content stored for res-2"
+        assert content.calls == [PutRepresentation(OTHER, outline, b"# Notes")]
+        with pytest.raises(TransportError):
+            await content.get_binary(OTHER, hashlib.sha256(b"# Notes").hexdigest())
 
     run(scenario())
 
@@ -673,6 +797,31 @@ def test_content_in_memory_fails_an_upload_whose_source_fails_as_an_error_caused
     assert failed.__cause__ is failing.error
     assert failing.opened == 1
     assert failing.released == (0 if how == "cannot be opened" else 1)
+
+
+def test_content_in_memory_stores_nothing_of_an_upload_one_of_whose_further_files_fails() -> None:
+    further, added = FailingNotes("a read fails"), FailingNotes("a read fails")
+
+    async def scenario() -> None:
+        content = InMemoryContent()
+        upload = PutBinaryRequest(
+            name="Notes",
+            file=byte_source_of(b"some notes"),
+            format="text/plain",
+            storage_uri="file://notes.txt",
+            representations=[the_outline(further.source)],
+        )
+        with pytest.raises(TransportError) as failed:
+            await content.put_binary(upload)
+        assert failed.value.__cause__ is further.error
+        with pytest.raises(TransportError) as unread:
+            await content.put_representation(RESOURCE, the_outline(added.source))
+        assert unread.value.message.startswith("InMemoryContent: the upload of file://outline.md was not sent: its source ")
+        assert unread.value.__cause__ is added.error
+        assert content.calls == []
+
+    run(scenario())
+    assert (further.opened, further.released, added.opened, added.released) == (1, 1, 1, 1)
 
 
 @pytest.mark.parametrize("held", ["missing", "a directory", "a device"])

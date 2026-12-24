@@ -32,6 +32,17 @@ extension Dictionary where Key == String, Value == JSONValue {
     }
     return value
   }
+  func objects(_ key: String) throws -> [[String: JSONValue]] {
+    guard case .array(let values) = self[key] else {
+      throw Misuse(description: "\(key) must be a list")
+    }
+    return try values.map { value in
+      guard case .object(let object) = value else {
+        throw Misuse(description: "\(key) contains a non-object")
+      }
+      return object
+    }
+  }
   func texts(_ key: String) throws -> [String] {
     guard case .array(let values) = self[key] else {
       throw Misuse(description: "\(key) must be a list")
@@ -380,6 +391,15 @@ private actor Driver {
       let request = PutBinaryRequest(
         name: try args.text("name"), file: file, format: try args.text("format"),
         storageUri: try args.text("storageUri"), language: try args.optionalText("language"),
+        representations: args["representations"] == nil
+          ? nil
+          : try args.objects("representations").map { added in
+            PutRepresentationRequest(
+              file: byteSourceOf(try base64Bytes(added)), format: try added.text("format"),
+              rel: try added.decoded("rel", as: AddedRepresentationRole.self),
+              storageUri: try added.text("storageUri"),
+              language: try added.optionalText("language"))
+          },
         entityTypes: args["entityTypes"] == nil ? nil : try args.texts("entityTypes"),
         sourceAnnotationId: try args.optionalText("sourceAnnotationId").map(AnnotationId.init),
         sourceResourceId: try args.optionalText("sourceResourceId").map(ResourceId.init),

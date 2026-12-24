@@ -24,6 +24,7 @@ type t = {
     sw:Switch.t ->
     meth:string ->
     path:string ->
+    query:(string * string) list ->
     headers:(string * string) list ->
     body:Eio.Flow.source_ty Eio.Resource.t ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t;
@@ -114,7 +115,7 @@ let subscribe t ~sw snapshot ~bearer:token =
   let meth, path = Gateway_http.subscribe_to_bus in
   let body = Result.get_ok (Subscription.encode_subscription snapshot) in
   let status, headers, stream =
-    t.call ~sw ~meth ~path
+    t.call ~sw ~meth ~path ~query:[]
       ~headers:
         (sized
            (bearer (Some token)
@@ -146,9 +147,9 @@ let whole bytes ~sw:_ =
 (* Each sending opens its [body] on a switch of its own, which releases what it
    opened when the sending ends: answered, failed or cancelled. What cannot be
    released is reported, and the sending ends as it would have. *)
-let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
-    ?(attempts = 1) ?(initial_delay = 0) ?(max_delay = 0) ?(jitter = false)
-    (meth, path) read =
+let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
+    ?(body = whole "") ?(attempts = 1) ?(initial_delay = 0) ?(max_delay = 0)
+    ?(jitter = false) (meth, path) read =
   let keyed =
     Option.is_some (header Gateway_http.Request_header.idempotency_key headers)
   in
@@ -158,13 +159,13 @@ let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
       let sent = ref None in
       (try
          Switch.run @@ fun holding ->
-         let opening, length = body ~sw:holding in
          sent :=
            Some
              (match
+                let opening, length = body ~sw:holding in
                 Switch.run @@ fun sw ->
                 let status, headers, stream =
-                  t.call ~sw ~meth ~path
+                  t.call ~sw ~meth ~path ~query
                     ~headers:(sized (bearer token headers) length)
                     ~body:opening
                 in
@@ -175,7 +176,8 @@ let exchange t ~auth ?timeout_ms ?(headers = []) ?(body = whole "")
              | exception failed -> Error (failed, Printexc.get_raw_backtrace ()))
        with cause when Option.is_some !sent ->
          t.on_error (source_failure "could not be released" (Some cause)));
-      (* Set whenever the opening was made: one that failed raised above. *)
+      (* Set whenever the sending was begun: one cancelled before that raised
+         above. *)
       match Option.get !sent with
       | Ok answered -> answered
       | Error (failed, trace) -> Printexc.raise_with_backtrace failed trace
@@ -344,7 +346,7 @@ let ask_user t token =
     let check () =
       Switch.run (fun sw ->
           let status, _, stream =
-            t.call ~sw ~meth ~path
+            t.call ~sw ~meth ~path ~query:[]
               ~headers:(sized (bearer (Some token) []) (Some 0))
               ~body:(Eio.Flow.string_source "")
           in
@@ -418,14 +420,21 @@ let content_line op ?trace payload =
              Bus_log.trace_id trace.traceparent))
       (payload ())
 
+let named resource =
+  ("resourceId", `String (Identifiers.Resource_id.to_string resource))
+
 (* A read's bus log line names the resource and, beside it, which read it is
-   ([asked]), when it is other than the resource's content whole. *)
-let read_line ?trace resource asked =
+   ([asked]), when it is other than the resource's content whole, and the
+   [checksum] of the representation it asks for, when it names one. *)
+let read_line ?trace ?checksum resource asked =
   content_line Service_telemetry_log_lines.Get ?trace (fun () ->
       `Assoc
-        (("resourceId", `String (Identifiers.Resource_id.to_string resource))
-        :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
-        ))
+        (named resource
+         :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
+        @ Option.to_list
+            (Option.map
+               (fun checksum -> ("checksum", `String checksum))
+               checksum)))
 
 let resource_json t row asked path resource =
   traced t row (resource_attrs resource) (fun trace ->
@@ -445,19 +454,13 @@ let anchored_text t =
     Gateway_http.get_resource_anchored_text
 
 let media_token t resource =
-  let body =
-    Yojson.Safe.to_string
-      (`Assoc
-         [
-           ("resourceId", `String (Identifiers.Resource_id.to_string resource));
-         ])
-  in
+  let body = Yojson.Safe.to_string (`Assoc [ named resource ]) in
   exchange t ~auth:true ~timeout_ms:t.timing.http_request_timeout_ms
     ~body:(whole body)
     ~headers:[ ("content-type", Gateway_http.Media.create_media_token_sends) ]
     Gateway_http.create_media_token read_text
 
-let with_content t ?(streaming = true) resource consume =
+let with_content t ?(streaming = true) ?checksum resource consume =
   let attrs = resource_attrs resource in
   let attrs =
     if streaming then
@@ -465,10 +468,17 @@ let with_content t ?(streaming = true) resource consume =
     else attrs
   in
   traced t Telemetry_facts.content_get attrs (fun trace ->
-      read_line ?trace resource (if streaming then Some "stream" else None);
-      exchange t ~auth:true ~headers:(sent_in trace)
-        ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2
-        ~initial_delay:Client_timing.request_retry_pause_ms
+      read_line ?trace ?checksum resource
+        (if streaming then Some "stream" else None);
+      exchange t ~auth:true
+        ~query:
+          (Option.to_list
+             (Option.map
+                (fun checksum ->
+                  (Gateway_http.Query_parameter.checksum, checksum))
+                checksum))
+        ~headers:(sent_in trace) ~timeout_ms:t.timing.http_request_timeout_ms
+        ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
         (on_resource Gateway_http.get_resource_representation resource)
         (fun headers stream ->
           let content_type =
@@ -478,16 +488,39 @@ let with_content t ?(streaming = true) resource consume =
           in
           consume ~content_type stream))
 
-(* Each member of an upload but its file, as its multipart part carries it,
-   in the order RouteUploadResource lists them. The record is taken whole, so a
-   member Protocol adds is a member this names or a build that fails. *)
-let[@warning "+9"] upload_parts
+(* A part of an upload's form, or a stretch of the body that carries it: text,
+   or a file's bytes. *)
+type 'file part = Text of string | File of 'file
+
+let texts fields =
+  List.filter_map
+    (fun (field, value) -> Option.map (fun text -> (field, Text text)) value)
+    fields
+
+(* What an upload states of a file beside the display. An empty language is
+   none. The record is taken whole, as [resource_parts] takes its own. *)
+let[@warning "+9"] fields_of
+    ({ file = _; format; rel; storage_uri; language } :
+      Records.Put_representation_request.t) : Records.Representation_fields.t =
+  {
+    format;
+    rel;
+    storage_uri;
+    language = (if language = Some "" then None else language);
+  }
+
+(* Each member of an upload, as its multipart part carries it: the texts, then
+   the display's file, then each further one's, in the order
+   representationFields describes them. The record is taken whole, so a member
+   Protocol adds is a member this names or a build that fails. *)
+let[@warning "+9"] resource_parts
     ({
        name = name_;
-       file = _;
+       file = file_;
        format = format_;
        storage_uri = storage_uri_;
        language = language_;
+       representations = representations_;
        entity_types = entity_types_;
        source_annotation_id = source_annotation_id_;
        source_resource_id = source_resource_id_;
@@ -500,14 +533,25 @@ let[@warning "+9"] upload_parts
        archive_original = archive_original_;
      } :
       Records.Put_binary_request.t) =
-  let open Gateway_http.Upload_field in
-  List.filter_map
-    (fun (field, value) -> Option.map (fun value -> (field, value)) value)
+  let open Gateway_http.Resource_upload_field in
+  let further = Option.value representations_ ~default:[] in
+  texts
     [
       (name, Some name_);
       (format, Some format_);
       (storage_uri, Some storage_uri_);
       (language, language_);
+      ( representation_fields,
+        match further with
+        | [] -> None
+        | _ ->
+            Some
+              (Yojson.Raw.to_string
+                 (`List
+                    (List.map
+                       (fun added ->
+                         Records.Representation_fields.to_json (fields_of added))
+                       further))) );
       ( entity_types,
         match entity_types_ with
         | None | Some [] -> None
@@ -533,73 +577,142 @@ let[@warning "+9"] upload_parts
       (clone_token, clone_token_);
       (archive_original, Option.map string_of_bool archive_original_);
     ]
+  @ (file, File file_)
+    :: List.map
+         (fun (added : Records.Put_representation_request.t) ->
+           (representation, File added.file))
+         further
 
-(* One sending of an upload's body: [before] its file, the opening of its
-   source, then [after] it, each of the opening's bytes counted to [sent] as
-   it is read, and the count at its end too. An opening that cannot be read,
-   or gives more or fewer bytes than the [stated] length, fails the source. *)
+(* Each member of an upload of a file added to a resource, as
+   [resource_parts] gives a resource's: what [fields_of] states of it, and the
+   file. *)
+let[@warning "+9"] representation_parts
+    (added : Records.Put_representation_request.t) =
+  let ({
+         format = format_;
+         rel = rel_;
+         storage_uri = storage_uri_;
+         language = language_;
+       }
+        : Records.Representation_fields.t) =
+    fields_of added
+  in
+  let open Gateway_http.Representation_upload_field in
+  texts
+    [
+      (format, Some format_);
+      (rel, Some (Enums.Added_representation_role.to_string rel_));
+      (storage_uri, Some storage_uri_);
+      (language, language_);
+    ]
+  @ [ (file, File added.file) ]
+
+(* The multipart body of a form's [parts], each file between the texts around
+   it. A file's part states only that it is a file, under one name and one media
+   type for all: the form's texts say where each goes and its format, so nothing
+   an upload states is written into a part's header. *)
+let form ~boundary parts =
+  let text, stretches =
+    List.fold_left
+      (fun (text, stretches) (name, part) ->
+        let text =
+          text ^ "--" ^ boundary ^ "\r\nContent-Disposition: form-data; name=\""
+          ^ name ^ "\""
+        in
+        match part with
+        | Text value -> (text ^ "\r\n\r\n" ^ value ^ "\r\n", stretches)
+        | File file ->
+            let text =
+              text
+              ^ "; filename=\"upload\"\r\n\
+                 Content-Type: application/octet-stream\r\n\
+                 \r\n"
+            in
+            ("\r\n", File file :: Text text :: stretches))
+      ("", []) parts
+  in
+  List.rev (Text (text ^ "--" ^ boundary ^ "--\r\n") :: stretches)
+
+(* The sum of [lengths], stated only when each of them is. *)
+let sum lengths =
+  List.fold_left
+    (fun total length ->
+      match (total, length) with
+      | Some total, Some length -> Some (total + length)
+      | _ -> None)
+    (Some 0) lengths
+
+(* A file of an upload: its [source], the [length] that states, the one it has
+   throughout, and, for a held file, the opening its size was read from, while
+   no sending has taken it. *)
+type file = {
+  source : Records.Byte_source.t;
+  length : int option;
+  mutable lent : Eio.File.ro_ty Eio.Resource.t option;
+}
+
+(* A file's opening for one sending, and the length its source states. *)
+type opened = {
+  opening : Eio.Flow.source_ty Eio.Resource.t;
+  stated : int option;
+}
+
+(* One sending of an upload's body: what is [left] of it, each byte of its
+   files counted to [sent] as it is read, and the count at each file's end too.
+   An opening that cannot be read, or gives more or fewer bytes than its
+   [stated] length, fails the source. *)
 module Sending = struct
   type t = {
-    before : string;
-    mutable at : int;  (** how much of [before], then of [after], is read *)
-    opening : Eio.Flow.source_ty Eio.Resource.t;
-    stated : int option;
-    mutable read : bool;  (** whether the opening is read to its end *)
-    after : string;
+    mutable left : opened part list;
+    mutable at : int;  (** how much of the first of [left] is read *)
+    mutable count : int;  (** how many of the files' bytes are read *)
     sent : int -> unit;
-    mutable count : int;
   }
 
-  let short t =
-    Option.iter
-      (fun stated ->
-        if t.count <> stated then
-          raise
-            (Source_failed
-               ( Printf.sprintf "gave %d bytes, not the %d it states" t.count
-                   stated,
-                 None )))
-      t.stated
+  let short t stated =
+    if t.at <> stated then
+      raise
+        (Source_failed
+           ( Printf.sprintf "gave %d bytes, not the %d it states" t.at stated,
+             None ))
 
-  let long t =
-    Option.iter
-      (fun stated ->
-        if t.count > stated then
-          raise
-            (Source_failed
-               ( Printf.sprintf "gave more than the %d bytes it states" stated,
-                 None )))
-      t.stated
+  let long t stated =
+    if t.at > stated then
+      raise
+        (Source_failed
+           (Printf.sprintf "gave more than the %d bytes it states" stated, None))
 
   let read_methods = []
 
-  let from text t buffer =
-    let length = min (Cstruct.length buffer) (String.length text - t.at) in
-    Cstruct.blit_from_string text t.at buffer 0 length;
-    t.at <- t.at + length;
-    length
-
   let rec single_read t buffer =
-    if not t.read then
-      if t.at < String.length t.before then from t.before t buffer
-      else
-        match Eio.Flow.single_read t.opening buffer with
+    match t.left with
+    | [] -> raise End_of_file
+    | Text text :: rest when t.at = String.length text -> after t rest buffer
+    | Text text :: _ ->
+        let length = min (Cstruct.length buffer) (String.length text - t.at) in
+        Cstruct.blit_from_string text t.at buffer 0 length;
+        t.at <- t.at + length;
+        length
+    | File { opening; stated } :: rest -> (
+        match Eio.Flow.single_read opening buffer with
         | length ->
+            t.at <- t.at + length;
+            Option.iter (long t) stated;
             t.count <- t.count + length;
-            long t;
             t.sent t.count;
             length
         | exception End_of_file ->
-            short t;
+            Option.iter (short t) stated;
             t.sent t.count;
-            t.read <- true;
-            t.at <- 0;
-            single_read t buffer
+            after t rest buffer
         | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
         | exception cause ->
-            raise (Source_failed ("could not be read", Some cause))
-    else if t.at < String.length t.after then from t.after t buffer
-    else raise End_of_file
+            raise (Source_failed ("could not be read", Some cause)))
+
+  and after t rest buffer =
+    t.left <- rest;
+    t.at <- 0;
+    single_read t buffer
 end
 
 let sending =
@@ -624,13 +737,13 @@ let open_held ~sw path =
   | exception (Eio.Cancel.Cancelled _ as cancelled) -> raise cancelled
   | exception cause -> raise (Source_failed ("could not be opened", Some cause))
 
-(* Opens an upload's [source] for one sending, on [sw], which releases what it
-   opens: a stream of its bytes. A held file's first sending reads [lent], the
-   opening its length was taken from, while no sending has taken it; a later
-   one opens it afresh. What cannot be opened fails the source, as does a held
-   file found at other than the [length] it states. *)
-let open_source ~sw ~length ~lent (source : Records.Byte_source.t) =
-  match source with
+(* Opens [file] for one sending, on [sw], which releases what it opens: a
+   stream of its bytes. A held file's first sending reads the opening its
+   length was taken from; a later one opens it afresh. What cannot be opened
+   fails the source, as does a held file found at other than the length it
+   states. *)
+let open_file ~sw file =
+  match file.source with
   | Produced { open_; _ } -> (
       match open_ () with
       | Eio.Resource.T (opened, handler) as opening ->
@@ -642,51 +755,58 @@ let open_source ~sw ~length ~lent (source : Records.Byte_source.t) =
       | exception cause ->
           raise (Source_failed ("could not be opened", Some cause)))
   | Held path ->
-      let file =
-        match !lent with
-        | Some file ->
-            lent := None;
-            Switch.on_release sw (fun () -> Eio.Resource.close file);
-            file
+      let opening =
+        match file.lent with
+        | Some opening ->
+            file.lent <- None;
+            Switch.on_release sw (fun () -> Eio.Resource.close opening);
+            opening
         | None -> (
-            let file, size = open_held ~sw path in
-            match length with
+            let opening, size = open_held ~sw path in
+            match file.length with
             | Some stated when size <> stated ->
-                Eio.Resource.close file;
+                Eio.Resource.close opening;
                 raise
                   (Source_failed
                      ( Printf.sprintf "is %d bytes, not the %d it states" size
                          stated,
                        None ))
-            | _ -> file)
+            | _ -> opening)
       in
-      (file :> Eio.Flow.source_ty Eio.Resource.t)
+      (opening :> Eio.Flow.source_ty Eio.Resource.t)
 
-(* The length an upload's [source] states, the one it has throughout, and,
-   for a held file, the opening, on [sw], its size was read from, which the
-   first sending reads. A file that cannot be opened fails the source. *)
+(* The file whose bytes are [source]'s, as its upload begins. A held one is
+   opened on [sw] for its size; one that cannot be opened fails the source. *)
 let starting ~sw (source : Records.Byte_source.t) =
   match source with
-  | Produced { length; _ } -> (length, None)
+  | Produced { length; _ } -> { source; length; lent = None }
   | Held path ->
-      let file, size = open_held ~sw path in
-      (Some size, Some file)
+      let opening, size = open_held ~sw path in
+      { source; length = Some size; lent = Some opening }
 
-(* Each sending of an upload opens its source afresh, and reports how much of
-   it has gone, never less than it last said: with the length the upload
-   states when it has one, and with none when it does not, when it is sent
-   with no Content-Length. *)
-let put t (request : Records.Put_binary_request.t) ~on_progress =
+(* Sends a form of [parts] to [route], as [sends], its media type. Each sending
+   opens every file's source afresh, and the upload reports how much of all of
+   them has gone, never less than it last said: with their whole length when
+   each source states its own, and with none when one does not, when it is sent
+   with no Content-Length. [format] is the format its span carries, [line] what
+   its bus log line says of it before its size, and [resource_of] the resource
+   an answer is of, or none when it does not name the [made] it must. *)
+let upload t route ~sends ~parts ~format ~line ~made ~resource_of ~on_progress =
   (* The upload's own switch closes a held file's first opening when no
      sending took it. *)
   Switch.run @@ fun upload ->
-  let fields = upload_parts request in
-  let format =
-    (Telemetry_facts.attr_content_format, Telemetry.String request.format)
-  in
-  let length, first =
-    match starting ~sw:upload request.file with
-    | started -> started
+  let format = (Telemetry_facts.attr_content_format, Telemetry.String format) in
+  let parts =
+    match
+      List.map
+        (fun (name, part) ->
+          ( name,
+            match part with
+            | Text text -> Text text
+            | File source -> File (starting ~sw:upload source) ))
+        parts
+    with
+    | parts -> parts
     | exception Source_failed (how, cause) ->
         (* A held file that cannot be opened has no size: its upload begins
            stating none, and ends with its source's failure. *)
@@ -694,92 +814,114 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
             on_progress (Records.Upload_progress.Started { total_bytes = None });
             fail_with t (source_failure how cause))
   in
+  let total =
+    sum
+      (List.filter_map
+         (function _, Text _ -> None | _, File file -> Some file.length)
+         parts)
+  in
   let attrs =
     format
     :: Option.to_list
          (Option.map
-            (fun length ->
-              (Telemetry_facts.attr_content_size_bytes, Telemetry.Int length))
-            length)
+            (fun total ->
+              (Telemetry_facts.attr_content_size_bytes, Telemetry.Int total))
+            total)
   in
   traced t Telemetry_facts.content_put attrs (fun trace ->
-      (* An upload's line names it, where it is stored, and the size its
-         source states. *)
       content_line Service_telemetry_log_lines.Put ?trace (fun () ->
           `Assoc
-            ([
-               ("name", `String request.name);
-               ("format", `String request.format);
-               ("storageUri", `String request.storage_uri);
-             ]
+            (line
             @ Option.to_list
-                (Option.map (fun length -> ("sizeBytes", `Int length)) length)));
+                (Option.map (fun total -> ("sizeBytes", `Int total)) total)));
       let key = t.key () in
       let boundary = t.key () in
-      let before =
-        String.concat ""
+      let stretches = form ~boundary parts in
+      let length =
+        sum
           (List.map
-             (fun (name, value) ->
-               "--" ^ boundary ^ "\r\nContent-Disposition: form-data; name=\""
-               ^ name ^ "\"\r\n\r\n" ^ value ^ "\r\n")
-             fields)
-        ^ "--" ^ boundary ^ "\r\nContent-Disposition: form-data; name=\""
-        ^ Gateway_http.Upload_field.file
-        ^ "\"; filename=\"upload\"\r\n\
-           Content-Type: application/octet-stream\r\n\
-           \r\n"
-      and after = "\r\n--" ^ boundary ^ "--\r\n" in
-      let reported = ref (-1) in
-      let lent = ref first in
-      let body ~sw =
-        let opening = open_source ~sw ~length ~lent request.file in
-        let sent count =
-          if count > !reported then (
-            reported := count;
-            on_progress
-              (Records.Upload_progress.Progress
-                 { bytes_uploaded = count; total_bytes = length }))
-        in
-        ( Eio.Resource.T
-            ( {
-                Sending.before;
-                at = 0;
-                opening;
-                stated = length;
-                read = false;
-                after;
-                sent;
-                count = 0;
-              },
-              sending ),
-          Option.map
-            (fun length -> String.length before + length + String.length after)
-            length )
+             (function
+               | Text text -> Some (String.length text)
+               | File file -> file.length)
+             stretches)
       in
-      on_progress (Records.Upload_progress.Started { total_bytes = length });
+      let reported = ref (-1) in
+      let sent count =
+        if count > !reported then (
+          reported := count;
+          on_progress
+            (Records.Upload_progress.Progress
+               { bytes_uploaded = count; total_bytes = total }))
+      in
+      let body ~sw =
+        let left =
+          List.map
+            (function
+              | Text text -> Text text
+              | File file ->
+                  File { opening = open_file ~sw file; stated = file.length })
+            stretches
+        in
+        ( Eio.Resource.T ({ Sending.left; at = 0; count = 0; sent }, sending),
+          length )
+      in
+      on_progress (Records.Upload_progress.Started { total_bytes = total });
       let answer =
         exchange t ~auth:true ~body
           ~headers:
             ([
-               ( "content-type",
-                 Gateway_http.Media.upload_resource_sends ^ "; boundary="
-                 ^ boundary );
+               ("content-type", sends ^ "; boundary=" ^ boundary);
                (Gateway_http.Request_header.idempotency_key, key);
              ]
             @ sent_in trace)
-          ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
-          Gateway_http.upload_resource read_text
+          ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms route
+          read_text
       in
-      match
-        Option.map
-          (fun response ->
-            Identifiers.Resource_id.of_string
-              (Records.Create_resource_response.of_model response).resource_id)
-          (read_body Models.create_resource_response answer)
-      with
-      | Some (Ok resource_id) ->
+      match resource_of answer with
+      | Some resource_id ->
           on_progress (Records.Upload_progress.Finished { resource_id });
           answer
-      | Some (Error _) | None ->
-          fail t ~message:"The gateway's answer to the upload names no resource"
+      | None ->
+          fail t
+            ~message:("The gateway's answer to the upload names no " ^ made)
             Error_codes.Transport.Error)
+
+let put t (request : Records.Put_binary_request.t) ~on_progress =
+  upload t Gateway_http.upload_resource
+    ~sends:Gateway_http.Media.upload_resource_sends
+    ~parts:(resource_parts request) ~format:request.format
+    ~line:
+      [
+        ("name", `String request.name);
+        ("format", `String request.format);
+        ("storageUri", `String request.storage_uri);
+      ]
+    ~made:"resource"
+    ~resource_of:(fun answer ->
+      Option.bind (read_body Models.create_resource_response answer)
+        (fun response ->
+          Result.to_option
+            (Identifiers.Resource_id.of_string
+               (Records.Create_resource_response.of_model response).resource_id)))
+    ~on_progress
+
+let put_representation t resource
+    (request : Records.Put_representation_request.t) ~on_progress =
+  upload t
+    (on_resource Gateway_http.upload_representation resource)
+    ~sends:Gateway_http.Media.upload_representation_sends
+    ~parts:(representation_parts request)
+    ~format:request.format
+    ~line:
+      [
+        named resource;
+        ("format", `String request.format);
+        ("rel", `String (Enums.Added_representation_role.to_string request.rel));
+        ("storageUri", `String request.storage_uri);
+      ]
+    ~made:"representation"
+    ~resource_of:(fun answer ->
+      Option.map
+        (fun _ -> resource)
+        (read_body Models.add_representation_response answer))
+    ~on_progress

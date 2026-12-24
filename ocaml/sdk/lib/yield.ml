@@ -27,10 +27,16 @@ let delegate client ?stall_deadline_ms:stall
 
 let resource client request ~on_progress =
   Upload.make (fun () ->
-      Result.map
-        (fun resource_id -> { R.Create_resource_response.resource_id })
-        (Client_core.content (fun () ->
-             Http_wire.put (Client_core.http client) request ~on_progress)))
+      Client_core.gateway Models.create_resource_response
+        R.Create_resource_response.of_model (fun () ->
+          Http_wire.put (Client_core.http client) request ~on_progress))
+
+let representation client resource request ~on_progress =
+  Upload.make (fun () ->
+      Client_core.gateway Models.add_representation_response
+        R.Add_representation_response.of_model (fun () ->
+          Http_wire.put_representation (Client_core.http client) resource
+            request ~on_progress))
 
 let clone_token client resource =
   Client_core.answer client B.Operations.yield_clone_token_requested
@@ -47,19 +53,11 @@ let from_token client token =
        (Client_core.read Models.get_resource_by_token_response (fun model ->
             (R.Get_resource_by_token_response.of_model model).source_resource)))
 
-(* The media type of the descriptor's first representation, bare and in lower
-   case, or none. *)
-let media_type (descriptor : R.Resource_descriptor.t) =
-  match descriptor.representations with
-  | R.Resource_descriptor_representations.Representation first
-  | List (first :: _) ->
-      String.split_on_char ';' first.media_type
-      |> List.hd |> String.trim |> String.lowercase_ascii
-  | List [] -> ""
-
 let create_from_token client (options : R.Create_from_token_options.t) =
   Result.bind (from_token client options.token) (fun descriptor ->
-      let format = Media_types.clone_format (media_type descriptor) in
+      let format =
+        Media_types.clone_format (Resources.primary_media_type descriptor)
+      in
       let name = options.name in
       match Media_types.storage_file_name ~name ~format with
       | None ->
@@ -79,6 +77,7 @@ let create_from_token client (options : R.Create_from_token_options.t) =
                  format;
                  storage_uri = "file://" ^ file_name;
                  language = None;
+                 representations = None;
                  entity_types = None;
                  source_annotation_id = None;
                  source_resource_id = None;

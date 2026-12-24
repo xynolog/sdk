@@ -1,13 +1,13 @@
 """A real HTTP/SSE peer; its routes, operations and channels come from the
 OpenAPI document and bus registry the test gives it with its fixtures."""
 
+import base64
 import contextlib
-import email.message
-import email.parser
 import http.server
 import json
 import pathlib
 import queue
+import re
 import socket
 import sys
 import threading
@@ -50,6 +50,15 @@ for path, item in given["openapi"]["paths"].items():
     for method, operation in item.items():
         if isinstance(operation, dict) and "operationId" in operation:
             routes[operation["operationId"]] = (method.upper(), path)
+# Each upload's path, whatever resource it names, and the schema of its answer.
+uploads = [
+    (re.compile("[^/]+".join(map(re.escape, routes[operation][1].split("{id}")))), schema)
+    for operation, schema in [("uploadResource", "CreateResourceResponse"), ("uploadRepresentation", "AddRepresentationResponse")]
+]
+# A form's part, as a client writes one: its name, its file's name and media type when it is a file's, and its bytes.
+form_part = re.compile(
+    rb'\r\nContent-Disposition: form-data; name="([^"]*)"(?:; filename="([^"]*)"\r\nContent-Type: ([^\r\n]*))?\r\n\r\n(.*)', re.DOTALL
+)
 operations = {row["request"]: row for row in registry["operations"]}
 channels = {row["channel"]: row for row in registry["channels"]}
 state: State = {"requests": [], "subscriptions": [], "uploads": [], "disconnected": 0, "bodyClosed": 0, "headersClosed": 0, "stalled": 0}
@@ -108,6 +117,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(encoded)
         self.wfile.flush()
 
+    def upload_answer(self) -> str | None:
+        """The schema an upload to this path is answered with, or None when none is made there."""
+        return next((schema for path, schema in uploads if path.fullmatch(self.path)), None)
+
+    def form(self, raw: bytes) -> list[dict[str, str | None]]:
+        """The parts of a multipart form, in the order they came, each its bytes in base64."""
+        boundary = self.headers.get_boundary()
+        assert boundary, "a form names no boundary"
+        before, *parts, after = (b"\r\n" + raw).split(b"\r\n--" + boundary.encode())
+        assert (before, after) == (b"", b"--\r\n"), "a form does not begin and end at its boundary"
+        form: list[dict[str, str | None]] = []
+        for part in parts:
+            written = form_part.fullmatch(part)
+            assert written, "a form's part is not written as one"
+            name, filename, media, content = written.groups()
+            form.append(
+                {
+                    "name": name.decode(),
+                    "filename": None if filename is None else filename.decode(),
+                    "type": None if media is None else media.decode(),
+                    "bytes": base64.b64encode(content).decode(),
+                }
+            )
+        return form
+
     def do_GET(self) -> None:
         if self.path == "/test/state":
             with gate:
@@ -117,8 +151,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.handle_request(b"")
 
     def do_POST(self) -> None:
-        upload = self.path == routes["uploadResource"][1]
-        if upload:
+        if self.upload_answer():
             stated = int(self.headers.get("Content-Length", 0))
             with gate:
                 faultable = stated > controls["faultedUploadsOver"]
@@ -254,22 +287,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             received.put((frame, "e-" + result + ":" + body["correlationId"]))
             self.reply({"subscribers": 1}, 202)
             return
-        if self.path == routes["uploadResource"][1]:
+        answer = self.upload_answer()
+        if answer and self.command == "POST":
             assert record["key"], "upload has no idempotency key"
-            message = email.parser.BytesParser().parsebytes(
-                ("Content-Type: " + self.headers["Content-Type"] + "\r\nMIME-Version: 1.0\r\n\r\n").encode() + raw
-            )
-            parts: dict[str, str] = {}
-            for part in message.get_payload():
-                assert isinstance(part, email.message.Message)
-                name = part.get_param("name", header="Content-Disposition")
-                content = part.get_payload(decode=True)
-                assert isinstance(name, str)
-                assert isinstance(content, bytes)
-                parts[name] = content.decode()
+            parts = self.form(raw)
             with gate:
                 state["uploads"].append(
-                    {"parts": parts, "key": record["key"], "token": record["token"], "sized": "Content-Length" in self.headers}
+                    {
+                        "path": self.path,
+                        "parts": parts,
+                        "key": record["key"],
+                        "token": record["token"],
+                        "sized": "Content-Length" in self.headers,
+                    }
                 )
                 statuses = controls["uploadStatuses"]
                 refusal = statuses.pop(0) if statuses else None
@@ -280,10 +310,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.close_connection = True
             elif refusal:
                 self.reply({"error": "retry this keyed upload"}, refusal, headers=[("Retry-After", "0")])
-            elif record["token"] == "Bearer renew-upload":
+            elif self.headers.get("Authorization", "").startswith("Bearer renew-"):
                 self.reply({"error": "upload credential refused"}, 401)
             else:
-                self.reply(fixtures["CreateResourceResponse"], 202)
+                self.reply(fixtures[answer], 202)
             return
         for operation, schema in [
             ("getHealth", "HealthResponse"),

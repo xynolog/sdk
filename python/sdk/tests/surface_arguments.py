@@ -17,7 +17,7 @@ from xynolog.client import XynologClient
 from xynolog.model import WireModel, written
 from xynolog.testing import FaultyTransport
 from xynolog.transport import byte_source_of
-from xynolog.types import FrameRefusal, PutBinaryRequest
+from xynolog.types import FrameRefusal, PutBinaryRequest, PutRepresentationRequest
 
 type Client = XynologClient[FaultyTransport]
 type Args = Mapping[str, JsonValue]
@@ -29,21 +29,33 @@ class Reads[T](Protocol):
     def validate_python(self, value: object, /) -> T: ...
 
 
+_STATED: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
+_STATED_FILES: Final = TypeAdapter[list[JsonValue]](list[JsonValue])
+
+
 @final
-class _Uploads:
-    """Reads an upload a case states: its `file` the text of its bytes, held whole, and each other member by its name on the wire."""
+class _Uploads[T]:
+    """Reads an upload a case states: each `file` the text of its bytes, held whole, and each other member by its name on the wire."""
 
-    _STATED: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
-    _READ: Final = TypeAdapter[PutBinaryRequest](PutBinaryRequest)
+    def __init__(self, reads: TypeAdapter[T]) -> None:
+        self._reads: Final = reads
 
-    def validate_python(self, value: object, /) -> PutBinaryRequest:
-        stated = {to_snake(name): member for name, member in self._STATED.validate_python(value).items()}
+    def validate_python(self, value: object, /) -> T:
+        stated: dict[str, object] = {to_snake(name): member for name, member in _STATED.validate_python(value).items()}
         file = stated["file"]
         assert isinstance(file, str), f"an upload's file is the text of its bytes, not {file!r}"
-        return self._READ.validate_python({**stated, "file": byte_source_of(file.encode())})
+        stated["file"] = byte_source_of(file.encode())
+        if "representations" in stated:
+            stated["representations"] = [
+                PUT_REPRESENTATION_REQUEST.validate_python(further) for further in _STATED_FILES.validate_python(stated["representations"])
+            ]
+        return self._reads.validate_python(stated)
 
 
-PUT_BINARY_REQUEST: Final[Reads[PutBinaryRequest]] = _Uploads()
+PUT_REPRESENTATION_REQUEST: Final[Reads[PutRepresentationRequest]] = _Uploads(
+    TypeAdapter[PutRepresentationRequest](PutRepresentationRequest)
+)
+PUT_BINARY_REQUEST: Final[Reads[PutBinaryRequest]] = _Uploads(TypeAdapter[PutBinaryRequest](PutBinaryRequest))
 
 
 def given[T](args: Args, name: str, reads: Reads[T]) -> T:

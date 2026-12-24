@@ -38,7 +38,7 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
 		return api.ResourceId{}, err
 	}
 
-	stored, err := content.GetBinary(ctx, created.ResourceId)
+	stored, err := content.GetBinary(ctx, created.ResourceId, nil)
 	if err != nil {
 		return api.ResourceId{}, err
 	}

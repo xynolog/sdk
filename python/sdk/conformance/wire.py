@@ -61,6 +61,8 @@ from xynolog.types import (
     FrameRefusal,
     ProducedBytes,
     PutBinaryRequest,
+    PutRepresentationRequest,
+    RepresentationFields,
     ResourceOrigin,
     UploadProgressProgress,
 )
@@ -94,8 +96,33 @@ def _origin(args: Arguments, name: str) -> ResourceOrigin:
         raise Misuse(f"{name}: {error}") from error
 
 
+def _representation(stated: JsonValue) -> PutRepresentationRequest:
+    """A further file of an upload: its bytes a source that states its length, and what the upload states of it."""
+    if not isinstance(stated, dict):
+        raise Misuse("representations must be a list of objects")
+    try:
+        fields = RepresentationFields.model_validate(stated, strict=True)
+    except ValidationError as error:
+        raise Misuse(f"representations: {error}") from error
+    return PutRepresentationRequest(
+        file=byte_source_of(_bytes(stated)),
+        format=fields.format,
+        rel=fields.rel,
+        storage_uri=fields.storage_uri,
+        language=fields.language,
+    )
+
+
+def _representations(args: Arguments) -> list[PutRepresentationRequest]:
+    """The argument `representations`, which is a list of an upload's further files."""
+    stated = args["representations"]
+    if not isinstance(stated, list):
+        raise Misuse("representations must be a list of objects")
+    return [_representation(each) for each in stated]
+
+
 def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
-    """The upload `put`, `upload`, `upload-unsized` and `upload-held` are asked for, its bytes given as `source` makes them."""
+    """The upload `put`, `upload`, `upload-unsized` and `upload-held` are asked for, its display's bytes given as `source` makes them."""
     try:
         return PutBinaryRequest(
             name=text(args, "name"),
@@ -104,6 +131,7 @@ def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBin
             storage_uri=text(args, "storageUri"),
             entity_types=texts(args, "entityTypes") if "entityTypes" in args else None,
             language=optional_text(args, "language"),
+            representations=_representations(args) if "representations" in args else None,
             source_resource_id=None if args.get("sourceResourceId") is None else ResourceId(text(args, "sourceResourceId")),
             source_annotation_id=None if args.get("sourceAnnotationId") is None else AnnotationId(text(args, "sourceAnnotationId")),
             generation_prompt=optional_text(args, "generationPrompt"),

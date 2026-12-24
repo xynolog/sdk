@@ -24,7 +24,7 @@ public data class Representation(
     public val type: OneOrMoreStrings? = null,
     /** MIME/media type (e.g., text/markdown, image/png). */
     public val mediaType: String,
-    /** Working-tree URI identifying where this rendition's bytes live. Only file:// is supported (e.g. file://docs/overview.md). The single home of the storage location: maintained across moves (yield:moved relocates it), absent when the resource has no stored bytes. */
+    /** Working-tree URI identifying where this rendition's bytes live. Only file:// is supported (e.g. file://docs/overview.md). The single home of the storage location: maintained across moves (yield:moved relocates it), absent when the rendition has no stored bytes. */
     public val storageUri: String? = null,
     public val filename: String? = null,
     /** Size of the payload in bytes. */
@@ -46,7 +46,7 @@ public data class Representation(
     /** Profile/shape the bytes conform to (e.g., a JSON profile or SVG profile). */
     public val conformsTo: OneOrMoreUris? = null,
     public val tags: kotlin.collections.List<String>? = null,
-    /** Semantics of this rendition relative to the resource (e.g., original, thumbnail, preview, derived). */
+    /** What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here. */
     public val rel: RepresentationRel? = null,
     /** Every property the schema does not name, as it came. */
     @Transient

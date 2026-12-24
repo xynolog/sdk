@@ -62,6 +62,29 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "AddRepresentationResponse",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["representation"],
+            members: &[("representation", reference("Representation"))],
+            ..NONE
+        },
+    ),
+    (
+        "AddedRepresentationRole",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            enumeration: Some(&[
+                Listed::Text("source"),
+                Listed::Text("thumbnail"),
+                Listed::Text("preview"),
+                Listed::Text("optimized"),
+                Listed::Text("other"),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "Agent",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -15994,6 +16017,30 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "MemoryLimit",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[
+                Term::Step(Step {
+                    of: &[(49, 57)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(48, 57)],
+                    min: 0,
+                    max: None,
+                }),
+                Term::Step(Step {
+                    of: &[(71, 71), (77, 77)],
+                    min: 1,
+                    max: Some(1),
+                }),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "MemoryVectorsConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -17342,11 +17389,12 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         enumeration: Some(&[
-                            Listed::Text("original"),
+                            Listed::Text("display"),
+                            Listed::Text("source"),
                             Listed::Text("thumbnail"),
                             Listed::Text("preview"),
                             Listed::Text("optimized"),
-                            Listed::Text("derived"),
+                            Listed::Text("anchored-text"),
                             Listed::Text("other"),
                         ]),
                         ..NONE
@@ -17384,6 +17432,20 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "RepresentationFields",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["format", "rel", "storageUri"],
+            members: &[
+                ("format", of(&[Kind::String])),
+                ("language", of(&[Kind::String])),
+                ("rel", reference("AddedRepresentationRole")),
+                ("storageUri", of(&[Kind::String])),
+            ],
+            ..NONE
+        },
+    ),
+    (
         "RepresentationNotFound",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -17415,6 +17477,22 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["checksum"],
             members: &[("checksum", of(&[Kind::String]))],
+            ..NONE
+        },
+    ),
+    (
+        "RepresentationUpload",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            all_of: &[
+                reference("RepresentationFields"),
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["file"],
+                    members: &[("file", reference("Binary"))],
+                    ..NONE
+                },
+            ],
             ..NONE
         },
     ),
@@ -17857,6 +17935,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("language", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
                 ("originatedFrom", of(&[Kind::String])),
+                (
+                    "representation",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("Binary")),
+                        ..NONE
+                    },
+                ),
+                ("representationFields", of(&[Kind::String])),
                 ("sourceAnnotationId", reference("AnnotationId")),
                 ("sourceResourceId", reference("ResourceId")),
                 ("storageUri", of(&[Kind::String])),
@@ -17896,30 +17983,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Shape {
                     kinds: Some(&[Kind::Object]),
                     required: &["memory"],
-                    members: &[(
-                        "memory",
-                        Shape {
-                            kinds: Some(&[Kind::String]),
-                            pattern: Some(&[
-                                Term::Step(Step {
-                                    of: &[(49, 57)],
-                                    min: 1,
-                                    max: Some(1),
-                                }),
-                                Term::Step(Step {
-                                    of: &[(48, 57)],
-                                    min: 0,
-                                    max: None,
-                                }),
-                                Term::Step(Step {
-                                    of: &[(71, 71), (77, 77)],
-                                    min: 1,
-                                    max: Some(1),
-                                }),
-                            ]),
-                            ..NONE
-                        },
-                    )],
+                    members: &[("memory", reference("MemoryLimit"))],
                     closed: Some(&["memory"]),
                     ..NONE
                 },
@@ -19368,6 +19432,28 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "ServiceContainer",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["name", "image", "memory", "startedAt"],
+            members: &[
+                ("image", reference("Image")),
+                ("memory", reference("MemoryLimit")),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("startedAt", of(&[Kind::String])),
+            ],
+            closed: Some(&["image", "memory", "name", "startedAt"]),
+            ..NONE
+        },
+    ),
+    (
         "ServiceGroup",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -19710,6 +19796,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["role", "group", "state", "healthy", "counted"],
             members: &[
+                ("container", reference("ServiceContainer")),
                 ("containerState", of(&[Kind::String])),
                 ("counted", of(&[Kind::Boolean])),
                 ("group", reference("ServiceGroup")),
@@ -19746,6 +19833,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&[
+                "container",
                 "containerState",
                 "counted",
                 "group",
@@ -22080,6 +22168,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("image/bmp"),
                 Listed::Text("image/tiff"),
                 Listed::Text("image/x-icon"),
+                Listed::Text("application/vnd.apple.drawing"),
                 Listed::Text("video/mp4"),
                 Listed::Text("video/mpeg"),
                 Listed::Text("video/webm"),

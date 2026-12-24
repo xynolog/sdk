@@ -1,28 +1,145 @@
 package xynolog
 
-// form writes an upload's members by uploadSent, which is written by hand;
-// this census holds it to uploadFields, generated from ResourceUpload, so a
-// member either side gains or loses fails.
+// Each upload's form is written member by member, by hand: resourceUploadSent
+// and representationUploadSent. This census holds each to the members the
+// generator states of its schema, ResourceUpload and RepresentationUpload, and
+// what is sent of a request that states everything, and of one that states
+// only what it must, to the same, so a member either side gains or loses
+// fails.
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"maps"
+	"mime"
+	"mime/multipart"
 	"slices"
 	"testing"
+
+	"github.com/xynolog/sdk/go/api"
 )
 
-func TestUploadSentIsEveryMemberButTheFile(t *testing.T) {
-	var members []string
-	for _, member := range uploadFields {
-		if member.name != uploadFieldFile {
-			members = append(members, member.name)
+// aFile is a further file of a resource that states everything it can.
+func aFile() api.PutRepresentationRequest {
+	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte("strokes")), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing", Language: new("es")}
+}
+
+// formSent is each part of form, by its name, its files as they are sent.
+func formSent(t *testing.T, form uploadForm, err error) map[string]string {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, stated, err := mime.ParseMediaType(form.contentType)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := bytes.Clone(form.around[0])
+	for i, source := range form.files {
+		opened, err := source.(api.ProducedBytes).Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(opened)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body = append(append(body, content...), form.around[i+1]...)
+	}
+	sent := map[string]string{}
+	reader := multipart.NewReader(bytes.NewReader(body), stated["boundary"])
+	for {
+		part, err := reader.NextPart()
+		if err == io.EOF {
+			return sent
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(part)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sent[part.FormName()] = string(content)
+	}
+}
+
+// partsOf is the name of each of fields, or of those every upload sends
+// alone.
+func partsOf(fields []uploadField, requiredAlone bool) []string {
+	var names []string
+	for _, field := range fields {
+		if field.required || !requiredAlone {
+			names = append(names, field.name)
 		}
 	}
-	var sent []string
-	for name := range uploadSent {
-		sent = append(sent, name)
+	slices.Sort(names)
+	return names
+}
+
+// namesAre fails t unless names, in any order, are want.
+func namesAre[V any](t *testing.T, what string, names map[string]V, want []string) {
+	t.Helper()
+	if got := slices.Sorted(maps.Keys(names)); !slices.Equal(got, want) {
+		t.Errorf("%s are %v; the schema's members are %v", what, got, want)
 	}
-	slices.Sort(members)
-	slices.Sort(sent)
-	if !slices.Equal(members, sent) {
-		t.Fatalf("uploadSent writes %v; an upload's members but its file are %v", sent, members)
+}
+
+func TestAResourceUploadSendsEveryMemberOfItsSchema(t *testing.T) {
+	namesAre(t, "the members resourceUploadSent writes", resourceUploadSent, partsOf(resourceUploadFields, false))
+
+	annotation, err := api.ParseAnnotationId("a-1")
+	if err != nil {
+		t.Fatal(err)
 	}
+	job, err := api.ParseJobId("job-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var generator api.OneOrMoreAgents
+	if err := json.Unmarshal([]byte(`{"@type":"Software","name":"a model"}`), &generator); err != nil {
+		t.Fatal(err)
+	}
+	least := api.PutBinaryRequest{Name: "A sketch", File: api.ByteSourceOf([]byte("picture")), Format: "image/png", StorageUri: "file://sketch.png"}
+	whole := least
+	whole.Language = new("en")
+	whole.Representations = &[]api.PutRepresentationRequest{aFile()}
+	whole.EntityTypes = &[]string{"Sketch"}
+	whole.SourceAnnotationId = &annotation
+	whole.SourceResourceId = new(mustResource(t, "res-0"))
+	whole.GenerationPrompt = new("draw it")
+	whole.OriginatedFrom = &api.ResourceOrigin{Address: "https://example.org/", Learned: api.OriginLearnedGiven}
+	whole.Generator = &generator
+	whole.JobId = &job
+	whole.IsDraft = new(false)
+	whole.CloneToken = new("a-token")
+	whole.ArchiveOriginal = new(true)
+
+	form, err := formOf(whole, routeUploadResourceSends, resourceUploadFields, resourceUploadSent)
+	sent := formSent(t, form, err)
+	namesAre(t, "the parts of an upload that states everything", sent, partsOf(resourceUploadFields, false))
+	form, err = formOf(least, routeUploadResourceSends, resourceUploadFields, resourceUploadSent)
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(resourceUploadFields, true))
+
+	// What is stated of a further file is a RepresentationUpload, its file
+	// aside.
+	var stated []map[string]any
+	if err := json.Unmarshal([]byte(sent[resourceUploadFieldRepresentationFields]), &stated); err != nil || len(stated) != 1 {
+		t.Fatalf("the further files are stated as %s (%v)", sent[resourceUploadFieldRepresentationFields], err)
+	}
+	stated[0][representationUploadFieldFile] = nil
+	namesAre(t, "the members stated of a further file, and its file,", stated[0], partsOf(representationUploadFields, false))
+}
+
+func TestARepresentationUploadSendsEveryMemberOfItsSchema(t *testing.T) {
+	namesAre(t, "the members representationUploadSent writes", representationUploadSent, partsOf(representationUploadFields, false))
+
+	whole := aFile()
+	form, err := formOf(whole, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
+	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), partsOf(representationUploadFields, false))
+	least := whole
+	least.Language = nil
+	form, err = formOf(least, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(representationUploadFields, true))
 }

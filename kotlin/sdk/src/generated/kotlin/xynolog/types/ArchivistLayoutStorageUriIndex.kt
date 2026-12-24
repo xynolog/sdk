@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import xynolog.Generated
 
-/** An entry of the storage-uri index, which names the resource whose content is at a storage URI. */
+/** An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. */
 @Generated
 @Serializable
 public data class ArchivistLayoutStorageUriIndex(

@@ -99,6 +99,10 @@ pub enum RefreshTrigger {
     YieldCloned,
     /// A resource was renamed or moved.
     YieldMoved,
+    /// A representation was added to the resource, which its description lists.
+    YieldRepresentationAdded,
+    /// A representation was removed from the resource.
+    YieldRepresentationRemoved,
     /// An entity type was added to the knowledge base.
     FrameEntityTypeAdded,
     /// A tag schema was added to the knowledge base.
@@ -123,6 +127,8 @@ impl RefreshTrigger {
         RefreshTrigger::YieldUpdated,
         RefreshTrigger::YieldCloned,
         RefreshTrigger::YieldMoved,
+        RefreshTrigger::YieldRepresentationAdded,
+        RefreshTrigger::YieldRepresentationRemoved,
         RefreshTrigger::FrameEntityTypeAdded,
         RefreshTrigger::FrameTagSchemaAdded,
     ];
@@ -145,6 +151,8 @@ impl RefreshTrigger {
             RefreshTrigger::YieldUpdated => Some("yield:updated"),
             RefreshTrigger::YieldCloned => Some("yield:cloned"),
             RefreshTrigger::YieldMoved => Some("yield:moved"),
+            RefreshTrigger::YieldRepresentationAdded => Some("yield:representation-added"),
+            RefreshTrigger::YieldRepresentationRemoved => Some("yield:representation-removed"),
             RefreshTrigger::FrameEntityTypeAdded => Some("frame:entity-type-added"),
             RefreshTrigger::FrameTagSchemaAdded => Some("frame:tag-schema-added"),
         }
@@ -392,6 +400,38 @@ impl RefreshTrigger {
                 removes: &[],
             }],
             RefreshTrigger::YieldMoved => &[CacheRefresh {
+                when: None,
+                reach: Reach::Subject,
+                names: RefreshNames {
+                    resource: Some(&["resourceId"]),
+                    annotation: None,
+                },
+                carries: None,
+                refetches: &[
+                    CacheQuery::Resource,
+                    CacheQuery::Resources,
+                    CacheQuery::MatchedResources,
+                ],
+                writes: &[],
+                removes: &[],
+            }],
+            RefreshTrigger::YieldRepresentationAdded => &[CacheRefresh {
+                when: None,
+                reach: Reach::Subject,
+                names: RefreshNames {
+                    resource: Some(&["resourceId"]),
+                    annotation: None,
+                },
+                carries: None,
+                refetches: &[
+                    CacheQuery::Resource,
+                    CacheQuery::Resources,
+                    CacheQuery::MatchedResources,
+                ],
+                writes: &[],
+                removes: &[],
+            }],
+            RefreshTrigger::YieldRepresentationRemoved => &[CacheRefresh {
                 when: None,
                 reach: Reach::Subject,
                 names: RefreshNames {

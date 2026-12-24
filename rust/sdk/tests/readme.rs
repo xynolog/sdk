@@ -395,7 +395,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         "focus": { "kind": "resource", "resource": {
             "@context": "https://schema.org", "@id": "test-content-1",
             "name": "Attention Is All You Need",
-            "representations": [{ "mediaType": "application/pdf" }]
+            "representations": [{ "mediaType": "application/pdf", "rel": "display" }]
         } },
         "graph": { "nodes": [], "edges": [] },
         "metadata": {}
@@ -440,6 +440,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         ContentCall::PutBinary {
             request: uploaded,
             bytes,
+            representations,
         },
     ] = uploads.as_slice()
     else {
@@ -449,6 +450,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
         (bytes, uploaded.format.as_str()),
         (&paper, "application/pdf")
     );
+    assert!(representations.is_empty(), "the paper is its only file");
     assert_eq!(
         uploaded.storage_uri,
         "file://papers/attention-is-all-you-need.pdf"

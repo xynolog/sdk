@@ -134,7 +134,7 @@ internal object Telemetry {
         return if (recorded) written(span.spanContext) else sentUnder
     }
 
-    /** An upload, run in its span: its size where its source states one. */
+    /** An upload, run in its span: its files' size together where each one's source states its own. */
     suspend fun <T> putting(mediaType: String, sizeBytes: Long?, work: suspend () -> T): T {
         val attributes = if (sizeBytes == null) Attributes.of(CONTENT_FORMAT, mediaType) else Attributes.of(CONTENT_FORMAT, mediaType, CONTENT_SIZE_BYTES, sizeBytes)
         return within(TelemetryTable.CONTENT_PUT, attributes, work = work)

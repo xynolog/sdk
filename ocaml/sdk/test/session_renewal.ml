@@ -494,7 +494,7 @@ let lifecycle ~stored ~refusal ~gateway ~issuer ~asks ~renewals ~ends
           ~timing:Xynolog.Client_timing.transport_defaults ~http:issuer ~holding)
       ()
   in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     match path with
     | "/bus/subscribe" -> Fiber.await_cancel ()
     | "/api/users/me" ->
@@ -626,7 +626,7 @@ let who_am_i_sent_once_more () =
       Http_wire.make ~timing ~clock ~session
         ~key:(fun () -> "key")
         ~on_error:ignore
-        ~call:(fun ~sw:_ ~meth ~path ~headers:_ ~body:_ ->
+        ~call:(fun ~sw:_ ~meth ~path ~query:_ ~headers:_ ~body:_ ->
           Alcotest.(check (pair string string))
             "who the token is" ("GET", "/api/users/me") (meth, path);
           let answer = List.nth answers (min !asks (List.length answers - 1)) in

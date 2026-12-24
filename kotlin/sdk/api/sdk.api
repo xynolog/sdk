@@ -568,16 +568,18 @@ public final class xynolog/http/HttpContentTransport : xynolog/transport/Content
 	public fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAnnotationsFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinary-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getBinaryFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinaryFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinaryStream-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getBinaryStreamFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinaryStreamFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinary-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBinaryFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinaryFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinaryStream-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBinaryStreamFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinaryStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getResourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public fun putRepresentation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
+	public fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 }
 
 public final class xynolog/http/HttpSessionFactory : xynolog/registry/SessionFactory {
@@ -906,10 +908,14 @@ public abstract interface class xynolog/namespaces/BrowseNamespace {
 	public abstract fun resourceEventsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun resourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun resourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun resourceRepresentation-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun resourceRepresentationFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun resourceRepresentationStream-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun resourceRepresentationStreamFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun resourceRepresentation-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun resourceRepresentation-e71mPsk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun resourceRepresentationFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun resourceRepresentationFuture-Tz_IDJk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun resourceRepresentationStream-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun resourceRepresentationStream-e71mPsk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun resourceRepresentationStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun resourceRepresentationStreamFuture-Tz_IDJk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun resourceViewed-n-VWWI8 (Ljava/lang/String;)V
 	public abstract fun resources (Lxynolog/types/BrowseResourcesRequest;)Lxynolog/cache/Cached;
 	public static synthetic fun resources$default (Lxynolog/namespaces/BrowseNamespace;Lxynolog/types/BrowseResourcesRequest;ILjava/lang/Object;)Lxynolog/cache/Cached;
@@ -920,6 +926,10 @@ public final class xynolog/namespaces/BrowseNamespace$DefaultImpls {
 	public static synthetic fun click-KjjMSAs$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/AnchorRect;ILjava/lang/Object;)V
 	public static synthetic fun files$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/BrowseDirectoryRequestSort;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun filesFuture$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/BrowseDirectoryRequestSort;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun resourceRepresentation-e71mPsk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun resourceRepresentationFuture-Tz_IDJk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun resourceRepresentationStream-e71mPsk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun resourceRepresentationStreamFuture-Tz_IDJk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun resources$default (Lxynolog/namespaces/BrowseNamespace;Lxynolog/types/BrowseResourcesRequest;ILjava/lang/Object;)Lxynolog/cache/Cached;
 }
 
@@ -957,12 +967,12 @@ public final class xynolog/namespaces/BrowseNamespaceImpl : xynolog/namespaces/B
 	public fun resourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun resourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun resourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun resourceRepresentation-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun resourceRepresentationFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun resourceRepresentationFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun resourceRepresentationStream-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun resourceRepresentationStreamFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun resourceRepresentationStreamFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun resourceRepresentation-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun resourceRepresentationFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun resourceRepresentationFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun resourceRepresentationStream-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun resourceRepresentationStreamFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun resourceRepresentationStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun resourceViewed (Lxynolog/identifiers/ResourceId;)V
 	public fun resourceViewed-n-VWWI8 (Ljava/lang/String;)V
 	public fun resources (Lxynolog/types/BrowseResourcesRequest;)Lxynolog/cache/Cached;
@@ -1143,6 +1153,7 @@ public abstract interface class xynolog/namespaces/YieldNamespace {
 	public static synthetic fun delegate$default (Lxynolog/namespaces/YieldNamespace;Lxynolog/types/GenerationJobParams;Ljava/lang/Long;ILjava/lang/Object;)Lxynolog/Delegation;
 	public abstract fun fromToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun fromTokenFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun representation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public abstract fun resource (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 }
 
@@ -1160,6 +1171,8 @@ public final class xynolog/namespaces/YieldNamespaceImpl : xynolog/namespaces/Yi
 	public fun delegate (Lxynolog/types/GenerationJobParams;Ljava/lang/Long;)Lxynolog/Delegation;
 	public fun fromToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fromTokenFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun representation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
+	public fun representation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public fun resource (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
 }
 
@@ -1293,6 +1306,11 @@ public final class xynolog/registry/XynologBrowserConfig {
 	public final fun getStorage ()Lxynolog/storage/SessionStorage;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/resources/Resources {
+	public static final fun primaryMediaType (Lxynolog/types/ResourceDescriptor;)Ljava/lang/String;
+	public static final fun primaryRepresentation (Lxynolog/types/ResourceDescriptor;)Lxynolog/types/Representation;
 }
 
 public final class xynolog/retry/RetryFacts {
@@ -1647,11 +1665,13 @@ public final class xynolog/testing/GetAnnotations : xynolog/testing/ContentCall 
 }
 
 public final class xynolog/testing/GetBinary : xynolog/testing/ContentCall {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-mMrHYc8 ()Ljava/lang/String;
-	public final fun copy-n-VWWI8 (Ljava/lang/String;)Lxynolog/testing/GetBinary;
-	public static synthetic fun copy-n-VWWI8$default (Lxynolog/testing/GetBinary;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetBinary;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Lxynolog/testing/GetBinary;
+	public static synthetic fun copy-Tz_IDJk$default (Lxynolog/testing/GetBinary;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetBinary;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecksum ()Ljava/lang/String;
 	public final fun getResourceId ()Lxynolog/identifiers/ResourceId;
 	public final fun getResourceId-mMrHYc8 ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -1659,11 +1679,13 @@ public final class xynolog/testing/GetBinary : xynolog/testing/ContentCall {
 }
 
 public final class xynolog/testing/GetBinaryStream : xynolog/testing/ContentCall {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-mMrHYc8 ()Ljava/lang/String;
-	public final fun copy-n-VWWI8 (Ljava/lang/String;)Lxynolog/testing/GetBinaryStream;
-	public static synthetic fun copy-n-VWWI8$default (Lxynolog/testing/GetBinaryStream;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetBinaryStream;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Lxynolog/testing/GetBinaryStream;
+	public static synthetic fun copy-Tz_IDJk$default (Lxynolog/testing/GetBinaryStream;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetBinaryStream;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecksum ()Ljava/lang/String;
 	public final fun getResourceId ()Lxynolog/identifiers/ResourceId;
 	public final fun getResourceId-mMrHYc8 ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -1691,17 +1713,19 @@ public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTr
 	public fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAnnotationsFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinary-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getBinaryFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinaryFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinaryStream-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getBinaryStreamFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun getBinaryStreamFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinary-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBinaryFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinaryFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinaryStream-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBinaryStreamFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getBinaryStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public final fun getCalls ()Ljava/util/List;
 	public fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getResourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public fun putRepresentation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
+	public fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public final fun seed (Lxynolog/identifiers/ResourceId;Lxynolog/types/ResourceRepresentation;)V
 	public final fun seed-Tz_IDJk (Ljava/lang/String;Lxynolog/types/ResourceRepresentation;)V
 	public final fun seedAnchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/AnchoredTextAnswer;)V
@@ -1727,6 +1751,20 @@ public final class xynolog/testing/PutBinary : xynolog/testing/ContentCall {
 	public static synthetic fun copy$default (Lxynolog/testing/PutBinary;Lxynolog/types/PutBinaryRequest;ILjava/lang/Object;)Lxynolog/testing/PutBinary;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getRequest ()Lxynolog/types/PutBinaryRequest;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/testing/PutRepresentation : xynolog/testing/ContentCall {
+	public synthetic fun <init> (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-mMrHYc8 ()Ljava/lang/String;
+	public final fun component2 ()Lxynolog/types/PutRepresentationRequest;
+	public final fun copy-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/testing/PutRepresentation;
+	public static synthetic fun copy-Tz_IDJk$default (Lxynolog/testing/PutRepresentation;Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;ILjava/lang/Object;)Lxynolog/testing/PutRepresentation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Lxynolog/types/PutRepresentationRequest;
+	public final fun getResourceId ()Lxynolog/identifiers/ResourceId;
+	public final fun getResourceId-mMrHYc8 ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1855,13 +1893,25 @@ public abstract interface class xynolog/transport/ContentTransport : java/lang/A
 	public abstract fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun getBinary-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getBinaryFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun getBinaryStream-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun getBinaryStreamFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun getBinary-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getBinary-e71mPsk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getBinaryFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun getBinaryFuture-Tz_IDJk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun getBinaryStream-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getBinaryStream-e71mPsk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getBinaryStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun getBinaryStreamFuture-Tz_IDJk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public abstract fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
+}
+
+public final class xynolog/transport/ContentTransport$DefaultImpls {
+	public static synthetic fun getBinary-e71mPsk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getBinaryFuture-Tz_IDJk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun getBinaryStream-e71mPsk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun getBinaryStreamFuture-Tz_IDJk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/transport/Events : java/lang/AutoCloseable, kotlinx/coroutines/flow/Flow {

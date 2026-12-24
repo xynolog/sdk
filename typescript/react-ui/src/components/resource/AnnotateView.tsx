@@ -2,9 +2,10 @@
 
 import type { EventMap, ResourceId } from '@xynolog/core';
 import { useRef, useEffect, useCallback, useMemo } from 'react';
-import { capabilitiesOf, textOffsets } from '@xynolog/core';
+import { textOffsets } from '@xynolog/core';
 import { ANNOTATORS } from '../../lib/annotation-registry';
 import { documentPositions } from '../../lib/codemirror-logic';
+import { renderModeOf } from '../../lib/render-mode';
 import {
   buildTextSelectors,
   fallbackTextPosition,
@@ -39,7 +40,8 @@ export type { ClickAction, ShapeType };
 
 interface Props {
   content: string;
-  mimeType?: string;
+  /** The media type of the resource's display; `undefined` when it has none, and then there is nothing to annotate. */
+  mimeType: string | undefined;
   /** The '@id' of the shown resource — stamped as `source` on mark:requested (multi-viewer routing). */
   resourceUri: ResourceId;
   annotations: AnnotationsCollection;
@@ -87,7 +89,7 @@ export function AnnotateView(props: Props & TranslationSource) {
  */
 function AnnotateViewBody({
   content,
-  mimeType = 'text/plain',
+  mimeType,
   zoom = 1,
   resourceUri,
   annotations,
@@ -108,7 +110,7 @@ function AnnotateViewBody({
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const render = capabilitiesOf(mimeType)?.render ?? 'none';
+  const render = renderModeOf(mimeType);
 
   // The content's conversions, made once for a content: an offset counts its
   // code points, and a selection is found at a position in the editor's
@@ -308,8 +310,9 @@ function AnnotateViewBody({
   // registry miss — both read as 'none' above — and the browse side answers
   // them the same way, with its own no-preview fallback. Annotating a type
   // nothing here can render is not harmless, so the toolbar is deliberately
-  // absent in this branch.
-  if (!Renderer) {
+  // absent in this branch. Nor does a resource with no display get one, and
+  // there is nothing of it to download.
+  if (mimeType === undefined || !Renderer) {
     return (
       <div
         ref={containerRef}
@@ -318,9 +321,13 @@ function AnnotateViewBody({
       >
         <div className="xynolog-annotate-view__empty">
           <p className="xynolog-annotate-view__empty-message">
-            Annotation not supported for {mimeType}
+            {mimeType === undefined
+              ? 'Annotation not supported: the resource has no display'
+              : `Annotation not supported for ${mimeType}`}
           </p>
-          <DownloadFileLink resourceUri={resourceUri} session={session} />
+          {mimeType !== undefined && (
+            <DownloadFileLink resourceUri={resourceUri} session={session} />
+          )}
         </div>
       </div>
     );

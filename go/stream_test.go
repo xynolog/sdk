@@ -594,7 +594,7 @@ func TestATransportMakesItsStreamItsEmitsItsRequestsAndItsContentWithItsCallersC
 	if _, err := transport.GetCurrentUser(context.Background()); err != nil {
 		t.Fatalf("asked who the token is: %v", err)
 	}
-	if _, err := NewHTTPContentTransport(transport).GetBinary(context.Background(), mustResource(t, "res-1")); err != nil {
+	if _, err := NewHTTPContentTransport(transport).GetBinary(context.Background(), mustResource(t, "res-1"), nil); err != nil {
 		t.Fatalf("read the content: %v", err)
 	}
 

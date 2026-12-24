@@ -174,7 +174,7 @@ func runOwnErrorsCase(t *testing.T, c protocoldata.SessionRegistryErrorsCasesCas
 				t.Fatalf("over the stage this runner has the gateway refuse a read for lack of permission only, not %s", code)
 			}
 			s.refuseRead(resource, each.Transport.Message)
-			if _, err := session.Client().Browse.ResourceRepresentation(ctx, resource); err == nil {
+			if _, err := session.Client().Browse.ResourceRepresentation(ctx, resource, nil); err == nil {
 				t.Fatal("the gateway's refusal of a read was not met")
 			}
 			until(t, "the refusal for lack of permission is said", func() bool {

@@ -26,6 +26,9 @@ var (
 	// ArchivistRouteGetResourceContent is getResourceContent.
 	ArchivistRouteGetResourceContent = ArchivistRoute{Method: "GET", Path: "/resources/{id}/content"}
 
+	// ArchivistRouteStoreRepresentation is storeRepresentation.
+	ArchivistRouteStoreRepresentation = ArchivistRoute{Method: "POST", Path: "/resources/{id}/representations"}
+
 	// ArchivistRouteGetResourceJsonLd is getResourceJsonLd.
 	ArchivistRouteGetResourceJsonLd = ArchivistRoute{Method: "GET", Path: "/resources/{id}/jsonld"}
 

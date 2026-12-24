@@ -1561,13 +1561,19 @@ public sealed partial class TransportTests
         Assert.False(HeldOpen(held.File));
     }
 
+    /// <summary>What an upload sends of its request is written by hand, so each member of either request and of either form
+    /// is held to here: one a schema gains fails this until it is stated and sent.</summary>
     [Fact]
-    public void TheFormSendsEveryMemberOfAnUploadButItsBytesUnderItsOwnName()
+    public async Task AFormSendsEveryMemberOfItsUploadUnderItsOwnName()
     {
-        var fields = typeof(UploadField).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
-            .Select(field => Assert.IsType<string>(field.GetRawConstantValue())).Where(field => field != UploadField.File).ToArray();
-        Assert.Equal(fields.Order(), typeof(PutBinaryRequest).GetProperties()
-            .Select(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name)).Where(member => member != UploadField.File).Order());
+        var added = new PutRepresentationRequest
+        {
+            File = ByteSources.ByteSourceOf(SampleBytes),
+            Format = "application/vnd.apple.drawing",
+            Rel = AddedRepresentationRole.Source,
+            StorageUri = "file://a.drawing",
+            Language = "es",
+        };
         var every = new PutBinaryRequest
         {
             Name = "A name",
@@ -1575,6 +1581,7 @@ public sealed partial class TransportTests
             Format = "text/plain",
             StorageUri = "file://a.txt",
             Language = "en",
+            Representations = [added],
             EntityTypes = ["Person"],
             SourceAnnotationId = AnnotationId.Parse("a1"),
             SourceResourceId = ResourceId.Parse("r1"),
@@ -1586,13 +1593,62 @@ public sealed partial class TransportTests
             CloneToken = "t1",
             ArchiveOriginal = false,
         };
-        var sent = HttpContentTransport.Fields(every).ToArray();
-        Assert.Equal(fields, sent.Select(field => field.Field));
+        const string described = "{\"format\":\"application/vnd.apple.drawing\",\"rel\":\"source\",\"storageUri\":\"file://a.drawing\",\"language\":\"es\"}";
+
+        var form = MembersOf(typeof(ResourceUploadField));
+        // The further files are the one member a form sends as two: their bytes, and what is stated of them.
+        Assert.Equal(form.Order(), StatedOf(every).SelectMany(member => member == "representations"
+            ? new[] { ResourceUploadField.Representation, ResourceUploadField.RepresentationFields } : [member]).Order());
+        var sent = await SentAsync(content => content.PutBinaryAsync(every), "{\"resourceId\":\"r-uploaded\"}");
+        Assert.Equal(form.Order(), sent.Select(part => part.Name).Order());
+        var texts = sent.Where(part => part.FileName is null).ToArray();
+        Assert.Equal(form.Except([ResourceUploadField.File, ResourceUploadField.Representation]), texts.Select(part => part.Name));
         Assert.Equal(
-            ["A name", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}", "[]", "j1", "true", "t1", "false"],
-            sent.Select(field => field.Value));
-        Assert.Equal([UploadField.Name, UploadField.Format, UploadField.StorageUri],
-            HttpContentTransport.Fields(Upload(ByteSources.ByteSourceOf(SampleBytes))).Select(field => field.Field));
+            ["A name", "[" + described + "]", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}", "[]", "j1", "true", "t1", "false"],
+            texts.Select(part => part.Text));
+
+        var addedForm = MembersOf(typeof(RepresentationUploadField));
+        Assert.Equal(addedForm.Order(), StatedOf(added).Order());
+        var fields = NamesOf(typeof(RepresentationFields));
+        Assert.Equal(addedForm.Except([RepresentationUploadField.File]).Order(), fields.Order());
+        using var stated = JsonDocument.Parse(described);
+        Assert.Equal(fields.Order(), stated.RootElement.EnumerateObject().Select(member => member.Name).Order());
+        var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\"}}");
+        Assert.Equal(addedForm, sentAdded.Select(part => part.Name));
+        Assert.Equal(["application/vnd.apple.drawing", "source", "file://a.drawing", "es"],
+            sentAdded.Where(part => part.FileName is null).Select(part => part.Text));
+
+        static string[] MembersOf(Type form) => form.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            .Select(field => Assert.IsType<string>(field.GetRawConstantValue())).ToArray();
+
+        static string[] NamesOf(Type type) => type.GetProperties().Select(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name)).ToArray();
+
+        static string[] StatedOf<T>(T request)
+        {
+            Assert.All(typeof(T).GetProperties(), property => Assert.True(property.GetValue(request) is not null, property.Name + " is not stated"));
+            return NamesOf(typeof(T));
+        }
+    }
+
+    /// <summary>An empty language is none, of a file sent with its resource and of one added to it later.</summary>
+    [Fact]
+    public async Task AnEmptyLanguageIsNoneOfAFileBesideTheDisplay()
+    {
+        var words = new PutRepresentationRequest
+        {
+            File = ByteSources.ByteSourceOf(SampleBytes),
+            Format = "text/plain",
+            Rel = AddedRepresentationRole.Source,
+            StorageUri = "file://words.txt",
+            Language = "",
+        };
+
+        var sent = await SentAsync(content => content.PutBinaryAsync(Upload(ByteSources.ByteSourceOf(SampleBytes)) with { Representations = [words] }), "{\"resourceId\":\"r-uploaded\"}");
+        Assert.Equal("[{\"format\":\"text/plain\",\"rel\":\"source\",\"storageUri\":\"file://words.txt\"}]",
+            Assert.Single(sent, part => part.Name == ResourceUploadField.RepresentationFields).Text);
+
+        var added = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), words), "{\"representation\":{\"mediaType\":\"text/plain\"}}");
+        Assert.DoesNotContain(added, part => part.Name == RepresentationUploadField.Language);
     }
 
     private static PutBinaryRequest Upload(ByteSource file) =>
@@ -1802,16 +1858,48 @@ public sealed partial class TransportTests
 
     private static async Task<(string Key, byte[] File, Dictionary<string, string> Fields)> ReadUploadAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
-        var form = Assert.IsAssignableFrom<MultipartContent>(request.Content);
-        byte[]? file = null;
-        var fields = new Dictionary<string, string>();
-        foreach (var part in form)
+        var parts = await ReadPartsAsync(request, cancellation);
+        return (Assert.Single(request.Headers.GetValues("Idempotency-Key")), parts.Single(part => part.Name == "file").Bytes,
+            parts.Where(part => part.FileName is null).ToDictionary(part => part.Name, part => part.Text));
+    }
+
+    /// <summary>A part of an upload's form, as it is sent: a file where it states a file's name.</summary>
+    private sealed record SentPart(string Name, string? FileName, string? MediaType, byte[] Bytes)
+    {
+        internal string Text => Encoding.UTF8.GetString(Bytes);
+    }
+
+    private static async Task<List<SentPart>> ReadPartsAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        var parts = new List<SentPart>();
+        foreach (var part in Assert.IsType<MultipartFormDataContent>(request.Content))
         {
-            var field = part.Headers.ContentDisposition?.Name?.Trim('"') ?? throw new InvalidOperationException("Unnamed part");
-            if (field == "file") file = await part.ReadAsByteArrayAsync(cancellation);
-            else fields.Add(field, await part.ReadAsStringAsync(cancellation));
+            var disposition = part.Headers.ContentDisposition;
+            parts.Add(new(disposition?.Name?.Trim('"') ?? throw new InvalidOperationException("Unnamed part"), disposition.FileName?.Trim('"'),
+                part.Headers.ContentType?.MediaType, await part.ReadAsByteArrayAsync(cancellation)));
         }
-        return (Assert.Single(request.Headers.GetValues("Idempotency-Key")), file ?? throw new InvalidOperationException("No file part"), fields);
+        return parts;
+    }
+
+    /// <summary>The parts of the one form <paramref name="upload"/> sends, answered with <paramref name="answer"/>.</summary>
+    private static Task<List<SentPart>> SentAsync(Func<HttpContentTransport, Task> upload, string answer) => SentAsync(upload, answer, ReadPartsAsync);
+
+    /// <summary>What <paramref name="read"/> reads of the one request <paramref name="upload"/> sends, answered with
+    /// <paramref name="answer"/>.</summary>
+    private static async Task<T> SentAsync<T>(Func<HttpContentTransport, Task> upload, string answer, Func<HttpRequestMessage, CancellationToken, Task<T>> read)
+    {
+        var sent = new List<T>();
+        using var server = new Handler();
+        server.Other = async (request, cancellation) =>
+        {
+            sent.Add(await read(request, cancellation));
+            return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent(answer) };
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        await upload(content).WaitAsync(TimeSpan.FromSeconds(10));
+        return Assert.Single(sent);
     }
 
     [Fact]

@@ -49,10 +49,10 @@ internal sealed class BrowseNamespace : IBrowseNamespace
     /// <summary>A live query of the events recorded against the resource.</summary>
     public Cached<IReadOnlyList<AttributedEvent>> Events(ResourceId resourceId) => live.Events.Observe(resourceId);
 
-    /// <summary>Fetches the resource's representation and decodes it as text, by the charset it was served with.</summary>
+    /// <summary>Fetches the resource's display and decodes it as text, by the charset it was served with.</summary>
     public async Task<string> ResourceContentAsync(ResourceId resourceId, CancellationToken cancellation = default)
     {
-        var representation = await content.GetBinaryAsync(resourceId, cancellation).ConfigureAwait(Spawning.Captures);
+        var representation = await content.GetBinaryAsync(resourceId, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         return RepresentationText.Decode(representation.Data.Value, representation.ContentType);
     }
 
@@ -64,13 +64,15 @@ internal sealed class BrowseNamespace : IBrowseNamespace
     public Task<AnchoredTextAnswer> ResourceAnchoredTextAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
         content.GetAnchoredTextAsync(resourceId, cancellation);
 
-    /// <summary>Fetches the resource's representation whole: its bytes and media type.</summary>
-    public Task<ResourceRepresentation> ResourceRepresentationAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
-        content.GetBinaryAsync(resourceId, cancellation);
+    /// <summary>Fetches one of the resource's representations whole, its bytes and media type: its display, or, given a
+    /// <paramref name="checksum"/>, the one that has it.</summary>
+    public Task<ResourceRepresentation> ResourceRepresentationAsync(ResourceId resourceId, string? checksum = null, CancellationToken cancellation = default) =>
+        content.GetBinaryAsync(resourceId, checksum, cancellation);
 
-    /// <summary>Opens the resource's representation as a stream, for content too large to hold in memory, which the caller disposes.</summary>
-    public Task<ResourceRepresentationStream> ResourceRepresentationStreamAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
-        content.GetBinaryStreamAsync(resourceId, cancellation);
+    /// <summary>Opens one of the resource's representations as a stream, for content too large to hold in memory, which the
+    /// caller disposes: its display, or, given a <paramref name="checksum"/>, the one that has it.</summary>
+    public Task<ResourceRepresentationStream> ResourceRepresentationStreamAsync(ResourceId resourceId, string? checksum = null, CancellationToken cancellation = default) =>
+        content.GetBinaryStreamAsync(resourceId, checksum, cancellation);
 
     /// <summary>Asks once for the events recorded against the resource.</summary>
     public async Task<IReadOnlyList<AttributedEvent>> ResourceEventsAsync(ResourceId resourceId, CancellationToken cancellation = default) =>

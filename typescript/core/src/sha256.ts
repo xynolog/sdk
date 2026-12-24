@@ -1,8 +1,8 @@
 /**
  * SHA-256 (FIPS 180-4), for the id of an annotation (`annotation-id.ts`), the
  * thumbprint a service account's key is named by (`client-assertion.ts`), and
- * `@xynolog/sdk`'s PKCE challenge of a sign-in and the person key a client's
- * kept caches are held under.
+ * `@xynolog/sdk`'s PKCE challenge of a sign-in, the person key a client's
+ * kept caches are held under, and the checksums its test double gives.
  *
  * The platform's own is `crypto.subtle.digest`. It answers later, where an id
  * is worked out at once; and a browser withholds `crypto.subtle` from a page

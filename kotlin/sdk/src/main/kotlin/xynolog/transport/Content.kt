@@ -3,6 +3,7 @@ package xynolog.transport
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.future.asCompletableFuture
 import xynolog.identifiers.ResourceId
+import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
@@ -11,6 +12,7 @@ import xynolog.types.HealthResponse
 import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
@@ -19,24 +21,26 @@ import xynolog.types.UserResponse
 import java.util.concurrent.CompletableFuture
 
 /**
- * An upload under way: what it reports as it goes, and the resource it
- * created. It began when it was made. Its reports are read once: `started`
- * with its size before any bytes are sent, `progress` as they are sent, and
- * `finished` with the resource made, once the knowledge base has answered.
- * Its size is every byte sent for it: over HTTP, the whole request. An upload
- * that fails throws to its awaiter, and its reports end without `finished`.
- * Closing it gives up the upload, which then reports nothing more.
+ * An upload under way: what it reports as it goes, and what the knowledge
+ * base answers it with. It began when it was made. Its reports are read once:
+ * `started` with its size before any bytes are sent, `progress` as they are
+ * sent, and `finished` with the resource it made, or added a file to, once
+ * the knowledge base has answered. Its size is its files' bytes together,
+ * never the form's around them, and it states none when a source of them
+ * states no length. An upload that fails throws to its awaiter, and its
+ * reports end without `finished`. Closing it gives up the upload, which then
+ * reports nothing more.
  */
-public class Upload internal constructor(
-    private val sending: Deferred<CreateResourceResponse>,
+public class Upload<T : Any> internal constructor(
+    private val sending: Deferred<T>,
     /** What it reports, the bytes sent never less than it last said, ending when it has ended. */
     public val progress: Events<UploadProgress>,
 ) : AutoCloseable {
-    /** The resource the upload created. */
-    public suspend fun await(): CreateResourceResponse = sending.await()
+    /** What the knowledge base answered it with. */
+    public suspend fun await(): T = sending.await()
 
     /** `await`, for Java. */
-    public fun awaitFuture(): CompletableFuture<CreateResourceResponse> = sending.asCompletableFuture()
+    public fun awaitFuture(): CompletableFuture<T> = sending.asCompletableFuture()
 
     /** Give the upload up: its connection is closed, and it reports nothing more. */
     override fun close(): Unit = sending.cancel()
@@ -44,20 +48,23 @@ public class Upload internal constructor(
 
 /** Content over whatever carries it: bytes, which never ride the bus, and a resource's description, annotations and anchored text. */
 public interface ContentTransport : AutoCloseable {
-    /** Upload a resource. */
-    public fun putBinary(request: PutBinaryRequest): Upload
+    /** Upload a resource, and its further files with it. */
+    public fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse>
 
-    /** A resource's bytes, whole. */
-    public suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation
+    /** Upload one more file of a resource, beside its display. */
+    public fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse>
+
+    /** A resource's bytes, whole: its display's, or, given `checksum`, those of its representation that has it. */
+    public suspend fun getBinary(resourceId: ResourceId, checksum: String? = null): ResourceRepresentation
 
     /** `getBinary`, for Java. */
-    public fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation>
+    public fun getBinaryFuture(resourceId: ResourceId, checksum: String? = null): CompletableFuture<ResourceRepresentation>
 
-    /** A resource's bytes, as they arrive. */
-    public suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream
+    /** The same, as they arrive. */
+    public suspend fun getBinaryStream(resourceId: ResourceId, checksum: String? = null): ResourceRepresentationStream
 
     /** `getBinaryStream`, for Java. */
-    public fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream>
+    public fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String? = null): CompletableFuture<ResourceRepresentationStream>
 
     /** A resource's description, with its annotations, as the gateway answers it. */
     public suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse

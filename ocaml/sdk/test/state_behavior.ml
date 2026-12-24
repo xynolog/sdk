@@ -222,7 +222,7 @@ let run_case ~fixture (row : Units.cases_item) =
           (assoc [ ("message", text "refused") ])
     | _ -> ()
   in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body =
     match path with
     | "/bus/subscribe" -> (200, [], Served_body.source bus)
     | "/bus/emit" ->

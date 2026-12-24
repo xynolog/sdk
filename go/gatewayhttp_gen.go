@@ -49,6 +49,9 @@ var RouteUploadResource = GatewayRoute{Method: "POST", Path: "/resources"}
 // RouteGetResourceRepresentation is getResourceRepresentation.
 var RouteGetResourceRepresentation = GatewayRoute{Method: "GET", Path: "/resources/{id}"}
 
+// RouteUploadRepresentation is uploadRepresentation.
+var RouteUploadRepresentation = GatewayRoute{Method: "POST", Path: "/resources/{id}/representations"}
+
 // RouteGetResourceJsonLd is getResourceJsonLd.
 var RouteGetResourceJsonLd = GatewayRoute{Method: "GET", Path: "/resources/{id}/jsonld"}
 
@@ -79,6 +82,8 @@ const (
 	routeUploadResourceSends                            = "multipart/form-data"
 	routeUploadResourceAnswers                          = "application/json"
 	routeGetResourceRepresentationAnswers               = "*/*"
+	routeUploadRepresentationSends                      = "multipart/form-data"
+	routeUploadRepresentationAnswers                    = "application/json"
 	routeGetResourceJsonLdAnswers                       = "application/ld+json"
 	routeGetResourceAnnotationsAnswers                  = "application/json"
 	routeGetResourceAnchoredTextAnswers                 = "application/json"
@@ -100,54 +105,83 @@ const (
 	ResponseHeaderWWWAuthenticate = "WWW-Authenticate"
 )
 
+// Each query parameter the gateway's operations take.
+const (
+	queryChecksum = "checksum"
+)
+
 const (
 	// MediaTokenQuery is the query parameter a mediaToken credential is sent in.
 	MediaTokenQuery = "token"
 )
 
-// uploadField is a member of an upload (ResourceUpload), and whether every
-// upload sends it.
+// uploadField is a member of the multipart form an upload sends, and whether
+// every upload sends it.
 type uploadField struct {
 	name     string
 	required bool
 }
 
-// The name each member of an upload is sent under.
+// The name each member of a ResourceUpload is sent under.
 const (
-	uploadFieldName               = "name"
-	uploadFieldFile               = "file"
-	uploadFieldFormat             = "format"
-	uploadFieldStorageUri         = "storageUri"
-	uploadFieldLanguage           = "language"
-	uploadFieldEntityTypes        = "entityTypes"
-	uploadFieldSourceAnnotationId = "sourceAnnotationId"
-	uploadFieldSourceResourceId   = "sourceResourceId"
-	uploadFieldGenerationPrompt   = "generationPrompt"
-	uploadFieldOriginatedFrom     = "originatedFrom"
-	uploadFieldGenerator          = "generator"
-	uploadFieldJobId              = "jobId"
-	uploadFieldIsDraft            = "isDraft"
-	uploadFieldCloneToken         = "cloneToken"
-	uploadFieldArchiveOriginal    = "archiveOriginal"
+	resourceUploadFieldName                 = "name"
+	resourceUploadFieldFile                 = "file"
+	resourceUploadFieldRepresentation       = "representation"
+	resourceUploadFieldRepresentationFields = "representationFields"
+	resourceUploadFieldFormat               = "format"
+	resourceUploadFieldStorageUri           = "storageUri"
+	resourceUploadFieldLanguage             = "language"
+	resourceUploadFieldEntityTypes          = "entityTypes"
+	resourceUploadFieldSourceAnnotationId   = "sourceAnnotationId"
+	resourceUploadFieldSourceResourceId     = "sourceResourceId"
+	resourceUploadFieldGenerationPrompt     = "generationPrompt"
+	resourceUploadFieldOriginatedFrom       = "originatedFrom"
+	resourceUploadFieldGenerator            = "generator"
+	resourceUploadFieldJobId                = "jobId"
+	resourceUploadFieldIsDraft              = "isDraft"
+	resourceUploadFieldCloneToken           = "cloneToken"
+	resourceUploadFieldArchiveOriginal      = "archiveOriginal"
 )
 
-// uploadFields is every member of an upload, in the schema's order.
-var uploadFields = []uploadField{
-	{name: uploadFieldName, required: true},
-	{name: uploadFieldFile, required: true},
-	{name: uploadFieldFormat, required: true},
-	{name: uploadFieldStorageUri, required: true},
-	{name: uploadFieldLanguage, required: false},
-	{name: uploadFieldEntityTypes, required: false},
-	{name: uploadFieldSourceAnnotationId, required: false},
-	{name: uploadFieldSourceResourceId, required: false},
-	{name: uploadFieldGenerationPrompt, required: false},
-	{name: uploadFieldOriginatedFrom, required: false},
-	{name: uploadFieldGenerator, required: false},
-	{name: uploadFieldJobId, required: false},
-	{name: uploadFieldIsDraft, required: false},
-	{name: uploadFieldCloneToken, required: false},
-	{name: uploadFieldArchiveOriginal, required: false},
+// resourceUploadFields is every member of a ResourceUpload, in the schema's
+// order.
+var resourceUploadFields = []uploadField{
+	{name: resourceUploadFieldName, required: true},
+	{name: resourceUploadFieldFile, required: true},
+	{name: resourceUploadFieldRepresentation, required: false},
+	{name: resourceUploadFieldRepresentationFields, required: false},
+	{name: resourceUploadFieldFormat, required: true},
+	{name: resourceUploadFieldStorageUri, required: true},
+	{name: resourceUploadFieldLanguage, required: false},
+	{name: resourceUploadFieldEntityTypes, required: false},
+	{name: resourceUploadFieldSourceAnnotationId, required: false},
+	{name: resourceUploadFieldSourceResourceId, required: false},
+	{name: resourceUploadFieldGenerationPrompt, required: false},
+	{name: resourceUploadFieldOriginatedFrom, required: false},
+	{name: resourceUploadFieldGenerator, required: false},
+	{name: resourceUploadFieldJobId, required: false},
+	{name: resourceUploadFieldIsDraft, required: false},
+	{name: resourceUploadFieldCloneToken, required: false},
+	{name: resourceUploadFieldArchiveOriginal, required: false},
+}
+
+// The name each member of a RepresentationUpload is sent under.
+const (
+	representationUploadFieldFormat     = "format"
+	representationUploadFieldRel        = "rel"
+	representationUploadFieldStorageUri = "storageUri"
+	representationUploadFieldLanguage   = "language"
+	representationUploadFieldFile       = "file"
+)
+
+// representationUploadFields is every member of a RepresentationUpload, in
+// the schema's order.
+var representationUploadFields = []uploadField{
+	{name: representationUploadFieldFormat, required: true},
+	{name: representationUploadFieldRel, required: true},
+	{name: representationUploadFieldStorageUri, required: true},
+	{name: representationUploadFieldLanguage, required: false},
+	{name: representationUploadFieldFile, required: true},
 }
 
 // The name each member of a bus frame (BusFrame) is written under.

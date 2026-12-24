@@ -11,6 +11,7 @@ public sealed record PutBinaryRequest
     public required string Format { get; init; }
     public required string StorageUri { get; init; }
     public string? Language { get; init; }
+    public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.PutRepresentationRequest>? Representations { get; init; }
     public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
     public global::Xynolog.Identifiers.AnnotationId? SourceAnnotationId { get; init; }
     public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }

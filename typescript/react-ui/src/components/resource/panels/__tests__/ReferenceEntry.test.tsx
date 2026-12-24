@@ -99,7 +99,9 @@ describe('ReferenceEntry', () => {
     ({
       '@id': 'linked-doc',
       name,
-      representations: [{ mediaType, checksum: 'c', byteSize: 1 }],
+      representations: [
+        { mediaType, checksum: 'c', byteSize: 1, rel: 'display' },
+      ],
     }) as unknown as ResourceDescriptor;
 
   const ready = (

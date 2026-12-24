@@ -32,7 +32,9 @@ import Xynolog
   #expect(GatewayRoute.getResourceRepresentation.path.contains("{id}"))
   #expect(GatewayMedia.subscribeToBusAnswers == "text/event-stream")
   #expect(!GatewayRequestHeader.idempotencyKey.isEmpty)
-  #expect(UploadField.allCases.contains(.file))
+  #expect(ResourceUploadField.allCases.contains(.file))
+  #expect(RepresentationUploadField.allCases.contains(.file))
+  #expect(!GatewayQueryParameter.checksum.isEmpty)
   #expect(clientSecretForm(clientId: "a", clientSecret: "b").contains { $0.1 == "a" })
 }
 
@@ -63,6 +65,18 @@ import Xynolog
   #expect(!attributeBusChannel.isEmpty)
   #expect(!serviceTables.isEmpty)
   _ = (signInScope, ownerOnlyDirectory, ownerOnlyFile, retryRules)
+}
+
+@Test func aResourcesReadersArePublic() throws {
+  let resource = try ResourceDescriptor(
+    context: .text("https://schema.org"), id: ResourceId("res-1"), name: "A picture",
+    representations: .list([
+      Representation(mediaType: "text/plain", rel: .source),
+      Representation(mediaType: "image/png", rel: .display),
+    ]), entityTypes: ["Person"])
+  #expect(primaryRepresentation(resource)?.rel == .display)
+  #expect(primaryMediaType(resource) == "image/png")
+  #expect(resourceEntityTypes(resource) == ["Person"])
 }
 
 /// A transport that delivers what a test feeds it and keeps each emit's channel and correlation id.

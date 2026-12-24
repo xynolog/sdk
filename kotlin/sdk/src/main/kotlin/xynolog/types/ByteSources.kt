@@ -16,6 +16,9 @@ import java.nio.file.attribute.BasicFileAttributes
 /** A source of `bytes`, held whole: each opening reads them all, and states their length. */
 public fun byteSourceOf(bytes: ByteArray): ByteSource.Produced = ByteSource.Produced({ ByteArrayInputStream(bytes) }, bytes.size.toLong())
 
+/** How many bytes the sources of `lengths` are together: null where one states none. */
+internal fun totalOf(lengths: List<Long?>): Long? = if (null in lengths) null else lengths.filterNotNull().sum()
+
 /** How many of a source's bytes an upload reads at a time. */
 internal const val PIECE_BYTES = 64 * 1024
 
@@ -71,8 +74,7 @@ private fun <T> opened(open: () -> T): T = try {
 /** One opening of a source, read a piece at a time and held to the length it states. */
 internal class Opening(private val opened: InputStream, val stated: Long?) {
     /** How many of its bytes have been read. */
-    var read = 0L
-        private set
+    private var read = 0L
 
     /** Its next piece, or null once it has given all it has: a read that fails, or a length other than it states, fails as the source's. */
     fun next(): ByteArray? {

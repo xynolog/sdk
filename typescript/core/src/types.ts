@@ -40,6 +40,22 @@ export interface components {
       imageRegistry: string;
     };
     /**
+     * The representation an upload added, as the resource now holds it. Bytes
+     * the resource held already add nothing, and the answer is the
+     * representation that holds them: its `rel` and `storageUri` are its own,
+     * and may not be the upload's.
+     */
+    AddRepresentationResponse: {
+      representation: components['schemas']['Representation'];
+    };
+    /**
+     * What a file added to a resource is for, as Representation's `rel` says
+     * it. Never `display`: a resource has one, the file it was created with.
+     * Never `anchored-text`: no upload adds one.
+     */
+    AddedRepresentationRole:
+      'source' | 'thumbnail' | 'preview' | 'optimized' | 'other';
+    /**
      * Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
      * Organization, or Software (named member schemas: AgentPerson,
      * AgentOrganization, AgentSoftware). Software peers are first-class
@@ -168,8 +184,7 @@ export interface components {
        * media type alone, and answered at once. TERMINAL.
        *
        * `unknown` — no content identity to look up: the resource is not in the
-       * view store, or its primary representation carries no checksum.
-       * TERMINAL.
+       * view store, or its display carries no checksum. TERMINAL.
        */
       kind: AnchoredTextAbsentKind;
     };
@@ -270,8 +285,7 @@ export interface components {
      * A write of an anchored-text entry for the bytes of one resource: what the
      * Smelter derived from them, and their checksum. The Archivist files the
      * entry under the checksum, so every resource whose bytes those are has it,
-     * and refuses the write when the resource's first representation has other
-     * bytes.
+     * and refuses the write when the resource's display has other bytes.
      */
     AnchoredTextWrite: {
       /**
@@ -4304,7 +4318,10 @@ export interface components {
       /** The roles whose containers were followed. */
       services: components['schemas']['ServiceRole'][];
     };
-    /** Bus command to archive a resource and optionally remove its file. */
+    /**
+     * Bus command to archive a resource and optionally remove the file it
+     * names.
+     */
     MarkArchiveCommand: {
       /**
        * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
@@ -4315,8 +4332,8 @@ export interface components {
       /**
        * Optional: where the resource's bytes live, so the archive can act on
        * the file. An instruction to this handler, not a copy of the stored fact
-       * (that lives on the primary Representation). Working-tree URI, only
-       * file:// is supported.
+       * (that lives on the display). Working-tree URI, only file:// is
+       * supported.
        */
       storageUri?: string;
       keepFile?: boolean;
@@ -4575,8 +4592,8 @@ export interface components {
        * Optional: where the resource's bytes are expected to be. When present
        * the handler VERIFIES the file exists and fails loudly if it does not,
        * rather than succeeding as a no-op. An instruction, not a copy of the
-       * stored fact (that lives on the primary Representation). Working-tree
-       * URI, only file:// is supported.
+       * stored fact (that lives on the display). Working-tree URI, only file://
+       * is supported.
        */
       storageUri?: string;
     };
@@ -4741,6 +4758,11 @@ export interface components {
     MemoryGraphConfig: {
       type: 'memory';
     };
+    /**
+     * The memory ceiling: a whole number of gigabytes or megabytes, `8G` or
+     * `512M`.
+     */
+    MemoryLimit: string & { readonly __brand: 'MemoryLimit' };
     /**
      * A vector index held in the memory of the one process that is given it:
      * for a test. It cannot be shared between processes, so a service that
@@ -5131,7 +5153,7 @@ export interface components {
        * Working-tree URI identifying where this rendition's bytes live. Only
        * file:// is supported (e.g. file://docs/overview.md). The single home of
        * the storage location: maintained across moves (yield:moved relocates
-       * it), absent when the resource has no stored bytes.
+       * it), absent when the rendition has no stored bytes.
        */
       storageUri?: string;
       filename?: string;
@@ -5162,8 +5184,13 @@ export interface components {
       conformsTo?: components['schemas']['OneOrMoreUris'];
       tags?: string[];
       /**
-       * Semantics of this rendition relative to the resource (e.g., original,
-       * thumbnail, preview, derived).
+       * What this rendition is for. `display`: what a reader shows and
+       * annotations attach to, the resource's content; a resource has one.
+       * `source`: what the display was made from, in the form it is edited in
+       * (a drawing beside its picture, Markdown beside its PDF). `thumbnail`,
+       * `preview`, `optimized`: the display made smaller or quicker to show.
+       * `anchored-text`: the content's words and where each is. `other`: none
+       * of these. Where a rendition came from is not said here.
        */
       rel?: RepresentationRel;
     } & { [key: string]: unknown };
@@ -5172,10 +5199,30 @@ export interface components {
       representation: components['schemas']['Representation'];
     };
     /**
+     * What an upload states of a file it adds to a resource beside its display.
+     */
+    RepresentationFields: {
+      /**
+       * Media type of the file (e.g. application/pdf, image/png): one the
+       * media-type registry has.
+       */
+      format: string;
+      rel: components['schemas']['AddedRepresentationRole'];
+      /**
+       * Where the file goes in the working tree (file://...). No part of its
+       * path begins with a `.`, and no other file is there, whether a resource
+       * holds it or not.
+       */
+      storageUri: string;
+      /** IETF BCP 47 language tag (e.g., en, es-ES). */
+      language?: string;
+    };
+    /**
      * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
      * says which half of the lookup failed — `resource` when the record holds
      * no such resource, `representation` when it holds the resource but not its
-     * bytes. Each reader answers the two differently.
+     * bytes, or no representation with the checksum asked for. Each reader
+     * answers the two differently.
      */
     RepresentationNotFound: components['schemas']['ErrorResponse'] &
       RepresentationNotFoundValue;
@@ -5184,6 +5231,14 @@ export interface components {
       /** Checksum of the representation to remove */
       checksum: string;
     };
+    /**
+     * The multipart upload that adds a representation to a resource: the file,
+     * and its RepresentationFields. A client sends it to the gateway's `POST
+     * /resources/{id}/representations`; the gateway forwards it untouched to
+     * the Archivist's, which stores the bytes and records the representation.
+     */
+    RepresentationUpload: components['schemas']['RepresentationFields'] &
+      RepresentationUploadValue;
     /**
      * The request a notification is about: the JSON-RPC id its client gave it,
      * as the client gave it.
@@ -5216,7 +5271,7 @@ export interface components {
       contentChecksum: string;
       contentByteSize?: number;
       /**
-       * Where the clone's bytes are, on the resource's primary Representation —
+       * Where the clone's bytes are, on the resource's display Representation —
        * the same single home `yield:created` writes to.
        */
       storageUri?: string;
@@ -5246,10 +5301,9 @@ export interface components {
       /**
        * The creating instruction's URI, recorded on the event. Append-only, so
        * this value never changes — the LOCATION the projection serves is
-       * maintained across moves and lives on the resource's primary
-       * Representation, relocated by yield:moved. Optional: a resource may have
-       * no bytes. Working-tree URI, only file:// is supported (e.g.
-       * file://docs/overview.md).
+       * maintained across moves and lives on the resource's display, relocated
+       * by yield:moved. Optional: a resource may have no bytes. Working-tree
+       * URI, only file:// is supported (e.g. file://docs/overview.md).
        */
       storageUri?: string;
       language?: string;
@@ -5336,7 +5390,10 @@ export interface components {
       conformsTo?: components['schemas']['OneOrMoreUris'];
       /** Convenience set summarizing media types across representations. */
       availableFormats?: string[];
-      /** Managed or referenced byte-level renditions of this resource. */
+      /**
+       * Managed or referenced byte-level renditions of this resource, each with
+       * its `rel`. The one whose `rel` is `display` is the resource's content.
+       */
       representations: ResourceDescriptorRepresentations;
       /** Application-specific: Whether this resource is archived */
       archived?: boolean;
@@ -5383,7 +5440,10 @@ export interface components {
     ResourceId: string & { readonly __brand: 'ResourceId' };
     /** Payload for yield:moved domain event */
     ResourceMovedPayload: {
-      /** Previous file:// URI */
+      /**
+       * Previous file:// URI: the `storageUri` of the representation that
+       * moved.
+       */
       fromUri: string;
       /** New file:// URI */
       toUri: string;
@@ -5420,8 +5480,20 @@ export interface components {
     ResourceUpload: {
       /** Human-readable resource name */
       name: string;
-      /** The bytes, as the part carries them. */
+      /** The bytes, as the part carries them: the resource's display. */
       file: components['schemas']['Binary'];
+      /**
+       * Further files of the resource, a part each: its representations beside
+       * the display. Each is stored and recorded as `POST
+       * /resources/{id}/representations` does.
+       */
+      representation?: components['schemas']['Binary'][];
+      /**
+       * What the `representation` parts are: a JSON-stringified array of
+       * RepresentationFields, one for each part, in the parts' order. Absent
+       * when there is none.
+       */
+      representationFields?: string;
       /**
        * Media type of the content (e.g. text/plain, text/markdown, image/png)
        */
@@ -5777,6 +5849,26 @@ export interface components {
       port: number;
     };
     /**
+     * The container a service runs in, as the launcher recorded it when it
+     * started it: not as the stack's documents describe it now, which may have
+     * changed since. These four members are all that is said of it. The
+     * launcher passes secrets in a container's environment, so no answer holds
+     * its environment, its mounts or its arguments.
+     */
+    ServiceContainer: {
+      /** The container's name, as its runtime lists it. */
+      name: string;
+      /**
+       * The image it was started from, with its digest when the launcher was
+       * given one or verified one.
+       */
+      image: components['schemas']['Image'];
+      /** The most memory it may use. */
+      memory: components['schemas']['MemoryLimit'];
+      /** When the launcher recorded its start. */
+      startedAt: string;
+    };
+    /**
      * A group of services, as xynolog status reports them and --group names
      * them: a knowledge base's record and its index, the issuer that signs its
      * accounts in, the knowledge workers where people and agents work on it,
@@ -6020,6 +6112,14 @@ export interface components {
        * created).
        */
       containerState?: string;
+      /**
+       * The container it runs in, when state is running or stopped and the
+       * launcher recorded all of this when it started it. Absent where there is
+       * no container to describe: somebody else runs the service, a process on
+       * this machine does, its container is gone or was never asked for, or the
+       * runtime did not answer.
+       */
+      container?: components['schemas']['ServiceContainer'];
       /** Whether its health endpoint answers. */
       healthy: boolean;
       /**
@@ -6034,9 +6134,11 @@ export interface components {
        */
       probe?: string;
       /**
-       * The page a person opens: the Browser, Jaeger's and Prometheus's
-       * interfaces, the collector's metrics readout. Present only when the
-       * service answers. The collector's OTLP receiver is never one.
+       * The page a person opens: the Browser, the interfaces of Neo4j, Qdrant,
+       * Jaeger and Prometheus, the collector's metrics readout. Present only
+       * when the service answers. The collector's OTLP receiver is never one.
+       * It carries no secret: a page that asks for a password or a key asks the
+       * person.
        */
       page?: string;
       /**
@@ -6650,13 +6752,15 @@ export interface components {
     /**
      * One entry of the storage-uri index: the file
      * `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under
-     * the state directory. It answers which resource's content is at a place in
-     * the working tree. Written as JSON indented by two spaces, `uri` first.
+     * the state directory. It answers which resource holds the file at a place
+     * in the working tree, as its display or as another of its representations.
+     * Written as JSON indented by two spaces, `uri` first.
      */
     StorageUriEntry: {
       /**
-       * The `file://` URI of a place in the working tree, relative to the
-       * knowledge base's root.
+       * The one URI of a place in the working tree: `file://` and its path from
+       * the knowledge base's root, with no `/` before it and no empty or `.`
+       * part, however the record spells it.
        */
       uri: string;
       resourceId: components['schemas']['ResourceId'];
@@ -6721,6 +6825,7 @@ export interface components {
       | 'image/bmp'
       | 'image/tiff'
       | 'image/x-icon'
+      | 'application/vnd.apple.drawing'
       | 'video/mp4'
       | 'video/mpeg'
       | 'video/webm'
@@ -7354,10 +7459,9 @@ export interface components {
       name: string;
       /**
        * Where the caller already wrote the clone's bytes — an instruction, not
-       * a copy of the stored fact (that lives on the primary Representation).
-       * Bytes are stored through the byte door BEFORE this command is sent, so
-       * this names an existing file. Working-tree URI, only file:// is
-       * supported.
+       * a copy of the stored fact (that lives on the clone's display). Bytes
+       * are stored through the byte door BEFORE this command is sent, so this
+       * names an existing file. Working-tree URI, only file:// is supported.
        */
       storageUri: string;
       contentChecksum: string;
@@ -7398,7 +7502,7 @@ export interface components {
       /**
        * The caller's instruction for WHERE the bytes are — the uploader wrote
        * them before emitting this. The stored location lives on the clone's
-       * primary Representation, the one home of a storage URI.
+       * display, the one home of a storage URI.
        */
       storageUri: string;
       contentChecksum: string;
@@ -7457,10 +7561,10 @@ export interface components {
       name: string;
       /**
        * The caller's instruction for WHERE the bytes are — not a copy of the
-       * stored fact. The stored location lives on the resource's primary
-       * Representation (`Representation.storageUri`), which is its single home;
-       * this field is the message that puts it there. Working-tree URI, only
-       * file:// is supported (e.g. file://docs/overview.md).
+       * stored fact. The stored location lives on the resource's display
+       * (`Representation.storageUri`), which is its single home; this field is
+       * the message that puts it there. Working-tree URI, only file:// is
+       * supported (e.g. file://docs/overview.md).
        */
       storageUri: string;
       contentChecksum: string;
@@ -7603,7 +7707,7 @@ export interface components {
     YieldJobResult:
       | components['schemas']['YieldJobDone']
       | components['schemas']['JobDeclined'];
-    /** Bus command to update a yielded resource's storage content. */
+    /** Bus command to record new bytes of a resource's display. */
     YieldUpdateCommand: {
       /**
        * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
@@ -7612,10 +7716,8 @@ export interface components {
       _userId?: components['schemas']['UserId'];
       resourceId: components['schemas']['ResourceId'];
       /**
-       * The caller's instruction for WHERE the bytes are — not a copy of the
-       * stored fact. The stored location lives on the resource's primary
-       * Representation (`Representation.storageUri`), which is its single home;
-       * this field is the message that puts it there. Working-tree URI, only
+       * Where the new bytes are: the place of the resource's display, which an
+       * update leaves where it is. Any other is refused. Working-tree URI, only
        * file:// is supported (e.g. file://docs/overview.md).
        */
       storageUri: string;
@@ -8914,9 +9016,10 @@ export interface records {
   /**
    * What an upload reports as it goes, told apart by `phase`: that it began,
    * with its size when its ByteSource states one, then the bytes sent so far,
-   * then the resource made. An upload whose source states no length reports
-   * none: a size it made up would be a size the caller could not tell from a
-   * true one.
+   * then the resource they are of. An upload of several files reports them as
+   * one: its size is all of theirs, stated when every ByteSource states its
+   * own. An upload with a source that states no length reports none: a size it
+   * made up would be a size the caller could not tell from a true one.
    */
   UploadProgress:
     UploadProgressStarted | UploadProgressProgress | UploadProgressFinished;
@@ -8983,8 +9086,9 @@ export interface tables {
      */
     systemProjections: ArchivistLayoutSystemProjections;
     /**
-     * An entry of the storage-uri index, which names the resource whose content
-     * is at a storage URI.
+     * An entry of the storage-uri index, which names the resource that holds
+     * the file at a storage URI, as its display or as another of its
+     * representations.
      */
     storageUriIndex: ArchivistLayoutStorageUriIndex;
     /**
@@ -9506,6 +9610,23 @@ export type AboutParams = components['schemas']['AboutParams'];
 export type AboutResult = components['schemas']['AboutResult'];
 
 /**
+ * The representation an upload added, as the resource now holds it. Bytes the
+ * resource held already add nothing, and the answer is the representation that
+ * holds them: its `rel` and `storageUri` are its own, and may not be the
+ * upload's.
+ */
+export type AddRepresentationResponse =
+  components['schemas']['AddRepresentationResponse'];
+
+/**
+ * What a file added to a resource is for, as Representation's `rel` says it.
+ * Never `display`: a resource has one, the file it was created with. Never
+ * `anchored-text`: no upload adds one.
+ */
+export type AddedRepresentationRole =
+  components['schemas']['AddedRepresentationRole'];
+
+/**
  * Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
  * Organization, or Software (named member schemas: AgentPerson,
  * AgentOrganization, AgentSoftware). Software peers are first-class
@@ -9610,7 +9731,7 @@ export type AnchoredTextStamp = components['schemas']['AnchoredTextStamp'];
  * A write of an anchored-text entry for the bytes of one resource: what the
  * Smelter derived from them, and their checksum. The Archivist files the entry
  * under the checksum, so every resource whose bytes those are has it, and
- * refuses the write when the resource's first representation has other bytes.
+ * refuses the write when the resource's display has other bytes.
  */
 export type AnchoredTextWrite = components['schemas']['AnchoredTextWrite'];
 
@@ -11367,7 +11488,9 @@ export type LogsFollowParams = components['schemas']['LogsFollowParams'];
  */
 export type LogsFollowResult = components['schemas']['LogsFollowResult'];
 
-/** Bus command to archive a resource and optionally remove its file. */
+/**
+ * Bus command to archive a resource and optionally remove the file it names.
+ */
 export type MarkArchiveCommand = components['schemas']['MarkArchiveCommand'];
 
 /**
@@ -11706,11 +11829,16 @@ export type Representation = components['schemas']['Representation'];
 export type RepresentationAddedPayload =
   components['schemas']['RepresentationAddedPayload'];
 
+/** What an upload states of a file it adds to a resource beside its display. */
+export type RepresentationFields =
+  components['schemas']['RepresentationFields'];
+
 /**
  * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
  * says which half of the lookup failed — `resource` when the record holds no
- * such resource, `representation` when it holds the resource but not its bytes.
- * Each reader answers the two differently.
+ * such resource, `representation` when it holds the resource but not its bytes,
+ * or no representation with the checksum asked for. Each reader answers the two
+ * differently.
  */
 export type RepresentationNotFound =
   components['schemas']['RepresentationNotFound'];
@@ -11718,6 +11846,15 @@ export type RepresentationNotFound =
 /** Payload for yield:representation-removed domain event */
 export type RepresentationRemovedPayload =
   components['schemas']['RepresentationRemovedPayload'];
+
+/**
+ * The multipart upload that adds a representation to a resource: the file, and
+ * its RepresentationFields. A client sends it to the gateway's `POST
+ * /resources/{id}/representations`; the gateway forwards it untouched to the
+ * Archivist's, which stores the bytes and records the representation.
+ */
+export type RepresentationUpload =
+  components['schemas']['RepresentationUpload'];
 
 /**
  * The request a notification is about: the JSON-RPC id its client gave it, as
@@ -11935,6 +12072,15 @@ export type SemanticMatch = components['schemas']['SemanticMatch'];
 
 /** The host and port a service listens at. */
 export type ServiceAddress = components['schemas']['ServiceAddress'];
+
+/**
+ * The container a service runs in, as the launcher recorded it when it started
+ * it: not as the stack's documents describe it now, which may have changed
+ * since. These four members are all that is said of it. The launcher passes
+ * secrets in a container's environment, so no answer holds its environment, its
+ * mounts or its arguments.
+ */
+export type ServiceContainer = components['schemas']['ServiceContainer'];
 
 /**
  * A group of services, as xynolog status reports them and --group names them: a
@@ -12217,8 +12363,9 @@ export type StatusSnapshotResult =
 /**
  * One entry of the storage-uri index: the file
  * `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the
- * state directory. It answers which resource's content is at a place in the
- * working tree. Written as JSON indented by two spaces, `uri` first.
+ * state directory. It answers which resource holds the file at a place in the
+ * working tree, as its display or as another of its representations. Written as
+ * JSON indented by two spaces, `uri` first.
  */
 export type StorageUriEntry = components['schemas']['StorageUriEntry'];
 
@@ -12593,7 +12740,7 @@ export type YieldJobQueuedEvent = components['schemas']['YieldJobQueuedEvent'];
  */
 export type YieldJobResult = components['schemas']['YieldJobResult'];
 
-/** Bus command to update a yielded resource's storage content. */
+/** Bus command to record new bytes of a resource's display. */
 export type YieldUpdateCommand = components['schemas']['YieldUpdateCommand'];
 
 /**
@@ -12990,8 +13137,10 @@ export type UnscopedChannelName = records['UnscopedChannelName'];
 /**
  * What an upload reports as it goes, told apart by `phase`: that it began, with
  * its size when its ByteSource states one, then the bytes sent so far, then the
- * resource made. An upload whose source states no length reports none: a size
- * it made up would be a size the caller could not tell from a true one.
+ * resource they are of. An upload of several files reports them as one: its
+ * size is all of theirs, stated when every ByteSource states its own. An upload
+ * with a source that states no length reports none: a size it made up would be
+ * a size the caller could not tell from a true one.
  */
 export type UploadProgress = records['UploadProgress'];
 
@@ -13115,8 +13264,8 @@ export type PutBinaryRequest = {
   /** Human-readable resource name */
   name: string;
   /**
-   * The bytes, opened for each sending of the upload: the multipart body's
-   * `file` part each time.
+   * The bytes of the resource's display, opened for each sending of the upload:
+   * the multipart body's `file` part each time.
    */
   file: ByteSource;
   /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
@@ -13128,6 +13277,11 @@ export type PutBinaryRequest = {
   storageUri: string;
   /** ISO 639-1 language code */
   language?: string;
+  /**
+   * Further files of the resource, beside the display: the multipart body's
+   * `representation` parts and its `representationFields`.
+   */
+  representations?: PutRepresentationRequest[];
   entityTypes?: string[];
   sourceAnnotationId?: components['schemas']['AnnotationId'];
   sourceResourceId?: components['schemas']['ResourceId'];
@@ -13152,6 +13306,30 @@ export type PutBinaryRequest = {
    */
   cloneToken?: string;
   archiveOriginal?: boolean;
+};
+
+/**
+ * What uploading one more file of a resource is handed: its bytes, and what the
+ * upload states of them. RepresentationUpload is the multipart body the content
+ * transport sends of it.
+ */
+export type PutRepresentationRequest = {
+  /** The bytes, opened for each sending of the upload. */
+  file: ByteSource;
+  /**
+   * Media type of the file (e.g. application/pdf, image/png): one the
+   * media-type registry has.
+   */
+  format: string;
+  rel: components['schemas']['AddedRepresentationRole'];
+  /**
+   * Where the file goes in the working tree (file://...). No part of its path
+   * begins with a `.`, and no other file is there, whether a resource holds it
+   * or not.
+   */
+  storageUri: string;
+  /** IETF BCP 47 language tag (e.g., en, es-ES). */
+  language?: string;
 };
 
 /**
@@ -13320,8 +13498,8 @@ export type ArchivistLayoutSystemProjectionsFilesItem = {
 };
 
 /**
- * An entry of the storage-uri index, which names the resource whose content is
- * at a storage URI.
+ * An entry of the storage-uri index, which names the resource that holds the
+ * file at a storage URI, as its display or as another of its representations.
  */
 export type ArchivistLayoutStorageUriIndex = {
   /**
@@ -14520,7 +14698,7 @@ export type TabCheckReady = {
   verdict: TabCheckReadyVerdict;
   /** The name the knowledge base gave the resource. */
   name: string;
-  /** The media type of its primary representation. Absent when it said none. */
+  /** The media type of its display. Absent when it said none. */
   mediaType?: string;
 };
 
@@ -14537,8 +14715,8 @@ export type TabCheckUnknownVerdict = records['TabVerdict'] & 'unknown';
 export type UploadProgressStarted = {
   phase: 'started';
   /**
-   * How many bytes the upload is: its ByteSource's length. Absent when the
-   * source states none.
+   * How many bytes the upload is: the length of its ByteSource, or of all of
+   * them together. Absent when one states none.
    */
   totalBytes?: number;
 };
@@ -14549,13 +14727,13 @@ export type UploadProgressProgress = {
   /** How many bytes are sent so far. */
   bytesUploaded: number;
   /**
-   * How many bytes the upload is: its ByteSource's length. Absent when the
-   * source states none.
+   * How many bytes the upload is: the length of its ByteSource, or of all of
+   * them together. Absent when one states none.
    */
   totalBytes?: number;
 };
 
-/** The upload ended, and the resource is made. */
+/** The upload ended: the resource it made, or added a representation to. */
 export type UploadProgressFinished = {
   phase: 'finished';
   resourceId: components['schemas']['ResourceId'];
@@ -14576,7 +14754,7 @@ export type UploadProgressFinished = {
  * alone, and answered at once. TERMINAL.
  *
  * `unknown` — no content identity to look up: the resource is not in the view
- * store, or its primary representation carries no checksum. TERMINAL.
+ * store, or its display carries no checksum. TERMINAL.
  */
 export type AnchoredTextAbsentKind = 'not-yet' | 'no-map' | 'unknown';
 
@@ -16970,17 +17148,33 @@ export type ProjectConfigSite = {
 };
 
 /**
- * Semantics of this rendition relative to the resource (e.g., original,
- * thumbnail, preview, derived).
+ * What this rendition is for. `display`: what a reader shows and annotations
+ * attach to, the resource's content; a resource has one. `source`: what the
+ * display was made from, in the form it is edited in (a drawing beside its
+ * picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the
+ * display made smaller or quicker to show. `anchored-text`: the content's words
+ * and where each is. `other`: none of these. Where a rendition came from is not
+ * said here.
  */
 export type RepresentationRel =
-  'original' | 'thumbnail' | 'preview' | 'optimized' | 'derived' | 'other';
+  | 'display'
+  | 'source'
+  | 'thumbnail'
+  | 'preview'
+  | 'optimized'
+  | 'anchored-text'
+  | 'other';
 
 export type RepresentationNotFoundValue = {
   code: RepresentationNotFoundValueCode;
 };
 
 export type RepresentationNotFoundValueCode = 'resource' | 'representation';
+
+export type RepresentationUploadValue = {
+  /** The bytes, as the part carries them. */
+  file: components['schemas']['Binary'];
+};
 
 /**
  * What this resource was generated from: the resource, and the annotation on it
@@ -17015,18 +17209,17 @@ export type ResourceDescriptorIdentifierObject = {
 export type ResourceDescriptorWasDerivedFrom =
   components['schemas']['ResourceId'] | components['schemas']['ResourceId'][];
 
-/** Managed or referenced byte-level renditions of this resource. */
+/**
+ * Managed or referenced byte-level renditions of this resource, each with its
+ * `rel`. The one whose `rel` is `display` is the resource's content.
+ */
 export type ResourceDescriptorRepresentations =
   | components['schemas']['Representation']
   | components['schemas']['Representation'][];
 
 /** The most a container may use. */
 export type ResourcesLimits = {
-  /**
-   * The memory ceiling: a whole number of gigabytes or megabytes, `8G` or
-   * `512M`.
-   */
-  memory: string;
+  memory: components['schemas']['MemoryLimit'];
 };
 
 /** Inference provider for the generated local stack documents. */

@@ -15,11 +15,14 @@ from xynolog.refresh import CacheQuery, CacheRefreshChannel, CacheRefreshWhen
 from xynolog.testing import ContentCall, DropReply, FaultyTransport, GetAnnotations, InMemoryContent, Refuse, refuse_unscripted_operation
 from xynolog.transport import ContentTransport, Frame, Upload
 from xynolog.types import (
+    AddRepresentationResponse,
     AnchoredTextAnswer,
+    CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
     JobType,
     PutBinaryRequest,
+    PutRepresentationRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
 )
@@ -143,15 +146,19 @@ class SilentContent(ContentTransport):
         return self._calls
 
     @override
-    def put_binary(self, request: PutBinaryRequest) -> Upload:
+    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
         raise AssertionError("a live query uploads nothing")
 
     @override
-    async def get_binary(self, resource_id: ResourceId) -> ResourceRepresentation:
+    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        raise AssertionError("a live query uploads nothing")
+
+    @override
+    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
         raise AssertionError("a live query reads no bytes")
 
     @override
-    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
+    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
         raise AssertionError("a live query reads no bytes")
 
     @override
@@ -232,7 +239,15 @@ def event(trigger: CacheRefreshChannel, when: CacheRefreshWhen | None = None, *,
             if when == "enriched":
                 updated["annotation"] = annotation(of, resource, modified="2026-10-06T01:00:00.000Z")
             return Frame(channel=trigger, payload=updated, scope=scope)
-        case "mark:added" | "mark:entity-tag-added" | "mark:entity-tag-removed" | "mark:archived" | "mark:unarchived":
+        case (
+            "mark:added"
+            | "mark:entity-tag-added"
+            | "mark:entity-tag-removed"
+            | "mark:archived"
+            | "mark:unarchived"
+            | "yield:representation-added"
+            | "yield:representation-removed"
+        ):
             return Frame(channel=trigger, payload=recorded(trigger, resource), scope=scope)
         case "yield:created" | "yield:updated" | "yield:cloned" | "yield:moved":
             # Heard by every client, on no scope.

@@ -224,6 +224,13 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       message: '"{mediaType}" cannot be annotated',
     },
     {
+      name: 'update-not-the-display',
+      operations: ['yield:update'],
+      situation:
+        "New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI.",
+      message: "The resource's display is not at this storage URI: {uri}",
+    },
+    {
       name: 'storage-uri-scheme',
       operations: [
         'yield:create',
@@ -288,7 +295,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       ],
       code: 'not-found',
       situation:
-        'A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no representation, so names no media type to annotate.',
+        'A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.',
       message: 'Resource not found',
     },
     {
@@ -413,8 +420,20 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/content',
       status: HttpStatus(404),
       code: 'representation',
-      situation: "A view with no storage URI: `{id}` is the path's id.",
+      situation:
+        "A view with no display, or one with no storage URI: `{id}` is the path's id.",
       error: 'Resource representation not found: no storageUri for {id}',
+    },
+    {
+      name: 'content-no-checksum',
+      method: 'GET',
+      route: '/resources/{id}/content',
+      status: HttpStatus(404),
+      code: 'representation',
+      situation:
+        "A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked.",
+      error:
+        'Resource representation not found: {id} holds none with checksum {checksum}',
     },
     {
       name: 'jsonld-not-found',
@@ -498,7 +517,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(400),
       situation:
-        'A `format` whose media type is not one Xynolog knows: `{type}` is the media type.',
+        "A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type.",
       error: 'Unsupported media type: {type}',
     },
     {
@@ -507,7 +526,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(422),
       situation:
-        "An `Idempotency-Key` whose resource was recorded from other fields or other bytes, a copy's key sent with no clone token, or a new resource's sent with one.",
+        "An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one.",
       error:
         'This Idempotency-Key names a resource recorded from other fields or other bytes',
     },
@@ -517,8 +536,107 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(500),
       situation:
-        "A record that is refused: `{refusal}` is the refusal's message, as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
+        "Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
       error: '{refusal}',
+    },
+    {
+      name: 'representation-unattributed',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation: 'A file added without `Xynolog-Principal`.',
+      error:
+        'Xynolog-Principal is required: the record attributes every resource to someone',
+    },
+    {
+      name: 'representation-not-multipart',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation: 'A body that is not `multipart/form-data`.',
+      error: 'The body is not multipart/form-data',
+    },
+    {
+      name: 'representation-unsupported-media',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        'A `format` whose media type is not one Xynolog knows: `{type}` is the media type.',
+      error: 'Unsupported media type: {type}',
+    },
+    {
+      name: 'representation-no-resource',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(404),
+      situation: 'No view of the resource, or an id that is not one.',
+      error: 'Resource not found',
+    },
+    {
+      name: 'representation-refused',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(500),
+      situation:
+        'Bytes that could not be stored, or a record that is refused: `{refusal}` says why.',
+      error: '{refusal}',
+    },
+    {
+      name: 'upload-place-invalid',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(400),
+      situation:
+        "A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.",
+      error: '{refusal}',
+    },
+    {
+      name: 'upload-place-hidden',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(400),
+      situation:
+        "A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.",
+      error:
+        'Invalid storage URI (must not name a hidden file or directory): {uri}',
+    },
+    {
+      name: 'upload-place-taken',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(409),
+      situation:
+        "A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.",
+      error: 'Another file is at this storage URI: {uri}',
+    },
+    {
+      name: 'representation-place-invalid',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        "A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.",
+      error: '{refusal}',
+    },
+    {
+      name: 'representation-place-hidden',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(400),
+      situation:
+        "A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.",
+      error:
+        'Invalid storage URI (must not name a hidden file or directory): {uri}',
+    },
+    {
+      name: 'representation-place-taken',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(409),
+      situation:
+        'A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.',
+      error: 'Another file is at this storage URI: {uri}',
     },
   ],
   logged: [
@@ -816,7 +934,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
       name: 'representation-not-found',
       status: HttpStatus(404),
       situation:
-        'A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.',
+        'A resource the knowledge base holds, whose bytes the Archivist answers it does not hold, or which has no representation with the `checksum` asked for.',
       error: 'Resource representation not found',
     },
     {

@@ -20,6 +20,8 @@ __all__ = [
     "AboutParams",
     "AboutResult",
     "AccessToken",
+    "AddRepresentationResponse",
+    "AddedRepresentationRole",
     "Agent",
     "AgentOrganization",
     "AgentPerson",
@@ -698,6 +700,7 @@ __all__ = [
     "MediaTypesRegistry",
     "MediaTypesRegistryMediaTypesItem",
     "MemoryGraphConfig",
+    "MemoryLimit",
     "MemoryVectorsConfig",
     "Metadata",
     "Motivation",
@@ -738,6 +741,7 @@ __all__ = [
     "ProtectedResourceMetadataBearerMethodsSupportedItem",
     "Provider",
     "PutBinaryRequest",
+    "PutRepresentationRequest",
     "QdrantVectorsConfig",
     "QuotedText",
     "ReconciledSpan",
@@ -749,10 +753,12 @@ __all__ = [
     "ReplyEventId",
     "Representation",
     "RepresentationAddedPayload",
+    "RepresentationFields",
     "RepresentationNotFound",
     "RepresentationNotFoundCode",
     "RepresentationRel",
     "RepresentationRemovedPayload",
+    "RepresentationUpload",
     "RequestFailureCode",
     "RequestId",
     "ResourceAnnotations",
@@ -815,6 +821,7 @@ __all__ = [
     "Selector",
     "SemanticMatch",
     "ServiceAddress",
+    "ServiceContainer",
     "ServiceEnvironmentBootRefusals",
     "ServiceEnvironmentBootRefusalsRefusalsItem",
     "ServiceEnvironmentVariables",
@@ -1072,6 +1079,75 @@ AccessToken = NewType("AccessToken", str)
 An access token, as its issuer issued it: short-lived, and what a session's transport sends as a Bearer token. Opaque to a client, which reads nothing in it but its expiry.
 """
 
+type OneOrMoreStrings = Annotated[
+    str | list[str], Field(description="One string, or a non-empty list of them: a JSON-LD term that may take one value or several.")
+]
+
+type OneOrMoreUris = Annotated[
+    str | list[str], Field(description="One URI, or a non-empty list of them: a JSON-LD term that may name one resource or several.")
+]
+
+type RepresentationRel = Annotated[
+    Literal["display", "source", "thumbnail", "preview", "optimized", "anchored-text", "other"],
+    Field(
+        description="What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here."
+    ),
+]
+
+
+class Representation(WireModel, frozen=True, extra="allow"):
+    """
+    A specific, byte-addressable rendition of a resource (file/asset/variant).
+    """
+
+    id: Annotated[str | None, Field(alias="@id", description="Stable ID for this representation.")] = None
+    type: Annotated[OneOrMoreStrings | None, Field(alias="@type", description="Type(s), e.g., schema:MediaObject.")] = None
+    media_type: Annotated[str, Field(alias="mediaType", description="MIME/media type (e.g., text/markdown, image/png).")]
+    storage_uri: Annotated[
+        str | None,
+        Field(
+            alias="storageUri",
+            description="Working-tree URI identifying where this rendition's bytes live. Only file:// is supported (e.g. file://docs/overview.md). The single home of the storage location: maintained across moves (yield:moved relocates it), absent when the rendition has no stored bytes.",
+        ),
+    ] = None
+    filename: str | None = None
+    byte_size: Annotated[int | None, Field(alias="byteSize", description="Size of the payload in bytes.")] = None
+    checksum: Annotated[
+        str | None,
+        Field(
+            description="The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text."
+        ),
+    ] = None
+    encoding: Annotated[str | None, Field(description="Compression/transfer encoding if applicable.")] = None
+    language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
+    width: Annotated[int | None, Field(description="Pixels (images/video).")] = None
+    height: Annotated[int | None, Field(description="Pixels (images/video).")] = None
+    duration: Annotated[float | None, Field(description="Seconds (audio/video).")] = None
+    created: str | None = None
+    modified: str | None = None
+    conforms_to: Annotated[
+        OneOrMoreUris | None,
+        Field(alias="conformsTo", description="Profile/shape the bytes conform to (e.g., a JSON profile or SVG profile)."),
+    ] = None
+    tags: list[str] | None = None
+    rel: RepresentationRel | None = None
+
+
+class AddRepresentationResponse(WireModel, frozen=True):
+    """
+    The representation an upload added, as the resource now holds it. Bytes the resource held already add nothing, and the answer is the representation that holds them: its `rel` and `storageUri` are its own, and may not be the upload's.
+    """
+
+    representation: Representation
+
+
+type AddedRepresentationRole = Annotated[
+    Literal["source", "thumbnail", "preview", "optimized", "other"],
+    Field(
+        description="What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: no upload adds one."
+    ),
+]
+
 
 class AgentPerson(WireModel, frozen=True, extra="allow"):
     """
@@ -1191,7 +1267,7 @@ class AnchoredTextAbsent(WireModel, frozen=True):
     kind: Annotated[
         Literal["not-yet", "no-map", "unknown"],
         Field(
-            description="Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.\n\n`not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.\n\n`no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.\n\n`unknown` — no content identity to look up: the resource is not in the view store, or its primary representation carries no checksum. TERMINAL."
+            description="Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.\n\n`not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.\n\n`no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.\n\n`unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL."
         ),
     ]
 
@@ -1363,7 +1439,7 @@ class AnchoredTextStamp(WireModel, frozen=True, extra="forbid"):
 
 class AnchoredTextWrite(WireModel, frozen=True, extra="forbid"):
     """
-    A write of an anchored-text entry for the bytes of one resource: what the Smelter derived from them, and their checksum. The Archivist files the entry under the checksum, so every resource whose bytes those are has it, and refuses the write when the resource's first representation has other bytes.
+    A write of an anchored-text entry for the bytes of one resource: what the Smelter derived from them, and their checksum. The Archivist files the entry under the checksum, so every resource whose bytes those are has it, and refuses the write when the resource's display has other bytes.
     """
 
     content_checksum: Annotated[
@@ -1913,7 +1989,7 @@ class ArchivistLayoutSystemProjections(WireModel, frozen=True, extra="forbid"):
 
 class ArchivistLayoutStorageUriIndex(WireModel, frozen=True, extra="forbid"):
     """
-    An entry of the storage-uri index, which names the resource whose content is at a storage URI.
+    An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
     """
 
     tree: Annotated[
@@ -2392,63 +2468,11 @@ class BrowseAnnotationRequest(WireModel, frozen=True):
 
 type ResourceDescriptorContextItem = str | dict[str, JsonValue]
 
-type OneOrMoreStrings = Annotated[
-    str | list[str], Field(description="One string, or a non-empty list of them: a JSON-LD term that may take one value or several.")
-]
-
 
 class ResourceDescriptorIdentifierObject(WireModel, frozen=True, extra="allow"):
     id: Annotated[str | None, Field(alias="@id")] = None
     value: str | None = None
     scheme: str | None = None
-
-
-type OneOrMoreUris = Annotated[
-    str | list[str], Field(description="One URI, or a non-empty list of them: a JSON-LD term that may name one resource or several.")
-]
-
-type RepresentationRel = Annotated[
-    Literal["original", "thumbnail", "preview", "optimized", "derived", "other"],
-    Field(description="Semantics of this rendition relative to the resource (e.g., original, thumbnail, preview, derived)."),
-]
-
-
-class Representation(WireModel, frozen=True, extra="allow"):
-    """
-    A specific, byte-addressable rendition of a resource (file/asset/variant).
-    """
-
-    id: Annotated[str | None, Field(alias="@id", description="Stable ID for this representation.")] = None
-    type: Annotated[OneOrMoreStrings | None, Field(alias="@type", description="Type(s), e.g., schema:MediaObject.")] = None
-    media_type: Annotated[str, Field(alias="mediaType", description="MIME/media type (e.g., text/markdown, image/png).")]
-    storage_uri: Annotated[
-        str | None,
-        Field(
-            alias="storageUri",
-            description="Working-tree URI identifying where this rendition's bytes live. Only file:// is supported (e.g. file://docs/overview.md). The single home of the storage location: maintained across moves (yield:moved relocates it), absent when the resource has no stored bytes.",
-        ),
-    ] = None
-    filename: str | None = None
-    byte_size: Annotated[int | None, Field(alias="byteSize", description="Size of the payload in bytes.")] = None
-    checksum: Annotated[
-        str | None,
-        Field(
-            description="The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text."
-        ),
-    ] = None
-    encoding: Annotated[str | None, Field(description="Compression/transfer encoding if applicable.")] = None
-    language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
-    width: Annotated[int | None, Field(description="Pixels (images/video).")] = None
-    height: Annotated[int | None, Field(description="Pixels (images/video).")] = None
-    duration: Annotated[float | None, Field(description="Seconds (audio/video).")] = None
-    created: str | None = None
-    modified: str | None = None
-    conforms_to: Annotated[
-        OneOrMoreUris | None,
-        Field(alias="conformsTo", description="Profile/shape the bytes conform to (e.g., a JSON profile or SVG profile)."),
-    ] = None
-    tags: list[str] | None = None
-    rel: RepresentationRel | None = None
 
 
 type OriginLearned = Annotated[
@@ -2521,7 +2545,10 @@ class ResourceDescriptor(WireModel, frozen=True, extra="allow"):
         list[str] | None, Field(alias="availableFormats", description="Convenience set summarizing media types across representations.")
     ] = None
     representations: Annotated[
-        Representation | list[Representation], Field(description="Managed or referenced byte-level renditions of this resource.")
+        Representation | list[Representation],
+        Field(
+            description="Managed or referenced byte-level renditions of this resource, each with its `rel`. The one whose `rel` is `display` is the resource's content."
+        ),
     ]
     archived: Annotated[bool | None, Field(description="Application-specific: Whether this resource is archived")] = None
     entity_types: Annotated[
@@ -3047,13 +3074,18 @@ Image = NewType("Image", str)
 The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 """
 
+MemoryLimit = NewType("MemoryLimit", str)
+"""
+The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`.
+"""
+
 
 class ResourcesLimits(WireModel, frozen=True, extra="forbid"):
     """
     The most a container may use.
     """
 
-    memory: Annotated[str, Field(description="The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`.")]
+    memory: MemoryLimit
 
 
 class Resources(WireModel, frozen=True, extra="forbid"):
@@ -4915,6 +4947,7 @@ type SupportedMediaType = Annotated[
         "image/bmp",
         "image/tiff",
         "image/x-icon",
+        "application/vnd.apple.drawing",
         "video/mp4",
         "video/mpeg",
         "video/webm",
@@ -8935,6 +8968,19 @@ type ServiceStatusState = Annotated[
 ]
 
 
+class ServiceContainer(WireModel, frozen=True, extra="forbid"):
+    """
+    The container a service runs in, as the launcher recorded it when it started it: not as the stack's documents describe it now, which may have changed since. These four members are all that is said of it. The launcher passes secrets in a container's environment, so no answer holds its environment, its mounts or its arguments.
+    """
+
+    name: Annotated[str, Field(description="The container's name, as its runtime lists it.")]
+    image: Annotated[
+        Image, Field(description="The image it was started from, with its digest when the launcher was given one or verified one.")
+    ]
+    memory: Annotated[MemoryLimit, Field(description="The most memory it may use.")]
+    started_at: Annotated[str, Field(alias="startedAt", description="When the launcher recorded its start.")]
+
+
 class ServiceStatus(WireModel, frozen=True, extra="forbid"):
     """
     One service, as xynolog status reads it: where it runs, its state, and whether it answers. Nothing is reported that the launcher did not observe: an endpoint is named only when the stack's record or the descriptor names one, and a page to open only when the service answers.
@@ -8959,6 +9005,12 @@ class ServiceStatus(WireModel, frozen=True, extra="forbid"):
         str | None,
         Field(alias="containerState", description="The runtime's own word for a container that is not running (exited, created)."),
     ] = None
+    container: Annotated[
+        ServiceContainer | None,
+        Field(
+            description="The container it runs in, when state is running or stopped and the launcher recorded all of this when it started it. Absent where there is no container to describe: somebody else runs the service, a process on this machine does, its container is gone or was never asked for, or the runtime did not answer."
+        ),
+    ] = None
     healthy: Annotated[bool, Field(description="Whether its health endpoint answers.")]
     counted: Annotated[
         bool,
@@ -8970,7 +9022,7 @@ class ServiceStatus(WireModel, frozen=True, extra="forbid"):
     page: Annotated[
         str | None,
         Field(
-            description="The page a person opens: the Browser, Jaeger's and Prometheus's interfaces, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one."
+            description="The page a person opens: the Browser, the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person."
         ),
     ] = None
     realm: Annotated[
@@ -9674,7 +9726,7 @@ class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
 
 class MarkArchiveCommand(WireModel, frozen=True):
     """
-    Bus command to archive a resource and optionally remove its file.
+    Bus command to archive a resource and optionally remove the file it names.
     """
 
     user_id: Annotated[
@@ -9686,7 +9738,7 @@ class MarkArchiveCommand(WireModel, frozen=True):
         str | None,
         Field(
             alias="storageUri",
-            description="Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the primary Representation). Working-tree URI, only file:// is supported.",
+            description="Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.",
         ),
     ] = None
     keep_file: Annotated[bool | None, Field(alias="keepFile")] = None
@@ -9861,7 +9913,7 @@ class MarkUnarchiveCommand(WireModel, frozen=True):
         str | None,
         Field(
             alias="storageUri",
-            description="Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the primary Representation). Working-tree URI, only file:// is supported.",
+            description="Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.",
         ),
     ] = None
 
@@ -10516,6 +10568,24 @@ class ProtectedResourceMetadata(WireModel, frozen=True, extra="forbid"):
 
 @final
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PutRepresentationRequest:
+    """
+    What uploading one more file of a resource is handed: its bytes, and what the upload states of them. RepresentationUpload is the multipart body the content transport sends of it.
+    """
+
+    file: ByteSource
+    """The bytes, opened for each sending of the upload."""
+    format: str
+    """Media type of the file (e.g. application/pdf, image/png): one the media-type registry has."""
+    rel: AddedRepresentationRole
+    storage_uri: str
+    """Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not."""
+    language: str | None = None
+    """IETF BCP 47 language tag (e.g., en, es-ES)."""
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PutBinaryRequest:
     """
     What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
@@ -10524,13 +10594,15 @@ class PutBinaryRequest:
     name: str
     """Human-readable resource name"""
     file: ByteSource
-    """The bytes, opened for each sending of the upload: the multipart body's `file` part each time."""
+    """The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time."""
     format: str
     """Media type of the content (e.g. text/plain, text/markdown, image/png)"""
     storage_uri: str
     """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one."""
     language: str | None = None
     """ISO 639-1 language code"""
+    representations: list[PutRepresentationRequest] | None = None
+    """Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`."""
     entity_types: list[str] | None = None
     source_annotation_id: AnnotationId | None = None
     source_resource_id: ResourceId | None = None
@@ -10643,6 +10715,23 @@ class RepresentationAddedPayload(WireModel, frozen=True):
     representation: Representation
 
 
+class RepresentationFields(WireModel, frozen=True):
+    """
+    What an upload states of a file it adds to a resource beside its display.
+    """
+
+    format: Annotated[str, Field(description="Media type of the file (e.g. application/pdf, image/png): one the media-type registry has.")]
+    rel: AddedRepresentationRole
+    storage_uri: Annotated[
+        str,
+        Field(
+            alias="storageUri",
+            description="Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not.",
+        ),
+    ]
+    language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
+
+
 type RepresentationNotFoundCode = Annotated[
     Literal["resource", "representation"], Field(description="A machine-readable class, when the route defines one.")
 ]
@@ -10650,7 +10739,7 @@ type RepresentationNotFoundCode = Annotated[
 
 class RepresentationNotFound(WireModel, frozen=True):
     """
-    The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes. Each reader answers the two differently.
+    The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
     """
 
     error: Annotated[str, Field(description="What went wrong, in a sentence.")]
@@ -10665,6 +10754,14 @@ class RepresentationRemovedPayload(WireModel, frozen=True):
     """
 
     checksum: Annotated[str, Field(description="Checksum of the representation to remove")]
+
+
+class RepresentationUpload(RepresentationFields, frozen=True):
+    """
+    The multipart upload that adds a representation to a resource: the file, and its RepresentationFields. A client sends it to the gateway's `POST /resources/{id}/representations`; the gateway forwards it untouched to the Archivist's, which stores the bytes and records the representation.
+    """
+
+    file: Annotated[Binary, Field(description="The bytes, as the part carries them.")]
 
 
 type RequestFailureCode = Annotated[
@@ -10714,7 +10811,7 @@ class ResourceClonedPayload(WireModel, frozen=True):
         str | None,
         Field(
             alias="storageUri",
-            description="Where the clone's bytes are, on the resource's primary Representation — the same single home `yield:created` writes to.",
+            description="Where the clone's bytes are, on the resource's display Representation — the same single home `yield:created` writes to.",
         ),
     ] = None
     parent_resource_id: Annotated[ResourceId, Field(alias="parentResourceId")]
@@ -10758,7 +10855,7 @@ class ResourceCreatedPayload(WireModel, frozen=True):
         str | None,
         Field(
             alias="storageUri",
-            description="The creating instruction's URI, recorded on the event. Append-only, so this value never changes — the LOCATION the projection serves is maintained across moves and lives on the resource's primary Representation, relocated by yield:moved. Optional: a resource may have no bytes. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
+            description="The creating instruction's URI, recorded on the event. Append-only, so this value never changes — the LOCATION the projection serves is maintained across moves and lives on the resource's display, relocated by yield:moved. Optional: a resource may have no bytes. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
         ),
     ] = None
     language: str | None = None
@@ -10809,7 +10906,7 @@ class ResourceMovedPayload(WireModel, frozen=True):
     Payload for yield:moved domain event
     """
 
-    from_uri: Annotated[str, Field(alias="fromUri", description="Previous file:// URI")]
+    from_uri: Annotated[str, Field(alias="fromUri", description="Previous file:// URI: the `storageUri` of the representation that moved.")]
     to_uri: Annotated[str, Field(alias="toUri", description="New file:// URI")]
 
 
@@ -10869,7 +10966,20 @@ class ResourceUpload(WireModel, frozen=True):
     """
 
     name: Annotated[str, Field(description="Human-readable resource name")]
-    file: Annotated[Binary, Field(description="The bytes, as the part carries them.")]
+    file: Annotated[Binary, Field(description="The bytes, as the part carries them: the resource's display.")]
+    representation: Annotated[
+        list[Binary] | None,
+        Field(
+            description="Further files of the resource, a part each: its representations beside the display. Each is stored and recorded as `POST /resources/{id}/representations` does."
+        ),
+    ] = None
+    representation_fields: Annotated[
+        str | None,
+        Field(
+            alias="representationFields",
+            description="What the `representation` parts are: a JSON-stringified array of RepresentationFields, one for each part, in the parts' order. Absent when there is none.",
+        ),
+    ] = None
     format: Annotated[str, Field(description="Media type of the content (e.g. text/plain, text/markdown, image/png)")]
     storage_uri: Annotated[
         str,
@@ -12653,10 +12763,15 @@ class StatusSnapshotResult(WireModel, frozen=True, extra="forbid"):
 
 class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
     """
-    One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the state directory. It answers which resource's content is at a place in the working tree. Written as JSON indented by two spaces, `uri` first.
+    One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the state directory. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
     """
 
-    uri: Annotated[str, Field(description="The `file://` URI of a place in the working tree, relative to the knowledge base's root.")]
+    uri: Annotated[
+        str,
+        Field(
+            description="The one URI of a place in the working tree: `file://` and its path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it."
+        ),
+    ]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
 
 
@@ -12683,9 +12798,9 @@ class TabCheckReady(WireModel, frozen=True, extra="forbid"):
 
     verdict: Literal["ready"]
     name: Annotated[str, Field(description="The name the knowledge base gave the resource.")]
-    media_type: Annotated[
-        str | None, Field(alias="mediaType", description="The media type of its primary representation. Absent when it said none.")
-    ] = None
+    media_type: Annotated[str | None, Field(alias="mediaType", description="The media type of its display. Absent when it said none.")] = (
+        None
+    )
 
 
 class TabCheckUnknown(WireModel, frozen=True, extra="forbid"):
@@ -12945,7 +13060,10 @@ class UploadProgressStarted(WireModel, frozen=True, extra="forbid"):
     phase: Literal["started"]
     total_bytes: Annotated[
         int | None,
-        Field(alias="totalBytes", description="How many bytes the upload is: its ByteSource's length. Absent when the source states none."),
+        Field(
+            alias="totalBytes",
+            description="How many bytes the upload is: the length of its ByteSource, or of all of them together. Absent when one states none.",
+        ),
     ] = None
 
 
@@ -12958,13 +13076,16 @@ class UploadProgressProgress(WireModel, frozen=True, extra="forbid"):
     bytes_uploaded: Annotated[int, Field(alias="bytesUploaded", description="How many bytes are sent so far.")]
     total_bytes: Annotated[
         int | None,
-        Field(alias="totalBytes", description="How many bytes the upload is: its ByteSource's length. Absent when the source states none."),
+        Field(
+            alias="totalBytes",
+            description="How many bytes the upload is: the length of its ByteSource, or of all of them together. Absent when one states none.",
+        ),
     ] = None
 
 
 class UploadProgressFinished(WireModel, frozen=True, extra="forbid"):
     """
-    The upload ended, and the resource is made.
+    The upload ended: the resource it made, or added a representation to.
     """
 
     phase: Literal["finished"]
@@ -12974,7 +13095,7 @@ class UploadProgressFinished(WireModel, frozen=True, extra="forbid"):
 type UploadProgress = Annotated[
     UploadProgressStarted | UploadProgressProgress | UploadProgressFinished,
     Field(
-        description="What an upload reports as it goes, told apart by `phase`: that it began, with its size when its ByteSource states one, then the bytes sent so far, then the resource made. An upload whose source states no length reports none: a size it made up would be a size the caller could not tell from a true one.",
+        description="What an upload reports as it goes, told apart by `phase`: that it began, with its size when its ByteSource states one, then the bytes sent so far, then the resource they are of. An upload of several files reports them as one: its size is all of theirs, stated when every ByteSource states its own. An upload with a source that states no length reports none: a size it made up would be a size the caller could not tell from a true one.",
         discriminator="phase",
     ),
 ]
@@ -13540,7 +13661,7 @@ class YieldCloneCreateCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the primary Representation). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported.",
+            description="Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported.",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
@@ -13585,7 +13706,7 @@ class YieldClonePersistCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's primary Representation, the one home of a storage URI.",
+            description="The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI.",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
@@ -13665,7 +13786,7 @@ class YieldCreateCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's primary Representation (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
+            description="The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
@@ -13701,7 +13822,7 @@ class YieldCreateOk(WireModel, frozen=True):
 
 class YieldUpdateCommand(WireModel, frozen=True):
     """
-    Bus command to update a yielded resource's storage content.
+    Bus command to record new bytes of a resource's display.
     """
 
     user_id: Annotated[
@@ -13713,7 +13834,7 @@ class YieldUpdateCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's primary Representation (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
+            description="Where the new bytes are: the place of the resource's display, which an update leaves where it is. Any other is refused. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]

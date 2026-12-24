@@ -24,9 +24,11 @@ function makeResource(
   };
 }
 
+/** A display, unless `overrides` says another `rel`. */
 function makeRep(overrides?: Partial<Representation>): Representation {
   return {
     mediaType: 'text/plain',
+    rel: 'display',
     ...overrides,
   };
 }
@@ -48,10 +50,27 @@ describe('getResourceId', () => {
 });
 
 describe('getPrimaryRepresentation', () => {
-  test('returns first from array', () => {
-    const rep = makeRep({ mediaType: 'text/markdown' });
-    const r = makeResource({ representations: [rep, makeRep()] });
-    expect(getPrimaryRepresentation(r)).toEqual(rep);
+  test('returns the display, wherever in the list it is', () => {
+    const display = makeRep({ mediaType: 'image/png' });
+    const source = makeRep({ rel: 'source' });
+    const thumbnail = makeRep({ rel: 'thumbnail' });
+    for (const representations of [
+      [display, source, thumbnail],
+      [source, display, thumbnail],
+      [source, thumbnail, display],
+    ])
+      expect(getPrimaryRepresentation(makeResource({ representations }))).toBe(
+        display,
+      );
+  });
+
+  test('returns undefined where none is the display: nothing stands in for it', () => {
+    const source = makeRep({ rel: 'source' });
+    const unsaid = makeRep({ rel: undefined });
+    for (const representations of [source, unsaid, [source, unsaid], []])
+      expect(
+        getPrimaryRepresentation(makeResource({ representations })),
+      ).toBeUndefined();
   });
 
   test('returns single representation', () => {

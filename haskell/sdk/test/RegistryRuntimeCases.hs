@@ -79,9 +79,10 @@ rig time fixtures = do
       options = Bus.BusOptions (Time.now time) (Time.waitUntil time) (UUID.toText <$> fresh)
       contents =
         Content.ContentTransport
+          (\_ _ -> ioError (userError "Unexpected upload"))
           (\_ _ _ -> ioError (userError "Unexpected upload"))
-          (\_ -> ioError (userError "Unexpected binary read"))
-          (\_ _ -> ioError (userError "Unexpected streamed read"))
+          (\_ _ -> ioError (userError "Unexpected binary read"))
+          (\_ _ _ -> ioError (userError "Unexpected streamed read"))
           (\_ -> fixture fixtures "GetResourceResponse")
           (\_ -> fixture fixtures "GetAnnotationsResponse")
           (\_ -> fixture fixtures "AnchoredTextAnswer")

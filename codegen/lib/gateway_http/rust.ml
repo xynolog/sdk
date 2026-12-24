@@ -3,8 +3,8 @@
    includes): the methods the operations use; each operation as a Route
    constant named for its operationId, with its method, path and media
    types; each header it is asked with and each it answers with as a
-   constant; an upload's members, a variant each,
-   with the name each is sent under and whether every upload sends it; and
+   constant; each query parameter as a constant; the members of each upload,
+   a variant each, with the name each is sent under and whether every upload sends it; and
    the client secret form, its fixed members as they are and the others the
    account's, in the schema's order. Sending a form is the SDK's own. And
    the Archivist's (rust/sdk/src/generated/archivist_http.rs, which
@@ -66,29 +66,38 @@ let header way h =
 
 let field_variant (f : Model.upload_field) = Text.pascal f.field
 
-let upload_fields (m : Model.t) =
+let query p =
+  R.Const
+    {
+      doc = [];
+      attrs = [];
+      vis = Pub;
+      name = "QUERY_" ^ Text.upper_snake p;
+      ty = R.str_ty;
+      value = R.Str p;
+    }
+
+let upload_fields (u : Model.upload) =
+  let name = u.schema ^ "Field" in
   let arms value =
-    List.map
-      (fun f -> (R.Path [ "UploadField"; field_variant f ], value f))
-      m.upload_fields
+    List.map (fun f -> (R.Path [ name; field_variant f ], value f)) u.fields
   in
   [
     R.Enum
       {
-        doc = [ "A member of an upload (`ResourceUpload`)." ];
+        doc = [ "A member of a `" ^ u.schema ^ "`." ];
         attrs = [ derive [ "Clone"; "Copy"; "Debug"; "PartialEq"; "Eq" ] ];
         vis = Pub;
-        name = "UploadField";
+        name;
         generics = [];
-        variants =
-          List.map (fun f -> R.variant (field_variant f)) m.upload_fields;
+        variants = List.map (fun f -> R.variant (field_variant f)) u.fields;
       };
     R.Blank;
     R.Impl
       {
         generics = [];
         trait_ = None;
-        for_ = R.named "UploadField";
+        for_ = R.named name;
         items =
           [
             R.I_const
@@ -96,14 +105,13 @@ let upload_fields (m : Model.t) =
                 doc = [ "Every member, in the schema's order." ];
                 vis = Pub;
                 name = "ALL";
-                ty =
-                  R.Array_of (R.named "UploadField", List.length m.upload_fields);
+                ty = R.Array_of (R.named name, List.length u.fields);
                 value =
                   Some
                     (R.Array
                        (List.map
-                          (fun f -> R.Path [ "UploadField"; field_variant f ])
-                          m.upload_fields));
+                          (fun f -> R.Path [ name; field_variant f ])
+                          u.fields));
               };
             R.I_blank;
             R.I_fn
@@ -218,7 +226,8 @@ let file (m : Model.t) =
         @ List.concat_map (fun r -> [ route r; R.Blank ]) m.routes
         @ List.map (header "REQUEST") m.asked
         @ List.map (header "RESPONSE") m.answered
-        @ [ R.Blank ] @ upload_fields m
+        @ List.map query m.queried
+        @ List.concat_map (fun u -> R.Blank :: upload_fields u) m.uploads
         @ [ R.Blank; client_secret_form m ]);
   }
 

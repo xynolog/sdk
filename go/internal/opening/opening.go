@@ -1,6 +1,6 @@
-// Package opening is how an upload's source is opened for each sending and
-// read, held to the length it states: the one way the SDK's transport and its
-// test double both read it.
+// Package opening is how an upload's sources are opened for each sending and
+// read, each held to the length it states: the one way the SDK's transport
+// and its test double both read them.
 package opening
 
 import (
@@ -31,7 +31,7 @@ type Source struct {
 	Open   func() (io.ReadCloser, *Failure)
 }
 
-// Of is source as its sendings read it.
+// of is source as its sendings read it.
 //
 // Produced bytes are opened by their Open, and their length is the one they
 // state. A held file is its caller's: what a sending opens of it reads it at
@@ -42,7 +42,7 @@ type Source struct {
 // The section runs past that size to the file's end, so a file that grows
 // while a sending reads it gives more than it states, which the sending
 // refuses rather than cutting short.
-func Of(source api.ByteSource) (Source, *Failure) {
+func of(source api.ByteSource) (Source, *Failure) {
 	switch source := source.(type) {
 	case api.ProducedBytes:
 		return Source{Length: source.Length, Open: func() (io.ReadCloser, *Failure) {
@@ -74,6 +74,27 @@ func Of(source api.ByteSource) (Source, *Failure) {
 	return Source{}, &Failure{Why: fmt.Sprintf("it is a %T, neither an api.HeldBytes nor an api.ProducedBytes", source)}
 }
 
+// Each is an upload's sources as its sendings read them, in their order, and
+// how many bytes they are in all: nil when one of them states no length.
+func Each(sources []api.ByteSource) ([]Source, *int64, *Failure) {
+	var each []Source
+	size := new(int64)
+	for _, stated := range sources {
+		source, failed := of(stated)
+		if failed != nil {
+			return nil, nil, failed
+		}
+		each = append(each, source)
+		switch {
+		case source.Length == nil:
+			size = nil
+		case size != nil:
+			*size += *source.Length
+		}
+	}
+	return each, size, nil
+}
+
 // sizeOf is how many bytes file holds now. A file that is not a regular
 // file, a directory among them, has no size to send.
 func sizeOf(file *os.File) (int64, *Failure) {
@@ -102,9 +123,6 @@ type Reading struct {
 func HeldTo(opened io.Reader, length *int64) *Reading {
 	return &Reading{opened: opened, length: length}
 }
-
-// Given is how many bytes the opening has given.
-func (r *Reading) Given() int64 { return r.given }
 
 // Next reads the opening's next bytes into buffer: how many, and whether the
 // opening has given its last. A read that fails, a byte past the length the

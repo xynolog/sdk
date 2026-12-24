@@ -33,6 +33,7 @@ import xynolog.testing.GetBinary;
 import xynolog.testing.GetBinaryStream;
 import xynolog.testing.GetResourceGraph;
 import xynolog.testing.InMemoryContent;
+import xynolog.testing.PutRepresentation;
 import xynolog.testing.RequestLogEntry;
 import xynolog.testing.StubGateway;
 import xynolog.testing.TestClient;
@@ -40,10 +41,15 @@ import xynolog.transport.Carried;
 import xynolog.transport.Events;
 import xynolog.transport.Frame;
 import xynolog.transport.Heard;
+import xynolog.transport.Upload;
+import xynolog.types.AddRepresentationResponse;
+import xynolog.types.AddedRepresentationRole;
 import xynolog.types.AnnotationTarget;
 import xynolog.types.BeckonSparkleEvent;
+import xynolog.types.Binary;
 import xynolog.types.BindInitiateCommand;
 import xynolog.types.BrowseDirectoryRequestSort;
+import xynolog.types.ByteSources;
 import xynolog.types.CancelledJobConclusion;
 import xynolog.types.CreateAnnotationRequest;
 import xynolog.types.Delivered;
@@ -59,7 +65,10 @@ import xynolog.types.MarkJobQueuedEvent;
 import xynolog.types.MarkSubmitEvent;
 import xynolog.types.MatchSearchRequest;
 import xynolog.types.Motivation;
+import xynolog.types.PutRepresentationRequest;
+import xynolog.types.RepresentationRel;
 import xynolog.types.ResourceErrorEvent;
+import xynolog.types.ResourceRepresentation;
 import xynolog.types.TagSchema;
 import xynolog.types.TextQuoteSelector;
 
@@ -215,8 +224,10 @@ final class NamespacesTest {
     void browseReadsAResourceThroughTheContent() throws Exception {
         assertEquals(RESOURCE, assertInstanceOf(GetResourceGraph.class, read(client.getBrowse().resourceGraphFuture(RESOURCE))).getResourceId());
         assertEquals(RESOURCE, assertInstanceOf(GetAnchoredText.class, read(client.getBrowse().resourceAnchoredTextFuture(RESOURCE))).getResourceId());
-        assertEquals(RESOURCE, assertInstanceOf(GetBinary.class, read(client.getBrowse().resourceRepresentationFuture(RESOURCE))).getResourceId());
-        assertEquals(RESOURCE, assertInstanceOf(GetBinaryStream.class, read(client.getBrowse().resourceRepresentationStreamFuture(RESOURCE))).getResourceId());
+        assertEquals(RESOURCE, assertInstanceOf(GetBinary.class, read(client.getBrowse().resourceRepresentationFuture(RESOURCE, null))).getResourceId());
+        assertEquals("9f86d081", assertInstanceOf(GetBinary.class, read(client.getBrowse().resourceRepresentationFuture(RESOURCE, "9f86d081"))).getChecksum());
+        assertEquals(RESOURCE, assertInstanceOf(GetBinaryStream.class, read(client.getBrowse().resourceRepresentationStreamFuture(RESOURCE, null))).getResourceId());
+        assertEquals("9f86d081", assertInstanceOf(GetBinaryStream.class, read(client.getBrowse().resourceRepresentationStreamFuture(RESOURCE, "9f86d081"))).getChecksum());
     }
 
     @Test
@@ -280,6 +291,19 @@ final class NamespacesTest {
         assertEquals("yield:clone-token-requested", asked(client.getYield().cloneTokenFuture(RESOURCE)));
         assertEquals("yield:clone-resource-requested", asked(client.getYield().fromTokenFuture("tok-1")));
         assertEquals("yield:clone", said("yield:clone", () -> client.getYield().clone()).getChannel());
+    }
+
+    @Test
+    void yieldAddsAFileToAResource() throws Exception {
+        content.seed(RESOURCE, new ResourceRepresentation(new Binary("the picture".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "image/png"));
+        PutRepresentationRequest drawing = PutRepresentationRequest.builder(
+                ByteSources.byteSourceOf("strokes".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "application/vnd.apple.drawing", AddedRepresentationRole.Source, "file://sketch.drawing").build();
+        try (Upload<AddRepresentationResponse> upload = client.getYield().representation(RESOURCE, drawing)) {
+            PutRepresentation put = assertInstanceOf(PutRepresentation.class, read(upload.awaitFuture()));
+            assertEquals(RESOURCE, put.getResourceId());
+            assertEquals(drawing, put.getRequest());
+            assertEquals(RepresentationRel.Source, upload.awaitFuture().get(10, SECONDS).getRepresentation().getRel());
+        }
     }
 
     @Test

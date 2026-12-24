@@ -10,7 +10,7 @@ export const SPAN_BUS_EMIT = 'bus.emit:{channel}';
 /** A frame the client received, and the work done for it, in the trace the frame was sent under. A frame sent under no trace is received in a span with no parent, the root of a trace of its own, and its work continues that trace when the installed tracer records the span (definitions/schemas/client/types/delivered.ml `trace`). */
 export const SPAN_BUS_RECV = 'bus.recv:{channel}';
 
-/** An upload. */
+/** An upload: of a resource, with its further files if it has any, or of one more representation of a resource. */
 export const SPAN_CONTENT_PUT = 'content.put';
 
 /** A read of a resource's bytes. */

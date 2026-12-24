@@ -31,9 +31,6 @@ let refuse = Definitions.refuse
 (* Go's own types, which package api's are written of. *)
 let builtins = [ "string"; "bool"; "int"; "float64"; "byte"; "error"; "any" ]
 
-(* What an [*Upload] gives once waited for (go/content.go). *)
-let upload_gives = "CreateResourceResponse"
-
 (* Go's keywords, and the package every signature here names, which a
    parameter of the name would hide. *)
 let reserved =
@@ -122,13 +119,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> Unnamed [ pointer "Cached" [ returned m ] ]
     | Stream, _ -> Unnamed [ pointer "Running" [ returned m ] ]
     | Delegation, _ -> Unnamed [ pointer "Delegation" [ returned m ] ]
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as content.go types it. *)
-        if returned m <> Named ("api." ^ upload_gives) then
-          refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
-            m.namespace m.name upload_gives;
-        Unnamed [ Pointer (Named "Upload") ]
+    | Upload, _ -> Unnamed [ pointer "Upload" [ returned m ] ]
     | Claims, _ -> Unnamed [ Pointer (Named "Claims") ]
     | Events, _ ->
         Unnamed

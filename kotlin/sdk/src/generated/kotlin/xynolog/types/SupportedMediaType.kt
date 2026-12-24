@@ -107,6 +107,9 @@ public enum class SupportedMediaType(
     @SerialName("image/x-icon")
     ImageXIcon("image/x-icon"),
 
+    @SerialName("application/vnd.apple.drawing")
+    ApplicationVndAppleDrawing("application/vnd.apple.drawing"),
+
     @SerialName("video/mp4")
     VideoMp4("video/mp4"),
 

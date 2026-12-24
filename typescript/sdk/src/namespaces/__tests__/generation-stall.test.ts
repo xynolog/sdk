@@ -112,6 +112,7 @@ function createMockTransport(responses: ResponseMap): {
 function makeMockContent(): IContentTransport {
   return {
     putBinary: vi.fn(),
+    putRepresentation: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
     getResourceGraph: vi.fn(),

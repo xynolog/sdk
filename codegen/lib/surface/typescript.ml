@@ -53,9 +53,6 @@ let wrappers =
     ("Observable", "rxjs");
   ]
 
-(* What an [UploadObservable] gives once awaited (sdk/src/awaitable.ts). *)
-let upload_gives = "CreateResourceResponse"
-
 let rec names_in (t : T.type_) =
   match t with
   | T_name n -> [ n ]
@@ -111,13 +108,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> T_generic ("CacheObservable", [ returned m ])
     | Stream, _ -> T_generic ("StreamObservable", [ returned m ])
     | Delegation, _ -> T_generic ("DelegationObservable", [ returned m ])
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as awaitable.ts types it. *)
-        if returned m <> names.named upload_gives then
-          refuse "%s: %s.%s is an upload, and an UploadObservable gives %s"
-            Methods.file m.namespace m.name upload_gives;
-        T_name "UploadObservable"
+    | Upload, _ -> T_generic ("UploadObservable", [ returned m ])
     | Claims, _ -> T_name "ClaimsObservable"
     | Events, _ ->
         T_generic ("Observable", [ T_union [ returned m; T_name "Refused" ] ])

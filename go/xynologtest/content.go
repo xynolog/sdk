@@ -2,16 +2,19 @@ package xynologtest
 
 // A xynolog.ContentTransport with no wire, for tests.
 //
-// It keeps what PutBinary receives and gives it back to a read, and records
-// every call made of it. A read of a resource nobody stored fails as
-// not-found, as a gateway's would, so a test that forgot to seed its content
-// fails where it forgot rather than on bytes the double made up. A read of an
-// anchored text nobody seeded fails the same way, though a gateway would
-// answer `unknown`: an answer is a test's to give.
+// It keeps the files PutBinary and PutRepresentation receive and gives them
+// back to a read, and records every call made of it. A read of a resource or
+// of a checksum nobody stored fails as not-found, and so does a file added to
+// a resource nobody stored, as a gateway's would, so a test that forgot to
+// seed its content fails where it forgot rather than on what the double made
+// up. A read of an anchored text nobody seeded fails the same way, though a
+// gateway would answer `unknown`: an answer is a test's to give.
 
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"slices"
@@ -20,25 +23,59 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/opening"
+	"github.com/xynolog/sdk/go/internal/resourcepath"
 )
 
 // ContentCall is one call made of the content transport: its operation, as
-// the surface table names it (putBinary, getBinary, getBinaryStream,
-// getResourceGraph, getAnnotations, getAnchoredText), and what it was given.
+// the surface table names it (putBinary, putRepresentation, getBinary,
+// getBinaryStream, getResourceGraph, getAnnotations, getAnchoredText), and
+// what it was given.
 type ContentCall struct {
 	Operation string
-	// Resource is the resource a read names; the zero ResourceId for an
-	// upload.
+	// Resource is the resource a read or an upload of one more file names; the
+	// zero ResourceId for an upload of a resource.
 	Resource api.ResourceId
-	// Put is what an upload was given; nil for a read.
+	// Checksum is the one a read of a resource's bytes names; nil for a read of
+	// its display, and for any other call.
+	Checksum *string
+	// Put is what an upload of a resource was given; nil for any other call.
 	Put *api.PutBinaryRequest
+	// Added is what an upload of one more file was given; nil for any other
+	// call.
+	Added *api.PutRepresentationRequest
+}
+
+// storedFile is a file a resource holds: what a description would say of it,
+// and its bytes.
+type storedFile struct {
+	representation api.Representation
+	data           api.Binary
+}
+
+func (f storedFile) isDisplay() bool {
+	return *f.representation.Rel == api.RepresentationRelDisplay
+}
+
+// fileOf is data as a file a resource holds, stated as stated says, with the
+// checksum and the size of its bytes.
+func fileOf(stated api.Representation, data []byte) storedFile {
+	sum := sha256.Sum256(data)
+	stated.Checksum, stated.ByteSize = new(hex.EncodeToString(sum[:])), new(len(data))
+	return storedFile{representation: stated, data: data}
+}
+
+// addedFile is data as the file request adds to a resource.
+func addedFile(request api.PutRepresentationRequest, data []byte) storedFile {
+	return fileOf(api.Representation{
+		MediaType: request.Format, Rel: new(api.RepresentationRel(request.Rel)), StorageUri: &request.StorageUri, Language: request.Language,
+	}, data)
 }
 
 // InMemoryContent is a content transport that keeps what it is given (see the
 // file's documentation).
 type InMemoryContent struct {
 	mu          sync.Mutex
-	stored      map[api.ResourceId]api.ResourceRepresentation
+	stored      map[api.ResourceId][]storedFile
 	graphs      map[api.ResourceId]api.GetResourceResponse
 	annotations map[api.ResourceId]api.GetAnnotationsResponse
 	anchored    map[api.ResourceId]api.AnchoredTextAnswer
@@ -50,18 +87,19 @@ var _ xynolog.ContentTransport = (*InMemoryContent)(nil)
 // NewInMemoryContent is an InMemoryContent holding nothing.
 func NewInMemoryContent() *InMemoryContent {
 	return &InMemoryContent{
-		stored:      map[api.ResourceId]api.ResourceRepresentation{},
+		stored:      map[api.ResourceId][]storedFile{},
 		graphs:      map[api.ResourceId]api.GetResourceResponse{},
 		annotations: map[api.ResourceId]api.GetAnnotationsResponse{},
 		anchored:    map[api.ResourceId]api.AnchoredTextAnswer{},
 	}
 }
 
-// Seed stores content as the bytes of resource.
+// Seed stores content as resource's display, in place of the one it had.
 func (c *InMemoryContent) Seed(resource api.ResourceId, content api.ResourceRepresentation) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.stored[resource] = content
+	display := fileOf(api.Representation{MediaType: content.ContentType, Rel: new(api.RepresentationRelDisplay)}, content.Data)
+	c.stored[resource] = append(slices.DeleteFunc(c.stored[resource], storedFile.isDisplay), display)
 }
 
 // SeedGraph stores graph as the description of resource.
@@ -99,7 +137,7 @@ func (c *InMemoryContent) record(call ContentCall) {
 	c.calls = append(c.calls, call)
 }
 
-// notFound is the refusal of a read of what nobody stored.
+// notFound is the refusal of a call that names what nobody stored.
 func notFound(what string, resource api.ResourceId) error {
 	return &xynolog.TransportError{Code: api.TransportErrorCodeNotFound, Message: fmt.Sprintf("InMemoryContent: no %s stored for %s", what, resource)}
 }
@@ -116,59 +154,135 @@ func read[T any](c *InMemoryContent, held map[api.ResourceId]T, what string, res
 	return value, nil
 }
 
-// PutBinary opens the upload's source once, as the SDK's transport does,
-// stores its bytes under an id of this double's making, test-content-<n>, and
-// reports their size when the source states it, that all of them were sent,
-// and the resource made. A source that cannot be opened or read, or that
-// gives other than the length it states, fails the upload as the transport
-// fails it (xynolog.UploadSourceFailed), and what it opened is closed.
-func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequest) *xynolog.Upload {
-	return xynolog.NewUpload(func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
-		source, failed := opening.Of(request.File)
-		var total *int
-		if source.Length != nil {
-			total = new(int(*source.Length))
+// hold stores file as one of resource's, and is what resource then says of it.
+// A resource holds the same bytes once: of bytes it holds already, that is
+// what it said of them, and nothing is stored. The caller holds c.mu.
+func (c *InMemoryContent) hold(resource api.ResourceId, file storedFile) api.Representation {
+	for _, held := range c.stored[resource] {
+		if *held.representation.Checksum == *file.representation.Checksum {
+			return held.representation
 		}
-		// A held file whose size cannot be read has none: the upload begins
-		// stating none, and ends with its source's failure.
-		var started api.UploadProgress
-		if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: total}); err != nil {
-			return api.CreateResourceResponse{}, err
-		}
-		report(started)
-		if failed != nil {
-			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
-		}
+	}
+	c.stored[resource] = append(c.stored[resource], file)
+	return file.representation
+}
+
+// receive opens each source of an upload by method to path once, reads it as
+// the SDK's transport does, and is their bytes. It reports their size when
+// each source states its own, and that all of them were sent. A source that
+// cannot be opened or read, or that gives other than the length it states,
+// fails the upload as the transport fails it (xynolog.UploadSourceFailed), and
+// what it opened is closed.
+func receive(method, path string, report func(api.UploadProgress), files ...api.ByteSource) ([][]byte, error) {
+	sources, size, failed := opening.Each(files)
+	var total *int
+	if size != nil {
+		total = new(int(*size))
+	}
+	// A held file whose size cannot be read has none: the upload begins
+	// stating none, and ends with its source's failure.
+	var started, sent api.UploadProgress
+	if err := started.From(api.UploadProgressStarted{Phase: api.UploadProgressStartedPhaseStarted, TotalBytes: total}); err != nil {
+		return nil, err
+	}
+	report(started)
+	if failed != nil {
+		return nil, xynolog.UploadSourceFailed(method, path, failed)
+	}
+	var contents [][]byte
+	received := 0
+	for _, source := range sources {
 		content, failed := readSource(source)
 		if failed != nil {
-			return api.CreateResourceResponse{}, xynolog.UploadSourceFailed(failed)
+			return nil, xynolog.UploadSourceFailed(method, path, failed)
 		}
-		var sent api.UploadProgress
-		if err := sent.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: len(content), TotalBytes: total}); err != nil {
+		contents = append(contents, content)
+		received += len(content)
+	}
+	if err := sent.From(api.UploadProgressProgress{Phase: api.UploadProgressProgressPhaseProgress, BytesUploaded: received, TotalBytes: total}); err != nil {
+		return nil, err
+	}
+	report(sent)
+	return contents, nil
+}
+
+// PutBinary receives the upload's files (see receive), and stores them under
+// an id of this double's making, test-content-<n>.
+func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequest) *xynolog.Upload[api.CreateResourceResponse] {
+	return xynolog.NewUpload(func(created api.CreateResourceResponse) api.ResourceId { return created.ResourceId }, func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
+		var further []api.PutRepresentationRequest
+		if request.Representations != nil {
+			further = *request.Representations
+		}
+		files := []api.ByteSource{request.File}
+		for _, added := range further {
+			files = append(files, added.File)
+		}
+		contents, err := receive(xynolog.RouteUploadResource.Method, xynolog.RouteUploadResource.Path, report, files...)
+		if err != nil {
 			return api.CreateResourceResponse{}, err
 		}
 		c.mu.Lock()
+		defer c.mu.Unlock()
 		resource, err := api.ParseResourceId(fmt.Sprintf("test-content-%d", len(c.stored)+1))
 		if err != nil {
-			c.mu.Unlock()
 			return api.CreateResourceResponse{}, err
 		}
-		c.stored[resource] = api.ResourceRepresentation{Data: api.Binary(content), ContentType: request.Format}
+		c.hold(resource, fileOf(api.Representation{
+			MediaType: request.Format, Rel: new(api.RepresentationRelDisplay), StorageUri: &request.StorageUri, Language: request.Language,
+		}, contents[0]))
+		for i, added := range further {
+			c.hold(resource, addedFile(added, contents[i+1]))
+		}
 		c.calls = append(c.calls, ContentCall{Operation: "putBinary", Put: &request})
-		c.mu.Unlock()
-		report(sent)
 		return api.CreateResourceResponse{ResourceId: resource}, nil
 	})
 }
 
-func (c *InMemoryContent) GetBinary(_ context.Context, resource api.ResourceId) (api.ResourceRepresentation, error) {
-	c.record(ContentCall{Operation: "getBinary", Resource: resource})
-	return read(c, c.stored, "content", resource)
+// PutRepresentation receives the upload's file (see receive), stores it as
+// one of resource's, and answers with what resource then says of it. A resource
+// with nothing stored is not found.
+func (c *InMemoryContent) PutRepresentation(_ context.Context, resource api.ResourceId, request api.PutRepresentationRequest) *xynolog.Upload[api.AddRepresentationResponse] {
+	return xynolog.NewUpload(func(api.AddRepresentationResponse) api.ResourceId { return resource }, func(report func(api.UploadProgress)) (api.AddRepresentationResponse, error) {
+		contents, err := receive(xynolog.RouteUploadRepresentation.Method, resourcepath.Of(xynolog.RouteUploadRepresentation.Path, resource), report, request.File)
+		if err != nil {
+			return api.AddRepresentationResponse{}, err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.calls = append(c.calls, ContentCall{Operation: "putRepresentation", Resource: resource, Added: &request})
+		if len(c.stored[resource]) == 0 {
+			return api.AddRepresentationResponse{}, notFound("content", resource)
+		}
+		return api.AddRepresentationResponse{Representation: c.hold(resource, addedFile(request, contents[0]))}, nil
+	})
 }
 
-func (c *InMemoryContent) GetBinaryStream(_ context.Context, resource api.ResourceId) (api.ResourceRepresentationStream, error) {
-	c.record(ContentCall{Operation: "getBinaryStream", Resource: resource})
-	content, err := read(c, c.stored, "content", resource)
+// content is the file of resource's that checksum names, its display where it
+// is nil, or not found.
+func (c *InMemoryContent) content(resource api.ResourceId, checksum *string) (api.ResourceRepresentation, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	named := storedFile.isDisplay
+	if checksum != nil {
+		named = func(file storedFile) bool { return *file.representation.Checksum == *checksum }
+	}
+	at := slices.IndexFunc(c.stored[resource], named)
+	if at < 0 {
+		return api.ResourceRepresentation{}, notFound("content", resource)
+	}
+	found := c.stored[resource][at]
+	return api.ResourceRepresentation{Data: found.data, ContentType: found.representation.MediaType}, nil
+}
+
+func (c *InMemoryContent) GetBinary(_ context.Context, resource api.ResourceId, checksum *string) (api.ResourceRepresentation, error) {
+	c.record(ContentCall{Operation: "getBinary", Resource: resource, Checksum: checksum})
+	return c.content(resource, checksum)
+}
+
+func (c *InMemoryContent) GetBinaryStream(_ context.Context, resource api.ResourceId, checksum *string) (api.ResourceRepresentationStream, error) {
+	c.record(ContentCall{Operation: "getBinaryStream", Resource: resource, Checksum: checksum})
+	content, err := c.content(resource, checksum)
 	if err != nil {
 		return api.ResourceRepresentationStream{}, err
 	}

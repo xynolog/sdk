@@ -12,14 +12,17 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"iter"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
@@ -231,6 +234,42 @@ func TestWithNoProviderAFrameIsContinuedInTheTraceItBrought(t *testing.T) {
 	}
 	if got := Received(bus.Channel("beckon:focus"), nil, nil); got != nil {
 		t.Fatalf("a frame sent under no trace is continued in %+v", got)
+	}
+}
+
+// An upload's span states the size of all its files, and none when one of them
+// states no length.
+func TestAnUploadsSpanStatesTheSizeOfAllItsFiles(t *testing.T) {
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
+	}))
+	defer gateway.Close()
+	transport := transportTo(gateway.URL, gateway.Client(), NewVariable("a-token"), nil)
+	defer transport.Close()
+	unsized := api.ProducedBytes{Open: func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("strokes")), nil }}
+	for _, c := range []struct {
+		further api.ByteSource
+		size    attribute.Value
+		stated  bool
+	}{
+		{api.ByteSourceOf([]byte("strokes")), attribute.Int64Value(14), true},
+		{unsized, attribute.Value{}, false},
+	} {
+		tracer := &sampling.Tracer{Samples: true}
+		tracing(t, tracer.Provider())
+		request := api.PutBinaryRequest{Name: "A sketch", File: api.ByteSourceOf([]byte("picture")), Format: "image/png", StorageUri: "file://sketch.png", Representations: &[]api.PutRepresentationRequest{{File: c.further, Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing"}}}
+		if _, err := NewHTTPContentTransport(transport).PutBinary(context.Background(), request).Wait(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		begun := tracer.Named(spanContentPut.name)
+		if len(begun) != 1 {
+			t.Fatalf("the upload began %d spans of its own, want one", len(begun))
+		}
+		if size, stated := begun[0].Attributes.Value(keyContentSizeBytes); stated != c.stated || size != c.size {
+			t.Errorf("the upload's span states the size %v (%v), want %v (%v)", size.AsInterface(), stated, c.size.AsInterface(), c.stated)
+		}
 	}
 }
 

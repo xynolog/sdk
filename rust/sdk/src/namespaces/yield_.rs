@@ -14,11 +14,11 @@ use crate::timing::{
 use crate::transport::{ContentTransport, Upload};
 use crate::types::ResourceId;
 use crate::types::{
-    CloneResourceWithTokenResponse, CreateFromTokenOptions, CreateResourceResponse,
-    GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest, YieldCloneTokenRequest,
-    YieldJobCompleteCommand, YieldJobCreateCommand,
+    AddRepresentationResponse, CloneResourceWithTokenResponse, CreateFromTokenOptions,
+    CreateResourceResponse, GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest,
+    YieldCloneTokenRequest, YieldJobCompleteCommand, YieldJobCreateCommand,
 };
-use crate::types::{Envelope, PutBinaryRequest, byte_source_of};
+use crate::types::{Envelope, PutBinaryRequest, PutRepresentationRequest, byte_source_of};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -44,10 +44,20 @@ impl Yield {
 }
 
 impl YieldNamespace for Yield {
-    /// Upload bytes as a new resource: the upload's progress, and the id of
-    /// the resource created.
-    fn resource(&self, data: PutBinaryRequest) -> Upload {
+    /// Upload bytes as a new resource, and its further files with it: the
+    /// upload's progress, and the id of the resource created.
+    fn resource(&self, data: PutBinaryRequest) -> Upload<CreateResourceResponse> {
         self.content.put_binary(data)
+    }
+
+    /// Upload one more file of a resource, beside its display: the upload's
+    /// progress, and the representation as the resource now holds it.
+    fn representation(
+        &self,
+        resource_id: &ResourceId,
+        data: PutRepresentationRequest,
+    ) -> Upload<AddRepresentationResponse> {
+        self.content.put_representation(resource_id, data)
     }
 
     /// Delegate the making of a resource from a gathered context as a `yield`

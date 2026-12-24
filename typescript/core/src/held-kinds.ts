@@ -108,6 +108,14 @@ export const LastEventIds = heldKind<
 >();
 
 /**
+ * The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`.
+ */
+export type MemoryLimit = components['schemas']['MemoryLimit'];
+
+/** `value` held as the type `MemoryLimit`, unchecked: a value is held to its schema where it is read. */
+export const MemoryLimit = heldKind<MemoryLimit, string>();
+
+/**
  * Where a Neo4j listens, and how it is reached: the scheme picks the
  * connection. `bolt://` is Bolt (`bolt://host:7687`); `bolt+s://` is Bolt
  * encrypted, with the server's certificate verified. There is no `bolt+ssc://`:

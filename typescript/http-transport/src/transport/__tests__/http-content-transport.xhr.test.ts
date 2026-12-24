@@ -1,6 +1,6 @@
 /**
- * The upload path a browser page takes: `HttpContentTransport.putBinary`
- * through `XMLHttpRequest`, wherever there is one. Where there is none the
+ * The upload path a browser page takes: `HttpContentTransport.putBinary` and
+ * `putRepresentation` through `XMLHttpRequest`, wherever there is one. Where there is none the
  * upload goes through the transport's `fetch`, and
  * `http-content-transport.upload.test.ts` holds that against a real server;
  * `http-transport.http-paths.test.ts` holds the form's shape.
@@ -21,6 +21,8 @@ import {
   jobId,
   resourceId,
   DEFAULT_TRANSPORT_TIMING,
+  type ByteSource,
+  type PutBinaryRequest,
 } from '@xynolog/core';
 import type { KyInstance } from 'ky';
 
@@ -249,6 +251,21 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     await expect(promise).resolves.toEqual({ resourceId: 'new-res-2' });
   });
 
+  test("refuses a format that would write a line of its own in its file's part, and makes no request", async () => {
+    const { content } = makeTransportAndContent();
+
+    await expect(
+      content.putBinary({
+        name: 'a',
+        file: new Blob(['a']),
+        format: 'text/plain\r\nX-Header: d',
+        storageUri: 'file://a',
+      }),
+    ).rejects.toMatchObject({ name: 'TransportError', code: 'error' });
+
+    expect(FakeXHR.instances).toEqual([]);
+  });
+
   test('sends a held source through XMLHttpRequest as it is, asked for progress or not', async () => {
     const { content } = makeTransportAndContent();
 
@@ -417,6 +434,147 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     xhr.fireSuccess(202, { resourceId: 'r' });
 
     await expect(promise).resolves.toEqual({ resourceId: 'r' });
+    expect(progress).toEqual([
+      { bytesUploaded: 40, totalBytes: 100 },
+      { bytesUploaded: 100, totalBytes: 100 },
+    ]);
+  });
+
+  /** An upload of a hundred bytes, and beside them what `further` gives. */
+  const withFurther = (...further: ByteSource[]): PutBinaryRequest => ({
+    name: 'a',
+    file: new Blob([HUNDRED]),
+    format: 'text/plain',
+    storageUri: 'file://a',
+    representations: further.map((file, at) => ({
+      file,
+      format: 'image/png',
+      rel: 'other',
+      storageUri: `file://further/${at}.png`,
+    })),
+  });
+
+  test("progress is one count of all the files' bytes: never the form's between them", async () => {
+    const { content } = makeTransportAndContent();
+    const progress: unknown[] = [];
+    const [second, third] = ['y'.repeat(50), 'z'.repeat(25)] as const;
+
+    const promise = content.putBinary(
+      withFurther(new Blob([second]), new Blob([third])),
+      { onProgress: (report) => progress.push(report) },
+    );
+    const xhr = FakeXHR.instances[0]!;
+    await fireFileProgress(xhr, HUNDRED, 100);
+    await fireFileProgress(xhr, second, 0);
+    await fireFileProgress(xhr, second, 20);
+    await fireFileProgress(xhr, third, 5);
+    xhr.fireSuccess(202, { resourceId: 'r' });
+
+    await expect(promise).resolves.toEqual({ resourceId: 'r' });
+    expect(progress).toEqual([
+      { bytesUploaded: 100, totalBytes: 175 },
+      { bytesUploaded: 120, totalBytes: 175 },
+      { bytesUploaded: 155, totalBytes: 175 },
+      { bytesUploaded: 175, totalBytes: 175 },
+    ]);
+    const parts = (await formOf(xhr)).getAll('representation') as File[];
+    expect(parts.map(({ name }) => name)).toEqual(['0.png', '1.png']);
+    expect(await Promise.all(parts.map((part) => part.text()))).toEqual([
+      second,
+      third,
+    ]);
+  });
+
+  test('one source that states no length leaves the upload with no total', async () => {
+    const { content } = makeTransportAndContent();
+    const progress: unknown[] = [];
+
+    const promise = content.putBinary(
+      withFurther({ open: byteSourceOf(new Uint8Array(50)).open }),
+      { onProgress: (report) => progress.push(report) },
+    );
+    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(1));
+    FakeXHR.instances[0]!.fireSuccess(202, { resourceId: 'r' });
+
+    await expect(promise).resolves.toEqual({ resourceId: 'r' });
+    expect(progress).toEqual([{ bytesUploaded: 150 }]);
+  });
+
+  test('a further file whose source fails ends the upload with a TransportError coded error, reported and sent nowhere, and every opening is released', async () => {
+    const { content, transport } = makeTransportAndContent();
+    const errors: unknown[] = [];
+    transport.errors$.subscribe((e) => errors.push(e));
+    let released = 0;
+    let opened = 0;
+    const endless = {
+      open: () => {
+        opened += 1;
+        return new ReadableStream<Uint8Array>({
+          pull(controller) {
+            controller.enqueue(new Uint8Array(4));
+          },
+          cancel() {
+            released += 1;
+          },
+        });
+      },
+      length: 8,
+    };
+
+    const failure = await content
+      .putBinary(withFurther(byteSourceOf(new Uint8Array(3)), endless))
+      .catch((e: unknown) => e);
+
+    expect(failure).toBeInstanceOf(TransportError);
+    expect(failure).toMatchObject({ code: 'error' });
+    expect(errors).toEqual([failure]);
+    expect({ opened, released }).toEqual({ opened: 1, released: 1 });
+    expect(FakeXHR.instances).toEqual([]);
+  });
+
+  test('a file added to a resource is sent as a new resource is: its route, its parts, its progress, its key kept, its answer returned', async () => {
+    const refresher = vi.fn(async () => 'renewed-token');
+    const { content } = makeTransportAndContent(refresher);
+    const progress: unknown[] = [];
+    const answer = {
+      representation: {
+        mediaType: 'image/png',
+        rel: 'preview',
+        storageUri: 'file://small/a.png',
+      },
+    };
+
+    const promise = content.putRepresentation(
+      resourceId('res-1'),
+      {
+        file: new Blob([HUNDRED]),
+        format: 'image/png',
+        rel: 'preview',
+        storageUri: 'file://small/a.png',
+      },
+      { onProgress: (report) => progress.push(report) },
+    );
+    const first = FakeXHR.instances[0]!;
+    await fireFileProgress(first, HUNDRED, 40);
+    first.fireFailure(401, 'Unauthorized', { error: 'Invalid token' });
+    await vi.waitFor(() => expect(FakeXHR.instances).toHaveLength(2));
+    const second = FakeXHR.instances[1]!;
+    second.fireSuccess(202, answer);
+
+    await expect(promise).resolves.toEqual(answer);
+    expect(second.openCalls).toEqual([
+      { method: 'POST', url: `${testBaseUrl}/resources/res-1/representations` },
+    ]);
+    const headerOf = (xhr: FakeXHR, name: string) =>
+      xhr.setRequestHeaderCalls.find((h) => h.name === name)?.value;
+    expect(headerOf(first, 'Idempotency-Key')).toEqual(expect.any(String));
+    expect(headerOf(second, 'Idempotency-Key')).toBe(
+      headerOf(first, 'Idempotency-Key'),
+    );
+    expect(headerOf(second, 'Authorization')).toBe('Bearer renewed-token');
+    const form = await formOf(second);
+    expect(form.get('rel')).toBe('preview');
+    expect((form.get('file') as File).name).toBe('a.png');
     expect(progress).toEqual([
       { bytesUploaded: 40, totalBytes: 100 },
       { bytesUploaded: 100, totalBytes: 100 },

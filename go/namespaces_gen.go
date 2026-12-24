@@ -33,8 +33,8 @@ type BrowseNamespace interface {
 	ResourceContent(ctx context.Context, resourceId api.ResourceId) (string, error)
 	ResourceGraph(ctx context.Context, resourceId api.ResourceId) (api.GetResourceResponse, error)
 	ResourceAnchoredText(ctx context.Context, resourceId api.ResourceId) (api.AnchoredTextAnswer, error)
-	ResourceRepresentation(ctx context.Context, resourceId api.ResourceId) (api.ResourceRepresentation, error)
-	ResourceRepresentationStream(ctx context.Context, resourceId api.ResourceId) (api.ResourceRepresentationStream, error)
+	ResourceRepresentation(ctx context.Context, resourceId api.ResourceId, checksum *string) (api.ResourceRepresentation, error)
+	ResourceRepresentationStream(ctx context.Context, resourceId api.ResourceId, checksum *string) (api.ResourceRepresentationStream, error)
 	ResourceEvents(ctx context.Context, resourceId api.ResourceId) ([]api.AttributedEvent, error)
 	AnnotationHistory(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId) (api.GetAnnotationHistoryResponse, error)
 	Files(ctx context.Context, dirPath *string, sort *api.BrowseDirectoryRequestSort) (api.BrowseDirectoryResultResponse, error)
@@ -84,7 +84,8 @@ type MatchNamespace interface {
 // YieldNamespace: Creating resources: by upload, by a generation delegated as
 // a job, by cloning.
 type YieldNamespace interface {
-	Resource(ctx context.Context, data api.PutBinaryRequest) *Upload
+	Resource(ctx context.Context, data api.PutBinaryRequest) *Upload[api.CreateResourceResponse]
+	Representation(ctx context.Context, resourceId api.ResourceId, data api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse]
 	Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand]
 	CloneToken(ctx context.Context, resourceId api.ResourceId) (api.CloneResourceWithTokenResponse, error)
 	FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error)

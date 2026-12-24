@@ -4,24 +4,26 @@ import Foundation
 // representations are one representation or a list of them, and its entity types may be left out.
 // These read each, so that nothing that reads a resource narrows those shapes by hand.
 
-/// A resource's primary representation: its one, or the first of its list. Nil for a resource
-/// with none.
-func primaryRepresentation(_ resource: ResourceDescriptor) -> Representation? {
-  switch resource.representations {
-  case .representation(let only): only
-  case .list(let listed): listed.first
-  }
+/// A resource's primary representation: its display, wherever its list holds it. Nil for a resource
+/// with no display: no other representation stands in for it.
+public func primaryRepresentation(_ resource: ResourceDescriptor) -> Representation? {
+  let held =
+    switch resource.representations {
+    case .representation(let only): [only]
+    case .list(let listed): listed
+    }
+  return held.first { $0.rel == .display }
 }
 
 /// The media type of a resource's primary representation, as it is stated. Nil for a resource
-/// with none.
-func primaryMediaType(_ resource: ResourceDescriptor) -> String? {
+/// with no display.
+public func primaryMediaType(_ resource: ResourceDescriptor) -> String? {
   primaryRepresentation(resource)?.mediaType
 }
 
 /// The entity types a resource states, in the order it states them: none for a resource that
 /// states none.
-func resourceEntityTypes(_ resource: ResourceDescriptor) -> [String] {
+public func resourceEntityTypes(_ resource: ResourceDescriptor) -> [String] {
   guard let stated = resource.entityTypes else { return [] }
   return stated
 }

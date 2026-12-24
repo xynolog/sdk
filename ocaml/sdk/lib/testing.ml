@@ -118,9 +118,9 @@ end
 
 let call
     ?(content =
-      fun ~meth:_ ~path:_ ~headers:_ ~body:_ ->
-        (404, [], Eio.Flow.string_source "{}")) t ~sw ~meth ~path ~headers ~body
-    =
+      fun ~meth:_ ~path:_ ~query:_ ~headers:_ ~body:_ ->
+        (404, [], Eio.Flow.string_source "{}")) t ~sw ~meth ~path ~query
+    ~headers ~body =
   let body = Eio.Buf_read.(take_all (of_flow ~max_size:max_int body)) in
   match path with
   | path when path = snd Gateway_http.subscribe_to_bus ->
@@ -221,7 +221,7 @@ let call
                   `Stop_daemon)
           | _ -> send ());
           (202, [], Eio.Flow.string_source "{}"))
-  | _ -> content ~meth ~path ~headers ~body
+  | _ -> content ~meth ~path ~query ~headers ~body
 
 type liveness_scenario = {
   outputs : (unit -> unit) list;

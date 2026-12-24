@@ -30,9 +30,6 @@ module T = Typing
 
 let path = "swift/sdk/Sources/Xynolog/Generated/Namespaces.swift"
 let refuse = Definitions.refuse
-
-(* What an [Upload] gives once awaited (Sources/Xynolog/HTTP/Content.swift). *)
-let upload_gives = "CreateResourceResponse"
 let protocol_name namespace = Text.pascal namespace ^ "NamespaceProtocol"
 
 (* Whether a shape's method is [async], and whether it throws. *)
@@ -95,13 +92,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> Some (S.Generic ("Cached", [ returned m ]))
     | Stream, _ -> Some (S.Generic ("Running", [ returned m ]))
     | Delegation, _ -> Some (S.Generic ("Delegation", [ returned m ]))
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as Content.swift types it. *)
-        if returned m <> S.Named upload_gives then
-          refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
-            m.namespace m.name upload_gives;
-        Some (S.Named "Upload")
+    | Upload, _ -> Some (S.Generic ("Upload", [ returned m ]))
     | Claims, _ -> Some (S.Named "Claims")
     | Events, _ -> Some (S.Generic ("Typed", [ returned m ]))
   in

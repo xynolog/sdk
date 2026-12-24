@@ -1,19 +1,26 @@
-//! A `ContentTransport` with no wire, for tests: it keeps what `put_binary`
-//! receives and gives it back to a read, and records every call made of it.
-//! A read of a resource nobody stored fails as `not-found`, as a gateway's
-//! would, so a test that forgot to seed its content fails where it forgot
-//! rather than on bytes the double made up. A read of an anchored text
-//! nobody seeded fails the same way, though a gateway would answer
-//! `unknown`: an answer is a test's to give.
+//! A `ContentTransport` with no wire, for tests: it keeps the files
+//! `put_binary` and `put_representation` receive and gives each back to a
+//! read, and records every call made of it. A read of a resource nobody
+//! stored, or of a checksum none of its files has, fails as `not-found`, and
+//! so does adding a file to a resource nobody stored, as a gateway's would,
+//! so a test that forgot to seed its content fails where it forgot rather
+//! than on bytes the double made up. A read of an anchored text nobody seeded
+//! fails the same way, though a gateway would answer `unknown`: an answer is
+//! a test's to give. A resource holds the same bytes once, as it does in a
+//! knowledge base.
 
 use crate::errors::TransportError;
 use crate::locked;
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AnchoredTextAnswer, Binary, CreateResourceResponse, GetAnnotationsResponse,
-    GetResourceResponse, Opened, PutBinaryRequest, ResourceId, ResourceRepresentation,
-    ResourceRepresentationStream, UploadProgress, UploadProgressProgress, UploadProgressStarted,
+    AddRepresentationResponse, AddedRepresentationRole, AnchoredTextAnswer, Binary, ByteSource,
+    CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, Opened, PutBinaryRequest,
+    PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
+    ResourceRepresentation, ResourceRepresentationStream, UploadProgress, UploadProgressProgress,
+    UploadProgressStarted,
 };
+use ring::digest::{SHA256, digest};
+use serde_json::json;
 use std::collections::HashMap;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -23,21 +30,118 @@ use tokio::sync::mpsc;
 /// One call made of the content transport.
 #[derive(Debug, Clone)]
 pub enum ContentCall {
-    /// An upload, and the bytes its source gave when it was opened.
+    /// An upload of a resource: the bytes its display's source gave when it
+    /// was opened, and those each further file's did, in their order.
     PutBinary {
         request: Box<PutBinaryRequest>,
         bytes: bytes::Bytes,
+        representations: Vec<bytes::Bytes>,
     },
-    GetBinary(ResourceId),
-    GetBinaryStream(ResourceId),
+    /// An upload of one more file of a resource, and the bytes its source
+    /// gave when it was opened.
+    PutRepresentation {
+        resource_id: ResourceId,
+        request: Box<PutRepresentationRequest>,
+        bytes: bytes::Bytes,
+    },
+    GetBinary {
+        resource_id: ResourceId,
+        checksum: Option<String>,
+    },
+    GetBinaryStream {
+        resource_id: ResourceId,
+        checksum: Option<String>,
+    },
     GetResourceGraph(ResourceId),
     GetAnnotations(ResourceId),
     GetAnchoredText(ResourceId),
 }
 
+/// A file a resource holds: what the resource says of it, and its bytes.
+struct Held {
+    representation: Representation,
+    bytes: bytes::Bytes,
+}
+
+impl Held {
+    /// `bytes` as a file a resource holds, stated as `stated` states it, with
+    /// their checksum and their size. An empty language is none, as an upload
+    /// sends none.
+    fn of(stated: Representation, bytes: bytes::Bytes) -> Held {
+        Held {
+            representation: Representation {
+                language: stated.language.filter(|language| !language.is_empty()),
+                checksum: Some(checksum_of(&bytes)),
+                byte_size: Some(bytes.len() as u64),
+                ..stated
+            },
+            bytes,
+        }
+    }
+
+    /// `bytes` as the file `request` adds to a resource.
+    fn added(request: PutRepresentationRequest, bytes: bytes::Bytes) -> Held {
+        Held::of(
+            Representation {
+                rel: Some(rel_of(request.rel)),
+                storage_uri: Some(request.storage_uri),
+                language: request.language,
+                ..Representation::new(request.format)
+            },
+            bytes,
+        )
+    }
+}
+
+/// A resource's files: its display, and those beside it.
+struct Files {
+    display: Held,
+    further: Vec<Held>,
+}
+
+impl Files {
+    fn of(display: Held) -> Files {
+        Files {
+            display,
+            further: Vec::new(),
+        }
+    }
+
+    /// The display, or the file whose bytes have `checksum`.
+    fn named(&self, checksum: Option<&str>) -> Option<&Held> {
+        match checksum {
+            None => Some(&self.display),
+            Some(_) => std::iter::once(&self.display)
+                .chain(&self.further)
+                .find(|held| held.representation.checksum.as_deref() == checksum),
+        }
+    }
+
+    /// Hold `file`, and give what the resource then says of it: of bytes it
+    /// holds already, what it said of them, and nothing is stored.
+    fn hold(&mut self, file: Held) -> Representation {
+        if let Some(held) = self.named(file.representation.checksum.as_deref()) {
+            return held.representation.clone();
+        }
+        let representation = file.representation.clone();
+        self.further.push(file);
+        representation
+    }
+}
+
+/// The checksum a representation states of its bytes: their SHA-256, in
+/// lowercase hexadecimal.
+fn checksum_of(bytes: &[u8]) -> String {
+    digest(&SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 #[derive(Default)]
 struct Inner {
-    stored: Mutex<HashMap<ResourceId, ResourceRepresentation>>,
+    stored: Mutex<HashMap<ResourceId, Files>>,
     graphs: Mutex<HashMap<ResourceId, GetResourceResponse>>,
     annotations: Mutex<HashMap<ResourceId, GetAnnotationsResponse>>,
     anchored_texts: Mutex<HashMap<ResourceId, AnchoredTextAnswer>>,
@@ -63,9 +167,16 @@ impl InMemoryContent {
         InMemoryContent::default()
     }
 
-    /// Store `content` as the bytes of `resource_id`.
+    /// Store `content` as the display of `resource_id`, and its only file.
     pub fn seed(&self, resource_id: &ResourceId, content: ResourceRepresentation) {
-        locked(&self.inner.stored).insert(resource_id.clone(), content);
+        let display = Representation {
+            rel: Some(RepresentationRel::Display),
+            ..Representation::new(content.content_type)
+        };
+        locked(&self.inner.stored).insert(
+            resource_id.clone(),
+            Files::of(Held::of(display, content.data.0)),
+        );
     }
 
     /// Store `graph` as the description of `resource_id`.
@@ -88,12 +199,73 @@ impl InMemoryContent {
         locked(&self.inner.calls).clone()
     }
 
-    fn read(&self, resource_id: &ResourceId) -> Result<ResourceRepresentation, TransportError> {
+    fn read(
+        &self,
+        resource_id: &ResourceId,
+        checksum: Option<&str>,
+    ) -> Result<ResourceRepresentation, TransportError> {
         locked(&self.inner.stored)
             .get(resource_id)
-            .cloned()
-            .ok_or_else(|| not_found("content", resource_id))
+            .and_then(|files| files.named(checksum))
+            .map(|held| ResourceRepresentation {
+                data: Binary(held.bytes.clone()),
+                content_type: held.representation.media_type.clone(),
+            })
+            .ok_or_else(|| match checksum {
+                None => not_found("content", resource_id),
+                Some(checksum) => {
+                    not_found(&format!("content of checksum {checksum}"), resource_id)
+                }
+            })
     }
+
+    /// An upload of `files`, each read whole in its turn and all counted as
+    /// one, answered with what `store` makes of the bytes each gave.
+    fn upload<T>(
+        &self,
+        files: Vec<ByteSource>,
+        store: impl FnOnce(&Inner, Vec<bytes::Bytes>) -> Result<(ResourceId, T), TransportError>
+        + Send
+        + 'static,
+    ) -> Upload<T> {
+        let (progress, reported) = mpsc::unbounded_channel();
+        let inner = self.inner.clone();
+        Upload::new(
+            reported,
+            Box::pin(async move {
+                // A held file that cannot be opened has no length: the upload
+                // begins stating none, and ends with its source's failure.
+                let opened = open_each(&files).await;
+                let total_bytes = opened
+                    .as_ref()
+                    .ok()
+                    .and_then(|opened| opened.iter().map(|opened| opened.length).sum());
+                let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
+                    total_bytes,
+                    ..UploadProgressStarted::new()
+                }));
+                let mut bytes = Vec::with_capacity(files.len());
+                for opened in opened? {
+                    bytes.push(read_whole(opened).await?);
+                }
+                let bytes_uploaded = bytes.iter().map(|bytes| bytes.len() as u64).sum();
+                let _ = progress.send(UploadProgress::Progress(UploadProgressProgress {
+                    total_bytes,
+                    ..UploadProgressProgress::new(bytes_uploaded)
+                }));
+                store(&inner, bytes)
+            }),
+        )
+    }
+}
+
+/// Each source opened, in their order.
+async fn open_each(files: &[ByteSource]) -> Result<Vec<Opened>, TransportError> {
+    let mut opened = Vec::with_capacity(files.len());
+    for file in files {
+        opened.push(file.open().await?);
+    }
+    Ok(opened)
 }
 
 /// Every byte an opening of a source gives, read once and held to the
@@ -106,6 +278,15 @@ async fn read_whole(opened: Opened) -> Result<bytes::Bytes, TransportError> {
         whole.extend_from_slice(&read?);
     }
     Ok(whole.freeze())
+}
+
+/// What a representation says it is for, of a file added for `role`: the
+/// wire's one word for both.
+fn rel_of(role: AddedRepresentationRole) -> RepresentationRel {
+    match serde_json::from_value(json!(role)) {
+        Ok(rel) => rel,
+        Err(refused) => unreachable!("a file is added for what no representation is: {refused}"),
+    }
 }
 
 /// A stream of the one chunk it was made with.
@@ -121,65 +302,90 @@ impl futures_core::Stream for Once {
 
 impl ContentTransport for InMemoryContent {
     /// Stored under an id of this double's making, `test-content-<n>`.
-    fn put_binary(&self, request: PutBinaryRequest) -> Upload {
-        let (progress, reported) = mpsc::unbounded_channel();
-        let inner = self.inner.clone();
-        Upload::new(
-            reported,
-            Box::pin(async move {
-                // A held file that cannot be opened has no length: the upload
-                // begins stating none, and ends with its source's failure.
-                let opened = request.file.open().await;
-                let total_bytes = opened.as_ref().ok().and_then(|opened| opened.length);
-                let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
-                    total_bytes,
-                    ..UploadProgressStarted::new()
-                }));
-                let bytes = read_whole(opened?).await?;
-                let resource_id = {
-                    let mut stored = locked(&inner.stored);
-                    let resource_id: ResourceId =
-                        super::as_id(&format!("test-content-{}", stored.len() + 1));
-                    stored.insert(
-                        resource_id.clone(),
-                        ResourceRepresentation {
-                            data: Binary(bytes.clone()),
-                            content_type: request.format.clone(),
-                        },
-                    );
-                    resource_id
-                };
-                let bytes_uploaded = bytes.len() as u64;
-                locked(&inner.calls).push(ContentCall::PutBinary {
-                    request: Box::new(request),
-                    bytes,
-                });
-                let _ = progress.send(UploadProgress::Progress(UploadProgressProgress {
-                    total_bytes,
-                    ..UploadProgressProgress::new(bytes_uploaded)
-                }));
-                Ok(CreateResourceResponse { resource_id })
-            }),
-        )
+    fn put_binary(&self, request: PutBinaryRequest) -> Upload<CreateResourceResponse> {
+        let further = request.representations.iter().flatten();
+        let files = std::iter::once(&request.file)
+            .chain(further.map(|further| &further.file))
+            .cloned()
+            .collect();
+        self.upload(files, move |inner, mut files| {
+            let representations = files.split_off(1);
+            let bytes = files.remove(0);
+            let mut stored = locked(&inner.stored);
+            let resource_id: ResourceId =
+                super::as_id(&format!("test-content-{}", stored.len() + 1));
+            let display = Representation {
+                rel: Some(RepresentationRel::Display),
+                storage_uri: Some(request.storage_uri.clone()),
+                language: request.language.clone(),
+                ..Representation::new(request.format.clone())
+            };
+            let mut held = Files::of(Held::of(display, bytes.clone()));
+            let further = request.representations.iter().flatten().cloned();
+            for (further, bytes) in further.zip(representations.iter().cloned()) {
+                held.hold(Held::added(further, bytes));
+            }
+            stored.insert(resource_id.clone(), held);
+            locked(&inner.calls).push(ContentCall::PutBinary {
+                request: Box::new(request),
+                bytes,
+                representations,
+            });
+            let created = CreateResourceResponse {
+                resource_id: resource_id.clone(),
+            };
+            Ok((resource_id, created))
+        })
+    }
+
+    /// Answered with the representation that holds the bytes its source gave:
+    /// the one `request` states, or the one that held them before.
+    fn put_representation(
+        &self,
+        resource_id: &ResourceId,
+        request: PutRepresentationRequest,
+    ) -> Upload<AddRepresentationResponse> {
+        let resource_id = resource_id.clone();
+        self.upload(vec![request.file.clone()], move |inner, mut files| {
+            let bytes = files.remove(0);
+            locked(&inner.calls).push(ContentCall::PutRepresentation {
+                resource_id: resource_id.clone(),
+                request: Box::new(request.clone()),
+                bytes: bytes.clone(),
+            });
+            let representation = locked(&inner.stored)
+                .get_mut(&resource_id)
+                .ok_or_else(|| not_found("content", &resource_id))?
+                .hold(Held::added(request, bytes));
+            Ok((resource_id, AddRepresentationResponse { representation }))
+        })
     }
 
     fn get_binary<'a>(
         &'a self,
         resource_id: &'a ResourceId,
+        checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentation, TransportError>> {
         Box::pin(async move {
-            locked(&self.inner.calls).push(ContentCall::GetBinary(resource_id.clone()));
-            self.read(resource_id)
+            locked(&self.inner.calls).push(ContentCall::GetBinary {
+                resource_id: resource_id.clone(),
+                checksum: checksum.map(str::to_owned),
+            });
+            self.read(resource_id, checksum)
         })
     }
 
     fn get_binary_stream<'a>(
         &'a self,
         resource_id: &'a ResourceId,
+        checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>> {
         Box::pin(async move {
-            locked(&self.inner.calls).push(ContentCall::GetBinaryStream(resource_id.clone()));
-            let content = self.read(resource_id)?;
+            locked(&self.inner.calls).push(ContentCall::GetBinaryStream {
+                resource_id: resource_id.clone(),
+                checksum: checksum.map(str::to_owned),
+            });
+            let content = self.read(resource_id, checksum)?;
             Ok(ResourceRepresentationStream {
                 stream: Box::pin(Once(Some(content.data.0))),
                 content_type: content.content_type,

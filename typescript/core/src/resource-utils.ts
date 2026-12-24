@@ -32,19 +32,22 @@ function isRepresentation(value: unknown): value is Representation {
 }
 
 /**
- * The primary representation: the only one, or the first of the list;
- * undefined for an empty list, or for no resource. A resource that states no
- * `representations`, or one that is neither one representation nor a list of
- * them, is no ResourceDescriptor and is refused, as the Rust and Python SDKs
- * refuse it when they decode it (protocol/specs/src/resources/reader-cases.json).
+ * The primary representation: the resource's display, the one whose `rel` is
+ * `display`, wherever it is in the list. Undefined for a resource with none,
+ * since no other representation stands in for it, and for no resource. A
+ * resource that states no `representations`, or one that is neither one
+ * representation nor a list of them, is no ResourceDescriptor and is refused,
+ * as the Rust and Python SDKs refuse it when they decode it
+ * (protocol/specs/src/resources/reader-cases.json).
  */
 export function getPrimaryRepresentation(
   resource: ResourceDescriptor | undefined,
 ): Representation | undefined {
   if (resource === undefined) return undefined;
   const stated: unknown = resource.representations;
-  if (isRepresentation(stated)) return stated;
-  if (Array.isArray(stated) && stated.every(isRepresentation)) return stated[0];
+  const held: unknown[] = Array.isArray(stated) ? stated : [stated];
+  if (held.every(isRepresentation))
+    return held.find(({ rel }) => rel === 'display');
   throw new TransportError(
     `The resource ${resource['@id']} is no ResourceDescriptor: its representations are ${stated === undefined ? 'not stated' : 'neither one representation nor a list of them'}`,
     'error' satisfies TransportErrorCode,
@@ -74,8 +77,9 @@ export function getLanguage(
  * Get the storage URI from the primary representation — the field's ONE
  * home: bytes are a fact about a rendition, so their location lives on the
  * Representation, never on the descriptor. This is the accessor every
- * descriptor-holding read goes through; `undefined` means the resource has no
- * stored bytes.
+ * descriptor-holding read goes through, and it says where the display's bytes
+ * are: `undefined` means the resource has no display, or a display with no
+ * stored bytes. Its other representations each have a `storageUri` of their own.
  *
  * @param resource - ResourceDescriptor
  * @returns Storage URI or undefined

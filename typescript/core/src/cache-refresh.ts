@@ -303,6 +303,26 @@ export const CACHE_REFRESH = {
       removes: [],
     },
   ],
+  /** A representation was added to the resource, which its description lists. */
+  'yield:representation-added': [
+    {
+      reach: 'subject',
+      names: { resource: ['resourceId'] },
+      refetches: ['resource', 'resources', 'matchedResources'],
+      writes: [],
+      removes: [],
+    },
+  ],
+  /** A representation was removed from the resource. */
+  'yield:representation-removed': [
+    {
+      reach: 'subject',
+      names: { resource: ['resourceId'] },
+      refetches: ['resource', 'resources', 'matchedResources'],
+      writes: [],
+      removes: [],
+    },
+  ],
   /** An entity type was added to the knowledge base. */
   'frame:entity-type-added': [
     {
@@ -342,6 +362,8 @@ export const CACHE_REFRESH_CHANNELS = [
   'yield:updated',
   'yield:cloned',
   'yield:moved',
+  'yield:representation-added',
+  'yield:representation-removed',
   'frame:entity-type-added',
   'frame:tag-schema-added',
 ] as const;

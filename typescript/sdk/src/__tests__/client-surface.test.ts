@@ -21,15 +21,18 @@ import {
   resourceId,
   type AnnotationId,
   type BodyOperation,
+  type ByteSource,
   type EventMap,
   type GatheredContext,
   type GenerationJobParams,
+  type GetBinaryOptions,
   type IContentTransport,
   type IGatewayOperations,
   type JobListRequest,
   type MarkJobParams,
   type Motivation,
   type PutBinaryRequest,
+  type PutRepresentationRequest,
   type ResourceId,
   type ClaimOptions,
   type CreateFromTokenOptions,
@@ -119,6 +122,17 @@ const aid = (args: Args): AnnotationId =>
   annotationId(String(args['annotationId']));
 const optional = <T>(value: protocolData.Json | undefined): T | undefined =>
   value === undefined ? undefined : (value as T);
+/** An upload as the table writes it: its bytes are text. */
+type Written<Request> = Omit<Request, 'file'> & { file: string };
+const sourceOf = (text: string): ByteSource =>
+  byteSourceOf(new TextEncoder().encode(text));
+const sent = ({
+  file,
+  ...stated
+}: Written<PutRepresentationRequest>): PutRepresentationRequest => ({
+  ...stated,
+  file: sourceOf(file),
+});
 const gatewayOf = <T>(namespace: T | undefined): T => {
   if (!namespace)
     throw new Error('a client with a gateway has auth and system');
@@ -143,9 +157,10 @@ const CALLS: Calls = {
     resourceContent: (c, a) => c.browse.resourceContent(rid(a)),
     resourceGraph: (c, a) => c.browse.resourceGraph(rid(a)),
     resourceAnchoredText: (c, a) => c.browse.resourceAnchoredText(rid(a)),
-    resourceRepresentation: (c, a) => c.browse.resourceRepresentation(rid(a)),
+    resourceRepresentation: (c, a) =>
+      c.browse.resourceRepresentation(rid(a), optional(a['checksum'])),
     resourceRepresentationStream: (c, a) =>
-      c.browse.resourceRepresentationStream(rid(a)),
+      c.browse.resourceRepresentationStream(rid(a), optional(a['checksum'])),
     resourceEvents: (c, a) => c.browse.resourceEvents(rid(a)),
     annotationHistory: (c, a) => c.browse.annotationHistory(rid(a), aid(a)),
     files: (c, a) =>
@@ -216,19 +231,20 @@ const CALLS: Calls = {
   },
   yield: {
     resource: (c, a) => {
-      const data = a['data'] as {
-        name: string;
-        file: string;
-        format: string;
-        storageUri: string;
-      };
+      const { file, representations, ...stated } = a['data'] as Written<
+        Omit<PutBinaryRequest, 'representations'>
+      > & { representations?: Written<PutRepresentationRequest>[] };
       return c.yield.resource({
-        name: data.name,
-        file: byteSourceOf(new TextEncoder().encode(data.file)),
-        format: data.format,
-        storageUri: data.storageUri,
+        ...stated,
+        file: sourceOf(file),
+        representations: representations?.map(sent),
       });
     },
+    representation: (c, a) =>
+      c.yield.representation(
+        rid(a),
+        sent(a['data'] as unknown as Written<PutRepresentationRequest>),
+      ),
     delegate: (c, a) =>
       c.yield.delegate(
         a['params'] as unknown as GenerationJobParams,
@@ -290,9 +306,21 @@ interface Recorded {
 }
 
 function recordingContent(calls: Recorded[]): IContentTransport {
-  const read = (operation: string, id: ResourceId): void => {
-    calls.push({ operation, given: { resourceId: id as string } });
+  const read = (
+    operation: string,
+    id: ResourceId,
+    options?: GetBinaryOptions,
+  ): void => {
+    calls.push({
+      operation,
+      given: wired({ resourceId: id, checksum: options?.checksum }),
+    });
   };
+  /** A file as it was given, its bytes as the table writes them. */
+  const givenOf = async ({ file, ...stated }: PutRepresentationRequest) => ({
+    ...stated,
+    content: await new Response(openSource(file)).text(),
+  });
   return {
     async putBinary(request: PutBinaryRequest) {
       calls.push({
@@ -303,16 +331,26 @@ function recordingContent(calls: Recorded[]): IContentTransport {
           format: request.format,
           storageUri: request.storageUri,
           cloneToken: request.cloneToken,
+          representations:
+            request.representations &&
+            (await Promise.all(request.representations.map(givenOf))),
         }),
       });
       return { resourceId: resourceId('res-new') };
     },
-    async getBinary(id) {
-      read('getBinary', id);
+    async putRepresentation(id, request) {
+      calls.push({
+        operation: 'putRepresentation',
+        given: wired({ resourceId: id, ...(await givenOf(request)) }),
+      });
+      return { representation: { mediaType: request.format } };
+    },
+    async getBinary(id, options) {
+      read('getBinary', id, options);
       return { data: Binary(new Uint8Array()), contentType: 'text/plain' };
     },
-    async getBinaryStream(id) {
-      read('getBinaryStream', id);
+    async getBinaryStream(id, options) {
+      read('getBinaryStream', id, options);
       return {
         stream: new ReadableStream<Uint8Array>(),
         contentType: 'text/plain',
@@ -395,7 +433,7 @@ function started(
       return;
     case 'upload':
       expect(returned).toBeInstanceOf(UploadObservable);
-      (returned as UploadObservable).subscribe({ error: () => {} });
+      (returned as UploadObservable<unknown>).subscribe({ error: () => {} });
       return;
     case 'events':
       expect(returned).toBeInstanceOf(Observable);

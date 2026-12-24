@@ -3,8 +3,8 @@
 # ruff: noqa: E501, I001, RUF002, RUF022, RUF100
 
 """The gateway's HTTP surface: its operations, the media types each sends and
-answers with, the headers they name, a bus frame's members, and the client
-secret form.
+answers with, the headers they name, their query parameters, a bus frame's
+members, and the client secret form.
 """
 
 from dataclasses import dataclass
@@ -46,6 +46,7 @@ __all__ = [
     "GET_STATUS",
     "GET_STATUS_ANSWERS",
     "GatewayRoute",
+    "QUERY_CHECKSUM",
     "REQUEST_HEADER_IDEMPOTENCY_KEY",
     "REQUEST_HEADER_TRACEPARENT",
     "REQUEST_HEADER_TRACESTATE",
@@ -56,6 +57,9 @@ __all__ = [
     "SUBSCRIBE_TO_BUS",
     "SUBSCRIBE_TO_BUS_ANSWERS",
     "SUBSCRIBE_TO_BUS_SENDS",
+    "UPLOAD_REPRESENTATION",
+    "UPLOAD_REPRESENTATION_ANSWERS",
+    "UPLOAD_REPRESENTATION_SENDS",
     "UPLOAD_RESOURCE",
     "UPLOAD_RESOURCE_ANSWERS",
     "UPLOAD_RESOURCE_SENDS",
@@ -106,6 +110,9 @@ UPLOAD_RESOURCE: Final = GatewayRoute(method="POST", path="/resources")
 # `getResourceRepresentation`.
 GET_RESOURCE_REPRESENTATION: Final = GatewayRoute(method="GET", path="/resources/{id}")
 
+# `uploadRepresentation`.
+UPLOAD_REPRESENTATION: Final = GatewayRoute(method="POST", path="/resources/{id}/representations")
+
 # `getResourceJsonLd`.
 GET_RESOURCE_JSON_LD: Final = GatewayRoute(method="GET", path="/resources/{id}/jsonld")
 
@@ -133,6 +140,8 @@ EMIT_ON_BUS_ANSWERS: Final = "application/json"
 UPLOAD_RESOURCE_SENDS: Final = "multipart/form-data"
 UPLOAD_RESOURCE_ANSWERS: Final = "application/json"
 GET_RESOURCE_REPRESENTATION_ANSWERS: Final = "*/*"
+UPLOAD_REPRESENTATION_SENDS: Final = "multipart/form-data"
+UPLOAD_REPRESENTATION_ANSWERS: Final = "application/json"
 GET_RESOURCE_JSON_LD_ANSWERS: Final = "application/ld+json"
 GET_RESOURCE_ANNOTATIONS_ANSWERS: Final = "application/json"
 GET_RESOURCE_ANCHORED_TEXT_ANSWERS: Final = "application/json"
@@ -145,6 +154,8 @@ RESPONSE_HEADER_CACHE_CONTROL: Final = "Cache-Control"
 RESPONSE_HEADER_LINK: Final = "Link"
 RESPONSE_HEADER_RETRY_AFTER: Final = "Retry-After"
 RESPONSE_HEADER_WWW_AUTHENTICATE: Final = "WWW-Authenticate"
+
+QUERY_CHECKSUM: Final = "checksum"
 
 BUS_FRAME_CHANNEL: Final = "channel"
 BUS_FRAME_CORRELATION_ID: Final = "correlationId"

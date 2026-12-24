@@ -132,7 +132,9 @@ class Behind:
             resource = resource_of(payload)
             if resource in self.failing:
                 raise TransportError("error", f"{resource} could not be read")
-            representations: list[JsonValue] = [{"mediaType": self.media_types[resource]}] if resource in self.media_types else []
+            representations: list[JsonValue] = (
+                [{"mediaType": self.media_types[resource], "rel": "display"}] if resource in self.media_types else []
+            )
             described: JsonObject = {
                 "@context": "https://schema.org",
                 "@id": resource,

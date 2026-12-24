@@ -89,7 +89,8 @@ BUS_RECV: Final = SpanRow(
     always=("bus.channel",),
 )
 
-# An upload.
+# An upload: of a resource, with its further files if it has any, or of one more representation
+# of a resource.
 CONTENT_PUT: Final = SpanRow(
     name="content.put",
     kind="client",

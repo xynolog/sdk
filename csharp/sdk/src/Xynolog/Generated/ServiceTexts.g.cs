@@ -14,7 +14,7 @@ public static class ServiceTexts
     /// <summary>A resource's view, in the state directory. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /view/path.</summary>
     public static string ArchivistLayoutViewPath(string shard, string resourceId) => global::System.String.Concat("resources/", shard, "/", resourceId, ".json");
 
-    /// <summary>An entry of the storage-uri index, which names the resource whose content is at a storage URI. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path.</summary>
+    /// <summary>An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path.</summary>
     public static string ArchivistLayoutStorageUriIndexPath(string shard, string uriHash) => global::System.String.Concat("projections/storage-uri/", shard, "/", uriHash, ".json");
 
     /// <summary>An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /anchoredTextEntry/path.</summary>
@@ -68,49 +68,52 @@ public static class ServiceTexts
     /// <summary>A target whose resource's content cannot be annotated: `{mediaType}` is its media type. protocol/specs/src/archivist/messages.json, /refusals/9/message.</summary>
     public static string ArchivistMessagesRefusalsNotAnnotatable(string mediaType) => global::System.String.Concat("\"", mediaType, "\" cannot be annotated");
 
-    /// <summary>A storage URI that does not begin `file://`: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/10/message.</summary>
+    /// <summary>New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/10/message.</summary>
+    public static string ArchivistMessagesRefusalsUpdateNotTheDisplay(string uri) => global::System.String.Concat("The resource's display is not at this storage URI: ", uri);
+
+    /// <summary>A storage URI that does not begin `file://`: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriScheme(string uri) => global::System.String.Concat("Invalid storage URI (must start with file://): ", uri);
 
-    /// <summary>A storage URI naming a place outside the working tree: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
+    /// <summary>A storage URI naming a place outside the working tree: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriOutside(string uri) => global::System.String.Concat("Invalid storage URI (must name a file inside the working tree): ", uri);
 
-    /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
+    /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
     public static string ArchivistMessagesRefusalsChecksumMismatch(string uri, string expected, string actual) => global::System.String.Concat("Checksum mismatch for ", uri, ": expected ", expected, "... but got ", actual, "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?");
 
-    /// <summary>A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
+    /// <summary>A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
     public static string ArchivistMessagesRefusalsUnarchiveWithoutFile(string uri) => global::System.String.Concat("Cannot unarchive: file not found at ", uri);
 
-    /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
+    /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
     public static string ArchivistMessagesRefusalsEntityTypeNotRegistered(string types) => global::System.String.Concat("Entity type not registered: ", types);
 
-    /// <summary>A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no representation, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
+    /// <summary>A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
     public static string ArchivistMessagesRefusalsResourceNotFound() => "Resource not found";
 
-    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
+    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotatedResourceNotFound(string resourceId) => global::System.String.Concat("Resource ", resourceId, " not found in view storage");
 
-    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
+    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotationNotFound() => "Annotation not found";
 
-    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
+    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
     public static string ArchivistMessagesRefusalsPathEscapes() => "path escapes project root";
 
-    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
+    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
     public static string ArchivistMessagesRefusalsPathNotFound() => "path not found";
 
-    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
+    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
     public static string ArchivistMessagesRefusalsCloneSourceNotFound() => "Resource not found";
 
-    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
+    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
     public static string ArchivistMessagesRefusalsCloneContentNotFound() => "Resource content not found";
 
-    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
+    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
     public static string ArchivistMessagesRefusalsInvalidToken() => "Invalid or expired token";
 
-    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
+    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/24/message.</summary>
     public static string ArchivistMessagesRefusalsTokenExpired() => "Token expired";
 
-    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/24/message.</summary>
+    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/25/message.</summary>
     public static string ArchivistMessagesRefusalsTokenSourceNotFound() => "Source resource not found";
 
     /// <summary>A listing of the log's streams that failed. protocol/specs/src/archivist/messages.json, /http/0/error.</summary>
@@ -128,44 +131,80 @@ public static class ServiceTexts
     /// <summary>No view of the resource: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/4/error.</summary>
     public static string ArchivistMessagesHttpContentNoResource(string id) => global::System.String.Concat("Resource not found: ", id);
 
-    /// <summary>A view with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/5/error.</summary>
+    /// <summary>A view with no display, or one with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/5/error.</summary>
     public static string ArchivistMessagesHttpContentNoRepresentation(string id) => global::System.String.Concat("Resource representation not found: no storageUri for ", id);
 
-    /// <summary>A resource with no events, and `__system__`, which names no resource. protocol/specs/src/archivist/messages.json, /http/6/error.</summary>
+    /// <summary>A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked. protocol/specs/src/archivist/messages.json, /http/6/error.</summary>
+    public static string ArchivistMessagesHttpContentNoChecksum(string id, string checksum) => global::System.String.Concat("Resource representation not found: ", id, " holds none with checksum ", checksum);
+
+    /// <summary>A resource with no events, and `__system__`, which names no resource. protocol/specs/src/archivist/messages.json, /http/7/error.</summary>
     public static string ArchivistMessagesHttpJsonldNotFound() => "Resource not found";
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/7/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/8/error.</summary>
     public static string ArchivistMessagesHttpAnnotationsNotFound() => "Resource not found";
 
-    /// <summary>A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/8/error.</summary>
+    /// <summary>A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/9/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextReadFailed() => "anchored-text read failed";
 
-    /// <summary>A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/9/error.</summary>
+    /// <summary>A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/10/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextNotAWrite(string why) => global::System.String.Concat("The body is no AnchoredTextWrite: ", why);
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/10/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/11/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextWriteNotFound() => "Resource not found";
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/11/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/12/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextStoredNotFound() => "Resource not found";
 
-    /// <summary>No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/12/error.</summary>
+    /// <summary>No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/13/error.</summary>
     public static string ArchivistMessagesHttpAnchoredTextNoEntry() => "No entry is stored for this content";
 
-    /// <summary>An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/13/error.</summary>
+    /// <summary>An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/14/error.</summary>
     public static string ArchivistMessagesHttpUploadUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
 
-    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/14/error.</summary>
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/15/error.</summary>
     public static string ArchivistMessagesHttpUploadNotMultipart() => "The body is not multipart/form-data";
 
-    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/15/error.</summary>
+    /// <summary>A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/16/error.</summary>
     public static string ArchivistMessagesHttpUploadUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
 
-    /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/16/error.</summary>
+    /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
     public static string ArchivistMessagesHttpUploadKeyReused() => "This Idempotency-Key names a resource recorded from other fields or other bytes";
 
-    /// <summary>A record that is refused: `{refusal}` is the refusal's message, as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
+    /// <summary>Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
     public static string ArchivistMessagesHttpUploadRefused(string refusal) => refusal;
+
+    /// <summary>A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/19/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
+
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/20/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationNotMultipart() => "The body is not multipart/form-data";
+
+    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/21/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
+
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/22/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationNoResource() => "Resource not found";
+
+    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationRefused(string refusal) => refusal;
+
+    /// <summary>A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/24/error.</summary>
+    public static string ArchivistMessagesHttpUploadPlaceInvalid(string refusal) => refusal;
+
+    /// <summary>A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
+    public static string ArchivistMessagesHttpUploadPlaceHidden(string uri) => global::System.String.Concat("Invalid storage URI (must not name a hidden file or directory): ", uri);
+
+    /// <summary>A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
+    public static string ArchivistMessagesHttpUploadPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
+
+    /// <summary>A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/27/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationPlaceInvalid(string refusal) => refusal;
+
+    /// <summary>A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationPlaceHidden(string uri) => global::System.String.Concat("Invalid storage URI (must not name a hidden file or directory): ", uri);
+
+    /// <summary>A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>
     public static string ArchivistMessagesLoggedNotAnEventFieldsWhat(string path, string line) => global::System.String.Concat(path, " line ", line, " is not an event");
@@ -263,7 +302,7 @@ public static class ServiceTexts
     /// <summary>A resource the knowledge base does not hold: an `{id}` that is no ResourceId, one the Archivist holds no view of, or one whose bytes the Archivist answers it does not hold the resource of. protocol/specs/src/gateway/messages.json, /messages/16/error.</summary>
     public static string GatewayMessagesMessagesResourceNotFound() => "Resource not found";
 
-    /// <summary>A resource the knowledge base holds, whose bytes the Archivist answers it does not hold. protocol/specs/src/gateway/messages.json, /messages/17/error.</summary>
+    /// <summary>A resource the knowledge base holds, whose bytes the Archivist answers it does not hold, or which has no representation with the `checksum` asked for. protocol/specs/src/gateway/messages.json, /messages/17/error.</summary>
     public static string GatewayMessagesMessagesRepresentationNotFound() => "Resource representation not found";
 
     /// <summary>An emit whose `correlationId` another client has claimed: `{correlationId}` is it. protocol/specs/src/gateway/messages.json, /messages/18/error.</summary>

@@ -4,11 +4,11 @@ module HttpCases (httpCases) where
 
 import BusLogCases (busLineHead, tableParts)
 import Control.Concurrent (threadDelay)
-import Control.Concurrent.Async (async, cancel, race, wait)
+import Control.Concurrent.Async (async, cancel, race, wait, withAsync)
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, bracket_, finally, onException, try)
 import Control.Monad (forM, forM_, forever, unless, void, when)
-import Data.Aeson (Result (..), Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, (.=))
+import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), eitherDecode, eitherDecodeStrict', encode, fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
@@ -26,7 +26,7 @@ import Data.UUID.Types qualified as UUID
 import GHC.IO.Handle (hDuplicate, hDuplicateTo)
 import Network.HTTP.Client
 import Network.URI (parseURI, uriAuthority, uriPort, uriRegName)
-import OpenTelemetry.Attributes (lookupAttribute, toAttribute)
+import OpenTelemetry.Attributes (Attribute, lookupAttribute, toAttribute)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext, getContext)
 import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
@@ -139,24 +139,28 @@ withBusLogs live work = do
         ("the propagated emit was not written once, in the trace its request was sent with: " ++ show propagatedEmits)
         (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])
       -- A content line's payload names what it reads or uploads, and nothing
-      -- else: a GET the resource and which read it is, a PUT the upload's
-      -- name, format, storage URI and, when its source states one, size.
+      -- else: a GET the resource, the checksum it is read by and which read it
+      -- is; a PUT the upload's name, or the resource it adds a file to and what
+      -- for, its format, storage URI and, when each of its files states one, size.
       let payloadOf line = case eitherDecodeStrict' (Bytes.drop 1 (snd (Bytes.breakSubstring " {" line))) of
             Right (Object fields) -> fields
             _ -> error "a content line has no JSON object payload"
           contentPayloads op = [payloadOf line | line <- linesSeen, Bytes.isPrefixOf (encodeUtf8 (busLineHead op "content")) line]
           named = Set.fromList . map Key.fromText
-          asked fields = and [value == Bool True | (key, value) <- KM.toList fields, key /= "resourceId"]
-          readKinds = [named ["resourceId"], named ["resourceId", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"]]
-          uploads = [named ["name", "format", "storageUri"], named ["name", "format", "storageUri", "sizeBytes"]]
+          asked fields = and [value == (if key == "checksum" then String askedChecksum else Bool True) | (key, value) <- KM.toList fields, key /= "resourceId"]
+          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"]]
+          uploads = [named ["name", "format", "storageUri"], named ["name", "format", "storageUri", "sizeBytes"], named ["resourceId", "rel", "format", "storageUri"], named ["resourceId", "rel", "format", "storageUri", "sizeBytes"]]
           gets = contentPayloads ServiceTelemetryLogLinesBusOpsItemGET
           puts = contentPayloads ServiceTelemetryLogLinesBusOpsItemPUT
       require
-        ("the GET lines are not each read's resource and which read it is: " ++ show gets)
+        ("the GET lines are not each read's resource, its checksum and which read it is: " ++ show gets)
         (Set.fromList (map (Set.fromList . KM.keys) gets) == Set.fromList readKinds && all asked gets)
       require
-        ("the PUT lines are not each upload's name, format, storage URI and stated size: " ++ show puts)
+        ("the PUT lines are not each upload's name or resource and role, format, storage URI and stated size: " ++ show puts)
         (Set.fromList (map (Set.fromList . KM.keys) puts) == Set.fromList uploads)
+      require
+        "the PUT line of an upload of several files does not state their size together"
+        (any ((== Just (toJSON severalSize)) . KM.lookup "sizeBytes") puts)
       -- A line made in a recorded span shows that span's trace.
       written <- readIORef live
       require "no bus log line was held to a live span's trace" (not (null written))
@@ -165,6 +169,21 @@ withBusLogs live work = do
           ("no " ++ Text.unpack (busLineHead op liveChannel) ++ " line was written in its live span's trace " ++ Text.unpack traceId)
           (any (\line -> Bytes.isPrefixOf (encodeUtf8 (busLineHead op liveChannel)) line && Bytes.isInfixOf (encodeUtf8 (tableParts (\part -> if part == BusPartTraceId then Just traceId else Nothing))) line) linesSeen)
       require "HTTP bus log printed a credential" (not ("credential-not-for-bus-log" `Bytes.isInfixOf` bytes) && not ("proof-credential-not-for-log" `Bytes.isInfixOf` bytes))
+
+-- | A checksum no query carries as it is written, and what a query carries.
+askedChecksum, encodedChecksum :: Text
+askedChecksum = "a/b c:é&d=1"
+encodedChecksum = "a%2Fb%20c%3A%C3%A9%26d%3D1"
+
+-- The files of an upload of several, each with bytes a form's framing or a text's encoding would change, were it to
+-- read them.
+pictureBytes, sketchBytes, captionBytes :: Bytes.ByteString
+pictureBytes = "\r\n--the picture--\r\n"
+sketchBytes = Bytes.pack [0 .. 255]
+captionBytes = encodeUtf8 "Las palabras λ\n"
+
+severalSize :: Integer
+severalSize = sum (map (toInteger . Bytes.length) [pictureBytes, sketchBytes, captionBytes])
 
 -- What an upload reports: that it began, of its size if its source states
 -- one; the bytes sent so far; and the resource made.
@@ -177,11 +196,78 @@ uploadSent sent = UploadProgressProgress . MkUploadProgressProgress UploadProgre
 uploadFinished :: ResourceId -> UploadProgress
 uploadFinished = UploadProgressFinished . MkUploadProgressFinished UploadProgressFinishedPhaseFinished
 
+-- | Whether an upload's reports are its start, the bytes sent, which never fall and end as all of them, each with the
+-- total, and its resource.
+reportsAll :: Maybe Integer -> Integer -> ResourceId -> [UploadProgress] -> Bool
+reportsAll total size identity notices =
+  notices == [uploadStarted total] ++ [uploadSent done total | done <- sent] ++ [uploadFinished identity]
+    && and (zipWith (<=) sent (drop 1 sent))
+    && drop (length sent - 1) sent == [size]
+  where
+    sent = [uploadProgressProgressBytesUploaded done | UploadProgressProgress done <- notices]
+
 -- What opens the bytes, as Content.byteSourceOf makes them.
 openingOf :: Bytes.ByteString -> GivesPopper ()
 openingOf bytes = case Content.byteSourceOf bytes of
   Produced {byteSourceOpen = opening} -> opening
   Held path -> error ("Content.byteSourceOf holds a file: " <> path)
+
+-- | A source that counts when it is opened, and when each opening is released.
+counted :: IORef Int -> IORef Int -> ByteSource -> ByteSource
+counted opened released (Produced {byteSourceLength = stated, byteSourceOpen = opening}) = Produced stated (\consume -> atomicModifyIORef' opened (\n -> (n + 1, ())) >> (opening consume `finally` atomicModifyIORef' released (\n -> (n + 1, ()))))
+counted _ _ (Held path) = error ("a counted source holds a file: " <> path)
+
+openings :: String -> IORef Int -> IORef Int -> Int -> IO ()
+openings what opened released expected = do
+  readIORef opened >>= require (what ++ " was not opened " ++ show expected ++ " times") . (== expected)
+  readIORef released >>= require (what ++ " was not released each time it was opened") . (== expected)
+
+-- | The size each upload an action makes states in its span.
+withSpanSizes :: IO result -> IO (result, [Maybe Attribute])
+withSpanSizes uploads = do
+  spans <- newIORef []
+  let recording =
+        SpanProcessor
+          { spanProcessorOnStart = \_ _ -> pure (),
+            spanProcessorOnEnd = \ended -> readIORef (spanHot ended) >>= \hot -> atomicModifyIORef' spans (\held -> (held ++ [hot], ())),
+            spanProcessorShutdown = pure ShutdownSuccess,
+            spanProcessorForceFlush = pure FlushSuccess
+          }
+  ambient <- Trace.getGlobalTracerProvider
+  recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
+  result <- bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) uploads
+  puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
+  pure (result, map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts)
+
+-- | A part of a form the peer was sent: its name, its file's name and media type when it is a file's, and its bytes.
+data Part = Part {partName :: Text, partFile :: Maybe (Text, Text), partBytes :: Bytes.ByteString} deriving (Eq, Show)
+
+partsOf :: Value -> [Part]
+partsOf upload = map part (values "parts" upload)
+  where
+    part sent = Part (maybe (error "a part has no name") id (text "name" sent)) ((,) <$> text "filename" sent <*> text "type" sent) (maybe (error "a part has no bytes") fileBytes (field "bytes" sent))
+    text key sent = case field key sent of Just (String value) -> Just value; _ -> Nothing
+
+-- | The bytes of each part of that name a form the peer was sent has, in order.
+partsNamed :: Text -> Value -> [Bytes.ByteString]
+partsNamed name upload = [partBytes part | part <- partsOf upload, partName part == name]
+
+-- | The parts a form has, by name, and those its members make: each file's bytes, and any other member's text.
+sentMembers :: Value -> Map.Map Text [Bytes.ByteString]
+sentMembers upload = Map.fromList [(partName part, partsNamed (partName part) upload) | part <- partsOf upload]
+
+statedMembers :: (ToJSON form) => form -> Map.Map Text [Bytes.ByteString]
+statedMembers form = case toJSON form of
+  Object members -> Map.fromList [(Key.toText name, carried name value) | (name, value) <- KM.toList members]
+  _ -> error "a form is not an object"
+  where
+    carried _ (Array files) = map fileBytes (toList files)
+    carried "file" value = [fileBytes value]
+    carried _ (String text) = [encodeUtf8 text]
+    carried name _ = error ("a form's member is no text: " ++ show name)
+
+fileBytes :: Value -> Bytes.ByteString
+fileBytes value = case fromJSON value of Success bytes -> binaryValue bytes; Error reason -> error reason
 
 require :: String -> Bool -> IO ()
 require label good = unless good (ioError (userError label))
@@ -195,10 +281,13 @@ httpCases root protocol samples = do
       let declared = Object (KM.insert "domain" (String "knowledge.example.test") description)
        in pure (Map.insert "BrowseKbResult" (object ["response" .= declared]) (Map.insert "KbDescription" declared samples))
     _ -> ioError (userError "test fixture missing: KbDescription")
+  document <- ProtocolData.openapi protocol
+  let reading = field "paths" document >>= field (Key.fromText (Routes.routePath Routes.GetResourceRepresentation)) >>= field "get"
+      queries = [name | parameter <- foldMap (values "parameters") reading, field "in" parameter == Just (String "query"), Just (String name) <- [field "name" parameter]]
   reached <- newIORef "the client's opening"
   live <- newIORef []
   result <- timeout 60000000 $ withBusLogs live $ withPeer root protocol fixtures reached $ \peer -> do
-    exercised <- timeout 20000000 (exercise fixtures live peer)
+    exercised <- timeout 20000000 (exercise fixtures queries live peer)
     unless (exercised == Just ()) $
       readIORef reached >>= \step ->
         ioError (userError ("real HTTP integration liveness deadline expired at " ++ step))
@@ -206,7 +295,7 @@ httpCases root protocol samples = do
   require ("real HTTP cases did not end within 60 s; the last step begun was " ++ step) (result == Just ())
   putStrLn "PASS real HTTP/SSE, typed client, content scopes, upload renewal and ownership"
   where
-    exercise fixtures live peer = do
+    exercise fixtures queries live peer = do
       let origin = peerOrigin peer
       clock <- newTVarIO (0 :: Integer)
       waits <- newTVarIO Set.empty
@@ -243,10 +332,7 @@ httpCases root protocol samples = do
       let contents = Client.content client
           decoded value = case fromJSON value of Error reason -> error reason; Success answer -> answer
           fromFixture name = maybe (error ("test fixture missing: " ++ Text.unpack name)) decoded (Map.lookup name fixtures)
-          -- An upload's metadata is the upload without its file.
-          uploadMetadata = case Map.lookup "ResourceUpload" fixtures of
-            Just (Object upload) -> decoded (Object (KM.delete "file" upload))
-            _ -> error "test fixture missing: ResourceUpload"
+          putting source = Content.putBinary contents everyMember {putBinaryRequestFile = source}
       resource <- either (ioError . userError) pure (mkResourceId "download")
       ( do
           atomically (State.current (Client.state client) >>= check . (== Transport.ConnectionStateOpen))
@@ -513,31 +599,24 @@ httpCases root protocol samples = do
           contextKey <- Context.newKey "HTTP consumer context"
           beforeContext <- getContext
           bracket (attachContext (Context.insert contextKey ("consumer" :: Text) beforeContext)) detachContext $ \_ ->
-            Content.getBinaryStream contents resource $ \(ResourceRepresentationStream chunks _) -> do
+            Content.getBinaryStream contents resource Nothing $ \(ResourceRepresentationStream chunks _) -> do
               actualContext <- getContext
               require "HTTP callback lost the caller's trace context" (Context.lookup contextKey actualContext == Just "consumer")
               Stream.effects chunks
           afterContext <- getContext
           require "HTTP callback leaked its context to the caller" (Context.lookup contextKey afterContext == Context.lookup contextKey beforeContext)
-          binary <- Content.getBinary contents resource
+          binary <- Content.getBinary contents resource Nothing
           require "download did not preserve bytes/media type" (binaryValue (resourceRepresentationData binary) == encodeUtf8 "hello λ" && resourceRepresentationContentType binary == "text/plain; charset=utf-8")
-          escaped <- Content.getBinaryStream contents resource (pure . resourceRepresentationStreamStream)
+          escaped <- Content.getBinaryStream contents resource Nothing (pure . resourceRepresentationStreamStream)
           outside <- try (Stream.effects escaped) :: IO (Either TransportError ())
           require "escaped content reader was usable" (either (const True) (const False) outside)
           reach peer "uploads"
           atomically (writeTVar supplied (Just "renew-upload"))
           opens <- newIORef (0 :: Int)
           progress <- newIORef []
-          let metadata =
-                uploadMetadata
-                  { resourceUploadMetadataName = "upload λ\".txt",
-                    resourceUploadMetadataFormat = "text/plain",
-                    resourceUploadMetadataStorageUri = "local",
-                    resourceUploadMetadataCloneToken = Just "credential-not-for-bus-log"
-                  }
-              bytes = encodeUtf8 "complete upload λ"
+          let bytes = encodeUtf8 "complete upload λ"
               source = Produced (Just (fromIntegral (Bytes.length bytes))) (\consume -> modifyIORef' opens (+ 1) >> openingOf bytes consume)
-          uploaded <- Content.putBinary contents metadata source (\value -> modifyIORef' progress (++ [value]))
+          uploaded <- putting source (\value -> modifyIORef' progress (++ [value]))
           require "upload response changed" (uploaded == fromFixture "CreateResourceResponse")
           readIORef opens >>= require "renewal did not reopen the complete upload" . (== 2)
           readIORef renewals >>= require "renewal did not receive the refused token exactly once" . (== ["renew-upload"])
@@ -553,11 +632,11 @@ httpCases root protocol samples = do
           case uploads of
             [first, second] -> require "upload attempts changed the idempotency key" (field "key" first == field "key" second)
             _ -> ioError (userError "upload did not have exactly two attempts")
-          require "replayed upload lost bytes" (all (\value -> case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "complete upload λ"); _ -> False) uploads)
+          require "replayed upload lost bytes" (all ((== [bytes]) . partsNamed "file") uploads)
           postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
           retryProgress <- newIORef []
           began <- readTVarIO clock
-          retriedUpload <- async (Content.putBinary contents metadata source (\value -> modifyIORef' retryProgress (++ [value])))
+          retriedUpload <- async (putting source (\value -> modifyIORef' retryProgress (++ [value])))
           let retryAt = began + Timing.requestRetryPauseMs * 1000000
           waitForDeadline waits retryAt
           atomically (writeTVar clock retryAt)
@@ -573,7 +652,7 @@ httpCases root protocol samples = do
           retriedNotices <- readIORef retryProgress
           require "upload progress decreased across retry" (and (zipWith (<=) (sent retriedNotices) (drop 1 (sent retriedNotices))))
           let invalidSource = Produced (Just (-1)) (openingOf bytes)
-          invalidUpload <- try (Content.putBinary contents metadata invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
+          invalidUpload <- try (putting invalidSource (const (pure ()))) :: IO (Either TransportError CreateResourceResponse)
           require "negative upload size was accepted" (either ((== Code.TransportBadRequest) . transportErrorCode) (const False) invalidUpload)
           -- protocol's wire cases upload-unsized-progress and upload-unsized-unanswered, held here.
           unsizedOpens <- newIORef (0 :: Int)
@@ -581,8 +660,8 @@ httpCases root protocol samples = do
           let unsizedBytes = encodeUtf8 "no length stated, every byte sent"
               unsized = Produced Nothing (\consume -> modifyIORef' unsizedOpens (+ 1) >> openingOf unsizedBytes consume)
               unsizedUploads = filter ((== Just (Bool False)) . field "sized") . values "uploads"
-              whole value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String "no length stated, every byte sent"); _ -> False
-          Content.putBinary contents metadata unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
+              whole = (== [unsizedBytes]) . partsNamed "file"
+          putting unsized (\value -> modifyIORef' unsizedProgress (++ [value])) >>= require "unsized upload returned another resource" . (== uploaded)
           unsizedNotices <- readIORef unsizedProgress
           let unsizedSent = [uploadProgressProgressBytesUploaded done | UploadProgressProgress done <- unsizedNotices]
           require "an unsized upload stated a total" (all (\notice -> case notice of UploadProgressStarted opened -> uploadProgressStartedTotalBytes opened == Nothing; UploadProgressProgress done -> uploadProgressProgressTotalBytes done == Nothing; UploadProgressFinished _ -> True) unsizedNotices)
@@ -594,7 +673,7 @@ httpCases root protocol samples = do
           require "an unsized upload stated a length or lost bytes" (length sentUnsized == 1 && all whole sentUnsized)
           postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
           unansweredBegan <- readTVarIO clock
-          resent <- async (Content.putBinary contents metadata unsized (const (pure ())))
+          resent <- async (putting unsized (const (pure ())))
           let resendAt = unansweredBegan + Timing.requestRetryPauseMs * 1000000
           waitForDeadline waits resendAt
           atomically (writeTVar clock resendAt)
@@ -605,39 +684,23 @@ httpCases root protocol samples = do
             [first, second] -> require "a resent unsized upload changed its key or lost bytes" (field "key" first == field "key" second && all whole resentUnsized)
             _ -> ioError (userError "an unanswered unsized upload was not sent exactly twice")
           -- Each opening of a source is released: on success, on its failure, on the network's, on cancel.
-          let counted opened released (Produced {byteSourceLength = stated, byteSourceOpen = opening}) = Produced stated (\consume -> atomicModifyIORef' opened (\n -> (n + 1, ())) >> (opening consume `finally` atomicModifyIORef' released (\n -> (n + 1, ()))))
-              counted _ _ (Held path) = error ("a counted source holds a file: " <> path)
-              openings what opened released expected = do
-                readIORef opened >>= require (what ++ " was not opened " ++ show expected ++ " times") . (== (expected :: Int))
-                readIORef released >>= require (what ++ " was not released each time it was opened") . (== expected)
           -- An empty source reports its start and then 0 bytes; an unsized upload's span states no size.
-          spans <- newIORef []
-          let recording =
-                SpanProcessor
-                  { spanProcessorOnStart = \_ _ -> pure (),
-                    spanProcessorOnEnd = \ended -> readIORef (spanHot ended) >>= \hot -> atomicModifyIORef' spans (\held -> (held ++ [hot], ())),
-                    spanProcessorShutdown = pure ShutdownSuccess,
-                    spanProcessorForceFlush = pure FlushSuccess
-                  }
-              emptyUpload what empty expected = do
+          let emptyUpload what empty expected = do
                 opened <- newIORef 0
                 released <- newIORef 0
                 reported <- newIORef []
-                Content.putBinary contents metadata (counted opened released empty) (\value -> modifyIORef' reported (++ [value])) >>= require (what ++ " returned another resource") . (== uploaded)
+                putting (counted opened released empty) (\value -> modifyIORef' reported (++ [value])) >>= require (what ++ " returned another resource") . (== uploaded)
                 readIORef reported >>= require (what ++ " did not report its start and then 0 bytes") . (== expected)
                 openings what opened released 1
-          ambient <- Trace.getGlobalTracerProvider
-          recorder <- Trace.createTracerProvider [recording] Trace.emptyTracerProviderOptions
-          bracket_ (Trace.setGlobalTracerProvider recorder) (Trace.setGlobalTracerProvider ambient) $ do
+          ((), sizes) <- withSpanSizes $ do
             emptyUpload "an empty sized upload" (Content.byteSourceOf Bytes.empty) [uploadStarted (Just 0), uploadSent 0 (Just 0), uploadFinished (createResourceResponseResourceId uploaded)]
             emptyUpload "an empty unsized upload" (Produced Nothing (openingOf Bytes.empty)) [uploadStarted Nothing, uploadSent 0 Nothing, uploadFinished (createResourceResponseResourceId uploaded)]
-          puts <- filter ((== spanContentPut) . hotName) <$> readIORef spans
-          require "an upload's span stated a size its source does not state" (map (\hot -> lookupAttribute (hotAttributes hot) attributeContentSizeBytes) puts == [Just (toAttribute (0 :: Int64)), Nothing])
+          require "an upload's span stated a size its source does not state" (sizes == [Just (toAttribute (0 :: Int64)), Nothing])
           -- A source that fails ends its upload as error, in its own words, and is not retried.
           let sourceFails what failing said = do
                 opened <- newIORef 0
                 released <- newIORef 0
-                outcome <- timeout 10000000 (try (Content.putBinary contents metadata (counted opened released failing) (const (pure ()))))
+                outcome <- timeout 10000000 (try (putting (counted opened released failing) (const (pure ()))))
                 problem <- case outcome of
                   Nothing -> ioError (userError (what ++ " was retried"))
                   Just (Right _) -> ioError (userError (what ++ " was uploaded"))
@@ -658,14 +721,14 @@ httpCases root protocol samples = do
           -- A release that fails never changes the upload's outcome: it is reported as the source's error.
           Transport.errors (Client.transport client) $ \failures -> do
             let releaseFails = Produced (Just stated) (\consume -> openingOf bytes consume >> ioError (userError "the handle would not close"))
-            Content.putBinary contents metadata releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
+            putting releaseFails (const (pure ())) >>= require "an upload whose source's release failed did not resolve with its resource" . (== uploaded)
             noticed <- Stream.toList_ (Stream.take 1 failures)
             require
               ("a failed release was not reported as the source's error: " ++ show noticed)
               (map transportErrorCode noticed == [Code.TransportError] && all (Text.isInfixOf "the handle would not close" . transportErrorMessage) noticed)
           Transport.errors (Client.transport client) $ \failures -> do
             let bothFail = Produced (Just stated) (\consume -> consume (ioError (userError "the disk failed")) `finally` ioError (userError "the handle would not close"))
-            outcome <- timeout 10000000 (try (Content.putBinary contents metadata bothFail (const (pure ()))))
+            outcome <- timeout 10000000 (try (putting bothFail (const (pure ()))))
             problem <- case outcome of
               Just (Left problem) -> pure problem
               _ -> ioError (userError "a source whose read and release failed did not end with its read's failure")
@@ -686,7 +749,7 @@ httpCases root protocol samples = do
                 left <- newIORef (64 :: Int)
                 consume (atomicModifyIORef' left (\n -> (n - 1, if n > 0 then piece else Bytes.empty)))
           cutBegan <- readTVarIO clock
-          cutUpload <- async (try (Content.putBinary contents metadata (counted cutOpened cutReleased large) (const (pure ()))) :: IO (Either TransportError CreateResourceResponse))
+          cutUpload <- async (try (putting (counted cutOpened cutReleased large) (const (pure ()))) :: IO (Either TransportError CreateResourceResponse))
           let cutRetryAt = cutBegan + Timing.requestRetryPauseMs * 1000000
           race (waitForDeadline waits cutRetryAt) (wait cutUpload) >>= either pure (\outcome -> ioError (userError ("a network failure mid-body was not retried: " ++ show outcome)))
           atomically (writeTVar clock cutRetryAt)
@@ -700,7 +763,7 @@ httpCases root protocol samples = do
           stalledReleased <- newIORef 0
           inBody <- newEmptyTMVarIO
           let stalled = Produced (Just 8) (\consume -> consume (atomically (putTMVar inBody ()) >> forever (threadDelay 1000000)))
-          stalledUpload <- async (Content.putBinary contents metadata (counted stalledOpened stalledReleased stalled) (const (pure ())))
+          stalledUpload <- async (putting (counted stalledOpened stalledReleased stalled) (const (pure ())))
           atomically (takeTMVar inBody)
           cancel stalledUpload
           openings "an upload cancelled mid-body" stalledOpened stalledReleased 1
@@ -715,7 +778,7 @@ httpCases root protocol samples = do
                 left <- newIORef (512 :: Int)
                 consume (atomicModifyIORef' left (\n -> (n - 1, if n > 0 then block else Bytes.empty)))
               releasedAll = readIORef blockedReleased >>= \released -> unless (released == 1) (threadDelay 1000 >> releasedAll)
-          blockedUpload <- async (Content.putBinary contents metadata (counted blockedOpened blockedReleased stalledFile) (const (pure ())))
+          blockedUpload <- async (putting (counted blockedOpened blockedReleased stalledFile) (const (pure ())))
           void (awaitState peer ((== 1) . count "stalled"))
           readIORef blockedOpened >>= require "an upload whose connection is stalled was not opened once" . (== 1)
           readIORef blockedReleased >>= require "an upload whose connection is stalled was released before its cancel" . (== 0)
@@ -731,11 +794,11 @@ httpCases root protocol samples = do
               writable = try (withBinaryFile heldPath AppendMode (const (pure ()))) :: IO (Either IOException ())
               closedFile what = writable >>= require (what ++ " left its file open") . either (const False) (const True)
               sizedUploads = filter ((== Just (Bool True)) . field "sized") . values "uploads"
-              wholeFile value = case field "parts" value of Just (Object fields) -> KM.lookup "file" fields == Just (String heldText); _ -> False
+              wholeFile = (== [encodeUtf8 heldText]) . partsNamed "file"
               -- A held file that cannot be opened has no size: its upload begins stating none, and fails.
               uploadFails what held said = do
                 heard <- newIORef []
-                outcome <- timeout 10000000 (try (Content.putBinary contents metadata held (\value -> modifyIORef' heard (++ [value]))))
+                outcome <- timeout 10000000 (try (putting held (\value -> modifyIORef' heard (++ [value]))))
                 problem <- case outcome of
                   Just (Left problem) -> pure problem
                   _ -> ioError (userError (what ++ " was uploaded or retried"))
@@ -750,7 +813,7 @@ httpCases root protocol samples = do
           heldBefore <- length . sizedUploads <$> readState peer
           postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
           heldBegan <- readTVarIO clock
-          heldUpload <- async (Content.putBinary contents metadata (Held heldPath) (\value -> modifyIORef' heldProgress (++ [value])))
+          heldUpload <- async (putting (Held heldPath) (\value -> modifyIORef' heldProgress (++ [value])))
           let heldResendAt = heldBegan + Timing.requestRetryPauseMs * 1000000
           waitForDeadline waits heldResendAt
           atomically (writeTVar clock heldResendAt)
@@ -780,7 +843,7 @@ httpCases root protocol samples = do
                   first <- atomicModifyIORef' grown (\was -> (True, not was))
                   when first (callProcess "sh" ["-c", "printf grown >> \"$1\"", "sh", heldPath])
                 _ -> pure ()
-          grew <- timeout 10000000 (try (Content.putBinary contents metadata (Held heldPath) grow))
+          grew <- timeout 10000000 (try (putting (Held heldPath) grow))
           case grew of
             Just (Left problem) ->
               require
@@ -792,7 +855,7 @@ httpCases root protocol samples = do
           let stall notice = case notice of
                 UploadProgressProgress (MkUploadProgressProgress _ done _) | done > 0 -> atomically (putTMVar inHeldBody ()) >> forever (threadDelay 1000000)
                 _ -> pure ()
-          stalledHeld <- async (Content.putBinary contents metadata (Held heldPath) stall)
+          stalledHeld <- async (putting (Held heldPath) stall)
           atomically (takeTMVar inHeldBody)
           writable >>= require "a held file mid-send could be opened for writing, so whether it is closed goes unseen" . either (const True) (const False)
           cancel stalledHeld
@@ -805,7 +868,7 @@ httpCases root protocol samples = do
             resizedProgress <- newIORef []
             postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
             resizedBegan <- readTVarIO clock
-            resizedUpload <- async (try (Content.putBinary contents metadata (Held heldPath) (\value -> modifyIORef' resizedProgress (++ [value]))) :: IO (Either TransportError CreateResourceResponse))
+            resizedUpload <- async (try (putting (Held heldPath) (\value -> modifyIORef' resizedProgress (++ [value]))) :: IO (Either TransportError CreateResourceResponse))
             let resizedResendAt = resizedBegan + Timing.requestRetryPauseMs * 1000000
             race (waitForDeadline waits resizedResendAt) (wait resizedUpload) >>= either pure (\outcome -> ioError (userError ("an unanswered held file was not to be sent again: " ++ show outcome)))
             callProcess "sh" ["-c", "printf resized >> \"$1\"", "sh", heldPath]
@@ -831,12 +894,13 @@ httpCases root protocol samples = do
               (take 1 resizedNotices == [uploadStarted (Just heldSize)] && and [reported == Just heldSize | UploadProgressProgress (MkUploadProgressProgress _ _ reported) <- resizedNotices])
           closedFile "a held file found resized"
           removeFile heldPath
+          severalFileCases peer client queries fixtures supplied renewals clock waits
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents malformed) :: IO (Either TransportError GetResourceResponse)
           require "malformed HTTP JSON was accepted" (either ((== Code.TransportError) . transportErrorCode) (const False) malformedAnswer)
           refused <- either (ioError . userError) pure (mkResourceId "refused")
           Transport.errors (Client.transport client) $ \failures -> do
-            answer <- try (Content.getBinary contents refused) :: IO (Either TransportError ResourceRepresentation)
+            answer <- try (Content.getBinary contents refused Nothing) :: IO (Either TransportError ResourceRepresentation)
             case answer of
               Right _ -> ioError (userError "HTTP refusal became content")
               Left problem -> do
@@ -845,7 +909,7 @@ httpCases root protocol samples = do
                 require "HTTP refusal was not observed before throw" (noticed == [problem])
           readIORef hookRequests >>= require "caller HTTP hooks were not used" . (> 10)
           Content.dispose contents
-          closedContent <- try (Content.getBinary contents resource) :: IO (Either BusRequestError ResourceRepresentation)
+          closedContent <- try (Content.getBinary contents resource Nothing) :: IO (Either BusRequestError ResourceRepresentation)
           require "disposed content still performed I/O" (either ((== Code.BusRequestClosed) . busRequestErrorCode) (const False) closedContent)
           Gateway.healthCheck (Http.gateway http) >>= require "disposing content closed the caller's HTTP pool" . (== fromFixture "HealthResponse")
         )
@@ -856,6 +920,227 @@ httpCases root protocol samples = do
       credentialCases peer (options pool) supplied renewals clock waits
       recoveryCases peer (options pool) clock waits
       pure ()
+
+-- | An upload that states every member the request has but further files.
+everyMember :: PutBinaryRequest
+everyMember =
+  PutBinaryRequest
+    { putBinaryRequestName = "upload λ\".txt",
+      putBinaryRequestFile = Content.byteSourceOf pictureBytes,
+      putBinaryRequestFormat = "text/plain",
+      putBinaryRequestStorageUri = "local",
+      putBinaryRequestLanguage = Just "en",
+      putBinaryRequestRepresentations = Nothing,
+      putBinaryRequestEntityTypes = Just ["Person"],
+      putBinaryRequestSourceAnnotationId = Just (identified (mkAnnotationId "a1")),
+      putBinaryRequestSourceResourceId = Just (identified (mkResourceId "r1")),
+      putBinaryRequestGenerationPrompt = Just "Write it.",
+      putBinaryRequestOriginatedFrom = Just (ResourceOrigin {resourceOriginAddress = "https://example.org/a.txt", resourceOriginLearned = OriginLearnedRead}),
+      putBinaryRequestGenerator = Just (OneOrMoreAgentsList []),
+      putBinaryRequestJobId = Just (identified (mkJobId "j1")),
+      putBinaryRequestIsDraft = Just True,
+      putBinaryRequestCloneToken = Just "credential-not-for-bus-log",
+      putBinaryRequestArchiveOriginal = Just False
+    }
+
+identified :: Either String identifier -> identifier
+identified = either error id
+
+-- | The form of 'everyMember' with a sketch and a caption: each member as its text, and each file as its bytes.
+everyMemberForm :: ResourceUpload
+everyMemberForm =
+  ResourceUpload
+    { resourceUploadName = "upload λ\".txt",
+      resourceUploadFile = Binary pictureBytes,
+      resourceUploadRepresentation = Just [Binary sketchBytes, Binary captionBytes],
+      resourceUploadRepresentationFields =
+        Just
+          "[{\"format\":\"application/vnd.apple.drawing\",\"rel\":\"source\",\"storageUri\":\"file://uploads/sketch.drawing\"},{\"format\":\"text/plain\",\"language\":\"es\",\"rel\":\"other\",\"storageUri\":\"caption.txt\"}]",
+      resourceUploadFormat = "text/plain",
+      resourceUploadStorageUri = "local",
+      resourceUploadLanguage = Just "en",
+      resourceUploadEntityTypes = Just "[\"Person\"]",
+      resourceUploadSourceAnnotationId = Just (identified (mkAnnotationId "a1")),
+      resourceUploadSourceResourceId = Just (identified (mkResourceId "r1")),
+      resourceUploadGenerationPrompt = Just "Write it.",
+      resourceUploadOriginatedFrom = Just "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
+      resourceUploadGenerator = Just "[]",
+      resourceUploadJobId = Just (identified (mkJobId "j1")),
+      resourceUploadIsDraft = Just "true",
+      resourceUploadCloneToken = Just "credential-not-for-bus-log",
+      resourceUploadArchiveOriginal = Just "false"
+    }
+
+-- | An upload of several files, a file added to a resource, and the reads of a file by its checksum.
+severalFileCases :: Peer -> Client.Client -> [Text] -> Map.Map Text Value -> TVar (Maybe Text) -> IORef [Text] -> TVar Integer -> TVar (Set.Set Integer) -> IO ()
+severalFileCases peer client queries fixtures supplied renewals clock waits = do
+  reach peer "an upload of several files"
+  (((whole, unstated), sent), sizes) <- withSpanSizes $ sending $ do
+    stated <- reporting (Content.putBinary contents (bringing (Just [sketch, caption])))
+    (,) stated <$> reporting (Content.putBinary contents (bringing (Just [sketch {putRepresentationRequestFile = Produced Nothing (openingOf sketchBytes)}, caption])))
+  let created = fromFixture "CreateResourceResponse"
+      made = createResourceResponseResourceId created
+      everyPart upload = sentMembers upload == statedMembers everyMemberForm
+      files upload = [(partName part, named) | part <- partsOf upload, Just named <- [partFile part]]
+      everyFile = [("file", ("upload λ%22.txt", "text/plain")), ("representation", ("sketch.drawing", "application/vnd.apple.drawing")), ("representation", ("caption.txt", "text/plain"))]
+  require "an upload of several files returned another resource" (fst whole == created && fst unstated == created)
+  require ("the parts of an upload of several files are not its members and its files' bytes: " ++ show (map sentMembers sent)) (length sent == 2 && all everyPart sent)
+  require ("an upload's files were not sent in order, each with its name and media type: " ++ show (map files sent)) (all ((== everyFile) . files) sent)
+  require "an upload stated a length without one from each file, or none with one from each" (map (field "sized") sent == [Just (Bool True), Just (Bool False)])
+  require ("an upload of several files did not report them as one count: " ++ show (snd whole)) (reportsAll (Just severalSize) severalSize made (snd whole))
+  require ("an upload one of whose files states no length stated a total: " ++ show (snd unstated)) (reportsAll Nothing severalSize made (snd unstated))
+  require ("an upload's span did not state its files' size together: " ++ show sizes) (sizes == [Just (toAttribute (fromInteger severalSize :: Int64)), Nothing])
+  forM_ [Nothing, Just []] $ \none -> do
+    ((), alone) <- sending (void (Content.putBinary contents (bringing none) (const (pure ()))))
+    require
+      "an upload without further files was not sent as its one file and the text of its other members"
+      (map sentMembers alone == [statedMembers everyMemberForm {resourceUploadRepresentation = Nothing, resourceUploadRepresentationFields = Nothing}])
+
+  reach peer "several files sent again"
+  counts <- traverse (const ((,) <$> newIORef 0 <*> newIORef 0)) [(), (), ()]
+  postControl peer "/test/config" (object ["uploadsUnanswered" .= (1 :: Int)])
+  let countedFiles = zipWith (\(opened, released) bytes -> counted opened released (Content.byteSourceOf bytes)) counts [pictureBytes, sketchBytes, captionBytes]
+      ofFiles sources = case sources of
+        first : rest -> (bringing (Just (zipWith (\file source -> file {putRepresentationRequestFile = source}) [sketch, caption] rest))) {putBinaryRequestFile = first}
+        [] -> error "an upload of no files"
+  ((_, repeatedNotices), repeated) <- sending (retried (reporting (Content.putBinary contents (ofFiles countedFiles))))
+  forM_ counts $ \(opened, released) -> openings "a file of an upload sent twice" opened released 2
+  require "an upload of several files was not sent whole each time, under one key" (length repeated == 2 && all everyPart repeated && Set.size (Set.fromList (map (field "key") repeated)) == 1)
+  require ("an upload of several files did not report one count across its sendings: " ++ show repeatedNotices) (reportsAll (Just severalSize) severalSize made repeatedNotices)
+
+  reach peer "a further file that fails"
+  forM_
+    [ ("whose read fails", Produced (Just 8) (\consume -> consume (ioError (userError "the disk failed"))), "user error (the disk failed)"),
+      ("that cannot be opened", Produced (Just 8) (\_ -> ioError (userError "the file is gone")), "user error (the file is gone)"),
+      ("shorter than its stated length", Produced (Just 257) (openingOf sketchBytes), "it gave fewer bytes than the length it states"),
+      ("longer than its stated length", Produced (Just 255) (openingOf sketchBytes), "it gave more bytes than the length it states")
+    ]
+    $ \(what, failing, said) -> do
+      failed <- traverse (const ((,) <$> newIORef 0 <*> newIORef 0)) [(), (), ()]
+      let sources = zipWith (\(opened, released) source -> counted opened released source) failed [Content.byteSourceOf pictureBytes, failing, Content.byteSourceOf captionBytes]
+      outcome <- timeout 10000000 (try (Content.putBinary contents (ofFiles sources) (const (pure ()))))
+      require
+        ("a further file " ++ what ++ " did not end its upload as its own error: " ++ show outcome)
+        (outcome == Just (Left (TransportError Code.TransportError ("Upload source failed: " <> said) Nothing Nothing)))
+      forM_ failed $ \(opened, released) -> do
+        times <- (,) <$> readIORef opened <*> readIORef released
+        require ("a file of an upload with a further file " ++ what ++ " was not released each time it was opened, or was opened again: " ++ show times) (times `elem` [(0, 0), (1, 1)])
+      forM_ (take 2 failed) $ \(opened, released) -> openings ("a file of an upload with a further file " ++ what) opened released 1
+  temporary <- getTemporaryDirectory
+  bracket (openBinaryTempFile temporary "xynolog-held-display.txt") (removeFile . fst) $ \(heldPath, heldHandle) -> do
+    Bytes.hPut heldHandle pictureBytes >> hClose heldHandle
+    heard <- newIORef []
+    outcome <- timeout 10000000 (try (Content.putBinary contents (ofFiles [Held heldPath, Held (heldPath ++ ".missing"), Content.byteSourceOf captionBytes]) (\notice -> modifyIORef' heard (++ [notice]))))
+    require
+      ("a further held file that is missing did not end its upload: " ++ show outcome)
+      (case outcome of Just (Left problem) -> transportErrorCode problem == Code.TransportError && Text.isInfixOf "does not exist" (transportErrorMessage problem); _ -> False)
+    readIORef heard >>= require "an upload with a missing held file did not begin stating no size" . (== [uploadStarted Nothing])
+    -- GHC locks a file it has open, so one that opens for writing is closed.
+    writable <- try (withBinaryFile heldPath AppendMode (const (pure ()))) :: IO (Either IOException ())
+    require "an upload with a missing held file left its other one open" (either (const False) (const True) writable)
+
+  reach peer "a file added to a resource"
+  identity <- either (ioError . userError) pure (mkResourceId "added_to-1")
+  opened <- newIORef 0
+  released <- newIORef 0
+  renewedBefore <- readIORef renewals
+  atomically (writeTVar supplied (Just "renew-representation"))
+  postControl peer "/test/config" (object ["uploadStatuses" .= ([503] :: [Int])])
+  ((added, addedNotices), adding) <- sending (retried (reporting (Content.putRepresentation contents identity caption {putRepresentationRequestFile = counted opened released (Content.byteSourceOf captionBytes)})))
+  let captionSize = toInteger (Bytes.length captionBytes)
+      captionForm =
+        RepresentationUpload
+          { representationUploadFormat = "text/plain",
+            representationUploadRel = AddedRepresentationRoleOther,
+            representationUploadStorageUri = "caption.txt",
+            representationUploadLanguage = Just "es",
+            representationUploadFile = Binary captionBytes
+          }
+  require "an added file's upload did not give the gateway's whole answer" (added == fromFixture "AddRepresentationResponse")
+  require ("an added file's upload did not report its count and its resource: " ++ show addedNotices) (reportsAll (Just captionSize) captionSize identity addedNotices)
+  openings "an added file, refused for now and then for its credential" opened released 3
+  readIORef renewals >>= require "an added file's upload did not renew its refused credential once" . (== renewedBefore ++ ["renew-representation"])
+  require "an added file was not sent to its resource" (map (field "path") adding == replicate 3 (Just (String "/resources/added_to-1/representations")))
+  require "an added file's sendings were not under one key" (Set.size (Set.fromList (map (field "key") adding)) == 1 && all ((/= Just Null) . field "key") adding)
+  require ("an added file's parts are not its members and its bytes: " ++ show (map sentMembers adding)) (all ((== statedMembers captionForm) . sentMembers) adding)
+  require "an added file was not sent with its name and media type" (all ((== [("file", ("caption.txt", "text/plain"))]) . files) adding)
+  (_, unspoken) <- sending (Content.putRepresentation contents identity sketch (const (pure ())))
+  require
+    "an added file that states no language was sent with one"
+    (map sentMembers unspoken == [statedMembers captionForm {representationUploadFormat = "application/vnd.apple.drawing", representationUploadRel = AddedRepresentationRoleSource, representationUploadStorageUri = "file://uploads/sketch.drawing", representationUploadLanguage = Nothing, representationUploadFile = Binary sketchBytes}])
+  void (Content.putRepresentation contents identity sketch {putRepresentationRequestFile = Produced Nothing (openingOf sketchBytes)} (const (pure ())))
+
+  reach peer "files named by where they go"
+  let named =
+        [ ("file://uploads/a \"b\".txt", "a %22b%22.txt"),
+          ("file://uploads/a\rX-Added: 1", "a%0dX-Added: 1"),
+          ("file://uploads/a\nX-Added: 1", "a%0aX-Added: 1"),
+          ("file://uploads/a\r\nX-Added: 1", "a%0d%0aX-Added: 1"),
+          ("file://uploads/a\\b.txt", "a%5cb.txt"),
+          ("file://uploads/é λ.txt", "é λ.txt"),
+          ("file://uploads/", "")
+        ]
+      going = [caption {putRepresentationRequestStorageUri = storageUri} | (storageUri, _) <- named]
+      under part = [(part, (filename, "text/plain")) | (_, filename) <- named]
+  ((), together) <- sending (void (Content.putBinary contents (bringing (Just going)) (const (pure ()))))
+  require
+    ("an upload's further files were not each named, on one line, by the last segment of where they go: " ++ show (map files together))
+    (map (drop 1 . files) together == [under "representation"])
+  ((), apart) <- sending (forM_ going (\file -> Content.putRepresentation contents identity file (const (pure ()))))
+  require
+    ("an added file was not named, on one line, by the last segment of where it goes: " ++ show (map files apart))
+    (map files apart == map pure (under "file"))
+
+  reach peer "reads by checksum"
+  forM_ [Nothing, Just askedChecksum] $ \checksum -> do
+    binary <- Content.getBinary contents identity checksum
+    streamed <- Content.getBinaryStream contents identity checksum (fmap Bytes.concat . Stream.toList_ . resourceRepresentationStreamStream)
+    require "a read of a representation lost its bytes" (binaryValue (resourceRepresentationData binary) == encodeUtf8 "hello λ" && streamed == encodeUtf8 "hello λ")
+  asked <- values "requests" <$> readState peer
+  let readPaths = [path | request <- asked, field "method" request == Just (String "GET"), Just (String path) <- [field "path" request], Text.isPrefixOf "/resources/added_to-1" path]
+      checked = map (\query -> "/resources/added_to-1?" <> query <> "=" <> encodedChecksum) queries
+  require ("the reads did not ask by the checksum they were given, and without one by none: " ++ show readPaths) (readPaths == replicate 2 "/resources/added_to-1" ++ concat (replicate 2 checked) && length queries == 1)
+  where
+    contents = Client.content client
+    fromFixture :: (FromJSON answer) => Text -> answer
+    fromFixture name = case fromJSON <$> Map.lookup name fixtures of
+      Just (Success answer) -> answer
+      _ -> error ("test fixture missing or malformed: " ++ Text.unpack name)
+    sketch =
+      PutRepresentationRequest
+        { putRepresentationRequestFile = Content.byteSourceOf sketchBytes,
+          putRepresentationRequestFormat = "application/vnd.apple.drawing",
+          putRepresentationRequestRel = AddedRepresentationRoleSource,
+          putRepresentationRequestStorageUri = "file://uploads/sketch.drawing",
+          putRepresentationRequestLanguage = Nothing
+        }
+    caption =
+      PutRepresentationRequest
+        { putRepresentationRequestFile = Content.byteSourceOf captionBytes,
+          putRepresentationRequestFormat = "text/plain",
+          putRepresentationRequestRel = AddedRepresentationRoleOther,
+          putRepresentationRequestStorageUri = "caption.txt",
+          putRepresentationRequestLanguage = Just "es"
+        }
+    bringing further = everyMember {putBinaryRequestRepresentations = further}
+    -- An upload's answer, and what it reported.
+    reporting upload = do
+      heard <- newIORef []
+      answer <- upload (\notice -> modifyIORef' heard (++ [notice]))
+      (,) answer <$> readIORef heard
+    -- What an action gives, and each upload the peer was sent meanwhile.
+    sending action = do
+      before <- length . values "uploads" <$> readState peer
+      result <- action
+      (,) result . drop before . values "uploads" <$> readState peer
+    -- An upload whose first sending is to be made again, once the clock has passed its pause.
+    retried action = do
+      began <- readTVarIO clock
+      let due = began + Timing.requestRetryPauseMs * 1000000
+      withAsync action $ \uploading -> do
+        race (waitForDeadline waits due) (void (wait uploading)) >>= either pure (const (ioError (userError "an upload to be sent again was sent once")))
+        atomically (writeTVar clock due)
+        wait uploading
 
 httpFaults :: Peer -> Http.HttpTransport -> Client.Client -> ResourceId -> TVar Integer -> TVar (Set.Set Integer) -> IO ()
 httpFaults peer http client resource clock waits = do
@@ -972,7 +1257,7 @@ httpFaults peer http client resource clock waits = do
     reach peer "a request unanswered at its deadline"
     headerResource <- either (ioError . userError) pure (mkResourceId "headers")
     headerStart <- readTVarIO clock
-    stalled <- async (try (Content.getBinary (Http.content http) headerResource) :: IO (Either TransportError ResourceRepresentation))
+    stalled <- async (try (Content.getBinary (Http.content http) headerResource Nothing) :: IO (Either TransportError ResourceRepresentation))
     let headerDeadline = headerStart + (Settings.httpRequestTimeoutMs Settings.protocolTransportTiming) * 1000000
     waitForDeadline waits headerDeadline
     let headerPath = Text.replace "{id}" (resourceIdValue headerResource) (Routes.routePath Routes.GetResourceRepresentation)
@@ -988,7 +1273,7 @@ httpFaults peer http client resource clock waits = do
     entered <- newEmptyTMVarIO
     reader <-
       async
-        ( Content.getBinaryStream (Http.content http) bodyResource $ \(ResourceRepresentationStream chunks _) -> do
+        ( Content.getBinaryStream (Http.content http) bodyResource Nothing $ \(ResourceRepresentationStream chunks _) -> do
             first <- Stream.next chunks
             case first of
               Left () -> ioError (userError "body stream ended before its first byte")

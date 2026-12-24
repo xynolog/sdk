@@ -4,6 +4,7 @@
 import type {
   BrowseDirectoryRequestSort,
   PutBinaryRequest,
+  PutRepresentationRequest,
   Refused,
   ResourceRepresentationStream,
   components,
@@ -60,9 +61,11 @@ export interface BrowseNamespace {
   ) => Promise<components['schemas']['AnchoredTextAnswer']>;
   resourceRepresentation: (
     resourceId: components['schemas']['ResourceId'],
+    checksum?: string,
   ) => Promise<records['ResourceRepresentation']>;
   resourceRepresentationStream: (
     resourceId: components['schemas']['ResourceId'],
+    checksum?: string,
   ) => Promise<ResourceRepresentationStream>;
   resourceEvents: (
     resourceId: components['schemas']['ResourceId'],
@@ -171,7 +174,13 @@ export interface MatchNamespace {
  * cloning.
  */
 export interface YieldNamespace {
-  resource: (data: PutBinaryRequest) => UploadObservable;
+  resource: (
+    data: PutBinaryRequest,
+  ) => UploadObservable<components['schemas']['CreateResourceResponse']>;
+  representation: (
+    resourceId: components['schemas']['ResourceId'],
+    data: PutRepresentationRequest,
+  ) => UploadObservable<components['schemas']['AddRepresentationResponse']>;
   delegate: (
     params: components['schemas']['GenerationJobParams'],
     stallDeadlineMs?: number,

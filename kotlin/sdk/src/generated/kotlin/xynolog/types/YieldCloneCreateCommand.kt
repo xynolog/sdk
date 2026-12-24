@@ -21,7 +21,7 @@ public data class YieldCloneCreateCommand(
     public val userId: UserId? = null,
     public val token: String,
     public val name: String,
-    /** Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the primary Representation). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported. */
+    /** Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported. */
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,

@@ -53,6 +53,7 @@ let types =
     ("image/bmp", (".bmp", false, "none"));
     ("image/tiff", (".tiff", false, "none"));
     ("image/x-icon", (".ico", false, "none"));
+    ("application/vnd.apple.drawing", (".drawing", false, "none"));
     ("video/mp4", (".mp4", false, "none"));
     ("video/mpeg", (".mpeg", false, "none"));
     ("video/webm", (".webm", false, "none"));

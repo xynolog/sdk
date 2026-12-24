@@ -2,22 +2,25 @@ using Xynolog.Types;
 
 namespace Xynolog.Resources;
 
-// Reading a resource's description (protocol/specs/src/resources/reader-cases.json): a resource's representations are
-// one representation or a list of them, and its entity types may be left out. These read each, so that nothing that
-// reads a resource narrows those shapes by hand.
-internal static class ResourceReaders
+/// <summary>Reads a resource's description (protocol/specs/src/resources/reader-cases.json): its representations are one
+/// representation or a list of them, and nothing that reads a resource narrows that shape, or picks its display, by
+/// hand.</summary>
+public static class ResourceReaders
 {
-    /// <summary>A resource's primary representation: its one, or the first of its list. Null for a resource with
-    /// none.</summary>
-    internal static Representation? PrimaryRepresentation(ResourceDescriptor resource) => resource.Representations switch
+    /// <summary>A resource's primary representation: its display, the one whose <c>rel</c> says so, wherever it is
+    /// listed. Null for a resource with none: no other stands in for it.</summary>
+    public static Representation? PrimaryRepresentation(ResourceDescriptor resource)
     {
-        ResourceDescriptorRepresentations.Representation(var only) => only,
-        ResourceDescriptorRepresentations.List(var listed) => listed.FirstOrDefault(),
-    };
+        IReadOnlyList<Representation> held = resource.Representations switch
+        {
+            ResourceDescriptorRepresentations.Representation(var only) => [only],
+            ResourceDescriptorRepresentations.List(var listed) => listed,
+        };
+        return held.FirstOrDefault(representation => representation.Rel == RepresentationRel.Display);
+    }
 
-    /// <summary>The media type of a resource's primary representation, as it is stated. Null for a resource with
-    /// none.</summary>
-    internal static string? PrimaryMediaType(ResourceDescriptor resource) => PrimaryRepresentation(resource)?.MediaType;
+    /// <summary>The media type of a resource's display, as it is stated. Null for a resource with none.</summary>
+    public static string? PrimaryMediaType(ResourceDescriptor resource) => PrimaryRepresentation(resource)?.MediaType;
 
     /// <summary>The entity types a resource states, in the order it states them: none for a resource that states
     /// none.</summary>

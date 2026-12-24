@@ -169,6 +169,7 @@ function defaultResponses(): ResponseMap {
 function makeContent(): IContentTransport {
   return {
     putBinary: vi.fn(),
+    putRepresentation: vi.fn(),
     getBinary: vi.fn().mockResolvedValue({
       data: new Uint8Array(),
       contentType: 'text/plain',
@@ -338,6 +339,27 @@ describe('Browse', () => {
     expect(getAnchoredText).toHaveBeenCalledWith(RID);
     expect(mock.emitSpy).not.toHaveBeenCalled();
   });
+
+  for (const checksum of [undefined, 'c0ffee']) {
+    it(`resourceRepresentation and its stream ask the content transport for ${checksum === undefined ? 'the display' : 'the representation of a checksum'}`, async () => {
+      const mock = createMockTransport(defaultResponses());
+      const content = makeContent();
+      const b = new Browse(
+        mock.transport,
+        new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+        new EventBus(),
+        content,
+        { timing: DEFAULT_CLIENT_TIMING },
+      );
+
+      await b.resourceRepresentation(RID, checksum);
+      await b.resourceRepresentationStream(RID, checksum);
+
+      expect(content.getBinary).toHaveBeenCalledWith(RID, { checksum });
+      expect(content.getBinaryStream).toHaveBeenCalledWith(RID, { checksum });
+      expect(mock.emitSpy).not.toHaveBeenCalled();
+    });
+  }
 
   it('kb() asks on every call: a branch changes with no event to invalidate a kept answer', async () => {
     let gitBranch = 'main';

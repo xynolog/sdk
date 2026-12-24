@@ -131,6 +131,7 @@ public sealed class BusLogTests
         {
             Content = new StringContent(request.RequestUri?.AbsolutePath switch
             {
+                "/resources/r1" => "the bytes",
                 "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
                 var path => throw new InvalidOperationException("Unexpected path " + path),
@@ -143,12 +144,18 @@ public sealed class BusLogTests
 
         var written = await WrittenAsync(async () =>
         {
+            await content.GetBinaryAsync(resource);
+            await content.GetBinaryAsync(resource, "9f86d081");
+            (await content.GetBinaryStreamAsync(resource, "9f86d081")).Stream.Dispose();
             await content.GetResourceGraphAsync(resource);
             await content.GetAnnotationsAsync(resource);
         });
 
         Assert.Equal(
             [
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1"}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081"}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081","stream":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","graph":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","annotations":true}""",
             ],
@@ -209,6 +216,66 @@ public sealed class BusLogTests
         Assert.True(JsonNode.DeepEquals(
             JsonNode.Parse("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
             Shown(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", Assert.Single(uploadedWith))));
+    }
+
+    /// <summary>An upload's size is that of all its files, on its line and its span, and is stated on neither when one of
+    /// them states no length.</summary>
+    [Fact]
+    public async Task AnUploadsSizeIsThatOfAllItsFiles()
+    {
+        var spans = new List<(object? Format, object? Size)>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "xynolog",
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+                options.Name == TelemetrySpans.ContentPut ? ActivitySamplingResult.AllDataAndRecorded : ActivitySamplingResult.None,
+            ActivityStopped = activity => spans.Add((activity.GetTagItem(TelemetryKeys.ContentFormat), activity.GetTagItem(TelemetryKeys.ContentSizeBytes))),
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var server = new TransportTests.Handler();
+        server.Other = (request, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted)
+        {
+            Content = new StringContent(request.RequestUri?.AbsolutePath == "/resources"
+                ? "{\"resourceId\":\"res-2\"}"
+                : "{\"representation\":{\"mediaType\":\"text/plain\"}}"),
+        });
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
+        using var content = new HttpContentTransport(transport);
+        var picture = new PutBinaryRequest
+        {
+            Name = "A sketch",
+            Format = "image/png",
+            StorageUri = "file://uploads/sketch.png",
+            File = ByteSources.ByteSourceOf("sixteen bytes!!!"u8.ToArray()),
+        };
+        var words = new PutRepresentationRequest
+        {
+            Format = "text/plain",
+            Rel = AddedRepresentationRole.Other,
+            StorageUri = "file://uploads/sketch.txt",
+            File = ByteSources.ByteSourceOf("words"u8.ToArray()),
+        };
+        var unsized = words with { File = new ByteSource.Produced(() => new MemoryStream("words"u8.ToArray()), null) };
+
+        var written = await WrittenAsync(async () =>
+        {
+            await content.PutBinaryAsync(picture with { Representations = [words, words] });
+            await content.PutBinaryAsync(picture with { Representations = [words, unsized] });
+            await content.PutRepresentationAsync(ResourceId.Parse("res-2"), words);
+            await content.PutRepresentationAsync(ResourceId.Parse("res-2"), unsized);
+        });
+
+        string[] shown =
+        [
+            """{"name":"A sketch","format":"image/png","storageUri":"file://uploads/sketch.png","sizeBytes":26}""",
+            """{"name":"A sketch","format":"image/png","storageUri":"file://uploads/sketch.png"}""",
+            """{"resourceId":"res-2","format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","sizeBytes":5}""",
+            """{"resourceId":"res-2","format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt"}""",
+        ];
+        Assert.Equal(shown, written.Where(line => line.StartsWith(Head(ServiceTelemetryLogLinesBusOpsItem.PUT, "content"), StringComparison.Ordinal))
+            .Select(line => line[line.IndexOf('{', StringComparison.Ordinal)..]));
+        Assert.Equal([("image/png", 26L), ("image/png", null), ("text/plain", 5L), ("text/plain", null)], spans);
     }
 
     private static string Head(ServiceTelemetryLogLinesBusOpsItem op, string channel) => Table.Line

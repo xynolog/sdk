@@ -37,6 +37,30 @@ the coming release's, and gathers its changes as they land.
 - `busRequestCodeByWireCode` and `unrecognizedFailureCode` (`@xynolog/core`):
   the code a request fails with for each code its failure reply can state, and
   for a failure that states none the SDK knows.
+- A resource can hold several files (protocol#277). `yield.representation` adds
+  one to a resource, over the content transport's `putRepresentation`: its
+  progress is an upload's, and awaited it gives the `AddRepresentationResponse`,
+  the representation as the resource holds it.
+- `PutBinaryRequest` has `representations`: a new resource's further files,
+  each a `PutRepresentationRequest`, sent with it in one upload. The upload's
+  progress is one count of all its files' bytes, and its total the sum of
+  their lengths, absent where one states none.
+- `browse.resourceRepresentation` and `browse.resourceRepresentationStream`
+  take a `checksum`, and so do `getBinary` and `getBinaryStream`, as
+  `GetBinaryOptions`: they read the representation of the resource that has
+  it. Without one they read the display, as before.
+- `application/vnd.apple.drawing` is a media type of the registry.
+- `sourcesOf`: the source of each file an upload brings. `lengthOf` takes
+  several sources, and gives the sum of their lengths.
+- The sdk conformance driver's `put` and `upload` take `representations`, for
+  Protocol's `sdk/wire`.
+- `ServiceStatus` has a `container`, a `ServiceContainer`: the container a
+  service runs in, by its name, the image it was started from, the most memory
+  it may use and when it was started (protocol#281).
+- `service-texts` gains a function for each answer the Archivist gives a file
+  added to a resource, such as `archivistMessagesHttpRepresentationPlaceTaken`,
+  and for its refusal of new content sent to another place than the display's
+  (protocol#277).
 
 ### Changed
 
@@ -58,6 +82,45 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the interface `JobNamespace` has `conclude$` and `list`, which a
   class of a caller's own that implements it must have too. `job:cancelled` is
   a `PersistedEventType`, so a `switch` that must name each needs a case for it.
+- **Breaking:** the `rel` of a `Representation` says only what the file is for:
+  `display`, `source`, `thumbnail`, `preview`, `optimized`, `anchored-text` or
+  `other` (protocol#277). `original` and `derived` are gone.
+  `getPrimaryRepresentation` returns the display, wherever in the list it is,
+  and `undefined` where there is none, where it returned the first of the list;
+  `getPrimaryMediaType`, `getLanguage` and `getStorageUri` read the same one.
+  This SDK refuses a resource whose representation a service still says is
+  `original` or `derived`, and an SDK of 0.8.4 or earlier refuses every resource
+  whose display says `display`.
+- **Breaking:** the `limits.memory` of a stack document's `Resources` is a
+  `MemoryLimit`, a type of its own over `string`, where it was a `string`
+  (protocol#281).
+- **Breaking:** the interface `IContentTransport` has `putRepresentation`, and
+  its `getBinary` and `getBinaryStream` take a `checksum` among their options.
+  A class of a caller's own that implements it must have the first and read by
+  the second.
+- **Breaking:** the interface `YieldNamespace` has `representation`, which a
+  class of a caller's own that implements it must have too.
+- **Breaking:** `UploadObservable` is generic, `UploadObservable<T>`: awaited, or
+  run, it gives `T`, what its upload was answered with. What its constructor
+  is given takes a second argument, `answered`, which it calls with that
+  answer; an upload that completes without calling it is rejected.
+- **Breaking:** the `mimeType` of `@xynolog/react-ui`'s `AnnotateView` has no
+  default, where it was `text/plain`, and that of `BrowseView` takes
+  `undefined` too: a resource with no display. Of such a resource either view
+  says that there is no display, and offers no download, `ResourceViewer` and
+  the viewer page show the same, and `useResourceContent` reads nothing. Each
+  took it for plain text.
+- The live queries that show resources, `browse.resource`, `browse.resources`
+  and `match.resources`, ask again when a representation is added to one or
+  removed from it (`yield:representation-added` and
+  `yield:representation-removed`).
+- An upload of a file whose `format` holds a line break is refused with a
+  `TransportError` coded `error`, and nothing is sent. What followed the line
+  break was sent as a header of the file's part, unless the file was a `File`,
+  whose part states its own type.
+- `inMemoryContent`, asked of what it does not hold, fails with a
+  `TransportError` coded `not-found`, its `details` a `status` of 404, as a
+  real transport fails it. It was a plain `Error`.
 - `mark.delegate` and `yield.delegate` follow `job:conclude` (protocol#273). A
   cancellation ends the delegation with a `JobCancelledError` when it is
   announced, not at the next ask for the job's status. The conclusion of a job

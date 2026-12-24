@@ -70,7 +70,7 @@ func TestAHeldFileInMemoryIsStoredWholeAndLeftWhereItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stored, err := content.GetBinary(context.Background(), created.ResourceId)
+	stored, err := content.GetBinary(context.Background(), created.ResourceId, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,5 +207,146 @@ func TestAnUploadInMemoryWhoseSourceFailsFailsAsTheTransportFailsIt(t *testing.T
 				t.Errorf("the double recorded %+v of an upload that failed", calls)
 			}
 		})
+	}
+}
+
+// A resource in memory holds its display and each further file, brought with
+// it or added later, and says of each what its upload stated, its checksum
+// and its size. Each is read by its checksum, and the display by its own or by
+// none. Bytes it holds already add nothing, and are answered with what holds
+// them.
+func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	upload := content.PutBinary(ctx, api.PutBinaryRequest{
+		Name: "Sketch", File: api.ByteSourceOf([]byte("picture")), Format: "image/png", StorageUri: "file://sketch.png",
+		Representations: &[]api.PutRepresentationRequest{{File: api.ByteSourceOf([]byte("strokes")), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing"}},
+	})
+	for progress := range upload.Progress() {
+		member, err := progress.Member()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sent, ok := member.(api.UploadProgressProgress); ok && (sent.BytesUploaded != 14 || sent.TotalBytes == nil || *sent.TotalBytes != 14) {
+			t.Errorf("the upload reported %+v, want the 14 bytes of its two files as one", sent)
+		}
+	}
+	created, err := upload.Wait(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(file, storageURI string) api.Representation {
+		t.Helper()
+		added, err := content.PutRepresentation(ctx, created.ResourceId, api.PutRepresentationRequest{
+			File: api.ByteSourceOf([]byte(file)), Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: storageURI, Language: new("es"),
+		}).Wait(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return added.Representation
+	}
+	const ofWords = "dba36bffa5cab0f922d087a3aeb179f9d4e745df40b323e1b1471402848c8a3e"
+	words := add("words", "file://sketch.txt")
+	if want := (api.Representation{
+		MediaType: "text/plain", Rel: new(api.RepresentationRelOther), StorageUri: new("file://sketch.txt"), Language: new("es"), Checksum: new(ofWords), ByteSize: new(5),
+	}); !reflect.DeepEqual(words, want) {
+		t.Errorf("the file added is %+v, want %+v", words, want)
+	}
+	if again := add("words", "file://elsewhere.txt"); !reflect.DeepEqual(again, words) {
+		t.Errorf("bytes the resource holds are answered with %+v, want what holds them, %+v", again, words)
+	}
+	source := add("strokes", "file://elsewhere.drawing")
+	if *source.Rel != api.RepresentationRelSource || *source.StorageUri != "file://sketch.drawing" {
+		t.Errorf("the file brought with the resource is held as %+v", source)
+	}
+	display := add("picture", "file://elsewhere.png")
+	if *display.Rel != api.RepresentationRelDisplay || *display.StorageUri != "file://sketch.png" {
+		t.Errorf("the display is held as %+v", display)
+	}
+
+	for _, c := range []struct {
+		checksum         *string
+		bytes, mediaType string
+	}{
+		{nil, "picture", "image/png"},
+		{display.Checksum, "picture", "image/png"},
+		{source.Checksum, "strokes", "application/vnd.apple.drawing"},
+		{words.Checksum, "words", "text/plain"},
+	} {
+		read, err := content.GetBinary(ctx, created.ResourceId, c.checksum)
+		if err != nil || string(read.Data) != c.bytes || read.ContentType != c.mediaType {
+			t.Errorf("read %q of %q (%v), want %q of %q", read.Data, read.ContentType, err, c.bytes, c.mediaType)
+		}
+		stream, err := content.GetBinaryStream(ctx, created.ResourceId, c.checksum)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if streamed, err := io.ReadAll(stream.Stream); err != nil || string(streamed) != c.bytes || stream.ContentType != c.mediaType {
+			t.Errorf("streamed %q of %q (%v), want %q of %q", streamed, stream.ContentType, err, c.bytes, c.mediaType)
+		}
+	}
+	_, err = content.GetBinary(ctx, created.ResourceId, new("no checksum of these"))
+	var refused *xynolog.TransportError
+	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound {
+		t.Errorf("a read by a checksum the resource has not failed with %v, want the code %q", err, api.TransportErrorCodeNotFound)
+	}
+
+	// A display seeded in its place leaves the other files as they are.
+	content.Seed(created.ResourceId, api.ResourceRepresentation{Data: []byte("another"), ContentType: "image/jpeg"})
+	if read, err := content.GetBinary(ctx, created.ResourceId, nil); err != nil || string(read.Data) != "another" {
+		t.Errorf("the display seeded is read as %q (%v)", read.Data, err)
+	}
+	if read, err := content.GetBinary(ctx, created.ResourceId, source.Checksum); err != nil || string(read.Data) != "strokes" {
+		t.Errorf("after a display is seeded, the source is read as %q (%v)", read.Data, err)
+	}
+}
+
+// A file added to a resource nobody stored is refused as not-found, as a
+// gateway refuses it, and is recorded, as a read of one is; none of it is
+// stored.
+func TestAFileAddedInMemoryToAResourceNobodyStoredIsNotFound(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	unknown, err := api.ParseResourceId("res-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = content.PutRepresentation(ctx, unknown, api.PutRepresentationRequest{
+		File: api.ByteSourceOf([]byte("words")), Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: "file://sketch.txt",
+	}).Wait(ctx)
+	var refused *xynolog.TransportError
+	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound {
+		t.Errorf("the upload ended with %v, want the code %q", err, api.TransportErrorCodeNotFound)
+	}
+	if calls := content.Calls(); len(calls) != 1 || calls[0].Operation != "putRepresentation" || calls[0].Resource != unknown || calls[0].Added == nil {
+		t.Errorf("the double recorded %+v, want the one upload", calls)
+	}
+	content.Seed(unknown, api.ResourceRepresentation{Data: []byte("picture"), ContentType: "image/png"})
+	const ofWords = "dba36bffa5cab0f922d087a3aeb179f9d4e745df40b323e1b1471402848c8a3e"
+	if read, err := content.GetBinary(ctx, unknown, new(ofWords)); !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound {
+		t.Errorf("the file refused is read as %q (%v)", read.Data, err)
+	}
+}
+
+// An added file's source that fails ends its upload in the transport's words,
+// which name the resource it was going to, and records nothing.
+func TestAFileAddedInMemoryWhoseSourceFailsNamesItsResource(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	resource, err := api.ParseResourceId("res-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content.Seed(resource, api.ResourceRepresentation{Data: []byte("picture"), ContentType: "image/png"})
+	gone := errors.New("the file is gone")
+	_, err = content.PutRepresentation(ctx, resource, api.PutRepresentationRequest{
+		File: api.ProducedBytes{Open: func() (io.ReadCloser, error) { return nil, gone }}, Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: "file://sketch.txt",
+	}).Wait(ctx)
+	var failed *xynolog.TransportError
+	if !errors.As(err, &failed) || !errors.Is(failed, gone) || !strings.HasPrefix(failed.Message, "POST /resources/res-1/representations: its source failed: ") {
+		t.Errorf("the upload failed with %v, want the transport's words, with its source's own error", err)
+	}
+	if calls := content.Calls(); len(calls) != 0 {
+		t.Errorf("the double recorded %+v of an upload that failed", calls)
 	}
 }

@@ -45,8 +45,6 @@ let wrappers =
     ("XynologError", [ "crate"; "errors" ]);
   ]
 
-(* What an [Upload] gives once awaited (rust/sdk/src/transport.rs). *)
-let upload_gives = "CreateResourceResponse"
 let ty name = R.Named ([ name ], [])
 let generic name args = R.Named ([ name ], args)
 
@@ -115,13 +113,7 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> generic "Cached" [ returned m ]
     | Stream, _ -> generic "Running" [ returned m; ty "XynologError" ]
     | Delegation, _ -> generic "Delegation" [ returned m ]
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as transport.rs types it. *)
-        if returned m <> ty upload_gives then
-          refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
-            m.namespace m.name upload_gives;
-        ty "Upload"
+    | Upload, _ -> generic "Upload" [ returned m ]
     | Claims, _ -> ty "Claims"
     | Events, _ -> generic "Typed" [ ty (observed m); ty "BusFrames" ]
   in

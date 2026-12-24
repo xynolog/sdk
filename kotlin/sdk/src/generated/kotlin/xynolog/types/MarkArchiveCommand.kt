@@ -11,7 +11,7 @@ import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** Bus command to archive a resource and optionally remove its file. */
+/** Bus command to archive a resource and optionally remove the file it names. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -22,7 +22,7 @@ public data class MarkArchiveCommand(
     public val userId: UserId? = null,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the primary Representation). Working-tree URI, only file:// is supported. */
+    /** Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported. */
     public val storageUri: String? = null,
     public val keepFile: Boolean? = null,
 ) {

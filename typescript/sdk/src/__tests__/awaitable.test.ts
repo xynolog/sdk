@@ -204,29 +204,52 @@ describe('StreamObservable.run', () => {
   });
 });
 
-describe('UploadObservable.run', () => {
-  it('forwards each progress event and resolves { resourceId } from ONE subscription', async () => {
-    let subscribeCount = 0;
-    const upload = new UploadObservable((subscriber) => {
-      subscribeCount += 1;
+describe('UploadObservable', () => {
+  const answer = { checksum: 'c0ffee' };
+  const answered = (count: { subscribed: number }) =>
+    new UploadObservable<typeof answer>((subscriber, answered) => {
+      count.subscribed += 1;
       subscriber.next({ phase: 'started', totalBytes: 10 });
       subscriber.next({ phase: 'progress', bytesUploaded: 5, totalBytes: 10 });
+      answered(answer);
       subscriber.next({ phase: 'finished', resourceId: toResourceId('res-1') });
       subscriber.complete();
     });
-    const phases: string[] = [];
-    const result = await upload.run((e) => phases.push(e.phase));
-    expect(subscribeCount).toBe(1);
-    expect(phases).toEqual(['started', 'progress', 'finished']);
-    expect(result).toEqual({ resourceId: toResourceId('res-1') });
+
+  it("await resolves to the upload's answer, which no event carries, from ONE subscription", async () => {
+    const count = { subscribed: 0 };
+    expect(await answered(count)).toBe(answer);
+    expect(count.subscribed).toBe(1);
   });
 
-  it('rejects if the terminal event is not "finished"', async () => {
-    const upload = new UploadObservable((subscriber) => {
+  it('run() forwards each event and resolves to the answer from ONE subscription', async () => {
+    const count = { subscribed: 0 };
+    const phases: string[] = [];
+    const result = await answered(count).run((e) => phases.push(e.phase));
+    expect(count.subscribed).toBe(1);
+    expect(phases).toEqual(['started', 'progress', 'finished']);
+    expect(result).toBe(answer);
+  });
+
+  it('subscribe yields every event, "finished" the last of them', () => {
+    const phases: string[] = [];
+    answered({ subscribed: 0 }).subscribe((e) => phases.push(e.phase));
+    expect(phases).toEqual(['started', 'progress', 'finished']);
+  });
+
+  it('rejects with what the upload fails with, and if it completes with no answer', async () => {
+    const failure = new Error('refused');
+    const failing = new UploadObservable((subscriber) =>
+      subscriber.error(failure),
+    );
+    await expect(failing.run(() => {})).rejects.toBe(failure);
+    await expect(Promise.resolve(failing)).rejects.toBe(failure);
+
+    const unanswered = new UploadObservable((subscriber) => {
       subscriber.next({ phase: 'started', totalBytes: 0 });
       subscriber.complete();
     });
-    await expect(upload.run(() => {})).rejects.toThrow();
+    await expect(unanswered.run(() => {})).rejects.toThrow('no answer');
   });
 });
 

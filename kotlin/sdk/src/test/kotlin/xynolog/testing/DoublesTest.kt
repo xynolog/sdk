@@ -35,11 +35,16 @@ import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
 import xynolog.transport.Carried
 import xynolog.transport.Frame
+import xynolog.types.AddedRepresentationRole
 import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
+import xynolog.types.Representation
+import xynolog.types.RepresentationRel
 import xynolog.types.ResourceRepresentation
+import xynolog.types.UploadProgress
 import xynolog.types.UploadProgressFinished
 import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
@@ -58,6 +63,15 @@ private fun text(value: String): JsonPrimitive = JsonPrimitive(value)
 private val RESOURCE = ResourceId("res-1")
 
 private val WORDS = "the words".toByteArray()
+
+private val STROKES = "strokes".toByteArray()
+
+private val DRAWING =
+    PutRepresentationRequest(file = byteSourceOf(STROKES), format = "application/vnd.apple.drawing", rel = AddedRepresentationRole.Source, storageUri = "file://sketch.drawing")
+
+/** The SHA-256 of [WORDS], and of [STROKES]. */
+private const val WORDS_CHECKSUM = "6ad71a0b2081adc8a0730fab6c56be70cdf99fac2a7e27aa8ff5d49a92490abf"
+private const val STROKES_CHECKSUM = "1cf43c8d781b5d6181bc9f1bb074437e3a75d952be8c46578a1a726f202ad585"
 
 /** A transport whose replies arrive on the test's clock. */
 private fun TestScope.faulty(channels: Collection<String>, schedule: List<FaultAction> = emptyList(), respond: Respond = REFUSE_UNSCRIPTED): FaultyTransport =
@@ -303,10 +317,121 @@ class DoublesTest {
         assertEquals(listOf(PutBinary::class, GetBinary::class, GetBinaryStream::class, GetAnnotations::class, GetBinary::class), content.calls.map { it::class })
     }
 
-    /** What an upload of `source` to a content double failed with: an error of its source's, nothing recorded or stored and no resource said to be made. */
-    private suspend fun failedInMemory(source: ByteSource): TransportError {
+    @Test
+    fun contentInMemoryKeepsAnUploadsFurtherFilesAndGivesEachBackByItsChecksum() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
-        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = source, format = "text/plain", storageUri = "file://a.txt"))
+        val sent = PutBinaryRequest(name = "a.txt", file = byteSourceOf(WORDS), format = "text/plain", storageUri = "file://a.txt", representations = listOf(DRAWING))
+        val upload = content.putBinary(sent)
+        val made = upload.await().resourceId
+        val size = WORDS.size.toLong() + STROKES.size
+        assertEquals(
+            listOf(UploadProgressStarted(totalBytes = size), UploadProgressProgress(bytesUploaded = size, totalBytes = size), UploadProgressFinished(resourceId = made)),
+            upload.progress.toList(),
+        )
+        assertEquals("the words", String(content.getBinary(made).data.value))
+        assertEquals("the words", String(content.getBinary(made, WORDS_CHECKSUM).data.value))
+        val strokes = content.getBinary(made, STROKES_CHECKSUM)
+        assertEquals("strokes" to DRAWING.format, String(strokes.data.value) to strokes.contentType)
+        assertEquals("strokes", String(content.getBinaryStream(made, STROKES_CHECKSUM).stream.toList().single()))
+        assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { content.getBinary(made, "none has it") }.reason)
+        assertEquals(
+            listOf(
+                PutBinary(sent),
+                GetBinary(made, null),
+                GetBinary(made, WORDS_CHECKSUM),
+                GetBinary(made, STROKES_CHECKSUM),
+                GetBinaryStream(made, STROKES_CHECKSUM),
+                GetBinary(made, "none has it"),
+            ),
+            content.calls,
+        )
+    }
+
+    @Test
+    fun aClientsFurtherFileOfAResourceReportsAsItIsSentAndGivesTheRepresentationTheDoubleKept() = runTest(timeout = 10.seconds) {
+        val made = TestClient(ClientTiming())
+        made.content.seed(RESOURCE, ResourceRepresentation(data = Binary(WORDS), contentType = "text/plain"))
+        val sent = DRAWING.copy(language = "en")
+        val upload = made.client.yield.representation(RESOURCE, sent)
+        val size = STROKES.size.toLong()
+        assertEquals(
+            listOf(UploadProgressStarted(totalBytes = size), UploadProgressProgress(bytesUploaded = size, totalBytes = size), UploadProgressFinished(resourceId = RESOURCE)),
+            upload.progress.toList(),
+        )
+        assertEquals(
+            Representation(
+                mediaType = "application/vnd.apple.drawing",
+                storageUri = "file://sketch.drawing",
+                byteSize = size,
+                checksum = STROKES_CHECKSUM,
+                language = "en",
+                rel = RepresentationRel.Source,
+            ),
+            upload.await().representation,
+        )
+        assertEquals("strokes", String(made.client.browse.resourceRepresentation(RESOURCE, STROKES_CHECKSUM).data.value))
+        assertEquals("the words", String(made.client.browse.resourceRepresentation(RESOURCE).data.value))
+        assertEquals(listOf(PutRepresentation(RESOURCE, sent), GetBinary(RESOURCE, STROKES_CHECKSUM), GetBinary(RESOURCE, null)), made.content.calls)
+        made.client.close()
+        made.transport.close()
+    }
+
+    @Test
+    fun contentInMemoryRefusesAFileForAResourceNobodyStoredAndHoldsNoneOfIt() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        val upload = content.putRepresentation(RESOURCE, DRAWING)
+        val reports = upload.progress.toList()
+        val refused = assertThrows<TransportError> { upload.await() }
+        assertEquals(TransportErrorCode.NotFound to 404, refused.reason to refused.status)
+        assertEquals(listOf<UploadProgress>(UploadProgressStarted(totalBytes = STROKES.size.toLong())), reports)
+        assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { content.getBinary(RESOURCE, STROKES_CHECKSUM) }.reason)
+        assertEquals(listOf(PutRepresentation(RESOURCE, DRAWING), GetBinary(RESOURCE, STROKES_CHECKSUM)), content.calls)
+    }
+
+    @Test
+    fun contentInMemoryHoldsTheSameBytesOnceAndAnswersWithTheRepresentationThatHoldsThem() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        val again = DRAWING.copy(format = "application/octet-stream", rel = AddedRepresentationRole.Other, storageUri = "file://again.drawing")
+        val sent = PutBinaryRequest(name = "a.txt", file = byteSourceOf(WORDS), format = "text/plain", storageUri = "file://a.txt", language = "en", representations = listOf(DRAWING, again))
+        val made = content.putBinary(sent).await().resourceId
+        assertEquals(
+            Representation(
+                mediaType = "application/vnd.apple.drawing",
+                storageUri = "file://sketch.drawing",
+                byteSize = STROKES.size.toLong(),
+                checksum = STROKES_CHECKSUM,
+                rel = RepresentationRel.Source,
+            ),
+            content.putRepresentation(made, again).await().representation,
+        )
+        assertEquals(DRAWING.format, content.getBinary(made, STROKES_CHECKSUM).contentType)
+        // The display is one of the resource's files, so its bytes added again are the display still.
+        assertEquals(
+            Representation(
+                mediaType = "text/plain",
+                storageUri = "file://a.txt",
+                byteSize = WORDS.size.toLong(),
+                checksum = WORDS_CHECKSUM,
+                language = "en",
+                rel = RepresentationRel.Display,
+            ),
+            content.putRepresentation(made, again.copy(file = byteSourceOf(WORDS))).await().representation,
+        )
+    }
+
+    @Test
+    fun contentInMemoryGivenAFurtherFileThatFailsToBeReadStoresNoneOfTheUploadAndClosesEveryFile() = runTest(timeout = 10.seconds) {
+        val display = Failing(WORDS, null, null)
+        val failing = Failing(STROKES, IOException("the disk went away"), null)
+        val failed = failedInMemory(display.source, listOf(DRAWING.copy(file = failing.source)))
+        assertEquals("the upload's source could not be read", failed.message)
+        assertEquals(listOf(1, 1, 1, 1), listOf(display.opened, display.closed, failing.opened, failing.closed).map { it.get() })
+    }
+
+    /** What an upload of `source`, and of `further` files, to a content double failed with: an error of its source's, nothing recorded or stored and no resource said to be made. */
+    private suspend fun failedInMemory(source: ByteSource, further: List<PutRepresentationRequest>? = null): TransportError {
+        val content = InMemoryContent()
+        val upload = content.putBinary(PutBinaryRequest(name = "a.txt", file = source, format = "text/plain", storageUri = "file://a.txt", representations = further))
         val reports = upload.progress.toList()
         val failed = assertThrows<TransportError> { upload.await() }
         assertEquals(TransportErrorCode.Error, failed.reason)

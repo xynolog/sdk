@@ -41,7 +41,7 @@ let gateway_openapi =
    Media Token\",\"description\":\"A short-lived, resource-scoped media token \
    (see the `mediaToken` scheme) for a `?token=` query parameter on `GET \
    /api/resources/{id}`, where `<img>`, PDF.js and download links cannot send \
-   a header. Requires a bearer \
+   a header. It reads any of the resource's representations. Requires a bearer \
    token.\",\"tags\":[\"Authentication\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/MediaTokenRequest\"}}}},\"responses\":{\"200\":{\"description\":\"Media \
    token \
    generated\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/MediaTokenResponse\"}}}},\"400\":{\"description\":\"The \
@@ -176,15 +176,23 @@ let gateway_openapi =
    gateway verified, and the new resource's id comes back with 202. What \
    follows from the resource's creation \226\128\148 graph, views, vectors \
    \226\128\148 settles afterwards, announced by `yield:created` on the \
-   bus.\\n\\n**A key.** Every upload carries an `Idempotency-Key`: the \
+   bus.\\n\\n**Further files.** `file` is the resource's display. An upload \
+   may carry more files of the same resource, each a `representation` part \
+   that `representationFields` describes: a drawing beside its picture. Each \
+   is added as `POST /resources/{id}/representations` adds a file, by the same \
+   rules, and the upload is answered once all of them are recorded. One that \
+   is refused refuses the upload whole, before anything is stored or \
+   recorded.\\n\\n**A key.** Every upload carries an `Idempotency-Key`: the \
    uploader's name for it, a new one for each upload and the same on every \
    attempt at it. The gateway passes it to the Archivist with the upload, \
    which holds it as long as the resource it made. An upload with a key the \
-   Archivist holds makes nothing new: with the fields and bytes the key was \
-   first sent with, it is answered with that resource's id; with others, it is \
-   refused 422. One that arrives while the first is still being recorded waits \
-   for it. A key is its uploader's: another principal's key of the same text \
-   is another key.\\n\\nBytes travel on this HTTP request, never on the \
+   Archivist holds makes no new resource. With the display's fields and bytes \
+   the key was first sent with, it is answered with that resource's id, once \
+   each further file it carries that the resource does not hold is added; with \
+   others, it is refused 422. One that arrives while the first is still being \
+   recorded waits for it. A key is its uploader's: another principal's key of \
+   the same text is another key.\\n\\nBytes travel on this HTTP request, never \
+   on the \
    bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's own name for this upload: a new one for each upload, and the \
    same on every attempt at it, whether its credential was renewed or not. The \
@@ -195,27 +203,38 @@ let gateway_openapi =
    upload is not multipart/form-data, or not a ResourceUpload (a field it \
    requires is missing, or one is not what it must be); the format's base \
    media type is not a SupportedMediaType; `entityTypes`, `generator` or \
-   `originatedFrom` is not what it must be; or the upload carries no \
-   `Idempotency-Key`, or one that is not 1 to 255 characters. The message \
-   names what is \
-   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"422\":{\"description\":\"The \
+   `originatedFrom` is not what it must be; `representationFields` is not, \
+   does not describe each `representation` part, or gives one a place no file \
+   may be added at; or the upload carries no `Idempotency-Key`, or one that is \
+   not 1 to 255 characters. The message names what is \
+   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"A \
+   `representation` part's `storageUri` is where another file is, or where \
+   another of this upload is to be. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an upload the Archivist recorded with other fields \
-   or other bytes: a key used for two different uploads. Nothing is stored or \
-   recorded. \
+   or other bytes of the display: a key used for two different uploads. \
+   Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
    knowledge base refused to record the resource; the message says \
    why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentation\",\"summary\":\"Get \
    a resource's stored representation (the pipe)\",\"description\":\"Returns \
-   the stored representation's bytes, verbatim, with the stored media type in \
-   Content-Type (`application/octet-stream` when the stored metadata carries \
-   none). The Accept header is never read: there is no content negotiation and \
-   no transcoding, so the served bytes always hash to the representation's \
-   registered checksum.\\n\\nThe resource's JSON-LD description (descriptor + \
+   the bytes of the resource's display, verbatim, with the stored media type \
+   in Content-Type (`application/octet-stream` when the stored metadata \
+   carries none). A resource may hold other representations: its description \
+   lists each with its `rel`, its media type and its `checksum`, and \
+   `checksum` here asks for one. The client chooses; the Accept header is \
+   never read, and there is no content negotiation and no transcoding, so the \
+   served bytes always hash to the representation's registered \
+   checksum.\\n\\nThe resource's JSON-LD description (descriptor + \
    annotations) lives at GET /resources/{id}/jsonld; every content response \
    advertises it via a `Link: rel=\\\"describedby\\\"` header.\\n\\nContent is \
    immutable (checksum-addressed), and this route is bearer-authenticated, so \
    responses carry `Cache-Control: private, max-age=31536000, \
-   immutable`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
+   immutable`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   of the resource's representations to answer, by the `checksum` its \
+   description gives it. Absent, the display. One that is no representation's, \
+   or no checksum, names \
+   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is \
    recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
@@ -229,8 +248,46 @@ let gateway_openapi =
    immutable\"]}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
    not found` when the knowledge base has no such resource, or the path's \
    `{id}` is not a `ResourceId` and so names none; `Resource representation \
-   not found` when it has the resource but not its \
-   bytes.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"Get \
+   not found` when it has the resource but not its bytes, or no representation \
+   with that \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"uploadRepresentation\",\"summary\":\"Add \
+   a representation to a resource\",\"description\":\"Upload one more file of \
+   a resource, beside its display, as multipart/form-data: the drawing a \
+   picture was made from, the Markdown behind a PDF. The gateway forwards the \
+   upload untouched to the Archivist, which stores the bytes and records the \
+   representation for the caller the gateway verified. Anyone who may upload a \
+   resource may add to one. The representation comes back with 202, as the \
+   resource now holds it. What follows from it settles afterwards, announced \
+   by `yield:representation-added` on the bus.\\n\\nA resource's display is \
+   the file it was created with, so an added file's `rel` is never `display`. \
+   It is never `anchored-text` either: no upload adds one.\\n\\n**A repeat.** \
+   A resource holds the same bytes once. An upload of bytes the resource holds \
+   stores and records nothing, and is answered with the representation that \
+   holds them, so an upload may be sent again without being recorded \
+   twice.\\n\\nBytes travel on this HTTP request, never on the \
+   bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
+   uploader's own name for this upload, as for `POST /resources`: a new one \
+   for each upload, and the same on every attempt at it. A repeat is told by \
+   its bytes (above), not by its \
+   key.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationUpload\"}}}},\"responses\":{\"202\":{\"description\":\"The \
+   resource holds the file: added by this upload, or held before \
+   it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AddRepresentationResponse\"}}}},\"400\":{\"description\":\"The \
+   upload is not multipart/form-data, or not a RepresentationUpload (a field \
+   it requires is missing, or one is not what it must be, `rel` `display` \
+   among them); the format's base media type is not a SupportedMediaType; \
+   `storageUri` names no place a file may be added at; or the upload carries \
+   no `Idempotency-Key`, or one that is not 1 to 255 characters. The message \
+   names what is \
+   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
+   not found`: the knowledge base has no such resource, or the path's `{id}` \
+   is not a `ResourceId` and so names \
+   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
+   file is at `storageUri`, of this resource, of another or of none. An \
+   addition replaces no file. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
+   knowledge base could not store or record the representation; the message \
+   says \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"Get \
    a resource's JSON-LD description\",\"description\":\"The linked-data \
    description of the resource: its descriptor, all its annotations, and the \
    annotations on other resources that reference it \226\128\148 the \
@@ -277,14 +334,18 @@ let gateway_openapi =
    `unknown`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/api/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentationWithMediaToken\",\"summary\":\"Get \
    a resource's stored representation (browser-friendly \
    alias)\",\"description\":\"Identical pipe to GET /resources/{id} \
-   \226\128\148 verbatim bytes, stored media type in Content-Type, Accept \
-   never read. Exists only as the auth affordance for `<img>` / PDF.js / \
-   download links, which cannot carry Authorization headers: the `?token=` \
-   media token rides along automatically.\\n\\nResponses carry `Cache-Control: \
-   public, max-age=31536000, immutable` \226\128\148 `public` is safe here, \
-   unlike the bearer-authenticated main route, because the `?token=` is part \
-   of the cache \
-   key.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
+   \226\128\148 verbatim bytes, of the display or of the representation \
+   `checksum` names, stored media type in Content-Type, Accept never read. \
+   Exists only as the auth affordance for `<img>` / PDF.js / download links, \
+   which cannot carry Authorization headers: the `?token=` media token rides \
+   along automatically.\\n\\nResponses carry `Cache-Control: public, \
+   max-age=31536000, immutable` \226\128\148 `public` is safe here, unlike the \
+   bearer-authenticated main route, because the `?token=` is part of the cache \
+   key.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   of the resource's representations to answer, by the `checksum` its \
+   description gives it. Absent, the display. One that is no representation's, \
+   or no checksum, names \
+   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is \
    recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
@@ -297,8 +358,9 @@ let gateway_openapi =
    immutable\"]}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
    not found` when the knowledge base has no such resource, or the path's \
    `{id}` is not a `ResourceId` and so names none; `Resource representation \
-   not found` when it has the resource but not its \
-   bytes.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}}},\"components\":{\"parameters\":{\"Traceparent\":{\"name\":\"traceparent\",\"in\":\"header\",\"required\":false,\"description\":\"The \
+   not found` when it has the resource but not its bytes, or no representation \
+   with that \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}}},\"components\":{\"parameters\":{\"Traceparent\":{\"name\":\"traceparent\",\"in\":\"header\",\"required\":false,\"description\":\"The \
    W3C trace context's `traceparent`: the trace and span the request is made \
    in. The gateway's span of the request is that span's child, and every frame \
    it publishes for the request travels in the same trace \
@@ -348,7 +410,15 @@ let gateway_openapi =
    [error=\\\"invalid_token\\\", \
    ]resource_metadata=\\\"<origin>/.well-known/oauth-protected-resource\\\"`\",\"schema\":{\"type\":\"string\",\"pattern\":\"^Bearer \
    (error=\\\"invalid_token\\\", \
-   )?resource_metadata=\\\"[^\\\"]+/\\\\.well-known/oauth-protected-resource\\\"$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"Agent\":{\"description\":\"Web \
+   )?resource_metadata=\\\"[^\\\"]+/\\\\.well-known/oauth-protected-resource\\\"$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"AddRepresentationResponse\":{\"description\":\"The \
+   representation an upload added, as the resource now holds it. Bytes the \
+   resource held already add nothing, and the answer is the representation \
+   that holds them: its `rel` and `storageUri` are its own, and may not be the \
+   upload's.\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"AddedRepresentationRole\":{\"description\":\"What \
+   a file added to a resource is for, as Representation's `rel` says it. Never \
+   `display`: a resource has one, the file it was created with. Never \
+   `anchored-text`: no upload adds \
+   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Web \
    Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 Person, \
    Organization, or Software (named member schemas: AgentPerson, \
    AgentOrganization, AgentSoftware). Software peers are first-class \
@@ -430,8 +500,7 @@ let gateway_openapi =
    text, so no entry exists and none will until the type is given a reader. \
    Decided by the media type alone, and answered at once. \
    TERMINAL.\\n\\n`unknown` \226\128\148 no content identity to look up: the \
-   resource is not in the view store, or its primary representation carries no \
-   checksum. \
+   resource is not in the view store, or its display carries no checksum. \
    TERMINAL.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\",\"unknown\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
    stored decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` \
@@ -2178,13 +2247,13 @@ let gateway_openapi =
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
    debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
-   command to archive a resource and optionally remove its \
-   file.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   command to archive a resource and optionally remove the file it \
+   names.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
    where the resource's bytes live, so the archive can act on the file. An \
    instruction to this handler, not a copy of the stored fact (that lives on \
-   the primary Representation). Working-tree URI, only file:// is \
+   the display). Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"},\"keepFile\":{\"type\":\"boolean\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
@@ -2323,7 +2392,7 @@ let gateway_openapi =
    where the resource's bytes are expected to be. When present the handler \
    VERIFIES the file exists and fails loudly if it does not, rather than \
    succeeding as a no-op. An instruction, not a copy of the stored fact (that \
-   lives on the primary Representation). Working-tree URI, only file:// is \
+   lives on the display). Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
@@ -2521,7 +2590,7 @@ let gateway_openapi =
    URI identifying where this rendition's bytes live. Only file:// is \
    supported (e.g. file://docs/overview.md). The single home of the storage \
    location: maintained across moves (yield:moved relocates it), absent when \
-   the resource has no stored \
+   the rendition has no stored \
    bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
    of the payload in \
    bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -2537,16 +2606,38 @@ let gateway_openapi =
    (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
    (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
    the bytes conform to (e.g., a JSON profile or SVG \
-   profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-   of this rendition relative to the resource (e.g., original, thumbnail, \
-   preview, \
-   derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+   this rendition is for. `display`: what a reader shows and annotations \
+   attach to, the resource's content; a resource has one. `source`: what the \
+   display was made from, in the form it is edited in (a drawing beside its \
+   picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the \
+   display made smaller or quicker to show. `anchored-text`: the content's \
+   words and where each is. `other`: none of these. Where a rendition came \
+   from is not said \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
-   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
+   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
+   an upload states of a file it adds to a resource beside its \
+   display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
+   type of the file (e.g. application/pdf, image/png): one the media-type \
+   registry \
+   has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/components/schemas/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
+   the file goes in the working tree (file://...). No part of its path begins \
+   with a `.`, and no other file is there, whether a resource holds it or \
+   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
    for yield:representation-removed domain \
    event\",\"type\":\"object\",\"properties\":{\"checksum\":{\"description\":\"Checksum \
    of the representation to \
-   remove\",\"type\":\"string\"}},\"required\":[\"checksum\"]},\"ResourceAnnotations\":{\"description\":\"The \
+   remove\",\"type\":\"string\"}},\"required\":[\"checksum\"]},\"RepresentationUpload\":{\"description\":\"The \
+   multipart upload that adds a representation to a resource: the file, and \
+   its RepresentationFields. A client sends it to the gateway's `POST \
+   /resources/{id}/representations`; the gateway forwards it untouched to the \
+   Archivist's, which stores the bytes and records the \
+   representation.\",\"allOf\":[{\"$ref\":\"#/components/schemas/RepresentationFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   bytes, as the part carries \
+   them.\"}},\"required\":[\"file\"]}]},\"ResourceAnnotations\":{\"description\":\"The \
    annotations on one resource, as its materialized view holds \
    them.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotations\":{\"description\":\"Each \
    annotation as the `mark:added` event that recorded it carried it, with the \
@@ -2560,7 +2651,7 @@ let gateway_openapi =
    event\",\"type\":\"object\",\"properties\":{\"reason\":{\"type\":\"string\"}}},\"ResourceClonedPayload\":{\"description\":\"Payload \
    for yield:cloned domain \
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"contentChecksum\":{\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"storageUri\":{\"description\":\"Where \
-   the clone's bytes are, on the resource's primary Representation \
+   the clone's bytes are, on the resource's display Representation \
    \226\128\148 the same single home `yield:created` writes \
    to.\",\"type\":\"string\"},\"parentResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
    made the clone \226\128\148 the emitter, derived at write time. A clone is \
@@ -2576,9 +2667,9 @@ let gateway_openapi =
    content\",\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"storageUri\":{\"description\":\"The \
    creating instruction's URI, recorded on the event. Append-only, so this \
    value never changes \226\128\148 the LOCATION the projection serves is \
-   maintained across moves and lives on the resource's primary Representation, \
-   relocated by yield:moved. Optional: a resource may have no bytes. \
-   Working-tree URI, only file:// is supported (e.g. \
+   maintained across moves and lives on the resource's display, relocated by \
+   yield:moved. Optional: a resource may have no bytes. Working-tree URI, only \
+   file:// is supported (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"language\":{\"type\":\"string\"},\"isDraft\":{\"type\":\"boolean\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job this resource was made in fulfilment of, when its create cited one. A \
    write that cites the same job on this resource, by the one who made it, is \
@@ -2629,8 +2720,9 @@ let gateway_openapi =
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
    representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-   or referenced byte-level renditions of this \
-   resource.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+   or referenced byte-level renditions of this resource, each with its `rel`. \
+   The one whose `rel` is `display` is the resource's \
+   content.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
    Whether this resource is \
    archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
    Entity types for this \
@@ -2666,7 +2758,8 @@ let gateway_openapi =
    under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
-   file:// URI\",\"type\":\"string\"},\"toUri\":{\"description\":\"New file:// \
+   file:// URI: the `storageUri` of the representation that \
+   moved.\",\"type\":\"string\"},\"toUri\":{\"description\":\"New file:// \
    URI\",\"type\":\"string\"}},\"required\":[\"fromUri\",\"toUri\"]},\"ResourceOrigin\":{\"description\":\"The \
    address a resource came from, and how that address was learned. A whole \
    page and a passage of it have the same one: nothing here says which the \
@@ -2690,7 +2783,14 @@ let gateway_openapi =
    hops.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
    resource \
    name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
-   bytes, as the part carries them.\"},\"format\":{\"description\":\"Media \
+   bytes, as the part carries them: the resource's \
+   display.\"},\"representation\":{\"description\":\"Further files of the \
+   resource, a part each: its representations beside the display. Each is \
+   stored and recorded as `POST /resources/{id}/representations` \
+   does.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Binary\"}},\"representationFields\":{\"description\":\"What \
+   the `representation` parts are: a JSON-stringified array of \
+   RepresentationFields, one for each part, in the parts' order. Absent when \
+   there is none.\",\"type\":\"string\"},\"format\":{\"description\":\"Media \
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
@@ -2838,12 +2938,14 @@ let gateway_openapi =
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
    `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the \
-   state directory. It answers which resource's content is at a place in the \
-   working tree. Written as JSON indented by two spaces, `uri` \
+   state directory. It answers which resource holds the file at a place in the \
+   working tree, as its display or as another of its representations. Written \
+   as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
-   `file://` URI of a place in the working tree, relative to the knowledge \
-   base's \
-   root.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
+   one URI of a place in the working tree: `file://` and its path from the \
+   knowledge base's root, with no `/` before it and no empty or `.` part, \
+   however the record spells \
+   it.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
    persisted domain event with metadata. Flat shape \226\128\148 event fields \
    and metadata are \
    peers.\",\"type\":\"object\",\"properties\":{\"id\":{\"description\":\"Unique \
@@ -2863,7 +2965,7 @@ let gateway_openapi =
    uploadable. What more the system can do with a type (render, annotate, \
    extract text, author) is curated per type in @xynolog/core's media-type \
    registry, which is keyed by this \
-   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
    attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TagCategory\":{\"description\":\"A \
    single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' \
@@ -3011,9 +3113,9 @@ let gateway_openapi =
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
-   a copy of the stored fact (that lives on the primary Representation). Bytes \
-   are stored through the byte door BEFORE this command is sent, so this names \
-   an existing file. Working-tree URI, only file:// is \
+   a copy of the stored fact (that lives on the clone's display). Bytes are \
+   stored through the byte door BEFORE this command is sent, so this names an \
+   existing file. Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"archiveOriginal\":{\"type\":\"boolean\"}},\"required\":[\"token\",\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCloneCreated\":{\"description\":\"Success \
    response after creating a cloned \
    resource.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/YieldedResource\"}},\"required\":[\"response\"]},\"YieldClonePersistCommand\":{\"description\":\"Command: \
@@ -3034,7 +3136,7 @@ let gateway_openapi =
    caller.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 the uploader \
    wrote them before emitting this. The stored location lives on the clone's \
-   primary Representation, the one home of a storage \
+   display, the one home of a storage \
    URI.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"description\":\"Inherited \
    from the source resource by the CloneTokenManager, which is the only party \
    that knows the token is \
@@ -3064,10 +3166,10 @@ let gateway_openapi =
    job's own events \226\128\148 the emitter never says who the work was \
    for.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
-   stored fact. The stored location lives on the resource's primary \
-   Representation (`Representation.storageUri`), which is its single home; \
-   this field is the message that puts it there. Working-tree URI, only \
-   file:// is supported (e.g. \
+   stored fact. The stored location lives on the resource's display \
+   (`Representation.storageUri`), which is its single home; this field is the \
+   message that puts it there. Working-tree URI, only file:// is supported \
+   (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
    address the content came from and how it was learned. Absent when the \
    emitter knows \
@@ -3137,15 +3239,13 @@ let gateway_openapi =
    a `yield` job reports when it concludes without failing: the resource it \
    made, or a decline. Neither names its kind: a decline is the one with \
    `declined`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/YieldJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"YieldUpdateCommand\":{\"description\":\"Bus \
-   command to update a yielded resource's storage \
-   content.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   command to record new bytes of a resource's \
+   display.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"The \
-   caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
-   stored fact. The stored location lives on the resource's primary \
-   Representation (`Representation.storageUri`), which is its single home; \
-   this field is the message that puts it there. Working-tree URI, only \
-   file:// is supported (e.g. \
+   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Where \
+   the new bytes are: the place of the resource's display, which an update \
+   leaves where it is. Any other is refused. Working-tree URI, only file:// is \
+   supported (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"storageUri\",\"contentChecksum\",\"byteSize\"]},\"YieldUpdateOk\":{\"description\":\"Success \
    reply after updating a yielded resource, matched to the originating command \
    by \
@@ -3282,12 +3382,15 @@ let archivist_openapi =
    /resources`, forwarded untouched, with the principal the gateway verified. \
    The Archivist stores the bytes at `storageUri`, outside git, and records \
    the resource \226\128\148 as a clone of the token's source when the upload \
-   carries `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. It \
-   answers once the resource is recorded. An upload whose `Idempotency-Key` \
-   the Archivist holds for the same principal makes nothing new: with the same \
-   fields and bytes it is answered with the resource that key made, and with \
-   others it is refused 422. One that arrives while the first is still being \
-   recorded waits for it. The Archivist holds a key as long as the resource it \
+   carries `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
+   `representation` part is then added to it as `POST \
+   /resources/{id}/representations` adds a file. It answers once all of them \
+   are recorded. An upload whose `Idempotency-Key` the Archivist holds for the \
+   same principal makes no new resource: with the same fields and bytes of the \
+   display it is answered with the resource that key made, once each further \
+   file it carries that the resource does not hold is added, and with others \
+   it is refused 422. One that arrives while the first is still being recorded \
+   waits for it. The Archivist holds a key as long as the resource it \
    made.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    DID of the caller the gateway verified. The record attributes the resource \
    to it. Believed because only a service account can call this \
@@ -3301,30 +3404,76 @@ let archivist_openapi =
    resource is recorded: by this upload, or by the first with its \
    key.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
    or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
-   not a ResourceUpload; the base media type is not supported; or \
-   `entityTypes`, `generator` or `originatedFrom` is not what it must be. The \
-   message names what is \
-   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"422\":{\"description\":\"The \
+   not a ResourceUpload; the base media type is not supported; `entityTypes`, \
+   `generator` or `originatedFrom` is not what it must be; or \
+   `representationFields` is not, does not describe each `representation` \
+   part, or gives one a place no file may be added at. The message names what \
+   is wrong. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"A \
+   `representation` part's `storageUri` is where another file is, or where \
+   another of this upload is to be. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names a resource its principal recorded from other fields \
-   or other bytes. Nothing is stored or \
+   or other bytes of the display. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
    bytes could not be stored, or the record refused the resource; the message \
    says \
    why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
-   resource's bytes\",\"description\":\"The bytes of the resource's \
-   representation, streamed, with the media type the record \
+   resource's bytes\",\"description\":\"The bytes of the resource's display, \
+   or of the representation `checksum` names, streamed, with the media type \
+   the record \
    stores.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource, \
-   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}}],\"responses\":{\"200\":{\"description\":\"The \
+   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   of the resource's representations to answer, by the `checksum` its \
+   description gives it. Absent, the display. One that is no representation's, \
+   or no checksum, names \
+   none.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    bytes, verbatim. A read that fails after the first byte closes the \
    connection rather than end a truncated body as if it were \
    whole.\",\"headers\":{\"Content-Type\":{\"description\":\"The media type \
    the record \
    stores.\",\"schema\":{\"type\":\"string\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
-   record holds no such resource, or holds it but not its bytes; `code` says \
+   record holds no such resource, or holds it but not its bytes, or no \
+   representation with that `checksum`; `code` says \
    which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"500\":{\"description\":\"The \
    bytes could not be \
-   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"A \
+   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"storeRepresentation\",\"summary\":\"Store \
+   a file and add it to a resource\",\"description\":\"The gateway's `POST \
+   /resources/{id}/representations`, forwarded untouched, with the principal \
+   the gateway verified. The Archivist stores the file at `storageUri` and \
+   records `yield:representation-added` with its `mediaType`, `rel`, \
+   `storageUri`, `language`, and the `checksum` and `byteSize` of its bytes, \
+   attributed to `Xynolog-Principal`. It answers once the representation is \
+   recorded. A file whose bytes the resource holds is not stored or recorded \
+   again, and the answer is the representation that holds them: so an upload \
+   sent again is answered as the first was, whatever its key. The Archivist \
+   adds to one resource one file at a \
+   time.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   resource, \
+   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
+   DID of the caller the gateway verified. The record attributes the addition \
+   to it. Believed because only a service account can call this \
+   route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}},{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
+   uploader's name for this upload, as the gateway received it: the same on \
+   every attempt at one upload. The Archivist keeps none of it: a repeat is \
+   told by its \
+   bytes.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationUpload\"}}}},\"responses\":{\"200\":{\"description\":\"The \
+   resource holds the file: added by this upload, or held before \
+   it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AddRepresentationResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
+   or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
+   not a RepresentationUpload (`rel` `display` among them); the base media \
+   type is not supported; or `storageUri` names no place a file may be added \
+   at. The message names what is \
+   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
+   record holds no such resource, or the path's `{id}` is not a `ResourceId` \
+   and so names \
+   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
+   file is at `storageUri`: one of this resource or of another, or one of the \
+   working tree's that the record does not hold. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
+   bytes could not be stored, or the representation recorded; the message says \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"A \
    resource's linked-data description\",\"description\":\"The descriptor, its \
    annotations, and the annotations elsewhere that reference it \226\128\148 \
    what the gateway serves at its own `GET \
@@ -3367,9 +3516,9 @@ let archivist_openapi =
    derived from the bytes of this resource, under their checksum: every \
    resource whose bytes those are has it then. The entry is written whole, \
    beside its name and moved onto it, and replaces one stored under the same \
-   checksum. The resource's first representation must have these bytes: \
-   content that changed while it was read is derived again from what it is \
-   now. Called by the Smelter only; no client writes anchored \
+   checksum. The resource's display must have these bytes: content that \
+   changed while it was read is derived again from what it is now. Called by \
+   the Smelter only; no client writes anchored \
    text.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource, \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextWrite\"}}}},\"responses\":{\"204\":{\"description\":\"Stored.\"},\"400\":{\"description\":\"The \
@@ -3377,8 +3526,8 @@ let archivist_openapi =
    `AnchoredTextWrite`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
    record holds no such \
    resource.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
-   resource's first representation has other bytes than the checksum the write \
-   states, or none; `error` names the checksum it \
+   resource's display has other bytes than the checksum the write states, or \
+   none; `error` names the checksum it \
    has.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":268435456}}},\"/anchored-text/entries\":{\"get\":{\"operationId\":\"listAnchoredTextEntries\",\"summary\":\"The \
    anchored-text store's keys\",\"description\":\"The checksum of every set of \
    bytes whose anchored text the store holds under the stamp last stated. \
@@ -3404,8 +3553,8 @@ let archivist_openapi =
    record holds no such resource, or no entry is stored for its content under \
    the stamp last stated; `error` says \
    which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
-   resource's first representation has other content than the checksum the \
-   query states, or none; `error` names the checksum it \
+   resource's display has other content than the checksum the query states, or \
+   none; `error` names the checksum it \
    has.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/anchored-text/stamp\":{\"put\":{\"operationId\":\"putAnchoredTextStamp\",\"summary\":\"State \
    the anchored-text store's stamp\",\"description\":\"State the stamp the \
    store's entries are taken under: which PDF reader and which OCR engine \
@@ -3430,7 +3579,15 @@ let archivist_openapi =
    body is larger than the operation's `x-xynolog-limits.maxBodyBytes`. A body \
    whose Content-Length says so is refused before any of it is read; one sent \
    without a length is refused once more than that has \
-   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"Agent\":{\"description\":\"Web \
+   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"AddRepresentationResponse\":{\"description\":\"The \
+   representation an upload added, as the resource now holds it. Bytes the \
+   resource held already add nothing, and the answer is the representation \
+   that holds them: its `rel` and `storageUri` are its own, and may not be the \
+   upload's.\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"AddedRepresentationRole\":{\"description\":\"What \
+   a file added to a resource is for, as Representation's `rel` says it. Never \
+   `display`: a resource has one, the file it was created with. Never \
+   `anchored-text`: no upload adds \
+   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Web \
    Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 Person, \
    Organization, or Software (named member schemas: AgentPerson, \
    AgentOrganization, AgentSoftware). Software peers are first-class \
@@ -3495,8 +3652,7 @@ let archivist_openapi =
    text, so no entry exists and none will until the type is given a reader. \
    Decided by the media type alone, and answered at once. \
    TERMINAL.\\n\\n`unknown` \226\128\148 no content identity to look up: the \
-   resource is not in the view store, or its primary representation carries no \
-   checksum. \
+   resource is not in the view store, or its display carries no checksum. \
    TERMINAL.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\",\"unknown\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
    stored decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` \
@@ -3570,7 +3726,7 @@ let archivist_openapi =
    write of an anchored-text entry for the bytes of one resource: what the \
    Smelter derived from them, and their checksum. The Archivist files the \
    entry under the checksum, so every resource whose bytes those are has it, \
-   and refuses the write when the resource's first representation has other \
+   and refuses the write when the resource's display has other \
    bytes.\",\"type\":\"object\",\"properties\":{\"contentChecksum\":{\"description\":\"The \
    SHA-256 of the bytes the text was derived from, as 64 lower-case \
    hexadecimal digits: the key the entry is filed \
@@ -3788,7 +3944,7 @@ let archivist_openapi =
    URI identifying where this rendition's bytes live. Only file:// is \
    supported (e.g. file://docs/overview.md). The single home of the storage \
    location: maintained across moves (yield:moved relocates it), absent when \
-   the resource has no stored \
+   the rendition has no stored \
    bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
    of the payload in \
    bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -3804,15 +3960,38 @@ let archivist_openapi =
    (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
    (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
    the bytes conform to (e.g., a JSON profile or SVG \
-   profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-   of this rendition relative to the resource (e.g., original, thumbnail, \
-   preview, \
-   derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationNotFound\":{\"description\":\"The \
+   profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+   this rendition is for. `display`: what a reader shows and annotations \
+   attach to, the resource's content; a resource has one. `source`: what the \
+   display was made from, in the form it is edited in (a drawing beside its \
+   picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the \
+   display made smaller or quicker to show. `anchored-text`: the content's \
+   words and where each is. `other`: none of these. Where a rendition came \
+   from is not said \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
+   an upload states of a file it adds to a resource beside its \
+   display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
+   type of the file (e.g. application/pdf, image/png): one the media-type \
+   registry \
+   has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/components/schemas/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
+   the file goes in the working tree (file://...). No part of its path begins \
+   with a `.`, and no other file is there, whether a resource holds it or \
+   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
    Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
    which half of the lookup failed \226\128\148 `resource` when the record \
    holds no such resource, `representation` when it holds the resource but not \
-   its bytes. Each reader answers the two \
-   differently.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"resource\",\"representation\"]}},\"required\":[\"code\"]}]},\"ResourceDescriptor\":{\"description\":\"Metadata \
+   its bytes, or no representation with the checksum asked for. Each reader \
+   answers the two \
+   differently.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"resource\",\"representation\"]}},\"required\":[\"code\"]}]},\"RepresentationUpload\":{\"description\":\"The \
+   multipart upload that adds a representation to a resource: the file, and \
+   its RepresentationFields. A client sends it to the gateway's `POST \
+   /resources/{id}/representations`; the gateway forwards it untouched to the \
+   Archivist's, which stores the bytes and records the \
+   representation.\",\"allOf\":[{\"$ref\":\"#/components/schemas/RepresentationFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   bytes, as the part carries \
+   them.\"}},\"required\":[\"file\"]}]},\"ResourceDescriptor\":{\"description\":\"Metadata \
    about a resource (1:1 with its URI). JSON-LD subject is @id. Link to \
    concrete bytes via \
    representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -3841,8 +4020,9 @@ let archivist_openapi =
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
    representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-   or referenced byte-level renditions of this \
-   resource.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+   or referenced byte-level renditions of this resource, each with its `rel`. \
+   The one whose `rel` is `display` is the resource's \
+   content.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
    Whether this resource is \
    archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
    Entity types for this \
@@ -3883,7 +4063,14 @@ let archivist_openapi =
    hops.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
    resource \
    name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
-   bytes, as the part carries them.\"},\"format\":{\"description\":\"Media \
+   bytes, as the part carries them: the resource's \
+   display.\"},\"representation\":{\"description\":\"Further files of the \
+   resource, a part each: its representations beside the display. Each is \
+   stored and recorded as `POST /resources/{id}/representations` \
+   does.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Binary\"}},\"representationFields\":{\"description\":\"What \
+   the `representation` parts are: a JSON-stringified array of \
+   RepresentationFields, one for each part, in the parts' order. Absent when \
+   there is none.\",\"type\":\"string\"},\"format\":{\"description\":\"Media \
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
@@ -3978,7 +4165,15 @@ let archivist_openapi =
 [@@ocaml.doc "The Archivist's OpenAPI document, bundled whole."]
 
 let service_schemas =
-  "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"definitions\":{\"Agent\":{\"description\":\"Web \
+  "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"definitions\":{\"AddRepresentationResponse\":{\"description\":\"The \
+   representation an upload added, as the resource now holds it. Bytes the \
+   resource held already add nothing, and the answer is the representation \
+   that holds them: its `rel` and `storageUri` are its own, and may not be the \
+   upload's.\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"}},\"required\":[\"representation\"]},\"AddedRepresentationRole\":{\"description\":\"What \
+   a file added to a resource is for, as Representation's `rel` says it. Never \
+   `display`: a resource has one, the file it was created with. Never \
+   `anchored-text`: no upload adds \
+   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Web \
    Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 Person, \
    Organization, or Software (named member schemas: AgentPerson, \
    AgentOrganization, AgentSoftware). Software peers are first-class \
@@ -4060,8 +4255,7 @@ let service_schemas =
    text, so no entry exists and none will until the type is given a reader. \
    Decided by the media type alone, and answered at once. \
    TERMINAL.\\n\\n`unknown` \226\128\148 no content identity to look up: the \
-   resource is not in the view store, or its primary representation carries no \
-   checksum. \
+   resource is not in the view store, or its display carries no checksum. \
    TERMINAL.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\",\"unknown\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
    stored decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` \
@@ -4135,7 +4329,7 @@ let service_schemas =
    write of an anchored-text entry for the bytes of one resource: what the \
    Smelter derived from them, and their checksum. The Archivist files the \
    entry under the checksum, so every resource whose bytes those are has it, \
-   and refuses the write when the resource's first representation has other \
+   and refuses the write when the resource's display has other \
    bytes.\",\"type\":\"object\",\"properties\":{\"contentChecksum\":{\"description\":\"The \
    SHA-256 of the bytes the text was derived from, as 64 lower-case \
    hexadecimal digits: the key the entry is filed \
@@ -6155,13 +6349,13 @@ let service_schemas =
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
    debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
-   command to archive a resource and optionally remove its \
-   file.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   command to archive a resource and optionally remove the file it \
+   names.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
    where the resource's bytes live, so the archive can act on the file. An \
    instruction to this handler, not a copy of the stored fact (that lives on \
-   the primary Representation). Working-tree URI, only file:// is \
+   the display). Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"},\"keepFile\":{\"type\":\"boolean\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
@@ -6300,7 +6494,7 @@ let service_schemas =
    where the resource's bytes are expected to be. When present the handler \
    VERIFIES the file exists and fails loudly if it does not, rather than \
    succeeding as a no-op. An instruction, not a copy of the stored fact (that \
-   lives on the primary Representation). Working-tree URI, only file:// is \
+   lives on the display). Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
@@ -6541,7 +6735,7 @@ let service_schemas =
    URI identifying where this rendition's bytes live. Only file:// is \
    supported (e.g. file://docs/overview.md). The single home of the storage \
    location: maintained across moves (yield:moved relocates it), absent when \
-   the resource has no stored \
+   the rendition has no stored \
    bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
    of the payload in \
    bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -6557,21 +6751,44 @@ let service_schemas =
    (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
    (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/definitions/OneOrMoreUris\",\"description\":\"Profile/shape \
    the bytes conform to (e.g., a JSON profile or SVG \
-   profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-   of this rendition relative to the resource (e.g., original, thumbnail, \
-   preview, \
-   derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+   this rendition is for. `display`: what a reader shows and annotations \
+   attach to, the resource's content; a resource has one. `source`: what the \
+   display was made from, in the form it is edited in (a drawing beside its \
+   picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the \
+   display made smaller or quicker to show. `anchored-text`: the content's \
+   words and where each is. `other`: none of these. Where a rendition came \
+   from is not said \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
-   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"}},\"required\":[\"representation\"]},\"RepresentationNotFound\":{\"description\":\"The \
+   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
+   an upload states of a file it adds to a resource beside its \
+   display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
+   type of the file (e.g. application/pdf, image/png): one the media-type \
+   registry \
+   has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/definitions/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
+   the file goes in the working tree (file://...). No part of its path begins \
+   with a `.`, and no other file is there, whether a resource holds it or \
+   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
    Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
    which half of the lookup failed \226\128\148 `resource` when the record \
    holds no such resource, `representation` when it holds the resource but not \
-   its bytes. Each reader answers the two \
+   its bytes, or no representation with the checksum asked for. Each reader \
+   answers the two \
    differently.\",\"allOf\":[{\"$ref\":\"#/definitions/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"resource\",\"representation\"]}},\"required\":[\"code\"]}]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
    for yield:representation-removed domain \
    event\",\"type\":\"object\",\"properties\":{\"checksum\":{\"description\":\"Checksum \
    of the representation to \
-   remove\",\"type\":\"string\"}},\"required\":[\"checksum\"]},\"ResourceAnnotations\":{\"description\":\"The \
+   remove\",\"type\":\"string\"}},\"required\":[\"checksum\"]},\"RepresentationUpload\":{\"description\":\"The \
+   multipart upload that adds a representation to a resource: the file, and \
+   its RepresentationFields. A client sends it to the gateway's `POST \
+   /resources/{id}/representations`; the gateway forwards it untouched to the \
+   Archivist's, which stores the bytes and records the \
+   representation.\",\"allOf\":[{\"$ref\":\"#/definitions/RepresentationFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
+   bytes, as the part carries \
+   them.\"}},\"required\":[\"file\"]}]},\"ResourceAnnotations\":{\"description\":\"The \
    annotations on one resource, as its materialized view holds \
    them.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotations\":{\"description\":\"Each \
    annotation as the `mark:added` event that recorded it carried it, with the \
@@ -6585,7 +6802,7 @@ let service_schemas =
    event\",\"type\":\"object\",\"properties\":{\"reason\":{\"type\":\"string\"}}},\"ResourceClonedPayload\":{\"description\":\"Payload \
    for yield:cloned domain \
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"contentChecksum\":{\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"storageUri\":{\"description\":\"Where \
-   the clone's bytes are, on the resource's primary Representation \
+   the clone's bytes are, on the resource's display Representation \
    \226\128\148 the same single home `yield:created` writes \
    to.\",\"type\":\"string\"},\"parentResourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
    made the clone \226\128\148 the emitter, derived at write time. A clone is \
@@ -6601,9 +6818,9 @@ let service_schemas =
    content\",\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"storageUri\":{\"description\":\"The \
    creating instruction's URI, recorded on the event. Append-only, so this \
    value never changes \226\128\148 the LOCATION the projection serves is \
-   maintained across moves and lives on the resource's primary Representation, \
-   relocated by yield:moved. Optional: a resource may have no bytes. \
-   Working-tree URI, only file:// is supported (e.g. \
+   maintained across moves and lives on the resource's display, relocated by \
+   yield:moved. Optional: a resource may have no bytes. Working-tree URI, only \
+   file:// is supported (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"language\":{\"type\":\"string\"},\"isDraft\":{\"type\":\"boolean\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
    job this resource was made in fulfilment of, when its create cited one. A \
    write that cites the same job on this resource, by the one who made it, is \
@@ -6654,8 +6871,9 @@ let service_schemas =
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
    representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-   or referenced byte-level renditions of this \
-   resource.\",\"oneOf\":[{\"$ref\":\"#/definitions/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+   or referenced byte-level renditions of this resource, each with its `rel`. \
+   The one whose `rel` is `display` is the resource's \
+   content.\",\"oneOf\":[{\"$ref\":\"#/definitions/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
    Whether this resource is \
    archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
    Entity types for this \
@@ -6691,7 +6909,8 @@ let service_schemas =
    under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
-   file:// URI\",\"type\":\"string\"},\"toUri\":{\"description\":\"New file:// \
+   file:// URI: the `storageUri` of the representation that \
+   moved.\",\"type\":\"string\"},\"toUri\":{\"description\":\"New file:// \
    URI\",\"type\":\"string\"}},\"required\":[\"fromUri\",\"toUri\"]},\"ResourceOrigin\":{\"description\":\"The \
    address a resource came from, and how that address was learned. A whole \
    page and a passage of it have the same one: nothing here says which the \
@@ -6715,7 +6934,14 @@ let service_schemas =
    hops.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
    resource \
    name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
-   bytes, as the part carries them.\"},\"format\":{\"description\":\"Media \
+   bytes, as the part carries them: the resource's \
+   display.\"},\"representation\":{\"description\":\"Further files of the \
+   resource, a part each: its representations beside the display. Each is \
+   stored and recorded as `POST /resources/{id}/representations` \
+   does.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Binary\"}},\"representationFields\":{\"description\":\"What \
+   the `representation` parts are: a JSON-stringified array of \
+   RepresentationFields, one for each part, in the parts' order. Absent when \
+   there is none.\",\"type\":\"string\"},\"format\":{\"description\":\"Media \
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
@@ -6958,12 +7184,14 @@ let service_schemas =
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
    `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the \
-   state directory. It answers which resource's content is at a place in the \
-   working tree. Written as JSON indented by two spaces, `uri` \
+   state directory. It answers which resource holds the file at a place in the \
+   working tree, as its display or as another of its representations. Written \
+   as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
-   `file://` URI of a place in the working tree, relative to the knowledge \
-   base's \
-   root.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
+   one URI of a place in the working tree: `file://` and its path from the \
+   knowledge base's root, with no `/` before it and no empty or `.` part, \
+   however the record spells \
+   it.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
    persisted domain event with metadata. Flat shape \226\128\148 event fields \
    and metadata are \
    peers.\",\"type\":\"object\",\"properties\":{\"id\":{\"description\":\"Unique \
@@ -6983,7 +7211,7 @@ let service_schemas =
    uploadable. What more the system can do with a type (render, annotate, \
    extract text, author) is curated per type in @xynolog/core's media-type \
    registry, which is keyed by this \
-   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
    attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TagCategory\":{\"description\":\"A \
    single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' \
@@ -7300,9 +7528,9 @@ let service_schemas =
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
-   a copy of the stored fact (that lives on the primary Representation). Bytes \
-   are stored through the byte door BEFORE this command is sent, so this names \
-   an existing file. Working-tree URI, only file:// is \
+   a copy of the stored fact (that lives on the clone's display). Bytes are \
+   stored through the byte door BEFORE this command is sent, so this names an \
+   existing file. Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"archiveOriginal\":{\"type\":\"boolean\"}},\"required\":[\"token\",\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCloneCreated\":{\"description\":\"Success \
    response after creating a cloned \
    resource.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/YieldedResource\"}},\"required\":[\"response\"]},\"YieldClonePersistCommand\":{\"description\":\"Command: \
@@ -7323,7 +7551,7 @@ let service_schemas =
    caller.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 the uploader \
    wrote them before emitting this. The stored location lives on the clone's \
-   primary Representation, the one home of a storage \
+   display, the one home of a storage \
    URI.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"description\":\"Inherited \
    from the source resource by the CloneTokenManager, which is the only party \
    that knows the token is \
@@ -7353,10 +7581,10 @@ let service_schemas =
    job's own events \226\128\148 the emitter never says who the work was \
    for.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
-   stored fact. The stored location lives on the resource's primary \
-   Representation (`Representation.storageUri`), which is its single home; \
-   this field is the message that puts it there. Working-tree URI, only \
-   file:// is supported (e.g. \
+   stored fact. The stored location lives on the resource's display \
+   (`Representation.storageUri`), which is its single home; this field is the \
+   message that puts it there. Working-tree URI, only file:// is supported \
+   (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/definitions/ResourceOrigin\",\"description\":\"The \
    address the content came from and how it was learned. Absent when the \
    emitter knows \
@@ -7426,15 +7654,13 @@ let service_schemas =
    a `yield` job reports when it concludes without failing: the resource it \
    made, or a decline. Neither names its kind: a decline is the one with \
    `declined`.\",\"oneOf\":[{\"$ref\":\"#/definitions/YieldJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"YieldUpdateCommand\":{\"description\":\"Bus \
-   command to update a yielded resource's storage \
-   content.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   command to record new bytes of a resource's \
+   display.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"The \
-   caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
-   stored fact. The stored location lives on the resource's primary \
-   Representation (`Representation.storageUri`), which is its single home; \
-   this field is the message that puts it there. Working-tree URI, only \
-   file:// is supported (e.g. \
+   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Where \
+   the new bytes are: the place of the resource's display, which an update \
+   leaves where it is. Any other is refused. Working-tree URI, only file:// is \
+   supported (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"storageUri\",\"contentChecksum\",\"byteSize\"]},\"YieldUpdateOk\":{\"description\":\"Success \
    reply after updating a yielded resource, matched to the originating command \
    by \
@@ -7951,6 +8177,23 @@ let control_schemas : (string * string) list =
        knowledge base's start starts it: the preference, else the first of \
        runtimes this machine has. Absent when there is \
        none.\"}},\"required\":[\"runtimes\"],\"additionalProperties\":false}" );
+    ( "https://xynolog.org/protocol/ServiceContainer.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceContainer.json\",\"title\":\"ServiceContainer\",\"description\":\"The \
+       container a service runs in, as the launcher recorded it when it \
+       started it: not as the stack's documents describe it now, which may \
+       have changed since. These four members are all that is said of it. The \
+       launcher passes secrets in a container's environment, so no answer \
+       holds its environment, its mounts or its \
+       arguments.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
+       container's name, as its runtime lists \
+       it.\",\"type\":\"string\",\"minLength\":1},\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\",\"description\":\"The \
+       image it was started from, with its digest when the launcher was given \
+       one or verified \
+       one.\"},\"memory\":{\"$ref\":\"https://xynolog.org/protocol/MemoryLimit.json\",\"description\":\"The \
+       most memory it may use.\"},\"startedAt\":{\"description\":\"When the \
+       launcher recorded its \
+       start.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"name\",\"image\",\"memory\",\"startedAt\"],\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/ServiceGroup.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"title\":\"ServiceGroup\",\"description\":\"A \
        group of services, as xynolog status reports them and --group names \
@@ -8110,20 +8353,26 @@ let control_schemas : (string * string) list =
        runtime that would run it did not answer, so nothing of it was \
        inspected.\",\"type\":\"string\",\"enum\":[\"running\",\"stopped\",\"reachable\",\"unreachable\",\"absent\",\"not-configured\",\"unknown\"]},\"containerState\":{\"description\":\"The \
        runtime's own word for a container that is not running (exited, \
-       created).\",\"type\":\"string\"},\"healthy\":{\"description\":\"Whether \
-       its health endpoint \
+       created).\",\"type\":\"string\"},\"container\":{\"$ref\":\"https://xynolog.org/protocol/ServiceContainer.json\",\"description\":\"The \
+       container it runs in, when state is running or stopped and the launcher \
+       recorded all of this when it started it. Absent where there is no \
+       container to describe: somebody else runs the service, a process on \
+       this machine does, its container is gone or was never asked for, or the \
+       runtime did not answer.\"},\"healthy\":{\"description\":\"Whether its \
+       health endpoint \
        answers.\",\"type\":\"boolean\"},\"counted\":{\"description\":\"Whether \
        its health counts toward its knowledge base's: a service the documents \
        ask for none of, and a telemetry backend --no-observe leaves out, do \
        not.\",\"type\":\"boolean\"},\"probe\":{\"description\":\"The endpoint \
        the launcher asks its health of: an http URL, or \
        tcp://host:port.\",\"type\":\"string\"},\"page\":{\"description\":\"The \
-       page a person opens: the Browser, Jaeger's and Prometheus's interfaces, \
-       the collector's metrics readout. Present only when the service answers. \
-       The collector's OTLP receiver is never \
-       one.\",\"type\":\"string\"},\"realm\":{\"description\":\"For the issuer \
-       the knowledge base signs in at, when it is the machine's: its realm \
-       there.\",\"type\":\"string\"},\"serves\":{\"description\":\"For a \
+       page a person opens: the Browser, the interfaces of Neo4j, Qdrant, \
+       Jaeger and Prometheus, the collector's metrics readout. Present only \
+       when the service answers. The collector's OTLP receiver is never one. \
+       It carries no secret: a page that asks for a password or a key asks the \
+       person.\",\"type\":\"string\"},\"realm\":{\"description\":\"For the \
+       issuer the knowledge base signs in at, when it is the machine's: its \
+       realm there.\",\"type\":\"string\"},\"serves\":{\"description\":\"For a \
        service several knowledge bases share: the name of each it serves, as \
        knowledgeBases names \
        them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"role\",\"group\",\"state\",\"healthy\",\"counted\"],\"additionalProperties\":false}"
@@ -8474,6 +8723,15 @@ let control_schemas : (string * string) list =
        codespace whose knowledge base is forwarded here \
        (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]}"
     );
+    ( "https://xynolog.org/protocol/Image.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Image.json\",\"title\":\"Image\",\"description\":\"The \
+       container image a service runs, as a registry names it: \
+       `ghcr.io/xynolog/xynolog-gateway:26.12.0`.\",\"type\":\"string\",\"minLength\":1}"
+    );
+    ( "https://xynolog.org/protocol/MemoryLimit.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/MemoryLimit.json\",\"title\":\"MemoryLimit\",\"description\":\"The \
+       memory ceiling: a whole number of gigabytes or megabytes, `8G` or \
+       `512M`.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]*[GM]$\"}" );
   ]
 [@@ocaml.doc
   "The text of every schema a control message is read against, and of every \
@@ -8715,6 +8973,10 @@ let stack_schemas : (string * string) list =
        Weaver: it writes the \
        graph.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false}},\"required\":[\"knowledgeBase\",\"logLevel\",\"graph\",\"vectors\",\"embedding\",\"librarian\",\"smelter\",\"weaver\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/MemoryLimit.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/MemoryLimit.json\",\"title\":\"MemoryLimit\",\"description\":\"The \
+       memory ceiling: a whole number of gigabytes or megabytes, `8G` or \
+       `512M`.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]*[GM]$\"}" );
     ( "https://xynolog.org/protocol/Metadata.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Metadata.json\",\"title\":\"Metadata\",\"description\":\"What \
        names a document, as Kubernetes names an object. Documents refer to one \
@@ -8744,9 +9006,7 @@ let stack_schemas : (string * string) list =
        a container is given, in Kubernetes' \
        spelling.\",\"type\":\"object\",\"properties\":{\"limits\":{\"description\":\"The \
        most a container may \
-       use.\",\"type\":\"object\",\"properties\":{\"memory\":{\"description\":\"The \
-       memory ceiling: a whole number of gigabytes or megabytes, `8G` or \
-       `512M`.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]*[GM]$\"}},\"required\":[\"memory\"],\"additionalProperties\":false}},\"required\":[\"limits\"],\"additionalProperties\":false}"
+       use.\",\"type\":\"object\",\"properties\":{\"memory\":{\"$ref\":\"https://xynolog.org/protocol/MemoryLimit.json\"}},\"required\":[\"memory\"],\"additionalProperties\":false}},\"required\":[\"limits\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/Runner.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Runner.json\",\"title\":\"Runner\",\"description\":\"Who \

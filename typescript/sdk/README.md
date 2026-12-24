@@ -223,7 +223,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context | `yield.resource`, `yield.delegate` |
+| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context | `yield.resource`, `yield.representation`, `yield.delegate` |
 | | `mark` | Annotate a resource | `mark.annotation`, `mark.delegate`, `mark.updateEntityTypes`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.addEntityTypes`, `frame.addTagSchema` |
@@ -249,8 +249,9 @@ client.browse.resource(rId).subscribe((st) => {               // live — same c
 const found = await client.match.search(rId, refId, ctx);     // bounded streams ARE awaitable
 ```
 
-Methods return one of: `Promise<T>` (atomic gateway ops), `StreamObservable` /
-`UploadObservable` (bounded progress — thenable, `await` resolves the final value),
+Methods return one of: `Promise<T>` (atomic gateway ops),
+`StreamObservable` (bounded progress — thenable, `await` resolves the final value),
+`UploadObservable` (an upload — thenable, `await` resolves to what it was answered with),
 `DelegationObservable` (a delegated job — thenable, `await` resolves the job's completion, typed by its verb),
 `CacheObservable` (live queries — `.subscribe(...)` for `CacheState` emissions,
 `.fresh()` for the explicit network read; deliberately NOT thenable, so a cache read can

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Xynolog.Protocol;
+using Xynolog.Resources;
 using Xynolog.Types;
 using Xunit;
 using static Xynolog.Resources.ResourceReaders;
@@ -51,6 +52,14 @@ public sealed partial class TransportTests
         }
         Assert.True(one > 0 && several > 0 && none > 0);
         Assert.True(reasons.SetEquals([FrameRefusalReason.Lacks, FrameRefusalReason.Malformed]), string.Join(", ", reasons));
+    }
+
+    // An application asks for a resource's display too, and this project sees what an application does not.
+    [Fact]
+    public void AnApplicationCanReadAResourcesDisplay()
+    {
+        Assert.True(typeof(ResourceReaders).IsPublic);
+        Assert.All([nameof(PrimaryRepresentation), nameof(PrimaryMediaType)], reader => Assert.NotNull(typeof(ResourceReaders).GetMethod(reader)));
     }
 
     // The table's reason, a word of FrameRefusalReason, as the SDK's type of it.

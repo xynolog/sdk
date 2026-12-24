@@ -259,7 +259,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context | `yield_.resource`, `yield_.delegate` |
+| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, and add a file to one | `yield_.resource`, `yield_.representation`, `yield_.delegate` |
 | | `mark` | Annotate a resource | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.add_entity_types`, `frame.add_tag_schema` |
@@ -330,7 +330,7 @@ Every method returns one of nine shapes, and the table says which:
 | asked once, answered once | `async def` | a failure is raised |
 | a long-running operation | `Running[T]` | awaited for its final value, or read with `async for` for every report and then the final value; one or the other, once |
 | a job another party does | `Delegation[C]` | awaited for the job's completion, or read with `async for` for every event of the job, its completion's the last; one or the other, once |
-| an upload | `Upload` | awaited for the resource it created, read for its progress |
+| an upload | `Upload[T]` | awaited for what the knowledge base answered it with, read for its progress |
 | a query | `Cached[T]` | building it sends nothing; `await query.fresh()` reads it once, and held with `async with` it is watched |
 | a worker's claims | `Claims` | read with `async for`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `complete`, `fail` and `cancel` each settle it once |
 | a signal | `def`, returning nothing | published on the client's own bus, or sent and not awaited |
@@ -926,7 +926,8 @@ async def a_title_is_its_resources_name_in_title_case() -> None:
   each frame of `emitted` in the trace it was sent in;
   `deliver` carries a frame in as the bus would; `set_state` drops the stream
   and brings it back.
-- **`InMemoryContent`** keeps what is uploaded and what a test seeds, and
+- **`InMemoryContent`** keeps what is uploaded and what a test seeds, a
+  resource's display and the files beside it, each read by its checksum, and
   **`StubGateway`** answers the gateway's own operations as a test scripted
   them. Each records the calls made of it.
 - **A double refuses what nobody scripted, by name.** A request with no
@@ -1123,14 +1124,27 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   upload, unsent and not sent again, with a `TransportError` of code `error`
   caused by the source's own error. An opening that fails to close changes nothing of how the upload
   ends: that failure is reported on the failures stream, never raised.
-- **An upload** is awaited for the resource it created and iterated for what
-  it reports, each once: its size before any bytes are sent, how much is sent
-  as it goes, and the resource made, once the knowledge base has answered.
-  Its size is its source's length, and it states none when its source states
-  none. An upload of no bytes reports that none are sent. An upload that
-  fails reports no resource, and raises to its awaiter. Its caller abandons
-  it by cancelling the task that does either: its connection closes, and
-  nothing is reported.
+- **An upload** is awaited for what the knowledge base answered it with and
+  iterated for what it reports, each once: its size before any bytes are sent,
+  how much is sent as it goes, and the resource it made or added to, once the
+  knowledge base has answered. Its size is the length of its sources together,
+  and it states none when one of them states none. An upload of no bytes
+  reports that none are sent. An upload that fails reports no resource, and
+  raises to its awaiter. Its caller abandons it by cancelling the task that
+  does either: its connection closes, and nothing is reported.
+- **A resource can hold several files**, and the `rel` of each says what it is
+  for: its `display` is its content, and beside it may be a `source`, a
+  `thumbnail`, a `preview` and others. An upload brings its further files as
+  `representations`, each a `PutRepresentationRequest` with a source of its
+  own, in one request that is stored whole or refused whole.
+  `put_representation` adds a file to a resource that is there, and is awaited
+  for an `AddRepresentationResponse`, whose `representation` is the one that
+  holds the file's bytes, as the resource now has it. Bytes the resource held
+  already add nothing: it is the representation that held them, whose `rel` and
+  `storage_uri` need not be those the upload stated. `client.yield_.resource`
+  and `client.yield_.representation` are these two.
+- **A read is of the display's bytes**, or, given a `checksum`, of the file
+  with that one: the `checksum` its `Representation` states.
 - **What is read is what was stored**, byte for byte, with its media type. A
   time or a URI in an answer is the text the gateway sent, and a field it sent
   as null is `None`.
@@ -1232,7 +1246,7 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.watched`, `xynolog.events` | A value that changes and a sequence of events: what a state and a channel's frames are read as |
 | `xynolog.state`, `xynolog.state_unit`, `xynolog.session_signals` | The state units, what every unit commits to, and the session's signals: that it ended, that a request was refused for lack of permission, that another knowledge base answers at a registered address |
 | `xynolog.media_types` | The media types a knowledge base admits, with where the text of each comes from and whether it can be authored or generated, and the rules read from them: the format a clone takes and the name content is stored under; and, of any media type, where its text comes from (`text_source_of`), whether that text comes with where each run of it is on a page (`yields_geometry_of`), and whether it is derived from the bytes and not decoded from them (`derives_text_of`) |
-| `xynolog.resources` | The readers of a resource, whether its representations are one or a list: `primary_representation`, `primary_media_type` and `resource_entity_types`. And `decode_representation`, which makes a text of the bytes of a resource whose bytes are its text, and refuses any other |
+| `xynolog.resources` | The readers of a resource, whether its representations are one or a list: `primary_representation`, the one whose `rel` is `display`, `primary_media_type` and `resource_entity_types`. And `decode_representation`, which makes a text of the bytes of a resource whose bytes are its text, and refuses any other |
 | `xynolog.identity` | How a knowledge base is named, and the principals who act in it |
 | `xynolog.service_tables` | The tables the services keep to, each read as its schema's model of `xynolog.types`: the variables a service reads and why it refuses to start, what it tells OpenTelemetry and logs, each service's messages, the jobs' budgets and storage, the bounds of the bus's replies, the embedding requests, which inference providers take a key and what each is called, the gateway's media token and response headers, and the Archivist's layout and default entity types. `SERVICE_TABLES` holds each by its file |
 | `xynolog.service_texts` | Each text of those tables that is filled, a function whose keyword-only parameters are the text's placeholders: `archivist_messages_refusals_unassigned_job(channel=..., job_id=..., resource_id=...)`. An event file's number is written in the table's `digits` |

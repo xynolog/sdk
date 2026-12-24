@@ -14,9 +14,11 @@ import {
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
   TransportError,
+  byteSourceOf,
   resourceId,
   type ByteSource,
   type PutBinaryRequest,
+  type PutRepresentationRequest,
 } from '@xynolog/core';
 import {
   createTestClient,
@@ -254,5 +256,119 @@ describe('inMemoryContent', () => {
 
     expect((await content.getBinary(stored)).data.length).toBe(1024);
     expect(tally).toEqual({ opened: 1, released: 1 });
+  });
+
+  const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+  /** The SHA-256 of `picture` and of `strokes`, as `shasum -a 256` gives them. */
+  const PICTURE_SHA256 =
+    '2cea274d0bedc39ec4ab6ba9e59ec889e3ed6fb56a1cf088a64d9b383378dc97';
+  const STROKES_SHA256 =
+    '1cf43c8d781b5d6181bc9f1bb074437e3a75d952be8c46578a1a726f202ad585';
+
+  const DRAWING: PutRepresentationRequest = {
+    file: byteSourceOf(bytes('strokes')),
+    format: 'application/vnd.apple.drawing',
+    rel: 'source',
+    storageUri: 'file://uploads/every-byte.drawing',
+  };
+
+  it('stores every file of an upload, answers the display with no checksum and each by its own, and reports them as one count', async () => {
+    const content = inMemoryContent();
+    const reports: unknown[] = [];
+
+    const { resourceId: stored } = await content.putBinary(
+      {
+        ...upload(byteSourceOf(bytes('picture'))),
+        representations: [DRAWING],
+      },
+      { onProgress: (report) => reports.push(report) },
+    );
+
+    const display = {
+      data: bytes('picture'),
+      contentType: 'image/png',
+    };
+    expect(await content.getBinary(stored)).toEqual(display);
+    expect(
+      await content.getBinary(stored, { checksum: PICTURE_SHA256 }),
+    ).toEqual(display);
+    expect(
+      await content.getBinary(stored, { checksum: STROKES_SHA256 }),
+    ).toEqual({
+      data: bytes('strokes'),
+      contentType: 'application/vnd.apple.drawing',
+    });
+    const streamed = await content.getBinaryStream(stored, {
+      checksum: STROKES_SHA256,
+    });
+    expect(await new Response(streamed.stream).text()).toBe('strokes');
+    await expect(
+      content.getBinary(stored, { checksum: 'c0ffee' }),
+    ).rejects.toThrow('no representation whose checksum is c0ffee');
+    expect(reports).toEqual([{ bytesUploaded: 14, totalBytes: 14 }]);
+  });
+
+  it('adds a file to a resource and answers the representation made of what was stated and of its bytes, and of bytes it holds the one that holds them', async () => {
+    const content = inMemoryContent();
+    const { resourceId: stored } = await content.putBinary(
+      upload(byteSourceOf(bytes('picture'))),
+    );
+
+    const added = await content.putRepresentation(stored, {
+      ...DRAWING,
+      language: 'fr',
+    });
+    expect(added).toEqual({
+      representation: {
+        mediaType: 'application/vnd.apple.drawing',
+        rel: 'source',
+        storageUri: 'file://uploads/every-byte.drawing',
+        language: 'fr',
+        checksum: STROKES_SHA256,
+        byteSize: 7,
+      },
+    });
+    expect(
+      (await content.getBinary(stored, { checksum: STROKES_SHA256 })).data,
+    ).toEqual(bytes('strokes'));
+
+    expect(
+      await content.putRepresentation(stored, {
+        ...DRAWING,
+        rel: 'other',
+        storageUri: 'file://uploads/again.drawing',
+      }),
+    ).toEqual(added);
+    await expect(
+      content.putRepresentation(resourceId('res-unknown'), DRAWING),
+    ).rejects.toThrow('no content stored for res-unknown');
+  });
+
+  it('fails what it does not hold as a real transport fails a 404, and reads nothing of a file for a resource it does not hold', async () => {
+    const content = inMemoryContent();
+    const { resourceId: stored } = await content.putBinary(
+      upload(byteSourceOf(bytes('picture'))),
+    );
+    const unknown = resourceId('res-unknown');
+    const { source, tally } = counted(1024, 1024);
+
+    for (const asked of [
+      () => content.getBinary(unknown),
+      () => content.getBinary(stored, { checksum: 'c0ffee' }),
+      () => content.getBinaryStream(unknown),
+      () => content.putRepresentation(unknown, { ...DRAWING, file: source }),
+      () => content.getAnnotations(stored),
+      () => content.getAnchoredText(stored),
+    ]) {
+      const failure = await asked().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect(failure).toMatchObject({
+        code: 'not-found',
+        details: { status: 404 },
+      });
+    }
+    expect(tally).toEqual({ opened: 0, released: 0 });
   });
 });

@@ -5,11 +5,12 @@ module Xynolog.Internal.HttpContent (newContent) where
 
 import Control.Concurrent.STM
 import Control.Exception (Exception, IOException, SomeAsyncException, SomeException (..), bracket, bracket_, catch, displayException, finally, fromException, throwIO, toException, try)
-import Control.Monad (unless, when)
+import Control.Monad (mfilter, unless, when, zipWithM)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (FromJSON, Value (..), object, toJSON, (.=))
+import Data.Aeson (FromJSON, ToJSON, Value (..), object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.Aeson.Types (Pair)
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Lazy qualified as Lazy
 import Data.Char (ord)
@@ -17,10 +18,10 @@ import Data.IORef
 import Data.Int (Int64)
 import Data.Maybe (isJust)
 import Data.Text qualified as Text
-import Data.Text.Encoding (decodeUtf8With, encodeUtf8)
+import Data.Text.Encoding (decodeUtf8, decodeUtf8With, encodeUtf8)
 import Data.Text.Encoding.Error (lenientDecode)
 import Data.UUID.Types qualified as UUID
-import Network.HTTP.Client (RequestBody (..), brConsume, brRead, responseBody, responseHeaders)
+import Network.HTTP.Client (GivesPopper, NeedsPopper, Popper, RequestBody (..), brConsume, brRead, responseBody, responseHeaders)
 import Numeric (showHex)
 import OpenTelemetry.Attributes (toAttribute)
 import OpenTelemetry.Trace.Core qualified as Trace
@@ -46,8 +47,8 @@ newContent http = do
   life <- Lifetime.newLifetime "HTTP transport is closed"
   let owned :: IO result -> IO result
       owned = Lifetime.run life
-      stream :: Bool -> ResourceId -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
-      stream streaming resource consume = owned
+      stream :: Bool -> ResourceId -> Maybe Text.Text -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
+      stream streaming resource checksum consume = owned
         $ report http
         $ Telemetry.withSpan
           Trace.Client
@@ -55,8 +56,8 @@ newContent http = do
           ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
         $ do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object (("resourceId" .= resource) : ["stream" .= True | streaming])) (Telemetry.sentTrace trace)
-          exchange http GetResourceRepresentation (Just resource) (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object (("resourceId" .= resource) : ["checksum" .= value | Just value <- [checksum]] <> ["stream" .= True | streaming])) (Telemetry.sentTrace trace)
+          exchange http GetResourceRepresentation (Just resource) [("checksum", Just (encodeUtf8 value)) | Just value <- [checksum]] (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
             media <-
               maybe
                 (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
@@ -70,132 +71,6 @@ newContent http = do
                     brRead (responseBody response)
                   unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
-      upload metadata source progress = owned $ report http $ do
-        -- The opening of a held file the next sending reads, made before its request is: none once a sending has taken it.
-        unread <- newIORef Nothing
-        let taken = atomicModifyIORef' unread (\handle -> (Nothing, handle))
-            release handle = hClose handle `catch` \(problem :: IOException) -> Transport.reportFailure (transport http) (sourceFailed ("its release failed: " <> described (toException problem)))
-            -- A held file, opened for the next sending, and the size of the file it opened.
-            measured path = do
-              handle <- taken >>= maybe (openBinaryFile path ReadMode `catch` heldFailed) pure
-              size <- hFileSize handle `catch` \problem -> release handle >> heldFailed problem
-              writeIORef unread (Just handle)
-              pure (fromInteger size :: Int64)
-            -- A held file's length is the size of its first opening. One that cannot be opened has none: its upload
-            -- begins stating none, and ends with its failure.
-            stating = case source of
-              Produced {byteSourceLength = stated} -> pure stated
-              Held path -> (Just <$> measured path) `catch` \(failed :: TransportError) -> progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted Nothing)) >> throwIO failed
-        (`finally` (taken >>= mapM_ release)) $ Telemetry.withUpload (resourceUploadMetadataFormat metadata) stating $ \stated -> do
-          trace <- Telemetry.outgoingHeaders
-          BusLog.content
-            (logger http)
-            ServiceTelemetryLogLinesBusOpsItemPUT
-            ( object
-                ( [ "name" .= resourceUploadMetadataName metadata,
-                    "format" .= resourceUploadMetadataFormat metadata,
-                    "storageUri" .= resourceUploadMetadataStorageUri metadata
-                  ]
-                    <> ["sizeBytes" .= size | Just size <- [stated]]
-                )
-            )
-            (Telemetry.sentTrace trace)
-          _ <- checked metadata
-          when
-            (maybe False (< 0) stated)
-            (throwIO (TransportError Code.TransportBadRequest "Negative upload length" Nothing Nothing))
-          key <- UUID.toText <$> httpNewId (options http)
-          boundary <- UUID.toText <$> httpNewId (options http)
-          unless
-            (Text.all (\c -> c >= ' ' && c <= '~') (resourceUploadMetadataFormat metadata) && not (Text.null (resourceUploadMetadataFormat metadata)))
-            (throwIO (TransportError Code.TransportBadRequest "Invalid multipart header value" Nothing Nothing))
-          let quoted =
-                encodeUtf8
-                  . Text.concatMap
-                    ( \c ->
-                        if c < ' ' || c `elem` ['\DEL', '\r', '\n', '\\', '\"', '%']
-                          then let hex = showHex (ord c) "" in "%" <> Text.pack (if length hex == 1 then '0' : hex else hex)
-                          else Text.singleton c
-                    )
-              marker = encodeUtf8 boundary
-              part name value = "--" <> marker <> "\r\nContent-Disposition: form-data; name=\"" <> quoted name <> "\"\r\n\r\n" <> value <> "\r\n"
-          fields <- case toJSON metadata of Object fields -> pure fields; _ -> throwIO (TransportError Code.TransportBadRequest "Upload metadata is not an object" Nothing Nothing)
-          when (KM.member "file" fields) (throwIO (TransportError Code.TransportBadRequest "Upload metadata includes the file part" Nothing Nothing))
-          parts <-
-            either
-              (\unwritten -> throwIO (TransportError Code.TransportError unwritten Nothing Nothing))
-              pure
-              (traverse (\(name, value) -> part (Key.toText name) <$> (case value of String text -> Right (encodeUtf8 text); _ -> Lazy.toStrict <$> wireJson value)) (KM.toList fields))
-          let prefix =
-                Bytes.concat parts
-                  <> "--"
-                  <> marker
-                  <> "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""
-                  <> quoted (resourceUploadMetadataName metadata)
-                  <> "\"\r\nContent-Type: "
-                  <> encodeUtf8 (resourceUploadMetadataFormat metadata)
-                  <> "\r\n\r\n"
-              suffix = "\r\n--" <> marker <> "--\r\n"
-              total = fromIntegral <$> stated
-              framed size = do
-                when
-                  (toInteger size + toInteger (Bytes.length prefix + Bytes.length suffix) > toInteger (maxBound :: Int64))
-                  (throwIO (TransportError Code.TransportBadRequest "Upload length exceeds the HTTP body's range" Nothing Nothing))
-                pure (size + fromIntegral (Bytes.length prefix + Bytes.length suffix))
-          mapM_ framed stated
-          progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted total))
-          high <- newIORef (-1 :: Integer)
-          let reached actual = do
-                previous <- readIORef high
-                when (actual > previous) (writeIORef high actual >> progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress actual total)))
-              give bound opening consume = do
-                ended <- newIORef Nothing
-                fromSource (transport http) ended $ opening $ \popper -> do
-                  stage <- newIORef (0 :: Int)
-                  count <- newIORef (0 :: Integer)
-                  let next = do
-                        step <- readIORef stage
-                        case step of
-                          0 -> writeIORef stage 1 >> pure prefix
-                          1 -> do
-                            chunk <- popper `catch` \problem -> throwIO (if asynchronous problem then problem else toException (sourceFailed (described problem)))
-                            if Bytes.null chunk
-                              then do
-                                actual <- readIORef count
-                                when (maybe False ((actual <) . toInteger) bound) (throwIO (sourceFailed "it gave fewer bytes than the length it states"))
-                                reached actual
-                                writeIORef stage 2
-                                pure suffix
-                              else do
-                                actual <- atomicModifyIORef' count (\n -> let value = n + fromIntegral (Bytes.length chunk) in (value, value))
-                                when (maybe False ((actual >) . toInteger) bound) (throwIO (sourceFailed "it gave more bytes than the length it states"))
-                                reached actual
-                                pure chunk
-                          _ -> pure Bytes.empty
-                  outcome <- try (consume next)
-                  writeIORef ended (Just outcome)
-                  either (\problem -> throwIO (if asynchronous problem then problem else toException (Ended problem))) pure outcome
-              sized size opening = (\whole -> RequestBodyStream whole (give (Just size) opening)) <$> framed size
-              body = case source of
-                Produced {byteSourceLength = Nothing, byteSourceOpen = opening} -> pure (RequestBodyStreamChunked (give Nothing opening))
-                Produced {byteSourceLength = Just size, byteSourceOpen = opening} -> sized size opening
-                -- One upload has one length: the size its file had when the upload began.
-                Held path -> do
-                  size <- measured path
-                  unless (stated == Just size) $ do
-                    taken >>= mapM_ release
-                    throwIO (sourceFailed ("it is " <> Text.pack (show size) <> " bytes, not the " <> foldMap (Text.pack . show) stated <> " it states"))
-                  -- The sending reads the opening made for it, or, made again, a fresh one.
-                  sized size (\consume -> bracket (taken >>= maybe (openBinaryFile path ReadMode) pure) hClose (\handle -> consume (Bytes.hGetSome handle 65536)))
-          let uploadRoute = UploadResource :: HttpRoute ResourceUpload CreateResourceResponse
-          media <- case routeRequestMediaType uploadRoute of
-            Just value | value == "multipart/form-data" -> pure value
-            _ -> throwIO (TransportError Code.TransportBadRequest "Upload route no longer accepts multipart" Nothing Nothing)
-          exchange http uploadRoute Nothing body (Just key) Nothing AsTheRuleSays trace [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
-            bytes <- deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) (Bytes.concat <$> brConsume (responseBody response))
-            created <- readAnswer uploadRoute bytes
-            progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
-            pure created
   -- A read of JSON, in its span, written in the trace its request is sent with. Its bus log line names what
   -- it reads (asked) beside the resource.
   let reading :: (FromJSON answer) => Text.Text -> Key.Key -> HttpRoute () answer -> ResourceId -> IO answer
@@ -203,17 +78,253 @@ newContent http = do
         Telemetry.withSpan Trace.Client named [(attributeResourceId, toAttribute (resourceIdValue resource))] $ do
           trace <- Telemetry.outgoingHeaders
           BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ["resourceId" .= resource, asked .= True]) (Telemetry.sentTrace trace)
-          report http $ exchange http route (Just resource) (jsonBody route ()) Nothing Nothing AsTheRuleSays trace [] (readJson route)
+          report http $ exchange http route (Just resource) [] (jsonBody route ()) Nothing Nothing AsTheRuleSays trace [] (readJson route)
   pure
     Content.ContentTransport
-      { Content.putBinary = upload,
-        Content.getBinaryStream = \resource consume -> stream True resource (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
-        Content.getBinary = \resource -> stream False resource (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
+      { Content.putBinary = \asked -> owned . upload http (resourceUpload asked),
+        Content.putRepresentation = \resource asked -> owned . upload http (representationUpload resource asked),
+        Content.getBinaryStream = \resource checksum consume -> stream True resource checksum (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
+        Content.getBinary = \resource checksum -> stream False resource checksum (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
         Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph "graph" GetResourceJsonLd resource),
         Content.getAnnotations = \resource -> owned (reading spanContentGetAnnotations "annotations" GetResourceAnnotations resource),
         Content.getAnchoredText = \resource -> owned (reading spanContentGetAnchoredText "anchoredText" GetResourceAnchoredText resource),
         Content.dispose = Lifetime.close life
       }
+
+-- | One upload: where it goes, its form, and what is said of it.
+data Upload form answer = Upload
+  { uploadRoute :: HttpRoute form answer,
+    -- | The resource its route's path names, if it names one.
+    uploadTarget :: Maybe ResourceId,
+    -- | The format its span states.
+    uploadFormat :: Text.Text,
+    -- | What its bus log line states of it, beside its size.
+    uploadLogged :: [Pair],
+    -- | Its form's members beside the files, held to their schema.
+    uploadFields :: IO Value,
+    -- | Its form's files, in the order they are sent.
+    uploadFiles :: [FilePart],
+    -- | The resource its answer is of.
+    uploadAnswered :: answer -> ResourceId
+  }
+
+-- | A file of an upload's form: its part's name, the file's own, its media type and its bytes.
+data FilePart = FilePart
+  { partName :: Text.Text,
+    partFilename :: Text.Text,
+    partFormat :: Text.Text,
+    partSource :: ByteSource
+  }
+
+resourceUpload :: PutBinaryRequest -> Upload ResourceUpload CreateResourceResponse
+resourceUpload asked =
+  Upload
+    { uploadRoute = UploadResource,
+      uploadTarget = Nothing,
+      uploadFormat = putBinaryRequestFormat asked,
+      uploadLogged = ["name" .= putBinaryRequestName asked, "format" .= putBinaryRequestFormat asked, "storageUri" .= putBinaryRequestStorageUri asked],
+      uploadFields = toJSON <$> resourceFields asked,
+      uploadFiles =
+        FilePart {partName = "file", partFilename = putBinaryRequestName asked, partFormat = putBinaryRequestFormat asked, partSource = putBinaryRequestFile asked}
+          : map (representationPart "representation") (concat (putBinaryRequestRepresentations asked)),
+      uploadAnswered = createResourceResponseResourceId
+    }
+
+representationUpload :: ResourceId -> PutRepresentationRequest -> Upload RepresentationUpload AddRepresentationResponse
+representationUpload resource asked =
+  Upload
+    { uploadRoute = UploadRepresentation,
+      uploadTarget = Just resource,
+      uploadFormat = putRepresentationRequestFormat asked,
+      uploadLogged = ["resourceId" .= resource, "rel" .= putRepresentationRequestRel asked, "format" .= putRepresentationRequestFormat asked, "storageUri" .= putRepresentationRequestStorageUri asked],
+      uploadFields = toJSON <$> representationFields asked,
+      uploadFiles = [representationPart "file" asked],
+      uploadAnswered = const resource
+    }
+
+-- | A file beside a resource's display, named by the last segment of where it goes.
+representationPart :: Text.Text -> PutRepresentationRequest -> FilePart
+representationPart name asked =
+  FilePart
+    { partName = name,
+      partFilename = Text.takeWhileEnd (/= '/') (putRepresentationRequestStorageUri asked),
+      partFormat = putRepresentationRequestFormat asked,
+      partSource = putRepresentationRequestFile asked
+    }
+
+-- | A resource's upload's members as its form states them beside its files,
+-- each as text: one with nothing to say is left out.
+resourceFields :: PutBinaryRequest -> IO ResourceUploadMetadata
+resourceFields asked = do
+  representations <- traverse written =<< traverse (traverse representationFields) (some (putBinaryRequestRepresentations asked))
+  entityTypes <- traverse written (some (putBinaryRequestEntityTypes asked))
+  originatedFrom <- traverse written (putBinaryRequestOriginatedFrom asked)
+  generator <- traverse written (putBinaryRequestGenerator asked)
+  checked
+    ResourceUploadMetadata
+      { resourceUploadMetadataName = putBinaryRequestName asked,
+        resourceUploadMetadataRepresentationFields = representations,
+        resourceUploadMetadataFormat = putBinaryRequestFormat asked,
+        resourceUploadMetadataStorageUri = putBinaryRequestStorageUri asked,
+        resourceUploadMetadataLanguage = said (putBinaryRequestLanguage asked),
+        resourceUploadMetadataEntityTypes = entityTypes,
+        resourceUploadMetadataSourceAnnotationId = putBinaryRequestSourceAnnotationId asked,
+        resourceUploadMetadataSourceResourceId = putBinaryRequestSourceResourceId asked,
+        resourceUploadMetadataGenerationPrompt = said (putBinaryRequestGenerationPrompt asked),
+        resourceUploadMetadataOriginatedFrom = originatedFrom,
+        resourceUploadMetadataGenerator = generator,
+        resourceUploadMetadataJobId = putBinaryRequestJobId asked,
+        resourceUploadMetadataIsDraft = flag <$> putBinaryRequestIsDraft asked,
+        resourceUploadMetadataCloneToken = said (putBinaryRequestCloneToken asked),
+        resourceUploadMetadataArchiveOriginal = flag <$> putBinaryRequestArchiveOriginal asked
+      }
+  where
+    some :: Maybe [item] -> Maybe [item]
+    some = mfilter (not . null)
+    flag value = if value then "true" else "false"
+    written :: (ToJSON value) => value -> IO Text.Text
+    written = fmap decodeUtf8 . jsonText
+
+-- | A value's JSON text. One that has none ends its upload.
+jsonText :: (ToJSON value) => value -> IO Bytes.ByteString
+jsonText = either (\unwritten -> throwIO (TransportError Code.TransportError unwritten Nothing Nothing)) (pure . Lazy.toStrict) . wireJson
+
+representationFields :: PutRepresentationRequest -> IO RepresentationFields
+representationFields asked =
+  checked
+    RepresentationFields
+      { representationFieldsFormat = putRepresentationRequestFormat asked,
+        representationFieldsRel = putRepresentationRequestRel asked,
+        representationFieldsStorageUri = putRepresentationRequestStorageUri asked,
+        representationFieldsLanguage = said (putRepresentationRequestLanguage asked)
+      }
+
+said :: Maybe Text.Text -> Maybe Text.Text
+said = mfilter (not . Text.null)
+
+-- | What a sending's body gives next: bytes of the form, or a file's, of
+-- which so many are given, of the length its source states.
+data Stretch = FormBytes Bytes.ByteString | FileBytes Integer (Maybe Int64) Popper
+
+upload :: (FromJSON answer) => Http -> Upload form answer -> (UploadProgress -> IO ()) -> IO answer
+upload http asked progress = report http $ do
+  let files = uploadFiles asked
+      route = uploadRoute asked
+      started = progress . UploadProgressStarted . MkUploadProgressStarted UploadProgressStartedPhaseStarted
+      refused reason = throwIO (TransportError Code.TransportBadRequest reason Nothing Nothing)
+      measured readings = do
+        -- A held file that cannot be opened has no length: its upload begins stating none, and ends with its failure.
+        lengths <- traverse readingLength readings `catch` \(failed :: TransportError) -> started Nothing >> throwIO failed
+        when (any (maybe False (< 0)) lengths) (refused "Negative upload length")
+        let total = sum . map toInteger <$> sequence lengths
+        when (maybe False (> toInteger (maxBound :: Int64)) total) (refused "Upload length exceeds the HTTP body's range")
+        pure (lengths, fromInteger <$> total)
+  readings <- traverse (readingOf (transport http) . partSource) files
+  (`finally` mapM_ readingUnsent readings) $ Telemetry.withUpload (uploadFormat asked) (measured readings) $ \(lengths, stated) -> do
+    trace <- Telemetry.outgoingHeaders
+    BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemPUT (object (uploadLogged asked <> ["sizeBytes" .= size | Just size <- [stated]])) (Telemetry.sentTrace trace)
+    fields <-
+      uploadFields asked >>= \stating -> case stating of
+        Object fields -> pure fields
+        _ -> refused "Upload metadata is not an object"
+    key <- UUID.toText <$> httpNewId (options http)
+    boundary <- UUID.toText <$> httpNewId (options http)
+    unless
+      (all ((\format -> Text.all (\c -> c >= ' ' && c <= '~') format && not (Text.null format)) . partFormat) files)
+      (refused "Invalid multipart header value")
+    let quoted =
+          encodeUtf8
+            . Text.concatMap
+              ( \c ->
+                  if c < ' ' || c `elem` ['\DEL', '\r', '\n', '\\', '\"', '%']
+                    then let hex = showHex (ord c) "" in "%" <> Text.pack (if length hex == 1 then '0' : hex else hex)
+                    else Text.singleton c
+              )
+        marker = encodeUtf8 boundary
+        disposition name = "--" <> marker <> "\r\nContent-Disposition: form-data; name=\"" <> quoted name <> "\""
+        member name value = disposition name <> "\r\n\r\n" <> value <> "\r\n"
+        heading file = disposition (partName file) <> "; filename=\"" <> quoted (partFilename file) <> "\"\r\nContent-Type: " <> encodeUtf8 (partFormat file) <> "\r\n\r\n"
+    members <- traverse (\(name, value) -> member (Key.toText name) <$> (case value of String text -> pure (encodeUtf8 text); _ -> jsonText value)) (KM.toList fields)
+    let headings = zipWith (<>) (Bytes.concat members : repeat "\r\n") (map heading files)
+        ending = "\r\n--" <> marker <> "--\r\n"
+        framed size = do
+          let whole = toInteger size + toInteger (sum (map Bytes.length headings) + Bytes.length ending)
+          when (whole > toInteger (maxBound :: Int64)) (refused "Upload length exceeds the HTTP body's range")
+          pure (fromInteger whole)
+        total = toInteger <$> stated
+    whole <- traverse framed stated
+    started total
+    high <- newIORef (-1 :: Integer)
+    let reached actual = do
+          previous <- readIORef high
+          when (actual > previous) (writeIORef high actual >> progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress actual total)))
+        give :: [GivesPopper ()] -> GivesPopper ()
+        give openings consume = openedAll (transport http) openings $ \poppers -> do
+          left <- newIORef (concat (zipWith3 (\before size popper -> [FormBytes before, FileBytes 0 size popper]) headings lengths poppers) <> [FormBytes ending])
+          sent <- newIORef 0
+          let next = do
+                stretches <- readIORef left
+                case stretches of
+                  [] -> pure Bytes.empty
+                  FormBytes bytes : rest -> writeIORef left rest >> pure bytes
+                  FileBytes given size popper : rest -> do
+                    chunk <- popper
+                    let given' = given + toInteger (Bytes.length chunk)
+                    if Bytes.null chunk
+                      then do
+                        when (maybe False ((given <) . toInteger) size) (throwIO (sourceFailed "it gave fewer bytes than the length it states"))
+                        readIORef sent >>= reached
+                        writeIORef left rest
+                        next
+                      else do
+                        when (maybe False ((given' >) . toInteger) size) (throwIO (sourceFailed "it gave more bytes than the length it states"))
+                        modifyIORef' sent (+ toInteger (Bytes.length chunk))
+                        readIORef sent >>= reached
+                        writeIORef left (FileBytes given' size popper : rest)
+                        pure chunk
+          consume next
+        body = maybe RequestBodyStreamChunked RequestBodyStream whole . give <$> zipWithM readingOpening readings lengths
+    media <- case routeRequestMediaType route of
+      Just value | value == "multipart/form-data" -> pure value
+      _ -> refused "Upload route no longer accepts multipart"
+    exchange http route (uploadTarget asked) [] body (Just key) Nothing AsTheRuleSays trace [("Content-Type", media <> "; boundary=" <> marker)] $ \response -> do
+      bytes <- deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) (Bytes.concat <$> brConsume (responseBody response))
+      answer <- readAnswer route bytes
+      progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (uploadAnswered asked answer)))
+      pure answer
+
+-- | A source as one upload reads it.
+data Reading = Reading
+  { -- | The length it states, as the upload begins.
+    readingLength :: IO (Maybe Int64),
+    -- | What opens it for one sending. One upload has one length: a source that no longer has it fails.
+    readingOpening :: Maybe Int64 -> IO (GivesPopper ()),
+    -- | Releases what was opened for a sending that never took it.
+    readingUnsent :: IO ()
+  }
+
+-- | A held file's length is the size of its first opening.
+readingOf :: Transport.Transport -> ByteSource -> IO Reading
+readingOf _ (Produced {byteSourceLength = stated, byteSourceOpen = opening}) = pure (Reading (pure stated) (const (pure opening)) (pure ()))
+readingOf failures (Held path) = do
+  -- The opening the next sending reads, made before its request is: none once a sending has taken it.
+  unread <- newIORef Nothing
+  let taken = atomicModifyIORef' unread (\handle -> (Nothing, handle))
+      release handle = hClose handle `catch` \(problem :: IOException) -> releaseFailed failures (toException problem)
+      -- The file, opened for the next sending, and the size of the file it opened.
+      measured = do
+        handle <- taken >>= maybe (openBinaryFile path ReadMode `catch` heldFailed) pure
+        size <- hFileSize handle `catch` \problem -> release handle >> heldFailed problem
+        writeIORef unread (Just handle)
+        pure (fromInteger size :: Int64)
+      opened stated = do
+        size <- measured
+        unless
+          (stated == Just size)
+          (throwIO (sourceFailed ("it is " <> Text.pack (show size) <> " bytes, not the " <> foldMap (Text.pack . show) stated <> " it states")))
+        -- The sending reads the opening made for it, or, made again, a fresh one.
+        pure (\consume -> bracket (taken >>= maybe (openBinaryFile path ReadMode) pure) hClose (\handle -> consume (Bytes.hGetSome handle 65536)))
+  pure (Reading (Just <$> measured) opened (taken >>= mapM_ release))
 
 heldFailed :: IOException -> IO result
 heldFailed problem = throwIO (sourceFailed (described (toException problem)))
@@ -223,6 +334,9 @@ heldFailed problem = throwIO (sourceFailed (described (toException problem)))
 -- it is not retried.
 sourceFailed :: Text.Text -> TransportError
 sourceFailed reason = TransportError Code.TransportError ("Upload source failed: " <> reason) Nothing Nothing
+
+releaseFailed :: Transport.Transport -> SomeException -> IO ()
+releaseFailed failures problem = Transport.reportFailure failures (sourceFailed ("its release failed: " <> described problem))
 
 described :: SomeException -> Text.Text
 described (SomeException problem) = Text.pack (displayException problem)
@@ -236,14 +350,26 @@ newtype Ended = Ended SomeException deriving (Show)
 
 instance Exception Ended
 
--- | What fails before a source's opening hands over its bytes is the source's:
--- it ends the upload. What fails after, in its release, never changes the
--- upload's outcome: it is reported, and the sending's own outcome stands.
-fromSource :: Transport.Transport -> IORef (Maybe (Either SomeException ())) -> IO () -> IO ()
-fromSource failures ended action =
-  action `catch` \problem -> do
+-- | Opens each source inside the opening of the one before it, and sends what
+-- they give: all are open until the sending ends, and each is then released.
+openedAll :: Transport.Transport -> [GivesPopper ()] -> ([Popper] -> IO ()) -> IO ()
+openedAll _ [] sending = sending []
+openedAll failures (opening : rest) sending = openedOne failures opening (\popper -> openedAll failures rest (sending . (popper :)))
+
+-- | What fails before a source's opening hands over its bytes, or as they are
+-- read, is the source's: it ends the upload. What fails after, in its release,
+-- never changes the upload's outcome: it is reported, and the sending's own
+-- outcome stands.
+openedOne :: Transport.Transport -> GivesPopper () -> NeedsPopper () -> IO ()
+openedOne failures opening sending = do
+  ended <- newIORef Nothing
+  let send popper = do
+        outcome <- try (sending (popper `catch` \problem -> throwIO (if asynchronous problem then problem else toException (sourceFailed (described problem)))))
+        writeIORef ended (Just outcome)
+        either (\problem -> throwIO (if asynchronous problem then problem else toException (Ended problem))) pure outcome
+  opening send `catch` \problem -> do
     sent <- readIORef ended
-    let released = unless (asynchronous problem) (Transport.reportFailure failures (sourceFailed ("its release failed: " <> described problem)))
+    let released = unless (asynchronous problem) (releaseFailed failures problem)
     case sent of
       Nothing
         | asynchronous problem -> throwIO problem
@@ -251,6 +377,6 @@ fromSource failures ended action =
       Just (Right ())
         | asynchronous problem -> throwIO problem
         | otherwise -> released
-      Just (Left original) -> do
+      Just (Left ending) -> do
         unless (isJust (fromException problem :: Maybe Ended)) released
-        throwIO original
+        throwIO ending

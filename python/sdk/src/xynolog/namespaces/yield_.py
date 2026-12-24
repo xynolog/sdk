@@ -1,4 +1,4 @@
-"""Yield: creating resources, by upload, by a generation delegated as a job, and by cloning."""
+"""Yield: creating resources, by upload, by a generation delegated as a job, and by cloning, and adding files to them."""
 
 from typing import Final, final
 
@@ -13,11 +13,13 @@ from xynolog.resources import primary_media_type
 from xynolog.timing import GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR_MS, GENERATION_STALL_PER_TOKEN_MS
 from xynolog.transport import ContentTransport, Upload, byte_source_of
 from xynolog.types import (
+    AddRepresentationResponse,
     CloneResourceWithTokenResponse,
     CreateFromTokenOptions,
     CreateResourceResponse,
     GenerationJobParams,
     PutBinaryRequest,
+    PutRepresentationRequest,
     ResourceDescriptor,
     YieldCloneResourceRequest,
     YieldCloneTokenRequest,
@@ -47,9 +49,13 @@ class YieldNamespace:
         self._links: Final = links
         self._content: Final = content
 
-    def resource(self, data: PutBinaryRequest) -> Upload:
+    def resource(self, data: PutBinaryRequest) -> Upload[CreateResourceResponse]:
         """Upload bytes as a new resource: the upload's progress, and the resource created."""
         return self._content.put_binary(data)
+
+    def representation(self, resource_id: ResourceId, data: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        """Upload one more file of a resource: the upload's progress, and the representation as the resource holds it."""
+        return self._content.put_representation(resource_id, data)
 
     def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = None) -> Delegation[YieldJobCompleteCommand]:
         """Delegate the making of a resource from a gathered context, as a `yield` job: its progress and its completion.

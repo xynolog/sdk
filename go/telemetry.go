@@ -174,8 +174,8 @@ func Received(channel bus.Channel, scope *api.ResourceId, sentUnder *api.TraceCa
 	return &begun
 }
 
-// uploading starts an upload's span, with its size when its source states
-// one.
+// uploading starts an upload's span, with the size of all its files when each
+// of its sources states a length.
 func uploading(ctx context.Context, format string, sizeBytes *int64) (context.Context, trace.Span) {
 	attributes := []attribute.KeyValue{keyContentFormat.String(format)}
 	if sizeBytes != nil {

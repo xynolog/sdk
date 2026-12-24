@@ -20,12 +20,19 @@
 import { BehaviorSubject } from 'rxjs';
 import type {
   AccessToken,
+  AddRepresentationResponse,
   AnchoredTextAnswer,
+  ByteSource,
   ClientTiming,
+  GetBinaryOptions,
   IGatewayOperations,
   IContentTransport,
   PutBinaryOptions,
   PutBinaryRequest,
+  PutRepresentationRequest,
+  Representation,
+  RepresentationFields,
+  RepresentationRel,
   ResourceId,
   TransportTiming,
   GetResourceResponse,
@@ -35,9 +42,12 @@ import type { CachePersistence } from './cache-persister';
 import {
   BRIDGED_CHANNELS,
   Binary,
+  TransportError,
   heldOf,
   lengthOf,
   resourceId as makeResourceId,
+  sha256,
+  sourcesOf,
 } from '@xynolog/core';
 import {
   FaultyTransport,
@@ -66,60 +76,148 @@ export {
   type RequestLogEntry,
 } from '@xynolog/core/testing';
 
+/** What `inMemoryContent` fails with when asked of what it does not hold, as a real transport fails a 404. */
+const notHeld = (missing: string): TransportError =>
+  new TransportError(`inMemoryContent: ${missing}`, 'not-found', {
+    status: 404,
+  });
+
+/** One of a resource's files, as `inMemoryContent` holds it. */
+interface HeldFile {
+  readonly representation: Representation;
+  readonly data: Binary;
+}
+
+/** The bytes of an upload's files, each read whole in its turn, and reported as sent once all of them are. */
+async function received(
+  sources: readonly ByteSource[],
+  options: PutBinaryOptions | undefined,
+): Promise<Binary[]> {
+  const files: Binary[] = [];
+  for (const source of sources) {
+    const held =
+      source instanceof Blob
+        ? source
+        : // A release that fails changes nothing of the upload, and this double has no error stream to report it on.
+          await heldOf(source, options?.signal, () => {});
+    files.push(Binary(new Uint8Array(await held.arrayBuffer())));
+  }
+  const bytesUploaded = files.reduce((sent, file) => sent + file.length, 0);
+  const totalBytes = lengthOf(...sources);
+  options?.onProgress?.(
+    totalBytes === undefined
+      ? { bytesUploaded }
+      : { bytesUploaded, totalBytes },
+  );
+  return files;
+}
+
 /**
- * Minimal in-memory `IContentTransport`. Stores the bytes `putBinary`
- * receives: a `Blob`'s, and a source's, opened once and read through, and
- * reports all of them as sent, once. It reads a source as the HTTP
- * transport reads one into a `Blob` (`heldOf`), so a source that cannot be
- * opened, fails as it is read, or gives other than the length it states ends
- * the upload with a `TransportError` coded `error`, its cause the source's
- * own, and what it opened is released. A release that fails changes nothing
- * of the upload;
- * `getBinary` throws on unknown ids the way a real transport 404s, so a
- * test that forgets to seed content fails loudly instead of returning
- * fabricated bytes. `getAnchoredText` and `getAnnotations` throw for every
- * id: nothing here derives text or records annotations, and an answer is a
- * test's to give. A test that needs one passes its own `content`.
+ * The representation of `data` among `files`: the one that holds the same
+ * bytes, or, where none does, one made of what the upload states, which
+ * `files` then holds.
+ */
+function heldAs(
+  files: HeldFile[],
+  data: Binary,
+  rel: RepresentationRel,
+  { format, storageUri, language }: Omit<RepresentationFields, 'rel'>,
+): Representation {
+  const checksum = Array.from(sha256(data), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  const same = files.find((file) => file.representation.checksum === checksum);
+  if (same) return same.representation;
+  const representation: Representation = {
+    mediaType: format,
+    rel,
+    storageUri,
+    ...(language === undefined ? {} : { language }),
+    checksum,
+    byteSize: data.length,
+  };
+  files.push({ representation, data });
+  return representation;
+}
+
+/**
+ * Minimal in-memory `IContentTransport`. Stores the bytes of each file
+ * `putBinary` and `putRepresentation` receive: a `Blob`'s, and a source's,
+ * opened once and read through, and reports all of them as sent, once. It
+ * reads a source as the HTTP transport reads one into a `Blob` (`heldOf`), so
+ * a source that cannot be opened, fails as it is read, or gives other than
+ * the length it states ends the upload with a `TransportError` coded `error`,
+ * its cause the source's own, and what it opened is released. A release that
+ * fails changes nothing of the upload. Each file is held as a representation
+ * made of what the upload states, with the checksum and size of its bytes,
+ * and a resource holds the same bytes once.
+ *
+ * `getBinary` answers the display, or the representation with the `checksum`
+ * asked for. Where there is none it fails as a real transport fails a 404,
+ * with a `TransportError` coded `not-found`, and so does `putRepresentation`
+ * of an unknown id, so a test that forgets to seed content fails loudly
+ * instead of returning fabricated bytes. `getAnchoredText` and
+ * `getAnnotations` fail so for every id: nothing here derives text or records
+ * annotations, and an answer is a test's to give. A test that needs one
+ * passes its own `content`.
  */
 export function inMemoryContent(): IContentTransport {
-  const store = new Map<string, ResourceRepresentation>();
+  const store = new Map<string, HeldFile[]>();
   let seq = 0;
+
+  const filesOf = (rId: ResourceId): HeldFile[] => {
+    const files = store.get(rId as string);
+    if (!files) throw notHeld(`no content stored for ${String(rId)}`);
+    return files;
+  };
 
   return {
     async putBinary(
       request: PutBinaryRequest,
       options?: PutBinaryOptions,
     ): Promise<{ resourceId: ResourceId }> {
-      const held =
-        request.file instanceof Blob
-          ? request.file
-          : // A release that fails changes nothing of the upload, and this double has no error stream to report it on.
-            await heldOf(request.file, options?.signal, () => {});
-      const length = lengthOf(request.file);
-      options?.onProgress?.(
-        length === undefined
-          ? { bytesUploaded: held.size }
-          : { bytesUploaded: held.size, totalBytes: length },
-      );
+      const [display, ...further] = await received(sourcesOf(request), options);
+      const files: HeldFile[] = [];
+      heldAs(files, display!, 'display', request);
+      for (const [at, stated] of (request.representations ?? []).entries())
+        heldAs(files, further[at]!, stated.rel, stated);
       const rId = makeResourceId(`test-content-${++seq}`);
-      store.set(rId as string, {
-        data: Binary(new Uint8Array(await held.arrayBuffer())),
-        contentType: String(request.format),
-      });
+      store.set(rId as string, files);
       return { resourceId: rId };
     },
-    async getBinary(rId: ResourceId): Promise<ResourceRepresentation> {
-      const hit = store.get(rId as string);
-      if (!hit)
-        throw new Error(
-          `inMemoryContent: no content stored for ${String(rId)}`,
+    async putRepresentation(
+      rId: ResourceId,
+      request: PutRepresentationRequest,
+      options?: PutBinaryOptions,
+    ): Promise<AddRepresentationResponse> {
+      const files = filesOf(rId);
+      const [data] = await received([request.file], options);
+      return { representation: heldAs(files, data!, request.rel, request) };
+    },
+    async getBinary(
+      rId: ResourceId,
+      options?: GetBinaryOptions,
+    ): Promise<ResourceRepresentation> {
+      const checksum = options?.checksum;
+      const file = filesOf(rId).find(({ representation }) =>
+        checksum === undefined
+          ? representation.rel === 'display'
+          : representation.checksum === checksum,
+      );
+      if (!file)
+        throw notHeld(
+          `${String(rId)} has no representation whose checksum is ${checksum}`,
         );
-      return hit;
+      return {
+        data: file.data,
+        contentType: file.representation.mediaType,
+      };
     },
     async getBinaryStream(
       rId: ResourceId,
+      options?: GetBinaryOptions,
     ): Promise<ResourceRepresentationStream> {
-      const { data, contentType } = await this.getBinary(rId);
+      const { data, contentType } = await this.getBinary(rId, options);
       return {
         stream: new ReadableStream<Uint8Array>({
           start(controller) {
@@ -142,10 +240,10 @@ export function inMemoryContent(): IContentTransport {
       };
     },
     async getAnnotations(rId: ResourceId): Promise<GetAnnotationsResponse> {
-      throw new Error(`inMemoryContent: no annotations for ${String(rId)}`);
+      throw notHeld(`no annotations for ${String(rId)}`);
     },
     async getAnchoredText(rId: ResourceId): Promise<AnchoredTextAnswer> {
-      throw new Error(`inMemoryContent: no anchored text for ${String(rId)}`);
+      throw notHeld(`no anchored text for ${String(rId)}`);
     },
     dispose(): void {
       store.clear();

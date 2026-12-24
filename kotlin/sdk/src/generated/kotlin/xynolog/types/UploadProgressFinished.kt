@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import xynolog.Generated
 import xynolog.identifiers.ResourceId
 
-/** The upload ended, and the resource is made. */
+/** The upload ended: the resource it made, or added a representation to. */
 @Generated
 @Serializable
 public data class UploadProgressFinished(

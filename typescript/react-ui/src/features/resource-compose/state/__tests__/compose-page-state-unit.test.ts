@@ -51,7 +51,7 @@ function mockClient(
         overrides.fromToken ??
         vi.fn().mockResolvedValue({
           '@id': 'src-1',
-          representations: [{ mediaType: 'text/plain' }],
+          representations: [{ mediaType: 'text/plain', rel: 'display' }],
         }),
       createFromToken:
         overrides.createFromToken ??
