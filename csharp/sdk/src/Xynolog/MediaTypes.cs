@@ -40,8 +40,7 @@ internal static class MediaTypes
             }
             else separated = true;
         }
-        var extension = Rows.TryGetValue(Base(format), out var row) ? row.Extension : ".dat";
-        return slug.Append(extension).ToString();
+        return slug.Append(Rows[Base(format)].Extension).ToString();
     }
 
     internal static ReadOnlySpan<char> SplitAtSemicolon(this ReadOnlySpan<char> value)

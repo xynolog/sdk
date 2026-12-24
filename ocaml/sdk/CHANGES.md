@@ -87,6 +87,9 @@ the coming release's, and gathers its changes as they land.
   `job.stalled` while its status is answered too. Each ask for the status
   started the deadline again, so one whose status went on being `running`
   never ended.
+- **Breaking:** `Media_types.storage_file_name` answers a `string option`: none
+  for a media type the registry has no row for, where it answered a name with no
+  extension.
 
 ### Fixed
 

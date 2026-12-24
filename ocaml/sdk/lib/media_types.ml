@@ -41,7 +41,4 @@ let slug name =
   Buffer.contents slug
 
 let storage_file_name ~name ~format =
-  let extension =
-    match row format with Some (extension, _, _) -> extension | None -> ""
-  in
-  slug name ^ extension
+  Option.map (fun (extension, _, _) -> slug name ^ extension) (row format)

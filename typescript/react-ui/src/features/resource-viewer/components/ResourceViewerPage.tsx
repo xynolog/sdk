@@ -23,7 +23,7 @@ import {
   getPrimaryMediaType,
   getStorageUri,
   capabilitiesOf,
-  extensionForMediaType,
+  MEDIA_TYPES,
 } from '@xynolog/core';
 import { ANNOTATORS } from '@xynolog/react-ui';
 import { ErrorBoundary } from '@xynolog/react-ui';
@@ -448,7 +448,7 @@ export function ResourceViewerPage({
         const format = 'text/markdown';
         const file = new File(
           [new Blob([params.content], { type: format })],
-          params.name + extensionForMediaType(format),
+          params.name + MEDIA_TYPES[format].extension,
           { type: format },
         );
         const newResourceId = await new Promise<ResourceId>(

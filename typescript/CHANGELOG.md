@@ -70,6 +70,9 @@ the coming release's, and gathers its changes as they land.
   code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
   `probe-unreachable`, as `peer-unavailable` still is: it says that no service
   is connected to answer.
+- **Breaking:** `extensionForMediaType` answers `undefined` for a media type
+  the registry has no row for, where it answered `.dat`, which no row states. A
+  caller that must name content of any type gives the extension itself.
 
 ## 0.8.4
 

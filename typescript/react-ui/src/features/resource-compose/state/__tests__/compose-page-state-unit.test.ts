@@ -125,6 +125,48 @@ describe('createComposePageStateUnit', () => {
     stateUnit.dispose();
   });
 
+  it('names written content by its media type', async () => {
+    const resource = mockUpload('new-2');
+    const stateUnit = createComposePageStateUnit(
+      sessionOf(mockClient({ resource })),
+      mockBrowse(),
+      {},
+    );
+    await stateUnit.save({
+      mode: 'new',
+      name: 'Notes',
+      storageUri: 'file://notes.md',
+      content: 'Hello',
+      format: 'text/markdown',
+      language: 'en',
+    });
+    expect(resource.mock.calls[0]![0].file.name).toBe('Notes.md');
+    stateUnit.dispose();
+  });
+
+  it('uploads nothing of a media type the registry has no row for', async () => {
+    const resource = mockUpload('new-2');
+    const stateUnit = createComposePageStateUnit(
+      sessionOf(mockClient({ resource })),
+      mockBrowse(),
+      {},
+    );
+    await expect(
+      stateUnit.save({
+        mode: 'new',
+        name: 'Notes',
+        storageUri: 'file://notes',
+        content: 'Hello',
+        format: 'application/x-proprietary',
+        language: 'en',
+      }),
+    ).rejects.toThrow(
+      'The registry has no media type application/x-proprietary',
+    );
+    expect(resource).not.toHaveBeenCalled();
+    stateUnit.dispose();
+  });
+
   it('save in clone mode calls yield.createFromToken', async () => {
     const createFromToken = vi
       .fn()

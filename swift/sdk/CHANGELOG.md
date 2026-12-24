@@ -68,6 +68,10 @@ the coming release's, and gathers its changes as they land.
   with no code the SDK knows were. `unauthorized` and `none-pending` were
   `probeUnreachable`, as `peer-unavailable` still is: it says that no service is
   connected to answer.
+- **Breaking:** `extensionForMediaType`, `storageFileName` and `storageURI`
+  answer `nil` for a media type the registry has no row for, where they
+  answered `.dat`, which no row states, or a name that ended in it. A caller
+  that must name content of any type gives the extension itself.
 
 ## 0.8.4
 

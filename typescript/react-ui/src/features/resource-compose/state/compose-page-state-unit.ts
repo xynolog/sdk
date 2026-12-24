@@ -114,23 +114,20 @@ export function createComposePageStateUnit(
       return response.resourceId;
     }
 
+    const mimeType = saveParams.format ?? 'application/octet-stream';
     let fileToUpload: File;
-    let mimeType: string;
 
     if (saveParams.file) {
       fileToUpload = saveParams.file;
-      mimeType = saveParams.format ?? 'application/octet-stream';
     } else {
-      const blob = new Blob([saveParams.content || ''], {
-        type: saveParams.format ?? 'application/octet-stream',
-      });
-      const extension = extensionForMediaType(
-        saveParams.format ?? 'application/octet-stream',
-      );
+      const extension = extensionForMediaType(mimeType);
+      if (extension === undefined) {
+        throw new Error(`The registry has no media type ${mimeType}`);
+      }
+      const blob = new Blob([saveParams.content || ''], { type: mimeType });
       fileToUpload = new File([blob], saveParams.name + extension, {
-        type: saveParams.format ?? 'application/octet-stream',
+        type: mimeType,
       });
-      mimeType = saveParams.format ?? 'application/octet-stream';
     }
 
     const format =

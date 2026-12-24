@@ -66,6 +66,8 @@ the coming release's, and gathers its changes as they land.
   question whether its last annotation is recorded is answered with
   `peer-unavailable` (protocol#278), which says that no service is connected to
   answer. It was `ProbeRefused`, as every other failure answered still is.
+- The name a clone's content is stored under never ends in `.dat`, which no row
+  of the registry states: a media type the registry has no row for is an error.
 
 ## 0.8.4
 

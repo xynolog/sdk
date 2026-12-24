@@ -104,12 +104,12 @@ export function cloneFormat(
 }
 
 /**
- * Lenient extension lookup for naming foreign/imported content: '.dat' on
- * registry miss. Exporters use this — a vocabulary change must never
- * refuse to name restored data.
+ * The extension a file of a format takes, with its dot (parameters
+ * tolerated), or undefined on registry miss: no name can be made up for a
+ * type the registry does not know.
  */
-export function extensionForMediaType(format: string): string {
-  return capabilitiesOf(format)?.extension ?? '.dat';
+export function extensionForMediaType(format: string): string | undefined {
+  return capabilitiesOf(format)?.extension;
 }
 
 const EXTENSION_TO_MEDIA_TYPE: ReadonlyMap<string, SupportedMediaType> =

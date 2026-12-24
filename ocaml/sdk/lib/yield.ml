@@ -61,26 +61,35 @@ let create_from_token client (options : R.Create_from_token_options.t) =
   Result.bind (from_token client options.token) (fun descriptor ->
       let format = Media_types.clone_format (media_type descriptor) in
       let name = options.name in
-      Upload.await
-        (resource client
-           {
-             name;
-             file = Byte_source.byte_source_of options.content;
-             format;
-             storage_uri =
-               "file://" ^ Media_types.storage_file_name ~name ~format;
-             language = None;
-             entity_types = None;
-             source_annotation_id = None;
-             source_resource_id = None;
-             generation_prompt = None;
-             originated_from = None;
-             generator = None;
-             job_id = None;
-             is_draft = None;
-             clone_token = Some options.token;
-             archive_original = options.archive_original;
-           }
-           ~on_progress:ignore))
+      match Media_types.storage_file_name ~name ~format with
+      | None ->
+          Error
+            {
+              Request_failure.code = `Transport Error_codes.Transport.Error;
+              message = "The registry has no media type " ^ format ^ ".";
+              status = None;
+              cause = None;
+            }
+      | Some file_name ->
+          Upload.await
+            (resource client
+               {
+                 name;
+                 file = Byte_source.byte_source_of options.content;
+                 format;
+                 storage_uri = "file://" ^ file_name;
+                 language = None;
+                 entity_types = None;
+                 source_annotation_id = None;
+                 source_resource_id = None;
+                 generation_prompt = None;
+                 originated_from = None;
+                 generator = None;
+                 job_id = None;
+                 is_draft = None;
+                 clone_token = Some options.token;
+                 archive_original = options.archive_original;
+               }
+               ~on_progress:ignore))
 
 let clone client = Client_core.send client B.Channels.yield_clone (`Assoc [])

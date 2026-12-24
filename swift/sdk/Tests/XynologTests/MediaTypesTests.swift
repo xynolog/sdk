@@ -24,6 +24,14 @@ import Testing
   }
 }
 
+@Test func aTypeTheRegistryHasNoRowForNamesNoFile() {
+  for format in ["application/x-proprietary", ""] {
+    #expect(extensionForMediaType(format) == nil)
+    #expect(storageFileName("Notes", format: format) == nil)
+    #expect(storageURI("Notes", format: format) == nil)
+  }
+}
+
 @Test func eachExtensionAliasNamesTheMediaTypeOfTheExtensionItSpells() throws {
   for (alias, stated) in extensionAliases {
     let row = try #require(mediaTypes.first { $0.extension == stated }, "\(alias) spells \(stated)")
