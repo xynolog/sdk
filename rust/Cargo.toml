@@ -49,7 +49,7 @@ serde = "1.0.229"
 # A JSON number is read as the double nearest its text (Protocol's
 # json/number-cases.json), which serde_json's default reading can miss by one
 # in the last place.
-serde_json = { version = "1.0.151", features = ["float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 tokio = "1.53.1"
 tokio-stream = { version = "0.1.19", default-features = false }
 uuid = "1.26.1"
