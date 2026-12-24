@@ -458,6 +458,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 .job
                 .poll_until_complete(&as_id(&job_id), args.given("options"), None))
         }
+        ("job", "list") => go!(client.job.list(args.typed("page"))),
         ("job", "cancel") => {
             let job_id = args.text("jobId");
             go!(client.job.cancel(&as_id(&job_id)))
@@ -727,6 +728,7 @@ async fn every_method_does_what_its_row_says() {
                             ("job", "progress") => heard!(world.client.job.progress()),
                             ("job", "complete") => heard!(world.client.job.complete()),
                             ("job", "fail") => heard!(world.client.job.fail()),
+                            ("job", "conclude") => heard!(world.client.job.conclude()),
                             _ => panic!("this SDK's surface test has no call for {name}.{method}"),
                         };
                         same(&heard, &sends, &format!("{why}: what was heard"));

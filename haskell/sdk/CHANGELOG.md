@@ -17,6 +17,25 @@ the coming release's, and gathers its changes as they land.
   states none sends no such field (Protocol c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
+- `Job.conclude`: every `job:conclude`, the dispatcher's announcement of an end
+  no worker reports (Protocol 5eb0791, protocol#273). A `JobConclusion` is a
+  `CancelledJobConclusion`, or a `FailedJobConclusion` of a job whose worker
+  went silent. A resource's scope carries the recorded cancellation,
+  `job:cancelled`, whose payload is a `JobCancelledPayload`.
+- `Job.list`: one page of a knowledge base's open jobs, or of one resource's,
+  oldest first (protocol#274). Its `JobListRequest` states
+  `jobListRequestOffset` and `jobListRequestLimit`, 1 to 200; neither has a
+  default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `jobCancelledCancelledBy`,
+  `cancelledJobConclusionCancelledBy` and `jobCancelledPayloadCancelledBy`, and
+  `jobRunningCancelRequestedBy` of a job still running. `Nothing` says the
+  queue has no record of it.
+- `specificResourceSelector`: the passage of its source a `SpecificResource`
+  names, as a generation's citation states it (protocol#271).
+- `Xynolog.ServiceTables.workerGenerationChoices`: the tasks and the structures
+  a generation can be asked for, each with the label a client offers it by
+  (protocol#272).
 
 ### Changed
 
@@ -27,6 +46,38 @@ the coming release's, and gathers its changes as they land.
   `PutBinaryRequest`, `ResourceUploadMetadata`, `ResourceUpload`,
   `YieldCreateCommand` and `ResourceCreatedPayload` gain the member, before
   their generator, so a record of any of them built whole states it.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `Job.status`, `Job.pollUntilComplete` and its callback give a `Job`, where
+  they gave a `JobStatusResponse`, which is gone. Match it for the state it is
+  in, such as `JobJobComplete`, whose `JobComplete` holds the result. Its id,
+  type, requester and creation time are in its `JobMetadata`, and its
+  `JobParams` are there too. A dispatcher that answers the old shape is
+  refused: a follower that asks one for a job's status ends with a
+  `TransportError`, `error`.
+- **Breaking:** a `YieldJobDone` states `yieldJobDoneCitations`, those made, and
+  `yieldJobDoneCitationsDropped`, those the model wrote that were not
+  (protocol#271). A worker that completes a `yield` job states both, and a
+  completion without them is refused.
+- **Breaking:** a record built whole states each member it gained, and one built
+  by position shifts: `SpecificResource` its selector, before its purpose;
+  `JobCancelRequest` its `jobCancelRequestUserId`, first, which the gateway
+  states and a caller leaves `Nothing`; and `JobRunning` and `JobCancelled` who
+  asked for the cancellation, last.
+- **Breaking:** `Xynolog.Channels` exports a `JobCancelled`, the channel
+  `job:cancelled`. A module that also imports `Xynolog.Types` or
+  `Xynolog.ErrorCodes` unqualified says which `JobCancelled` it means.
+- **Breaking:** `ChannelName`, `ScopedChannelName`, `UnscopedChannelName` and
+  `OperationName` name the new channels, so a `case` that names every
+  constructor of one names those too.
+- `Mark.delegate` and `Yield.delegate` follow `job:conclude` (protocol#273). A
+  cancellation ends the delegation with `JobCancelled` when it is announced,
+  not at the next ask for the job's status. The conclusion of a job whose
+  worker went silent is given as the `job:fail` it stands for: a
+  `JobEventFailed` when the queue will try the job again, and a `JobError` of
+  `JobFailed`, with its `jobErrorFailureClass`, when it will not.
+- A commit nobody acknowledged is `DurabilityEvidenceProbeRefused` when the
+  knowledge base answers `not-found` for its last annotation (protocol#270), as
+  it is for a refusal with no code. It was `DurabilityEvidenceProbeUnreachable`.
 
 ## 0.8.4
 

@@ -254,7 +254,8 @@ public fun <P> heard(channel: Channel<P>, carried: Carried): Heard<P> {
     return heard(channel.payload, channel.stamps, carried)
 }
 
-private fun <P> heard(payload: KSerializer<P>, stamps: Set<String>, carried: Carried): Heard<P> {
+/** `heard`, of a payload read as `payload` whatever channel carried it: a refusal names the channel it came on. */
+internal fun <P> heard(payload: KSerializer<P>, stamps: Set<String>, carried: Carried): Heard<P> {
     val frame = when (carried) {
         is Frame -> carried
         is Refused -> return carried

@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.AnnotationSelector
 import Xynolog.Internal.Generated.Models.BodyPurpose
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
@@ -15,13 +16,14 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 data SpecificResource = SpecificResource
   { specificResourceType :: SpecificResourceType,
     specificResourceSource :: ResourceId,
+    specificResourceSelector :: Maybe AnnotationSelector,
     specificResourcePurpose :: Maybe BodyPurpose
   }
   deriving (Eq, Show)
 
-instance FromJSON SpecificResource where parseJSON = checked "SpecificResource" $ withObject "SpecificResource" (\fields -> SpecificResource <$> (fields .: "type") <*> (fields .: "source") <*> optional fields "purpose")
+instance FromJSON SpecificResource where parseJSON = checked "SpecificResource" $ withObject "SpecificResource" (\fields -> SpecificResource <$> (fields .: "type") <*> (fields .: "source") <*> optional fields "selector" <*> optional fields "purpose")
 
-instance ToJSON SpecificResource where toJSON value = Object (KM.fromList (concat [[("type", toJSON (specificResourceType value))], [("source", toJSON (specificResourceSource value))], optionalPair "purpose" (specificResourcePurpose value)]))
+instance ToJSON SpecificResource where toJSON value = Object (KM.fromList (concat [[("type", toJSON (specificResourceType value))], [("source", toJSON (specificResourceSource value))], optionalPair "selector" (specificResourceSelector value), optionalPair "purpose" (specificResourcePurpose value)]))
 
 instance Held SpecificResource where heldAs _ = Component "SpecificResource"
 

@@ -44,6 +44,8 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "job:create-failed",
     "job:status-result",
     "job:status-failed",
+    "job:list-result",
+    "job:list-failed",
     "job:limits-result",
     "job:limits-failed",
     "job:cancel-ok",
@@ -87,6 +89,7 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "job:report-progress",
     "job:complete",
     "job:fail",
+    "job:conclude",
     "smelt:settled",
     "frame:entity-type-added",
     "frame:tag-schema-added",
@@ -118,6 +121,7 @@ pub const RESOURCE_SCOPED_CHANNELS: &[&str] = &[
     "job:assigned",
     "job:completed",
     "job:failed",
+    "job:cancelled",
 ];
 /// The channels of the events of the record, each named for the event it carries: every event the event log
 /// holds. A follower of the record receives each of them (protocol/contract/TRANSPORT-CONTRACT.md § What repairs
@@ -143,6 +147,7 @@ pub const PERSISTED_EVENT_TYPES: &[&str] = &[
     "job:assigned",
     "job:completed",
     "job:failed",
+    "job:cancelled",
 ];
 /// The field of a relayed frame's payload that carries the trace the frame was published under: a definitions/schemas/client/types/trace_carrier.ml: W3C's `traceparent` and, when it has one, `tracestate`. A frame the gateway relays over the stream has no headers of its own, so the gateway writes the field on its payload, and a receiver takes it off before the payload is delivered and continues the trace from it. No payload schema declares it, and no subscriber sees it. An emit carries its trace in its request's `traceparent` header, and its payload carries no such field.
 pub const TRACE_FIELD: &str = "_trace";
@@ -1688,6 +1693,16 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "job:cancelled",
+        ChannelAttributes {
+            recorded: true,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Positioned),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
         "job:start",
         ChannelAttributes {
             recorded: false,
@@ -1778,6 +1793,16 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "job:conclude",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
         "job:limits-requested",
         ChannelAttributes {
             recorded: false,
@@ -1818,6 +1843,16 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "job:list-requested",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Outbound,
+            writes: Some(false),
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Anyone,
+        },
+    ),
+    (
         "job:create",
         ChannelAttributes {
             recorded: false,
@@ -1849,6 +1884,26 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
     ),
     (
         "job:status-failed",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "job:list-result",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Correlated),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
+        "job:list-failed",
         ChannelAttributes {
             recorded: false,
             direction: ChannelDirection::Inbound,
@@ -2256,6 +2311,7 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("job:assigned", None),
     ("job:completed", None),
     ("job:failed", None),
+    ("job:cancelled", None),
     ("job:start", Some("JobStartCommand")),
     ("job:assign", Some("JobAssignCommand")),
     ("job:report-progress", Some("JobReportProgressCommand")),
@@ -2265,14 +2321,18 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("job:queued", Some("JobQueuedEvent")),
     ("job:cancel-requested", Some("JobCancelRequest")),
     ("job:cancel", Some("JobCancelCommand")),
+    ("job:conclude", Some("JobConclusion")),
     ("job:limits-requested", Some("InferenceLimitsRequest")),
     ("job:limits-result", Some("InferenceLimitsResult")),
     ("job:limits-failed", None),
     ("job:status-requested", Some("JobStatusRequest")),
+    ("job:list-requested", Some("JobListRequest")),
     ("job:create", Some("JobCreateCommand")),
     ("job:claim", Some("JobClaimCommand")),
     ("job:status-result", Some("JobStatusResult")),
     ("job:status-failed", None),
+    ("job:list-result", Some("JobListResult")),
+    ("job:list-failed", None),
     ("job:created", Some("JobCreatedResult")),
     ("job:create-failed", None),
     ("job:claimed", None),
@@ -3613,6 +3673,20 @@ impl Recorded for JobFailed {
         own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
     }
 }
+/// `job:cancelled`
+pub struct JobCancelled;
+impl Channel for JobCancelled {
+    const NAME: &'static str = "job:cancelled";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::StoredEventResponse;
+}
+impl Scoped for JobCancelled {}
+impl Recorded for JobCancelled {
+    type Event = crate::types::JobCancelledPayload;
+    fn event(stored: &Self::Payload) -> Result<Self::Event, serde_json::Error> {
+        own(Self::NAME, &stored.r#type, &stored.id, &stored.payload)
+    }
+}
 /// `job:start`
 pub struct JobStart;
 impl Channel for JobStart {
@@ -3673,7 +3747,7 @@ impl Unscoped for JobQueued {}
 pub struct JobCancelRequested;
 impl Channel for JobCancelRequested {
     const NAME: &'static str = "job:cancel-requested";
-    const STAMPS: &'static [&'static str] = &[];
+    const STAMPS: &'static [&'static str] = &["_userId"];
     type Payload = crate::types::JobCancelRequest;
 }
 impl Unscoped for JobCancelRequested {}
@@ -3685,6 +3759,14 @@ impl Channel for JobCancel {
     type Payload = crate::types::JobCancelCommand;
 }
 impl Unscoped for JobCancel {}
+/// `job:conclude`
+pub struct JobConclude;
+impl Channel for JobConclude {
+    const NAME: &'static str = "job:conclude";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::JobConclusion;
+}
+impl Unscoped for JobConclude {}
 /// `job:limits-requested`
 pub struct JobLimitsRequested;
 impl Channel for JobLimitsRequested {
@@ -3717,6 +3799,14 @@ impl Channel for JobStatusRequested {
     type Payload = crate::types::JobStatusRequest;
 }
 impl Unscoped for JobStatusRequested {}
+/// `job:list-requested`
+pub struct JobListRequested;
+impl Channel for JobListRequested {
+    const NAME: &'static str = "job:list-requested";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::JobListRequest;
+}
+impl Unscoped for JobListRequested {}
 /// `job:create`
 pub struct JobCreate;
 impl Channel for JobCreate {
@@ -3749,6 +3839,22 @@ impl Channel for JobStatusFailed {
     type Payload = crate::types::CommandError;
 }
 impl Unscoped for JobStatusFailed {}
+/// `job:list-result`
+pub struct JobListResult;
+impl Channel for JobListResult {
+    const NAME: &'static str = "job:list-result";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::JobListResult;
+}
+impl Unscoped for JobListResult {}
+/// `job:list-failed`
+pub struct JobListFailed;
+impl Channel for JobListFailed {
+    const NAME: &'static str = "job:list-failed";
+    const STAMPS: &'static [&'static str] = &[];
+    type Payload = crate::types::CommandError;
+}
+impl Unscoped for JobListFailed {}
 /// `job:created`
 pub struct JobCreated;
 impl Channel for JobCreated {
@@ -4000,6 +4106,10 @@ impl Request for JobCreate {
 impl Request for JobStatusRequested {
     type Result = JobStatusResult;
     type Failure = JobStatusFailed;
+}
+impl Request for JobListRequested {
+    type Result = JobListResult;
+    type Failure = JobListFailed;
 }
 impl Request for JobLimitsRequested {
     type Result = JobLimitsResult;
@@ -4706,6 +4816,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("StoredEventResponse"),
             ..NONE
         },
+        "job:cancelled" => &Shape {
+            reference: Some("StoredEventResponse"),
+            ..NONE
+        },
         "job:start" => &Shape {
             reference: Some("JobStartCommand"),
             ..NONE
@@ -4742,6 +4856,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("JobCancelCommand"),
             ..NONE
         },
+        "job:conclude" => &Shape {
+            reference: Some("JobConclusion"),
+            ..NONE
+        },
         "job:limits-requested" => &Shape {
             reference: Some("InferenceLimitsRequest"),
             ..NONE
@@ -4758,6 +4876,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("JobStatusRequest"),
             ..NONE
         },
+        "job:list-requested" => &Shape {
+            reference: Some("JobListRequest"),
+            ..NONE
+        },
         "job:create" => &Shape {
             reference: Some("JobCreateCommand"),
             ..NONE
@@ -4771,6 +4893,14 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "job:status-failed" => &Shape {
+            reference: Some("CommandError"),
+            ..NONE
+        },
+        "job:list-result" => &Shape {
+            reference: Some("JobListResult"),
+            ..NONE
+        },
+        "job:list-failed" => &Shape {
             reference: Some("CommandError"),
             ..NONE
         },
@@ -5024,6 +5154,7 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "job:assigned" => <JobAssigned as Channel>::STAMPS,
         "job:completed" => <JobCompleted as Channel>::STAMPS,
         "job:failed" => <JobFailed as Channel>::STAMPS,
+        "job:cancelled" => <JobCancelled as Channel>::STAMPS,
         "job:start" => <JobStart as Channel>::STAMPS,
         "job:assign" => <JobAssign as Channel>::STAMPS,
         "job:report-progress" => <JobReportProgress as Channel>::STAMPS,
@@ -5033,14 +5164,18 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "job:queued" => <JobQueued as Channel>::STAMPS,
         "job:cancel-requested" => <JobCancelRequested as Channel>::STAMPS,
         "job:cancel" => <JobCancel as Channel>::STAMPS,
+        "job:conclude" => <JobConclude as Channel>::STAMPS,
         "job:limits-requested" => <JobLimitsRequested as Channel>::STAMPS,
         "job:limits-result" => <JobLimitsResult as Channel>::STAMPS,
         "job:limits-failed" => <JobLimitsFailed as Channel>::STAMPS,
         "job:status-requested" => <JobStatusRequested as Channel>::STAMPS,
+        "job:list-requested" => <JobListRequested as Channel>::STAMPS,
         "job:create" => <JobCreate as Channel>::STAMPS,
         "job:claim" => <JobClaim as Channel>::STAMPS,
         "job:status-result" => <JobStatusResult as Channel>::STAMPS,
         "job:status-failed" => <JobStatusFailed as Channel>::STAMPS,
+        "job:list-result" => <JobListResult as Channel>::STAMPS,
+        "job:list-failed" => <JobListFailed as Channel>::STAMPS,
         "job:created" => <JobCreated as Channel>::STAMPS,
         "job:create-failed" => <JobCreateFailed as Channel>::STAMPS,
         "job:claimed" => <JobClaimed as Channel>::STAMPS,

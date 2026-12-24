@@ -325,6 +325,7 @@ export type StatedEventMap = {
   'job:assigned': StoredEvent<EventOfType<'job:assigned'>>;
   'job:completed': StoredEvent<EventOfType<'job:completed'>>;
   'job:failed': StoredEvent<EventOfType<'job:failed'>>;
+  'job:cancelled': StoredEvent<EventOfType<'job:cancelled'>>;
 
   // Commands
   'job:start': components['schemas']['JobStartCommand'];
@@ -336,16 +337,20 @@ export type StatedEventMap = {
   'job:queued': components['schemas']['JobQueuedEvent'];
   'job:cancel-requested': components['schemas']['JobCancelRequest'];
   'job:cancel': components['schemas']['JobCancelCommand'];
+  'job:conclude': components['schemas']['JobConclusion'];
   'job:limits-requested': components['schemas']['InferenceLimitsRequest'];
   'job:limits-result': components['schemas']['InferenceLimitsResult'];
   'job:limits-failed': components['schemas']['CommandError'];
   'job:status-requested': components['schemas']['JobStatusRequest'];
+  'job:list-requested': components['schemas']['JobListRequest'];
   'job:create': components['schemas']['JobCreateCommand'];
   'job:claim': components['schemas']['JobClaimCommand'];
 
   // Results
   'job:status-result': components['schemas']['JobStatusResult'];
   'job:status-failed': components['schemas']['CommandError'];
+  'job:list-result': components['schemas']['JobListResult'];
+  'job:list-failed': components['schemas']['CommandError'];
   'job:created': components['schemas']['JobCreatedResult'];
   'job:create-failed': components['schemas']['CommandError'];
   'job:claimed': components['schemas']['JobClaimedResult'];
@@ -665,6 +670,7 @@ export const CHANNEL_SCHEMAS = {
   'job:assigned': null,
   'job:completed': null,
   'job:failed': null,
+  'job:cancelled': null,
   'job:start': 'JobStartCommand',
   'job:assign': 'JobAssignCommand',
   'job:report-progress': 'JobReportProgressCommand',
@@ -674,14 +680,18 @@ export const CHANNEL_SCHEMAS = {
   'job:queued': 'JobQueuedEvent',
   'job:cancel-requested': 'JobCancelRequest',
   'job:cancel': 'JobCancelCommand',
+  'job:conclude': 'JobConclusion',
   'job:limits-requested': 'InferenceLimitsRequest',
   'job:limits-result': 'InferenceLimitsResult',
   'job:limits-failed': null,
   'job:status-requested': 'JobStatusRequest',
+  'job:list-requested': 'JobListRequest',
   'job:create': 'JobCreateCommand',
   'job:claim': 'JobClaimCommand',
   'job:status-result': 'JobStatusResult',
   'job:status-failed': null, // CommandError
+  'job:list-result': 'JobListResult',
+  'job:list-failed': null,
   'job:created': 'JobCreatedResult',
   'job:create-failed': null,
   'job:claimed': null,
@@ -877,6 +887,7 @@ export const CHANNEL_STAMPS = {
   'job:assigned': [],
   'job:completed': [],
   'job:failed': [],
+  'job:cancelled': [],
   'job:start': ['_userId'],
   'job:assign': ['_userId'],
   'job:report-progress': ['_userId'],
@@ -884,16 +895,20 @@ export const CHANNEL_STAMPS = {
   'job:fail': ['_userId'],
   'job:checkpoint': ['_userId'],
   'job:queued': [],
-  'job:cancel-requested': [],
+  'job:cancel-requested': ['_userId'],
   'job:cancel': ['_userId'],
+  'job:conclude': ['_userId'],
   'job:limits-requested': [],
   'job:limits-result': [],
   'job:limits-failed': [],
   'job:status-requested': [],
+  'job:list-requested': [],
   'job:create': ['_roles', '_userId'],
   'job:claim': ['_roles', '_userId'],
   'job:status-result': [],
   'job:status-failed': [],
+  'job:list-result': [],
+  'job:list-failed': [],
   'job:created': [],
   'job:create-failed': [],
   'job:claimed': [],
@@ -1079,6 +1094,7 @@ export const CHANNEL_PAYLOADS = {
   'job:assigned': { payload: 'StoredEventResponse' },
   'job:completed': { payload: 'StoredEventResponse' },
   'job:failed': { payload: 'StoredEventResponse' },
+  'job:cancelled': { payload: 'StoredEventResponse' },
   'job:start': { payload: 'JobStartCommand' },
   'job:assign': { payload: 'JobAssignCommand' },
   'job:report-progress': { payload: 'JobReportProgressCommand' },
@@ -1088,14 +1104,18 @@ export const CHANNEL_PAYLOADS = {
   'job:queued': { payload: 'JobQueuedEvent' },
   'job:cancel-requested': { payload: 'JobCancelRequest' },
   'job:cancel': { payload: 'JobCancelCommand' },
+  'job:conclude': { payload: 'JobConclusion' },
   'job:limits-requested': { payload: 'InferenceLimitsRequest' },
   'job:limits-result': { payload: 'InferenceLimitsResult' },
   'job:limits-failed': { payload: 'CommandError' },
   'job:status-requested': { payload: 'JobStatusRequest' },
+  'job:list-requested': { payload: 'JobListRequest' },
   'job:create': { payload: 'JobCreateCommand' },
   'job:claim': { payload: 'JobClaimCommand' },
   'job:status-result': { payload: 'JobStatusResult' },
   'job:status-failed': { payload: 'CommandError' },
+  'job:list-result': { payload: 'JobListResult' },
+  'job:list-failed': { payload: 'CommandError' },
   'job:created': { payload: 'JobCreatedResult' },
   'job:create-failed': { payload: 'CommandError' },
   'job:claimed': { payload: 'JobClaimedResult' },

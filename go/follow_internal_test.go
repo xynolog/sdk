@@ -88,11 +88,11 @@ func TestAResultIsReadAsExactlyOneOfItsVerbsMembers(t *testing.T) {
 		mark, yield  bool
 	}{
 		{"a mark job's counts", `{"found":4,"persisted":3}`, true, false},
-		{"the resource a yield job made", `{"resourceId":"res-new","resourceName":"Generated","truncated":false}`, false, true},
+		{"the resource a yield job made", `{"resourceId":"res-new","resourceName":"Generated","truncated":false,"citations":0,"citationsDropped":0}`, false, true},
 		{"a decline", `{"declined":true,"reason":"encrypted"}`, true, true},
 		{"no member's required members", `{}`, false, false},
 		{"half of a member's required members", `{"found":4,"resourceId":"res-new"}`, false, false},
-		{"both members' required members", `{"found":4,"persisted":3,"resourceId":"res-new","resourceName":"Generated","truncated":false,"declined":true,"reason":"empty"}`, false, false},
+		{"both members' required members", `{"found":4,"persisted":3,"resourceId":"res-new","resourceName":"Generated","truncated":false,"citations":0,"citationsDropped":0,"declined":true,"reason":"empty"}`, false, false},
 		{"not an object", `"done"`, false, false},
 	} {
 		for verb, want := range map[api.JobType]bool{api.JobTypeMark: c.mark, api.JobTypeYield: c.yield} {

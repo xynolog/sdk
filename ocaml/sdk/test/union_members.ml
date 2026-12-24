@@ -191,65 +191,6 @@ let unions =
           };
         ];
       ] );
-    ( "Annotation_body",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "type"; "value" ];
-            allowed = None;
-            fixed =
-              [
-                ("type", [ Text_value "TextualBody" ]);
-                ( "purpose",
-                  [
-                    Text_value "assessing";
-                    Text_value "bookmarking";
-                    Text_value "classifying";
-                    Text_value "commenting";
-                    Text_value "describing";
-                    Text_value "editing";
-                    Text_value "highlighting";
-                    Text_value "identifying";
-                    Text_value "linking";
-                    Text_value "moderating";
-                    Text_value "questioning";
-                    Text_value "replying";
-                    Text_value "tagging";
-                  ] );
-              ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "type"; "source" ];
-            allowed = None;
-            fixed =
-              [
-                ("type", [ Text_value "SpecificResource" ]);
-                ( "purpose",
-                  [
-                    Text_value "assessing";
-                    Text_value "bookmarking";
-                    Text_value "classifying";
-                    Text_value "commenting";
-                    Text_value "describing";
-                    Text_value "editing";
-                    Text_value "highlighting";
-                    Text_value "identifying";
-                    Text_value "linking";
-                    Text_value "moderating";
-                    Text_value "questioning";
-                    Text_value "replying";
-                    Text_value "tagging";
-                  ] );
-              ];
-            values = None;
-          };
-        ];
-      ] );
     ( "Agent",
       [
         [
@@ -501,8 +442,23 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "resourceId"; "resourceName"; "truncated" ];
-            allowed = Some [ "resourceId"; "resourceName"; "truncated" ];
+            required =
+              [
+                "resourceId";
+                "resourceName";
+                "truncated";
+                "citations";
+                "citationsDropped";
+              ];
+            allowed =
+              Some
+                [
+                  "resourceId";
+                  "resourceName";
+                  "truncated";
+                  "citations";
+                  "citationsDropped";
+                ];
             fixed = [];
             values = None;
           };
@@ -702,8 +658,23 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "resourceId"; "resourceName"; "truncated" ];
-            allowed = Some [ "resourceId"; "resourceName"; "truncated" ];
+            required =
+              [
+                "resourceId";
+                "resourceName";
+                "truncated";
+                "citations";
+                "citationsDropped";
+              ];
+            allowed =
+              Some
+                [
+                  "resourceId";
+                  "resourceName";
+                  "truncated";
+                  "citations";
+                  "citationsDropped";
+                ];
             fixed = [];
             values = None;
           };
@@ -1033,6 +1004,53 @@ let unions =
           };
         ];
       ] );
+    ( "Job_conclusion",
+      [
+        [
+          {
+            kind = Object_kind;
+            required =
+              [ "jobId"; "jobType"; "resourceId"; "outcome"; "requester" ];
+            allowed = None;
+            fixed =
+              [
+                ("jobType", [ Text_value "mark"; Text_value "yield" ]);
+                ("outcome", [ Text_value "cancelled" ]);
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required =
+              [
+                "jobId";
+                "jobType";
+                "resourceId";
+                "outcome";
+                "requester";
+                "attempt";
+                "error";
+                "failureClass";
+                "willRetry";
+              ];
+            allowed = None;
+            fixed =
+              [
+                ("jobType", [ Text_value "mark"; Text_value "yield" ]);
+                ("outcome", [ Text_value "failed" ]);
+                ( "failureClass",
+                  [
+                    Text_value "transient";
+                    Text_value "deterministic";
+                    Text_value "withheld";
+                  ] );
+              ];
+            values = None;
+          };
+        ];
+      ] );
     ( "Annotation_selector",
       [
         [
@@ -1062,72 +1080,6 @@ let unions =
             required = [ "type"; "value" ];
             allowed = None;
             fixed = [ ("type", [ Text_value "FragmentSelector" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = List_kind;
-            required = [];
-            allowed = None;
-            fixed = [];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Annotation_bodies",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "type"; "value" ];
-            allowed = None;
-            fixed =
-              [
-                ("type", [ Text_value "TextualBody" ]);
-                ( "purpose",
-                  [
-                    Text_value "assessing";
-                    Text_value "bookmarking";
-                    Text_value "classifying";
-                    Text_value "commenting";
-                    Text_value "describing";
-                    Text_value "editing";
-                    Text_value "highlighting";
-                    Text_value "identifying";
-                    Text_value "linking";
-                    Text_value "moderating";
-                    Text_value "questioning";
-                    Text_value "replying";
-                    Text_value "tagging";
-                  ] );
-              ];
-            values = None;
-          };
-          {
-            kind = Object_kind;
-            required = [ "type"; "source" ];
-            allowed = None;
-            fixed =
-              [
-                ("type", [ Text_value "SpecificResource" ]);
-                ( "purpose",
-                  [
-                    Text_value "assessing";
-                    Text_value "bookmarking";
-                    Text_value "classifying";
-                    Text_value "commenting";
-                    Text_value "describing";
-                    Text_value "editing";
-                    Text_value "highlighting";
-                    Text_value "identifying";
-                    Text_value "linking";
-                    Text_value "moderating";
-                    Text_value "questioning";
-                    Text_value "replying";
-                    Text_value "tagging";
-                  ] );
-              ];
             values = None;
           };
         ];
@@ -1250,8 +1202,23 @@ let unions =
           };
           {
             kind = Object_kind;
-            required = [ "resourceId"; "resourceName"; "truncated" ];
-            allowed = Some [ "resourceId"; "resourceName"; "truncated" ];
+            required =
+              [
+                "resourceId";
+                "resourceName";
+                "truncated";
+                "citations";
+                "citationsDropped";
+              ];
+            allowed =
+              Some
+                [
+                  "resourceId";
+                  "resourceName";
+                  "truncated";
+                  "citations";
+                  "citationsDropped";
+                ];
             fixed = [];
             values = None;
           };
@@ -1629,36 +1596,6 @@ let unions =
             required = [ "status"; "error" ];
             allowed = Some [ "status"; "error" ];
             fixed = [ ("status", [ Text_value "failed" ]) ];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Body_operation",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "op"; "item" ];
-            allowed = None;
-            fixed = [ ("op", [ Text_value "add" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "op"; "item" ];
-            allowed = None;
-            fixed = [ ("op", [ Text_value "remove" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "op"; "oldItem"; "newItem" ];
-            allowed = None;
-            fixed = [ ("op", [ Text_value "replace" ]) ];
             values = None;
           };
         ];
@@ -2168,6 +2105,65 @@ let unions =
           };
         ];
       ] );
+    ( "Annotation_body",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "type"; "value" ];
+            allowed = None;
+            fixed =
+              [
+                ("type", [ Text_value "TextualBody" ]);
+                ( "purpose",
+                  [
+                    Text_value "assessing";
+                    Text_value "bookmarking";
+                    Text_value "classifying";
+                    Text_value "commenting";
+                    Text_value "describing";
+                    Text_value "editing";
+                    Text_value "highlighting";
+                    Text_value "identifying";
+                    Text_value "linking";
+                    Text_value "moderating";
+                    Text_value "questioning";
+                    Text_value "replying";
+                    Text_value "tagging";
+                  ] );
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "type"; "source" ];
+            allowed = None;
+            fixed =
+              [
+                ("type", [ Text_value "SpecificResource" ]);
+                ( "purpose",
+                  [
+                    Text_value "assessing";
+                    Text_value "bookmarking";
+                    Text_value "classifying";
+                    Text_value "commenting";
+                    Text_value "describing";
+                    Text_value "editing";
+                    Text_value "highlighting";
+                    Text_value "identifying";
+                    Text_value "linking";
+                    Text_value "moderating";
+                    Text_value "questioning";
+                    Text_value "replying";
+                    Text_value "tagging";
+                  ] );
+              ];
+            values = None;
+          };
+        ];
+      ] );
     ( "Client_option_defaults_defaults_item_schema_reference_type_arguments_value",
       [
         [
@@ -2184,6 +2180,72 @@ let unions =
             kind = Object_kind;
             required = [ "decided" ];
             allowed = Some [ "decided" ];
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Annotation_bodies",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "type"; "value" ];
+            allowed = None;
+            fixed =
+              [
+                ("type", [ Text_value "TextualBody" ]);
+                ( "purpose",
+                  [
+                    Text_value "assessing";
+                    Text_value "bookmarking";
+                    Text_value "classifying";
+                    Text_value "commenting";
+                    Text_value "describing";
+                    Text_value "editing";
+                    Text_value "highlighting";
+                    Text_value "identifying";
+                    Text_value "linking";
+                    Text_value "moderating";
+                    Text_value "questioning";
+                    Text_value "replying";
+                    Text_value "tagging";
+                  ] );
+              ];
+            values = None;
+          };
+          {
+            kind = Object_kind;
+            required = [ "type"; "source" ];
+            allowed = None;
+            fixed =
+              [
+                ("type", [ Text_value "SpecificResource" ]);
+                ( "purpose",
+                  [
+                    Text_value "assessing";
+                    Text_value "bookmarking";
+                    Text_value "classifying";
+                    Text_value "commenting";
+                    Text_value "describing";
+                    Text_value "editing";
+                    Text_value "highlighting";
+                    Text_value "identifying";
+                    Text_value "linking";
+                    Text_value "moderating";
+                    Text_value "questioning";
+                    Text_value "replying";
+                    Text_value "tagging";
+                  ] );
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = List_kind;
+            required = [];
+            allowed = None;
             fixed = [];
             values = None;
           };
@@ -2206,7 +2268,15 @@ let unions =
             required =
               [ "status"; "metadata"; "params"; "startedAt"; "progress" ];
             allowed =
-              Some [ "status"; "metadata"; "params"; "startedAt"; "progress" ];
+              Some
+                [
+                  "status";
+                  "metadata";
+                  "params";
+                  "startedAt";
+                  "progress";
+                  "cancelRequestedBy";
+                ];
             fixed = [ ("status", [ Text_value "running" ]) ];
             values = None;
           };
@@ -2272,7 +2342,14 @@ let unions =
             required = [ "status"; "metadata"; "params"; "completedAt" ];
             allowed =
               Some
-                [ "status"; "metadata"; "params"; "startedAt"; "completedAt" ];
+                [
+                  "status";
+                  "metadata";
+                  "params";
+                  "startedAt";
+                  "completedAt";
+                  "cancelledBy";
+                ];
             fixed = [ ("status", [ Text_value "cancelled" ]) ];
             values = None;
           };
@@ -2295,6 +2372,36 @@ let unions =
             required = [ "members" ];
             allowed = Some [ "members" ];
             fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Body_operation",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "op"; "item" ];
+            allowed = None;
+            fixed = [ ("op", [ Text_value "add" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "op"; "item" ];
+            allowed = None;
+            fixed = [ ("op", [ Text_value "remove" ]) ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [ "op"; "oldItem"; "newItem" ];
+            allowed = None;
+            fixed = [ ("op", [ Text_value "replace" ]) ];
             values = None;
           };
         ];

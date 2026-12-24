@@ -331,7 +331,7 @@ pub(crate) fn decoded<C: Channel>(payload: Map<String, Value>) -> Result<C::Payl
 
 /// A frame of the channel `C`, its payload decoded; or, refused, what
 /// `refused` makes of its payload's fault and the frame as it came.
-fn delivered<C: Channel, E>(
+pub(crate) fn delivered<C: Channel, E>(
     frame: Frame,
     refused: impl FnOnce(Fault, Frame) -> E,
 ) -> Result<Delivered<C::Payload>, E> {
@@ -357,7 +357,7 @@ fn delivered<C: Channel, E>(
 /// The refusal a typed read gives of `frame`, whose payload is not its
 /// channel's for `fault`: the fault named within `payload`, and the payload
 /// as it came.
-fn not_the_channels(fault: Fault, frame: Frame) -> FrameRefusal {
+pub(crate) fn not_the_channels(fault: Fault, frame: Frame) -> FrameRefusal {
     let Fault { member, reason } = fault.within("payload");
     FrameRefusal {
         channel: frame.bus_frame.channel,

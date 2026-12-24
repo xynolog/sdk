@@ -20,19 +20,17 @@ import type { MarkNamespace } from './surface';
 const MARK: DelegatedVerb<MarkJobCompleteCommand> = {
   jobType: 'mark',
   heard: (frame) => (frame.jobType === 'mark' ? frame : undefined),
-  learned: (status, resourceId) => {
-    if (status.type !== 'mark') return undefined;
+  learned: ({ metadata, params, result }) => {
+    if (metadata.type !== 'mark') return undefined;
     const completion = {
-      jobId: status.jobId,
-      jobType: status.type,
-      resourceId,
+      jobId: metadata.id,
+      jobType: metadata.type,
+      resourceId: params.resourceId,
     };
     // A job completed without a result is stored with an empty one; the
     // job:complete this stands for carried none.
-    if (!isReportedJobResult(status.result)) return completion;
-    return isMarkJobResult(status.result)
-      ? { ...completion, result: status.result }
-      : undefined;
+    if (!isReportedJobResult(result)) return completion;
+    return isMarkJobResult(result) ? { ...completion, result } : undefined;
   },
 };
 
@@ -113,7 +111,6 @@ export class Mark implements MarkNamespace {
       this.timing,
       { jobType: 'mark', resourceId, params },
       MARK,
-      resourceId,
     );
   }
 

@@ -17,6 +17,25 @@ the coming release's, and gathers its changes as they land.
   c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
+- `client.job.conclude()`: every `job:conclude`, the dispatcher's announcement
+  of an end no worker reports (Protocol 5eb0791, protocol#273). A
+  `JobConclusion` is a `CancelledJobConclusion`, or a `FailedJobConclusion` of
+  a job whose worker went silent. A resource's scope carries the recorded
+  cancellation, `Channels.JOB_CANCELLED`, whose event's payload is a
+  `JobCancelledPayload`.
+- `client.job.list(page)`, and `listFuture` for Java: one page of a knowledge
+  base's open jobs, or of one resource's, oldest first (protocol#274). Its
+  `JobListRequest` states `offset`, and a `limit` of 1 to 200; neither has a
+  default. It gives a `JobListResponse`.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `cancelledBy` of a `JobCancelled`, a `CancelledJobConclusion`
+  and a `JobCancelledPayload`, and `cancelRequestedBy` of a `JobRunning`. Null
+  says the queue has no record of it.
+- `SpecificResource` has a `selector`: the passage of its source it names, as
+  a generation's citation states it (protocol#271).
+- `ServiceTables.WORKER_GENERATION_CHOICES`, a `WorkerGenerationChoices`: the
+  tasks and the structures a generation can be asked for, each with the label
+  a client offers it by (protocol#272).
 
 ### Changed
 
@@ -29,6 +48,39 @@ the coming release's, and gathers its changes as they land.
   `PutBinaryRequest`, `ResourceUpload`, `YieldCreateCommand` and
   `ResourceCreatedPayload` take it before `generator`, so a call that gives a
   later member by position changes meaning or no longer compiles.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `client.job.status`, `pollUntilComplete` and its `onStatus`, and their
+  futures for Java, give a `Job`, where they gave a `JobStatusResponse`, which
+  is gone, and `JobStatusResponseStatus` with it. `Job` is a sealed interface:
+  a `when` over it tells the states apart, such as a `JobComplete`. A job's id,
+  type, requester and creation time are in its `metadata`, and its `params` are
+  there too. Only a `JobComplete` has a `result`, and only a `JobFailed` an
+  `error` and a `failureClass`. A dispatcher that answers the old shape is
+  refused: a follower that asks one for a job's status ends with `error`.
+- **Breaking:** a `YieldJobDone` states its `citations`, those made, and its
+  `citationsDropped`, those the model wrote that were not (protocol#271): its
+  constructor and its `builder` take both, after `truncated`. A worker that
+  completes a `yield` job states both, and a completion without them is
+  refused.
+- **Breaking:** the constructor, `copy` and `componentN` of `JobCancelRequest`
+  take `userId`, which the gateway states and a client does not, before
+  `jobId`, and those of `SpecificResource` take `selector` before `purpose`, so
+  code that gives or takes a later member by position no longer compiles or
+  reads another member.
+- **Breaking:** the interface `JobNamespace` has `conclude`, `list` and
+  `listFuture`, which a class that implements it must have too. `ChannelName`,
+  `UnscopedChannelName`, `ScopedChannelName` and `OperationName` have the new
+  channels, so a `when` over one that names every value without an `else` no
+  longer compiles.
+- `mark.delegate` and `yield.delegate` follow `job:conclude` (protocol#273). A
+  cancellation ends the delegation with `job.cancelled` when it is announced,
+  not at the next ask for the job's status. The conclusion of a job whose
+  worker went silent is given as the `job:fail` it stands for: a
+  `JobEvent.Failed` when the queue will try the job again, and `job.failed`
+  with its `failureClass` when it will not.
+- A commit nobody acknowledged is `probe-refused` when the knowledge base
+  answers `not-found` for its last annotation (protocol#270), as it is for a
+  refusal with no code. It was `probe-unreachable`.
 
 ## 0.8.4
 

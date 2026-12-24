@@ -977,11 +977,18 @@ fn jobs(operation: &str, _asked: &Map<String, Value>) -> Result<Option<Value>, S
     match operation {
         "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
         "job:status-requested" => Ok(Some(json!({
-            "jobId": "job-1",
-            "type": "mark",
             "status": "running",
-            "userId": "did:web:example.org:users:alice",
-            "created": "2026-10-01T00:00:00.000Z",
+            "metadata": {
+                "id": "job-1",
+                "type": "mark",
+                "userId": "did:web:example.org:users:alice",
+                "created": "2026-10-01T00:00:00.000Z",
+                "retryCount": 0,
+                "maxRetries": 1,
+            },
+            "params": { "resourceId": "res-1" },
+            "startedAt": "2026-10-01T00:00:01.000Z",
+            "progress": {},
         }))),
         other => Err(format!("{other} is refused here")),
     }

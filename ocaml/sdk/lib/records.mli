@@ -1395,7 +1395,7 @@ module Graph_citer : sig
 end
 
 module Job_cancel_request : sig
-  type t = { job_id : string }
+  type t = { field_user_id : string option; job_id : string }
 
   val of_model : [ `JobCancelRequest ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -1477,8 +1477,29 @@ module Job_failed_payload : sig
     t -> ([ `JobFailedPayload ] Models.t, Models.decode_error) result
 end
 
+module Job_cancelled_payload : sig
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    requester : string;
+    cancelled_by : string option;
+  }
+
+  val of_model : [ `JobCancelledPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `JobCancelledPayload ] Models.t, Models.decode_error) result
+end
+
 module Yield_job_done : sig
-  type t = { resource_id : string; resource_name : string; truncated : bool }
+  type t = {
+    resource_id : string;
+    resource_name : string;
+    truncated : bool;
+    citations : int;
+    citations_dropped : int;
+  }
 
   val of_model : [ `YieldJobDone ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -1662,6 +1683,59 @@ module Job_progress_loading : sig
     t -> ([ `JobProgressLoading ] Models.t, Models.decode_error) result
 end
 
+module Cancelled_job_conclusion : sig
+  module Outcome : sig
+    type t = Cancelled
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    field_user_id : string option;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    resource_id : string;
+    outcome : Outcome.t;
+    requester : string;
+    cancelled_by : string option;
+  }
+
+  val of_model : [ `CancelledJobConclusion ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `CancelledJobConclusion ] Models.t, Models.decode_error) result
+end
+
+module Failed_job_conclusion : sig
+  module Outcome : sig
+    type t = Failed
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    field_user_id : string option;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    resource_id : string;
+    outcome : Outcome.t;
+    requester : string;
+    attempt : int;
+    error : string;
+    failure_class : Enums.Failure_class.t;
+    will_retry : bool;
+  }
+
+  val of_model : [ `FailedJobConclusion ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `FailedJobConclusion ] Models.t, Models.decode_error) result
+end
+
 module Mark_job_done : sig
   type t = {
     found : int;
@@ -1760,6 +1834,14 @@ module Principal_profiled_payload : sig
 
   val to_model :
     t -> ([ `PrincipalProfiledPayload ] Models.t, Models.decode_error) result
+end
+
+module Job_list_request : sig
+  type t = { resource_id : string option; offset : int; limit : int }
+
+  val of_model : [ `JobListRequest ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobListRequest ] Models.t, Models.decode_error) result
 end
 
 module Job_status_request : sig
@@ -2095,27 +2177,6 @@ module Settings_theme_changed_event : sig
 
   val to_model :
     t -> ([ `SettingsThemeChangedEvent ] Models.t, Models.decode_error) result
-end
-
-module Specific_resource : sig
-  module Type_ : sig
-    type t = SpecificResource
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    type_ : Type_.t;
-    source : string;
-    purpose : Enums.Body_purpose.t option;
-  }
-
-  val of_model : [ `SpecificResource ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `SpecificResource ] Models.t, Models.decode_error) result
 end
 
 module Svg_selector : sig
@@ -5827,16 +5888,6 @@ module Selector : sig
   val to_model : t -> ([ `Selector ] Models.t, Models.decode_error) result
 end
 
-module Annotation_body : sig
-  type t =
-    | TextualBody of Textual_body.t
-    | SpecificResource of Specific_resource.t
-
-  val of_model : [ `AnnotationBody ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `AnnotationBody ] Models.t, Models.decode_error) result
-end
-
 module Agent : sig
   type t =
     | AgentPerson of Agent_person.t
@@ -6373,6 +6424,16 @@ module Weaver_health_reconcile : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Job_conclusion : sig
+  type t =
+    | CancelledJobConclusion of Cancelled_job_conclusion.t
+    | FailedJobConclusion of Failed_job_conclusion.t
+
+  val of_model : [ `JobConclusion ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobConclusion ] Models.t, Models.decode_error) result
+end
+
 module Conformance_driver_line_failed : sig
   type t = { id : int; error : Conformance_failure.t }
 
@@ -6434,83 +6495,6 @@ module Attributed_event : sig
 
   val to_model :
     t -> ([ `AttributedEvent ] Models.t, Models.decode_error) result
-end
-
-module Bind_body_operation : sig
-  module Op : sig
-    type t = Add | Remove | Replace
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    op : Op.t;
-    item : Annotation_body.t option;
-    old_item : Annotation_body.t option;
-    new_item : Annotation_body.t option;
-  }
-
-  val of_model : [ `BindBodyOperation ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BindBodyOperation ] Models.t, Models.decode_error) result
-end
-
-module Body_operation_add : sig
-  module Op : sig
-    type t = Add
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { op : Op.t; item : Annotation_body.t }
-
-  val of_model : [ `BodyOperationAdd ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BodyOperationAdd ] Models.t, Models.decode_error) result
-end
-
-module Body_operation_remove : sig
-  module Op : sig
-    type t = Remove
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { op : Op.t; item : Annotation_body.t }
-
-  val of_model : [ `BodyOperationRemove ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BodyOperationRemove ] Models.t, Models.decode_error) result
-end
-
-module Body_operation_replace : sig
-  module Op : sig
-    type t = Replace
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    op : Op.t;
-    old_item : Annotation_body.t;
-    new_item : Annotation_body.t;
-  }
-
-  val of_model : [ `BodyOperationReplace ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BodyOperationReplace ] Models.t, Models.decode_error) result
 end
 
 module Browse_profiles_result : sig
@@ -6954,18 +6938,6 @@ module Annotation_selector : sig
 
   val to_model :
     t -> ([ `AnnotationSelector ] Models.t, Models.decode_error) result
-end
-
-module Annotation_bodies : sig
-  type t =
-    | AnnotationBody of Annotation_body.t
-    | List of Annotation_body.t list
-
-  val of_model : [ `AnnotationBodies ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AnnotationBodies ] Models.t, Models.decode_error) result
 end
 
 module One_or_more_agents : sig
@@ -7417,21 +7389,6 @@ module Annotation_target : sig
     t -> ([ `AnnotationTarget ] Models.t, Models.decode_error) result
 end
 
-module Bind_update_body_command : sig
-  type t = {
-    field_user_id : string option;
-    annotation_id : string;
-    resource_id : string;
-    operations : Bind_body_operation.t list;
-  }
-
-  val of_model : [ `BindUpdateBodyCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `BindUpdateBodyCommand ] Models.t, Models.decode_error) result
-end
-
 module Browse_directory_result : sig
   type t = { response : Browse_directory_result_response.t }
 
@@ -7562,21 +7519,6 @@ module Mark_requested_event : sig
     t -> ([ `MarkRequestedEvent ] Models.t, Models.decode_error) result
 end
 
-module Mark_submit_event : sig
-  type t = {
-    source : string;
-    motivation : Enums.Motivation.t;
-    selector : Annotation_selector.t;
-    body : Annotation_bodies.t option;
-  }
-
-  val of_model : [ `MarkSubmitEvent ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MarkSubmitEvent ] Models.t, Models.decode_error) result
-end
-
 module Resource_cloned_payload : sig
   type t = {
     name : string;
@@ -7700,6 +7642,28 @@ module Scored_resource : sig
   val to_model : t -> ([ `ScoredResource ] Models.t, Models.decode_error) result
 end
 
+module Specific_resource : sig
+  module Type_ : sig
+    type t = SpecificResource
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    type_ : Type_.t;
+    source : string;
+    selector : Annotation_selector.t option;
+    purpose : Enums.Body_purpose.t option;
+  }
+
+  val of_model : [ `SpecificResource ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `SpecificResource ] Models.t, Models.decode_error) result
+end
+
 module Yield_create_command : sig
   type t = {
     field_user_id : string option;
@@ -7804,6 +7768,7 @@ module Job_cancelled : sig
     params : Job_params.t;
     started_at : string option;
     completed_at : string;
+    cancelled_by : string option;
   }
 
   val of_model : [ `JobCancelled ] Models.t -> t
@@ -8022,17 +7987,6 @@ module Worker_engine_health : sig
     t -> ([ `WorkerEngineHealth ] Models.t, Models.decode_error) result
 end
 
-module Body_operation : sig
-  type t =
-    | BodyOperationAdd of Body_operation_add.t
-    | BodyOperationRemove of Body_operation_remove.t
-    | BodyOperationReplace of Body_operation_replace.t
-
-  val of_model : [ `BodyOperation ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `BodyOperation ] Models.t, Models.decode_error) result
-end
-
 module Job_stored_progress : sig
   type t =
     | JobProgress of Job_progress.t
@@ -8214,17 +8168,6 @@ module Conformance_driver_line_emission_emission : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Annotation_body_updated_payload : sig
-  type t = { annotation_id : string; operations : Body_operation.t list }
-
-  val of_model : [ `AnnotationBodyUpdatedPayload ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t ->
-    ([ `AnnotationBodyUpdatedPayload ] Models.t, Models.decode_error) result
-end
-
 module Browse_annotation_history_result : sig
   type t = { response : Get_annotation_history_response.t }
 
@@ -8261,20 +8204,6 @@ module Clone_resource_with_token_response : sig
     ([ `CloneResourceWithTokenResponse ] Models.t, Models.decode_error) result
 end
 
-module Create_annotation_request : sig
-  type t = {
-    motivation : Enums.Motivation.t;
-    target : Annotation_target.t;
-    body : Annotation_bodies.t option;
-  }
-
-  val of_model : [ `CreateAnnotationRequest ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `CreateAnnotationRequest ] Models.t, Models.decode_error) result
-end
-
 module Gather_referenced_by_result : sig
   type t = { response : Get_referenced_by_response.t }
 
@@ -8295,35 +8224,6 @@ module Get_resource_by_token_response : sig
     t -> ([ `GetResourceByTokenResponse ] Models.t, Models.decode_error) result
 end
 
-module Job_status_response : sig
-  module Status : sig
-    type t = Pending | Running | Complete | Failed | Cancelled
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    job_id : string;
-    type_ : Enums.Job_type.t;
-    status : Status.t;
-    user_id : string;
-    created : string;
-    started_at : string option;
-    completed_at : string option;
-    error : string option;
-    failure_class : Enums.Failure_class.t option;
-    progress : Job_stored_progress.t option;
-    result : Job_stored_result.t option;
-  }
-
-  val of_model : [ `JobStatusResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `JobStatusResponse ] Models.t, Models.decode_error) result
-end
-
 module List_resources_response : sig
   type t = {
     resources : Resource_descriptor.t list;
@@ -8337,21 +8237,6 @@ module List_resources_response : sig
 
   val to_model :
     t -> ([ `ListResourcesResponse ] Models.t, Models.decode_error) result
-end
-
-module Mark_update_body_command : sig
-  type t = {
-    field_user_id : string option;
-    annotation_id : string;
-    resource_id : string;
-    operations : Body_operation.t list;
-  }
-
-  val of_model : [ `MarkUpdateBodyCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MarkUpdateBodyCommand ] Models.t, Models.decode_error) result
 end
 
 module Match_search_result : sig
@@ -8387,16 +8272,6 @@ module Match_resources_response : sig
     t -> ([ `MatchResourcesResponse ] Models.t, Models.decode_error) result
 end
 
-module Update_annotation_body_request : sig
-  type t = { resource_id : string; operations : Body_operation.t list }
-
-  val of_model : [ `UpdateAnnotationBodyRequest ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `UpdateAnnotationBodyRequest ] Models.t, Models.decode_error) result
-end
-
 module Job_running : sig
   module Status : sig
     type t = Running
@@ -8411,6 +8286,7 @@ module Job_running : sig
     params : Job_params.t;
     started_at : string;
     progress : Job_stored_progress.t;
+    cancel_requested_by : string option;
   }
 
   val of_model : [ `JobRunning ] Models.t -> t
@@ -8621,6 +8497,16 @@ module Annotation_target_value : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Annotation_body : sig
+  type t =
+    | TextualBody of Textual_body.t
+    | SpecificResource of Specific_resource.t
+
+  val of_model : [ `AnnotationBody ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `AnnotationBody ] Models.t, Models.decode_error) result
+end
+
 module Browse_engines_result_response : sig
   type t = { engines : Engine_entry.t list }
 
@@ -8689,38 +8575,81 @@ module Conformance_driver_line_emission : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Annotation : sig
-  module Field_context : sig
-    type t = Http___www_w3_org_ns_anno_jsonld
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  module Type_ : sig
-    type t = Annotation
+module Bind_body_operation : sig
+  module Op : sig
+    type t = Add | Remove | Replace
 
     val to_string : t -> string
     val of_string : string -> t option
   end
 
   type t = {
-    field_context : Field_context.t;
-    type_ : Type_.t;
-    id : string;
-    motivation : Enums.Motivation.t;
-    target : Annotation_target_value.t;
-    body : Annotation_bodies.t option;
-    creator : Agent.t option;
-    created : string;
-    modified : string option;
-    generator : One_or_more_agents.t option;
-    was_attributed_to : One_or_more_agents.t option;
+    op : Op.t;
+    item : Annotation_body.t option;
+    old_item : Annotation_body.t option;
+    new_item : Annotation_body.t option;
   }
 
-  val of_model : [ `Annotation ] Models.t -> t
+  val of_model : [ `BindBodyOperation ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `Annotation ] Models.t, Models.decode_error) result
+
+  val to_model :
+    t -> ([ `BindBodyOperation ] Models.t, Models.decode_error) result
+end
+
+module Body_operation_add : sig
+  module Op : sig
+    type t = Add
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = { op : Op.t; item : Annotation_body.t }
+
+  val of_model : [ `BodyOperationAdd ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BodyOperationAdd ] Models.t, Models.decode_error) result
+end
+
+module Body_operation_remove : sig
+  module Op : sig
+    type t = Remove
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = { op : Op.t; item : Annotation_body.t }
+
+  val of_model : [ `BodyOperationRemove ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BodyOperationRemove ] Models.t, Models.decode_error) result
+end
+
+module Body_operation_replace : sig
+  module Op : sig
+    type t = Replace
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    op : Op.t;
+    old_item : Annotation_body.t;
+    new_item : Annotation_body.t;
+  }
+
+  val of_model : [ `BodyOperationReplace ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BodyOperationReplace ] Models.t, Models.decode_error) result
 end
 
 module Browse_engines_result : sig
@@ -8751,26 +8680,6 @@ module Browse_resources_result : sig
 
   val to_model :
     t -> ([ `BrowseResourcesResult ] Models.t, Models.decode_error) result
-end
-
-module Job_status_result : sig
-  type t = { response : Job_status_response.t }
-
-  val of_model : [ `JobStatusResult ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `JobStatusResult ] Models.t, Models.decode_error) result
-end
-
-module Mark_create_request : sig
-  type t = { resource_id : string; request : Create_annotation_request.t }
-
-  val of_model : [ `MarkCreateRequest ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MarkCreateRequest ] Models.t, Models.decode_error) result
 end
 
 module Match_resources_result : sig
@@ -8845,6 +8754,18 @@ module Worker_health : sig
   val to_model : t -> ([ `WorkerHealth ] Models.t, Models.decode_error) result
 end
 
+module Annotation_bodies : sig
+  type t =
+    | AnnotationBody of Annotation_body.t
+    | List of Annotation_body.t list
+
+  val of_model : [ `AnnotationBodies ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AnnotationBodies ] Models.t, Models.decode_error) result
+end
+
 module Job : sig
   type t =
     | JobPending of Job_pending.t
@@ -8880,6 +8801,149 @@ module Mcp_tools_tools_item_result : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Annotation : sig
+  module Field_context : sig
+    type t = Http___www_w3_org_ns_anno_jsonld
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Type_ : sig
+    type t = Annotation
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    field_context : Field_context.t;
+    type_ : Type_.t;
+    id : string;
+    motivation : Enums.Motivation.t;
+    target : Annotation_target_value.t;
+    body : Annotation_bodies.t option;
+    creator : Agent.t option;
+    created : string;
+    modified : string option;
+    generator : One_or_more_agents.t option;
+    was_attributed_to : One_or_more_agents.t option;
+  }
+
+  val of_model : [ `Annotation ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `Annotation ] Models.t, Models.decode_error) result
+end
+
+module Bind_update_body_command : sig
+  type t = {
+    field_user_id : string option;
+    annotation_id : string;
+    resource_id : string;
+    operations : Bind_body_operation.t list;
+  }
+
+  val of_model : [ `BindUpdateBodyCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BindUpdateBodyCommand ] Models.t, Models.decode_error) result
+end
+
+module Create_annotation_request : sig
+  type t = {
+    motivation : Enums.Motivation.t;
+    target : Annotation_target.t;
+    body : Annotation_bodies.t option;
+  }
+
+  val of_model : [ `CreateAnnotationRequest ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `CreateAnnotationRequest ] Models.t, Models.decode_error) result
+end
+
+module Job_list_response : sig
+  type t = { jobs : Job.t list; total : int; offset : int; limit : int }
+
+  val of_model : [ `JobListResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `JobListResponse ] Models.t, Models.decode_error) result
+end
+
+module Job_status_result : sig
+  type t = { response : Job.t }
+
+  val of_model : [ `JobStatusResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `JobStatusResult ] Models.t, Models.decode_error) result
+end
+
+module Mark_submit_event : sig
+  type t = {
+    source : string;
+    motivation : Enums.Motivation.t;
+    selector : Annotation_selector.t;
+    body : Annotation_bodies.t option;
+  }
+
+  val of_model : [ `MarkSubmitEvent ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MarkSubmitEvent ] Models.t, Models.decode_error) result
+end
+
+module Job_record : sig
+  type t = { job : Job.t; last_progress_at : string }
+
+  val of_model : [ `JobRecord ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobRecord ] Models.t, Models.decode_error) result
+end
+
+module Body_operation : sig
+  type t =
+    | BodyOperationAdd of Body_operation_add.t
+    | BodyOperationRemove of Body_operation_remove.t
+    | BodyOperationReplace of Body_operation_replace.t
+
+  val of_model : [ `BodyOperation ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `BodyOperation ] Models.t, Models.decode_error) result
+end
+
+module Client_option_defaults_defaults_item_schema : sig
+  type t =
+    | Reference of Client_option_defaults_defaults_item_schema_reference.t
+    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
+    | TypeParameter of
+        Client_option_defaults_defaults_item_schema_type_parameter.t
+    | Decided of Client_option_defaults_defaults_item_schema_decided.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Mcp_tools_tools_item : sig
+  type t = {
+    name : string;
+    title : string;
+    description : string;
+    calls : string list;
+    read_only : bool option;
+    destructive : bool option;
+    arguments : Mcp_tools_tools_item_arguments_item.t list;
+    result : Mcp_tools_tools_item_result.t option;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Annotation_added_payload : sig
   type t = { annotation : Annotation.t; content_checksum : string option }
 
@@ -8888,6 +8952,17 @@ module Annotation_added_payload : sig
 
   val to_model :
     t -> ([ `AnnotationAddedPayload ] Models.t, Models.decode_error) result
+end
+
+module Annotation_body_updated_payload : sig
+  type t = { annotation_id : string; operations : Body_operation.t list }
+
+  val of_model : [ `AnnotationBodyUpdatedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t ->
+    ([ `AnnotationBodyUpdatedPayload ] Models.t, Models.decode_error) result
 end
 
 module Enriched_resource_event : sig
@@ -8972,6 +9047,14 @@ module Graph_annotation_node : sig
     t -> ([ `GraphAnnotationNode ] Models.t, Models.decode_error) result
 end
 
+module Job_list_result : sig
+  type t = { response : Job_list_response.t }
+
+  val of_model : [ `JobListResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobListResult ] Models.t, Models.decode_error) result
+end
+
 module Mark_commit_command : sig
   type t = {
     field_user_id : string option;
@@ -8988,12 +9071,39 @@ module Mark_commit_command : sig
     t -> ([ `MarkCommitCommand ] Models.t, Models.decode_error) result
 end
 
-module Job_record : sig
-  type t = { job : Job.t; last_progress_at : string }
+module Mark_create_request : sig
+  type t = { resource_id : string; request : Create_annotation_request.t }
 
-  val of_model : [ `JobRecord ] Models.t -> t
+  val of_model : [ `MarkCreateRequest ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `JobRecord ] Models.t, Models.decode_error) result
+
+  val to_model :
+    t -> ([ `MarkCreateRequest ] Models.t, Models.decode_error) result
+end
+
+module Mark_update_body_command : sig
+  type t = {
+    field_user_id : string option;
+    annotation_id : string;
+    resource_id : string;
+    operations : Body_operation.t list;
+  }
+
+  val of_model : [ `MarkUpdateBodyCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MarkUpdateBodyCommand ] Models.t, Models.decode_error) result
+end
+
+module Update_annotation_body_request : sig
+  type t = { resource_id : string; operations : Body_operation.t list }
+
+  val of_model : [ `UpdateAnnotationBodyRequest ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `UpdateAnnotationBodyRequest ] Models.t, Models.decode_error) result
 end
 
 module Resource_annotations : sig
@@ -9009,6 +9119,19 @@ module Resource_annotations : sig
 
   val to_model :
     t -> ([ `ResourceAnnotations ] Models.t, Models.decode_error) result
+end
+
+module Mcp_tools : sig
+  type t = {
+    field_comment : string;
+    kb : Yojson.Raw.t;
+    tools : Mcp_tools_tools_item.t list;
+    left_out : (string * string) list;
+  }
+
+  val of_model : [ `McpTools ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `McpTools ] Models.t, Models.decode_error) result
 end
 
 module Gathered_context_focus_annotation : sig
@@ -9032,27 +9155,15 @@ module Gathered_context_focus_annotation : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Client_option_defaults_defaults_item_schema : sig
-  type t =
-    | Reference of Client_option_defaults_defaults_item_schema_reference.t
-    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
-    | TypeParameter of
-        Client_option_defaults_defaults_item_schema_type_parameter.t
-    | Decided of Client_option_defaults_defaults_item_schema_decided.t
-
-  val to_json : t -> Yojson.Raw.t
-end
-
-module Mcp_tools_tools_item : sig
+module Client_option_defaults_defaults_item : sig
   type t = {
-    name : string;
-    title : string;
-    description : string;
-    calls : string list;
-    read_only : bool option;
-    destructive : bool option;
-    arguments : Mcp_tools_tools_item_arguments_item.t list;
-    result : Mcp_tools_tools_item_result.t option;
+    method_ : string;
+    parameter : string;
+    option : string option;
+    value : Yojson.Raw.t;
+    schema : Client_option_defaults_defaults_item_schema.t option;
+    sends : string option;
+    docs : string;
   }
 
   val to_json : t -> Yojson.Raw.t
@@ -9080,17 +9191,17 @@ module Resource_view : sig
   val to_model : t -> ([ `ResourceView ] Models.t, Models.decode_error) result
 end
 
-module Mcp_tools : sig
+module Client_option_defaults : sig
   type t = {
     field_comment : string;
-    kb : Yojson.Raw.t;
-    tools : Mcp_tools_tools_item.t list;
-    left_out : (string * string) list;
+    defaults : Client_option_defaults_defaults_item.t list;
   }
 
-  val of_model : [ `McpTools ] Models.t -> t
+  val of_model : [ `ClientOptionDefaults ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `McpTools ] Models.t, Models.decode_error) result
+
+  val to_model :
+    t -> ([ `ClientOptionDefaults ] Models.t, Models.decode_error) result
 end
 
 module Gathered_context_focus : sig
@@ -9109,20 +9220,6 @@ module Knowledge_graph_nodes_item : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Client_option_defaults_defaults_item : sig
-  type t = {
-    method_ : string;
-    parameter : string;
-    option : string option;
-    value : Yojson.Raw.t;
-    schema : Client_option_defaults_defaults_item_schema.t option;
-    sends : string option;
-    docs : string;
-  }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
 module Knowledge_graph : sig
   type t = {
     nodes : Knowledge_graph_nodes_item.t list;
@@ -9133,19 +9230,6 @@ module Knowledge_graph : sig
   val of_model : [ `KnowledgeGraph ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `KnowledgeGraph ] Models.t, Models.decode_error) result
-end
-
-module Client_option_defaults : sig
-  type t = {
-    field_comment : string;
-    defaults : Client_option_defaults_defaults_item.t list;
-  }
-
-  val of_model : [ `ClientOptionDefaults ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `ClientOptionDefaults ] Models.t, Models.decode_error) result
 end
 
 module Gathered_context : sig

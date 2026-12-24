@@ -417,7 +417,8 @@ impl World {
         id: &str,
     ) -> Result<(), XynologError> {
         self.answer_questions(
-            (how == ProbeRefused).then(|| json!({ "message": "Annotation not found" })),
+            (how == ProbeRefused)
+                .then(|| json!({ "message": "Annotation not found", "code": "not-found" })),
         );
         job.commit(&resource("res-1"), vec![annotation(id)]).await
     }
@@ -1012,7 +1013,7 @@ async fn a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() {
         panic!("the record says yield")
     };
     let made: YieldJobResult = serde_json::from_value(
-        json!({ "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false }),
+        json!({ "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false, "citations": 2, "citationsDropped": 1 }),
     )
     .expect("a result");
     job.complete(made).await.expect("sent");
@@ -1027,7 +1028,7 @@ async fn a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() {
     assert_eq!(said[2].1["annotationId"], json!("ann-7"));
     assert_eq!(
         said[2].1["result"],
-        json!({ "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false })
+        json!({ "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false, "citations": 2, "citationsDropped": 1 })
     );
 
     // One focused on a resource is anchored to none.
@@ -1534,25 +1535,34 @@ async fn a_commit_nobody_acknowledges_asks_whether_its_last_annotation_is_on_the
 }
 
 #[tokio::test(start_paused = true)]
-async fn answered_that_it_is_not_there_the_commit_fails_as_its_unanswered_request_did_and_the_failure_says_what_was_observed()
+async fn answered_that_it_is_not_there_or_cannot_be_read_the_commit_fails_as_its_unanswered_request_did_and_the_failure_says_what_was_observed()
  {
-    let w = world_observing(&[ProbeRefused]);
-    let (_claims, job) = holding(&w).await;
+    for refusal in [
+        json!({ "message": "Annotation not found", "code": "not-found" }),
+        json!({ "message": "the view is unreadable" }),
+    ] {
+        let w = world_observing(&[ProbeRefused]);
+        w.answer_questions(Some(refusal.clone()));
+        let (_claims, job) = holding(&w).await;
 
-    let failed = w.commit_observing(&job, ProbeRefused, "ann-1").await;
+        let failed = job
+            .commit(&resource("res-1"), vec![annotation("ann-1")])
+            .await;
 
-    // The failure of the `mark:commit` request itself, and not one made of
-    // it, nor the question's: its code and its message.
-    assert_eq!(failed, Err(unacknowledged(QUICK_COMMIT)));
-    assert_eq!(w.requested("browse:annotation-requested").len(), 1);
+        // The failure of the `mark:commit` request itself, and not one made
+        // of it, nor the question's: its code and its message.
+        assert_eq!(failed, Err(unacknowledged(QUICK_COMMIT)), "{refusal}");
+        assert_eq!(w.requested("browse:annotation-requested").len(), 1);
 
-    job.fail("the commit was not established", JobFailure::default())
-        .await
-        .expect("sent");
-    assert_eq!(
-        settle(&w, "job:fail"),
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "the commit was not established", "durability": "probe-refused", "willRetry": true })
-    );
+        job.fail("the commit was not established", JobFailure::default())
+            .await
+            .expect("sent");
+        assert_eq!(
+            settle(&w, "job:fail"),
+            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "the commit was not established", "durability": "probe-refused", "willRetry": true }),
+            "{refusal}"
+        );
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -1586,9 +1596,9 @@ async fn not_answered_it_waits_as_long_again_fails_the_same_way_and_says_that_no
     );
 }
 
-// Only a failure the record answered the question with, under no code of its
-// own, says the annotation is not there. Any other failure of the question
-// says nobody answered it.
+// Only a failure the record answered the question with, under `not-found` or
+// no code of its own, is an answer that is not the annotation. Any other
+// failure of the question says nobody answered it.
 #[tokio::test(start_paused = true)]
 async fn a_question_that_fails_any_other_way_is_observed_as_not_answered() {
     // The service that answers the question is not connected.

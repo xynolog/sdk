@@ -283,7 +283,7 @@ func testClient(t *testing.T, timing xynolog.ClientTiming) xynologtest.TestClien
 
 // completed is a job:status-requested response: the job, of type of, complete with result.
 func completed(jobID, of, result string) json.RawMessage {
-	return json.RawMessage(fmt.Sprintf(`{"jobId":%q,"type":%q,"status":"complete","userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","result":%s}`, jobID, of, result))
+	return json.RawMessage(fmt.Sprintf(`{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-26T00:00:01.000Z","completedAt":"2026-10-26T00:00:05.000Z","result":%s}`, jobID, of, result))
 }
 
 var (
@@ -348,7 +348,7 @@ func TestAFirstProgram(t *testing.T) {
 		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`), json.RawMessage(`{"jobId":"job-2"}`))
 		made.Transport.QueueReply(jobStatus,
 			completed("job-1", "mark", `{"found":3,"persisted":3}`),
-			completed("job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false}`))
+			completed("job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}`))
 		made.Transport.QueueReply(bus.GatherResourceRequested.Request().Channel(), json.RawMessage(
 			`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"test-content-1","name":"Attention Is All You Need","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`))
 

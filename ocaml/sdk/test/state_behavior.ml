@@ -171,11 +171,20 @@ let run_case ~fixture (row : Units.cases_item) =
           Some
             (assoc
                [
-                 ("jobId", text "job-1");
                  ("status", text "running");
-                 ("type", text row.unit);
-                 ("userId", text "did:web:example.org:users:alice");
-                 ("created", text "2026-10-01T00:00:00.000Z");
+                 ( "metadata",
+                   assoc
+                     [
+                       ("id", text "job-1");
+                       ("type", text row.unit);
+                       ("userId", text "did:web:example.org:users:alice");
+                       ("created", text "2026-10-01T00:00:00.000Z");
+                       ("retryCount", `Int 0);
+                       ("maxRetries", `Int 1);
+                     ] );
+                 ("params", assoc [ ("resourceId", text "res-1") ]);
+                 ("startedAt", text "2026-10-01T00:00:01.000Z");
+                 ("progress", assoc []);
                ])
       | _ -> None
     in

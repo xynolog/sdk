@@ -35,7 +35,7 @@ struct MarkNamespace: MarkNamespaceProtocol {
     let clock = clock
     return follow(
       create: .markJobCreateCommand(MarkJobCreateCommand(resourceId: resourceId, params: params)),
-      resource: resourceId, wire: wire, bus: bus, lifetime: lifetime, timing: timing,
+      wire: wire, bus: bus, lifetime: lifetime, timing: timing,
       clock: clock, completion: MarkJobCompleteCommand.self)
   }
   func request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation)

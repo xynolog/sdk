@@ -34,6 +34,7 @@ var (
 	GatherLimitsRequested            = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"gather:limits-requested", "gather:limits-result", "gather:limits-failed"}
 	JobCreate                        = Operation[api.JobCreateCommand, api.JobCreatedResult, api.CommandError]{"job:create", "job:created", "job:create-failed"}
 	JobStatusRequested               = Operation[api.JobStatusRequest, api.JobStatusResult, api.CommandError]{"job:status-requested", "job:status-result", "job:status-failed"}
+	JobListRequested                 = Operation[api.JobListRequest, api.JobListResult, api.CommandError]{"job:list-requested", "job:list-result", "job:list-failed"}
 	JobLimitsRequested               = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"job:limits-requested", "job:limits-result", "job:limits-failed"}
 	JobCancelRequested               = Operation[api.JobCancelRequest, Response[api.JobCancelResult], api.CommandError]{"job:cancel-requested", "job:cancel-ok", "job:cancel-failed"}
 	JobClaim                         = Operation[api.JobClaimCommand, api.JobClaimedResult, api.CommandError]{"job:claim", "job:claimed", "job:claim-failed"}
@@ -66,7 +67,7 @@ var LimitsOperations = []Operation[api.InferenceLimitsRequest, api.InferenceLimi
 }
 
 // Operations is each operation's replies, by the name of its request
-// channel: for a request named at run time. 41 operations.
+// channel: for a request named at run time. 42 operations.
 var Operations = map[Channel]Replies{
 	"bind:update-body":                    {Result: "bind:body-updated", Failure: "bind:body-update-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"browse:resource-requested":           {Result: "browse:resource-result", Failure: "browse:resource-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -89,6 +90,7 @@ var Operations = map[Channel]Replies{
 	"gather:limits-requested":             {Result: "gather:limits-result", Failure: "gather:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:create":                          {Result: "job:created", Failure: "job:create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:status-requested":                {Result: "job:status-result", Failure: "job:status-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:list-requested":                  {Result: "job:list-result", Failure: "job:list-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:limits-requested":                {Result: "job:limits-result", Failure: "job:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:cancel-requested":                {Result: "job:cancel-ok", Failure: "job:cancel-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:claim":                           {Result: "job:claimed", Failure: "job:claim-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},

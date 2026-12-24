@@ -125,6 +125,8 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
     bus.receive(
       refused(Channels.jobFail.name, "payload.error", .lacks, ["jobId": .string("job-1")]))
     try report(Channels.jobReportProgress, progress(percentage: 10), on: bus)
+    bus.receive(
+      refused(Channels.jobConclude.name, "payload.outcome", .lacks, ["jobId": .string("job-1")]))
     return await gate.wait()
   }
   let (names, reading) = named(
@@ -149,6 +151,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   #expect(
     names.value == [
       "created", "refused job:fail payload.error lacks", "progress",
+      "refused job:conclude payload.outcome lacks",
       "refused job:report-progress payload.jobId lacks", "complete",
     ])
 }
@@ -186,7 +189,7 @@ func sleeping(_ clock: TestClock, until due: TestClock.Instant) async throws {
   probe.handle { name, _ in
     if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
     #expect(name == Operations.jobStatusRequested.request.name)
-    return try wirePayload(JobStatusResult(response: statusFixture()))
+    return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
   }
   let (names, reading) = named(
     try client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams()))
@@ -354,6 +357,118 @@ final class AskedClock: Clock {
     }
   }
 }
+/// The dispatcher says another job was cancelled, job-1 its progress, and the dispatcher that job-1
+/// was cancelled.
+private func announceCancellations(on bus: EventBus) throws {
+  let person = try UserId("did:web:kb.test:users:person")
+  func cancelled(_ job: String) throws -> JobConclusion {
+    .cancelledJobConclusion(
+      CancelledJobConclusion(
+        jobId: try JobId(job), jobType: .mark, resourceId: try ResourceId("res-1"),
+        requester: person, cancelledBy: person))
+  }
+  try report(Channels.jobConclude, cancelled("job-2"), on: bus)
+  try report(Channels.jobReportProgress, progress(percentage: 10), on: bus)
+  try report(Channels.jobConclude, cancelled("job-1"), on: bus)
+}
+@Test(arguments: [false, true])
+func aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(beforeTheJobHasItsId: Bool)
+  async throws
+{
+  let probe = ProbeTransport(channels: bridgedChannels)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  probe.handle { [weak client] name, _ in
+    #expect(name == Operations.jobCreate.request.name)
+    if beforeTheJobHasItsId { try announceCancellations(on: #require(client?.bus)) }
+    return try jobCreatedFixture()
+  }
+  let delegation = try client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
+  let names = Watched<[String]>([])
+  do {
+    try await withinTestDeadline {
+      for try await event in delegation {
+        names.set(names.value + [eventName(event)])
+        if case .created = event, !beforeTheJobHasItsId {
+          try announceCancellations(on: client.bus)
+        }
+      }
+    }
+    Issue.record("A cancelled job completed")
+  } catch let error as JobError {
+    #expect(error.reason == .jobCancelled)
+    #expect(error.description == "The job was cancelled")
+    #expect(error.jobId?.value == "job-1")
+  }
+  #expect(names.value == ["created", "progress"])
+  #expect(probe.calls.map(\.name) == [Operations.jobCreate.request.name])
+}
+// The conclusion of a job whose worker went silent is the job:fail it stands for: a setback says
+// what a job:fail names and nothing else, and one that is final ends the follower with its class.
+@Test func theConclusionOfASilentWorkersJobIsReadAsTheFailureItStandsFor() async throws {
+  let clock = TestClock()
+  let probe = ProbeTransport(channels: bridgedChannels)
+  let client = try await XynologClient(
+    transport: probe, timing: ClientTiming(jobSilenceMs: 1000, jobStatusPollMs: 1000),
+    clock: clock)
+  defer { client.dispose() }
+  probe.handle { name, _ in
+    #expect(name == Operations.jobCreate.request.name)
+    return try jobCreatedFixture()
+  }
+  let dispatcher = try UserId("did:web:kb.test:services:dispatcher")
+  @Sendable func swept(attempt: Int, willRetry: Bool) throws -> JobConclusion {
+    .failedJobConclusion(
+      FailedJobConclusion(
+        _userId: dispatcher, jobId: try JobId("job-1"), jobType: .yield,
+        resourceId: try ResourceId("res-1"), requester: try UserId("did:web:kb.test:users:person"),
+        attempt: attempt, error: "worker presumed dead", failureClass: .transient,
+        willRetry: willRetry))
+  }
+  let params = try GenerationJobParams(
+    title: "Notes", storageUri: "file://notes.md", context: contextFixture())
+  let delegation = try client.yield.delegate(params, stallDeadlineMs: 5000)
+  let events = Watched<[JobEvent<YieldJobCompleteCommand>]>([])
+  do {
+    try await withinTestDeadline {
+      for try await event in delegation {
+        events.set(events.value + [event])
+        switch event {
+        case .created:
+          // The job has been silent since its creation, at the clock's start.
+          try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(1000)))
+          clock.advance(by: .milliseconds(750))
+          try report(Channels.jobConclude, swept(attempt: 1, willRetry: true), on: client.bus)
+        case .failed:
+          // The attempt that died is not asked about: the follower next wakes for its stall
+          // deadline, which the setback started again.
+          try await sleeping(clock, until: clock.now.advanced(by: .milliseconds(5000)))
+          clock.advance(by: .milliseconds(4999))
+          try report(Channels.jobConclude, swept(attempt: 2, willRetry: false), on: client.bus)
+        case .progress, .refused, .complete: break
+        }
+      }
+    }
+    Issue.record("A job whose worker went silent completed")
+  } catch let error as JobError {
+    #expect(error.reason == .jobFailed)
+    #expect(error.description == "worker presumed dead")
+    #expect(error.failureClass == .transient)
+    #expect(error.jobId?.value == "job-1")
+  }
+  #expect(events.value.map(eventName) == ["created", "failed"])
+  guard case .failed(let setback)? = events.value.last else {
+    Issue.record("No setback")
+    return
+  }
+  #expect(
+    try setback
+      == JobFailCommand(
+        _userId: dispatcher, resourceId: ResourceId("res-1"), jobId: JobId("job-1"),
+        jobType: .yield, attempt: 1, error: "worker presumed dead", failureClass: .transient,
+        willRetry: true))
+  #expect(probe.calls.map(\.name) == [Operations.jobCreate.request.name])
+}
 @Test func silencePollsOneAtATimeAndRecoversAnUnheardEnd() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   let client = try await XynologClient(
@@ -376,7 +491,7 @@ final class AskedClock: Clock {
       return $0
     }
     if count == 1 { throw TransportError(.unavailable, "offline") }
-    return try wirePayload(JobStatusResult(response: statusFixture()))
+    return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
   }
   let complete = try await withinTestDeadline {
     try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())
@@ -391,8 +506,7 @@ final class AskedClock: Clock {
     transport: probe, timing: ClientTiming(jobSilenceMs: 5, jobStatusPollMs: 5))
   defer { client.dispose() }
   let gate = ReplyGate<[String: JSONValue]>()
-  let stale = try wirePayload(
-    JobStatusResult(response: statusFixture(status: .failed, error: "old attempt")))
+  let stale = try jobStatusFixture(.jobFailed(jobFailedFixture(error: "old attempt")))
   defer { Task { await gate.release(stale) } }
   probe.handle { name, _ in
     if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
@@ -425,17 +539,29 @@ final class AskedClock: Clock {
     try await withinTestDeadline { try await collecting.value }.jobId.value == "job-1")
 }
 @Test func statusReportsCancellationAndFailureAndRejectsTheWrongVerb() async throws {
-  for state in [JobStatusResponseStatus.cancelled, .failed, .complete] {
+  let ends: [(status: Job, code: DelegationFailureCode, message: String)] = [
+    (
+      .jobCancelled(try jobCancelledFixture()), DelegationFailureCode(JobErrorCode.jobCancelled),
+      "The job was cancelled"
+    ),
+    (
+      .jobFailed(try jobFailedFixture(error: "the worker gave up")),
+      DelegationFailureCode(JobErrorCode.jobFailed), "the worker gave up"
+    ),
+    (
+      .jobComplete(try jobCompleteFixture(type: .yield)),
+      DelegationFailureCode(TransportErrorCode.error),
+      "The job's completion is not the delegated verb's"
+    ),
+  ]
+  for (status, code, message) in ends {
     let probe = ProbeTransport(channels: bridgedChannels)
     let client = try await XynologClient(
       transport: probe, timing: ClientTiming(jobSilenceMs: 1, jobStatusPollMs: 1))
     defer { client.dispose() }
     probe.handle { name, _ in
       if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-      return try wirePayload(
-        JobStatusResult(
-          response: statusFixture(
-            kind: state == .complete ? .yield : .mark, status: state, error: "failed")))
+      return try jobStatusFixture(status)
     }
     do {
       _ = try await withinTestDeadline {
@@ -443,12 +569,9 @@ final class AskedClock: Clock {
           .completed()
       }
       Issue.record("An invalid end succeeded")
-    } catch let error as JobError {
-      #expect(state != .complete)
-      #expect(error.reason == (state == .cancelled ? .jobCancelled : .jobFailed))
-    } catch let error as TransportError {
-      #expect(state == .complete)
-      #expect(error.reason == .error)
+    } catch let error as any DelegationFailure {
+      #expect(error.delegationFailureCode == code)
+      #expect(String(describing: error) == message)
     }
   }
 }
@@ -583,31 +706,32 @@ private struct UnexpectedStatusFailure: Error {}
   let probe = ProbeTransport(channels: bridgedChannels)
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
+  let pending = Job.jobPending(try jobPendingFixture())
+  let complete = Job.jobComplete(try jobCompleteFixture())
   let calls = Mutex(0)
   probe.handle { _, _ in
     let count = calls.withLock {
       $0 += 1
       return $0
     }
-    return try wirePayload(
-      JobStatusResult(response: statusFixture(status: count == 1 ? .pending : .complete)))
+    return try jobStatusFixture(count == 1 ? pending : complete)
   }
-  let statuses = Mutex<[JobStatusResponseStatus]>([])
+  let statuses = Mutex<[Job]>([])
   let nextAsk = clock.now.advanced(by: .milliseconds(1000))
   let polling = Task {
     try await client.job.pollUntilComplete(
       JobId("job-1"), options: JobPollOptions(everyMs: 1000, withinMs: 10000)
     ) {
-      value in statuses.withLock { $0.append(value.status) }
+      job in statuses.withLock { $0.append(job) }
     }
   }
   try await withinTestDeadline {
     while clock.asked(nextAsk) < 1 { try await Task.sleep(for: .milliseconds(1)) }
   }
-  #expect(statuses.withLock { $0 } == [.pending])
+  #expect(statuses.withLock { $0 } == [pending])
   clock.clock.advance(by: .milliseconds(1000))
-  _ = try await withinTestDeadline { try await polling.value }
-  #expect(statuses.withLock { $0 } == [.pending, .complete])
+  #expect(try await withinTestDeadline { try await polling.value } == complete)
+  #expect(statuses.withLock { $0 } == [pending, complete])
   #expect(probe.calls.count == 2)
 }
 @Test(arguments: [false, true])
@@ -622,7 +746,7 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
     requestBegan.set(true)
     defer { requestEnded.set(true) }
     if unanswered { try await Task.sleep(for: .milliseconds(60000)) }
-    return try wirePayload(JobStatusResult(response: statusFixture(status: .pending)))
+    return try jobStatusFixture(.jobPending(jobPendingFixture()))
   }
   let deadline = clock.now.advanced(by: .milliseconds(2000))
   let polling = Task {
@@ -645,21 +769,17 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
   #expect(probe.calls.count == 1)
 }
 @Test func learnedCompletionUsesOnlyTheDelegatedVerbsResult() throws {
-  var status = try statusFixture()
-  status.result = .jobResult(.markJobDone(MarkJobDone(found: 7, persisted: 4)))
-  let completion = try MarkJobCompleteCommand.learned(status, resource: ResourceId("res-1"))
+  var job = try jobCompleteFixture(
+    result: .jobResult(.markJobDone(MarkJobDone(found: 7, persisted: 4))))
+  let completion = try MarkJobCompleteCommand.learned(job)
   guard case .markJobDone(let result) = completion.result else {
     Issue.record("Wrong result")
     return
   }
   #expect(result.found == 7 && result.persisted == 4)
-  #expect(throws: TransportError.self) {
-    try YieldJobCompleteCommand.learned(status, resource: ResourceId("res-1"))
-  }
-  status.type = .yield
-  #expect(throws: TransportError.self) {
-    try YieldJobCompleteCommand.learned(status, resource: ResourceId("res-1"))
-  }
+  #expect(throws: TransportError.self) { try YieldJobCompleteCommand.learned(job) }
+  job.metadata.type = .yield
+  #expect(throws: TransportError.self) { try YieldJobCompleteCommand.learned(job) }
 }
 @Test func generationDeadlineUsesTheGeneratedTimingAndRefusesAnUnrepresentableLength() throws {
   #expect(
@@ -674,40 +794,30 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
 }
 
 @Test func learnedCompletionsPreserveYieldResultsAndDeclines() throws {
-  let resource = try ResourceId("res-1")
   let generated = YieldJobDone(
-    resourceId: try ResourceId("res-new"), resourceName: "Generated", truncated: true)
-  var status = try statusFixture(kind: .yield)
-  status.result = .jobResult(.yieldJobDone(generated))
-  let completion = try YieldJobCompleteCommand.learned(status, resource: resource)
-  #expect(completion.jobId == status.jobId && completion.resourceId == resource)
+    resourceId: try ResourceId("res-new"), resourceName: "Generated", truncated: true,
+    citations: 3, citationsDropped: 1)
+  var job = try jobCompleteFixture(type: .yield, result: .jobResult(.yieldJobDone(generated)))
+  let completion = try YieldJobCompleteCommand.learned(job)
+  #expect(completion.jobId == job.metadata.id && completion.resourceId == job.params.resourceId)
   guard case .yieldJobDone(let result) = completion.result else {
     Issue.record("Yield result lost")
     return
   }
-  #expect(result.resourceId == generated.resourceId)
-  #expect(result.resourceName == generated.resourceName && result.truncated)
-  status.type = .mark
-  #expect(throws: TransportError.self) {
-    try MarkJobCompleteCommand.learned(status, resource: resource)
-  }
-  status.type = .yield
+  #expect(result == generated)
+  job.metadata.type = .mark
+  #expect(throws: TransportError.self) { try MarkJobCompleteCommand.learned(job) }
+  job.metadata.type = .yield
   let declined = JobDeclined(reason: .encrypted)
-  status.result = .jobResult(.jobDeclined(declined))
-  guard
-    case .jobDeclined(let yieldDecline) = try YieldJobCompleteCommand.learned(
-      status, resource: resource
-    ).result
+  job.result = .jobResult(.jobDeclined(declined))
+  guard case .jobDeclined(let yieldDecline) = try YieldJobCompleteCommand.learned(job).result
   else {
     Issue.record("Yield decline lost")
     return
   }
   #expect(yieldDecline.reason == declined.reason)
-  status.type = .mark
-  guard
-    case .jobDeclined(let markDecline) = try MarkJobCompleteCommand.learned(
-      status, resource: resource
-    ).result
+  job.metadata.type = .mark
+  guard case .jobDeclined(let markDecline) = try MarkJobCompleteCommand.learned(job).result
   else {
     Issue.record("Mark decline lost")
     return
@@ -721,7 +831,7 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
   defer { client.dispose() }
   probe.handle { name, _ in
     if name == Operations.jobCreate.request.name { return try jobCreatedFixture() }
-    return try wirePayload(JobStatusResult(response: statusFixture("another-job")))
+    return try jobStatusFixture(.jobComplete(jobCompleteFixture("another-job")))
   }
   do {
     _ = try await withinTestDeadline {
@@ -750,7 +860,7 @@ func jobPollingDeadlineBoundsRequestsAndIntervals(unanswered: Bool) async throws
       return $0
     }
     if ask == 1 { throw BusRequestError(.busPeerUnavailable, "The worker is not connected yet") }
-    return try wirePayload(JobStatusResult(response: statusFixture()))
+    return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
   }
   let complete = try await withinTestDeadline {
     try await client.mark.delegate(resourceId: ResourceId("res-1"), params: markParams())

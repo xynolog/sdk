@@ -126,6 +126,7 @@ val bus_stream_message : [ `BusStreamMessage ] descriptor
 val bus_subscribe_request : [ `BusSubscribeRequest ] descriptor
 val cache_status : [ `CacheStatus ] descriptor
 val cancelled : [ `Cancelled ] descriptor
+val cancelled_job_conclusion : [ `CancelledJobConclusion ] descriptor
 val channel_name : [ `ChannelName ] descriptor
 val claim_options : [ `ClaimOptions ] descriptor
 val claim_refusal : [ `ClaimRefusal ] descriptor
@@ -200,6 +201,7 @@ val extraction_declined : [ `ExtractionDeclined ] descriptor
 val extraction_declined_reason : [ `ExtractionDeclinedReason ] descriptor
 val extraction_method : [ `ExtractionMethod ] descriptor
 val extraction_outcome : [ `ExtractionOutcome ] descriptor
+val failed_job_conclusion : [ `FailedJobConclusion ] descriptor
 val failure_class : [ `FailureClass ] descriptor
 val fault : [ `Fault ] descriptor
 val field_fault : [ `FieldFault ] descriptor
@@ -279,6 +281,7 @@ val job_cancel_command : [ `JobCancelCommand ] descriptor
 val job_cancel_request : [ `JobCancelRequest ] descriptor
 val job_cancel_result : [ `JobCancelResult ] descriptor
 val job_cancelled : [ `JobCancelled ] descriptor
+val job_cancelled_payload : [ `JobCancelledPayload ] descriptor
 val job_checkpoint : [ `JobCheckpoint ] descriptor
 val job_checkpoint_command : [ `JobCheckpointCommand ] descriptor
 val job_claim_command : [ `JobClaimCommand ] descriptor
@@ -286,6 +289,7 @@ val job_claimed_result : [ `JobClaimedResult ] descriptor
 val job_complete : [ `JobComplete ] descriptor
 val job_complete_command : [ `JobCompleteCommand ] descriptor
 val job_completed_payload : [ `JobCompletedPayload ] descriptor
+val job_conclusion : [ `JobConclusion ] descriptor
 val job_create_command : [ `JobCreateCommand ] descriptor
 val job_created_result : [ `JobCreatedResult ] descriptor
 val job_created_result_response : [ `JobCreatedResultResponse ] descriptor
@@ -298,6 +302,9 @@ val job_failed_payload : [ `JobFailedPayload ] descriptor
 val job_failure : [ `JobFailure ] descriptor
 val job_filter : [ `JobFilter ] descriptor
 val job_id : [ `JobId ] descriptor
+val job_list_request : [ `JobListRequest ] descriptor
+val job_list_response : [ `JobListResponse ] descriptor
+val job_list_result : [ `JobListResult ] descriptor
 val job_metadata : [ `JobMetadata ] descriptor
 val job_params : [ `JobParams ] descriptor
 val job_pending : [ `JobPending ] descriptor
@@ -335,7 +342,6 @@ val job_running : [ `JobRunning ] descriptor
 val job_start_command : [ `JobStartCommand ] descriptor
 val job_started_payload : [ `JobStartedPayload ] descriptor
 val job_status_request : [ `JobStatusRequest ] descriptor
-val job_status_response : [ `JobStatusResponse ] descriptor
 val job_status_result : [ `JobStatusResult ] descriptor
 val job_stored_progress : [ `JobStoredProgress ] descriptor
 val job_stored_result : [ `JobStoredResult ] descriptor

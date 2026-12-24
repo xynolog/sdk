@@ -277,17 +277,23 @@ module type Job = sig
   val fail :
     Client_core.t -> (Job_fail_command.t -> unit) -> Client_core.unsubscribe
 
+  val conclude :
+    Client_core.t -> (Job_conclusion.t -> unit) -> Client_core.unsubscribe
+
   val status :
-    Client_core.t ->
-    Identifiers.Job_id.t ->
-    (Job_status_response.t, Request_failure.t) result
+    Client_core.t -> Identifiers.Job_id.t -> (Job.t, Request_failure.t) result
 
   val poll_until_complete :
     Client_core.t ->
     ?options:Job_poll_options.t ->
-    ?on_status:(Job_status_response.t -> unit) ->
+    ?on_status:(Job.t -> unit) ->
     Identifiers.Job_id.t ->
-    (Job_status_response.t, Request_failure.t) result
+    (Job.t, Request_failure.t) result
+
+  val list :
+    Client_core.t ->
+    Job_list_request.t ->
+    (Job_list_response.t, Request_failure.t) result
 
   val cancel :
     Client_core.t -> Identifiers.Job_id.t -> (bool, Request_failure.t) result

@@ -16,8 +16,6 @@ import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
 import xynolog.types.EmptyObject
-import xynolog.types.GatheredContextFocusAnnotation
-import xynolog.types.GatheredContextFocusResource
 import xynolog.types.GenerationJobParams
 import xynolog.types.PutBinaryRequest
 import xynolog.types.ResourceDescriptor
@@ -50,14 +48,8 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
      * `params.maxTokens` when none is stated, asks for that job to be
      * cancelled and ends as stalled.
      */
-    override fun delegate(params: GenerationJobParams, stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> {
-        val about = when (val focus = params.context.focus) {
-            is GatheredContextFocusResource -> focus.resource.id
-            is GatheredContextFocusAnnotation -> focus.sourceResource.id
-        }
-        val within = stallDeadlineMs ?: generationStallDeadlineMs(params.maxTokens)
-        return follow(links, YieldJobCreateCommand(params = params), YieldJobCompleteCommand::class.java, about, within)
-    }
+    override fun delegate(params: GenerationJobParams, stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> =
+        follow(links, YieldJobCreateCommand(params = params), YieldJobCompleteCommand::class.java, stallDeadlineMs ?: generationStallDeadlineMs(params.maxTokens))
 
     /** A token another knowledge base, or this one, clones a resource by. */
     override suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse =

@@ -152,28 +152,30 @@ extension BeckonNamespaceProtocol {
   }
 }
 
-/// Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them.
+/// Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for a worker, the claiming of them.
 public protocol JobNamespaceProtocol: Sendable {
   func queued() -> Typed<JobQueuedEvent>
   func progress() -> Typed<JobReportProgressCommand>
   func complete() -> Typed<JobCompleteCommand>
   func fail() -> Typed<JobFailCommand>
-  func status(_ jobId: JobId) async throws -> JobStatusResponse
+  func conclude() -> Typed<JobConclusion>
+  func status(_ jobId: JobId) async throws -> Job
   func pollUntilComplete(
-    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (JobStatusResponse) -> Void)?
-  ) async throws -> JobStatusResponse
+    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (Job) -> Void)?
+  ) async throws -> Job
+  func list(_ page: JobListRequest) async throws -> JobListResponse
   func cancel(_ jobId: JobId) async throws -> Bool
   func claim(_ options: ClaimOptions) -> Claims
 }
 
 extension JobNamespaceProtocol {
-  public func pollUntilComplete(_ jobId: JobId, options: JobPollOptions?) async throws
-    -> JobStatusResponse
-  { try await pollUntilComplete(jobId, options: options, onStatus: nil) }
-  public func pollUntilComplete(_ jobId: JobId, onStatus: (@Sendable (JobStatusResponse) -> Void)?)
-    async throws -> JobStatusResponse
+  public func pollUntilComplete(_ jobId: JobId, options: JobPollOptions?) async throws -> Job {
+    try await pollUntilComplete(jobId, options: options, onStatus: nil)
+  }
+  public func pollUntilComplete(_ jobId: JobId, onStatus: (@Sendable (Job) -> Void)?) async throws
+    -> Job
   { try await pollUntilComplete(jobId, options: nil, onStatus: onStatus) }
-  public func pollUntilComplete(_ jobId: JobId) async throws -> JobStatusResponse {
+  public func pollUntilComplete(_ jobId: JobId) async throws -> Job {
     try await pollUntilComplete(jobId, options: nil, onStatus: nil)
   }
 }

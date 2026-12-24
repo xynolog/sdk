@@ -288,6 +288,9 @@ module Channels : sig
   val job_failed :
     ([ `StoredEventResponse ] * [ `JobFailedPayload ]) recorded channel
 
+  val job_cancelled :
+    ([ `StoredEventResponse ] * [ `JobCancelledPayload ]) recorded channel
+
   val job_start : [ `JobStartCommand ] component channel
   val job_assign : [ `JobAssignCommand ] component channel
   val job_report_progress : [ `JobReportProgressCommand ] component channel
@@ -297,14 +300,18 @@ module Channels : sig
   val job_queued : [ `JobQueuedEvent ] component channel
   val job_cancel_requested : [ `JobCancelRequest ] component channel
   val job_cancel : [ `JobCancelCommand ] component channel
+  val job_conclude : [ `JobConclusion ] component channel
   val job_limits_requested : [ `InferenceLimitsRequest ] component channel
   val job_limits_result : [ `InferenceLimitsResult ] component channel
   val job_limits_failed : [ `CommandError ] component channel
   val job_status_requested : [ `JobStatusRequest ] component channel
+  val job_list_requested : [ `JobListRequest ] component channel
   val job_create : [ `JobCreateCommand ] component channel
   val job_claim : [ `JobClaimCommand ] component channel
   val job_status_result : [ `JobStatusResult ] component channel
   val job_status_failed : [ `CommandError ] component channel
+  val job_list_result : [ `JobListResult ] component channel
+  val job_list_failed : [ `CommandError ] component channel
   val job_created : [ `JobCreatedResult ] component channel
   val job_create_failed : [ `CommandError ] component channel
   val job_claimed : [ `JobClaimedResult ] component channel
@@ -457,6 +464,12 @@ module Operations : sig
   val job_status_requested :
     ( [ `JobStatusRequest ] component,
       [ `JobStatusResult ] component,
+      [ `CommandError ] component )
+    operation
+
+  val job_list_requested :
+    ( [ `JobListRequest ] component,
+      [ `JobListResult ] component,
       [ `CommandError ] component )
     operation
 

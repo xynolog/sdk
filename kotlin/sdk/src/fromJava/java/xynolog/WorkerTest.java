@@ -222,7 +222,7 @@ final class WorkerTest {
             assertTrue(opened.next("job:checkpoint").contains("unit-1"));
             // A batch of no annotations is no commit: nothing is sent.
             held.commitFuture(new ResourceId("res-1"), List.of()).get(10, SECONDS);
-            held.completeFuture(YieldJobDone.builder(new ResourceId("res-2"), "A summary", false).build()).get(10, SECONDS);
+            held.completeFuture(YieldJobDone.builder(new ResourceId("res-2"), "A summary", false, 0, 0).build()).get(10, SECONDS);
             assertTrue(opened.next("job:complete").contains("res-2"));
             assertTrue(held.getSettled());
             claims.stopFuture().get(10, SECONDS);

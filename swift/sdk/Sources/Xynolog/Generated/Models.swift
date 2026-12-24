@@ -3895,6 +3895,56 @@ extension Cancelled: Held {
   public static var heldShape: Shape { Shape(ref: "Cancelled") }
 }
 
+public struct CancelledJobConclusion: Codable, Sendable, Hashable {
+  public var _userId: UserId?
+  public var jobId: JobId
+  public var jobType: JobType
+  public var resourceId: ResourceId
+  public let outcome: CancelledJobConclusionOutcome
+  public var requester: UserId
+  public var cancelledBy: UserId?
+  public init(
+    _userId: UserId? = nil, jobId: JobId, jobType: JobType, resourceId: ResourceId,
+    requester: UserId, cancelledBy: UserId? = nil
+  ) {
+    self._userId = _userId
+    self.jobId = jobId
+    self.jobType = jobType
+    self.resourceId = resourceId
+    self.outcome = .cancelled
+    self.requester = requester
+    self.cancelledBy = cancelledBy
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self._userId = try c.ifPresent("_userId")
+    self.jobId = try c.value("jobId")
+    self.jobType = try c.value("jobType")
+    self.resourceId = try c.value("resourceId")
+    self.outcome = try c.value("outcome")
+    self.requester = try c.value("requester")
+    self.cancelledBy = try c.ifPresent("cancelledBy")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encode(self.jobId, as: "jobId")
+    try c.encode(self.jobType, as: "jobType")
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.outcome, as: "outcome")
+    try c.encode(self.requester, as: "requester")
+    try c.encodeIfPresent(self.cancelledBy, as: "cancelledBy")
+  }
+}
+
+extension CancelledJobConclusion: Held {
+  public static var heldShape: Shape { Shape(ref: "CancelledJobConclusion") }
+}
+
+public enum CancelledJobConclusionOutcome: String, Codable, Sendable, CaseIterable {
+  case cancelled = "cancelled"
+}
+
 public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case yieldCreated = "yield:created"
   case yieldCloned = "yield:cloned"
@@ -4045,6 +4095,7 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case jobAssigned = "job:assigned"
   case jobCompleted = "job:completed"
   case jobFailed = "job:failed"
+  case jobCancelled = "job:cancelled"
   case jobStart = "job:start"
   case jobAssign = "job:assign"
   case jobReportProgress = "job:report-progress"
@@ -4054,14 +4105,18 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case jobQueued = "job:queued"
   case jobCancelRequested = "job:cancel-requested"
   case jobCancel = "job:cancel"
+  case jobConclude = "job:conclude"
   case jobLimitsRequested = "job:limits-requested"
   case jobLimitsResult = "job:limits-result"
   case jobLimitsFailed = "job:limits-failed"
   case jobStatusRequested = "job:status-requested"
+  case jobListRequested = "job:list-requested"
   case jobCreate = "job:create"
   case jobClaim = "job:claim"
   case jobStatusResult = "job:status-result"
   case jobStatusFailed = "job:status-failed"
+  case jobListResult = "job:list-result"
+  case jobListFailed = "job:list-failed"
   case jobCreated = "job:created"
   case jobCreateFailed = "job:create-failed"
   case jobClaimed = "job:claimed"
@@ -10056,6 +10111,68 @@ extension ExtractionOutcome: Held {
   public static var heldShape: Shape { Shape(ref: "ExtractionOutcome") }
 }
 
+public struct FailedJobConclusion: Codable, Sendable, Hashable {
+  public var _userId: UserId?
+  public var jobId: JobId
+  public var jobType: JobType
+  public var resourceId: ResourceId
+  public let outcome: FailedJobConclusionOutcome
+  public var requester: UserId
+  public var attempt: Int
+  public var error: String
+  public var failureClass: FailureClass
+  public var willRetry: Bool
+  public init(
+    _userId: UserId? = nil, jobId: JobId, jobType: JobType, resourceId: ResourceId,
+    requester: UserId, attempt: Int, error: String, failureClass: FailureClass, willRetry: Bool
+  ) {
+    self._userId = _userId
+    self.jobId = jobId
+    self.jobType = jobType
+    self.resourceId = resourceId
+    self.outcome = .failed
+    self.requester = requester
+    self.attempt = attempt
+    self.error = error
+    self.failureClass = failureClass
+    self.willRetry = willRetry
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self._userId = try c.ifPresent("_userId")
+    self.jobId = try c.value("jobId")
+    self.jobType = try c.value("jobType")
+    self.resourceId = try c.value("resourceId")
+    self.outcome = try c.value("outcome")
+    self.requester = try c.value("requester")
+    self.attempt = try c.value("attempt")
+    self.error = try c.value("error")
+    self.failureClass = try c.value("failureClass")
+    self.willRetry = try c.value("willRetry")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encode(self.jobId, as: "jobId")
+    try c.encode(self.jobType, as: "jobType")
+    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.outcome, as: "outcome")
+    try c.encode(self.requester, as: "requester")
+    try c.encode(self.attempt, as: "attempt")
+    try c.encode(self.error, as: "error")
+    try c.encode(self.failureClass, as: "failureClass")
+    try c.encode(self.willRetry, as: "willRetry")
+  }
+}
+
+extension FailedJobConclusion: Held {
+  public static var heldShape: Shape { Shape(ref: "FailedJobConclusion") }
+}
+
+public enum FailedJobConclusionOutcome: String, Codable, Sendable, CaseIterable {
+  case failed = "failed"
+}
+
 public enum FailureClass: String, Codable, Sendable, CaseIterable {
   case transient = "transient"
   case deterministic = "deterministic"
@@ -13200,7 +13317,7 @@ public indirect enum Job: Codable, Sendable, Hashable {
     [
       UnionSignature(
         kind: .object, required: ["status", "metadata", "params", "startedAt", "progress"],
-        allowed: ["status", "metadata", "params", "startedAt", "progress"],
+        allowed: ["status", "metadata", "params", "startedAt", "progress", "cancelRequestedBy"],
         fixed: [.init(property: "status", values: [.text("running")])], values: nil)
     ],
     [
@@ -13226,7 +13343,7 @@ public indirect enum Job: Codable, Sendable, Hashable {
     [
       UnionSignature(
         kind: .object, required: ["status", "metadata", "params", "completedAt"],
-        allowed: ["status", "metadata", "params", "startedAt", "completedAt"],
+        allowed: ["status", "metadata", "params", "startedAt", "completedAt", "cancelledBy"],
         fixed: [.init(property: "status", values: [.text("cancelled")])], values: nil)
     ],
   ]
@@ -13383,16 +13500,20 @@ extension JobCancelCommand: Held {
 }
 
 public struct JobCancelRequest: Codable, Sendable, Hashable {
+  public var _userId: UserId?
   public var jobId: JobId
-  public init(jobId: JobId) {
+  public init(_userId: UserId? = nil, jobId: JobId) {
+    self._userId = _userId
     self.jobId = jobId
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    self._userId = try c.ifPresent("_userId")
     self.jobId = try c.value("jobId")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encode(self.jobId, as: "jobId")
   }
 }
@@ -13426,24 +13547,29 @@ public struct JobCancelled: Codable, Sendable, Hashable {
   public var params: JobParams
   public var startedAt: String?
   public var completedAt: String
+  public var cancelledBy: UserId?
   public init(
-    metadata: JobMetadata, params: JobParams, startedAt: String? = nil, completedAt: String
+    metadata: JobMetadata, params: JobParams, startedAt: String? = nil, completedAt: String,
+    cancelledBy: UserId? = nil
   ) {
     self.status = .cancelled
     self.metadata = metadata
     self.params = params
     self.startedAt = startedAt
     self.completedAt = completedAt
+    self.cancelledBy = cancelledBy
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["status", "metadata", "params", "startedAt", "completedAt"], in: "JobCancelled")
+      ["status", "metadata", "params", "startedAt", "completedAt", "cancelledBy"],
+      in: "JobCancelled")
     self.status = try c.value("status")
     self.metadata = try c.value("metadata")
     self.params = try c.value("params")
     self.startedAt = try c.ifPresent("startedAt")
     self.completedAt = try c.value("completedAt")
+    self.cancelledBy = try c.ifPresent("cancelledBy")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -13452,11 +13578,43 @@ public struct JobCancelled: Codable, Sendable, Hashable {
     try c.encode(self.params, as: "params")
     try c.encodeIfPresent(self.startedAt, as: "startedAt")
     try c.encode(self.completedAt, as: "completedAt")
+    try c.encodeIfPresent(self.cancelledBy, as: "cancelledBy")
   }
 }
 
 extension JobCancelled: Held {
   public static var heldShape: Shape { Shape(ref: "JobCancelled") }
+}
+
+public struct JobCancelledPayload: Codable, Sendable, Hashable {
+  public var jobId: JobId
+  public var jobType: JobType
+  public var requester: UserId
+  public var cancelledBy: UserId?
+  public init(jobId: JobId, jobType: JobType, requester: UserId, cancelledBy: UserId? = nil) {
+    self.jobId = jobId
+    self.jobType = jobType
+    self.requester = requester
+    self.cancelledBy = cancelledBy
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.jobId = try c.value("jobId")
+    self.jobType = try c.value("jobType")
+    self.requester = try c.value("requester")
+    self.cancelledBy = try c.ifPresent("cancelledBy")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.jobId, as: "jobId")
+    try c.encode(self.jobType, as: "jobType")
+    try c.encode(self.requester, as: "requester")
+    try c.encodeIfPresent(self.cancelledBy, as: "cancelledBy")
+  }
+}
+
+extension JobCancelledPayload: Held {
+  public static var heldShape: Shape { Shape(ref: "JobCancelledPayload") }
 }
 
 public enum JobCancelledStatus: String, Codable, Sendable, CaseIterable {
@@ -13731,6 +13889,61 @@ public struct JobCompletedPayload: Codable, Sendable, Hashable {
 
 extension JobCompletedPayload: Held {
   public static var heldShape: Shape { Shape(ref: "JobCompletedPayload") }
+}
+
+public indirect enum JobConclusion: Codable, Sendable, Hashable {
+  case cancelledJobConclusion(CancelledJobConclusion)
+  case failedJobConclusion(FailedJobConclusion)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(
+        kind: .object, required: ["jobId", "jobType", "resourceId", "outcome", "requester"],
+        allowed: nil,
+        fixed: [
+          .init(property: "jobType", values: [.text("mark"), .text("yield")]),
+          .init(property: "outcome", values: [.text("cancelled")]),
+        ], values: nil)
+    ],
+    [
+      UnionSignature(
+        kind: .object,
+        required: [
+          "jobId", "jobType", "resourceId", "outcome", "requester", "attempt", "error",
+          "failureClass", "willRetry",
+        ], allowed: nil,
+        fixed: [
+          .init(property: "jobType", values: [.text("mark"), .text("yield")]),
+          .init(property: "outcome", values: [.text("failed")]),
+          .init(
+            property: "failureClass",
+            values: [.text("transient"), .text("deterministic"), .text("withheld")]),
+        ], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "JobConclusion", members: Self.members,
+      variants: [
+        (
+          "cancelledJobConclusion",
+          { decoder in try Self.cancelledJobConclusion(CancelledJobConclusion(from: decoder)) }
+        ),
+        (
+          "failedJobConclusion",
+          { decoder in try Self.failedJobConclusion(FailedJobConclusion(from: decoder)) }
+        ),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .cancelledJobConclusion(let value): try value.encode(to: encoder)
+    case .failedJobConclusion(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
+extension JobConclusion: Held {
+  public static var heldShape: Shape { Shape(ref: "JobConclusion") }
 }
 
 public indirect enum JobCreateCommand: Codable, Sendable, Hashable {
@@ -14273,6 +14486,85 @@ public struct JobId: Identifier {
 
 extension JobId: Held {
   public static var heldShape: Shape { Shape(ref: "JobId") }
+}
+
+public struct JobListRequest: Codable, Sendable, Hashable {
+  public var resourceId: ResourceId?
+  public var offset: Int
+  public var limit: Int
+  public init(resourceId: ResourceId? = nil, offset: Int, limit: Int) {
+    self.resourceId = resourceId
+    self.offset = offset
+    self.limit = limit
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["resourceId", "offset", "limit"], in: "JobListRequest")
+    self.resourceId = try c.ifPresent("resourceId")
+    self.offset = try c.value("offset")
+    self.limit = try c.value("limit")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.resourceId, as: "resourceId")
+    try c.encode(self.offset, as: "offset")
+    try c.encode(self.limit, as: "limit")
+  }
+}
+
+extension JobListRequest: Held {
+  public static var heldShape: Shape { Shape(ref: "JobListRequest") }
+}
+
+public struct JobListResponse: Codable, Sendable, Hashable {
+  public var jobs: [Job]
+  public var total: Int
+  public var offset: Int
+  public var limit: Int
+  public init(jobs: [Job], total: Int, offset: Int, limit: Int) {
+    self.jobs = jobs
+    self.total = total
+    self.offset = offset
+    self.limit = limit
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["jobs", "total", "offset", "limit"], in: "JobListResponse")
+    self.jobs = try c.value("jobs")
+    self.total = try c.value("total")
+    self.offset = try c.value("offset")
+    self.limit = try c.value("limit")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.jobs, as: "jobs")
+    try c.encode(self.total, as: "total")
+    try c.encode(self.offset, as: "offset")
+    try c.encode(self.limit, as: "limit")
+  }
+}
+
+extension JobListResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "JobListResponse") }
+}
+
+public struct JobListResult: Codable, Sendable, Hashable {
+  public var response: JobListResponse
+  public init(response: JobListResponse) {
+    self.response = response
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.response = try c.value("response")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.response, as: "response")
+  }
+}
+
+extension JobListResult: Held {
+  public static var heldShape: Shape { Shape(ref: "JobListResult") }
 }
 
 public struct JobMetadata: Codable, Sendable, Hashable {
@@ -15141,8 +15433,10 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
     ],
     [
       UnionSignature(
-        kind: .object, required: ["resourceId", "resourceName", "truncated"],
-        allowed: ["resourceId", "resourceName", "truncated"], fixed: [], values: nil)
+        kind: .object,
+        required: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+        allowed: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+        fixed: [], values: nil)
     ],
     [
       UnionSignature(
@@ -15186,24 +15480,29 @@ public struct JobRunning: Codable, Sendable, Hashable {
   public var params: JobParams
   public var startedAt: String
   public var progress: JobStoredProgress
+  public var cancelRequestedBy: UserId?
   public init(
-    metadata: JobMetadata, params: JobParams, startedAt: String, progress: JobStoredProgress
+    metadata: JobMetadata, params: JobParams, startedAt: String, progress: JobStoredProgress,
+    cancelRequestedBy: UserId? = nil
   ) {
     self.status = .running
     self.metadata = metadata
     self.params = params
     self.startedAt = startedAt
     self.progress = progress
+    self.cancelRequestedBy = cancelRequestedBy
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["status", "metadata", "params", "startedAt", "progress"], in: "JobRunning")
+      ["status", "metadata", "params", "startedAt", "progress", "cancelRequestedBy"],
+      in: "JobRunning")
     self.status = try c.value("status")
     self.metadata = try c.value("metadata")
     self.params = try c.value("params")
     self.startedAt = try c.value("startedAt")
     self.progress = try c.value("progress")
+    self.cancelRequestedBy = try c.ifPresent("cancelRequestedBy")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -15212,6 +15511,7 @@ public struct JobRunning: Codable, Sendable, Hashable {
     try c.encode(self.params, as: "params")
     try c.encode(self.startedAt, as: "startedAt")
     try c.encode(self.progress, as: "progress")
+    try c.encodeIfPresent(self.cancelRequestedBy, as: "cancelRequestedBy")
   }
 }
 
@@ -15317,81 +15617,9 @@ extension JobStatusRequest: Held {
   public static var heldShape: Shape { Shape(ref: "JobStatusRequest") }
 }
 
-public struct JobStatusResponse: Codable, Sendable, Hashable {
-  public var jobId: JobId
-  public var type: JobType
-  public var status: JobStatusResponseStatus
-  public var userId: UserId
-  public var created: String
-  public var startedAt: String?
-  public var completedAt: String?
-  public var error: String?
-  public var failureClass: FailureClass?
-  public var progress: JobStoredProgress?
-  public var result: JobStoredResult?
-  public init(
-    jobId: JobId, type: JobType, status: JobStatusResponseStatus, userId: UserId, created: String,
-    startedAt: String? = nil, completedAt: String? = nil, error: String? = nil,
-    failureClass: FailureClass? = nil, progress: JobStoredProgress? = nil,
-    result: JobStoredResult? = nil
-  ) {
-    self.jobId = jobId
-    self.type = type
-    self.status = status
-    self.userId = userId
-    self.created = created
-    self.startedAt = startedAt
-    self.completedAt = completedAt
-    self.error = error
-    self.failureClass = failureClass
-    self.progress = progress
-    self.result = result
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.jobId = try c.value("jobId")
-    self.type = try c.value("type")
-    self.status = try c.value("status")
-    self.userId = try c.value("userId")
-    self.created = try c.value("created")
-    self.startedAt = try c.ifPresent("startedAt")
-    self.completedAt = try c.ifPresent("completedAt")
-    self.error = try c.ifPresent("error")
-    self.failureClass = try c.ifPresent("failureClass")
-    self.progress = try c.ifPresent("progress")
-    self.result = try c.ifPresent("result")
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.jobId, as: "jobId")
-    try c.encode(self.type, as: "type")
-    try c.encode(self.status, as: "status")
-    try c.encode(self.userId, as: "userId")
-    try c.encode(self.created, as: "created")
-    try c.encodeIfPresent(self.startedAt, as: "startedAt")
-    try c.encodeIfPresent(self.completedAt, as: "completedAt")
-    try c.encodeIfPresent(self.error, as: "error")
-    try c.encodeIfPresent(self.failureClass, as: "failureClass")
-    try c.encodeIfPresent(self.progress, as: "progress")
-    try c.encodeIfPresent(self.result, as: "result")
-  }
-}
-
-extension JobStatusResponse: Held {
-  public static var heldShape: Shape { Shape(ref: "JobStatusResponse") }
-}
-
-public enum JobStatusResponseStatus: String, Codable, Sendable, CaseIterable {
-  case pending = "pending"
-  case running = "running"
-  case complete = "complete"
-  case failed = "failed"
-  case cancelled = "cancelled"
-}
-
 public struct JobStatusResult: Codable, Sendable, Hashable {
-  public var response: JobStatusResponse
-  public init(response: JobStatusResponse) {
+  public var response: Job
+  public init(response: Job) {
     self.response = response
   }
   public init(from decoder: any Decoder) throws {
@@ -15462,8 +15690,10 @@ public indirect enum JobStoredResult: Codable, Sendable, Hashable {
           "found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces",
         ], fixed: [], values: nil),
       UnionSignature(
-        kind: .object, required: ["resourceId", "resourceName", "truncated"],
-        allowed: ["resourceId", "resourceName", "truncated"], fixed: [], values: nil),
+        kind: .object,
+        required: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+        allowed: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+        fixed: [], values: nil),
       UnionSignature(
         kind: .object, required: ["declined", "reason"], allowed: ["declined", "reason"],
         fixed: [
@@ -19573,6 +19803,7 @@ public enum OperationName: String, Codable, Sendable, CaseIterable {
   case gatherLimitsRequested = "gather:limits-requested"
   case jobCreate = "job:create"
   case jobStatusRequested = "job:status-requested"
+  case jobListRequested = "job:list-requested"
   case jobLimitsRequested = "job:limits-requested"
   case jobCancelRequested = "job:cancel-requested"
   case jobClaim = "job:claim"
@@ -22390,6 +22621,7 @@ public enum ScopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobAssigned = "job:assigned"
   case jobCompleted = "job:completed"
   case jobFailed = "job:failed"
+  case jobCancelled = "job:cancelled"
 }
 
 extension ScopedChannelName: Held {
@@ -25762,22 +25994,27 @@ public struct SpecTelemetrySpansItemAttributesItem: Codable, Sendable, Hashable 
 public struct SpecificResource: Codable, Sendable, Hashable {
   public let type: SpecificResourceType
   public var source: ResourceId
+  public var selector: AnnotationSelector?
   public var purpose: BodyPurpose?
-  public init(source: ResourceId, purpose: BodyPurpose? = nil) {
+  public init(source: ResourceId, selector: AnnotationSelector? = nil, purpose: BodyPurpose? = nil)
+  {
     self.type = .specificResource
     self.source = source
+    self.selector = selector
     self.purpose = purpose
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.type = try c.value("type")
     self.source = try c.value("source")
+    self.selector = try c.ifPresent("selector")
     self.purpose = try c.ifPresent("purpose")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.type, as: "type")
     try c.encode(self.source, as: "source")
+    try c.encodeIfPresent(self.selector, as: "selector")
     try c.encodeIfPresent(self.purpose, as: "purpose")
   }
 }
@@ -27181,14 +27418,18 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobQueued = "job:queued"
   case jobCancelRequested = "job:cancel-requested"
   case jobCancel = "job:cancel"
+  case jobConclude = "job:conclude"
   case jobLimitsRequested = "job:limits-requested"
   case jobLimitsResult = "job:limits-result"
   case jobLimitsFailed = "job:limits-failed"
   case jobStatusRequested = "job:status-requested"
+  case jobListRequested = "job:list-requested"
   case jobCreate = "job:create"
   case jobClaim = "job:claim"
   case jobStatusResult = "job:status-result"
   case jobStatusFailed = "job:status-failed"
+  case jobListResult = "job:list-result"
+  case jobListFailed = "job:list-failed"
   case jobCreated = "job:created"
   case jobCreateFailed = "job:create-failed"
   case jobClaimed = "job:claimed"
@@ -28062,6 +28303,86 @@ public struct WorkerEngineHealth: Codable, Sendable, Hashable {
 
 extension WorkerEngineHealth: Held {
   public static var heldShape: Shape { Shape(ref: "WorkerEngineHealth") }
+}
+
+public struct WorkerGenerationChoices: Codable, Sendable, Hashable {
+  public var comment: String
+  public var tasks: [WorkerGenerationChoicesTasksItem]
+  public var unsetTask: String
+  public var structures: [WorkerGenerationChoicesStructuresItem]
+  public init(
+    comment: String, tasks: [WorkerGenerationChoicesTasksItem], unsetTask: String,
+    structures: [WorkerGenerationChoicesStructuresItem]
+  ) {
+    self.comment = comment
+    self.tasks = tasks
+    self.unsetTask = unsetTask
+    self.structures = structures
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["$comment", "tasks", "unsetTask", "structures"], in: "WorkerGenerationChoices")
+    self.comment = try c.value("$comment")
+    self.tasks = try c.value("tasks")
+    self.unsetTask = try c.value("unsetTask")
+    self.structures = try c.value("structures")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.comment, as: "$comment")
+    try c.encode(self.tasks, as: "tasks")
+    try c.encode(self.unsetTask, as: "unsetTask")
+    try c.encode(self.structures, as: "structures")
+  }
+}
+
+public struct WorkerGenerationChoicesStructuresItem: Codable, Sendable, Hashable {
+  public var value: String
+  public var label: String
+  public var asks: String
+  public init(value: String, label: String, asks: String) {
+    self.value = value
+    self.label = label
+    self.asks = asks
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "label", "asks"], in: "WorkerGenerationChoicesStructuresItem")
+    self.value = try c.value("value")
+    self.label = try c.value("label")
+    self.asks = try c.value("asks")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.label, as: "label")
+    try c.encode(self.asks, as: "asks")
+  }
+}
+
+public struct WorkerGenerationChoicesTasksItem: Codable, Sendable, Hashable {
+  public var value: String
+  public var label: String
+  public var asks: String
+  public init(value: String, label: String, asks: String) {
+    self.value = value
+    self.label = label
+    self.asks = asks
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["value", "label", "asks"], in: "WorkerGenerationChoicesTasksItem")
+    self.value = try c.value("value")
+    self.label = try c.value("label")
+    self.asks = try c.value("asks")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.value, as: "value")
+    try c.encode(self.label, as: "label")
+    try c.encode(self.asks, as: "asks")
+  }
 }
 
 public struct WorkerHealth: Codable, Sendable, Hashable {
@@ -29095,23 +29416,36 @@ public struct YieldJobDone: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var resourceName: String
   public var truncated: Bool
-  public init(resourceId: ResourceId, resourceName: String, truncated: Bool) {
+  public var citations: Int
+  public var citationsDropped: Int
+  public init(
+    resourceId: ResourceId, resourceName: String, truncated: Bool, citations: Int,
+    citationsDropped: Int
+  ) {
     self.resourceId = resourceId
     self.resourceName = resourceName
     self.truncated = truncated
+    self.citations = citations
+    self.citationsDropped = citationsDropped
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["resourceId", "resourceName", "truncated"], in: "YieldJobDone")
+    try c.refuseUnknown(
+      ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+      in: "YieldJobDone")
     self.resourceId = try c.value("resourceId")
     self.resourceName = try c.value("resourceName")
     self.truncated = try c.value("truncated")
+    self.citations = try c.value("citations")
+    self.citationsDropped = try c.value("citationsDropped")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.resourceName, as: "resourceName")
     try c.encode(self.truncated, as: "truncated")
+    try c.encode(self.citations, as: "citations")
+    try c.encode(self.citationsDropped, as: "citationsDropped")
   }
 }
 
@@ -29188,8 +29522,10 @@ public indirect enum YieldJobResult: Codable, Sendable, Hashable {
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(
-        kind: .object, required: ["resourceId", "resourceName", "truncated"],
-        allowed: ["resourceId", "resourceName", "truncated"], fixed: [], values: nil)
+        kind: .object,
+        required: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+        allowed: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
+        fixed: [], values: nil)
     ],
     [
       UnionSignature(
@@ -30660,6 +30996,8 @@ public enum Channels {
     name: "job:completed", stamps: Set([]))
   public static let jobFailed: ScopedChannel<StoredEventResponse> = .init(
     name: "job:failed", stamps: Set([]))
+  public static let jobCancelled: ScopedChannel<StoredEventResponse> = .init(
+    name: "job:cancelled", stamps: Set([]))
   public static let jobStart: Channel<JobStartCommand> = .init(
     name: "job:start", stamps: Set(["_userId"]))
   public static let jobAssign: Channel<JobAssignCommand> = .init(
@@ -30674,9 +31012,11 @@ public enum Channels {
     name: "job:checkpoint", stamps: Set(["_userId"]))
   public static let jobQueued: Channel<JobQueuedEvent> = .init(name: "job:queued", stamps: Set([]))
   public static let jobCancelRequested: Channel<JobCancelRequest> = .init(
-    name: "job:cancel-requested", stamps: Set([]))
+    name: "job:cancel-requested", stamps: Set(["_userId"]))
   public static let jobCancel: Channel<JobCancelCommand> = .init(
     name: "job:cancel", stamps: Set(["_userId"]))
+  public static let jobConclude: Channel<JobConclusion> = .init(
+    name: "job:conclude", stamps: Set(["_userId"]))
   public static let jobLimitsRequested: Channel<InferenceLimitsRequest> = .init(
     name: "job:limits-requested", stamps: Set([]))
   public static let jobLimitsResult: Channel<InferenceLimitsResult> = .init(
@@ -30685,6 +31025,8 @@ public enum Channels {
     name: "job:limits-failed", stamps: Set([]))
   public static let jobStatusRequested: Channel<JobStatusRequest> = .init(
     name: "job:status-requested", stamps: Set([]))
+  public static let jobListRequested: Channel<JobListRequest> = .init(
+    name: "job:list-requested", stamps: Set([]))
   public static let jobCreate: Channel<JobCreateCommand> = .init(
     name: "job:create", stamps: Set(["_roles", "_userId"]))
   public static let jobClaim: Channel<JobClaimCommand> = .init(
@@ -30693,6 +31035,10 @@ public enum Channels {
     name: "job:status-result", stamps: Set([]))
   public static let jobStatusFailed: Channel<CommandError> = .init(
     name: "job:status-failed", stamps: Set([]))
+  public static let jobListResult: Channel<JobListResult> = .init(
+    name: "job:list-result", stamps: Set([]))
+  public static let jobListFailed: Channel<CommandError> = .init(
+    name: "job:list-failed", stamps: Set([]))
   public static let jobCreated: Channel<JobCreatedResult> = .init(
     name: "job:created", stamps: Set([]))
   public static let jobCreateFailed: Channel<CommandError> = .init(
@@ -30823,6 +31169,10 @@ public enum Operations {
     .init(
       request: Channels.jobStatusRequested, result: Channels.jobStatusResult,
       failure: Channels.jobStatusFailed, replyNames: [], failureNames: [])
+  public static let jobListRequested: Operation<JobListRequest, JobListResult, CommandError> =
+    .init(
+      request: Channels.jobListRequested, result: Channels.jobListResult,
+      failure: Channels.jobListFailed, replyNames: [], failureNames: [])
   public static let jobLimitsRequested:
     Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> = .init(
       request: Channels.jobLimitsRequested, result: Channels.jobLimitsResult,
@@ -31114,6 +31464,11 @@ internal let wireOperations: [String: WireOperation] = [
     },
     response: { try projectWire(JobStatusResult.self, $0, stamps: Channels.jobStatusResult.stamps) }
   ),
+  "job:list-requested": WireOperation(
+    result: "job:list-result", resultStamps: Channels.jobListResult.stamps,
+    failure: "job:list-failed", failureStamps: Channels.jobListFailed.stamps,
+    request: { try projectWire(JobListRequest.self, $0, stamps: Channels.jobListRequested.stamps) },
+    response: { try projectWire(JobListResult.self, $0, stamps: Channels.jobListResult.stamps) }),
   "job:limits-requested": WireOperation(
     result: "job:limits-result", resultStamps: Channels.jobLimitsResult.stamps,
     failure: "job:limits-failed", failureStamps: Channels.jobLimitsFailed.stamps,
@@ -31294,10 +31649,11 @@ public let bridgedChannels = [
   "gather:limits-failed", "gather:limits-result", "gather:referenced-by-failed",
   "gather:referenced-by-result", "gather:resource-complete", "gather:resource-failed",
   "gather:summary-failed", "gather:summary-result", "job:cancel-failed", "job:cancel-ok",
-  "job:claim-failed", "job:claimed", "job:complete", "job:create-failed", "job:created", "job:fail",
-  "job:limits-failed", "job:limits-result", "job:report-progress", "job:status-failed",
-  "job:status-result", "mark:archive-failed", "mark:archive-ok", "mark:commit-failed",
-  "mark:commit-ok", "mark:create-failed", "mark:create-ok", "mark:delete-failed", "mark:delete-ok",
+  "job:claim-failed", "job:claimed", "job:complete", "job:conclude", "job:create-failed",
+  "job:created", "job:fail", "job:limits-failed", "job:limits-result", "job:list-failed",
+  "job:list-result", "job:report-progress", "job:status-failed", "job:status-result",
+  "mark:archive-failed", "mark:archive-ok", "mark:commit-failed", "mark:commit-ok",
+  "mark:create-failed", "mark:create-ok", "mark:delete-failed", "mark:delete-ok",
   "mark:unarchive-failed", "mark:unarchive-ok", "mark:update-entity-types-failed",
   "mark:update-entity-types-ok", "match:limits-failed", "match:limits-result",
   "match:resources-failed", "match:resources-result", "match:search-failed", "match:search-results",
@@ -31312,14 +31668,14 @@ public let bridgedChannels = [
 public let resourceScopedChannels = [
   "mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added",
   "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived",
-  "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed",
+  "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled",
 ]
 public let persistedEventTypes = [
   "yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added",
   "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated",
   "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived",
   "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started",
-  "job:assigned", "job:completed", "job:failed",
+  "job:assigned", "job:completed", "job:failed", "job:cancelled",
 ]
 /// Each event of the record, by its type, and the component schema of the payload it carries.
 public let persistedEventPayloads: [String: String] = [
@@ -31343,6 +31699,7 @@ public let persistedEventPayloads: [String: String] = [
   "job:assigned": "JobAssignedPayload",
   "job:completed": "JobCompletedPayload",
   "job:failed": "JobFailedPayload",
+  "job:cancelled": "JobCancelledPayload",
 ]
 /// Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: nil where it validates none.
 public let channelSchemas: [String: String?] = [
@@ -31495,6 +31852,7 @@ public let channelSchemas: [String: String?] = [
   "job:assigned": nil,
   "job:completed": nil,
   "job:failed": nil,
+  "job:cancelled": nil,
   "job:start": "JobStartCommand",
   "job:assign": "JobAssignCommand",
   "job:report-progress": "JobReportProgressCommand",
@@ -31504,14 +31862,18 @@ public let channelSchemas: [String: String?] = [
   "job:queued": "JobQueuedEvent",
   "job:cancel-requested": "JobCancelRequest",
   "job:cancel": "JobCancelCommand",
+  "job:conclude": "JobConclusion",
   "job:limits-requested": "InferenceLimitsRequest",
   "job:limits-result": "InferenceLimitsResult",
   "job:limits-failed": nil,
   "job:status-requested": "JobStatusRequest",
+  "job:list-requested": "JobListRequest",
   "job:create": "JobCreateCommand",
   "job:claim": "JobClaimCommand",
   "job:status-result": "JobStatusResult",
   "job:status-failed": nil,
+  "job:list-result": "JobListResult",
+  "job:list-failed": nil,
   "job:created": "JobCreatedResult",
   "job:create-failed": nil,
   "job:claimed": nil,
@@ -32164,6 +32526,14 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["requestId"],
     members: ["reason": Shape(kinds: [.string]), "requestId": Shape(ref: "RequestId")],
     closed: ["reason", "requestId"])
+  shapes["CancelledJobConclusion"] = Shape(
+    kinds: [.object], required: ["jobId", "jobType", "resourceId", "outcome", "requester"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "cancelledBy": Shape(ref: "UserId"),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "outcome": Shape(kinds: [.string], enumeration: [.string("cancelled")]),
+      "requester": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId"),
+    ])
   shapes["ChannelName"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -32230,16 +32600,17 @@ internal let requiredSchemas: [String: Shape] = {
       .string("nav:link-clicked"), .string("nav:push"), .string("nav:external"),
       .string("beckon:hover"), .string("beckon:focus"), .string("beckon:sparkle"),
       .string("job:started"), .string("job:assigned"), .string("job:completed"),
-      .string("job:failed"), .string("job:start"), .string("job:assign"),
+      .string("job:failed"), .string("job:cancelled"), .string("job:start"), .string("job:assign"),
       .string("job:report-progress"), .string("job:complete"), .string("job:fail"),
       .string("job:checkpoint"), .string("job:queued"), .string("job:cancel-requested"),
-      .string("job:cancel"), .string("job:limits-requested"), .string("job:limits-result"),
-      .string("job:limits-failed"), .string("job:status-requested"), .string("job:create"),
-      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
-      .string("job:created"), .string("job:create-failed"), .string("job:claimed"),
-      .string("job:claim-failed"), .string("job:cancel-ok"), .string("job:cancel-failed"),
-      .string("weave:applied"), .string("smelt:settled"), .string("weave:rebuild"),
-      .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
+      .string("job:cancel"), .string("job:conclude"), .string("job:limits-requested"),
+      .string("job:limits-result"), .string("job:limits-failed"), .string("job:status-requested"),
+      .string("job:list-requested"), .string("job:create"), .string("job:claim"),
+      .string("job:status-result"), .string("job:status-failed"), .string("job:list-result"),
+      .string("job:list-failed"), .string("job:created"), .string("job:create-failed"),
+      .string("job:claimed"), .string("job:claim-failed"), .string("job:cancel-ok"),
+      .string("job:cancel-failed"), .string("weave:applied"), .string("smelt:settled"),
+      .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
       .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
       .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
       .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
@@ -34487,6 +34858,21 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ExtractionOutcome"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "ExtractedText"), Shape(ref: "ExtractionDeclined")],
     discriminator: Discriminator(property: "kind", mapping: ["declined": 1, "extracted": 0]))
+  shapes["FailedJobConclusion"] = Shape(
+    kinds: [.object],
+    required: [
+      "jobId", "jobType", "resourceId", "outcome", "requester", "attempt", "error", "failureClass",
+      "willRetry",
+    ],
+    members: [
+      "_userId": Shape(ref: "UserId"),
+      "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "error": Shape(kinds: [.string]), "failureClass": Shape(ref: "FailureClass"),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "outcome": Shape(kinds: [.string], enumeration: [.string("failed")]),
+      "requester": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId"),
+      "willRetry": Shape(kinds: [.boolean]),
+    ])
   shapes["FailureClass"] = Shape(
     kinds: [.string],
     enumeration: [.string("transient"), .string("deterministic"), .string("withheld")])
@@ -35184,16 +35570,24 @@ internal let requiredSchemas: [String: Shape] = {
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ])
   shapes["JobCancelRequest"] = Shape(
-    kinds: [.object], required: ["jobId"], members: ["jobId": Shape(ref: "JobId")])
+    kinds: [.object], required: ["jobId"],
+    members: ["_userId": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId")])
   shapes["JobCancelResult"] = Shape(
     kinds: [.object], required: ["cancelled"], members: ["cancelled": Shape(kinds: [.boolean])])
   shapes["JobCancelled"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "completedAt"],
     members: [
-      "completedAt": Shape(kinds: [.string]), "metadata": Shape(ref: "JobMetadata"),
-      "params": Shape(ref: "JobParams"), "startedAt": Shape(kinds: [.string]),
+      "cancelledBy": Shape(ref: "UserId"), "completedAt": Shape(kinds: [.string]),
+      "metadata": Shape(ref: "JobMetadata"), "params": Shape(ref: "JobParams"),
+      "startedAt": Shape(kinds: [.string]),
       "status": Shape(kinds: [.string], enumeration: [.string("cancelled")]),
-    ], closed: ["completedAt", "metadata", "params", "startedAt", "status"])
+    ], closed: ["cancelledBy", "completedAt", "metadata", "params", "startedAt", "status"])
+  shapes["JobCancelledPayload"] = Shape(
+    kinds: [.object], required: ["jobId", "jobType", "requester"],
+    members: [
+      "cancelledBy": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
+      "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
+    ])
   shapes["JobCheckpoint"] = Shape(
     kinds: [.object], required: ["completedUnits"],
     members: [
@@ -35242,6 +35636,10 @@ internal let requiredSchemas: [String: Shape] = {
       "result": Shape(kinds: [.object]), "resultResourceId": Shape(ref: "ResourceId"),
       "totalSteps": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
+  shapes["JobConclusion"] = Shape(
+    kinds: [.object],
+    oneOf: [Shape(ref: "CancelledJobConclusion"), Shape(ref: "FailedJobConclusion")],
+    discriminator: Discriminator(property: "outcome", mapping: ["cancelled": 0, "failed": 1]))
   shapes["JobCreateCommand"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "MarkJobCreateCommand"), Shape(ref: "YieldJobCreateCommand")],
@@ -35371,6 +35769,23 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["JobId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
+  shapes["JobListRequest"] = Shape(
+    kinds: [.object], required: ["offset", "limit"],
+    members: [
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "resourceId": Shape(ref: "ResourceId"),
+    ], closed: ["limit", "offset", "resourceId"])
+  shapes["JobListResponse"] = Shape(
+    kinds: [.object], required: ["jobs", "total", "offset", "limit"],
+    members: [
+      "jobs": Shape(kinds: [.array], items: Shape(ref: "Job")),
+      "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
+      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+    ], closed: ["jobs", "limit", "offset", "total"])
+  shapes["JobListResult"] = Shape(
+    kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobListResponse")])
   shapes["JobMetadata"] = Shape(
     kinds: [.object], required: ["id", "type", "userId", "created", "retryCount", "maxRetries"],
     members: [
@@ -35534,10 +35949,11 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["JobRunning"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "startedAt", "progress"],
     members: [
-      "metadata": Shape(ref: "JobMetadata"), "params": Shape(ref: "JobParams"),
-      "progress": Shape(ref: "JobStoredProgress"), "startedAt": Shape(kinds: [.string]),
+      "cancelRequestedBy": Shape(ref: "UserId"), "metadata": Shape(ref: "JobMetadata"),
+      "params": Shape(ref: "JobParams"), "progress": Shape(ref: "JobStoredProgress"),
+      "startedAt": Shape(kinds: [.string]),
       "status": Shape(kinds: [.string], enumeration: [.string("running")]),
-    ], closed: ["metadata", "params", "progress", "startedAt", "status"])
+    ], closed: ["cancelRequestedBy", "metadata", "params", "progress", "startedAt", "status"])
   shapes["JobStartCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
@@ -35555,23 +35971,8 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["JobStatusRequest"] = Shape(
     kinds: [.object], required: ["jobId"], members: ["jobId": Shape(ref: "JobId")])
-  shapes["JobStatusResponse"] = Shape(
-    kinds: [.object], required: ["jobId", "type", "status", "userId", "created"],
-    members: [
-      "completedAt": Shape(kinds: [.string]), "created": Shape(kinds: [.string]),
-      "error": Shape(kinds: [.string]), "failureClass": Shape(ref: "FailureClass"),
-      "jobId": Shape(ref: "JobId"), "progress": Shape(ref: "JobStoredProgress"),
-      "result": Shape(ref: "JobStoredResult"), "startedAt": Shape(kinds: [.string]),
-      "status": Shape(
-        kinds: [.string],
-        enumeration: [
-          .string("pending"), .string("running"), .string("complete"), .string("failed"),
-          .string("cancelled"),
-        ]), "type": Shape(ref: "JobType"), "userId": Shape(ref: "UserId"),
-    ])
   shapes["JobStatusResult"] = Shape(
-    kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobStatusResponse")]
-  )
+    kinds: [.object], required: ["response"], members: ["response": Shape(ref: "Job")])
   shapes["JobStoredProgress"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "JobProgress"), Shape(kinds: [.object], closed: [])])
   shapes["JobStoredResult"] = Shape(
@@ -36991,9 +37392,10 @@ internal let requiredSchemas: [String: Shape] = {
       .string("gather:requested"), .string("gather:resource-requested"),
       .string("gather:summary-requested"), .string("gather:referenced-by-requested"),
       .string("gather:limits-requested"), .string("job:create"), .string("job:status-requested"),
-      .string("job:limits-requested"), .string("job:cancel-requested"), .string("job:claim"),
-      .string("mark:create-request"), .string("mark:commit"), .string("mark:delete"),
-      .string("mark:archive"), .string("mark:unarchive"), .string("mark:update-entity-types"),
+      .string("job:list-requested"), .string("job:limits-requested"),
+      .string("job:cancel-requested"), .string("job:claim"), .string("mark:create-request"),
+      .string("mark:commit"), .string("mark:delete"), .string("mark:archive"),
+      .string("mark:unarchive"), .string("mark:update-entity-types"),
       .string("match:search-requested"), .string("match:resources-requested"),
       .string("match:limits-requested"), .string("weave:rebuild"), .string("smelt:rebuild-anchors"),
       .string("yield:create"), .string("yield:clone-persist"), .string("yield:update"),
@@ -37931,6 +38333,7 @@ internal let requiredSchemas: [String: Shape] = {
       .string("mark:entity-tag-added"), .string("mark:entity-tag-removed"),
       .string("mark:archived"), .string("mark:unarchived"), .string("job:started"),
       .string("job:assigned"), .string("job:completed"), .string("job:failed"),
+      .string("job:cancelled"),
     ])
   shapes["ScoredResource"] = Shape(
     kinds: [.object],
@@ -38666,7 +39069,8 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["SpecificResource"] = Shape(
     kinds: [.object], required: ["type", "source"],
     members: [
-      "purpose": Shape(ref: "BodyPurpose"), "source": Shape(ref: "ResourceId"),
+      "purpose": Shape(ref: "BodyPurpose"), "selector": Shape(ref: "AnnotationSelector"),
+      "source": Shape(ref: "ResourceId"),
       "type": Shape(kinds: [.string], enumeration: [.string("SpecificResource")]),
     ])
   shapes["StackApiVersion"] = Shape(
@@ -39054,17 +39458,19 @@ internal let requiredSchemas: [String: Shape] = {
       .string("job:start"), .string("job:assign"), .string("job:report-progress"),
       .string("job:complete"), .string("job:fail"), .string("job:checkpoint"),
       .string("job:queued"), .string("job:cancel-requested"), .string("job:cancel"),
-      .string("job:limits-requested"), .string("job:limits-result"), .string("job:limits-failed"),
-      .string("job:status-requested"), .string("job:create"), .string("job:claim"),
-      .string("job:status-result"), .string("job:status-failed"), .string("job:created"),
-      .string("job:create-failed"), .string("job:claimed"), .string("job:claim-failed"),
-      .string("job:cancel-ok"), .string("job:cancel-failed"), .string("weave:applied"),
-      .string("smelt:settled"), .string("weave:rebuild"), .string("weave:rebuild-ok"),
-      .string("weave:rebuild-failed"), .string("smelt:rebuild-anchors"),
-      .string("smelt:rebuild-anchors-ok"), .string("smelt:rebuild-anchors-failed"),
-      .string("settings:theme-changed"), .string("settings:line-numbers-toggled"),
-      .string("settings:locale-changed"), .string("settings:hover-delay-changed"),
-      .string("bus:resume-gap"), .string("session:joined"), .string("session:left"),
+      .string("job:conclude"), .string("job:limits-requested"), .string("job:limits-result"),
+      .string("job:limits-failed"), .string("job:status-requested"), .string("job:list-requested"),
+      .string("job:create"), .string("job:claim"), .string("job:status-result"),
+      .string("job:status-failed"), .string("job:list-result"), .string("job:list-failed"),
+      .string("job:created"), .string("job:create-failed"), .string("job:claimed"),
+      .string("job:claim-failed"), .string("job:cancel-ok"), .string("job:cancel-failed"),
+      .string("weave:applied"), .string("smelt:settled"), .string("weave:rebuild"),
+      .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
+      .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
+      .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
+      .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
+      .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
+      .string("session:left"),
     ])
   shapes["UpdateAnnotationBodyRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "operations"],
@@ -39399,11 +39805,14 @@ internal let requiredSchemas: [String: Shape] = {
       "params": Shape(ref: "GenerationJobParams"),
     ], closed: ["_roles", "_userId", "jobType", "params"])
   shapes["YieldJobDone"] = Shape(
-    kinds: [.object], required: ["resourceId", "resourceName", "truncated"],
+    kinds: [.object],
+    required: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
     members: [
+      "citations": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "citationsDropped": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourceId": Shape(ref: "ResourceId"), "resourceName": Shape(kinds: [.string]),
       "truncated": Shape(kinds: [.boolean]),
-    ], closed: ["resourceId", "resourceName", "truncated"])
+    ], closed: ["citations", "citationsDropped", "resourceId", "resourceName", "truncated"])
   shapes["YieldJobFilter"] = Shape(
     kinds: [.object], required: ["jobType"],
     members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])],
@@ -39512,12 +39921,14 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["job:cancel-ok"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobCancelResult")])
   shapes["job:cancel-requested"] = Shape(ref: "JobCancelRequest")
+  shapes["job:cancelled"] = Shape(ref: "StoredEventResponse")
   shapes["job:checkpoint"] = Shape(ref: "JobCheckpointCommand")
   shapes["job:claim"] = Shape(ref: "JobClaimCommand")
   shapes["job:claim-failed"] = Shape(ref: "CommandError")
   shapes["job:claimed"] = Shape(ref: "JobClaimedResult")
   shapes["job:complete"] = Shape(ref: "JobCompleteCommand")
   shapes["job:completed"] = Shape(ref: "StoredEventResponse")
+  shapes["job:conclude"] = Shape(ref: "JobConclusion")
   shapes["job:create"] = Shape(ref: "JobCreateCommand")
   shapes["job:create-failed"] = Shape(ref: "CommandError")
   shapes["job:created"] = Shape(ref: "JobCreatedResult")
@@ -39526,6 +39937,9 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["job:limits-failed"] = Shape(ref: "CommandError")
   shapes["job:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
   shapes["job:limits-result"] = Shape(ref: "InferenceLimitsResult")
+  shapes["job:list-failed"] = Shape(ref: "CommandError")
+  shapes["job:list-requested"] = Shape(ref: "JobListRequest")
+  shapes["job:list-result"] = Shape(ref: "JobListResult")
   shapes["job:queued"] = Shape(ref: "JobQueuedEvent")
   shapes["job:report-progress"] = Shape(ref: "JobReportProgressCommand")
   shapes["job:start"] = Shape(ref: "JobStartCommand")

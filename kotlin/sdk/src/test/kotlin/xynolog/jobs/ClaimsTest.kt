@@ -41,7 +41,9 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
 import xynolog.BOUND
 import xynolog.ClientTiming
@@ -100,7 +102,7 @@ private val TAGGING: List<JobFilter> = wireJson.decodeFromJsonElement(
     JsonArray(listOf(obj("jobType" to "mark", "params" to obj("motivation" to "tagging")))),
 )
 private val RESOURCE = ResourceId("res-1")
-private val NOT_THERE = obj("message" to "Annotation not found")
+private val NOT_THERE = obj("message" to "Annotation not found", "code" to "not-found")
 
 /** How long a test may take: one that waits for what never comes fails, rather than waits for good. */
 private val LIMIT = 10.seconds
@@ -504,12 +506,12 @@ class ClaimsTest {
         val twice = assertThrows<IllegalStateException> { job.start() }
         assertTrue(twice.message!!.contains("first message"), twice.message)
         job.progress(JobProgress(percentage = 5.0))
-        job.complete(YieldJobDone(resourceId = job.resourceId, resourceName = "Ouranos", truncated = false))
+        job.complete(YieldJobDone(resourceId = job.resourceId, resourceName = "Ouranos", truncated = false, citations = 0, citationsDropped = 0))
         val identity = obj("resourceId" to "res-1", "jobId" to "job-1", "jobType" to "yield", "attempt" to 1, "annotationId" to "ann-7")
         val said = w.desk.said()
         assertSaid(listOf("job:start" to identity), said.take(1))
         assertEquals(obj("percentage" to 5, "annotationId" to "ann-7"), said[1].second.getValue("progress"), "progress ${said[1].second}")
-        assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false)))), said.drop(2))
+        assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false, "citations" to 0, "citationsDropped" to 0)))), said.drop(2))
         claims.stop()
         w.over()
     }
@@ -776,14 +778,27 @@ class ClaimsTest {
         w.over()
     }
 
-    @Test
-    fun answeredThatItIsNotThereTheCommitRaisesWhatItsRequestDidAndTheFailureSaysWhatWasObserved() = runTest(timeout = LIMIT) {
-        committing(DurabilityEvidence.ProbeRefused) { w, job, did ->
-            assertEquals(BusRequestErrorCode.Timeout, did.single()?.reason)
-            job.fail("the batch did not land", JobFailure(failureClass = FailureClass.Deterministic))
-            val failed = w.desk.sent("job:fail").single()
-            assertEquals(JsonPrimitive("probe-refused"), failed["durability"])
-            assertEquals(JsonPrimitive(false), failed["willRetry"])
+    @TestFactory
+    fun answeredWithARefusalTheCommitRaisesWhatItsRequestDidAndTheFailureSaysWhatWasObserved(): List<DynamicTest> = listOf(
+        "that it is not there" to NOT_THERE,
+        "that it cannot be read" to obj("message" to "the view is unreadable"),
+    ).map { (answered, refusal) ->
+        DynamicTest.dynamicTest(answered) {
+            runTest(timeout = LIMIT) {
+                val w = World(this, WORKER, wire = listOf(Deliver, DropReply, Deliver, Deliver))
+                w.desk.offered += running("job-1")
+                w.desk.askedOf["ann-1"] = refusal
+                val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
+                val job = held(claims)
+                val unacknowledged = assertThrows<BusRequestError> { job.commit(RESOURCE, listOf(made("ann-1"))) }
+                assertEquals(BusRequestErrorCode.Timeout, unacknowledged.reason)
+                job.fail("the batch did not land", JobFailure(failureClass = FailureClass.Deterministic))
+                val failed = w.desk.sent("job:fail").single()
+                assertEquals(JsonPrimitive("probe-refused"), failed["durability"])
+                assertEquals(JsonPrimitive(false), failed["willRetry"])
+                claims.stop()
+                w.over()
+            }
         }
     }
 

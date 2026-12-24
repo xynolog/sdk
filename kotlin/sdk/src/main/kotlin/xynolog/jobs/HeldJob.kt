@@ -281,16 +281,17 @@ public sealed class HeldJob(
 
     /**
      * What asking whether the annotation is on the resource observes. A
-     * failure reply means the question was answered and the answer was not
-     * the annotation; any other failure means nobody answered. Only the
-     * annotation establishes the commit.
+     * failure reply means the question was answered and the answer was not the
+     * annotation: it is not there (`bus.not-found`), or the read failed for
+     * its own reasons (`bus.rejected`). Any other failure means nobody
+     * answered. Only the annotation establishes the commit.
      */
     private suspend fun askWhetherRecorded(resourceId: ResourceId, annotationId: AnnotationId): DurabilityEvidence {
         val question = BrowseAnnotationRequest(resourceId = resourceId, annotationId = annotationId)
         try {
             answered(Operations.BROWSE_ANNOTATION_REQUESTED, wireJson.encodeToJsonElement(BrowseAnnotationRequest.serializer(), question).jsonObject)
         } catch (unconfirmed: XynologError) {
-            val refused = unconfirmed is BusRequestError && unconfirmed.reason == BusRequestErrorCode.Rejected
+            val refused = unconfirmed is BusRequestError && (unconfirmed.reason == BusRequestErrorCode.NotFound || unconfirmed.reason == BusRequestErrorCode.Rejected)
             return if (refused) DurabilityEvidence.ProbeRefused else DurabilityEvidence.ProbeUnreachable
         }
         return DurabilityEvidence.ProbeConfirmed

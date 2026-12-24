@@ -4,9 +4,11 @@ import type {
   ClientTiming,
   EventBus,
   EventMap,
-  Refused,
+  Job as QueuedJob,
   JobId,
-  JobStatusResponse,
+  JobListRequest,
+  JobListResponse,
+  Refused,
 } from '@xynolog/core';
 import type { ClaimOptions, ITransport, JobPollOptions } from '@xynolog/core';
 import {
@@ -51,7 +53,17 @@ export class Job implements JobNamespace {
     return this.bus.on('job:fail');
   }
 
-  async status(jobId: JobId): Promise<JobStatusResponse> {
+  /**
+   * Live stream of `job:conclude` events (global; filter by `jobId`): a
+   * cancellation, or the dispatcher's conclusion of a job whose worker went
+   * silent.
+   */
+  get conclude$(): Observable<EventMap['job:conclude'] | Refused> {
+    return this.bus.on('job:conclude');
+  }
+
+  /** The job as the queue holds it. */
+  async status(jobId: JobId): Promise<QueuedJob> {
     return (await this.wire.request('job:status-requested', { jobId }))
       .response;
   }
@@ -59,8 +71,8 @@ export class Job implements JobNamespace {
   async pollUntilComplete(
     jobId: JobId,
     options?: JobPollOptions,
-    onStatus?: (status: JobStatusResponse) => void,
-  ): Promise<JobStatusResponse> {
+    onStatus?: (job: QueuedJob) => void,
+  ): Promise<QueuedJob> {
     const interval = options?.everyMs ?? JOB_POLL_MS;
     const timeout = options?.withinMs ?? JOB_POLL_TIMEOUT_MS;
     const due = Date.now() + timeout;
@@ -75,18 +87,18 @@ export class Job implements JobNamespace {
       const left = due - Date.now();
       if (left <= 0) throw timedOut();
       // The limit counts the asks too: one still unanswered at it fails there.
-      const { response: status } = await this.wire.request(
+      const { response: job } = await this.wire.request(
         'job:status-requested',
         { jobId },
         Math.min(left, this.timing.busRequestTimeoutMs),
       );
-      onStatus?.(status);
+      onStatus?.(job);
       if (
-        status.status === 'complete' ||
-        status.status === 'failed' ||
-        status.status === 'cancelled'
+        job.status === 'complete' ||
+        job.status === 'failed' ||
+        job.status === 'cancelled'
       ) {
-        return status;
+        return job;
       }
       const waitLeft = due - Date.now();
       if (waitLeft <= 0) throw timedOut();
@@ -94,6 +106,14 @@ export class Job implements JobNamespace {
         setTimeout(resolve, Math.min(interval, waitLeft)),
       );
     }
+  }
+
+  /**
+   * One page of the knowledge base's open jobs, those pending or running, or
+   * of one resource's, oldest first.
+   */
+  async list(page: JobListRequest): Promise<JobListResponse> {
+    return (await this.wire.request('job:list-requested', page)).response;
   }
 
   /**

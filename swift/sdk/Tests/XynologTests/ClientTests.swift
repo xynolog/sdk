@@ -419,6 +419,9 @@ private let callsByName:
           decoded(JobId.self, required(args, "jobId")),
           options: args["options"].map { try decoded(JobPollOptions.self, $0) }))
     },
+    "job.list": { client, args in
+      try await encoded(client.job.list(decoded(JobListRequest.self, required(args, "page"))))
+    },
     "job.cancel": { client, args in
       try await encoded(client.job.cancel(decoded(JobId.self, required(args, "jobId"))))
     },
@@ -860,6 +863,7 @@ private let eventReadersByName:
     "job.progress": { eventReader($0.job.progress()) },
     "job.complete": { eventReader($0.job.complete()) },
     "job.fail": { eventReader($0.job.fail()) },
+    "job.conclude": { eventReader($0.job.conclude()) },
   ]
 
 @Test func cancelledClientConstructionReleasesItsListenerBeforeTakingOwnership() async throws {

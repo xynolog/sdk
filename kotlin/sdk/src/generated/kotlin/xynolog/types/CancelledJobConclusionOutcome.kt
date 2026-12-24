@@ -9,22 +9,10 @@ import xynolog.Generated
 
 @Generated
 @Serializable
-public enum class JobStatusResponseStatus(
+public enum class CancelledJobConclusionOutcome(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    @SerialName("pending")
-    Pending("pending"),
-
-    @SerialName("running")
-    Running("running"),
-
-    @SerialName("complete")
-    Complete("complete"),
-
-    @SerialName("failed")
-    Failed("failed"),
-
     @SerialName("cancelled")
     Cancelled("cancelled"),
 }

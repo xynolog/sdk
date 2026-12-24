@@ -175,7 +175,7 @@ func jobs(operation bus.Channel, payload json.RawMessage) (json.RawMessage, erro
 	case "job:create":
 		return json.RawMessage(`{"jobId":"job-1"}`), nil
 	case "job:status-requested":
-		return json.RawMessage(`{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z"}`), nil
+		return json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`), nil
 	default:
 		return xynologtest.RefuseUnscriptedOperation(operation, payload)
 	}

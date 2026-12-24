@@ -415,15 +415,17 @@ def test_what_a_stream_carries_that_is_no_frame_is_said_by_its_first_fault_and_i
 
 def test_every_channel_that_carries_one_of_several_shapes_says_what_a_payload_lacks_of_the_shape_it_names() -> None:
     several = {name: channel for name, channel in CHANNELS.items() if len(channel.members) > 1}
-    # Each tells its shapes apart by `jobType`, and a payload is held to the shape it names. A channel that tells its shapes apart
-    # another way fails here until what is said of its payloads has been read.
-    assert sorted(several) == ["job:complete", "job:create", "job:queued"]
-    for channel in several.values():
+    # Each tells its shapes apart by one member, and a payload is held to the shape it names. A channel that is not here fails
+    # until what is said of its payloads has been read.
+    told_apart_by = {"job:complete": "jobType", "job:conclude": "outcome", "job:create": "jobType", "job:queued": "jobType"}
+    assert sorted(several) == sorted(told_apart_by)
+    for name, by in told_apart_by.items():
+        channel = several[name]
         for shape in channel.members:
-            (named,) = get_args(shape.model_fields["job_type"].annotation)
+            (named,) = next(get_args(field.annotation) for member, field in shape.model_fields.items() if (field.alias or member) == by)
             required: list[str] = json.loads(SCHEMAS)[shape.__name__]["required"]
-            first = next(member for member in required if member != "jobType")
-            assert fault_of(channel.payload, {"jobType": named}) == Fault(member=first, reason="lacks")
+            first = next(member for member in required if member != by)
+            assert fault_of(channel.payload, {by: named}) == Fault(member=first, reason="lacks")
 
 
 def kinds(of: type[httpx.HTTPError]) -> set[type[httpx.HTTPError]]:

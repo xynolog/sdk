@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what a claim returns (`job:claimed`, always `running`) and what the queue stores, inside a JobRecord. */
+/** A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer (`job:status-result`, `job:list-result`), a `yield` job's params there without their `context`. */
 @Generated
 @Serializable(with = JobSerializer::class)
 public sealed interface Job
@@ -28,7 +28,7 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("status", "metadata", "params", "startedAt", "progress"),
-                allowed = listOf("status", "metadata", "params", "startedAt", "progress"),
+                allowed = listOf("status", "metadata", "params", "startedAt", "progress", "cancelRequestedBy"),
                 fixed = listOf("status" to listOf(Literal.Text("running"))),
                 values = null,
             ),
@@ -55,7 +55,7 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("status", "metadata", "params", "completedAt"),
-                allowed = listOf("status", "metadata", "params", "startedAt", "completedAt"),
+                allowed = listOf("status", "metadata", "params", "startedAt", "completedAt", "cancelledBy"),
                 fixed = listOf("status" to listOf(Literal.Text("cancelled"))),
                 values = null,
             ),

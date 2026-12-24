@@ -378,8 +378,8 @@ export interface components {
       annotationId: components['schemas']['AnnotationId'];
     };
     /**
-     * What a target's `selector` holds: one W3C selector, or several of the
-     * same segment.
+     * What the `selector` of a target, or of a body that links to a passage,
+     * holds: one W3C selector, or several of the same segment.
      */
     AnnotationSelector:
       components['schemas']['Selector'] | components['schemas']['Selector'][];
@@ -1121,6 +1121,30 @@ export interface components {
       reason?: string;
     };
     /**
+     * The dispatcher's word that it moved a job to `cancelled`: a pending one
+     * on a `job:cancel-requested` or a `job:cancel`, or a running one its
+     * worker stopped and confirmed with `job:cancel`.
+     */
+    CancelledJobConclusion: {
+      /**
+       * The dispatcher's service DID, injected by the /bus/emit gateway.
+       * Clients do not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      /** The resource the job is about. */
+      resourceId: components['schemas']['ResourceId'];
+      outcome: 'cancelled';
+      /** The DID of the principal whose `job:create` created the job. */
+      requester: components['schemas']['UserId'];
+      /**
+       * The cancelled record's `cancelledBy`: the DID of the principal who
+       * asked for the cancellation. Absent when the record has none.
+       */
+      cancelledBy?: components['schemas']['UserId'];
+    };
+    /**
      * definitions/tables/client/connection_states.ml: where a client's stream
      * can be, and where it can move from each.
      */
@@ -1272,24 +1296,24 @@ export interface components {
        * command was sent on has no subscriber, i.e. the service that answers it
        * has not connected yet. Transient by nature (a peer still starting),
        * which is what distinguishes it from a refusal: retrying is the correct
-       * response. `not-found` — the resource this command addressed does not
-       * exist in this knowledge base. A verdict, not a symptom: it is emitted
-       * only where the answer comes from the event store, which is the system
-       * of record, and never from a projection that may merely be lagging.
-       * Deterministic, so unlike `peer-unavailable` retrying is pointless — and
-       * consumers may act destructively on it (the SDK deletes a restored tab).
-       * Absence is not denial: a future 'exists, but not for you' must travel
-       * as its own code, never as this one. `unauthorized` — that code: the
-       * caller is authenticated but not permitted to do what it asked. A
-       * verdict about the CALLER, not the resource, so retrying under the same
-       * credential cannot succeed and a consumer must never spin on it; emitted
-       * by `job:claim` for a caller whose token carries no worker role.
-       * `none-pending` — a declined claim, not an error: the queue holds no
-       * pending job of the requested types. Nothing went wrong; the one code a
-       * consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by
-       * `job:claim` only. A `job:claim` refusal carrying neither is
-       * unclassified — a malformed record or a missing injection — and a
-       * consumer treats it as 'log it, assume nothing'.
+       * response. `not-found` — what this command named, a resource or an
+       * annotation on one, is not in this knowledge base as the Archivist holds
+       * it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is
+       * pointless. Of `browse:resource-requested` it is never the answer of a
+       * view that is missing or behind, so a consumer may act destructively on
+       * that one (the SDK deletes a restored tab). Absence is not denial: a
+       * future 'exists, but not for you' must travel as its own code, never as
+       * this one. `unauthorized` — that code: the caller is authenticated but
+       * not permitted to do what it asked. A verdict about the CALLER, not the
+       * resource, so retrying under the same credential cannot succeed and a
+       * consumer must never spin on it; emitted by `job:claim` for a caller
+       * whose token carries no worker role. `none-pending` — a declined claim,
+       * not an error: the queue holds no pending job of the requested types.
+       * Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing
+       * to do until a wake-up'. Emitted by `job:claim` only. A `job:claim`
+       * refusal carrying neither is unclassified — a malformed record or a
+       * missing injection — and a consumer treats it as 'log it, assume
+       * nothing'.
        */
       code?: CommandErrorCode;
       /** Human-readable error message */
@@ -2019,6 +2043,41 @@ export interface components {
       | components['schemas']['ExtractedText']
       | components['schemas']['ExtractionDeclined'];
     /**
+     * The dispatcher's word that the dead-worker sweep concluded a running job
+     * whose worker had gone silent, as a `job:fail` would have: it is retried
+     * when its budget allows, and failed otherwise.
+     */
+    FailedJobConclusion: {
+      /**
+       * The dispatcher's service DID, injected by the /bus/emit gateway.
+       * Clients do not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      /** The resource the job is about. */
+      resourceId: components['schemas']['ResourceId'];
+      outcome: 'failed';
+      /** The DID of the principal whose `job:create` created the job. */
+      requester: components['schemas']['UserId'];
+      /**
+       * Which attempt the sweep concluded, 1-based: the job's `retryCount`
+       * before it, and one.
+       */
+      attempt: number;
+      /**
+       * The sweep's error, the `presumed-dead` of
+       * definitions/tables/dispatcher/messages.ml.
+       */
+      error: string;
+      failureClass: components['schemas']['FailureClass'];
+      /**
+       * Whether the job was put back to `pending` to be tried again, by the
+       * predicate a `job:fail` is judged by.
+       */
+      willRetry: boolean;
+    };
+    /**
      * The class of a job's failure, stated by the worker, where the failure is
      * still typed: at the gateway it is already text, and classing a failure by
      * its text is what this exists to avoid. A job no worker concluded, because
@@ -2409,20 +2468,21 @@ export interface components {
        */
       outputMediaType?: components['schemas']['SupportedMediaType'];
       /**
-       * What the model is asked to produce — the prompt's framing verb.
-       * Canonical values ('resource', 'answer', 'summary') map to the worker's
-       * tested framings; any other string is used VERBATIM as the framing
-       * instruction (loud degrade: the worker warns, never silently falls
-       * back). Unset ⇒ 'resource' (article framing).
+       * What the model is asked to produce — the prompt's framing verb. The
+       * examples are the values the worker has tested framings for, the `tasks`
+       * of definitions/tables/worker/generation_choices.ml; any other string is
+       * used VERBATIM as the framing instruction (loud degrade: the worker
+       * warns, never silently falls back). Unset ⇒ 'resource'.
        */
       task?: string;
       /**
        * How the output is internally segmented — shape for text-bearing media,
-       * subordinate to `outputMediaType` (never its peer). Canonical values:
-       * 'prose' (flowing paragraphs), 'sections' (titled sections + title),
-       * 'chat' (speaker-labeled turns); any other string becomes a freeform
-       * "organize as: …" directive (loud degrade). Unset ⇒ NO structure
-       * directive at all — the task framing and the model determine shape.
+       * subordinate to `outputMediaType` (never its peer). The examples are the
+       * values the worker has directives of its own for, the `structures` of
+       * definitions/tables/worker/generation_choices.ml; any other string
+       * becomes a freeform "organize as: …" directive (loud degrade). Unset ⇒
+       * NO structure directive at all — the task framing and the model
+       * determine shape.
        */
       structure?: string;
       /**
@@ -2506,10 +2566,12 @@ export interface components {
       tagSchemas: components['schemas']['TagSchema'][];
     };
     /**
-     * An annotation's graph presence. The node IS the annotation, so the full
-     * W3C object is required — selectors and body included, which is what lets
-     * a client place context annotations without a second fetch. Citations ride
-     * here too: an inbound reference is its linking annotation, anchored by an
+     * An annotation's graph presence. The node IS the annotation as the graph
+     * holds it, so the W3C object is required: its target's selectors are
+     * there, which is what lets a client place context annotations without a
+     * second fetch, and a link in its body is without the passage it names,
+     * which `browse:annotation-requested` gives. Citations ride here too: an
+     * inbound reference is its linking annotation, anchored by an
      * `annotation-of` edge to the resource it lives on and a `cites` edge to
      * the focal resource.
      */
@@ -2822,8 +2884,10 @@ export interface components {
     };
     /**
      * A job as the dispatcher holds it. Its `status` decides which timestamps
-     * and outcome fields it carries. It is what a claim returns (`job:claimed`,
-     * always `running`) and what the queue stores, inside a JobRecord.
+     * and outcome fields it carries. It is what the queue stores, inside a
+     * JobRecord, what a claim returns (`job:claimed`, always `running`), and
+     * what a status and a list answer (`job:status-result`, `job:list-result`),
+     * a `yield` job's params there without their `context`.
      */
     Job:
       | components['schemas']['JobPending']
@@ -2940,6 +3004,11 @@ export interface components {
      * running job out from under a live worker.
      */
     JobCancelRequest: {
+      /**
+       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
+       * not set this.
+       */
+      _userId?: components['schemas']['UserId'];
       jobId: components['schemas']['JobId'];
     };
     /**
@@ -2950,8 +3019,8 @@ export interface components {
      */
     JobCancelResult: {
       /**
-       * True when the queue acted on the job; false when the job is unknown or
-       * already over.
+       * True when the queue acted on the job; false when the job is unknown, is
+       * over, or left the state it was found in before the queue could act.
        */
       cancelled: boolean;
     };
@@ -2966,6 +3035,29 @@ export interface components {
       startedAt?: string;
       /** When it was cancelled. */
       completedAt: string;
+      /**
+       * The DID of the principal who asked for the cancellation: whoever sent
+       * the `job:cancel-requested` that cancelled it pending, or whose request
+       * its running record held. Absent when the queue has no record of who
+       * asked: the worker that stopped it is not named in their place.
+       */
+      cancelledBy?: components['schemas']['UserId'];
+    };
+    /**
+     * Payload for the job:cancelled domain event: the dispatcher's
+     * `job:conclude` of a cancellation, recorded in the job's resource's
+     * stream.
+     */
+    JobCancelledPayload: {
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      /** The DID of the principal whose `job:create` created the job. */
+      requester: components['schemas']['UserId'];
+      /**
+       * The DID of the principal who asked for the cancellation. Absent when
+       * the `job:conclude` names nobody.
+       */
+      cancelledBy?: components['schemas']['UserId'];
     };
     /**
      * Command to persist a running job's completed-unit checkpoint AT unit
@@ -3083,6 +3175,16 @@ export interface components {
       durability?: components['schemas']['DurabilityEvidence'];
     };
     /**
+     * What the dispatcher announces when it concludes a job itself, where no
+     * worker's `job:complete` or `job:fail` says so: a cancellation, or the
+     * dead-worker sweep's conclusion. It is emitted once the transition is
+     * written, reaches every client, and is recorded in the job's resource's
+     * stream, as `job:cancelled` or `job:failed`.
+     */
+    JobConclusion:
+      | components['schemas']['CancelledJobConclusion']
+      | components['schemas']['FailedJobConclusion'];
+    /**
      * Create a job. A job description is its `jobType` and enough parameters to
      * be well formed: a `mark` job names its resource and, in its parameters,
      * its motivation; a `yield` job names its context.
@@ -3195,10 +3297,11 @@ export interface components {
     };
     /**
      * Payload for the job:failed domain event — a permanent fact of the
-     * resource, not operational state. It carries the judgments the worker
-     * COMPUTED, not just its message: at the log they are otherwise
-     * unrecoverable, the only remaining witness being a flattened English
-     * string.
+     * resource, not operational state. It is recorded of a worker's `job:fail`,
+     * and of the dispatcher's `job:conclude` when the dead-worker sweep
+     * concluded the job. It carries the judgments the emitter COMPUTED, not
+     * just its message: at the log they are otherwise unrecoverable, the only
+     * remaining witness being a flattened English string.
      */
     JobFailedPayload: {
       jobId: components['schemas']['JobId'];
@@ -3219,9 +3322,10 @@ export interface components {
       failureClass?: components['schemas']['FailureClass'];
       /**
        * Whether the worker computed that the queue would re-queue this job
-       * (same predicate the queue applies, `willRetryAfter`). Absent means the
-       * worker stated nothing. Without it a reader of the log cannot tell a run
-       * recovering across several job:failed events from that many dead jobs.
+       * (same predicate the queue applies, `willRetryAfter`), or, of the sweep,
+       * whether the dispatcher re-queued it. Absent means the worker stated
+       * nothing. Without it a reader of the log cannot tell a run recovering
+       * across several job:failed events from that many dead jobs.
        */
       willRetry?: boolean;
       durability?: components['schemas']['DurabilityEvidence'];
@@ -3241,6 +3345,42 @@ export interface components {
      * carries anything else. How one is made is no part of the rule.
      */
     JobId: string & { readonly __brand: 'JobId' };
+    /**
+     * Asks for one page of the knowledge base's open jobs, those `pending` or
+     * `running`, oldest first.
+     */
+    JobListRequest: {
+      /**
+       * Only the jobs asked for of this resource, their `params.resourceId`.
+       * Absent: the whole knowledge base's.
+       */
+      resourceId?: components['schemas']['ResourceId'];
+      /** How many of the open jobs are passed over before the page begins. */
+      offset: number;
+      /** The most jobs the page has. */
+      limit: number;
+    };
+    /** One page of the knowledge base's open jobs. */
+    JobListResponse: {
+      /**
+       * The page: each job as `job:status-result` gives it, oldest
+       * `metadata.created` first, and by id among equals.
+       */
+      jobs: components['schemas']['Job'][];
+      /**
+       * How many open jobs there were, of the resource the request names where
+       * it names one, when the page was read.
+       */
+      total: number;
+      /** The request's. */
+      offset: number;
+      /** The request's. */
+      limit: number;
+    };
+    /** The reply to `job:list-requested`. */
+    JobListResult: {
+      response: components['schemas']['JobListResponse'];
+    };
     /**
      * What the dispatcher records about a job beside its parameters.
      * `completedUnits` and `unitCursors` appear once a worker has checkpointed.
@@ -3525,6 +3665,12 @@ export interface components {
       /** When the claim that holds it was made, as an ISO 8601 timestamp. */
       startedAt: string;
       progress: components['schemas']['JobStoredProgress'];
+      /**
+       * The DID of the principal whose `job:cancel-requested` the dispatcher
+       * accepted for this job, the first such: its worker is asked to stop.
+       * Absent while no cancellation has been asked for.
+       */
+      cancelRequestedBy?: components['schemas']['UserId'];
     };
     /** Command to start a job */
     JobStartCommand: {
@@ -3566,22 +3712,13 @@ export interface components {
     JobStatusRequest: {
       jobId: components['schemas']['JobId'];
     };
-    JobStatusResponse: {
-      jobId: components['schemas']['JobId'];
-      type: components['schemas']['JobType'];
-      status: JobStatusResponseStatus;
-      userId: components['schemas']['UserId'];
-      created: string;
-      startedAt?: string;
-      completedAt?: string;
-      error?: string;
-      failureClass?: components['schemas']['FailureClass'];
-      progress?: components['schemas']['JobStoredProgress'];
-      result?: components['schemas']['JobStoredResult'];
-    };
-    /** Result of a job status request */
+    /**
+     * The reply to `job:status-requested`: the job as the queue holds it, but
+     * that a `yield` job's params are given without their `context`, as an
+     * announcement gives them.
+     */
     JobStatusResult: {
-      response: components['schemas']['JobStatusResponse'];
+      response: components['schemas']['Job'];
     };
     /**
      * A running job's progress as the dispatcher stores it: the last
@@ -6303,6 +6440,12 @@ export interface components {
       type: 'SpecificResource';
       /** The id of the resource this body leads to */
       source: components['schemas']['ResourceId'];
+      /**
+       * The part of `source` this body leads to, where it leads to a part: a
+       * generated text's citation names the passage it cites so. Absent where
+       * it leads to the resource as a whole.
+       */
+      selector?: components['schemas']['AnnotationSelector'];
       /** Why this body is included */
       purpose?: components['schemas']['BodyPurpose'];
     };
@@ -7417,6 +7560,19 @@ export interface components {
        * knows.
        */
       truncated: boolean;
+      /**
+       * The citations made: the annotations committed on the generated
+       * resource, each linking a claim to what it cites. 0 when the job did not
+       * ask for `cite`.
+       */
+      citations: number;
+      /**
+       * The citations the model wrote in the document uploaded that were not
+       * made, whatever the reason: a source the context did not show, a claim
+       * that could not be placed in the document, or a source the claim had
+       * named already. 0 when the job did not ask for `cite`.
+       */
+      citationsDropped: number;
     };
     /** `yield` jobs. */
     YieldJobFilter: {
@@ -7681,6 +7837,7 @@ export interface records {
     | 'job:assigned'
     | 'job:completed'
     | 'job:failed'
+    | 'job:cancelled'
     | 'job:start'
     | 'job:assign'
     | 'job:report-progress'
@@ -7690,14 +7847,18 @@ export interface records {
     | 'job:queued'
     | 'job:cancel-requested'
     | 'job:cancel'
+    | 'job:conclude'
     | 'job:limits-requested'
     | 'job:limits-result'
     | 'job:limits-failed'
     | 'job:status-requested'
+    | 'job:list-requested'
     | 'job:create'
     | 'job:claim'
     | 'job:status-result'
     | 'job:status-failed'
+    | 'job:list-result'
+    | 'job:list-failed'
     | 'job:created'
     | 'job:create-failed'
     | 'job:claimed'
@@ -8235,6 +8396,7 @@ export interface records {
     | 'gather:limits-requested'
     | 'job:create'
     | 'job:status-requested'
+    | 'job:list-requested'
     | 'job:limits-requested'
     | 'job:cancel-requested'
     | 'job:claim'
@@ -8428,7 +8590,8 @@ export interface records {
     | 'job:started'
     | 'job:assigned'
     | 'job:completed'
-    | 'job:failed';
+    | 'job:failed'
+    | 'job:cancelled';
   /**
    * A search pipeline's state: the results of the last query answered, and
    * whether a query is still on its way. What a result is, R, is the search's
@@ -8711,14 +8874,18 @@ export interface records {
     | 'job:queued'
     | 'job:cancel-requested'
     | 'job:cancel'
+    | 'job:conclude'
     | 'job:limits-requested'
     | 'job:limits-result'
     | 'job:limits-failed'
     | 'job:status-requested'
+    | 'job:list-requested'
     | 'job:create'
     | 'job:claim'
     | 'job:status-result'
     | 'job:status-failed'
+    | 'job:list-result'
+    | 'job:list-failed'
     | 'job:created'
     | 'job:create-failed'
     | 'job:claimed'
@@ -9255,6 +9422,23 @@ export interface tables {
     formats: WorkerAnswerFormatsFormatsItem[];
   };
   /**
+   * definitions/tables/worker/generation_choices.ml: the values of a
+   * generation's `task` and `structure` a worker has words of its own for.
+   */
+  WorkerGenerationChoices: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** The values of GenerationJobRequest's `task`, in order. */
+    tasks: WorkerGenerationChoicesTasksItem[];
+    /** The one of `tasks` a job that states no `task` is given. */
+    unsetTask: string;
+    /**
+     * The values of GenerationJobRequest's `structure`, in order. A job that
+     * states none is asked for none.
+     */
+    structures: WorkerGenerationChoicesStructuresItem[];
+  };
+  /**
    * definitions/tables/worker/messages.ml: the words of a Worker service's
    * refusals to start, of the errors it fails a job with, of the refusals of
    * the factory that makes an engine's client, and of the messages it logs that
@@ -9465,8 +9649,8 @@ export type AnnotationRemovedPayload =
   components['schemas']['AnnotationRemovedPayload'];
 
 /**
- * What a target's `selector` holds: one W3C selector, or several of the same
- * segment.
+ * What the `selector` of a target, or of a body that links to a passage, holds:
+ * one W3C selector, or several of the same segment.
  */
 export type AnnotationSelector = components['schemas']['AnnotationSelector'];
 
@@ -9887,6 +10071,14 @@ export type BusSubscribeRequest = components['schemas']['BusSubscribeRequest'];
 export type Cancelled = components['schemas']['Cancelled'];
 
 /**
+ * The dispatcher's word that it moved a job to `cancelled`: a pending one on a
+ * `job:cancel-requested` or a `job:cancel`, or a running one its worker stopped
+ * and confirmed with `job:cancel`.
+ */
+export type CancelledJobConclusion =
+  components['schemas']['CancelledJobConclusion'];
+
+/**
  * definitions/tables/client/connection_states.ml: where a client's stream can
  * be, and where it can move from each.
  */
@@ -10255,6 +10447,13 @@ export type ExtractionMethod = components['schemas']['ExtractionMethod'];
 export type ExtractionOutcome = components['schemas']['ExtractionOutcome'];
 
 /**
+ * The dispatcher's word that the dead-worker sweep concluded a running job
+ * whose worker had gone silent, as a `job:fail` would have: it is retried when
+ * its budget allows, and failed otherwise.
+ */
+export type FailedJobConclusion = components['schemas']['FailedJobConclusion'];
+
+/**
  * The class of a job's failure, stated by the worker, where the failure is
  * still typed: at the gateway it is already text, and classing a failure by its
  * text is what this exists to avoid. A job no worker concluded, because its
@@ -10448,11 +10647,13 @@ export type GetTagSchemasResponse =
   components['schemas']['GetTagSchemasResponse'];
 
 /**
- * An annotation's graph presence. The node IS the annotation, so the full W3C
- * object is required — selectors and body included, which is what lets a client
- * place context annotations without a second fetch. Citations ride here too: an
- * inbound reference is its linking annotation, anchored by an `annotation-of`
- * edge to the resource it lives on and a `cites` edge to the focal resource.
+ * An annotation's graph presence. The node IS the annotation as the graph holds
+ * it, so the W3C object is required: its target's selectors are there, which is
+ * what lets a client place context annotations without a second fetch, and a
+ * link in its body is without the passage it names, which
+ * `browse:annotation-requested` gives. Citations ride here too: an inbound
+ * reference is its linking annotation, anchored by an `annotation-of` edge to
+ * the resource it lives on and a `cites` edge to the focal resource.
  */
 export type GraphAnnotationNode = components['schemas']['GraphAnnotationNode'];
 
@@ -10607,8 +10808,10 @@ export type JanusGraphConfig = components['schemas']['JanusGraphConfig'];
 
 /**
  * A job as the dispatcher holds it. Its `status` decides which timestamps and
- * outcome fields it carries. It is what a claim returns (`job:claimed`, always
- * `running`) and what the queue stores, inside a JobRecord.
+ * outcome fields it carries. It is what the queue stores, inside a JobRecord,
+ * what a claim returns (`job:claimed`, always `running`), and what a status and
+ * a list answer (`job:status-result`, `job:list-result`), a `yield` job's
+ * params there without their `context`.
  */
 export type Job = components['schemas']['Job'];
 
@@ -10663,6 +10866,12 @@ export type JobCancelResult = components['schemas']['JobCancelResult'];
 export type JobCancelled = components['schemas']['JobCancelled'];
 
 /**
+ * Payload for the job:cancelled domain event: the dispatcher's `job:conclude`
+ * of a cancellation, recorded in the job's resource's stream.
+ */
+export type JobCancelledPayload = components['schemas']['JobCancelledPayload'];
+
+/**
  * Command to persist a running job's completed-unit checkpoint AT unit
  * completion. Distinct from JobFailCommand's checkpoint, which lands only on a
  * clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so
@@ -10703,6 +10912,15 @@ export type JobCompleteCommand = components['schemas']['JobCompleteCommand'];
 export type JobCompletedPayload = components['schemas']['JobCompletedPayload'];
 
 /**
+ * What the dispatcher announces when it concludes a job itself, where no
+ * worker's `job:complete` or `job:fail` says so: a cancellation, or the
+ * dead-worker sweep's conclusion. It is emitted once the transition is written,
+ * reaches every client, and is recorded in the job's resource's stream, as
+ * `job:cancelled` or `job:failed`.
+ */
+export type JobConclusion = components['schemas']['JobConclusion'];
+
+/**
  * Create a job. A job description is its `jobType` and enough parameters to be
  * well formed: a `mark` job names its resource and, in its parameters, its
  * motivation; a `yield` job names its context.
@@ -10736,9 +10954,11 @@ export type JobFailed = components['schemas']['JobFailed'];
 
 /**
  * Payload for the job:failed domain event — a permanent fact of the resource,
- * not operational state. It carries the judgments the worker COMPUTED, not just
- * its message: at the log they are otherwise unrecoverable, the only remaining
- * witness being a flattened English string.
+ * not operational state. It is recorded of a worker's `job:fail`, and of the
+ * dispatcher's `job:conclude` when the dead-worker sweep concluded the job. It
+ * carries the judgments the emitter COMPUTED, not just its message: at the log
+ * they are otherwise unrecoverable, the only remaining witness being a
+ * flattened English string.
  */
 export type JobFailedPayload = components['schemas']['JobFailedPayload'];
 
@@ -10756,6 +10976,18 @@ export type JobFilter = components['schemas']['JobFilter'];
  * else. How one is made is no part of the rule.
  */
 export type JobId = components['schemas']['JobId'];
+
+/**
+ * Asks for one page of the knowledge base's open jobs, those `pending` or
+ * `running`, oldest first.
+ */
+export type JobListRequest = components['schemas']['JobListRequest'];
+
+/** One page of the knowledge base's open jobs. */
+export type JobListResponse = components['schemas']['JobListResponse'];
+
+/** The reply to `job:list-requested`. */
+export type JobListResult = components['schemas']['JobListResult'];
 
 /**
  * What the dispatcher records about a job beside its parameters.
@@ -10890,9 +11122,11 @@ export type JobStartedPayload = components['schemas']['JobStartedPayload'];
 /** Request to check the status of a job */
 export type JobStatusRequest = components['schemas']['JobStatusRequest'];
 
-export type JobStatusResponse = components['schemas']['JobStatusResponse'];
-
-/** Result of a job status request */
+/**
+ * The reply to `job:status-requested`: the job as the queue holds it, but that
+ * a `yield` job's params are given without their `context`, as an announcement
+ * gives them.
+ */
 export type JobStatusResult = components['schemas']['JobStatusResult'];
 
 /**
@@ -12937,9 +13171,9 @@ export type JobEventProgress = {
 };
 
 /**
- * The job failed, and the queue will try it again: its job:fail says
- * `willRetry`. Any other failure ends the delegation instead, as job.failed
- * (contract/JOBS.md).
+ * The job failed, and the queue will try it again: its job:fail, or the
+ * dispatcher's job:conclude of the sweep, which is one, says `willRetry`. Any
+ * other failure ends the delegation instead, as job.failed (contract/JOBS.md).
  */
 export type JobEventFailed = {
   kind: 'failed';
@@ -13168,23 +13402,23 @@ export type ArchivistMessagesRefusalsItem = {
    * on has no subscriber, i.e. the service that answers it has not connected
    * yet. Transient by nature (a peer still starting), which is what
    * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — the resource this command addressed does not exist in this
-   * knowledge base. A verdict, not a symptom: it is emitted only where the
-   * answer comes from the event store, which is the system of record, and never
-   * from a projection that may merely be lagging. Deterministic, so unlike
-   * `peer-unavailable` retrying is pointless — and consumers may act
-   * destructively on it (the SDK deletes a restored tab). Absence is not
-   * denial: a future 'exists, but not for you' must travel as its own code,
-   * never as this one. `unauthorized` — that code: the caller is authenticated
-   * but not permitted to do what it asked. A verdict about the CALLER, not the
-   * resource, so retrying under the same credential cannot succeed and a
-   * consumer must never spin on it; emitted by `job:claim` for a caller whose
-   * token carries no worker role. `none-pending` — a declined claim, not an
-   * error: the queue holds no pending job of the requested types. Nothing went
-   * wrong; the one code a consumer PARKS on, meaning 'nothing to do until a
-   * wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying
-   * neither is unclassified — a malformed record or a missing injection — and a
-   * consumer treats it as 'log it, assume nothing'.
+   * `not-found` — what this command named, a resource or an annotation on one,
+   * is not in this knowledge base as the Archivist holds it. A verdict, not a
+   * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+   * `browse:resource-requested` it is never the answer of a view that is
+   * missing or behind, so a consumer may act destructively on that one (the SDK
+   * deletes a restored tab). Absence is not denial: a future 'exists, but not
+   * for you' must travel as its own code, never as this one. `unauthorized` —
+   * that code: the caller is authenticated but not permitted to do what it
+   * asked. A verdict about the CALLER, not the resource, so retrying under the
+   * same credential cannot succeed and a consumer must never spin on it;
+   * emitted by `job:claim` for a caller whose token carries no worker role.
+   * `none-pending` — a declined claim, not an error: the queue holds no pending
+   * job of the requested types. Nothing went wrong; the one code a consumer
+   * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
+   * only. A `job:claim` refusal carrying neither is unclassified — a malformed
+   * record or a missing injection — and a consumer treats it as 'log it, assume
+   * nothing'.
    */
   code?: CommandErrorCode;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -13206,23 +13440,22 @@ export type ArchivistMessagesRefusalsItem = {
  * `peer-unavailable` — the channel this command was sent on has no subscriber,
  * i.e. the service that answers it has not connected yet. Transient by nature
  * (a peer still starting), which is what distinguishes it from a refusal:
- * retrying is the correct response. `not-found` — the resource this command
- * addressed does not exist in this knowledge base. A verdict, not a symptom: it
- * is emitted only where the answer comes from the event store, which is the
- * system of record, and never from a projection that may merely be lagging.
- * Deterministic, so unlike `peer-unavailable` retrying is pointless — and
- * consumers may act destructively on it (the SDK deletes a restored tab).
- * Absence is not denial: a future 'exists, but not for you' must travel as its
- * own code, never as this one. `unauthorized` — that code: the caller is
- * authenticated but not permitted to do what it asked. A verdict about the
- * CALLER, not the resource, so retrying under the same credential cannot
- * succeed and a consumer must never spin on it; emitted by `job:claim` for a
- * caller whose token carries no worker role. `none-pending` — a declined claim,
- * not an error: the queue holds no pending job of the requested types. Nothing
- * went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a
- * wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither
- * is unclassified — a malformed record or a missing injection — and a consumer
- * treats it as 'log it, assume nothing'.
+ * retrying is the correct response. `not-found` — what this command named, a
+ * resource or an annotation on one, is not in this knowledge base as the
+ * Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable`
+ * retrying is pointless. Of `browse:resource-requested` it is never the answer
+ * of a view that is missing or behind, so a consumer may act destructively on
+ * that one (the SDK deletes a restored tab). Absence is not denial: a future
+ * 'exists, but not for you' must travel as its own code, never as this one.
+ * `unauthorized` — that code: the caller is authenticated but not permitted to
+ * do what it asked. A verdict about the CALLER, not the resource, so retrying
+ * under the same credential cannot succeed and a consumer must never spin on
+ * it; emitted by `job:claim` for a caller whose token carries no worker role.
+ * `none-pending` — a declined claim, not an error: the queue holds no pending
+ * job of the requested types. Nothing went wrong; the one code a consumer PARKS
+ * on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A
+ * `job:claim` refusal carrying neither is unclassified — a malformed record or
+ * a missing injection — and a consumer treats it as 'log it, assume nothing'.
  */
 export type CommandErrorCode =
   'peer-unavailable' | 'not-found' | 'unauthorized' | 'none-pending';
@@ -13336,23 +13569,23 @@ export type DispatcherMessagesRefusalsItem = {
    * on has no subscriber, i.e. the service that answers it has not connected
    * yet. Transient by nature (a peer still starting), which is what
    * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — the resource this command addressed does not exist in this
-   * knowledge base. A verdict, not a symptom: it is emitted only where the
-   * answer comes from the event store, which is the system of record, and never
-   * from a projection that may merely be lagging. Deterministic, so unlike
-   * `peer-unavailable` retrying is pointless — and consumers may act
-   * destructively on it (the SDK deletes a restored tab). Absence is not
-   * denial: a future 'exists, but not for you' must travel as its own code,
-   * never as this one. `unauthorized` — that code: the caller is authenticated
-   * but not permitted to do what it asked. A verdict about the CALLER, not the
-   * resource, so retrying under the same credential cannot succeed and a
-   * consumer must never spin on it; emitted by `job:claim` for a caller whose
-   * token carries no worker role. `none-pending` — a declined claim, not an
-   * error: the queue holds no pending job of the requested types. Nothing went
-   * wrong; the one code a consumer PARKS on, meaning 'nothing to do until a
-   * wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying
-   * neither is unclassified — a malformed record or a missing injection — and a
-   * consumer treats it as 'log it, assume nothing'.
+   * `not-found` — what this command named, a resource or an annotation on one,
+   * is not in this knowledge base as the Archivist holds it. A verdict, not a
+   * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+   * `browse:resource-requested` it is never the answer of a view that is
+   * missing or behind, so a consumer may act destructively on that one (the SDK
+   * deletes a restored tab). Absence is not denial: a future 'exists, but not
+   * for you' must travel as its own code, never as this one. `unauthorized` —
+   * that code: the caller is authenticated but not permitted to do what it
+   * asked. A verdict about the CALLER, not the resource, so retrying under the
+   * same credential cannot succeed and a consumer must never spin on it;
+   * emitted by `job:claim` for a caller whose token carries no worker role.
+   * `none-pending` — a declined claim, not an error: the queue holds no pending
+   * job of the requested types. Nothing went wrong; the one code a consumer
+   * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
+   * only. A `job:claim` refusal carrying neither is unclassified — a malformed
+   * record or a missing injection — and a consumer treats it as 'log it, assume
+   * nothing'.
    */
   code?: CommandErrorCode;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -14022,6 +14255,24 @@ export type WorkerAnswerFormatsFormatsItem = {
   about: string;
   /** The JSON Schema of one element of the answer. */
   element: unknown;
+};
+
+export type WorkerGenerationChoicesTasksItem = {
+  /** What the job states. */
+  value: string;
+  /** What a client calls it, where it offers it. */
+  label: string;
+  /** What the model is asked for, in prose. */
+  asks: string;
+};
+
+export type WorkerGenerationChoicesStructuresItem = {
+  /** What the job states. */
+  value: string;
+  /** What a client calls it, where it offers it. */
+  label: string;
+  /** What the model is asked for, in prose. */
+  asks: string;
 };
 
 /**
@@ -15562,9 +15813,12 @@ export type DispatcherConfigTiming = {
    * lease, before redelivering its message.
    */
   ackWaitMs: number;
-  /** How long a concluded job is kept before it is deleted. */
+  /**
+   * How long a concluded job is kept before it is deleted, and how long after
+   * its last write a job record that does not decode is.
+   */
   retentionMs: number;
-  /** How often concluded jobs past `retentionMs` are deleted. */
+  /** How often the jobs and records past `retentionMs` are deleted. */
   retentionSweepMs: number;
   /**
    * The least time between two progress writes for one job; reports closer
@@ -15622,23 +15876,23 @@ export type ErrorsCodesBusRequestCodesItem = {
    * on has no subscriber, i.e. the service that answers it has not connected
    * yet. Transient by nature (a peer still starting), which is what
    * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — the resource this command addressed does not exist in this
-   * knowledge base. A verdict, not a symptom: it is emitted only where the
-   * answer comes from the event store, which is the system of record, and never
-   * from a projection that may merely be lagging. Deterministic, so unlike
-   * `peer-unavailable` retrying is pointless — and consumers may act
-   * destructively on it (the SDK deletes a restored tab). Absence is not
-   * denial: a future 'exists, but not for you' must travel as its own code,
-   * never as this one. `unauthorized` — that code: the caller is authenticated
-   * but not permitted to do what it asked. A verdict about the CALLER, not the
-   * resource, so retrying under the same credential cannot succeed and a
-   * consumer must never spin on it; emitted by `job:claim` for a caller whose
-   * token carries no worker role. `none-pending` — a declined claim, not an
-   * error: the queue holds no pending job of the requested types. Nothing went
-   * wrong; the one code a consumer PARKS on, meaning 'nothing to do until a
-   * wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying
-   * neither is unclassified — a malformed record or a missing injection — and a
-   * consumer treats it as 'log it, assume nothing'.
+   * `not-found` — what this command named, a resource or an annotation on one,
+   * is not in this knowledge base as the Archivist holds it. A verdict, not a
+   * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+   * `browse:resource-requested` it is never the answer of a view that is
+   * missing or behind, so a consumer may act destructively on that one (the SDK
+   * deletes a restored tab). Absence is not denial: a future 'exists, but not
+   * for you' must travel as its own code, never as this one. `unauthorized` —
+   * that code: the caller is authenticated but not permitted to do what it
+   * asked. A verdict about the CALLER, not the resource, so retrying under the
+   * same credential cannot succeed and a consumer must never spin on it;
+   * emitted by `job:claim` for a caller whose token carries no worker role.
+   * `none-pending` — a declined claim, not an error: the queue holds no pending
+   * job of the requested types. Nothing went wrong; the one code a consumer
+   * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
+   * only. A `job:claim` refusal carrying neither is unclassified — a malformed
+   * record or a missing injection — and a consumer treats it as 'log it, assume
+   * nothing'.
    */
   wire?: CommandErrorCode;
 };
@@ -16191,9 +16445,6 @@ export type JobProgressRequestParamsItem = {
 /** Which parameter this is. The client renders a localized name for it. */
 export type JobProgressRequestParamsItemLabel =
   'entity-types' | 'instructions' | 'tone' | 'density';
-
-export type JobStatusResponseStatus =
-  'pending' | 'running' | 'complete' | 'failed' | 'cancelled';
 
 export type KnowledgeGraphNodesItem =
   | components['schemas']['GraphResourceNode']

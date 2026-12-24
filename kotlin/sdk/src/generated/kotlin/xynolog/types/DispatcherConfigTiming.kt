@@ -16,9 +16,9 @@ public data class DispatcherConfigTiming(
     public val staleRunningMs: Long,
     /** How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message. */
     public val ackWaitMs: Long,
-    /** How long a concluded job is kept before it is deleted. */
+    /** How long a concluded job is kept before it is deleted, and how long after its last write a job record that does not decode is. */
     public val retentionMs: Long,
-    /** How often concluded jobs past `retentionMs` are deleted. */
+    /** How often the jobs and records past `retentionMs` are deleted. */
     public val retentionSweepMs: Long,
     /** The least time between two progress writes for one job; reports closer together than this are not written. */
     public val progressWriteIntervalMs: Long,

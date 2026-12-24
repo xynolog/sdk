@@ -125,7 +125,7 @@ public class XynologClient @JvmOverloads constructor(
     /** Attention: driving the other participants' viewers. */
     public val beckon: BeckonNamespaceImpl = BeckonNamespaceImpl(links)
 
-    /** Jobs: their lifecycle, their status and their cancellation. */
+    /** Jobs: their lifecycle, their status, the list of the open ones, their cancellation, and a worker's claiming of them. */
     public val job: JobNamespaceImpl = JobNamespaceImpl(links)
 
     /** The gateway's view of who is signed in. */

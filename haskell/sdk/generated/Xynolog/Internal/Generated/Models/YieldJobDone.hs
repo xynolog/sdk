@@ -14,12 +14,14 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 data YieldJobDone = YieldJobDone
   { yieldJobDoneResourceId :: ResourceId,
     yieldJobDoneResourceName :: Text,
-    yieldJobDoneTruncated :: Bool
+    yieldJobDoneTruncated :: Bool,
+    yieldJobDoneCitations :: Integer,
+    yieldJobDoneCitationsDropped :: Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON YieldJobDone where parseJSON = checked "YieldJobDone" $ withObject "YieldJobDone" (\fields -> YieldJobDone <$> (fields .: "resourceId") <*> (fields .: "resourceName") <*> (fields .: "truncated"))
+instance FromJSON YieldJobDone where parseJSON = checked "YieldJobDone" $ withObject "YieldJobDone" (\fields -> YieldJobDone <$> (fields .: "resourceId") <*> (fields .: "resourceName") <*> (fields .: "truncated") <*> (fields .: "citations") <*> (fields .: "citationsDropped"))
 
-instance ToJSON YieldJobDone where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (yieldJobDoneResourceId value))], [("resourceName", toJSON (yieldJobDoneResourceName value))], [("truncated", toJSON (yieldJobDoneTruncated value))]]))
+instance ToJSON YieldJobDone where toJSON value = Object (KM.fromList (concat [[("resourceId", toJSON (yieldJobDoneResourceId value))], [("resourceName", toJSON (yieldJobDoneResourceName value))], [("truncated", toJSON (yieldJobDoneTruncated value))], [("citations", toJSON (yieldJobDoneCitations value))], [("citationsDropped", toJSON (yieldJobDoneCitationsDropped value))]]))
 
 instance Held YieldJobDone where heldAs _ = Component "YieldJobDone"

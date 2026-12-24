@@ -17,6 +17,25 @@ the coming release's, and gathers its changes as they land.
   too.
 - The sdk conformance driver's `put` takes `originatedFrom`, a
   `ResourceOrigin`, for Protocol's `sdk/wire/content-upload`.
+- `client.job.conclude`: every `job:conclude`, the dispatcher's announcement of
+  an end no worker reports (Protocol 5eb0791, protocol#273). A
+  `xynolog.types.JobConclusion` is a `CancelledJobConclusion`, or a
+  `FailedJobConclusion` of a job whose worker went silent. A resource's scope
+  carries the recorded cancellation, `job:cancelled`, a `JobCancelledPayload`.
+- `client.job.list`: one page of a knowledge base's open jobs, or of one
+  resource's, oldest first (protocol#274), a `JobListResponse`. Its
+  `JobListRequest` states `offset` and `limit`, 1 to 200; neither has a
+  default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `cancelled_by` of a `JobCancelled`, a
+  `CancelledJobConclusion` and a `JobCancelledPayload`, and
+  `cancel_requested_by` of a `JobRunning`. `None` says the queue has no record
+  of it.
+- `xynolog.types.SpecificResource` has a `selector`: the passage of its source
+  it names, as a generation's citation states it (protocol#271).
+- `xynolog.service_tables.WORKER_GENERATION_CHOICES`: the tasks and the
+  structures a generation can be asked for, each with the label a client offers
+  it by (protocol#272).
 
 ### Changed
 
@@ -24,6 +43,30 @@ the coming release's, and gathers its changes as they land.
   `ResourceDescriptor` and of a `ScoredResource` is a `ResourceOrigin`, where
   it was a `str` that no released service wrote. A reader built on an SDK of
   0.8.4 or earlier refuses a reply that holds one.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `client.job.status`, `client.job.poll_until_complete` and its `on_status`
+  give a `xynolog.types.Job`, where they gave a `JobStatusResponse`, which is
+  gone, and `JobStatusResponseStatus` with it. A `Job` is the member of its
+  state, `JobPending`, `JobRunning`, `JobComplete`, `JobFailed` or
+  `JobCancelled`, which a `match` tells apart. Its id, type, requester and
+  creation time are in its `metadata`, and its `params` are there too. `result`
+  is on a `JobComplete` alone, a `JobStoredResultEmpty` when the job completed
+  without one, and `error` and `failure_class` are on a `JobFailed` alone. A
+  dispatcher that answers the old shape is refused: a follower that asks one
+  for a job's status ends with a `TransportError` coded `error`.
+- **Breaking:** a `YieldJobDone` states its `citations`, those made, and its
+  `citations_dropped`, those the model wrote that were not (protocol#271). A
+  worker that completes a `yield` job states both, and a completion without
+  them is refused.
+- `client.mark.delegate` and `client.yield_.delegate` follow `job:conclude`
+  (protocol#273). A cancellation ends the delegation with `job.cancelled` when
+  it is announced, not at the next ask for the job's status. The conclusion of
+  a job whose worker went silent is given as the `job:fail` it stands for: a
+  `JobEventFailed` when the queue will try the job again, and `job.failed` with
+  its `failure_class` when it will not.
+- A commit nobody acknowledged is `probe-refused` when the knowledge base
+  answers `not-found` for its last annotation (protocol#270), as it is for a
+  refusal with no code. It was `probe-unreachable`.
 
 ## 0.8.4
 

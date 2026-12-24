@@ -369,8 +369,8 @@ jobPollClockCases protocol fixtures = do
     asks <- newTVarIO 0
     timedOut <- newTVarIO 0
     identity <- either (ioError . userError) pure (mkJobId "polled-job")
-    base <- fixture fixtures "JobStatusResponse"
-    let running = JobStatusResult base {jobStatusResponseJobId = identity, jobStatusResponseStatus = JobStatusResponseStatusRunning}
+    held <- fixture fixtures "JobRunning"
+    let running = JobStatusResult (JobJobRunning held {jobRunningMetadata = (jobRunningMetadata held) {jobMetadataId = identity}})
     (client, _) <- inProcessClient time $ \input frame -> do
       unless (busFrameChannel frame == Channel.channelName Channel.JobStatusRequested) (ioError (userError "unexpected job poll request"))
       atomically (modifyTVar' asks (+ 1))

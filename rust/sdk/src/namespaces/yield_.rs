@@ -15,8 +15,8 @@ use crate::transport::{ContentTransport, Upload};
 use crate::types::ResourceId;
 use crate::types::{
     CloneResourceWithTokenResponse, CreateFromTokenOptions, CreateResourceResponse,
-    GatheredContextFocus, GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest,
-    YieldCloneTokenRequest, YieldJobCompleteCommand, YieldJobCreateCommand,
+    GenerationJobParams, ResourceDescriptor, YieldCloneResourceRequest, YieldCloneTokenRequest,
+    YieldJobCompleteCommand, YieldJobCreateCommand,
 };
 use crate::types::{Envelope, PutBinaryRequest, byte_source_of};
 use std::sync::Arc;
@@ -64,15 +64,10 @@ impl YieldNamespace for Yield {
     ) -> Delegation<YieldJobCompleteCommand> {
         let within = stall_deadline_ms
             .map_or_else(|| stall_deadline(params.max_tokens), Duration::from_millis);
-        let resource_id = match &params.context.focus {
-            GatheredContextFocus::Resource(focus) => focus.resource.id.clone(),
-            GatheredContextFocus::Annotation(focus) => focus.source_resource.id.clone(),
-        };
         follow(
             self.links.clone(),
             Following {
                 create: YieldJobCreateCommand::new(params).into(),
-                resource_id,
                 stall: Some(within),
             },
         )

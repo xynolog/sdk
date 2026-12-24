@@ -109,6 +109,8 @@ describe('isMarkJobResult and isYieldJobResult', () => {
     resourceId: resourceId('res-new'),
     resourceName: 'New',
     truncated: false,
+    citations: 0,
+    citationsDropped: 0,
   };
   const decline = { declined: true as const, reason: 'empty' as const };
 

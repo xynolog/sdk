@@ -16,7 +16,6 @@ from xynolog.types import (
     CloneResourceWithTokenResponse,
     CreateFromTokenOptions,
     CreateResourceResponse,
-    GatheredContextFocusResource,
     GenerationJobParams,
     PutBinaryRequest,
     ResourceDescriptor,
@@ -61,11 +60,9 @@ class YieldNamespace:
         `generation_stall_deadline_ms(params.max_tokens)` when none is
         stated, asks for that job to be cancelled and ends as stalled.
         """
-        focus = params.context.focus
-        about = focus.resource.id if isinstance(focus, GatheredContextFocusResource) else focus.source_resource.id
         within = generation_stall_deadline_ms(params.max_tokens) if stall_deadline_ms is None else stall_deadline_ms
         create = YieldJobCreateCommand(job_type="yield", params=stated(params))
-        return follow(self._links, create, YieldJobCompleteCommand, resource_id=about, stall_ms=within)
+        return follow(self._links, create, YieldJobCompleteCommand, stall_ms=within)
 
     async def clone_token(self, resource_id: ResourceId) -> CloneResourceWithTokenResponse:
         """A token another resource can be created from: a clone of this one."""

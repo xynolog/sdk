@@ -16,6 +16,25 @@ the coming release's, and gathers its changes as they land.
   (Protocol c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
+- `job.conclude()`: every `job:conclude`, the dispatcher's announcement of an
+  end no worker reports (Protocol 5eb0791, protocol#273). A
+  `types::JobConclusion` is a `CancelledJobConclusion`, or a
+  `FailedJobConclusion` of a job whose worker went silent. A resource's scope
+  carries the recorded cancellation, `channels::JobCancelled`, whose event is a
+  `types::JobCancelledPayload`.
+- `job.list(page)`: one page of a knowledge base's open jobs, or of one
+  resource's, oldest first (protocol#274). Its `types::JobListRequest` states
+  `offset` and `limit`, 1 to 200; neither has a default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `cancelled_by` of a `types::JobCancelled`, a
+  `types::CancelledJobConclusion` and a `types::JobCancelledPayload`, and
+  `cancel_requested_by` of a `types::JobRunning`. `None` says the queue has no
+  record of it.
+- `types::SpecificResource` has a `selector`: the passage of its source it
+  names, as a generation's citation states it (protocol#271).
+- `service_tables::worker_generation_choices`: the tasks and the structures a
+  generation can be asked for, each with the label a client offers it by
+  (protocol#272).
 
 ### Changed
 
@@ -26,6 +45,38 @@ the coming release's, and gathers its changes as they land.
   `PutBinaryRequest`, `ResourceUpload`, `YieldCreateCommand` and
   `ResourceCreatedPayload` gain an `originated_from`, so a struct literal of
   any of them states it.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `job.status`, `job.poll_until_complete` and its `on_status` give a
+  `types::Job`, where they gave a `types::JobStatusResponse`, which is gone, as
+  `JobStatusResponseStatus` is. A match on it gives the state the job is in,
+  such as a `JobComplete`. Its id, type, requester and creation time are in its
+  `metadata`, and its `params` are there too. A dispatcher that answers the old
+  shape is refused: a follower that asks one for a job's status ends with
+  `error`.
+- **Breaking:** a `types::YieldJobDone` states its `citations`, those made, and
+  its `citations_dropped`, those the model wrote that were not (protocol#271).
+  A worker that completes a `yield` job states both, and a completion without
+  them is refused.
+- **Breaking:** a struct literal of a `types::JobCancelled`, a
+  `types::JobRunning` or a `types::SpecificResource` states its new member, and
+  one of a `types::JobCancelRequest` the `_user_id` the gateway stamps.
+  `JobCancelRequest::new` makes one without it.
+- **Breaking:** `prelude::JobNamespace` has `conclude` and `list`, so what
+  implements it states both. `types::ChannelName`, `ScopedChannelName`,
+  `UnscopedChannelName` and `OperationName` name the new channels, so a match
+  that lists every one of them states those too.
+- `mark.delegate` and `yield_.delegate` follow `job:conclude` (protocol#273). A
+  cancellation ends the delegation with `job.cancelled` when it is announced,
+  not at the next ask for the job's status. The conclusion of a job whose
+  worker went silent is given as the `job:fail` it stands for: a
+  `JobEvent::Failed` when the queue will try the job again, and `job.failed`
+  with its `failure_class` when it will not.
+- A delegated job's events are given in the order its frames came, whichever
+  of its channels each came on. Frames of two channels that were waiting at
+  once could be given out of it.
+- A commit nobody acknowledged is `ProbeRefused` when the knowledge base
+  answers `not-found` for its last annotation (protocol#270), as it is for a
+  refusal with no code. It was `ProbeUnreachable`.
 
 ## 0.8.4
 

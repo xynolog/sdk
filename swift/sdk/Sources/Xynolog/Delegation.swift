@@ -24,7 +24,7 @@ public struct JobError: DelegationFailure, CustomStringConvertible {
 }
 protocol FollowedCompletion: Codable, Sendable {
   static func matching(_ completion: JobCompleteCommand) throws -> Self
-  static func learned(_ status: JobStatusResponse, resource: ResourceId) throws -> Self
+  static func learned(_ job: JobComplete) throws -> Self
 }
 private func wrongCompletion() -> TransportError {
   TransportError(.error, "The job's completion is not the delegated verb's")
@@ -36,16 +36,16 @@ extension MarkJobCompleteCommand: FollowedCompletion {
     case .yieldJobCompleteCommand: throw wrongCompletion()
     }
   }
-  static func learned(_ status: JobStatusResponse, resource: ResourceId) throws -> Self {
-    guard status.type == .mark else { throw wrongCompletion() }
+  static func learned(_ job: JobComplete) throws -> Self {
+    guard job.metadata.type == .mark else { throw wrongCompletion() }
     let result: MarkJobResult?
-    switch status.result {
-    case nil, .empty: result = nil
+    switch job.result {
+    case .empty: result = nil
     case .jobResult(.markJobDone(let value)): result = .markJobDone(value)
     case .jobResult(.jobDeclined(let value)): result = .jobDeclined(value)
     case .jobResult(.yieldJobDone): throw wrongCompletion()
     }
-    return Self(resourceId: resource, jobId: status.jobId, result: result)
+    return Self(resourceId: job.params.resourceId, jobId: job.metadata.id, result: result)
   }
 }
 extension YieldJobCompleteCommand: FollowedCompletion {
@@ -55,15 +55,15 @@ extension YieldJobCompleteCommand: FollowedCompletion {
     case .markJobCompleteCommand: throw wrongCompletion()
     }
   }
-  static func learned(_ status: JobStatusResponse, resource: ResourceId) throws -> Self {
-    guard status.type == .yield else { throw wrongCompletion() }
+  static func learned(_ job: JobComplete) throws -> Self {
+    guard job.metadata.type == .yield else { throw wrongCompletion() }
     let result: YieldJobResult?
-    switch status.result {
-    case nil, .empty: result = nil
+    switch job.result {
+    case .empty: result = nil
     case .jobResult(.yieldJobDone(let value)): result = .yieldJobDone(value)
     case .jobResult(.jobDeclined(let value)): result = .jobDeclined(value)
     case .jobResult(.markJobDone): throw wrongCompletion()
     }
-    return Self(resourceId: resource, jobId: status.jobId, result: result)
+    return Self(resourceId: job.params.resourceId, jobId: job.metadata.id, result: result)
   }
 }

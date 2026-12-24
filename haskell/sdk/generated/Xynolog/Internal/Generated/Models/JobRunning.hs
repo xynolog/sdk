@@ -11,6 +11,7 @@ import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobMetadata
 import Xynolog.Internal.Generated.Models.JobParams
 import Xynolog.Internal.Generated.Models.JobStoredProgress
+import Xynolog.Internal.Generated.Models.UserId
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobRunning = JobRunning
@@ -18,13 +19,14 @@ data JobRunning = JobRunning
     jobRunningMetadata :: JobMetadata,
     jobRunningParams :: JobParams,
     jobRunningStartedAt :: Text,
-    jobRunningProgress :: JobStoredProgress
+    jobRunningProgress :: JobStoredProgress,
+    jobRunningCancelRequestedBy :: Maybe UserId
   }
   deriving (Eq, Show)
 
-instance FromJSON JobRunning where parseJSON = checked "JobRunning" $ withObject "JobRunning" (\fields -> JobRunning <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params") <*> (fields .: "startedAt") <*> (fields .: "progress"))
+instance FromJSON JobRunning where parseJSON = checked "JobRunning" $ withObject "JobRunning" (\fields -> JobRunning <$> (fields .: "status") <*> (fields .: "metadata") <*> (fields .: "params") <*> (fields .: "startedAt") <*> (fields .: "progress") <*> optional fields "cancelRequestedBy")
 
-instance ToJSON JobRunning where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobRunningStatus value))], [("metadata", toJSON (jobRunningMetadata value))], [("params", toJSON (jobRunningParams value))], [("startedAt", toJSON (jobRunningStartedAt value))], [("progress", toJSON (jobRunningProgress value))]]))
+instance ToJSON JobRunning where toJSON value = Object (KM.fromList (concat [[("status", toJSON (jobRunningStatus value))], [("metadata", toJSON (jobRunningMetadata value))], [("params", toJSON (jobRunningParams value))], [("startedAt", toJSON (jobRunningStartedAt value))], [("progress", toJSON (jobRunningProgress value))], optionalPair "cancelRequestedBy" (jobRunningCancelRequestedBy value)]))
 
 instance Held JobRunning where heldAs _ = Component "JobRunning"
 

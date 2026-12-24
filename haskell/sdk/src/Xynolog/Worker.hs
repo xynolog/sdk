@@ -575,7 +575,8 @@ commit job resource annotations = withMVar (heldGate job) $ \() -> do
               )
           let evidence = case probe of
                 Right _ -> DurabilityEvidenceProbeConfirmed
-                Left failure | Just refusedProbe <- fromException failure, busRequestErrorCode refusedProbe == BusRequestRejected -> DurabilityEvidenceProbeRefused
+                -- The question was answered, and not with the annotation: it is not there, or the read failed.
+                Left failure | Just refusedProbe <- fromException failure, busRequestErrorCode refusedProbe `elem` [BusRequestNotFound, BusRequestRejected] -> DurabilityEvidenceProbeRefused
                 Left _ -> DurabilityEvidenceProbeUnreachable
           observeDurability job evidence
           unless (evidence == DurabilityEvidenceProbeConfirmed) (throwIO problem)

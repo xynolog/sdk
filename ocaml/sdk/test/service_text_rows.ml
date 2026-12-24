@@ -304,12 +304,24 @@ let rows : row list =
         Xynolog.Service_texts.archivist_messages_refusals_resource_not_found ();
     };
     {
-      function_ = "archivist_messages_refusals_annotation_not_found";
+      function_ = "archivist_messages_refusals_annotated_resource_not_found";
       table = "archivist/messages.json";
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
       place = [ "refusals"; "16"; "message" ];
+      filled =
+        Xynolog.Service_texts
+        .archivist_messages_refusals_annotated_resource_not_found
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "archivist_messages_refusals_annotation_not_found";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "refusals"; "17"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_annotation_not_found
           ();
@@ -320,7 +332,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "17"; "message" ];
+      place = [ "refusals"; "18"; "message" ];
       filled = Xynolog.Service_texts.archivist_messages_refusals_path_escapes ();
     };
     {
@@ -329,7 +341,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "18"; "message" ];
+      place = [ "refusals"; "19"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_path_not_found ();
     };
@@ -339,7 +351,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "19"; "message" ];
+      place = [ "refusals"; "20"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_clone_source_not_found
           ();
@@ -350,7 +362,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "20"; "message" ];
+      place = [ "refusals"; "21"; "message" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_refusals_clone_content_not_found ();
@@ -361,7 +373,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "21"; "message" ];
+      place = [ "refusals"; "22"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_invalid_token ();
     };
@@ -371,7 +383,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "22"; "message" ];
+      place = [ "refusals"; "23"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_token_expired ();
     };
@@ -381,7 +393,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "23"; "message" ];
+      place = [ "refusals"; "24"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_token_source_not_found
           ();
@@ -661,14 +673,47 @@ let rows : row list =
         Xynolog.Service_texts.dispatcher_messages_refusals_claim_without_user ();
     };
     {
-      function_ = "dispatcher_messages_refusals_job_not_found";
+      function_ = "dispatcher_messages_refusals_cancel_without_user";
       table = "dispatcher/messages.json";
       json =
         Xynolog.Service_tables.Dispatcher_messages.t_json
           Xynolog.Service_tables.Dispatcher_messages.table;
       place = [ "refusals"; "7"; "message" ];
       filled =
+        Xynolog.Service_texts.dispatcher_messages_refusals_cancel_without_user
+          ();
+    };
+    {
+      function_ = "dispatcher_messages_refusals_job_not_found";
+      table = "dispatcher/messages.json";
+      json =
+        Xynolog.Service_tables.Dispatcher_messages.t_json
+          Xynolog.Service_tables.Dispatcher_messages.table;
+      place = [ "refusals"; "8"; "message" ];
+      filled =
         Xynolog.Service_texts.dispatcher_messages_refusals_job_not_found ();
+    };
+    {
+      function_ = "dispatcher_messages_refusals_list_too_large";
+      table = "dispatcher/messages.json";
+      json =
+        Xynolog.Service_tables.Dispatcher_messages.t_json
+          Xynolog.Service_tables.Dispatcher_messages.table;
+      place = [ "refusals"; "9"; "message" ];
+      filled =
+        Xynolog.Service_texts.dispatcher_messages_refusals_list_too_large
+          ~bytes:"{bytes}" ~max_body_bytes:"{maxBodyBytes}";
+    };
+    {
+      function_ = "dispatcher_messages_refusals_list_not_sent";
+      table = "dispatcher/messages.json";
+      json =
+        Xynolog.Service_tables.Dispatcher_messages.t_json
+          Xynolog.Service_tables.Dispatcher_messages.table;
+      place = [ "refusals"; "10"; "message" ];
+      filled =
+        Xynolog.Service_texts.dispatcher_messages_refusals_list_not_sent
+          ~why:"{why}";
     };
     {
       function_ = "dispatcher_messages_errors_presumed_dead";
@@ -3812,13 +3857,51 @@ let rows : row list =
           ~resource_id:"{resourceId}";
     };
     {
+      function_ = "worker_messages_logged_citation_repeated_fields_resource_id";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "56"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_citation_repeated_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_citation_passage_unread_fields_resource_id";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "57"; "fields"; "resourceId" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_citation_passage_unread_fields_resource_id
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ =
+        "worker_messages_logged_citation_passage_unread_fields_annotation_id";
+      table = "worker/messages.json";
+      json =
+        Xynolog.Service_tables.Worker_messages.t_json
+          Xynolog.Service_tables.Worker_messages.table;
+      place = [ "logged"; "57"; "fields"; "annotationId" ];
+      filled =
+        Xynolog.Service_texts
+        .worker_messages_logged_citation_passage_unread_fields_annotation_id
+          ~annotation_id:"{annotationId}";
+    };
+    {
       function_ =
         "worker_messages_logged_extension_of_another_format_fields_job_id";
       table = "worker/messages.json";
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "56"; "fields"; "jobId" ];
+      place = [ "logged"; "58"; "fields"; "jobId" ];
       filled =
         Xynolog.Service_texts
         .worker_messages_logged_extension_of_another_format_fields_job_id
@@ -3831,7 +3914,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "56"; "fields"; "storageUri" ];
+      place = [ "logged"; "58"; "fields"; "storageUri" ];
       filled =
         Xynolog.Service_texts
         .worker_messages_logged_extension_of_another_format_fields_storage_uri
@@ -3844,7 +3927,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "56"; "fields"; "format" ];
+      place = [ "logged"; "58"; "fields"; "format" ];
       filled =
         Xynolog.Service_texts
         .worker_messages_logged_extension_of_another_format_fields_format
@@ -3857,7 +3940,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Worker_messages.t_json
           Xynolog.Service_tables.Worker_messages.table;
-      place = [ "logged"; "56"; "fields"; "expectedExtension" ];
+      place = [ "logged"; "58"; "fields"; "expectedExtension" ];
       filled =
         Xynolog.Service_texts
         .worker_messages_logged_extension_of_another_format_fields_expected_extension

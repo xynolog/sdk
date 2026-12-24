@@ -247,7 +247,7 @@ lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
   require "settled job still reported progress" (after == Left Worker.JobAlreadySettled)
 
 commits :: Map.Map Text Value -> IO ()
-commits fixtures = forM_ [0 :: Int .. 3] $ \mode -> rig fixtures $ \rigValue@(Rig _ _ _ clock _) -> do
+commits fixtures = forM_ [0 :: Int .. 4] $ \mode -> rig fixtures $ \rigValue@(Rig _ _ _ clock _) -> do
   job <- acquire fixtures rigValue
   annotation <- fixture fixtures "Annotation"
   running <- async (Worker.commit job (Worker.resourceId job) [annotation])
@@ -259,15 +259,16 @@ commits fixtures = forM_ [0 :: Int .. 3] $ \mode -> rig fixtures $ \rigValue@(Ri
       probe <- outgoing rigValue (channelName BrowseAnnotationRequested)
       case mode of
         1 -> fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
-        2 -> reply rigValue probe BrowseAnnotationFailed (CommandError {commandErrorCode = Nothing, commandErrorDetails = Nothing, commandErrorMessage = "probe refused"})
+        2 -> reply rigValue probe BrowseAnnotationFailed (CommandError {commandErrorCode = Nothing, commandErrorDetails = Nothing, commandErrorMessage = "the view is unreadable"})
+        3 -> reply rigValue probe BrowseAnnotationFailed (CommandError {commandErrorCode = Just CommandErrorCodeNotFound, commandErrorDetails = Nothing, commandErrorMessage = "Annotation not found"})
         _ -> atomically (writeTVar clock 20000000)
   outcome <- try (wait running) :: IO (Either BusRequestError ())
   require "commit outcome disagrees with its observation" (case outcome of Right () -> mode < 2; Left failure -> mode >= 2 && busRequestErrorCode failure == Code.BusRequestTimeout)
   Worker.fail job "finished test" Nothing
   said <- outgoing rigValue (channelName JobFail)
   payload <- decode (Object (busFramePayloadAdditionalProperties (busFramePayload said)))
-  let expected = case mode of 2 -> Just DurabilityEvidenceProbeRefused; 3 -> Just DurabilityEvidenceProbeUnreachable; _ -> Nothing
-  require "failed job misstated durability or retry budget" (jobFailCommandDurability payload == expected && jobFailCommandWillRetry payload == Just True)
+  let expected = case mode of 2 -> Just DurabilityEvidenceProbeRefused; 3 -> Just DurabilityEvidenceProbeRefused; 4 -> Just DurabilityEvidenceProbeUnreachable; _ -> Nothing
+  require ("failed job misstated durability or retry budget: " ++ show payload) (jobFailCommandDurability payload == expected && jobFailCommandWillRetry payload == Just True)
 
 failedSettle :: Map.Map Text Value -> IO ()
 failedSettle fixtures = rig fixtures $ \rigValue@(Rig _ _ _ _ broken) -> do

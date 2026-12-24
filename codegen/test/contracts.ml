@@ -83,7 +83,7 @@ let member_lines () =
   some "a method" (Some "Claim")
     (named "    public Claims Claim(ClaimOptions options) => new(transport);");
   some "a generic return, and Async" (Some "StatusAsync")
-    (named "    public async Task<JobStatusResponse> StatusAsync(JobId id) =>");
+    (named "    public async Task<Job> StatusAsync(JobId id) =>");
   some "a call is no member" None (named "        var status = Status(id);");
   some "a property" (Some "Cache")
     (named "    public Cache<K, V> Cache { get; }");

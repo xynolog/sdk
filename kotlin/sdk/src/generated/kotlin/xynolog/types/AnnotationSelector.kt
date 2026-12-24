@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a target's `selector` holds: one W3C selector, or several of the same segment. */
+/** What the `selector` of a target, or of a body that links to a passage, holds: one W3C selector, or several of the same segment. */
 @Generated
 @Serializable(with = AnnotationSelectorSerializer::class)
 public sealed interface AnnotationSelector {

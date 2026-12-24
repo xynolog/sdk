@@ -16,6 +16,22 @@ the coming release's, and gathers its changes as they land.
   (Protocol c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
+- `job.conclude`: every `job:conclude`, the dispatcher's announcement of an end
+  no worker reports (Protocol 5eb0791, protocol#273). A `JobConclusion` is a
+  `CancelledJobConclusion`, or a `FailedJobConclusion` of a job whose worker
+  went silent. A resource's scope carries the recorded cancellation,
+  `job:cancelled`, a `JobCancelledPayload`.
+- `job.list`: one page of a knowledge base's open jobs, or of one resource's,
+  oldest first (protocol#274). Its `JobListRequest` states `offset` and
+  `limit`, 1 to 200; neither has a default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `cancelledBy` of a `JobCancelled`, a `CancelledJobConclusion`
+  and a `JobCancelledPayload`, and `cancelRequestedBy` of a `JobRunning`. Nil
+  says the queue has no record of it.
+- `SpecificResource` has a `selector`: the passage of its source it names, as a
+  generation's citation states it (protocol#271).
+- `workerGenerationChoices`: the tasks and the structures a generation can be
+  asked for, each with the label a client offers it by (protocol#272).
 
 ### Changed
 
@@ -25,6 +41,27 @@ the coming release's, and gathers its changes as they land.
   wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
   holds one. `YieldCreateCommand` and `ResourceCreatedPayload` gain the same
   member, nil unless it is stated.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `job.status`, `job.pollUntilComplete` and its `onStatus` give a `Job`, where
+  they gave a `JobStatusResponse`, which is gone. Its case is the state it is
+  in, such as `.jobComplete`, a `JobComplete`. It states its `metadata`, with
+  its id, type, requester and creation time, and its `params`. The answer of a
+  dispatcher that gives the old shape is refused, and a follower that asks one
+  for a job's status ends with `error`.
+- **Breaking:** a `YieldJobDone` states its `citations`, those made, and its
+  `citationsDropped`, those the model wrote that were not (protocol#271), and
+  its initializer takes both. A worker that completes a `yield` job states
+  both, and a completion without them is refused.
+- **Breaking:** a type of your own that conforms to `JobNamespaceProtocol` must
+  have `conclude` and `list`, and a `switch` that names every case of
+  `ChannelName`, `ScopedChannelName`, `UnscopedChannelName` or `OperationName`
+  must name the new channels'.
+- `mark.delegate` and `yield.delegate` follow `job:conclude` (protocol#273). A
+  cancellation ends the delegation with `job.cancelled` when it is announced,
+  not at the next ask for the job's status. The conclusion of a job whose
+  worker went silent is given as the `job:fail` it stands for: a
+  `JobEvent.failed` when the queue will try the job again, and `job.failed`
+  with its `failureClass` when it will not.
 
 ## 0.8.4
 

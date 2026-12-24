@@ -215,9 +215,12 @@ Closing the client ends an unfinished operation with `bus.closed`.
 `mark.delegate` and `yield.delegate` return a `Delegation` of that verb's typed
 completion. Iteration reports creation first, then progress, retry setbacks and
 refused frames, and finally completion. Awaiting `completed()` returns just the
-completion. A refused frame of a job's progress, completion or failure,
-`JobEvent.refused`, names its channel and its fault; it names no job and is no
-word of one, so the follower goes on and goes on counting the job's silence.
+completion. A refused frame of a job's progress, completion, failure or
+conclusion, `JobEvent.refused`, names its channel and its fault; it names no job
+and is no word of one, so the follower goes on and goes on counting the job's
+silence. Where no worker says how a job ended, the dispatcher concludes it: a
+cancellation ends the follower with `job.cancelled`, and the conclusion of a job
+whose worker went silent is followed as the failure it stands for.
 A quiet job is checked through status polling, one request at a time; retry
 setbacks keep the follower alive. A status ask that fails is asked again at the
 next poll only when `retryRules.follow` names its code; any other failure ends
@@ -226,13 +229,14 @@ running. A generation's stall deadline grows with its
 requested length unless supplied explicitly. Stalling asks for job cancellation;
 cancelling the follower itself stops observing and leaves the job running.
 
-`job.queued`, `progress`, `complete` and `fail` are independent typed listeners
-that start when asked for. `pollUntilComplete` reports every status through its
-optional callback and bounds requests and sleeps by the caller's deadline. Named
-no `everyMs` in its `JobPollOptions`, it asks every `jobPollMs`; named no
-`withinMs`, it fails as timed out
-`jobPollTimeoutMs` after its first ask, as `protocol/specs/src/client/timing.json`
-states them.
+`job.queued`, `progress`, `complete`, `fail` and `conclude` are independent typed
+listeners that start when asked for. `job.status` gives the `Job` as the queue
+holds it, whose case is its status, and `job.list` one page of the open jobs,
+oldest first. `pollUntilComplete` gives the job as it ended, reports each answer
+through its optional callback and bounds requests and sleeps by the caller's
+deadline. Named no `everyMs` in its `JobPollOptions`, it asks every `jobPollMs`;
+named no `withinMs`, it fails as timed out `jobPollTimeoutMs` after its first
+ask, as `protocol/specs/src/client/timing.json` states them.
 
 Workers configure their HTTP transport with `jobClaimChannels` and add
 `jobCommitChannels` when they write annotations. Iterate `client.job.claim`
@@ -375,9 +379,9 @@ opened afresh for each sending of them, with their length when it is known.
 its source states its length, and `finished` with the resource made. An upload that fails throws to
 its awaiter and reports no `finished`; one whose source fails, or gives other than the length it
 states, is not sent again and throws `TransportError` `.error` with the source's error as `cause`. Custom content transports supply
-`getAnnotations(_:)` for the live annotation list. The client implements all 66
+`getAnnotations(_:)` for the live annotation list. The client implements all 68
 namespace methods: vocabulary writes, binding,
-attention, authentication/status, annotation writes, job events/status/cancellation,
+attention, authentication/status, annotation writes, job events/status/lists/cancellation,
 gather/search operations, delegation, uploads and cloning, and Browse history,
 directory, knowledge-base, navigation, graph, decoded and anchored text, and
 binary reads. Browse also offers live resource details, annotations, event

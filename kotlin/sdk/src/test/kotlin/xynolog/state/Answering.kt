@@ -29,11 +29,20 @@ private val JOBS = Respond { operation, payload ->
         "job:create" -> JsonObject(mapOf("jobId" to JsonPrimitive("job-1")))
         "job:status-requested" -> JsonObject(
             mapOf(
-                "jobId" to JsonPrimitive("job-1"),
-                "type" to JsonPrimitive("mark"),
                 "status" to JsonPrimitive("running"),
-                "userId" to JsonPrimitive("did:web:example.org:users:alice"),
-                "created" to JsonPrimitive("2026-10-01T00:00:00.000Z"),
+                "metadata" to JsonObject(
+                    mapOf(
+                        "id" to JsonPrimitive("job-1"),
+                        "type" to JsonPrimitive("mark"),
+                        "userId" to JsonPrimitive("did:web:example.org:users:alice"),
+                        "created" to JsonPrimitive("2026-10-01T00:00:00.000Z"),
+                        "retryCount" to JsonPrimitive(0),
+                        "maxRetries" to JsonPrimitive(1),
+                    ),
+                ),
+                "params" to JsonObject(mapOf("resourceId" to JsonPrimitive("res-1"))),
+                "startedAt" to JsonPrimitive("2026-10-01T00:00:01.000Z"),
+                "progress" to JsonObject(emptyMap()),
             ),
         )
         else -> REFUSE_UNSCRIPTED.respond(operation, payload)

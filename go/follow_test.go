@@ -28,7 +28,7 @@ import (
 const followContext = `{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`
 
 // generated is what a yield job reports it made.
-const generated = `{"resourceId":"res-summary","resourceName":"A summary","truncated":false}`
+const generated = `{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}`
 
 var (
 	jobCreate   = bus.JobCreate.Request().Channel()
@@ -37,6 +37,7 @@ var (
 	jobProgress = bus.JobReportProgress.Channel()
 	jobComplete = bus.JobComplete.Channel()
 	jobFail     = bus.JobFail.Channel()
+	jobConclude = bus.JobConclude.Channel()
 )
 
 // jobTiming is the client's waits, with a followed job's silence and status
@@ -129,11 +130,30 @@ func progressOf(percentage float64) map[string]any {
 	return map[string]any{"percentage": percentage, "progress": map[string]any{"percentage": percentage}}
 }
 
-// statusOf is the response of a job:status-result answering job-1 with
-// status of, and more.
+// statusOf is the response of a job:status-result answering job-1, a mark job
+// of res-1, as the queue holds it in the state of, with more of its members.
 func statusOf(t *testing.T, of string, more map[string]any) json.RawMessage {
 	t.Helper()
-	response := map[string]any{"jobId": "job-1", "type": "mark", "status": of, "userId": "did:web:example.org:users:alice", "created": "2026-10-01T00:00:00.000Z"}
+	return statusOfA(t, "mark", of, more)
+}
+
+// statusOfA is statusOf of a job of type verb.
+func statusOfA(t *testing.T, verb, of string, more map[string]any) json.RawMessage {
+	t.Helper()
+	response := map[string]any{
+		"status":   of,
+		"metadata": map[string]any{"id": "job-1", "type": verb, "userId": "did:web:example.org:users:alice", "created": "2026-10-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1},
+		"params":   map[string]any{"resourceId": "res-1"},
+	}
+	switch of {
+	case "running":
+		response["startedAt"], response["progress"] = "2026-10-01T00:00:01.000Z", map[string]any{}
+	case "complete":
+		// A job completed without a result is stored with an empty one.
+		response["startedAt"], response["completedAt"], response["result"] = "2026-10-01T00:00:01.000Z", "2026-10-01T00:00:05.000Z", map[string]any{}
+	default:
+		response["completedAt"] = "2026-10-01T00:00:05.000Z"
+	}
 	for name, value := range more {
 		response[name] = value
 	}
@@ -202,10 +222,11 @@ func codeOf(err error) string {
 }
 
 // followedJob is everything a follower gave: each event's kind, and the code
-// of the failure that ended it; and the events themselves.
+// of the failure that ended it; and the events and the failure themselves.
 type followedJob[C api.JobCompleteCommandMember] struct {
-	kinds []string
-	seen  []api.JobEvent[C]
+	kinds   []string
+	seen    []api.JobEvent[C]
+	failure xynolog.DelegationFailure
 }
 
 // following ranges over events on a goroutine of its own.
@@ -215,6 +236,7 @@ func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C],
 		var got followedJob[C]
 		for event, failure := range events {
 			if failure != nil {
+				got.failure = failure
 				got.kinds = append(got.kinds, "error "+failure.ErrorCode())
 				continue
 			}
@@ -564,18 +586,19 @@ func TestAStatusWhoseCompletionIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJo
 	for _, c := range []struct {
 		name      string
 		delegated api.JobType
+		answered  string
 		said      map[string]any
 	}{
-		{"a mark job, and the status is a yield job's", api.JobTypeMark, map[string]any{"type": "yield"}},
-		{"a mark job, and the status is a yield job's with its result", api.JobTypeMark, map[string]any{"type": "yield", "result": made}},
-		{"a mark job, and the result is a generation's", api.JobTypeMark, map[string]any{"result": made}},
-		{"a yield job, and the status is a mark job's", api.JobTypeYield, map[string]any{"type": "mark"}},
-		{"a yield job, and the result is a mark job's counts", api.JobTypeYield, map[string]any{"type": "yield", "result": map[string]any{"found": 3, "persisted": 2}}},
+		{"a mark job, and the status is a yield job's", api.JobTypeMark, "yield", nil},
+		{"a mark job, and the status is a yield job's with its result", api.JobTypeMark, "yield", map[string]any{"result": made}},
+		{"a mark job, and the result is a generation's", api.JobTypeMark, "mark", map[string]any{"result": made}},
+		{"a yield job, and the status is a mark job's", api.JobTypeYield, "mark", nil},
+		{"a yield job, and the result is a mark job's counts", api.JobTypeYield, "yield", map[string]any{"result": map[string]any{"found": 3, "persisted": 2}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			client, fake := jobWorld(t, true, jobTiming(50*time.Millisecond, 50*time.Millisecond))
-			fake.QueueReply(jobStatus, statusOf(t, "complete", c.said))
+			fake.QueueReply(jobStatus, statusOfA(t, c.answered, "complete", c.said))
 			var kinds []string
 			if c.delegated == api.JobTypeMark {
 				kinds = followedWithin(t, following(highlighting(t, client).Events(context.Background())), 2*time.Second).kinds
@@ -594,7 +617,7 @@ func TestAStatusWhoseCompletionIsNotTheVerbsIsToldAsWhatItIs(t *testing.T) {
 	t.Parallel()
 	const carried = "words-of-what-the-job-made"
 	c, fake := jobWorld(t, true, jobTiming(50*time.Millisecond, 50*time.Millisecond))
-	fake.QueueReply(jobStatus, statusOf(t, "complete", map[string]any{"result": map[string]any{"resourceId": "res-summary", "resourceName": carried, "truncated": false}}))
+	fake.QueueReply(jobStatus, statusOf(t, "complete", map[string]any{"result": map[string]any{"resourceId": "res-summary", "resourceName": carried, "truncated": false, "citations": 0, "citationsDropped": 0}}))
 	got := waitedWithin(t, waiting(highlighting(t, c)), 2*time.Second)
 	var ended *xynolog.TransportError
 	if !errors.As(got.err, &ended) || ended.Code != api.TransportErrorCodeError {
@@ -711,8 +734,6 @@ func TestAStatusThatIsAnEndAndNoCompletionEndsTheFollowerWithIt(t *testing.T) {
 		message  string
 	}{
 		{"failed", "failed", map[string]any{"error": "the worker gave up"}, api.JobErrorCodeFailed, "the worker gave up"},
-		{"failed, with no word why", "failed", nil, api.JobErrorCodeFailed, "Job failed"},
-		// Nothing announces a cancellation: this is where its follower learns of one.
 		{"cancelled", "cancelled", nil, api.JobErrorCodeCancelled, "The job was cancelled"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -749,6 +770,74 @@ func TestAFailureTheQueueWillRetryIsReportedAndFollowedPast(t *testing.T) {
 		}
 		if setback, ok := got.seen[1].(api.JobEventFailed[api.MarkJobCompleteCommand]); !ok || setback.Data.Error != "a blip" {
 			t.Fatalf("the setback is %+v", got.seen[1])
+		}
+	})
+}
+
+// concluded is what the dispatcher's job:conclude says of a job of outcome
+// beside what every frame of a job does, and more.
+func concluded(outcome string, more map[string]any) map[string]any {
+	said := map[string]any{"outcome": outcome, "requester": "did:web:example.org:users:alice"}
+	for name, value := range more {
+		said[name] = value
+	}
+	return said
+}
+
+func TestACancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
+		followed := following(highlighting(t, c).Events(context.Background()))
+		created(t, fake, 1)
+		cancelled := concluded("cancelled", map[string]any{"cancelledBy": "did:web:example.org:users:alice"})
+		say(t, c, jobConclude, "job-2", "mark", cancelled)
+		say(t, c, jobProgress, "job-1", "mark", progressOf(10))
+		say(t, c, jobConclude, "job-1", "mark", cancelled)
+		got := followedWithin(t, followed, time.Second)
+		if !slices.Equal(got.kinds, []string{"created job-1", "progress 10", "error job.cancelled"}) {
+			t.Fatalf("the follower gave %v", got.kinds)
+		}
+		if asked := requestsOn(fake, jobStatus); len(asked) != 0 {
+			t.Fatalf("a job said to be cancelled was asked for its status %d times", len(asked))
+		}
+	})
+}
+
+// The conclusion of a job whose worker went silent is the job:fail it stands
+// for: a setback says what a job:fail names and nothing else, and one that is
+// final ends the follower with its class.
+func TestTheConclusionOfASilentWorkersJobIsReadAsTheFailureItStandsFor(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		silence := 100 * time.Millisecond
+		c, fake := jobWorld(t, true, jobTiming(silence, silence))
+		waited := following(highlighting(t, c).Events(context.Background()))
+		created(t, fake, 1)
+		swept := func(attempt int, willRetry bool) map[string]any {
+			return concluded("failed", map[string]any{"_userId": "did:web:example.org:services:dispatcher", "attempt": attempt, "error": "worker presumed dead", "failureClass": "transient", "willRetry": willRetry})
+		}
+		say(t, c, jobConclude, "job-1", "mark", swept(1, true))
+		// The attempt that died is not asked about, however long the next takes.
+		time.Sleep(3*silence + 50*time.Millisecond)
+		if asked := requestsOn(fake, jobStatus); len(asked) != 0 {
+			t.Fatalf("the attempt that died was asked about %d times", len(asked))
+		}
+		say(t, c, jobConclude, "job-1", "mark", swept(2, false))
+		got := followedWithin(t, waited, time.Second)
+		if !slices.Equal(got.kinds, []string{"created job-1", "failed", "error job.failed"}) {
+			t.Fatalf("the follower gave %v", got.kinds)
+		}
+		setback, err := json.Marshal(got.seen[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `{"kind":"failed","data":{"_userId":"did:web:example.org:services:dispatcher","resourceId":"res-1","jobId":"job-1","jobType":"mark","attempt":1,"error":"worker presumed dead","failureClass":"transient","willRetry":true}}`; string(setback) != want {
+			t.Fatalf("the setback is written %s, want %s", setback, want)
+		}
+		var ended *xynolog.JobError
+		if !errors.As(got.failure, &ended) || ended.Message != "worker presumed dead" || ended.FailureClass == nil || *ended.FailureClass != api.FailureClassTransient {
+			t.Fatalf("the follower ended with %v", got.failure)
 		}
 	})
 }

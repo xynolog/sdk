@@ -124,7 +124,7 @@ class ReadmeTest {
         assertEquals(listOf("gather:requested", "job:create"), transport.requestLog.map { it.channel })
         transport.deliver(Frame("job:report-progress", Json.parseToJsonElement("""{"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "percentage": 50, "progress": {"percentage": 50}}""").jsonObject))
         transport.deliver(
-            Frame("job:complete", Json.parseToJsonElement("""{"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "result": {"resourceId": "res-2", "resourceName": "A summary", "truncated": false}}""").jsonObject),
+            Frame("job:complete", Json.parseToJsonElement("""{"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "result": {"resourceId": "res-2", "resourceName": "A summary", "truncated": false, "citations": 0, "citationsDropped": 0}}""").jsonObject),
         )
         runCurrent()
         running.await()

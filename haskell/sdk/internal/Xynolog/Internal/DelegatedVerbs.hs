@@ -7,34 +7,34 @@ mark :: Verb MarkJobCompleteCommand
 mark =
   Verb
     (\completion -> case completion of JobCompleteCommandMarkJobCompleteCommand value -> Just value; JobCompleteCommandYieldJobCompleteCommand _ -> Nothing)
-    ( \status resource ->
-        if jobStatusResponseType status /= JobTypeMark
+    ( \job ->
+        if jobMetadataType (jobCompleteMetadata job) /= JobTypeMark
           then Nothing
           else do
-            result <- case jobStatusResponseResult status of
-              Nothing -> Just Nothing
-              Just (JobStoredResultEmpty _) -> Just Nothing
-              Just (JobStoredResultJobResult value) -> case value of
+            result <- case jobCompleteResult job of
+              -- A job completed without a result is stored with an empty one.
+              JobStoredResultEmpty _ -> Just Nothing
+              JobStoredResultJobResult value -> case value of
                 JobResultMarkJobDone done -> Just (Just (MarkJobResultMarkJobDone done))
                 JobResultYieldJobDone _ -> Nothing
                 JobResultJobDeclined decline -> Just (Just (MarkJobResultJobDeclined decline))
-            pure (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandAttempt = Nothing, markJobCompleteCommandDurability = Nothing, markJobCompleteCommandJobId = (jobStatusResponseJobId status), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = resource, markJobCompleteCommandResult = result})
+            pure (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandAttempt = Nothing, markJobCompleteCommandDurability = Nothing, markJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), markJobCompleteCommandResult = result})
     )
 
 yield :: Verb YieldJobCompleteCommand
 yield =
   Verb
     (\completion -> case completion of JobCompleteCommandMarkJobCompleteCommand _ -> Nothing; JobCompleteCommandYieldJobCompleteCommand value -> Just value)
-    ( \status resource ->
-        if jobStatusResponseType status /= JobTypeYield
+    ( \job ->
+        if jobMetadataType (jobCompleteMetadata job) /= JobTypeYield
           then Nothing
           else do
-            result <- case jobStatusResponseResult status of
-              Nothing -> Just Nothing
-              Just (JobStoredResultEmpty _) -> Just Nothing
-              Just (JobStoredResultJobResult value) -> case value of
+            result <- case jobCompleteResult job of
+              -- A job completed without a result is stored with an empty one.
+              JobStoredResultEmpty _ -> Just Nothing
+              JobStoredResultJobResult value -> case value of
                 JobResultMarkJobDone _ -> Nothing
                 JobResultYieldJobDone done -> Just (Just (YieldJobResultYieldJobDone done))
                 JobResultJobDeclined decline -> Just (Just (YieldJobResultJobDeclined decline))
-            pure (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandAnnotationId = Nothing, yieldJobCompleteCommandAttempt = Nothing, yieldJobCompleteCommandDurability = Nothing, yieldJobCompleteCommandJobId = (jobStatusResponseJobId status), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = resource, yieldJobCompleteCommandResult = result})
+            pure (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandAnnotationId = Nothing, yieldJobCompleteCommandAttempt = Nothing, yieldJobCompleteCommandDurability = Nothing, yieldJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), yieldJobCompleteCommandResult = result})
     )

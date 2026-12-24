@@ -16,6 +16,7 @@ import pytest
 from aio import pass_time, run_still, turns
 from checkout import PROTOCOL
 from json_values import text
+from kb import job_held
 from pydantic import JsonValue, TypeAdapter
 from timing_rows import timing_row
 
@@ -211,13 +212,7 @@ def _jobs(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
         case "job:create":
             return {"jobId": "job-1"}
         case "job:status-requested":
-            return {
-                "jobId": "job-1",
-                "type": "mark",
-                "status": "running",
-                "userId": "did:web:example.org:users:alice",
-                "created": "2026-10-01T00:00:00.000Z",
-            }
+            return job_held("running")
         case _:
             refuse_unscripted_operation(operation, asked)
 

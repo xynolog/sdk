@@ -10,16 +10,17 @@ import type {
   ClientTiming,
   EventBus,
   EventMap,
+  Job,
   JobErrorCode,
   JobId,
-  JobStatusResponse,
   FailureClass,
 } from '@xynolog/core';
 
 /**
  * A job its follower was following failed and will not be tried again: what
- * its worker reported on `job:fail`, or what its status states. A failure the
- * queue will retry is not this; the follower is told of it and keeps going.
+ * its worker reported on `job:fail`, what the dispatcher concluded of a silent
+ * worker's job on `job:conclude`, or what the job's status states. A failure
+ * the queue will retry is not this; the follower is told of it and keeps going.
  *
  * `failureClass` is the failure's class where it has one, so that a caller
  * tells "the provider would not answer" (`withheld`) from "the job broke"
@@ -39,8 +40,8 @@ export class JobFailedError extends XynologError {
 }
 
 /**
- * A job its follower was following was cancelled. Nothing announces a
- * cancellation, so a follower learns of one from the job's status.
+ * A job its follower was following was cancelled: what the dispatcher
+ * announced on `job:conclude`, or what the job's status states.
  */
 export class JobCancelledError extends XynologError {
   readonly code: JobErrorCode = 'job.cancelled';
@@ -71,7 +72,7 @@ export class JobStatusPoll {
 
   constructor(
     private readonly wire: Bus,
-    private readonly onStatus: (status: JobStatusResponse) => void,
+    private readonly onStatus: (job: Job) => void,
     private readonly onFailure: (error: unknown) => void,
     private readonly timing: ClientTiming,
   ) {}
@@ -103,9 +104,9 @@ export class JobStatusPoll {
     if (this.asking) return;
     this.asking = true;
     this.wire.request('job:status-requested', { jobId }).then(
-      ({ response: status }) => {
+      ({ response: job }) => {
         this.asking = false;
-        this.onStatus(status);
+        this.onStatus(job);
       },
       (error: unknown) => {
         this.asking = false;
@@ -117,7 +118,8 @@ export class JobStatusPoll {
   }
 }
 
-type JobFrameChannel = 'job:report-progress' | 'job:complete' | 'job:fail';
+type JobFrameChannel =
+  'job:report-progress' | 'job:complete' | 'job:fail' | 'job:conclude';
 
 /**
  * One job's frames, picked out of every job's, and the frames refused on
@@ -144,6 +146,7 @@ export class JobFrames {
       'job:report-progress': this.read('job:report-progress'),
       'job:complete': this.read('job:complete'),
       'job:fail': this.read('job:fail'),
+      'job:conclude': this.read('job:conclude'),
     };
   }
 

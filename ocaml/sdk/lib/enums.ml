@@ -869,6 +869,7 @@ module Channel_name = struct
     | Job_assigned
     | Job_completed
     | Job_failed
+    | Job_cancelled
     | Job_start
     | Job_assign
     | Job_report_progress
@@ -878,14 +879,18 @@ module Channel_name = struct
     | Job_queued
     | Job_cancel_requested
     | Job_cancel
+    | Job_conclude
     | Job_limits_requested
     | Job_limits_result
     | Job_limits_failed
     | Job_status_requested
+    | Job_list_requested
     | Job_create
     | Job_claim
     | Job_status_result
     | Job_status_failed
+    | Job_list_result
+    | Job_list_failed
     | Job_created
     | Job_create_failed
     | Job_claimed
@@ -1059,6 +1064,7 @@ module Channel_name = struct
     | Job_assigned -> "job:assigned"
     | Job_completed -> "job:completed"
     | Job_failed -> "job:failed"
+    | Job_cancelled -> "job:cancelled"
     | Job_start -> "job:start"
     | Job_assign -> "job:assign"
     | Job_report_progress -> "job:report-progress"
@@ -1068,14 +1074,18 @@ module Channel_name = struct
     | Job_queued -> "job:queued"
     | Job_cancel_requested -> "job:cancel-requested"
     | Job_cancel -> "job:cancel"
+    | Job_conclude -> "job:conclude"
     | Job_limits_requested -> "job:limits-requested"
     | Job_limits_result -> "job:limits-result"
     | Job_limits_failed -> "job:limits-failed"
     | Job_status_requested -> "job:status-requested"
+    | Job_list_requested -> "job:list-requested"
     | Job_create -> "job:create"
     | Job_claim -> "job:claim"
     | Job_status_result -> "job:status-result"
     | Job_status_failed -> "job:status-failed"
+    | Job_list_result -> "job:list-result"
+    | Job_list_failed -> "job:list-failed"
     | Job_created -> "job:created"
     | Job_create_failed -> "job:create-failed"
     | Job_claimed -> "job:claimed"
@@ -1251,6 +1261,7 @@ module Channel_name = struct
     | "job:assigned" -> Some Job_assigned
     | "job:completed" -> Some Job_completed
     | "job:failed" -> Some Job_failed
+    | "job:cancelled" -> Some Job_cancelled
     | "job:start" -> Some Job_start
     | "job:assign" -> Some Job_assign
     | "job:report-progress" -> Some Job_report_progress
@@ -1260,14 +1271,18 @@ module Channel_name = struct
     | "job:queued" -> Some Job_queued
     | "job:cancel-requested" -> Some Job_cancel_requested
     | "job:cancel" -> Some Job_cancel
+    | "job:conclude" -> Some Job_conclude
     | "job:limits-requested" -> Some Job_limits_requested
     | "job:limits-result" -> Some Job_limits_result
     | "job:limits-failed" -> Some Job_limits_failed
     | "job:status-requested" -> Some Job_status_requested
+    | "job:list-requested" -> Some Job_list_requested
     | "job:create" -> Some Job_create
     | "job:claim" -> Some Job_claim
     | "job:status-result" -> Some Job_status_result
     | "job:status-failed" -> Some Job_status_failed
+    | "job:list-result" -> Some Job_list_result
+    | "job:list-failed" -> Some Job_list_failed
     | "job:created" -> Some Job_created
     | "job:create-failed" -> Some Job_create_failed
     | "job:claimed" -> Some Job_claimed
@@ -1428,6 +1443,7 @@ module Operation_name = struct
     | Gather_limits_requested
     | Job_create
     | Job_status_requested
+    | Job_list_requested
     | Job_limits_requested
     | Job_cancel_requested
     | Job_claim
@@ -1472,6 +1488,7 @@ module Operation_name = struct
     | Gather_limits_requested -> "gather:limits-requested"
     | Job_create -> "job:create"
     | Job_status_requested -> "job:status-requested"
+    | Job_list_requested -> "job:list-requested"
     | Job_limits_requested -> "job:limits-requested"
     | Job_cancel_requested -> "job:cancel-requested"
     | Job_claim -> "job:claim"
@@ -1516,6 +1533,7 @@ module Operation_name = struct
     | "gather:limits-requested" -> Some Gather_limits_requested
     | "job:create" -> Some Job_create
     | "job:status-requested" -> Some Job_status_requested
+    | "job:list-requested" -> Some Job_list_requested
     | "job:limits-requested" -> Some Job_limits_requested
     | "job:cancel-requested" -> Some Job_cancel_requested
     | "job:claim" -> Some Job_claim
@@ -1554,6 +1572,7 @@ module Scoped_channel_name = struct
     | Job_assigned
     | Job_completed
     | Job_failed
+    | Job_cancelled
 
   let to_string = function
     | Yield_representation_added -> "yield:representation-added"
@@ -1569,6 +1588,7 @@ module Scoped_channel_name = struct
     | Job_assigned -> "job:assigned"
     | Job_completed -> "job:completed"
     | Job_failed -> "job:failed"
+    | Job_cancelled -> "job:cancelled"
 
   let of_string = function
     | "yield:representation-added" -> Some Yield_representation_added
@@ -1584,6 +1604,7 @@ module Scoped_channel_name = struct
     | "job:assigned" -> Some Job_assigned
     | "job:completed" -> Some Job_completed
     | "job:failed" -> Some Job_failed
+    | "job:cancelled" -> Some Job_cancelled
     | _ -> None
 end
 
@@ -1734,14 +1755,18 @@ module Unscoped_channel_name = struct
     | Job_queued
     | Job_cancel_requested
     | Job_cancel
+    | Job_conclude
     | Job_limits_requested
     | Job_limits_result
     | Job_limits_failed
     | Job_status_requested
+    | Job_list_requested
     | Job_create
     | Job_claim
     | Job_status_result
     | Job_status_failed
+    | Job_list_result
+    | Job_list_failed
     | Job_created
     | Job_create_failed
     | Job_claimed
@@ -1911,14 +1936,18 @@ module Unscoped_channel_name = struct
     | Job_queued -> "job:queued"
     | Job_cancel_requested -> "job:cancel-requested"
     | Job_cancel -> "job:cancel"
+    | Job_conclude -> "job:conclude"
     | Job_limits_requested -> "job:limits-requested"
     | Job_limits_result -> "job:limits-result"
     | Job_limits_failed -> "job:limits-failed"
     | Job_status_requested -> "job:status-requested"
+    | Job_list_requested -> "job:list-requested"
     | Job_create -> "job:create"
     | Job_claim -> "job:claim"
     | Job_status_result -> "job:status-result"
     | Job_status_failed -> "job:status-failed"
+    | Job_list_result -> "job:list-result"
+    | Job_list_failed -> "job:list-failed"
     | Job_created -> "job:created"
     | Job_create_failed -> "job:create-failed"
     | Job_claimed -> "job:claimed"
@@ -2090,14 +2119,18 @@ module Unscoped_channel_name = struct
     | "job:queued" -> Some Job_queued
     | "job:cancel-requested" -> Some Job_cancel_requested
     | "job:cancel" -> Some Job_cancel
+    | "job:conclude" -> Some Job_conclude
     | "job:limits-requested" -> Some Job_limits_requested
     | "job:limits-result" -> Some Job_limits_result
     | "job:limits-failed" -> Some Job_limits_failed
     | "job:status-requested" -> Some Job_status_requested
+    | "job:list-requested" -> Some Job_list_requested
     | "job:create" -> Some Job_create
     | "job:claim" -> Some Job_claim
     | "job:status-result" -> Some Job_status_result
     | "job:status-failed" -> Some Job_status_failed
+    | "job:list-result" -> Some Job_list_result
+    | "job:list-failed" -> Some Job_list_failed
     | "job:created" -> Some Job_created
     | "job:create-failed" -> Some Job_create_failed
     | "job:claimed" -> Some Job_claimed

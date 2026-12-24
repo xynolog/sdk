@@ -84,9 +84,14 @@ final class StateCaseWire: Sendable {
           let id = payload["jobId"] ?? .string("job-1")
           let type = (try? id.text).flatMap { script.jobs[$0] } ?? .string("mark")
           answer = [
-            "jobId": id, "type": type, "status": .string("running"),
-            "userId": .string("did:web:kb.test:users:person"),
-            "created": .string("2026-10-01T00:00:00.000Z"),
+            "status": .string("running"),
+            "metadata": .object([
+              "id": id, "type": type, "userId": .string("did:web:kb.test:users:person"),
+              "created": .string("2026-10-01T00:00:00.000Z"), "retryCount": .number(0),
+              "maxRetries": .number(1),
+            ]),
+            "params": .object(["resourceId": .string("res-1")]),
+            "startedAt": .string("2026-10-01T00:00:01.000Z"), "progress": .object([:]),
           ]
         default: break
         }

@@ -42,7 +42,6 @@ delegate (MarkNamespace _ _ follower) resource params =
     follower
     (JobCreateCommandMarkJobCreateCommand (MarkJobCreateCommand {markJobCreateCommandRoles = Nothing, markJobCreateCommandUserId = Nothing, markJobCreateCommandJobType = MarkJobCreateCommandJobTypeMark, markJobCreateCommandParams = params, markJobCreateCommandResourceId = resource}))
     Verb.mark
-    resource
     Nothing
 
 request :: MarkNamespace -> MarkNamespaceRequest

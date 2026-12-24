@@ -71,8 +71,8 @@ type Client struct {
 	Yield YieldNamespace
 	// Beckon is attention: driving the other participants' viewers.
 	Beckon BeckonNamespace
-	// Job is jobs: their lifecycle, their status, their cancellation, and a
-	// worker's claiming of them.
+	// Job is jobs: their lifecycle, their status, the list of the open ones,
+	// their cancellation, and a worker's claiming of them.
 	Job JobNamespace
 	// Auth is the gateway's view of who is signed in.
 	Auth AuthNamespace

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
@@ -157,9 +158,54 @@ public sealed partial class TransportTests
             ResourceId = ResourceId.Parse("res-2"),
             ResourceName = "Generated",
             Truncated = false,
+            Citations = 0,
+            CitationsDropped = 0,
         }), deadline.Token);
         var completed = await ReadJobRequestAsync(server, BusChannels.JobComplete.Name, deadline.Token);
         Assert.Equal(annotation.Id, Required<YieldJobCompleteCommand>(completed.GetProperty("payload")).AnnotationId);
+        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
+        await worker.StopAsync().WaitAsync(deadline.Token);
+    }
+
+    // A commit nobody acknowledged is asked after by its last annotation. A refusal answers the question without
+    // establishing the commit, whether the annotation is not there or cannot be read, and the job's failure says so.
+    [Theory]
+    [InlineData("""{"message":"Annotation not found","code":"not-found"}""")]
+    [InlineData("""{"message":"the view is unreadable"}""")]
+    public async Task ACommitWhoseLastAnnotationIsRefusedIsProbeRefused(string refusal)
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        var clock = new TestClock();
+        using var transport = new HttpTransport("http://unit.test", "token",
+            WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels), new TransportTiming(), httpClient: http, timeProvider: clock);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        // No other wait of the client's is this long, so the clock tells the commit's from the rest.
+        var unacknowledged = TimeSpan.FromMilliseconds(1234);
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters(), MarkCommitTimeoutMs = (long)unacknowledged.TotalMilliseconds });
+        var next = worker.NextAsync(deadline.Token);
+        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
+        var job = Assert.IsType<HeldMarkJob>(await next);
+
+        var annotation = ReaderCaseAnnotation();
+        var committing = job.CommitAsync(job.ResourceId, [annotation], deadline.Token);
+        await ReadJobRequestAsync(server, BusOperations.MarkCommit.Request.Name, deadline.Token);
+        await clock.WaitForAsync(unacknowledged);
+        clock.Advance(unacknowledged);
+        var (asked, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Assert.Equal(BusOperations.BrowseAnnotationRequested.Request.Name, Text(asked, "channel"));
+        Assert.Equal(annotation.Id, Required<BrowseAnnotationRequest>(asked.GetProperty("payload")).AnnotationId);
+        Reply(server, asked, BusOperations.BrowseAnnotationRequested.Failure.Name, JsonSerializer.Deserialize<JsonElement>(refusal));
+        var error = await Assert.ThrowsAsync<BusRequestError>(() => committing);
+        Assert.Equal(BusRequestErrorCode.Timeout, error.Code);
+
+        await job.FailAsync("a commit was not established", cancellation: deadline.Token);
+        var failed = await ReadJobRequestAsync(server, BusChannels.JobFail.Name, deadline.Token);
+        Assert.Equal(DurabilityEvidence.ProbeRefused, Required<JobFailCommand>(failed.GetProperty("payload")).Durability);
         var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
         await worker.StopAsync().WaitAsync(deadline.Token);

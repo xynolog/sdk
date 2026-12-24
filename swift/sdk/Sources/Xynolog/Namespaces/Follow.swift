@@ -1,10 +1,11 @@
 import Foundation
 
-/// What a job says of itself.
+/// What is said of a job: by its worker, and by the dispatcher where it concludes the job itself.
 private enum Word: Sendable {
   case progress(JobReportProgressCommand)
   case failed(JobFailCommand)
   case complete(JobCompleteCommand)
+  case cancelled
 }
 /// A frame of some job's lifecycle, as its channel's typed read hears it: a word of the job it
 /// names, or a refused frame, which names none.
@@ -12,23 +13,30 @@ private enum Lifecycle: Sendable {
   case said(JobId, Word)
   case refused(FrameRefusal)
   init?(_ carried: Carried) {
-    func read<Payload>(_ channel: Channel<Payload>, _ said: (Payload) -> (JobId, Word)) -> Self {
+    func read<Payload>(_ channel: Channel<Payload>, _ said: (Payload) -> Self) -> Self {
       switch heard(Payload.self, on: channel.name, stamps: channel.stamps, carried) {
-      case .delivered(let delivered):
-        let (job, word) = said(delivered.payload)
-        return .said(job, word)
-      case .refused(let refusal): return .refused(refusal)
+      case .delivered(let delivered): said(delivered.payload)
+      case .refused(let refusal): .refused(refusal)
       }
     }
+    func failure() -> Self { read(Channels.jobFail) { .said($0.jobId, .failed($0)) } }
     switch carried.channel {
     case Channels.jobReportProgress.name:
-      self = read(Channels.jobReportProgress) { ($0.jobId, .progress($0)) }
-    case Channels.jobFail.name: self = read(Channels.jobFail) { ($0.jobId, .failed($0)) }
+      self = read(Channels.jobReportProgress) { .said($0.jobId, .progress($0)) }
+    case Channels.jobFail.name: self = failure()
     case Channels.jobComplete.name:
       self = read(Channels.jobComplete) { completion in
         switch completion {
-        case .markJobCompleteCommand(let value): (value.jobId, .complete(completion))
-        case .yieldJobCompleteCommand(let value): (value.jobId, .complete(completion))
+        case .markJobCompleteCommand(let value): .said(value.jobId, .complete(completion))
+        case .yieldJobCompleteCommand(let value): .said(value.jobId, .complete(completion))
+        }
+      }
+    case Channels.jobConclude.name:
+      self = read(Channels.jobConclude) { conclusion in
+        switch conclusion {
+        case .cancelledJobConclusion(let value): .said(value.jobId, .cancelled)
+        // It is a job:fail that states more, which reading it as one leaves behind.
+        case .failedJobConclusion: failure()
         }
       }
     default: return nil
@@ -39,11 +47,28 @@ private enum FollowWake: Sendable {
   case created(Result<JobCreatedResultResponse, any Error>)
   case frame(Lifecycle)
   case closed
-  case status(UUID, Result<JobStatusResponse, any Error>)
+  case status(UUID, Result<Job, any Error>)
   case due(UUID)
 }
+/// How the follower of a cancelled job ends, whether it heard so or learned it from the status.
+private func cancelled(_ job: JobId) -> JobError {
+  JobError(
+    reason: .jobCancelled, description: "The job was cancelled", jobId: job, failureClass: nil)
+}
+extension Job {
+  /// What a job states of itself in every state.
+  fileprivate var metadata: JobMetadata {
+    switch self {
+    case .jobPending(let job): job.metadata
+    case .jobRunning(let job): job.metadata
+    case .jobComplete(let job): job.metadata
+    case .jobFailed(let job): job.metadata
+    case .jobCancelled(let job): job.metadata
+    }
+  }
+}
 func follow<Completion: FollowedCompletion, Timer: Clock>(
-  create: JobCreateCommand, resource: ResourceId, wire: Bus, bus: EventBus,
+  create: JobCreateCommand, wire: Bus, bus: EventBus,
   lifetime: Lifetime, timing: ClientTiming, stallMs: Int? = nil,
   clock: Timer, completion: Completion.Type
 ) -> Delegation<Completion> where Timer.Duration == Duration {
@@ -51,6 +76,7 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
     Running(lifetime: lifetime) { report in
       let source = bus.listen([
         Channels.jobReportProgress.name, Channels.jobComplete.name, Channels.jobFail.name,
+        Channels.jobConclude.name,
       ])
       let (wakes, send) = AsyncStream<FollowWake>.makeStream(bufferingPolicy: .unbounded)
       let arriving = spawn {
@@ -120,7 +146,7 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
         case .status(let id, let result):
           guard asking?.0 == id else { continue }
           asking = nil
-          let status: JobStatusResponse?
+          let status: Job?
           switch result {
           case .success(let answer): status = answer
           // An ask that failed with a code the `follow` rule names is asked again at the next poll;
@@ -132,21 +158,17 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
           case .failure(let error): throw error
           }
           if let status {
-            guard status.jobId == job?.jobId else {
+            guard status.metadata.id == job?.jobId else {
               throw TransportError(.error, "The status is not the followed job's")
             }
-            switch status.status {
-            case .complete:
-              return .complete(data: try Completion.learned(status, resource: resource))
-            case .failed:
+            switch status {
+            case .jobComplete(let ended): return .complete(data: try Completion.learned(ended))
+            case .jobFailed(let ended):
               throw JobError(
-                reason: .jobFailed, description: status.error ?? "Job failed", jobId: status.jobId,
-                failureClass: status.failureClass)
-            case .cancelled:
-              throw JobError(
-                reason: .jobCancelled, description: "The job was cancelled", jobId: status.jobId,
-                failureClass: nil)
-            case .pending, .running: break
+                reason: .jobFailed, description: ended.error, jobId: ended.metadata.id,
+                failureClass: ended.failureClass)
+            case .jobCancelled(let ended): throw cancelled(ended.metadata.id)
+            case .jobPending, .jobRunning: break
             }
           }
         }
@@ -175,6 +197,7 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
               report(.failed(data: value))
               askAt = nil
             case .complete(let value): return .complete(data: try Completion.matching(value))
+            case .cancelled: throw cancelled(named)
             }
             stallAt = stallMs.map { clock.now.advanced(by: .milliseconds($0)) }
           case .said:

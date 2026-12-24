@@ -211,8 +211,8 @@ export interface BeckonNamespace {
 }
 
 /**
- * Jobs: their lifecycle as it is announced, their status, their cancellation,
- * and, for a worker, the claiming of them.
+ * Jobs: their lifecycle as it is announced, their status, the list of the open
+ * ones, their cancellation, and, for a worker, the claiming of them.
  */
 export interface JobNamespace {
   readonly queued$: Observable<
@@ -225,14 +225,20 @@ export interface JobNamespace {
     components['schemas']['JobCompleteCommand'] | Refused
   >;
   readonly fail$: Observable<components['schemas']['JobFailCommand'] | Refused>;
+  readonly conclude$: Observable<
+    components['schemas']['JobConclusion'] | Refused
+  >;
   status: (
     jobId: components['schemas']['JobId'],
-  ) => Promise<components['schemas']['JobStatusResponse']>;
+  ) => Promise<components['schemas']['Job']>;
   pollUntilComplete: (
     jobId: components['schemas']['JobId'],
     options?: records['JobPollOptions'],
-    onStatus?: (value: components['schemas']['JobStatusResponse']) => void,
-  ) => Promise<components['schemas']['JobStatusResponse']>;
+    onStatus?: (value: components['schemas']['Job']) => void,
+  ) => Promise<components['schemas']['Job']>;
+  list: (
+    page: components['schemas']['JobListRequest'],
+  ) => Promise<components['schemas']['JobListResponse']>;
   cancel: (jobId: components['schemas']['JobId']) => Promise<boolean>;
   claim: (options: records['ClaimOptions']) => ClaimsObservable;
 }

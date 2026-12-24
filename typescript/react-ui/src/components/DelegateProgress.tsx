@@ -152,9 +152,8 @@ export function DelegateProgress({
   const done = progress.processed;
   const total = progress.total;
 
-  // Nothing announces a cancellation to the job's follower, so the run goes on
-  // on screen after the click; the control says it was pressed meanwhile. A
-  // display follows one job: `DelegateShell` keys it by the job's id, so the
+  // A running job ends when its worker stops, so the run goes on on screen
+  // after the click; the control says it was pressed meanwhile. A display follows one job: `DelegateShell` keys it by the job's id, so the
   // next job's display starts with its control live.
   const [cancelling, setCancelling] = useState(false);
   const cancel =

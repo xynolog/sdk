@@ -398,7 +398,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "beckon.hover" ->
         C.Beckon.hover client (given "annotationId" annotation_id)
     | "beckon.sparkle" -> C.Beckon.sparkle client (annotation ())
-    | "job.queued" | "job.progress" | "job.complete" | "job.fail" ->
+    | "job.queued" | "job.progress" | "job.complete" | "job.fail"
+    | "job.conclude" ->
         let channel = Option.get observed in
         let _release =
           match name with
@@ -411,9 +412,12 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           | "job.complete" ->
               C.Job.complete client
                 (notify channel Records.Job_complete_command.to_json)
-          | _ ->
+          | "job.fail" ->
               C.Job.fail client
                 (notify channel Records.Job_fail_command.to_json)
+          | _ ->
+              C.Job.conclude client
+                (notify channel Records.Job_conclusion.to_json)
         in
         await_open client;
         frame channel None sends
@@ -423,6 +427,11 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           (C.Job.poll_until_complete client
              ~options:{ every_ms = None; within_ms = Some 1000 }
              (job_id (field "jobId" args)))
+    | "job.list" ->
+        ignore
+          (C.Job.list client
+             (read Models.job_list_request Records.Job_list_request.of_model
+                (field "page" args)))
     | "job.cancel" -> ignore (C.Job.cancel client (job_id (field "jobId" args)))
     | "job.claim" ->
         ignore

@@ -9,9 +9,9 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
-data ScopedChannelName = ScopedChannelNameYieldRepresentationAdded | ScopedChannelNameYieldRepresentationRemoved | ScopedChannelNameMarkAdded | ScopedChannelNameMarkRemoved | ScopedChannelNameMarkBodyUpdated | ScopedChannelNameMarkEntityTagAdded | ScopedChannelNameMarkEntityTagRemoved | ScopedChannelNameMarkArchived | ScopedChannelNameMarkUnarchived | ScopedChannelNameJobStarted | ScopedChannelNameJobAssigned | ScopedChannelNameJobCompleted | ScopedChannelNameJobFailed deriving (Eq, Show)
+data ScopedChannelName = ScopedChannelNameYieldRepresentationAdded | ScopedChannelNameYieldRepresentationRemoved | ScopedChannelNameMarkAdded | ScopedChannelNameMarkRemoved | ScopedChannelNameMarkBodyUpdated | ScopedChannelNameMarkEntityTagAdded | ScopedChannelNameMarkEntityTagRemoved | ScopedChannelNameMarkArchived | ScopedChannelNameMarkUnarchived | ScopedChannelNameJobStarted | ScopedChannelNameJobAssigned | ScopedChannelNameJobCompleted | ScopedChannelNameJobFailed | ScopedChannelNameJobCancelled deriving (Eq, Show)
 
-instance FromJSON ScopedChannelName where parseJSON = checked "ScopedChannelName" $ \value -> if value == String "yield:representation-added" then pure ScopedChannelNameYieldRepresentationAdded else if value == String "yield:representation-removed" then pure ScopedChannelNameYieldRepresentationRemoved else if value == String "mark:added" then pure ScopedChannelNameMarkAdded else if value == String "mark:removed" then pure ScopedChannelNameMarkRemoved else if value == String "mark:body-updated" then pure ScopedChannelNameMarkBodyUpdated else if value == String "mark:entity-tag-added" then pure ScopedChannelNameMarkEntityTagAdded else if value == String "mark:entity-tag-removed" then pure ScopedChannelNameMarkEntityTagRemoved else if value == String "mark:archived" then pure ScopedChannelNameMarkArchived else if value == String "mark:unarchived" then pure ScopedChannelNameMarkUnarchived else if value == String "job:started" then pure ScopedChannelNameJobStarted else if value == String "job:assigned" then pure ScopedChannelNameJobAssigned else if value == String "job:completed" then pure ScopedChannelNameJobCompleted else if value == String "job:failed" then pure ScopedChannelNameJobFailed else fail "unknown enumeration member"
+instance FromJSON ScopedChannelName where parseJSON = checked "ScopedChannelName" $ \value -> if value == String "yield:representation-added" then pure ScopedChannelNameYieldRepresentationAdded else if value == String "yield:representation-removed" then pure ScopedChannelNameYieldRepresentationRemoved else if value == String "mark:added" then pure ScopedChannelNameMarkAdded else if value == String "mark:removed" then pure ScopedChannelNameMarkRemoved else if value == String "mark:body-updated" then pure ScopedChannelNameMarkBodyUpdated else if value == String "mark:entity-tag-added" then pure ScopedChannelNameMarkEntityTagAdded else if value == String "mark:entity-tag-removed" then pure ScopedChannelNameMarkEntityTagRemoved else if value == String "mark:archived" then pure ScopedChannelNameMarkArchived else if value == String "mark:unarchived" then pure ScopedChannelNameMarkUnarchived else if value == String "job:started" then pure ScopedChannelNameJobStarted else if value == String "job:assigned" then pure ScopedChannelNameJobAssigned else if value == String "job:completed" then pure ScopedChannelNameJobCompleted else if value == String "job:failed" then pure ScopedChannelNameJobFailed else if value == String "job:cancelled" then pure ScopedChannelNameJobCancelled else fail "unknown enumeration member"
 
 instance ToJSON ScopedChannelName where
   toJSON ScopedChannelNameYieldRepresentationAdded = String "yield:representation-added"
@@ -27,6 +27,7 @@ instance ToJSON ScopedChannelName where
   toJSON ScopedChannelNameJobAssigned = String "job:assigned"
   toJSON ScopedChannelNameJobCompleted = String "job:completed"
   toJSON ScopedChannelNameJobFailed = String "job:failed"
+  toJSON ScopedChannelNameJobCancelled = String "job:cancelled"
 
 scopedChannelNameText :: ScopedChannelName -> Text
 scopedChannelNameText ScopedChannelNameYieldRepresentationAdded = "yield:representation-added"
@@ -42,5 +43,6 @@ scopedChannelNameText ScopedChannelNameJobStarted = "job:started"
 scopedChannelNameText ScopedChannelNameJobAssigned = "job:assigned"
 scopedChannelNameText ScopedChannelNameJobCompleted = "job:completed"
 scopedChannelNameText ScopedChannelNameJobFailed = "job:failed"
+scopedChannelNameText ScopedChannelNameJobCancelled = "job:cancelled"
 
 instance Held ScopedChannelName where heldAs _ = Component "ScopedChannelName"

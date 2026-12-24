@@ -14,30 +14,34 @@ struct JobNamespace: JobNamespaceProtocol {
   }
   func complete() -> Typed<JobCompleteCommand> { bus.frames(Channels.jobComplete) }
   func fail() -> Typed<JobFailCommand> { bus.frames(Channels.jobFail) }
-  func status(_ jobId: JobId) async throws -> JobStatusResponse {
+  func conclude() -> Typed<JobConclusion> { bus.frames(Channels.jobConclude) }
+  func status(_ jobId: JobId) async throws -> Job {
     try await wire.request(Operations.jobStatusRequested, JobStatusRequest(jobId: jobId)).response
+  }
+  func list(_ page: JobListRequest) async throws -> JobListResponse {
+    try await wire.request(Operations.jobListRequested, page).response
   }
   func cancel(_ jobId: JobId) async throws -> Bool {
     try await wire.request(Operations.jobCancelRequested, JobCancelRequest(jobId: jobId)).response
       .cancelled
   }
   func pollUntilComplete(
-    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (JobStatusResponse) -> Void)?
-  ) async throws -> JobStatusResponse {
+    _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (Job) -> Void)?
+  ) async throws -> Job {
     let interval = Duration.milliseconds(options?.everyMs ?? Timings.jobPollMs)
     let timeout = Duration.milliseconds(options?.withinMs ?? Timings.jobPollTimeoutMs)
     let elapsed = stopwatch(clock)
     while true {
       try Task.checkCancellation()
       if elapsed() >= timeout { throw BusRequestError(.busTimeout, "Job polling timed out") }
-      let answer: JobStatusResponse
+      let job: Job
       do {
-        answer = try await within(timeout - elapsed(), on: clock) { try await status(jobId) }
+        job = try await within(timeout - elapsed(), on: clock) { try await status(jobId) }
       } catch is RequestDeadline { throw BusRequestError(.busTimeout, "Job polling timed out") }
-      onStatus?(answer)
-      switch answer.status {
-      case .complete, .failed, .cancelled: return answer
-      case .pending, .running: break
+      onStatus?(job)
+      switch job {
+      case .jobComplete, .jobFailed, .jobCancelled: return job
+      case .jobPending, .jobRunning: break
       }
       let left = timeout - elapsed()
       if left <= .zero { throw BusRequestError(.busTimeout, "Job polling timed out") }

@@ -42,6 +42,7 @@ __all__ = [
     "JOB_CLAIM",
     "JOB_CREATE",
     "JOB_LIMITS_REQUESTED",
+    "JOB_LIST_REQUESTED",
     "JOB_STATUS_REQUESTED",
     "MARK_ARCHIVE",
     "MARK_COMMIT",
@@ -186,6 +187,12 @@ JOB_STATUS_REQUESTED: Final = Operation(
     request=channels.JOB_STATUS_REQUESTED,
     result=channels.JOB_STATUS_RESULT,
     failure=channels.JOB_STATUS_FAILED,
+    failure_names=(),
+)
+JOB_LIST_REQUESTED: Final = Operation(
+    request=channels.JOB_LIST_REQUESTED,
+    result=channels.JOB_LIST_RESULT,
+    failure=channels.JOB_LIST_FAILED,
     failure_names=(),
 )
 JOB_LIMITS_REQUESTED: Final = Operation(
@@ -333,6 +340,7 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "gather:limits-requested": GATHER_LIMITS_REQUESTED,
         "job:create": JOB_CREATE,
         "job:status-requested": JOB_STATUS_REQUESTED,
+        "job:list-requested": JOB_LIST_REQUESTED,
         "job:limits-requested": JOB_LIMITS_REQUESTED,
         "job:cancel-requested": JOB_CANCEL_REQUESTED,
         "job:claim": JOB_CLAIM,

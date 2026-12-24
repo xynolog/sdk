@@ -41,11 +41,14 @@ if TYPE_CHECKING:
         GetReferencedByResponse,
         GetResourceResponse,
         HealthResponse,
+        Job,
         JobCompleteCommand,
+        JobConclusion,
         JobFailCommand,
+        JobListRequest,
+        JobListResponse,
         JobQueuedEvent,
         JobReportProgressCommand,
-        JobStatusResponse,
         KbDescription,
         ListResourcesResponse,
         MarkCreateOkResponse,
@@ -258,8 +261,8 @@ class BeckonNamespace(Protocol):
 
 
 class JobNamespace(Protocol):
-    """Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a
-    worker, the claiming of them.
+    """Jobs: their lifecycle as it is announced, their status, the list of the open ones, their
+    cancellation, and, for a worker, the claiming of them.
     """
 
     def queued(self) -> Typed[JobQueuedEvent]: ...
@@ -270,7 +273,9 @@ class JobNamespace(Protocol):
 
     def fail(self) -> Typed[JobFailCommand]: ...
 
-    async def status(self, job_id: JobId) -> JobStatusResponse: ...
+    def conclude(self) -> Typed[JobConclusion]: ...
+
+    async def status(self, job_id: JobId) -> Job: ...
 
     async def poll_until_complete(
         self,
@@ -278,8 +283,10 @@ class JobNamespace(Protocol):
         *,
         every_ms: int | None = ...,
         within_ms: int | None = ...,
-        on_status: Callable[[JobStatusResponse], None] | None = ...,
-    ) -> JobStatusResponse: ...
+        on_status: Callable[[Job], None] | None = ...,
+    ) -> Job: ...
+
+    async def list(self, page: JobListRequest) -> JobListResponse: ...
 
     async def cancel(self, job_id: JobId) -> bool: ...
 

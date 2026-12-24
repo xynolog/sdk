@@ -261,6 +261,16 @@ let table : t =
            ] );
          ( "job:status-requested",
            [
+             ( "response.metadata.completedUnits",
+               (Grows
+                  ({ grows = "with the units the job has finished" } : grows)
+                 : value_value) );
+             ( "response.metadata.unitCursors",
+               (Grows ({ grows = "with the units the job has begun" } : grows)
+                 : value_value) );
+             ( "response.params.schema.tags",
+               (Grows ({ grows = "with the tag schema's tags" } : grows)
+                 : value_value) );
              ( "response.progress.completedItems",
                (Grows
                   ({ grows = "with the items the job has finished" } : grows)
@@ -272,6 +282,8 @@ let table : t =
                (Grows ({ grows = "with the tagging job's categories" } : grows)
                  : value_value) );
            ] );
+         ( "job:list-requested",
+           [ ("response.jobs", (By ({ by = "limit" } : by) : value_value)) ] );
          ( "job:claim",
            [
              ( "response.metadata.completedUnits",

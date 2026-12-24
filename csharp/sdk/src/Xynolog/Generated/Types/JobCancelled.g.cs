@@ -12,4 +12,5 @@ public sealed record JobCancelled
     [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.JobParams Params { get; init; }
     [global::Xynolog.Serialization.Wire("startedAt")] public string? StartedAt { get; init; }
     [global::Xynolog.Serialization.Wire("completedAt")] public required string CompletedAt { get; init; }
+    [global::Xynolog.Serialization.Wire("cancelledBy")] public global::Xynolog.Identifiers.UserId? CancelledBy { get; init; }
 }

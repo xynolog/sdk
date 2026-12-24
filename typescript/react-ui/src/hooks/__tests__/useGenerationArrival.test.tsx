@@ -21,6 +21,8 @@ const outcomeFor = (target: string): YieldJobDone => ({
   resourceId: makeResourceId(target),
   resourceName: 'Generated Doc',
   truncated: false,
+  citations: 0,
+  citationsDropped: 0,
 });
 
 /** The provenance edge the worker mints: linking, resource-level, resolved from birth. */

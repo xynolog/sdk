@@ -777,14 +777,14 @@ func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 	if err := job.Progress(ctx, api.JobProgress{Percentage: 5}); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Complete(ctx, readJSON[api.YieldJobResult](t, `{"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false}`)); err != nil {
+	if err := job.Complete(ctx, readJSON[api.YieldJobResult](t, `{"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false, "citations": 0, "citationsDropped": 0}`)); err != nil {
 		t.Fatal(err)
 	}
 	identity := `"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7"`
 	said := w.wire.lifecycle()
 	if len(said) != 3 || !sameJSON(t, said[0].payload, `{`+identity+`}`) ||
 		!sameJSON(t, said[1].payload, `{`+identity+`, "percentage": 5, "progress": {"percentage": 5, "annotationId": "ann-7"}}`) ||
-		!sameJSON(t, said[2].payload, `{`+identity+`, "result": {"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false}}`) {
+		!sameJSON(t, said[2].payload, `{`+identity+`, "result": {"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false, "citations": 0, "citationsDropped": 0}}`) {
 		t.Fatalf("said %v", said)
 	}
 }
@@ -1029,23 +1029,28 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		}
 	})
 
-	t.Run("unacknowledged, and answered that it is not there", func(t *testing.T) {
-		w := newClaimWorld(t)
-		w.unacknowledged = 1
-		w.askedOf["ann-1"] = `{"message": "Annotation not found"}`
-		job, claims := held(t, w)
-		defer claims.Close()
-		var timedOut *BusRequestError
-		if err := job.Commit(ctx, job.ResourceId(), batch(t)); !errors.As(err, &timedOut) || timedOut.Code != api.BusRequestErrorCodeTimeout {
-			t.Fatalf("committed with %v", err)
-		}
-		if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}); err != nil {
-			t.Fatal(err)
-		}
-		if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != "probe-refused" {
-			t.Fatalf("the failure states %v", durability)
-		}
-	})
+	for name, refusal := range map[string]string{
+		"unacknowledged, and answered that it is not there":   `{"message": "Annotation not found", "code": "not-found"}`,
+		"unacknowledged, and answered that it cannot be read": `{"message": "the view is unreadable"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newClaimWorld(t)
+			w.unacknowledged = 1
+			w.askedOf["ann-1"] = refusal
+			job, claims := held(t, w)
+			defer claims.Close()
+			var timedOut *BusRequestError
+			if err := job.Commit(ctx, job.ResourceId(), batch(t)); !errors.As(err, &timedOut) || timedOut.Code != api.BusRequestErrorCodeTimeout {
+				t.Fatalf("committed with %v", err)
+			}
+			if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}); err != nil {
+				t.Fatal(err)
+			}
+			if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != "probe-refused" {
+				t.Fatalf("the failure states %v", durability)
+			}
+		})
+	}
 
 	t.Run("unacknowledged, and nobody answers the question", func(t *testing.T) {
 		w := newClaimWorld(t)

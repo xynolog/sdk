@@ -165,7 +165,8 @@ pub struct XynologClient {
     /// Attention: driving the other participants' viewers.
     /// Its methods are [`BeckonNamespace`](crate::prelude::BeckonNamespace)'s.
     pub beckon: Beckon,
-    /// Jobs: their lifecycle, their status and their cancellation.
+    /// Jobs: their lifecycle, their status, the list of the open ones and
+    /// their cancellation.
     /// Its methods are [`JobNamespace`](crate::prelude::JobNamespace)'s.
     pub job: Job,
     /// The gateway's view of who is signed in.

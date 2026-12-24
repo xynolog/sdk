@@ -9,15 +9,8 @@ let stall_deadline_ms max_tokens =
   max Client_timing.generation_stall_floor_ms
     (Client_timing.generation_stall_per_token_ms * tokens)
 
-(* The job's resource is the one its context's focus names, as the dispatcher
-   derives it: the resource focused, or the one holding the annotation. *)
 let delegate client ?stall_deadline_ms:stall
     (params : R.Generation_job_params.t) ~on_report ~on_failure ~on_close () =
-  let resource =
-    match params.context.focus with
-    | Resource { resource; _ } -> resource.field_id
-    | Annotation { source_resource; _ } -> source_resource.field_id
-  in
   let command =
     R.Job_create_command.YieldJobCreateCommand
       { field_user_id = None; field_roles = None; job_type = Yield; params }
@@ -25,7 +18,6 @@ let delegate client ?stall_deadline_ms:stall
   Delegation.start
     (Client_core.delegation client)
     ~command:(Delegation.command command)
-    ~resource:(Identifiers.Resource_id.of_string resource |> Result.get_ok)
     ~stall_ms:
       (Option.value stall ~default:(stall_deadline_ms params.max_tokens))
     ~completion:Models.yield_job_complete_command

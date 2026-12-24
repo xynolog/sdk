@@ -70,8 +70,8 @@ use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_cl
 use xynolog::transport::{BoxFuture, Frame, GatewayOperations, ResourceHold, Transport};
 use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
 use xynolog::types::{
-    BusFrame, DiscoveredKB, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, JobFilter,
-    JobProgress, JobStatusResponse, KbTarget, UserResponse,
+    BusFrame, DiscoveredKB, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol, Job,
+    JobFilter, JobProgress, KbTarget, UserResponse,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
@@ -1376,11 +1376,18 @@ fn job_queue(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, S
     match operation {
         "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
         "job:status-requested" => Ok(Some(json!({
-            "jobId": "job-1",
-            "type": "mark",
             "status": "running",
-            "userId": "did:web:example.org:users:alice",
-            "created": "2026-10-01T00:00:00.000Z",
+            "metadata": {
+                "id": "job-1",
+                "type": "mark",
+                "userId": "did:web:example.org:users:alice",
+                "created": "2026-10-01T00:00:00.000Z",
+                "retryCount": 0,
+                "maxRetries": 1,
+            },
+            "params": { "resourceId": "res-1" },
+            "startedAt": "2026-10-01T00:00:01.000Z",
+            "progress": {},
         }))),
         other => Err(format!(
             "the job queue was asked {other}, which it does not answer"
@@ -1434,7 +1441,7 @@ fn job_follower(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Sub
 }
 
 /// How a poll ended, once it has.
-type Polled = Arc<Mutex<Option<Result<JobStatusResponse, XynologError>>>>;
+type Polled = Arc<Mutex<Option<Result<Job, XynologError>>>>;
 
 /// A client's `job.poll_until_complete` of `job-1`, naming no interval and no
 /// limit of its own, set going as the case begins, over a job queue that

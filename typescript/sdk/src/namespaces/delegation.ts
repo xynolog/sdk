@@ -1,15 +1,16 @@
 import { merge } from 'rxjs';
-import { filter, takeUntil } from 'rxjs/operators';
+import { filter, map, takeUntil } from 'rxjs/operators';
 import type {
   Bus,
   ClientTiming,
   DelegationFailureCode,
   EventBus,
   EventMap,
-  JobId,
-  ResourceId,
-  components,
+  FailedJobConclusion,
+  JobComplete,
   JobCompleteCommand,
+  JobFailCommand,
+  JobId,
 } from '@xynolog/core';
 import { BusRequestError, TransportError } from '@xynolog/core';
 import { DelegationObservable } from '../awaitable';
@@ -54,19 +55,28 @@ export function delegationFailure(error: unknown): DelegationFailure {
 /**
  * How a follower reads its job's completion as its verb's. A completion is
  * heard as a `job:complete` frame, or learned from the job's status when the
- * stream did not carry the frame. The status does not say which verb its
- * result is, so each verb reads its own, and answers nothing for another's.
+ * stream did not carry the frame. Each verb reads its own, and answers nothing
+ * for another's.
  */
 export interface DelegatedVerb<C extends JobCompleteCommand> {
   /** What `mark` or `yield` this is, for an error's words. */
   readonly jobType: C['jobType'];
   /** A `job:complete` frame as this verb's, or nothing when it is another's. */
   heard(frame: JobCompleteCommand): C | undefined;
-  /** The completion a complete job's status stands for, or nothing when its type or its result is another verb's. */
-  learned(
-    status: components['schemas']['JobStatusResponse'],
-    resourceId: ResourceId,
-  ): C | undefined;
+  /** The completion a complete job stands for, or nothing when its type or its result is another verb's. */
+  learned(job: JobComplete): C | undefined;
+}
+
+/**
+ * The `job:fail` a silent worker's conclusion stands for: all it states but
+ * its outcome and its requester, which a `job:fail` does not name.
+ */
+function failureOf({
+  outcome: _outcome,
+  requester: _requester,
+  ...failure
+}: FailedJobConclusion): JobFailCommand {
+  return failure;
 }
 
 /**
@@ -77,20 +87,20 @@ export interface DelegatedVerb<C extends JobCompleteCommand> {
  *
  * It sends `job:create` with the description given, gives the queue's answer
  * as the `created` event, then gives the job's `job:report-progress` /
- * `job:complete` / `job:fail` frames as `JobEvent`s, the status poll standing
- * in for a frame the stream did not carry. A frame refused on one of the
- * three channels names no job: it is given as a `refused` event, and the
- * follow goes on.
+ * `job:complete` / `job:fail` / `job:conclude` frames as `JobEvent`s, the
+ * status poll standing in for a frame the stream did not carry. A
+ * `job:conclude` is the dispatcher's word of an end no worker says: a
+ * cancellation, which ends the follow, or a silent worker's failure, which is
+ * read as the `job:fail` it stands for. A frame refused on one of the
+ * channels names no job: it is given as a `refused` event, and the follow
+ * goes on.
  *
- * The three frames reach the client on the always-on global bridge: the
- * worker emits them to every client. Nothing here joins the resource's scope
- * (`transport.subscribeToResource`): a resource's scope carries none of the
- * three, and when nothing else holds that scope, joining and leaving it each
+ * The frames reach the client on the always-on global bridge: they are
+ * emitted to every client. Nothing here joins the resource's scope
+ * (`transport.subscribeToResource`): a resource's scope carries none of
+ * them, and when nothing else holds that scope, joining and leaving it each
  * change the SSE channel set, which the HTTP transport applies by handing the
  * stream over to a second connection.
- *
- * `resourceId` is the resource the job is about, for the completion the
- * status poll stands in for (`JobStatusResponse` names none). It is not sent.
  *
  * `verb` reads the job's completion as its verb's. One that is another
  * verb's is not the job that was delegated. It is not a failed job either,
@@ -112,7 +122,6 @@ export function delegated<C extends JobCompleteCommand>(
   timing: ClientTiming,
   job: EventMap['job:create'],
   verb: DelegatedVerb<C>,
-  resourceId: ResourceId,
   stallMs?: number,
 ): DelegationObservable<C> {
   return new DelegationObservable<C>((subscriber) => {
@@ -135,27 +144,21 @@ export function delegated<C extends JobCompleteCommand>(
 
     const poll = new JobStatusPoll(
       wire,
-      (status) => {
+      (answered) => {
         if (done) return;
-        if (status.status === 'complete') {
+        const { id } = answered.metadata;
+        if (answered.status === 'complete') {
           cleanup();
           // The `complete` event the stream did not carry, from the status.
-          completed(
-            verb.learned(status, resourceId),
-            `The status of job ${status.jobId}`,
-          );
-        } else if (status.status === 'failed') {
+          completed(verb.learned(answered), `The status of job ${id}`);
+        } else if (answered.status === 'failed') {
           cleanup();
           subscriber.error(
-            new JobFailedError(
-              status.error ?? 'Job failed',
-              status.jobId,
-              status.failureClass,
-            ),
+            new JobFailedError(answered.error, id, answered.failureClass),
           );
-        } else if (status.status === 'cancelled') {
+        } else if (answered.status === 'cancelled') {
           cleanup();
-          subscriber.error(new JobCancelledError(status.jobId));
+          subscriber.error(new JobCancelledError(id));
         }
       },
       (error) => {
@@ -181,7 +184,14 @@ export function delegated<C extends JobCompleteCommand>(
     const frames = new JobFrames(bus);
     const progress$ = frames.of('job:report-progress');
     const complete$ = frames.of('job:complete');
-    const fail$ = frames.of('job:fail');
+    const conclude$ = frames.of('job:conclude');
+    const fail$ = merge(
+      frames.of('job:fail'),
+      conclude$.pipe(
+        filter((e) => e.outcome === 'failed'),
+        map(failureOf),
+      ),
+    );
 
     // Only a failure the queue will not try again is an end. `takeUntil(fail$)`
     // would silence progress on a retryable failure too, so a run that
@@ -201,7 +211,7 @@ export function delegated<C extends JobCompleteCommand>(
             .catch(() => {});
         }
         // subscriber.error runs the producer teardown, which unsubscribes
-        // the three lifecycle subs — no manual unsubscribe needed here.
+        // the lifecycle subs — no manual unsubscribe needed here.
         subscriber.error(new GenerationStallError(stallMs, stalledJobId));
       }, stallMs);
     };
@@ -239,6 +249,13 @@ export function delegated<C extends JobCompleteCommand>(
       cleanup();
       subscriber.error(new JobFailedError(e.error, e.jobId, e.failureClass));
     });
+
+    const cancelledSub = conclude$
+      .pipe(filter((e) => e.outcome === 'cancelled'))
+      .subscribe((e) => {
+        cleanup();
+        subscriber.error(new JobCancelledError(e.jobId));
+      });
 
     // A refusal is no word of the job: neither the silence nor the stall
     // deadline starts again.
@@ -279,6 +296,7 @@ export function delegated<C extends JobCompleteCommand>(
       progressSub.unsubscribe();
       completeSub.unsubscribe();
       failSub.unsubscribe();
+      cancelledSub.unsubscribe();
       refusedSub.unsubscribe();
     };
   });

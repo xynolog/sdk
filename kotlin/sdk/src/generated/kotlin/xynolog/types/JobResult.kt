@@ -27,8 +27,8 @@ internal object JobResultSerializer : SignatureUnionSerializer<JobResult>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("resourceId", "resourceName", "truncated"),
-                allowed = listOf("resourceId", "resourceName", "truncated"),
+                required = listOf("resourceId", "resourceName", "truncated", "citations", "citationsDropped"),
+                allowed = listOf("resourceId", "resourceName", "truncated", "citations", "citationsDropped"),
                 fixed = emptyList(),
                 values = null,
             ),

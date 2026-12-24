@@ -463,13 +463,13 @@ func (h *heldJob) askWhetherRecorded(ctx context.Context, resourceID api.Resourc
 	if err == nil {
 		return api.DurabilityEvidenceProbeConfirmed
 	}
-	// A failure reply (bus.rejected) means the question was answered and the
-	// answer was not the annotation. That is not "the annotation is absent":
-	// a read that failed for its own reasons answers on the same channel. So
-	// the job says what was observed, and its reader judges. Anything else
+	// A failure reply means the question was answered and the answer was not
+	// the annotation: it is not there (bus.not-found), or the read failed for
+	// its own reasons (bus.rejected). Neither establishes the commit, so the
+	// job says what was observed, and its reader judges. Anything else
 	// (bus.timeout, bus.closed) means nobody answered.
 	var refused *BusRequestError
-	if errors.As(err, &refused) && refused.Code == api.BusRequestErrorCodeRejected {
+	if errors.As(err, &refused) && (refused.Code == api.BusRequestErrorCodeNotFound || refused.Code == api.BusRequestErrorCodeRejected) {
 		return api.DurabilityEvidenceProbeRefused
 	}
 	return api.DurabilityEvidenceProbeUnreachable

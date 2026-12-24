@@ -559,8 +559,8 @@ describe('DelegateProgress — the cancelled ending', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Between the click and the end. Nothing announces a cancellation to the
-// display's follower, so the job runs on screen for seconds after the click.
+// Between the click and the end. A running job ends when its worker stops, so
+// the job runs on screen after the click.
 // The control says it was pressed until the job ends, and takes that back
 // when nothing was cancelled: the request refused, or answered `false`.
 // ─────────────────────────────────────────────────────────────────────────────

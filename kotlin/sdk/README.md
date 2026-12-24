@@ -105,7 +105,7 @@ A client's namespaces are the protocol's eight verbs, and three of its own:
 | `match` | searching, for what a reference could refer to and for resources |
 | `yield` | creating resources, and generating one delegated as a job |
 | `beckon` | attention: driving the other participants' viewers |
-| `job` | jobs: their lifecycle, their status, cancelling one, and claiming work |
+| `job` | jobs: their lifecycle, their status, the list of the open ones, cancelling one, and claiming work |
 | `auth`, `system` | who is signed in, and what the knowledge base says of itself |
 
 Kotlin calls a `suspend` member and collects a `Flow`. Java calls the member's twin that returns a `CompletableFuture` (`awaitFuture`, `…Future`) and reads a stream as a `java.util.concurrent.Flow.Publisher` (`asPublisher()`). `yield` is no keyword in Kotlin; Java calls it as `getYield()`.

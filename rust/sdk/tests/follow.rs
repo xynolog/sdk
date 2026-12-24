@@ -22,8 +22,9 @@ use xynolog::types::Envelope;
 use xynolog::types::FrameRefusal;
 use xynolog::types::FrameRefusalReason;
 use xynolog::types::{
-    HighlightingJobParams, JobDeclinedReason, LinkingJobParams, MarkJobCompleteCommand,
-    MarkJobDone, MarkJobResult, TaggingJobParams, YieldJobCompleteCommand, YieldJobResult,
+    FailureClass, HighlightingJobParams, JobDeclinedReason, LinkingJobParams,
+    MarkJobCompleteCommand, MarkJobDone, MarkJobResult, TaggingJobParams, YieldJobCompleteCommand,
+    YieldJobResult,
 };
 use xynolog::types::{JobEvent, JobEventRefusedData};
 
@@ -99,16 +100,36 @@ fn progress(percentage: f64) -> Value {
     json!({ "percentage": percentage, "progress": { "percentage": percentage } })
 }
 
+/// The queue's answer to an ask for the status of `job-1`, a `mark` job of
+/// `res-1`: the job in the state `of`, with `more` of its members.
 fn status(of: &str, more: Value) -> Option<Value> {
-    let mut status = object(json!({
-        "jobId": "job-1",
-        "type": "mark",
+    status_of_a("mark", of, more)
+}
+
+/// `status`, of a job whose type is `verb`.
+fn status_of_a(verb: &str, of: &str, more: Value) -> Option<Value> {
+    let mut job = object(json!({
         "status": of,
-        "userId": "did:web:example.org:users:alice",
-        "created": "2026-10-01T00:00:00.000Z",
+        "metadata": {
+            "id": "job-1",
+            "type": verb,
+            "userId": "did:web:example.org:users:alice",
+            "created": "2026-10-01T00:00:00.000Z",
+            "retryCount": 0,
+            "maxRetries": 1,
+        },
+        "params": { "resourceId": "res-1" },
     }));
-    status.extend(object(more));
-    Some(Value::Object(status))
+    let (started, ended) = ("2026-10-01T00:00:01.000Z", "2026-10-01T00:00:05.000Z");
+    job.extend(object(match of {
+        "running" => json!({ "startedAt": started, "progress": {} }),
+        // A job completed without a result is stored with an empty one.
+        "complete" => json!({ "startedAt": started, "completedAt": ended, "result": {} }),
+        "failed" | "cancelled" => json!({ "completedAt": ended }),
+        other => panic!("no job here is {other}"),
+    }));
+    job.extend(object(more));
+    Some(Value::Object(job))
 }
 
 fn asked(transport: &FaultyTransport, channel: &str) -> usize {
@@ -210,7 +231,10 @@ async fn awaited_a_job_gives_a_completion_whose_result_is_its_verbs() {
         "job:complete",
         object(json!({
             "resourceId": "res-1", "jobId": "job-1", "jobType": "yield",
-            "result": { "resourceId": "res-made", "resourceName": "Made", "truncated": true },
+            "result": {
+                "resourceId": "res-made", "resourceName": "Made", "truncated": true,
+                "citations": 0, "citationsDropped": 0,
+            },
         })),
         Envelope::default(),
     );
@@ -222,6 +246,14 @@ async fn awaited_a_job_gives_a_completion_whose_result_is_its_verbs() {
     assert_eq!(made, Some((as_id("res-made"), true)));
 }
 
+/// What a `yield` job reports it made.
+fn made() -> Value {
+    json!({
+        "resourceId": "res-made", "resourceName": "Made", "truncated": false,
+        "citations": 0, "citationsDropped": 0,
+    })
+}
+
 /// A `job:complete` of the job that is another verb's is not this job's
 /// completion. Nothing says the job failed, so the follower does not say so:
 /// the knowledge base said something that is not the protocol's.
@@ -229,7 +261,7 @@ async fn awaited_a_job_gives_a_completion_whose_result_is_its_verbs() {
 async fn a_completion_frame_of_another_verb_ends_the_follower_and_not_as_a_failed_job() {
     for more in [
         json!({ "jobType": "yield" }),
-        json!({ "jobType": "yield", "result": { "resourceId": "res-made", "resourceName": "Made", "truncated": false } }),
+        json!({ "jobType": "yield", "result": made() }),
     ] {
         let (client, _transport) = world();
         let following = collected(highlighting(&client));
@@ -270,19 +302,22 @@ async fn a_completion_frame_of_another_verb_ends_the_follower_and_not_as_a_faile
     );
 }
 
-/// The status does not type its result by verb. A completion learned from it
-/// is read as the verb's: the verb's own result reads, and a status of
+/// A complete job does not type its result by verb. A completion learned from
+/// its status is read as the verb's: the verb's own result reads, and a job of
 /// another type, or with another verb's result, ends the follower as a frame
 /// of another verb does.
 #[tokio::test(start_paused = true)]
 async fn a_completion_learned_from_the_status_is_read_as_the_verbs_or_ends_the_follower() {
-    let learned = |answer: Value| async move {
+    let learned = |verb: &'static str, result: Value| async move {
         let (client, transport) = world();
-        transport.queue_reply("job:status-requested", [status("complete", answer)]);
+        transport.queue_reply(
+            "job:status-requested",
+            [status_of_a(verb, "complete", json!({ "result": result }))],
+        );
         ended(collected(highlighting(&client))).await
     };
 
-    let seen = learned(json!({ "result": { "found": 4, "persisted": 3, "errors": 1 } })).await;
+    let seen = learned("mark", json!({ "found": 4, "persisted": 3, "errors": 1 })).await;
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
     let Some(Ok(JobEvent::Complete { data: done })) = seen.last() else {
         panic!("a completion was expected");
@@ -294,21 +329,15 @@ async fn a_completion_learned_from_the_status_is_read_as_the_verbs_or_ends_the_f
             ..MarkJobDone::new(4, 3)
         }))
     );
-    let seen = learned(json!({ "result": { "declined": true, "reason": "empty" } })).await;
+    let seen = learned("mark", json!({ "declined": true, "reason": "empty" })).await;
     assert_eq!(kinds(&seen), ["created job-1", "complete"]);
 
-    for (why, answer) in [
-        (
-            "another verb's result",
-            json!({ "result": { "resourceId": "res-made", "resourceName": "Made", "truncated": false } }),
-        ),
-        ("another verb's type", json!({ "type": "yield" })),
-        (
-            "another verb's type and its result",
-            json!({ "type": "yield", "result": { "resourceId": "res-made", "resourceName": "Made", "truncated": false } }),
-        ),
+    for (why, verb, result) in [
+        ("another verb's result", "mark", made()),
+        ("another verb's type", "yield", json!({})),
+        ("another verb's type and its result", "yield", made()),
     ] {
-        let seen = learned(answer).await;
+        let seen = learned(verb, result).await;
         assert_eq!(kinds(&seen), ["created job-1", "error error"], "{why}");
         let Some(Err(DelegationFailure::Transport(error))) = seen.last() else {
             panic!("{why}: a transport error was expected");
@@ -583,8 +612,8 @@ async fn a_silent_job_is_asked_for_its_status_until_its_status_is_an_end() {
         "the first ask comes after the silence and the second a poll later, not {took:?}"
     );
     match &seen[1] {
-        // What the stream did not carry, from the status: which says what the
-        // job was, and the follower knows what it was about.
+        // What the stream did not carry, from the status: which job it was,
+        // and what it was about.
         Ok(JobEvent::Complete { data: complete }) => {
             assert_eq!(complete.job_id, "job-1");
             assert_eq!(complete.resource_id, "res-1");
@@ -705,6 +734,180 @@ async fn a_failure_the_queue_will_retry_is_reported_and_followed_past() {
     assert_eq!(
         kinds(&seen),
         ["created job-1", "failed", "progress 60", "complete"]
+    );
+}
+
+/// What the dispatcher's `job:conclude` says of a job whose `outcome` it is,
+/// beside what every frame of a job does.
+fn concluded(outcome: &str, more: Value) -> Value {
+    let mut said = object(json!({
+        "outcome": outcome,
+        "requester": "did:web:example.org:users:alice",
+    }));
+    said.extend(object(more));
+    Value::Object(said)
+}
+
+/// The conclusion of a job whose worker went silent on its `attempt`.
+fn swept(attempt: u64, will_retry: bool) -> Value {
+    concluded(
+        "failed",
+        json!({
+            "_userId": "did:web:example.org:services:dispatcher",
+            "attempt": attempt,
+            "error": "worker presumed dead",
+            "failureClass": "transient",
+            "willRetry": will_retry,
+        }),
+    )
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_cancellation_the_dispatcher_announces_ends_the_follower_of_its_job_alone() {
+    let (client, transport) = world();
+    let following = collected(highlighting(&client));
+    settle().await;
+
+    let cancelled = concluded(
+        "cancelled",
+        json!({ "cancelledBy": "did:web:example.org:users:alice" }),
+    );
+    say(&client, "job:conclude", "job-2", cancelled.clone());
+    say(&client, "job:report-progress", "job-1", progress(10.0));
+    say(&client, "job:conclude", "job-1", cancelled);
+
+    let seen = ended(following).await;
+    assert_eq!(
+        kinds(&seen),
+        ["created job-1", "progress 10", "error job.cancelled"]
+    );
+    match &seen[2] {
+        // The error a status of `cancelled` gives.
+        Err(DelegationFailure::Job(cancelled)) => {
+            assert_eq!(cancelled.message, "The job was cancelled");
+            assert_eq!(cancelled.job_id.as_deref(), Some("job-1"));
+            assert_eq!(cancelled.failure_class, None);
+        }
+        other => panic!("a cancelled job was expected, not {other:?}"),
+    }
+    assert_eq!(asked(&transport, "job:status-requested"), 0);
+}
+
+/// A setback says what a `job:fail` names and nothing else, and a final one
+/// ends the follower with its class.
+#[tokio::test(start_paused = true)]
+async fn the_conclusion_of_a_silent_workers_job_is_read_as_the_failure_it_stands_for() {
+    let (client, transport) = world();
+    let following = collected(highlighting(&client));
+    settle().await;
+
+    say(&client, "job:conclude", "job-1", swept(1, true));
+    // The attempt that died is not asked about, however long the next takes.
+    tokio::time::sleep(ClientTiming::default().job_silence * 3).await;
+    assert_eq!(asked(&transport, "job:status-requested"), 0);
+    say(&client, "job:conclude", "job-1", swept(2, false));
+
+    let seen = ended(following).await;
+    assert_eq!(
+        kinds(&seen),
+        ["created job-1", "failed", "error job.failed"]
+    );
+    assert_eq!(
+        serde_json::to_value(seen[1].as_ref().expect("no failure")).expect("an event is JSON"),
+        json!({
+            "kind": "failed",
+            "data": {
+                "_userId": "did:web:example.org:services:dispatcher",
+                "resourceId": "res-1",
+                "jobId": "job-1",
+                "jobType": "mark",
+                "attempt": 1,
+                "error": "worker presumed dead",
+                "failureClass": "transient",
+                "willRetry": true,
+            }
+        })
+    );
+    match &seen[2] {
+        Err(DelegationFailure::Job(failure)) => {
+            assert_eq!(failure.message, "worker presumed dead");
+            assert_eq!(failure.job_id.as_deref(), Some("job-1"));
+            assert_eq!(failure.failure_class, Some(FailureClass::Transient));
+        }
+        other => panic!("a job's failure was expected, not {other:?}"),
+    }
+    assert_eq!(asked(&transport, "job:status-requested"), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_swept_generations_stall_deadline_starts_again() {
+    let (client, transport) = world();
+    let started = Instant::now();
+    let following = collected(client.yield_.delegate(generation(None), Some(5000)));
+    settle().await;
+
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let mut setback = swept(1, true);
+    setback["jobType"] = json!("yield");
+    say(&client, "job:conclude", "job-1", setback);
+
+    let seen = ended(following).await;
+    assert_eq!(
+        kinds(&seen),
+        ["created job-1", "failed", "error job.stalled"]
+    );
+    let took = started.elapsed();
+    assert!(
+        took >= Duration::from_secs(8) && took < Duration::from_secs(9),
+        "five seconds after the setback, not {took:?}"
+    );
+    assert_eq!(asked(&transport, "job:status-requested"), 0);
+}
+
+/// The four channels are heard as one: a conclusion held until the job is
+/// named keeps its place among the job's other frames, and one that is
+/// refused is reported in its own.
+#[tokio::test(start_paused = true)]
+async fn what_is_said_of_a_job_on_its_four_channels_is_given_in_the_order_it_was_said() {
+    // The reply that names the job is a second behind what is said of it.
+    let transport = FaultyTransport::new(
+        BRIDGED_CHANNELS,
+        vec![FaultAction::Delay(Duration::from_secs(1))],
+    );
+    transport.queue_reply("job:create", [Some(json!({ "jobId": "job-1" }))]);
+    let client = client_over(&transport);
+    let following = collected(highlighting(&client));
+    settle().await;
+
+    say(&client, "job:conclude", "job-1", swept(1, true));
+    say(&client, "job:report-progress", "job-1", progress(40.0));
+    refused(
+        &client,
+        "job:conclude",
+        "payload.outcome",
+        json!({ "jobId": "job-1" }),
+    );
+    say(
+        &client,
+        "job:fail",
+        "job-1",
+        json!({ "error": "a blip", "willRetry": true }),
+    );
+    say(&client, "job:report-progress", "job-1", progress(60.0));
+    say(&client, "job:complete", "job-1", json!({}));
+
+    let seen = ended(following).await;
+    assert_eq!(
+        kinds(&seen),
+        [
+            "created job-1",
+            "failed",
+            "progress 40",
+            "refused job:conclude payload.outcome lacks",
+            "failed",
+            "progress 60",
+            "complete"
+        ]
     );
 }
 
@@ -911,7 +1114,7 @@ async fn a_generation_waits_as_long_as_its_length_allows_when_no_deadline_is_sta
     let transport =
         FaultyTransport::answering(BRIDGED_CHANNELS, vec![], |operation, _| match operation {
             "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
-            "job:status-requested" => Ok(status("running", json!({ "type": "yield" }))),
+            "job:status-requested" => Ok(status_of_a("yield", "running", json!({}))),
             other => Err(format!("{other} is not answered here")),
         });
     let client = client_over(&transport);

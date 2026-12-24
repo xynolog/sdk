@@ -19,6 +19,10 @@ public data class YieldJobDone(
     public val resourceName: String,
     /** True when the model stopped at the maxTokens ceiling — the artifact is cut off, not complete. Derived at the producer from the provider's stopReason ('max_tokens' → true); required because the worker always knows. */
     public val truncated: Boolean,
+    /** The citations made: the annotations committed on the generated resource, each linking a claim to what it cites. 0 when the job did not ask for `cite`. */
+    public val citations: Long,
+    /** The citations the model wrote in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`. */
+    public val citationsDropped: Long,
 ) : JobResult,
     YieldJobResult {
     /** How Java makes a `YieldJobDone`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
@@ -26,14 +30,16 @@ public data class YieldJobDone(
         private val resourceId: ResourceId,
         private val resourceName: String,
         private val truncated: Boolean,
+        private val citations: Long,
+        private val citationsDropped: Long,
     ) {
-        public fun build(): YieldJobDone = YieldJobDone(resourceId = resourceId, resourceName = resourceName, truncated = truncated)
+        public fun build(): YieldJobDone = YieldJobDone(resourceId = resourceId, resourceName = resourceName, truncated = truncated, citations = citations, citationsDropped = citationsDropped)
     }
 
     public companion object {
         /** A builder of a `YieldJobDone` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(resourceId: ResourceId, resourceName: String, truncated: Boolean): Builder = Builder(resourceId, resourceName, truncated)
+        public fun builder(resourceId: ResourceId, resourceName: String, truncated: Boolean, citations: Long, citationsDropped: Long): Builder = Builder(resourceId, resourceName, truncated, citations, citationsDropped)
     }
 }

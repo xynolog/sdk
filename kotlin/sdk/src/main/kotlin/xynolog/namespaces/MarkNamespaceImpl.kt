@@ -81,7 +81,7 @@ public class MarkNamespaceImpl internal constructor(private val links: Links) : 
      */
     @JvmExposeBoxed
     override fun delegate(resourceId: ResourceId, params: MarkJobParams): Delegation<MarkJobCompleteCommand> =
-        follow(links, MarkJobCreateCommand(resourceId = resourceId, params = params), MarkJobCompleteCommand::class.java, resourceId, null)
+        follow(links, MarkJobCreateCommand(resourceId = resourceId, params = params), MarkJobCompleteCommand::class.java, null)
 
     /** Signal: an annotation of a span is asked for in this viewer. */
     @JvmExposeBoxed

@@ -32,25 +32,30 @@ import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.JobId
-import xynolog.identifiers.ResourceId
 import xynolog.retry.FOLLOW
 import xynolog.retry.RetryFacts
 import xynolog.telemetry.callersTrace
 import xynolog.transport.Carried
 import xynolog.transport.Heard
 import xynolog.transport.Refused
+import xynolog.types.CancelledJobConclusion
+import xynolog.types.FailedJobConclusion
 import xynolog.types.Fault
+import xynolog.types.Job
 import xynolog.types.JobCancelRequest
+import xynolog.types.JobCancelled
+import xynolog.types.JobComplete
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobCreateCommand
 import xynolog.types.JobCreatedResult
 import xynolog.types.JobEvent
 import xynolog.types.JobEventRefusedData
 import xynolog.types.JobFailCommand
+import xynolog.types.JobFailed
+import xynolog.types.JobPending
 import xynolog.types.JobReportProgressCommand
+import xynolog.types.JobRunning
 import xynolog.types.JobStatusRequest
-import xynolog.types.JobStatusResponse
-import xynolog.types.JobStatusResponseStatus
 import xynolog.types.JobStoredResult
 import xynolog.types.JobType
 import xynolog.types.MarkJobCompleteCommand
@@ -59,8 +64,12 @@ import xynolog.types.YieldJobCompleteCommand
 import xynolog.types.YieldJobCreateCommand
 import xynolog.types.wireJson
 
-/** The channels of a job's lifecycle, read as one so its frames are heard in the order they were published. */
-private val LIFECYCLE: List<Channel<out Any>> = listOf(Channels.JOB_REPORT_PROGRESS, Channels.JOB_COMPLETE, Channels.JOB_FAIL)
+/**
+ * The channels of a job's lifecycle, what its worker says of it and what the
+ * dispatcher says where it concludes the job itself, read as one so its frames
+ * are heard in the order they were published.
+ */
+private val LIFECYCLE: List<Channel<out Any>> = listOf(Channels.JOB_REPORT_PROGRESS, Channels.JOB_COMPLETE, Channels.JOB_FAIL, Channels.JOB_CONCLUDE)
 
 /** The verb whose job a creation asks for, as the wire spells it. */
 private val JobCreateCommand.delegated: String
@@ -81,31 +90,40 @@ private val JobCompleteCommand.verb: String
         is YieldJobCompleteCommand -> jobType.value
     }
 
-/** A frame of some job's lifecycle, as its channel's typed read hears it. */
-private fun heardIn(carried: Carried): Heard<Any> = heard(LIFECYCLE.single { it.name == carried.channel }, carried)
+/** A frame of some job's lifecycle, as its channel's typed read hears it; a failed conclusion, as the `job:fail` it stands for. */
+private fun heardIn(carried: Carried): Heard<Any> {
+    if (carried.channel != Channels.JOB_CONCLUDE.name) return heard(LIFECYCLE.single { it.name == carried.channel }, carried)
+    return when (val read = heard(Channels.JOB_CONCLUDE, carried)) {
+        is Refused -> read
+        is Heard.Delivered -> when (read.frame.payload) {
+            is CancelledJobConclusion -> read
+            // A `job:fail` that states more, which reading it as one leaves behind.
+            is FailedJobConclusion -> heard(Channels.JOB_FAIL.payload, Channels.JOB_FAIL.stamps, carried)
+        }
+    }
+}
 
 /** The job a frame of the lifecycle is of. */
 private fun jobOf(said: Any): JobId? = when (said) {
     is JobReportProgressCommand -> said.jobId
     is JobFailCommand -> said.jobId
     is JobCompleteCommand -> said.job
+    is CancelledJobConclusion -> said.jobId
     else -> null
 }
 
 /**
  * Create a job and follow it to the completion its verb's jobs give
  * (protocol/contract/JOBS.md, Following a job). `completion` is that
- * completion's class; `resourceId` is the resource the job is about, for a
- * completion learned from the job's status; `stallMs` is how long the job
- * may say nothing before its follower gives up on it, when it gives up at all.
+ * completion's class; `stallMs` is how long the job may say nothing before its
+ * follower gives up on it, when it gives up at all.
  */
 internal fun <C : JobCompleteCommand> follow(
     links: Links,
     create: JobCreateCommand,
     completion: Class<C>,
-    resourceId: ResourceId,
     stallMs: Long?,
-): Delegation<C> = Delegation(Running(links.scope) { report -> Follower(links, create, completion, resourceId, stallMs, report).followed() })
+): Delegation<C> = Delegation(Running(links.scope) { report -> Follower(links, create, completion, stallMs, report).followed() })
 
 /** How the follower's wait ended: what came, of the three it waits on, or its due time. */
 private sealed interface Woke {
@@ -126,12 +144,16 @@ private sealed interface Woke {
  * `jobStatusPollMs`, until the job says something or its status is an end.
  * An ask that fails is asked again at the next poll when `FOLLOW` names its
  * code, and any other failure ends the follower with it.
+ *
+ * The dispatcher concludes a job itself where no worker says how it ended,
+ * with a `job:conclude`. A cancellation ends the follower as `job.cancelled`.
+ * The conclusion of a job whose worker went silent is read as the `job:fail`
+ * it stands for.
  */
 private class Follower<C : JobCompleteCommand>(
     private val links: Links,
     private val create: JobCreateCommand,
     private val completion: Class<C>,
-    private val resourceId: ResourceId,
     private val stallMs: Long?,
     private val report: (JobEvent<C>) -> Unit,
 ) {
@@ -148,7 +170,7 @@ private class Follower<C : JobCompleteCommand>(
         val frames = links.own.framesAmong(LIFECYCLE.map { it.name })
         val arriving: ReceiveChannel<Carried> = scope.produce(capacity = UNLIMITED) { frames.collect { send(it) } }
         var creating: Deferred<JobCreatedResult>? = scope.async { links.request(Operations.JOB_CREATE, create) }
-        var asking: Deferred<JobStatusResponse>? = null
+        var asking: Deferred<Job>? = null
         var jobId: JobId? = null
         var held = mutableListOf<Any>()
         var askAt: Long? = null
@@ -231,13 +253,14 @@ private class Follower<C : JobCompleteCommand>(
                             report(JobEvent.Failed(said))
                         }
                         is JobCompleteCommand -> {
-                            // The third thing a job says: that it completed, read as the delegated verb's completion.
+                            // The job completed: the frame is read as the delegated verb's completion.
                             if (completion.isInstance(said)) return JobEvent.Complete(completion.cast(said))
                             throw TransportError(
                                 TransportErrorCode.Error,
                                 "The job:complete of job ${said.job.value} is a ${said.verb} job's, and the job delegated is a ${create.delegated} job",
                             )
                         }
+                        is CancelledJobConclusion -> throw cancelled(said.jobId)
                     }
                 }
             }
@@ -272,33 +295,37 @@ private class Follower<C : JobCompleteCommand>(
         return JobError(JobErrorCode.Stalled, "The job stalled: nothing was heard of it within ${stallMs}ms", jobId, null)
     }
 
-    /** How a status ends the follower: with the completion it stands for, or with the job's failure. A job not yet ended goes on. */
-    private fun ended(status: JobStatusResponse): JobEvent<C>? = when (status.status) {
-        JobStatusResponseStatus.Complete -> JobEvent.Complete(learned(status))
-        JobStatusResponseStatus.Failed -> throw JobError(JobErrorCode.Failed, status.error ?: "Job failed", status.jobId, status.failureClass)
-        // Nothing announces a cancellation: this is where its follower learns of one.
-        JobStatusResponseStatus.Cancelled -> throw JobError(JobErrorCode.Cancelled, "The job was cancelled", status.jobId, null)
-        JobStatusResponseStatus.Pending, JobStatusResponseStatus.Running -> null
+    /** How the follower of the job `jobId` ends once it was cancelled, whether it heard so or learned it from the job's status. */
+    private fun cancelled(jobId: JobId): JobError = JobError(JobErrorCode.Cancelled, "The job was cancelled", jobId, null)
+
+    /** How the job a status answered with ends the follower: with the completion it stands for, or with the job's failure. A job not yet ended goes on. */
+    private fun ended(job: Job): JobEvent<C>? = when (job) {
+        is JobComplete -> JobEvent.Complete(learned(job))
+        is JobFailed -> throw JobError(JobErrorCode.Failed, job.error, job.metadata.id, job.failureClass)
+        is JobCancelled -> throw cancelled(job.metadata.id)
+        is JobPending, is JobRunning -> null
     }
 
     /**
-     * The completion a complete status stands for, read as the delegated
-     * verb's. A status states its job's type and a result of any verb's, and
-     * not the resource the job is about: what it states is given to the
-     * completions' own shape to read, and nothing here says which result is
-     * which verb's.
+     * The completion a complete job stands for, read as the delegated verb's.
+     * A job states its type, and a result of any verb's: what it states is
+     * given to the completions' own shape to read, and nothing here says
+     * which result is which verb's.
      */
-    private fun learned(status: JobStatusResponse): C {
-        val stated = when (status.type) {
-            JobType.Mark -> wireJson.encodeToJsonElement(MarkJobCompleteCommand.serializer(), MarkJobCompleteCommand(resourceId = resourceId, jobId = status.jobId))
-            JobType.Yield -> wireJson.encodeToJsonElement(YieldJobCompleteCommand.serializer(), YieldJobCompleteCommand(resourceId = resourceId, jobId = status.jobId))
+    private fun learned(job: JobComplete): C {
+        val jobId = job.metadata.id
+        val resourceId = job.params.resourceId
+        val stated = when (job.metadata.type) {
+            JobType.Mark -> wireJson.encodeToJsonElement(MarkJobCompleteCommand.serializer(), MarkJobCompleteCommand(resourceId = resourceId, jobId = jobId))
+            JobType.Yield -> wireJson.encodeToJsonElement(YieldJobCompleteCommand.serializer(), YieldJobCompleteCommand(resourceId = resourceId, jobId = jobId))
         }.jsonObject
         fun notCompleted(fault: Fault) =
-            TransportError(TransportErrorCode.Error, "The status of job ${status.jobId.value} is not a completed ${create.delegated} job's: ${fault.said()}")
+            TransportError(TransportErrorCode.Error, "The status of job ${jobId.value} is not a completed ${create.delegated} job's: ${fault.said()}")
         // A job completed without a result is stored with an empty one: an object that holds nothing.
-        val payload = status.result?.takeUnless { it == JobStoredResult.Empty }
-            ?.let { JsonObject(stated + ("result" to wireJson.encodeToJsonElement(JobStoredResult.serializer(), it))) }
-            ?: stated
+        val payload = when (val result = job.result) {
+            JobStoredResult.Empty -> stated
+            else -> JsonObject(stated + ("result" to wireJson.encodeToJsonElement(JobStoredResult.serializer(), result)))
+        }
         val fault = faultOf(JobCompleteCommand.serializer().descriptor, payload)
         if (fault != null) throw notCompleted(fault)
         val read = try {
@@ -307,7 +334,7 @@ private class Follower<C : JobCompleteCommand>(
             throw notCompleted(UNDECODED)
         }
         if (!completion.isInstance(read)) {
-            throw TransportError(TransportErrorCode.Error, "The status of job ${status.jobId.value} is a ${read.verb} job's, and the job delegated is a ${create.delegated} job")
+            throw TransportError(TransportErrorCode.Error, "The status of job ${jobId.value} is a ${read.verb} job's, and the job delegated is a ${create.delegated} job")
         }
         return completion.cast(read)
     }

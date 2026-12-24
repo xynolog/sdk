@@ -265,7 +265,9 @@ public sealed class Bus
         return Read<T>(carried);
     }
 
-    private static Heard<T> Read<T>(Carried carried) where T : class => carried switch
+    /// <summary>What a typed read gives for <paramref name="carried"/>, its payload read as <typeparamref name="T"/>
+    /// whatever channel carried it.</summary>
+    internal static Heard<T> Read<T>(Carried carried) where T : class => carried switch
     {
         RefusedBusFrame refused => new Heard<T>.Refused(refused.Refusal),
         ReceivedBusFrame received => TryDecode<T>(received.Frame.Payload, out var payload, out var fault)

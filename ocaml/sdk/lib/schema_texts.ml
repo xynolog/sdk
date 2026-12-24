@@ -501,7 +501,8 @@ let gateway_openapi =
    rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationRemovedPayload\":{\"description\":\"Payload \
    for mark:removed domain \
    event\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"annotationId\"]},\"AnnotationSelector\":{\"description\":\"What \
-   a target's `selector` holds: one W3C selector, or several of the same \
+   the `selector` of a target, or of a body that links to a passage, holds: \
+   one W3C selector, or several of the same \
    segment.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/Selector\"},{\"description\":\"Several \
    selectors of the same segment, each a different way of finding \
    it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -827,7 +828,21 @@ let gateway_openapi =
    connection only when its request was emitted under the same clientId by the \
    same principal. Not authentication \226\128\148 the bearer token stays that \
    \226\128\148 and never echoed into any payload or broadcast \
-   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
+   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CancelledJobConclusion\":{\"description\":\"The \
+   dispatcher's word that it moved a job to `cancelled`: a pending one on a \
+   `job:cancel-requested` or a `job:cancel`, or a running one its worker \
+   stopped and confirmed with \
+   `job:cancel`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
+   set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource the job is \
+   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the principal whose `job:create` created the \
+   job.\"},\"cancelledBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   cancelled record's `cancelledBy`: the DID of the principal who asked for \
+   the cancellation. Absent when the record has \
+   none.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\"]},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
    clone token\",\"type\":\"string\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
    expires\",\"type\":\"string\"},\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"}},\"required\":[\"token\",\"expiresAt\",\"resource\"]},\"CommandError\":{\"description\":\"Error \
@@ -844,24 +859,23 @@ let gateway_openapi =
    command was sent on has no subscriber, i.e. the service that answers it has \
    not connected yet. Transient by nature (a peer still starting), which is \
    what distinguishes it from a refusal: retrying is the correct response. \
-   `not-found` \226\128\148 the resource this command addressed does not exist \
-   in this knowledge base. A verdict, not a symptom: it is emitted only where \
-   the answer comes from the event store, which is the system of record, and \
-   never from a projection that may merely be lagging. Deterministic, so \
-   unlike `peer-unavailable` retrying is pointless \226\128\148 and consumers \
-   may act destructively on it (the SDK deletes a restored tab). Absence is \
-   not denial: a future 'exists, but not for you' must travel as its own code, \
-   never as this one. `unauthorized` \226\128\148 that code: the caller is \
-   authenticated but not permitted to do what it asked. A verdict about the \
-   CALLER, not the resource, so retrying under the same credential cannot \
-   succeed and a consumer must never spin on it; emitted by `job:claim` for a \
-   caller whose token carries no worker role. `none-pending` \226\128\148 a \
-   declined claim, not an error: the queue holds no pending job of the \
-   requested types. Nothing went wrong; the one code a consumer PARKS on, \
-   meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A \
-   `job:claim` refusal carrying neither is unclassified \226\128\148 a \
-   malformed record or a missing injection \226\128\148 and a consumer treats \
-   it as 'log it, assume \
+   `not-found` \226\128\148 what this command named, a resource or an \
+   annotation on one, is not in this knowledge base as the Archivist holds it. \
+   A verdict, not a symptom, so unlike `peer-unavailable` retrying is \
+   pointless. Of `browse:resource-requested` it is never the answer of a view \
+   that is missing or behind, so a consumer may act destructively on that one \
+   (the SDK deletes a restored tab). Absence is not denial: a future 'exists, \
+   but not for you' must travel as its own code, never as this one. \
+   `unauthorized` \226\128\148 that code: the caller is authenticated but not \
+   permitted to do what it asked. A verdict about the CALLER, not the \
+   resource, so retrying under the same credential cannot succeed and a \
+   consumer must never spin on it; emitted by `job:claim` for a caller whose \
+   token carries no worker role. `none-pending` \226\128\148 a declined claim, \
+   not an error: the queue holds no pending job of the requested types. \
+   Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to \
+   do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal \
+   carrying neither is unclassified \226\128\148 a malformed record or a \
+   missing injection \226\128\148 and a consumer treats it as 'log it, assume \
    nothing'.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"unauthorized\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
    error \
    message\",\"type\":\"string\"},\"details\":{\"description\":\"Optional \
@@ -1074,7 +1088,25 @@ let gateway_openapi =
    `kind`: 'extracted' \226\128\148 the anchored text with its provenance; \
    'declined' \226\128\148 a named decline. ocrConfidence is extraction \
    quality for operators, deliberately not anchor \
-   confidence.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\"}}},\"FailureClass\":{\"description\":\"The \
+   confidence.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\"}}},\"FailedJobConclusion\":{\"description\":\"The \
+   dispatcher's word that the dead-worker sweep concluded a running job whose \
+   worker had gone silent, as a `job:fail` would have: it is retried when its \
+   budget allows, and failed \
+   otherwise.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
+   set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource the job is \
+   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the principal whose `job:create` created the \
+   job.\"},\"attempt\":{\"description\":\"Which attempt the sweep concluded, \
+   1-based: the job's `retryCount` before it, and \
+   one.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"error\":{\"description\":\"The \
+   sweep's error, the `presumed-dead` of \
+   definitions/tables/dispatcher/messages.ml.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
+   the job was put back to `pending` to be tried again, by the predicate a \
+   `job:fail` is judged \
+   by.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\",\"attempt\",\"error\",\"failureClass\",\"willRetry\"]},\"FailureClass\":{\"description\":\"The \
    class of a job's failure, stated by the worker, where the failure is still \
    typed: at the gateway it is already text, and classing a failure by its \
    text is what this exists to avoid. A job no worker concluded, because its \
@@ -1313,19 +1345,21 @@ let gateway_openapi =
    the worker, which validates it against its supported output set and FAILS \
    the job for anything it can't write \226\128\148 not a silent \
    fallback.\"},\"task\":{\"description\":\"What the model is asked to produce \
-   \226\128\148 the prompt's framing verb. Canonical values ('resource', \
-   'answer', 'summary') map to the worker's tested framings; any other string \
-   is used VERBATIM as the framing instruction (loud degrade: the worker \
-   warns, never silently falls back). Unset \226\135\146 'resource' (article \
-   framing).\",\"type\":\"string\"},\"structure\":{\"description\":\"How the \
-   output is internally segmented \226\128\148 shape for text-bearing media, \
-   subordinate to `outputMediaType` (never its peer). Canonical values: \
-   'prose' (flowing paragraphs), 'sections' (titled sections + title), 'chat' \
-   (speaker-labeled turns); any other string becomes a freeform \\\"organize \
-   as: \226\128\166\\\" directive (loud degrade). Unset \226\135\146 NO \
-   structure directive at all \226\128\148 the task framing and the model \
-   determine shape.\",\"type\":\"string\"},\"cite\":{\"description\":\"Ask the \
-   model to cite its sources, by the ids the gathered context labels its \
+   \226\128\148 the prompt's framing verb. The examples are the values the \
+   worker has tested framings for, the `tasks` of \
+   definitions/tables/worker/generation_choices.ml; any other string is used \
+   VERBATIM as the framing instruction (loud degrade: the worker warns, never \
+   silently falls back). Unset \226\135\146 \
+   'resource'.\",\"type\":\"string\",\"examples\":[\"resource\",\"answer\",\"summary\"]},\"structure\":{\"description\":\"How \
+   the output is internally segmented \226\128\148 shape for text-bearing \
+   media, subordinate to `outputMediaType` (never its peer). The examples are \
+   the values the worker has directives of its own for, the `structures` of \
+   definitions/tables/worker/generation_choices.ml; any other string becomes a \
+   freeform \\\"organize as: \226\128\166\\\" directive (loud degrade). Unset \
+   \226\135\146 NO structure directive at all \226\128\148 the task framing \
+   and the model determine \
+   shape.\",\"type\":\"string\",\"examples\":[\"prose\",\"sections\",\"chat\"]},\"cite\":{\"description\":\"Ask \
+   the model to cite its sources, by the ids the gathered context labels its \
    passages with. The model wraps the words a source supports as `[[<id>: \
    <claim>]]`, the ids of several sources separated by commas; a bare \
    `[[<id>]]` is replaced by the source's name. The worker checks every id \
@@ -1359,12 +1393,13 @@ let gateway_openapi =
    expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
    etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GraphAnnotationNode\":{\"description\":\"An \
-   annotation's graph presence. The node IS the annotation, so the full W3C \
-   object is required \226\128\148 selectors and body included, which is what \
-   lets a client place context annotations without a second fetch. Citations \
-   ride here too: an inbound reference is its linking annotation, anchored by \
-   an `annotation-of` edge to the resource it lives on and a `cites` edge to \
-   the focal \
+   annotation's graph presence. The node IS the annotation as the graph holds \
+   it, so the W3C object is required: its target's selectors are there, which \
+   is what lets a client place context annotations without a second fetch, and \
+   a link in its body is without the passage it names, which \
+   `browse:annotation-requested` gives. Citations ride here too: an inbound \
+   reference is its linking annotation, anchored by an `annotation-of` edge to \
+   the resource it lives on and a `cites` edge to the focal \
    resource.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    AnnotationId \226\128\148 the same value as \
    annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"description\":\"The \
@@ -1459,9 +1494,11 @@ let gateway_openapi =
    definitions/tables/inference/provider_keys.ml's to \
    say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Job\":{\"description\":\"A \
    job as the dispatcher holds it. Its `status` decides which timestamps and \
-   outcome fields it carries. It is what a claim returns (`job:claimed`, \
-   always `running`) and what the queue stores, inside a \
-   JobRecord.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobPending\"},{\"$ref\":\"#/components/schemas/JobRunning\"},{\"$ref\":\"#/components/schemas/JobComplete\"},{\"$ref\":\"#/components/schemas/JobFailed\"},{\"$ref\":\"#/components/schemas/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/components/schemas/JobPending\",\"running\":\"#/components/schemas/JobRunning\",\"complete\":\"#/components/schemas/JobComplete\",\"failed\":\"#/components/schemas/JobFailed\",\"cancelled\":\"#/components/schemas/JobCancelled\"}}},\"JobAssignCommand\":{\"description\":\"Bus \
+   outcome fields it carries. It is what the queue stores, inside a JobRecord, \
+   what a claim returns (`job:claimed`, always `running`), and what a status \
+   and a list answer (`job:status-result`, `job:list-result`), a `yield` job's \
+   params there without their \
+   `context`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobPending\"},{\"$ref\":\"#/components/schemas/JobRunning\"},{\"$ref\":\"#/components/schemas/JobComplete\"},{\"$ref\":\"#/components/schemas/JobFailed\"},{\"$ref\":\"#/components/schemas/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/components/schemas/JobPending\",\"running\":\"#/components/schemas/JobRunning\",\"complete\":\"#/components/schemas/JobComplete\",\"failed\":\"#/components/schemas/JobFailed\",\"cancelled\":\"#/components/schemas/JobCancelled\"}}},\"JobAssignCommand\":{\"description\":\"Bus \
    command the dispatcher emits, under its own service identity, immediately \
    after it accepts a job:claim \226\128\148 the correlated job:claimed reply \
    is unchanged. The Stower persists it as job:assigned. It is the one fact \
@@ -1525,19 +1562,35 @@ let gateway_openapi =
    it: the worker stops its work and settles the job with `job:cancel` \
    (JobCancelCommand). The queue is never made to yank a running job out from \
    under a live \
-   worker.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobCancelResult\":{\"description\":\"What \
+   worker.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobCancelResult\":{\"description\":\"What \
    a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted \
    on the job it named. A pending job is cancelled outright; a running one is \
    left to its worker, so for it true means accepted, not \
    stopped.\",\"type\":\"object\",\"properties\":{\"cancelled\":{\"description\":\"True \
-   when the queue acted on the job; false when the job is unknown or already \
-   over.\",\"type\":\"boolean\"}},\"required\":[\"cancelled\"]},\"JobCancelled\":{\"description\":\"A \
+   when the queue acted on the job; false when the job is unknown, is over, or \
+   left the state it was found in before the queue could \
+   act.\",\"type\":\"boolean\"}},\"required\":[\"cancelled\"]},\"JobCancelled\":{\"description\":\"A \
    job cancelled before it \
    concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
    its claim was made; absent when it was cancelled while \
    pending.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
    was \
-   cancelled.\",\"type\":\"string\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\"],\"additionalProperties\":false},\"JobCheckpointCommand\":{\"description\":\"Command \
+   cancelled.\",\"type\":\"string\"},\"cancelledBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the principal who asked for the cancellation: whoever sent the \
+   `job:cancel-requested` that cancelled it pending, or whose request its \
+   running record held. Absent when the queue has no record of who asked: the \
+   worker that stopped it is not named in their \
+   place.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\"],\"additionalProperties\":false},\"JobCancelledPayload\":{\"description\":\"Payload \
+   for the job:cancelled domain event: the dispatcher's `job:conclude` of a \
+   cancellation, recorded in the job's resource's \
+   stream.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the principal whose `job:create` created the \
+   job.\"},\"cancelledBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the principal who asked for the cancellation. Absent when the \
+   `job:conclude` names \
+   nobody.\"}},\"required\":[\"jobId\",\"jobType\",\"requester\"]},\"JobCheckpointCommand\":{\"description\":\"Command \
    to persist a running job's completed-unit checkpoint AT unit completion. \
    Distinct from JobFailCommand's checkpoint, which lands only on a clean \
    failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this \
@@ -1605,7 +1658,13 @@ let gateway_openapi =
    annotation that triggered \
    generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
    object for \
-   extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobCreateCommand\":{\"description\":\"Create \
+   extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
+   the dispatcher announces when it concludes a job itself, where no worker's \
+   `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
+   sweep's conclusion. It is emitted once the transition is written, reaches \
+   every client, and is recorded in the job's resource's stream, as \
+   `job:cancelled` or \
+   `job:failed`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/CancelledJobConclusion\"},{\"$ref\":\"#/components/schemas/FailedJobConclusion\"}],\"discriminator\":{\"propertyName\":\"outcome\",\"mapping\":{\"cancelled\":\"#/components/schemas/CancelledJobConclusion\",\"failed\":\"#/components/schemas/FailedJobConclusion\"}}},\"JobCreateCommand\":{\"description\":\"Create \
    a job. A job description is its `jobType` and enough parameters to be well \
    formed: a `mark` job names its resource and, in its parameters, its \
    motivation; a `yield` job names its \
@@ -1674,9 +1733,11 @@ let gateway_openapi =
    failed.\",\"type\":\"string\"},\"error\":{\"description\":\"The failure's \
    message.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"error\"],\"additionalProperties\":false},\"JobFailedPayload\":{\"description\":\"Payload \
    for the job:failed domain event \226\128\148 a permanent fact of the \
-   resource, not operational state. It carries the judgments the worker \
-   COMPUTED, not just its message: at the log they are otherwise \
-   unrecoverable, the only remaining witness being a flattened English \
+   resource, not operational state. It is recorded of a worker's `job:fail`, \
+   and of the dispatcher's `job:conclude` when the dead-worker sweep concluded \
+   the job. It carries the judgments the emitter COMPUTED, not just its \
+   message: at the log they are otherwise unrecoverable, the only remaining \
+   witness being a flattened English \
    string.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
@@ -1689,9 +1750,10 @@ let gateway_openapi =
    this job was attached to, when \
    applicable\"},\"error\":{\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
    the worker computed that the queue would re-queue this job (same predicate \
-   the queue applies, `willRetryAfter`). Absent means the worker stated \
-   nothing. Without it a reader of the log cannot tell a run recovering across \
-   several job:failed events from that many dead \
+   the queue applies, `willRetryAfter`), or, of the sweep, whether the \
+   dispatcher re-queued it. Absent means the worker stated nothing. Without it \
+   a reader of the log cannot tell a run recovering across several job:failed \
+   events from that many dead \
    jobs.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
    jobs, named by fields of the job description: a partial description, at the \
    description's own paths. A job matches when every field stated here equals \
@@ -1702,7 +1764,28 @@ let gateway_openapi =
    one name in a file system, and it is held to that wherever it enters: a \
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobMetadata\":{\"description\":\"What \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobListRequest\":{\"description\":\"Asks \
+   for one page of the knowledge base's open jobs, those `pending` or \
+   `running`, oldest \
+   first.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Only \
+   the jobs asked for of this resource, their `params.resourceId`. Absent: the \
+   whole knowledge base's.\"},\"offset\":{\"description\":\"How many of the \
+   open jobs are passed over before the page \
+   begins.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   most jobs the page \
+   has.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResponse\":{\"description\":\"One \
+   page of the knowledge base's open \
+   jobs.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
+   page: each job as `job:status-result` gives it, oldest `metadata.created` \
+   first, and by id among \
+   equals.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Job\"}},\"total\":{\"description\":\"How \
+   many open jobs there were, of the resource the request names where it names \
+   one, when the page was \
+   read.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"The \
+   request's.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   request's.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"jobs\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
+   reply to \
+   `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobListResponse\"}},\"required\":[\"response\"]},\"JobMetadata\":{\"description\":\"What \
    the dispatcher records about a job beside its parameters. `completedUnits` \
    and `unitCursors` appear once a worker has checkpointed. `retryCount` \
    counts the times the queue has put the job back to pending after a failure \
@@ -1903,7 +1986,11 @@ let gateway_openapi =
    job a worker has claimed and not yet \
    concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"running\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
    the claim that holds it was made, as an ISO 8601 \
-   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"progress\"],\"additionalProperties\":false},\"JobStartCommand\":{\"description\":\"Command \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"cancelRequestedBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the principal whose `job:cancel-requested` the dispatcher accepted \
+   for this job, the first such: its worker is asked to stop. Absent while no \
+   cancellation has been asked \
+   for.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"progress\"],\"additionalProperties\":false},\"JobStartCommand\":{\"description\":\"Command \
    to start a \
    job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -1924,9 +2011,11 @@ let gateway_openapi =
    this job is attached to, when \
    applicable\"},\"totalSteps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobId\",\"jobType\"]},\"JobStatusRequest\":{\"description\":\"Request \
    to check the status of a \
-   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResponse\":{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"type\":{\"$ref\":\"#/components/schemas/JobType\"},\"status\":{\"type\":\"string\",\"enum\":[\"pending\",\"running\",\"complete\",\"failed\",\"cancelled\"]},\"userId\":{\"$ref\":\"#/components/schemas/UserId\"},\"created\":{\"type\":\"string\"},\"startedAt\":{\"type\":\"string\"},\"completedAt\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"result\":{\"$ref\":\"#/components/schemas/JobStoredResult\"}},\"required\":[\"jobId\",\"type\",\"status\",\"userId\",\"created\"]},\"JobStatusResult\":{\"description\":\"Result \
-   of a job status \
-   request\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobStatusResponse\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
+   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
+   reply to `job:status-requested`: the job as the queue holds it, but that a \
+   `yield` job's params are given without their `context`, as an announcement \
+   gives \
+   them.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
    running job's progress as the dispatcher stores it: the last JobProgress \
    its worker reported with `job:report-progress`, or an empty object before \
    the first \
@@ -2736,7 +2825,11 @@ let gateway_openapi =
    the content was \
    skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    id of the resource this body leads \
-   to\"},\"purpose\":{\"$ref\":\"#/components/schemas/BodyPurpose\",\"description\":\"Why \
+   to\"},\"selector\":{\"$ref\":\"#/components/schemas/AnnotationSelector\",\"description\":\"The \
+   part of `source` this body leads to, where it leads to a part: a generated \
+   text's citation names the passage it cites so. Absent where it leads to the \
+   resource as a \
+   whole.\"},\"purpose\":{\"$ref\":\"#/components/schemas/BodyPurpose\",\"description\":\"Why \
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
@@ -3020,7 +3113,15 @@ let gateway_openapi =
    the model stopped at the maxTokens ceiling \226\128\148 the artifact is cut \
    off, not complete. Derived at the producer from the provider's stopReason \
    ('max_tokens' \226\134\146 true); required because the worker always \
-   knows.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
+   knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+   citations made: the annotations committed on the generated resource, each \
+   linking a claim to what it cites. 0 when the job did not ask for \
+   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
+   citations the model wrote in the document uploaded that were not made, \
+   whatever the reason: a source the context did not show, a claim that could \
+   not be placed in the document, or a source the claim had named already. 0 \
+   when the job did not ask for \
+   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
    jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"A \
    pending `yield` job, announced with what it is asked to make and without \
    its \
@@ -3521,7 +3622,8 @@ let archivist_openapi =
    that wherever it enters: a gateway refuses a payload that carries anything \
    else. How one is made is no part of the \
    rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
-   a target's `selector` holds: one W3C selector, or several of the same \
+   the `selector` of a target, or of a body that links to a passage, holds: \
+   one W3C selector, or several of the same \
    segment.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/Selector\"},{\"description\":\"Several \
    selectors of the same segment, each a different way of finding \
    it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -3821,7 +3923,11 @@ let archivist_openapi =
    `type`, which is required on each and \
    single-valued.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/TextPositionSelector\"},{\"$ref\":\"#/components/schemas/TextQuoteSelector\"},{\"$ref\":\"#/components/schemas/SvgSelector\"},{\"$ref\":\"#/components/schemas/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/components/schemas/TextPositionSelector\",\"TextQuoteSelector\":\"#/components/schemas/TextQuoteSelector\",\"SvgSelector\":\"#/components/schemas/SvgSelector\",\"FragmentSelector\":\"#/components/schemas/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    id of the resource this body leads \
-   to\"},\"purpose\":{\"$ref\":\"#/components/schemas/BodyPurpose\",\"description\":\"Why \
+   to\"},\"selector\":{\"$ref\":\"#/components/schemas/AnnotationSelector\",\"description\":\"The \
+   part of `source` this body leads to, where it leads to a part: a generated \
+   text's citation names the passage it cites so. Absent where it leads to the \
+   resource as a \
+   whole.\"},\"purpose\":{\"$ref\":\"#/components/schemas/BodyPurpose\",\"description\":\"Why \
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StoredEventResponse\":{\"description\":\"A \
    persisted domain event with metadata. Flat shape \226\128\148 event fields \
@@ -4089,7 +4195,8 @@ let service_schemas =
    rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationRemovedPayload\":{\"description\":\"Payload \
    for mark:removed domain \
    event\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"annotationId\"]},\"AnnotationSelector\":{\"description\":\"What \
-   a target's `selector` holds: one W3C selector, or several of the same \
+   the `selector` of a target, or of a body that links to a passage, holds: \
+   one W3C selector, or several of the same \
    segment.\",\"oneOf\":[{\"$ref\":\"#/definitions/Selector\"},{\"description\":\"Several \
    selectors of the same segment, each a different way of finding \
    it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -4479,7 +4586,21 @@ let service_schemas =
    connection only when its request was emitted under the same clientId by the \
    same principal. Not authentication \226\128\148 the bearer token stays that \
    \226\128\148 and never echoed into any payload or broadcast \
-   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
+   frame.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"clientId\"],\"additionalProperties\":false},\"CancelledJobConclusion\":{\"description\":\"The \
+   dispatcher's word that it moved a job to `cancelled`: a pending one on a \
+   `job:cancel-requested` or a `job:cancel`, or a running one its worker \
+   stopped and confirmed with \
+   `job:cancel`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
+   set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource the job is \
+   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the principal whose `job:create` created the \
+   job.\"},\"cancelledBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   cancelled record's `cancelledBy`: the DID of the principal who asked for \
+   the cancellation. Absent when the record has \
+   none.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\"]},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
    clone token\",\"type\":\"string\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
    expires\",\"type\":\"string\"},\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"}},\"required\":[\"token\",\"expiresAt\",\"resource\"]},\"CommandError\":{\"description\":\"Error \
@@ -4496,24 +4617,23 @@ let service_schemas =
    command was sent on has no subscriber, i.e. the service that answers it has \
    not connected yet. Transient by nature (a peer still starting), which is \
    what distinguishes it from a refusal: retrying is the correct response. \
-   `not-found` \226\128\148 the resource this command addressed does not exist \
-   in this knowledge base. A verdict, not a symptom: it is emitted only where \
-   the answer comes from the event store, which is the system of record, and \
-   never from a projection that may merely be lagging. Deterministic, so \
-   unlike `peer-unavailable` retrying is pointless \226\128\148 and consumers \
-   may act destructively on it (the SDK deletes a restored tab). Absence is \
-   not denial: a future 'exists, but not for you' must travel as its own code, \
-   never as this one. `unauthorized` \226\128\148 that code: the caller is \
-   authenticated but not permitted to do what it asked. A verdict about the \
-   CALLER, not the resource, so retrying under the same credential cannot \
-   succeed and a consumer must never spin on it; emitted by `job:claim` for a \
-   caller whose token carries no worker role. `none-pending` \226\128\148 a \
-   declined claim, not an error: the queue holds no pending job of the \
-   requested types. Nothing went wrong; the one code a consumer PARKS on, \
-   meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A \
-   `job:claim` refusal carrying neither is unclassified \226\128\148 a \
-   malformed record or a missing injection \226\128\148 and a consumer treats \
-   it as 'log it, assume \
+   `not-found` \226\128\148 what this command named, a resource or an \
+   annotation on one, is not in this knowledge base as the Archivist holds it. \
+   A verdict, not a symptom, so unlike `peer-unavailable` retrying is \
+   pointless. Of `browse:resource-requested` it is never the answer of a view \
+   that is missing or behind, so a consumer may act destructively on that one \
+   (the SDK deletes a restored tab). Absence is not denial: a future 'exists, \
+   but not for you' must travel as its own code, never as this one. \
+   `unauthorized` \226\128\148 that code: the caller is authenticated but not \
+   permitted to do what it asked. A verdict about the CALLER, not the \
+   resource, so retrying under the same credential cannot succeed and a \
+   consumer must never spin on it; emitted by `job:claim` for a caller whose \
+   token carries no worker role. `none-pending` \226\128\148 a declined claim, \
+   not an error: the queue holds no pending job of the requested types. \
+   Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to \
+   do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal \
+   carrying neither is unclassified \226\128\148 a malformed record or a \
+   missing injection \226\128\148 and a consumer treats it as 'log it, assume \
    nothing'.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"unauthorized\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
    error \
    message\",\"type\":\"string\"},\"details\":{\"description\":\"Optional \
@@ -4660,9 +4780,10 @@ let service_schemas =
    long the broker waits, after this dispatcher stops renewing a job's lease, \
    before redelivering its \
    message.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionMs\":{\"description\":\"How \
-   long a concluded job is kept before it is \
-   deleted.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionSweepMs\":{\"description\":\"How \
-   often concluded jobs past `retentionMs` are \
+   long a concluded job is kept before it is deleted, and how long after its \
+   last write a job record that does not decode \
+   is.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionSweepMs\":{\"description\":\"How \
+   often the jobs and records past `retentionMs` are \
    deleted.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"progressWriteIntervalMs\":{\"description\":\"The \
    least time between two progress writes for one job; reports closer together \
    than this are not \
@@ -4791,7 +4912,25 @@ let service_schemas =
    `kind`: 'extracted' \226\128\148 the anchored text with its provenance; \
    'declined' \226\128\148 a named decline. ocrConfidence is extraction \
    quality for operators, deliberately not anchor \
-   confidence.\",\"oneOf\":[{\"$ref\":\"#/definitions/ExtractedText\"},{\"$ref\":\"#/definitions/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/definitions/ExtractedText\",\"declined\":\"#/definitions/ExtractionDeclined\"}}},\"FailureClass\":{\"description\":\"The \
+   confidence.\",\"oneOf\":[{\"$ref\":\"#/definitions/ExtractedText\"},{\"$ref\":\"#/definitions/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/definitions/ExtractedText\",\"declined\":\"#/definitions/ExtractionDeclined\"}}},\"FailedJobConclusion\":{\"description\":\"The \
+   dispatcher's word that the dead-worker sweep concluded a running job whose \
+   worker had gone silent, as a `job:fail` would have: it is retried when its \
+   budget allows, and failed \
+   otherwise.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
+   set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource the job is \
+   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the principal whose `job:create` created the \
+   job.\"},\"attempt\":{\"description\":\"Which attempt the sweep concluded, \
+   1-based: the job's `retryCount` before it, and \
+   one.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"error\":{\"description\":\"The \
+   sweep's error, the `presumed-dead` of \
+   definitions/tables/dispatcher/messages.ml.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
+   the job was put back to `pending` to be tried again, by the predicate a \
+   `job:fail` is judged \
+   by.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\",\"attempt\",\"error\",\"failureClass\",\"willRetry\"]},\"FailureClass\":{\"description\":\"The \
    class of a job's failure, stated by the worker, where the failure is still \
    typed: at the gateway it is already text, and classing a failure by its \
    text is what this exists to avoid. A job no worker concluded, because its \
@@ -5086,19 +5225,21 @@ let service_schemas =
    the worker, which validates it against its supported output set and FAILS \
    the job for anything it can't write \226\128\148 not a silent \
    fallback.\"},\"task\":{\"description\":\"What the model is asked to produce \
-   \226\128\148 the prompt's framing verb. Canonical values ('resource', \
-   'answer', 'summary') map to the worker's tested framings; any other string \
-   is used VERBATIM as the framing instruction (loud degrade: the worker \
-   warns, never silently falls back). Unset \226\135\146 'resource' (article \
-   framing).\",\"type\":\"string\"},\"structure\":{\"description\":\"How the \
-   output is internally segmented \226\128\148 shape for text-bearing media, \
-   subordinate to `outputMediaType` (never its peer). Canonical values: \
-   'prose' (flowing paragraphs), 'sections' (titled sections + title), 'chat' \
-   (speaker-labeled turns); any other string becomes a freeform \\\"organize \
-   as: \226\128\166\\\" directive (loud degrade). Unset \226\135\146 NO \
-   structure directive at all \226\128\148 the task framing and the model \
-   determine shape.\",\"type\":\"string\"},\"cite\":{\"description\":\"Ask the \
-   model to cite its sources, by the ids the gathered context labels its \
+   \226\128\148 the prompt's framing verb. The examples are the values the \
+   worker has tested framings for, the `tasks` of \
+   definitions/tables/worker/generation_choices.ml; any other string is used \
+   VERBATIM as the framing instruction (loud degrade: the worker warns, never \
+   silently falls back). Unset \226\135\146 \
+   'resource'.\",\"type\":\"string\",\"examples\":[\"resource\",\"answer\",\"summary\"]},\"structure\":{\"description\":\"How \
+   the output is internally segmented \226\128\148 shape for text-bearing \
+   media, subordinate to `outputMediaType` (never its peer). The examples are \
+   the values the worker has directives of its own for, the `structures` of \
+   definitions/tables/worker/generation_choices.ml; any other string becomes a \
+   freeform \\\"organize as: \226\128\166\\\" directive (loud degrade). Unset \
+   \226\135\146 NO structure directive at all \226\128\148 the task framing \
+   and the model determine \
+   shape.\",\"type\":\"string\",\"examples\":[\"prose\",\"sections\",\"chat\"]},\"cite\":{\"description\":\"Ask \
+   the model to cite its sources, by the ids the gathered context labels its \
    passages with. The model wraps the words a source supports as `[[<id>: \
    <claim>]]`, the ids of several sources separated by commas; a bare \
    `[[<id>]]` is replaced by the source's name. The worker checks every id \
@@ -5132,12 +5273,13 @@ let service_schemas =
    expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
    etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GraphAnnotationNode\":{\"description\":\"An \
-   annotation's graph presence. The node IS the annotation, so the full W3C \
-   object is required \226\128\148 selectors and body included, which is what \
-   lets a client place context annotations without a second fetch. Citations \
-   ride here too: an inbound reference is its linking annotation, anchored by \
-   an `annotation-of` edge to the resource it lives on and a `cites` edge to \
-   the focal \
+   annotation's graph presence. The node IS the annotation as the graph holds \
+   it, so the W3C object is required: its target's selectors are there, which \
+   is what lets a client place context annotations without a second fetch, and \
+   a link in its body is without the passage it names, which \
+   `browse:annotation-requested` gives. Citations ride here too: an inbound \
+   reference is its linking annotation, anchored by an `annotation-of` edge to \
+   the resource it lives on and a `cites` edge to the focal \
    resource.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    AnnotationId \226\128\148 the same value as \
    annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"description\":\"The \
@@ -5244,9 +5386,11 @@ let service_schemas =
    port its Gremlin endpoint answers HTTP \
    on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"type\",\"host\",\"port\"],\"additionalProperties\":false},\"Job\":{\"description\":\"A \
    job as the dispatcher holds it. Its `status` decides which timestamps and \
-   outcome fields it carries. It is what a claim returns (`job:claimed`, \
-   always `running`) and what the queue stores, inside a \
-   JobRecord.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobPending\"},{\"$ref\":\"#/definitions/JobRunning\"},{\"$ref\":\"#/definitions/JobComplete\"},{\"$ref\":\"#/definitions/JobFailed\"},{\"$ref\":\"#/definitions/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/definitions/JobPending\",\"running\":\"#/definitions/JobRunning\",\"complete\":\"#/definitions/JobComplete\",\"failed\":\"#/definitions/JobFailed\",\"cancelled\":\"#/definitions/JobCancelled\"}}},\"JobAssignCommand\":{\"description\":\"Bus \
+   outcome fields it carries. It is what the queue stores, inside a JobRecord, \
+   what a claim returns (`job:claimed`, always `running`), and what a status \
+   and a list answer (`job:status-result`, `job:list-result`), a `yield` job's \
+   params there without their \
+   `context`.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobPending\"},{\"$ref\":\"#/definitions/JobRunning\"},{\"$ref\":\"#/definitions/JobComplete\"},{\"$ref\":\"#/definitions/JobFailed\"},{\"$ref\":\"#/definitions/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/definitions/JobPending\",\"running\":\"#/definitions/JobRunning\",\"complete\":\"#/definitions/JobComplete\",\"failed\":\"#/definitions/JobFailed\",\"cancelled\":\"#/definitions/JobCancelled\"}}},\"JobAssignCommand\":{\"description\":\"Bus \
    command the dispatcher emits, under its own service identity, immediately \
    after it accepts a job:claim \226\128\148 the correlated job:claimed reply \
    is unchanged. The Stower persists it as job:assigned. It is the one fact \
@@ -5310,19 +5454,35 @@ let service_schemas =
    it: the worker stops its work and settles the job with `job:cancel` \
    (JobCancelCommand). The queue is never made to yank a running job out from \
    under a live \
-   worker.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobCancelResult\":{\"description\":\"What \
+   worker.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobCancelResult\":{\"description\":\"What \
    a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted \
    on the job it named. A pending job is cancelled outright; a running one is \
    left to its worker, so for it true means accepted, not \
    stopped.\",\"type\":\"object\",\"properties\":{\"cancelled\":{\"description\":\"True \
-   when the queue acted on the job; false when the job is unknown or already \
-   over.\",\"type\":\"boolean\"}},\"required\":[\"cancelled\"]},\"JobCancelled\":{\"description\":\"A \
+   when the queue acted on the job; false when the job is unknown, is over, or \
+   left the state it was found in before the queue could \
+   act.\",\"type\":\"boolean\"}},\"required\":[\"cancelled\"]},\"JobCancelled\":{\"description\":\"A \
    job cancelled before it \
    concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
    its claim was made; absent when it was cancelled while \
    pending.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
    was \
-   cancelled.\",\"type\":\"string\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\"],\"additionalProperties\":false},\"JobCheckpointCommand\":{\"description\":\"Command \
+   cancelled.\",\"type\":\"string\"},\"cancelledBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the principal who asked for the cancellation: whoever sent the \
+   `job:cancel-requested` that cancelled it pending, or whose request its \
+   running record held. Absent when the queue has no record of who asked: the \
+   worker that stopped it is not named in their \
+   place.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\"],\"additionalProperties\":false},\"JobCancelledPayload\":{\"description\":\"Payload \
+   for the job:cancelled domain event: the dispatcher's `job:conclude` of a \
+   cancellation, recorded in the job's resource's \
+   stream.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the principal whose `job:create` created the \
+   job.\"},\"cancelledBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the principal who asked for the cancellation. Absent when the \
+   `job:conclude` names \
+   nobody.\"}},\"required\":[\"jobId\",\"jobType\",\"requester\"]},\"JobCheckpointCommand\":{\"description\":\"Command \
    to persist a running job's completed-unit checkpoint AT unit completion. \
    Distinct from JobFailCommand's checkpoint, which lands only on a clean \
    failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this \
@@ -5390,7 +5550,13 @@ let service_schemas =
    annotation that triggered \
    generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
    object for \
-   extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobCreateCommand\":{\"description\":\"Create \
+   extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
+   the dispatcher announces when it concludes a job itself, where no worker's \
+   `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
+   sweep's conclusion. It is emitted once the transition is written, reaches \
+   every client, and is recorded in the job's resource's stream, as \
+   `job:cancelled` or \
+   `job:failed`.\",\"oneOf\":[{\"$ref\":\"#/definitions/CancelledJobConclusion\"},{\"$ref\":\"#/definitions/FailedJobConclusion\"}],\"discriminator\":{\"propertyName\":\"outcome\",\"mapping\":{\"cancelled\":\"#/definitions/CancelledJobConclusion\",\"failed\":\"#/definitions/FailedJobConclusion\"}}},\"JobCreateCommand\":{\"description\":\"Create \
    a job. A job description is its `jobType` and enough parameters to be well \
    formed: a `mark` job names its resource and, in its parameters, its \
    motivation; a `yield` job names its \
@@ -5459,9 +5625,11 @@ let service_schemas =
    failed.\",\"type\":\"string\"},\"error\":{\"description\":\"The failure's \
    message.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"error\"],\"additionalProperties\":false},\"JobFailedPayload\":{\"description\":\"Payload \
    for the job:failed domain event \226\128\148 a permanent fact of the \
-   resource, not operational state. It carries the judgments the worker \
-   COMPUTED, not just its message: at the log they are otherwise \
-   unrecoverable, the only remaining witness being a flattened English \
+   resource, not operational state. It is recorded of a worker's `job:fail`, \
+   and of the dispatcher's `job:conclude` when the dead-worker sweep concluded \
+   the job. It carries the judgments the emitter COMPUTED, not just its \
+   message: at the log they are otherwise unrecoverable, the only remaining \
+   witness being a flattened English \
    string.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
@@ -5474,9 +5642,10 @@ let service_schemas =
    this job was attached to, when \
    applicable\"},\"error\":{\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
    the worker computed that the queue would re-queue this job (same predicate \
-   the queue applies, `willRetryAfter`). Absent means the worker stated \
-   nothing. Without it a reader of the log cannot tell a run recovering across \
-   several job:failed events from that many dead \
+   the queue applies, `willRetryAfter`), or, of the sweep, whether the \
+   dispatcher re-queued it. Absent means the worker stated nothing. Without it \
+   a reader of the log cannot tell a run recovering across several job:failed \
+   events from that many dead \
    jobs.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
    jobs, named by fields of the job description: a partial description, at the \
    description's own paths. A job matches when every field stated here equals \
@@ -5487,7 +5656,28 @@ let service_schemas =
    one name in a file system, and it is held to that wherever it enters: a \
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobMetadata\":{\"description\":\"What \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobListRequest\":{\"description\":\"Asks \
+   for one page of the knowledge base's open jobs, those `pending` or \
+   `running`, oldest \
+   first.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Only \
+   the jobs asked for of this resource, their `params.resourceId`. Absent: the \
+   whole knowledge base's.\"},\"offset\":{\"description\":\"How many of the \
+   open jobs are passed over before the page \
+   begins.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   most jobs the page \
+   has.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResponse\":{\"description\":\"One \
+   page of the knowledge base's open \
+   jobs.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
+   page: each job as `job:status-result` gives it, oldest `metadata.created` \
+   first, and by id among \
+   equals.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Job\"}},\"total\":{\"description\":\"How \
+   many open jobs there were, of the resource the request names where it names \
+   one, when the page was \
+   read.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"The \
+   request's.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   request's.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"jobs\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
+   reply to \
+   `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobListResponse\"}},\"required\":[\"response\"]},\"JobMetadata\":{\"description\":\"What \
    the dispatcher records about a job beside its parameters. `completedUnits` \
    and `unitCursors` appear once a worker has checkpointed. `retryCount` \
    counts the times the queue has put the job back to pending after a failure \
@@ -5688,7 +5878,11 @@ let service_schemas =
    job a worker has claimed and not yet \
    concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"running\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
    the claim that holds it was made, as an ISO 8601 \
-   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"progress\"],\"additionalProperties\":false},\"JobStartCommand\":{\"description\":\"Command \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"cancelRequestedBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the principal whose `job:cancel-requested` the dispatcher accepted \
+   for this job, the first such: its worker is asked to stop. Absent while no \
+   cancellation has been asked \
+   for.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"progress\"],\"additionalProperties\":false},\"JobStartCommand\":{\"description\":\"Command \
    to start a \
    job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -5709,9 +5903,11 @@ let service_schemas =
    this job is attached to, when \
    applicable\"},\"totalSteps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobId\",\"jobType\"]},\"JobStatusRequest\":{\"description\":\"Request \
    to check the status of a \
-   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResponse\":{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"type\":{\"$ref\":\"#/definitions/JobType\"},\"status\":{\"type\":\"string\",\"enum\":[\"pending\",\"running\",\"complete\",\"failed\",\"cancelled\"]},\"userId\":{\"$ref\":\"#/definitions/UserId\"},\"created\":{\"type\":\"string\"},\"startedAt\":{\"type\":\"string\"},\"completedAt\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"result\":{\"$ref\":\"#/definitions/JobStoredResult\"}},\"required\":[\"jobId\",\"type\",\"status\",\"userId\",\"created\"]},\"JobStatusResult\":{\"description\":\"Result \
-   of a job status \
-   request\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobStatusResponse\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
+   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
+   reply to `job:status-requested`: the job as the queue holds it, but that a \
+   `yield` job's params are given without their `context`, as an announcement \
+   gives \
+   them.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
    running job's progress as the dispatcher stores it: the last JobProgress \
    its worker reported with `job:report-progress`, or an empty object before \
    the first \
@@ -6745,7 +6941,11 @@ let service_schemas =
    many resources have points when it \
    ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourcesEmbedded\",\"resourcesSkipped\",\"resourcesUnavailable\",\"resourcesFailed\",\"resourcesRestamped\",\"resourcesReanchored\",\"resourceVectorsDeleted\",\"annotationsEmbedded\",\"annotationsRestamped\",\"annotationVectorsDeleted\",\"resourcesEligible\",\"resourcesIndexed\"],\"additionalProperties\":false},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    id of the resource this body leads \
-   to\"},\"purpose\":{\"$ref\":\"#/definitions/BodyPurpose\",\"description\":\"Why \
+   to\"},\"selector\":{\"$ref\":\"#/definitions/AnnotationSelector\",\"description\":\"The \
+   part of `source` this body leads to, where it leads to a part: a generated \
+   text's citation names the passage it cites so. Absent where it leads to the \
+   resource as a \
+   whole.\"},\"purpose\":{\"$ref\":\"#/definitions/BodyPurpose\",\"description\":\"Why \
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
@@ -7198,7 +7398,15 @@ let service_schemas =
    the model stopped at the maxTokens ceiling \226\128\148 the artifact is cut \
    off, not complete. Derived at the producer from the provider's stopReason \
    ('max_tokens' \226\134\146 true); required because the worker always \
-   knows.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
+   knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+   citations made: the annotations committed on the generated resource, each \
+   linking a claim to what it cites. 0 when the job did not ask for \
+   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
+   citations the model wrote in the document uploaded that were not made, \
+   whatever the reason: a source the context did not show, a claim that could \
+   not be placed in the document, or a source the claim had named already. 0 \
+   when the job did not ask for \
+   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
    jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"A \
    pending `yield` job, announced with what it is asked to make and without \
    its \

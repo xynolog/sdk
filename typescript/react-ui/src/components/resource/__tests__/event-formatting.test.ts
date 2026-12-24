@@ -117,6 +117,7 @@ describe('event-formatting', () => {
       expect(formatEventType('job:started', t)).toBe('jobEvent');
       expect(formatEventType('job:assigned', t)).toBe('jobEvent');
       expect(formatEventType('job:failed', t)).toBe('jobEvent');
+      expect(formatEventType('job:cancelled', t)).toBe('jobEvent');
     });
 
     it('returns translation keys for resource content and location events', () => {
@@ -192,6 +193,7 @@ describe('event-formatting', () => {
       expect(getEventEmoji('job:started')).toBe('⚙️');
       expect(getEventEmoji('job:assigned')).toBe('⚙️');
       expect(getEventEmoji('job:failed')).toBe('❌');
+      expect(getEventEmoji('job:cancelled')).toBe('🚫');
     });
 
     it('returns default emoji for unknown', () => {

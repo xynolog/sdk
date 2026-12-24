@@ -29,15 +29,10 @@ struct YieldNamespace: YieldNamespaceProtocol {
   func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws
     -> Delegation<YieldJobCompleteCommand>
   {
-    let resource: ResourceId
-    switch params.context.focus {
-    case .resource(let focus): resource = focus.resource.id
-    case .annotation(let focus): resource = focus.sourceResource.id
-    }
     let stall = try stallDeadlineMs ?? generationStallDeadline(maxTokens: params.maxTokens)
     let clock = clock
     return follow(
-      create: .yieldJobCreateCommand(YieldJobCreateCommand(params: params)), resource: resource,
+      create: .yieldJobCreateCommand(YieldJobCreateCommand(params: params)),
       wire: wire, bus: bus, lifetime: lifetime, timing: timing, stallMs: stall,
       clock: clock, completion: YieldJobCompleteCommand.self)
   }

@@ -26,7 +26,10 @@ import { JobFailedError } from '../job-status-poll';
 import type {
   PutBinaryProgress,
   UploadProgress,
+  FailedJobConclusion,
   JobCompleteCommand,
+  JobPending,
+  JobType,
 } from '@xynolog/core';
 import type { JobEvent } from '@xynolog/core';
 import type {
@@ -46,12 +49,20 @@ const RID = resourceId('res-1');
 const AID = annotationId('ann-1');
 const JID = jobId('j1');
 const UID = userId('did:web:test:users:u');
-// What the dispatcher holds for job `j1` whatever its type and status.
-const J1_STORED = {
-  jobId: JID,
-  userId: UID,
-  created: '2026-01-01T00:00:00.000Z',
-};
+const STARTED = '2026-01-01T00:00:01.000Z';
+const ENDED = '2026-01-01T00:01:00.000Z';
+/** What the queue holds of job `j1`, of this type, whatever its status. */
+const j1 = (type: JobType): Pick<JobPending, 'metadata' | 'params'> => ({
+  metadata: {
+    id: JID,
+    type,
+    userId: UID,
+    created: '2026-01-01T00:00:00.000Z',
+    retryCount: 0,
+    maxRetries: 1,
+  },
+  params: { resourceId: RID },
+});
 // The job's resource is derived FROM the focus — these fixtures carry RID/AID so
 // the derivation pins below compare against known values.
 const CTX_RES = resourceContextFor('res-1');
@@ -409,9 +420,10 @@ describe('Mark', () => {
       'job:status-requested': (reply) =>
         reply('job:status-result', {
           response: {
-            ...J1_STORED,
-            type: 'mark',
+            ...j1('mark'),
             status: 'complete',
+            startedAt: STARTED,
+            completedAt: ENDED,
             result: { found: 5, persisted: 5 },
           },
         }),
@@ -476,13 +488,16 @@ describe('Mark', () => {
       'job:status-requested': (reply) =>
         reply('job:status-result', {
           response: {
-            ...J1_STORED,
-            type: 'mark',
+            ...j1('mark'),
             status: 'complete',
+            startedAt: STARTED,
+            completedAt: ENDED,
             result: {
               resourceId: resourceId('res-made'),
               resourceName: 'Made',
               truncated: false,
+              citations: 0,
+              citationsDropped: 0,
             },
           },
         }),
@@ -532,6 +547,8 @@ describe('Mark', () => {
         resourceId: resourceId('res-made'),
         resourceName: 'Made',
         truncated: false,
+        citations: 0,
+        citationsDropped: 0,
       },
     });
 
@@ -878,7 +895,7 @@ describe('Mark', () => {
         reply('job:created', { response: { jobId: JID } }),
       'job:status-requested': (reply) =>
         reply('job:status-result', {
-          response: { ...J1_STORED, type: 'mark', status: 'cancelled' },
+          response: { ...j1('mark'), status: 'cancelled', completedAt: ENDED },
         }),
     });
     const m = new Mark(
@@ -912,6 +929,128 @@ describe('Mark', () => {
     vi.useRealTimers();
   });
 
+  it('delegate() ends as cancelled when the dispatcher announces it of its job, and passes over the cancellation of another', async () => {
+    const bus = new EventBus();
+    const mock = createMockTransport({
+      'job:create': (reply) =>
+        reply('job:created', { response: { jobId: JID } }),
+    });
+    const m = new Mark(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
+
+    let failure: unknown;
+    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
+      error: (e) => {
+        failure = e;
+      },
+    });
+    await new Promise((r) => setTimeout(r, 0));
+
+    const cancelled = (id: string) =>
+      bus.emit('job:conclude', {
+        jobId: jobId(id),
+        jobType: 'mark',
+        resourceId: RID,
+        outcome: 'cancelled',
+        requester: UID,
+        cancelledBy: UID,
+      });
+
+    cancelled('another');
+    expect(failure).toBeUndefined();
+    cancelled('j1');
+    expect(failure).toMatchObject({
+      name: 'JobCancelledError',
+      code: 'job.cancelled',
+      message: 'The job was cancelled',
+      jobId: 'j1',
+    });
+    expect(
+      mock.emitSpy.mock.calls.filter(
+        ([channel]) => channel === 'job:status-requested',
+      ),
+    ).toHaveLength(0);
+    bus.destroy();
+  });
+
+  it("delegate() reads the conclusion of a silent worker's job as the job:fail it stands for", async () => {
+    vi.useFakeTimers();
+    const bus = new EventBus();
+    const mock = createMockTransport({
+      'job:create': (reply) =>
+        reply('job:created', { response: { jobId: JID } }),
+    });
+    const m = new Mark(
+      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
+      bus,
+      DEFAULT_CLIENT_TIMING,
+    );
+
+    const events: JobEvent<JobCompleteCommand>[] = [];
+    let failure: unknown;
+    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
+      next: (e) => events.push(e),
+      error: (e) => {
+        failure = e;
+      },
+    });
+    await vi.advanceTimersByTimeAsync(100);
+
+    const swept: FailedJobConclusion = {
+      _userId: userId('did:web:test:services:dispatcher'),
+      jobId: JID,
+      jobType: 'mark',
+      resourceId: RID,
+      outcome: 'failed',
+      requester: UID,
+      attempt: 1,
+      error: 'worker presumed dead',
+      failureClass: 'transient',
+      willRetry: true,
+    };
+    bus.emit('job:conclude', swept);
+
+    expect(failure).toBeUndefined();
+    expect(events).toEqual([
+      { kind: 'created', data: { jobId: JID } },
+      {
+        kind: 'failed',
+        data: {
+          _userId: 'did:web:test:services:dispatcher',
+          jobId: 'j1',
+          jobType: 'mark',
+          resourceId: 'res-1',
+          attempt: 1,
+          error: 'worker presumed dead',
+          failureClass: 'transient',
+          willRetry: true,
+        },
+      },
+    ]);
+    // The attempt that died is not asked about.
+    await vi.advanceTimersByTimeAsync(DEFAULT_CLIENT_TIMING.jobSilenceMs * 2);
+    expect(
+      mock.emitSpy.mock.calls.filter(
+        ([channel]) => channel === 'job:status-requested',
+      ),
+    ).toHaveLength(0);
+
+    bus.emit('job:conclude', { ...swept, attempt: 2, willRetry: false });
+    expect(failure).toBeInstanceOf(JobFailedError);
+    expect(failure).toMatchObject({
+      code: 'job.failed',
+      message: 'worker presumed dead',
+      jobId: 'j1',
+      failureClass: 'transient',
+    });
+    expect(events).toHaveLength(2);
+    bus.destroy();
+    vi.useRealTimers();
+  });
+
   it("delegate() reports a failure it learned from the job's status under the same code", async () => {
     vi.useFakeTimers();
     const bus = new EventBus();
@@ -921,10 +1060,12 @@ describe('Mark', () => {
       'job:status-requested': (reply) =>
         reply('job:status-result', {
           response: {
-            ...J1_STORED,
-            type: 'mark',
+            ...j1('mark'),
             status: 'failed',
+            startedAt: STARTED,
+            completedAt: ENDED,
             error: 'worker gave up',
+            failureClass: 'deterministic',
           },
         }),
     });
@@ -946,6 +1087,7 @@ describe('Mark', () => {
     expect(failure).toBeInstanceOf(JobFailedError);
     expect((failure as JobFailedError).code).toBe('job.failed');
     expect((failure as JobFailedError).message).toBe('worker gave up');
+    expect((failure as JobFailedError).failureClass).toBe('deterministic');
     bus.destroy();
     vi.useRealTimers();
   });
@@ -1375,7 +1517,12 @@ describe('Job.pollUntilComplete', () => {
     const mock = createMockTransport({
       'job:status-requested': (reply) =>
         reply('job:status-result', {
-          response: { ...J1_STORED, type: 'mark', status: 'running' },
+          response: {
+            ...j1('mark'),
+            status: 'running',
+            startedAt: STARTED,
+            progress: {},
+          },
         }),
     });
     const job = new Job(
@@ -1881,6 +2028,8 @@ describe('Yield', () => {
         resourceId: resourceId('res-new'),
         resourceName: 'T',
         truncated: false,
+        citations: 0,
+        citationsDropped: 0,
       },
     });
 
@@ -1906,13 +2055,16 @@ describe('Yield', () => {
       'job:status-requested': (reply) =>
         reply('job:status-result', {
           response: {
-            ...J1_STORED,
-            type: 'yield',
+            ...j1('yield'),
             status: 'complete',
+            startedAt: STARTED,
+            completedAt: ENDED,
             result: {
               resourceId: resourceId('res-poll'),
               resourceName: 'T',
               truncated: false,
+              citations: 0,
+              citationsDropped: 0,
             },
           },
         }),
@@ -1987,6 +2139,8 @@ describe('Yield', () => {
         resourceId: resourceId('res-new'),
         resourceName: 'T',
         truncated: false,
+        citations: 0,
+        citationsDropped: 0,
       },
     });
     expect(completed).toBe(true);

@@ -83,31 +83,34 @@ public static class ServiceTexts
     /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
     public static string ArchivistMessagesRefusalsEntityTypeNotRegistered(string types) => global::System.String.Concat("Entity type not registered: ", types);
 
-    /// <summary>A resource the Archivist holds no view of, one with no events; and, for `mark:create-request`, a target whose resource's view holds no representation, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
+    /// <summary>A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no representation, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
     public static string ArchivistMessagesRefusalsResourceNotFound() => "Resource not found";
 
-    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
+    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
+    public static string ArchivistMessagesRefusalsAnnotatedResourceNotFound(string resourceId) => global::System.String.Concat("Resource ", resourceId, " not found in view storage");
+
+    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotationNotFound() => "Annotation not found";
 
-    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
+    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
     public static string ArchivistMessagesRefusalsPathEscapes() => "path escapes project root";
 
-    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
+    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
     public static string ArchivistMessagesRefusalsPathNotFound() => "path not found";
 
-    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
+    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
     public static string ArchivistMessagesRefusalsCloneSourceNotFound() => "Resource not found";
 
-    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
+    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
     public static string ArchivistMessagesRefusalsCloneContentNotFound() => "Resource content not found";
 
-    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
+    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
     public static string ArchivistMessagesRefusalsInvalidToken() => "Invalid or expired token";
 
-    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
+    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
     public static string ArchivistMessagesRefusalsTokenExpired() => "Token expired";
 
-    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
+    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/24/message.</summary>
     public static string ArchivistMessagesRefusalsTokenSourceNotFound() => "Source resource not found";
 
     /// <summary>A listing of the log's streams that failed. protocol/specs/src/archivist/messages.json, /http/0/error.</summary>
@@ -128,7 +131,7 @@ public static class ServiceTexts
     /// <summary>A view with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/5/error.</summary>
     public static string ArchivistMessagesHttpContentNoRepresentation(string id) => global::System.String.Concat("Resource representation not found: no storageUri for ", id);
 
-    /// <summary>A resource with no events. protocol/specs/src/archivist/messages.json, /http/6/error.</summary>
+    /// <summary>A resource with no events, and `__system__`, which names no resource. protocol/specs/src/archivist/messages.json, /http/6/error.</summary>
     public static string ArchivistMessagesHttpJsonldNotFound() => "Resource not found";
 
     /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/7/error.</summary>
@@ -188,8 +191,17 @@ public static class ServiceTexts
     /// <summary>A `job:claim` from a worker with no `_userId`, checked after the transition, which leaves the job `running`. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/6/message.</summary>
     public static string DispatcherMessagesRefusalsClaimWithoutUser() => "job:claim missing _userId (gateway injection)";
 
-    /// <summary>A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.</summary>
+    /// <summary>A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.</summary>
+    public static string DispatcherMessagesRefusalsCancelWithoutUser() => "job:cancel-requested missing _userId (gateway injection)";
+
+    /// <summary>A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
     public static string DispatcherMessagesRefusalsJobNotFound() => "Job not found";
+
+    /// <summary>A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
+    public static string DispatcherMessagesRefusalsListTooLarge(string bytes, string maxBodyBytes) => global::System.String.Concat("The page could not be sent: it is ", bytes, " bytes, and a bus message may be ", maxBodyBytes, ". Ask for fewer jobs");
+
+    /// <summary>Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/10/message.</summary>
+    public static string DispatcherMessagesRefusalsListNotSent(string why) => global::System.String.Concat("The page could not be sent: ", why);
 
     /// <summary>The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole. protocol/specs/src/dispatcher/messages.json, /errors/0/error.</summary>
     public static string DispatcherMessagesErrorsPresumedDead(string minutes) => global::System.String.Concat("worker presumed dead \u2014 no progress within ", minutes, " minutes");
@@ -1004,10 +1016,10 @@ public static class ServiceTexts
     /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod.</summary>
     public static string WorkerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(string anchorMethod) => anchorMethod;
 
-    /// <summary>A yield job whose `task` is none GenerationJobRequest names, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json, /logged/51/fields/task.</summary>
+    /// <summary>A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json, /logged/51/fields/task.</summary>
     public static string WorkerMessagesLoggedTaskUnknownFieldsTask(string task) => task;
 
-    /// <summary>A yield job whose `structure` is not empty and none GenerationJobRequest names, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure. protocol/specs/src/worker/messages.json, /logged/52/fields/structure.</summary>
+    /// <summary>A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure. protocol/specs/src/worker/messages.json, /logged/52/fields/structure.</summary>
     public static string WorkerMessagesLoggedStructureUnknownFieldsStructure(string structure) => structure;
 
     /// <summary>A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote. protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId.</summary>
@@ -1022,15 +1034,24 @@ public static class ServiceTexts
     /// <summary>A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source. protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationUnnamedFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/jobId.</summary>
+    /// <summary>A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites. protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.</summary>
+    public static string WorkerMessagesLoggedCitationRepeatedFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.</summary>
+    public static string WorkerMessagesLoggedCitationPassageUnreadFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.</summary>
+    public static string WorkerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(string annotationId) => annotationId;
+
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/jobId.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(string jobId) => jobId;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/storageUri.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(string storageUri) => storageUri;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/format.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/format.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(string mediaType) => mediaType;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/56/fields/expectedExtension.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/expectedExtension.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(string extension) => extension;
 }

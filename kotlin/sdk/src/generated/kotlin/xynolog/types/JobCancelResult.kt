@@ -13,7 +13,7 @@ import xynolog.Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobCancelResult(
-    /** True when the queue acted on the job; false when the job is unknown or already over. */
+    /** True when the queue acted on the job; false when the job is unknown, is over, or left the state it was found in before the queue could act. */
     public val cancelled: Boolean,
 ) {
     /** How Java makes a `JobCancelResult`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

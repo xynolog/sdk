@@ -28,8 +28,12 @@
 //!
 //! A failure the queue will retry is reported and followed past: the job is
 //! not over. A failure it will not retry ends the follower with `job.failed`.
-//! A follower given a stall deadline that hears nothing for that long asks
-//! for the cancellation and ends with `job.stalled`.
+//! The dispatcher concludes a job itself where no worker says how it ended,
+//! with a `job:conclude`: a cancellation ends the follower with
+//! `job.cancelled`, and the conclusion of a job whose worker went silent is
+//! read as the `job:fail` it stands for. A follower given a stall deadline
+//! that hears nothing for that long asks for the cancellation and ends with
+//! `job.stalled`.
 //!
 //! A job's completion is its verb's (`Completion`): a `mark` job's carries
 //! what a `mark` job reports, a `yield` job's what a `yield` job reports. A
@@ -39,9 +43,10 @@
 //! this job: the follower ends with a transport error, and the job is not
 //! said to have failed.
 
-use crate::bus::StreamError;
+use crate::bus::{delivered, heard, not_the_channels};
 use crate::channels::{
-    JobCancelRequested, JobComplete, JobCreate, JobFail, JobReportProgress, JobStatusRequested,
+    Channel, JobCancelRequested, JobComplete, JobConclude, JobCreate, JobFail, JobReportProgress,
+    JobStatusRequested,
 };
 use crate::client::Links;
 use crate::errors::{
@@ -51,13 +56,12 @@ use crate::errors::{
 use crate::required::{Held, read_as};
 use crate::retry::{FOLLOW, RetryFacts};
 use crate::running::{Reporter, Running};
-use crate::transport::BoxFuture;
-use crate::types::FrameRefusal;
+use crate::transport::{BoxFuture, Frame, Lagged};
 use crate::types::{
-    FailureClass, JobCancelRequest, JobCompleteCommand, JobCreateCommand, JobCreatedResult,
-    JobEvent, JobEventRefusedData, JobFailCommand, JobId, JobReportProgressCommand,
-    JobStatusRequest, JobStatusResponse, JobStatusResponseStatus, JobStoredResult,
-    MarkJobCompleteCommand, ResourceId, YieldJobCompleteCommand,
+    self, FailureClass, FrameRefusal, Job, JobCancelRequest, JobCompleteCommand, JobConclusion,
+    JobCreateCommand, JobCreatedResult, JobEvent, JobEventRefusedData, JobFailCommand, JobId,
+    JobReportProgressCommand, JobStatusRequest, JobStoredResult, MarkJobCompleteCommand,
+    YieldJobCompleteCommand,
 };
 use opentelemetry::context::FutureExt;
 use serde::de::DeserializeOwned;
@@ -85,29 +89,27 @@ pub(crate) trait Completion: Sized + Send + 'static {
     /// A `job:complete` frame as this verb's; none when it is another's.
     fn of_frame(frame: JobCompleteCommand) -> Option<Self>;
 
-    /// A status that says its job completed, as this verb's completion of the
-    /// job, which is about `resource_id`; none when the status's type, or its
-    /// result, is not this verb's.
-    fn of_status(status: JobStatusResponse, resource_id: ResourceId) -> Option<Self>;
+    /// A complete job, as this verb's completion of it; none when the job's
+    /// type, or its result, is not this verb's.
+    fn of_job(job: types::JobComplete) -> Option<Self>;
 }
 
 /// A stored result read as `R`, a verb's own: nothing for a job that
 /// completed with none, which is stored as the empty object. `None` when the
 /// result is not an `R`, held to the table (`read_as`).
-fn stored_as<R: Held + DeserializeOwned>(stored: Option<JobStoredResult>) -> Option<Option<R>> {
+fn stored_as<R: Held + DeserializeOwned>(stored: JobStoredResult) -> Option<Option<R>> {
     match stored {
-        Some(JobStoredResult::JobResult(result)) => {
+        JobStoredResult::JobResult(result) => {
             let said = serde_json::to_value(result).ok()?;
             read_as(said).ok().map(Some)
         }
-        Some(JobStoredResult::Empty(_)) | None => Some(None),
+        JobStoredResult::Empty(_) => Some(None),
     }
 }
 
-/// A member of `JobCompleteCommand` is its verb's completion. A status states
-/// a job's type under another name than a completion does, and does not
-/// state the resource: the completion made from one states the type its own
-/// member does, and only when that is the status's.
+/// A member of `JobCompleteCommand` is its verb's completion. The one made
+/// from a complete job states the type its own member does, and only when
+/// that is the job's.
 macro_rules! completion {
     ($member:ident) => {
         impl Completion for $member {
@@ -118,13 +120,13 @@ macro_rules! completion {
                 }
             }
 
-            fn of_status(status: JobStatusResponse, resource_id: ResourceId) -> Option<Self> {
-                let done = $member::new(resource_id, status.job_id);
-                if done.job_type.as_str() != status.r#type.as_str() {
+            fn of_job(job: types::JobComplete) -> Option<Self> {
+                let done = $member::new(job.params.resource_id, job.metadata.id);
+                if done.job_type.as_str() != job.metadata.r#type.as_str() {
                     return None;
                 }
                 Some($member {
-                    result: stored_as(status.result)?,
+                    result: stored_as(job.result)?,
                     ..done
                 })
             }
@@ -138,9 +140,6 @@ completion!(YieldJobCompleteCommand);
 /// A job to create and follow.
 pub(crate) struct Following {
     pub create: JobCreateCommand,
-    /// The resource the job is about, for a completion learned from the
-    /// job's status, which does not state it.
-    pub resource_id: ResourceId,
     /// How long the job may say nothing before its follower gives up on it.
     pub stall: Option<Duration>,
 }
@@ -157,11 +156,23 @@ fn completed_job(frame: &JobCompleteCommand) -> &JobId {
     }
 }
 
+/// What is said of a job, by channel: by its worker, and by the dispatcher
+/// where it concludes the job itself.
+const LIFECYCLE: [&str; 4] = [
+    JobReportProgress::NAME,
+    JobComplete::NAME,
+    JobFail::NAME,
+    JobConclude::NAME,
+];
+
 /// A frame of some job's lifecycle, or the refusal of one.
 enum Heard {
     Progress(JobReportProgressCommand),
     Complete(JobCompleteCommand),
+    /// A `job:fail`, or a failed conclusion read as the one it stands for.
     Fail(JobFailCommand),
+    /// The conclusion of a job that was cancelled, by the job's id.
+    Cancelled(JobId),
     Refused(Box<FrameRefusal>),
 }
 
@@ -172,20 +183,53 @@ impl Heard {
             Heard::Progress(frame) => Some(&frame.job_id),
             Heard::Complete(frame) => Some(completed_job(frame)),
             Heard::Fail(frame) => Some(&frame.job_id),
+            Heard::Cancelled(job_id) => Some(job_id),
             Heard::Refused(_) => None,
         }
     }
 }
 
+/// What was carried on a channel of `LIFECYCLE`, read as that channel's; on
+/// any other, the error `heard` gives.
+fn hear(carried: Result<Frame, FrameRefusal>) -> Result<Heard, TransportError> {
+    let channel = match &carried {
+        Ok(frame) => frame.bus_frame.channel.clone(),
+        Err(refusal) => refusal.channel.clone(),
+    };
+    let said = match channel.as_str() {
+        JobReportProgress::NAME => {
+            heard::<JobReportProgress>(carried)?.map(|said| Heard::Progress(said.payload))
+        }
+        JobComplete::NAME => {
+            heard::<JobComplete>(carried)?.map(|said| Heard::Complete(said.payload))
+        }
+        JobFail::NAME => heard::<JobFail>(carried)?.map(|said| Heard::Fail(said.payload)),
+        _ => match heard::<JobConclude>(carried.clone())?.map(|said| said.payload) {
+            Ok(JobConclusion::CancelledJobConclusion(cancelled)) => {
+                Ok(Heard::Cancelled(cancelled.job_id))
+            }
+            // A failed conclusion is a `job:fail` that states more, which
+            // reading it as one leaves behind.
+            Ok(JobConclusion::FailedJobConclusion(_)) => match carried {
+                Ok(frame) => delivered::<JobFail, _>(frame, not_the_channels)
+                    .map(|said| Heard::Fail(said.payload)),
+                Err(refusal) => Err(refusal),
+            },
+            Err(refusal) => Err(refusal),
+        },
+    };
+    Ok(said.unwrap_or_else(|refusal| Heard::Refused(Box::new(refusal))))
+}
+
 enum Step {
     Created(Result<JobCreatedResult, RequestFailure>),
-    Heard(Heard),
+    Heard(Box<Heard>),
     /// The reader fell behind: some frames were missed.
     Missed,
     /// The client's bus ended.
     Ended,
     AskDue,
-    Status(Result<JobStatusResponse, RequestFailure>),
+    Status(Result<Box<Job>, RequestFailure>),
     Stalled,
 }
 
@@ -204,15 +248,6 @@ async fn at(deadline: Option<Instant>) {
     }
 }
 
-fn heard<T>(item: Option<Result<T, StreamError>>, of: impl FnOnce(T) -> Heard) -> Step {
-    match item {
-        Some(Ok(frame)) => Step::Heard(of(frame)),
-        Some(Err(StreamError::Lagged(_))) => Step::Missed,
-        Some(Err(StreamError::Refused(refusal))) => Step::Heard(Heard::Refused(refusal)),
-        None => Step::Ended,
-    }
-}
-
 fn failed(
     job_id: &JobId,
     message: String,
@@ -223,6 +258,18 @@ fn failed(
         job_id: Some(job_id.clone()),
         message,
         failure_class,
+    }
+    .into()
+}
+
+/// How the follower of a cancelled job ends, whether it heard of the
+/// cancellation or learned of it from the job's status.
+fn cancelled(job_id: &JobId) -> DelegationFailure {
+    JobError {
+        code: JobErrorCode::Cancelled,
+        job_id: Some(job_id.clone()),
+        message: "The job was cancelled".to_owned(),
+        failure_class: None,
     }
     .into()
 }
@@ -242,21 +289,17 @@ async fn followed<C: Completion>(
     following: Following,
     reporter: Reporter<JobEvent<C>>,
 ) -> Result<C, DelegationFailure> {
-    let Following {
-        create,
-        resource_id,
-        stall,
-    } = following;
-    let mut progress = links.own.stream::<JobReportProgress>();
-    let mut complete = links.own.stream::<JobComplete>();
-    let mut fail = links.own.stream::<JobFail>();
+    let Following { create, stall } = following;
+    // One view of the job's channels, so that what is said of the job is
+    // heard in the order it was said.
+    let mut lifecycle = links.own.frames_among(&LIFECYCLE);
 
     let mut creating: Option<BoxFuture<'_, Result<JobCreatedResult, RequestFailure>>> =
         Some(Box::pin(links.wire.request::<JobCreate>(&create, None)));
     let mut job_id: Option<JobId> = None;
     let mut held: Vec<Heard> = Vec::new();
     let mut ask_at: Option<Instant> = None;
-    let mut asking: Option<BoxFuture<'static, Result<JobStatusResponse, RequestFailure>>> = None;
+    let mut asking: Option<BoxFuture<'static, Result<Job, RequestFailure>>> = None;
     let mut stall_at = stall.map(|within| Instant::now() + within);
 
     loop {
@@ -268,10 +311,12 @@ async fn followed<C: Completion>(
             biased;
             () = std::future::ready(()), if stalled => Step::Stalled,
             created = when(&mut creating) => Step::Created(created),
-            item = progress.next() => heard(item.map(|i| i.map(|d| d.payload)), Heard::Progress),
-            item = fail.next() => heard(item.map(|i| i.map(|d| d.payload)), Heard::Fail),
-            item = complete.next() => heard(item.map(|i| i.map(|d| d.payload)), Heard::Complete),
-            status = when(&mut asking) => Step::Status(status),
+            carried = lifecycle.next() => match carried {
+                Some(Ok(carried)) => Step::Heard(Box::new(hear(carried)?)),
+                Some(Err(Lagged(_))) => Step::Missed,
+                None => Step::Ended,
+            },
+            status = when(&mut asking) => Step::Status(status.map(Box::new)),
             () = at(ask_at) => Step::AskDue,
             () = at(stall_at) => Step::Stalled,
         };
@@ -288,8 +333,8 @@ async fn followed<C: Completion>(
                 ask_at = Some(Instant::now() + links.timing.job_silence);
                 frames = std::mem::take(&mut held);
             }
-            Step::Heard(frame) if job_id.is_none() => held.push(frame),
-            Step::Heard(frame) => frames.push(frame),
+            Step::Heard(frame) if job_id.is_none() => held.push(*frame),
+            Step::Heard(frame) => frames.push(*frame),
             Step::Ended => {
                 return Err(BusRequestError::new(
                     BusRequestErrorCode::Closed,
@@ -325,33 +370,18 @@ async fn followed<C: Completion>(
                     return Err(failure.into());
                 }
             }
-            Step::Status(Ok(status)) => {
+            Step::Status(Ok(job)) => {
                 asking = None;
-                match status.status {
-                    JobStatusResponseStatus::Complete => {
-                        let job_id = status.job_id.clone();
-                        return C::of_status(status, resource_id)
-                            .ok_or_else(|| not_the_verbs(&job_id, "The status"));
+                match *job {
+                    Job::JobComplete(done) => {
+                        let job_id = done.metadata.id.clone();
+                        return C::of_job(done).ok_or_else(|| not_the_verbs(&job_id, "The status"));
                     }
-                    JobStatusResponseStatus::Failed => {
-                        return Err(failed(
-                            &status.job_id,
-                            status.error.unwrap_or_else(|| "Job failed".to_owned()),
-                            status.failure_class,
-                        ));
+                    Job::JobFailed(job) => {
+                        return Err(failed(&job.metadata.id, job.error, job.failure_class));
                     }
-                    // Nothing announces a cancellation: this is where
-                    // its follower learns of one.
-                    JobStatusResponseStatus::Cancelled => {
-                        return Err(JobError {
-                            code: JobErrorCode::Cancelled,
-                            job_id: Some(status.job_id),
-                            message: "The job was cancelled".to_owned(),
-                            failure_class: None,
-                        }
-                        .into());
-                    }
-                    JobStatusResponseStatus::Pending | JobStatusResponseStatus::Running => {}
+                    Job::JobCancelled(job) => return Err(cancelled(&job.metadata.id)),
+                    Job::JobPending(_) | Job::JobRunning(_) => {}
                 }
             }
             Step::Stalled => {
@@ -364,7 +394,7 @@ async fn followed<C: Completion>(
                     let links = links.clone();
                     let cancelling = async move {
                         let _ = links
-                            .request::<JobCancelRequested>(&JobCancelRequest { job_id: stalled })
+                            .request::<JobCancelRequested>(&JobCancelRequest::new(stalled))
                             .await;
                     };
                     tokio::spawn(cancelling.with_current_context());
@@ -431,6 +461,7 @@ async fn followed<C: Completion>(
                 Heard::Fail(frame) => {
                     return Err(failed(&frame.job_id, frame.error, frame.failure_class));
                 }
+                Heard::Cancelled(job_id) => return Err(cancelled(&job_id)),
             }
         }
     }

@@ -1571,6 +1571,10 @@ let () =
     (Model.to_string Model.Job_failed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:failed" = Some Model.Job_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:cancelled"
+    (Model.to_string Model.Job_cancelled);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:cancelled" = Some Model.Job_cancelled);
   Alcotest.check Alcotest.string "Channel_name encode" "job:start"
     (Model.to_string Model.Job_start);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1607,6 +1611,10 @@ let () =
     (Model.to_string Model.Job_cancel);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:cancel" = Some Model.Job_cancel);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:conclude"
+    (Model.to_string Model.Job_conclude);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:conclude" = Some Model.Job_conclude);
   Alcotest.check Alcotest.string "Channel_name encode" "job:limits-requested"
     (Model.to_string Model.Job_limits_requested);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1623,6 +1631,10 @@ let () =
     (Model.to_string Model.Job_status_requested);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:status-requested" = Some Model.Job_status_requested);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:list-requested"
+    (Model.to_string Model.Job_list_requested);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:list-requested" = Some Model.Job_list_requested);
   Alcotest.check Alcotest.string "Channel_name encode" "job:create"
     (Model.to_string Model.Job_create);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1639,6 +1651,14 @@ let () =
     (Model.to_string Model.Job_status_failed);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:status-failed" = Some Model.Job_status_failed);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:list-result"
+    (Model.to_string Model.Job_list_result);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:list-result" = Some Model.Job_list_result);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:list-failed"
+    (Model.to_string Model.Job_list_failed);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:list-failed" = Some Model.Job_list_failed);
   Alcotest.check Alcotest.string "Channel_name encode" "job:created"
     (Model.to_string Model.Job_created);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -1954,6 +1974,10 @@ let () =
     (Model.to_string Model.Job_status_requested);
   Alcotest.check Alcotest.bool "Operation_name decode" true
     (Model.of_string "job:status-requested" = Some Model.Job_status_requested);
+  Alcotest.check Alcotest.string "Operation_name encode" "job:list-requested"
+    (Model.to_string Model.Job_list_requested);
+  Alcotest.check Alcotest.bool "Operation_name decode" true
+    (Model.of_string "job:list-requested" = Some Model.Job_list_requested);
   Alcotest.check Alcotest.string "Operation_name encode" "job:limits-requested"
     (Model.to_string Model.Job_limits_requested);
   Alcotest.check Alcotest.bool "Operation_name decode" true
@@ -2109,6 +2133,10 @@ let () =
     (Model.to_string Model.Job_failed);
   Alcotest.check Alcotest.bool "Scoped_channel_name decode" true
     (Model.of_string "job:failed" = Some Model.Job_failed);
+  Alcotest.check Alcotest.string "Scoped_channel_name encode" "job:cancelled"
+    (Model.to_string Model.Job_cancelled);
+  Alcotest.check Alcotest.bool "Scoped_channel_name decode" true
+    (Model.of_string "job:cancelled" = Some Model.Job_cancelled);
   Alcotest.check Alcotest.bool "Scoped_channel_name rejects unknown values" true
     (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Unscoped_channel_name in
@@ -2862,6 +2890,10 @@ let () =
     (Model.to_string Model.Job_cancel);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:cancel" = Some Model.Job_cancel);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:conclude"
+    (Model.to_string Model.Job_conclude);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:conclude" = Some Model.Job_conclude);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode"
     "job:limits-requested"
     (Model.to_string Model.Job_limits_requested);
@@ -2882,6 +2914,11 @@ let () =
     (Model.to_string Model.Job_status_requested);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:status-requested" = Some Model.Job_status_requested);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "job:list-requested"
+    (Model.to_string Model.Job_list_requested);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:list-requested" = Some Model.Job_list_requested);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:create"
     (Model.to_string Model.Job_create);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
@@ -2900,6 +2937,16 @@ let () =
     (Model.to_string Model.Job_status_failed);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:status-failed" = Some Model.Job_status_failed);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "job:list-result"
+    (Model.to_string Model.Job_list_result);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:list-result" = Some Model.Job_list_result);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode"
+    "job:list-failed"
+    (Model.to_string Model.Job_list_failed);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:list-failed" = Some Model.Job_list_failed);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:created"
     (Model.to_string Model.Job_created);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true

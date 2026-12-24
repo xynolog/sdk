@@ -1,10 +1,11 @@
-//! Job: a job's lifecycle as it is announced, its status, its cancellation,
-//! and, for a worker, the claiming of jobs. Creating a job is `mark.delegate`
-//! and `yield_.delegate`.
+//! Job: a job's lifecycle as it is announced, its status, the open jobs, a
+//! job's cancellation, and, for a worker, the claiming of jobs. Creating a
+//! job is `mark.delegate` and `yield_.delegate`.
 
 use crate::bus::Typed;
 use crate::channels::{
-    JobCancelRequested, JobComplete, JobFail, JobQueued, JobReportProgress, JobStatusRequested,
+    JobCancelRequested, JobComplete, JobConclude, JobFail, JobListRequested, JobQueued,
+    JobReportProgress, JobStatusRequested,
 };
 use crate::claims::Claims;
 use crate::client::Links;
@@ -12,10 +13,9 @@ use crate::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use crate::event_bus::BusFrames;
 use crate::prelude::JobNamespace;
 use crate::timing::{JOB_POLL, JOB_POLL_TIMEOUT};
-use crate::types::JobId;
-use crate::types::{ClaimOptions, JobPollOptions};
 use crate::types::{
-    JobCancelRequest, JobStatusRequest, JobStatusResponse, JobStatusResponseStatus,
+    self, ClaimOptions, JobCancelRequest, JobId, JobListRequest, JobListResponse, JobPollOptions,
+    JobStatusRequest,
 };
 use std::time::Duration;
 use tokio::time::Instant;
@@ -53,28 +53,36 @@ impl JobNamespace for Job {
         self.links.own.stream::<JobFail>()
     }
 
-    async fn status(&self, job_id: &JobId) -> Result<JobStatusResponse, XynologError> {
-        let status = self
+    /// Every `job:conclude` from now on, of every job: each a cancellation,
+    /// or the dispatcher's conclusion of a job whose worker went silent.
+    fn conclude(&self) -> Typed<JobConclude, BusFrames> {
+        self.links.own.stream::<JobConclude>()
+    }
+
+    /// The job as the queue holds it, in the state it is in. A `yield` job's
+    /// params are given without their `context`.
+    async fn status(&self, job_id: &JobId) -> Result<types::Job, XynologError> {
+        let answer = self
             .links
             .request::<JobStatusRequested>(&JobStatusRequest {
                 job_id: job_id.clone(),
             })
             .await?;
-        Ok(status.response)
+        Ok(answer.response)
     }
 
     /// Ask for a job's status at once, and then every `options.every_ms`
     /// (`timing::JOB_POLL` when it is `None`), until it has ended, giving
-    /// each answer to `on_status`, when given: the status it ended with. One that has not
-    /// ended `options.within_ms` (`timing::JOB_POLL_TIMEOUT` when it is
-    /// `None`) of the first ask, its asks and the waits between them included,
-    /// fails as a timeout at that limit.
+    /// each answer to `on_status`, when given: the job as it ended. One that
+    /// has not ended `options.within_ms` (`timing::JOB_POLL_TIMEOUT` when it
+    /// is `None`) of the first ask, its asks and the waits between them
+    /// included, fails as a timeout at that limit.
     async fn poll_until_complete(
         &self,
         job_id: &JobId,
         options: Option<JobPollOptions>,
-        mut on_status: Option<&mut (dyn FnMut(&JobStatusResponse) + Send)>,
-    ) -> Result<JobStatusResponse, XynologError> {
+        mut on_status: Option<&mut (dyn FnMut(&types::Job) + Send)>,
+    ) -> Result<types::Job, XynologError> {
         let options = options.unwrap_or_default();
         let every = options.every_ms.map_or(JOB_POLL, Duration::from_millis);
         let within = options
@@ -92,15 +100,15 @@ impl JobNamespace for Job {
             let Ok(asked) = tokio::time::timeout_at(deadline, self.status(job_id)).await else {
                 return Err(timed_out());
             };
-            let status = asked?;
+            let job = asked?;
             if let Some(on_status) = on_status.as_mut() {
-                on_status(&status);
+                on_status(&job);
             }
-            match status.status {
-                JobStatusResponseStatus::Complete
-                | JobStatusResponseStatus::Failed
-                | JobStatusResponseStatus::Cancelled => return Ok(status),
-                JobStatusResponseStatus::Pending | JobStatusResponseStatus::Running => {}
+            match job {
+                types::Job::JobComplete(_)
+                | types::Job::JobFailed(_)
+                | types::Job::JobCancelled(_) => return Ok(job),
+                types::Job::JobPending(_) | types::Job::JobRunning(_) => {}
             }
             tokio::time::sleep_until((Instant::now() + every).min(deadline)).await;
             if Instant::now() >= deadline {
@@ -109,14 +117,19 @@ impl JobNamespace for Job {
         }
     }
 
+    /// One page of the knowledge base's open jobs, those pending or running,
+    /// or of one resource's, oldest first.
+    async fn list(&self, page: JobListRequest) -> Result<JobListResponse, XynologError> {
+        let answer = self.links.request::<JobListRequested>(&page).await?;
+        Ok(answer.response)
+    }
+
     /// Cancel one job: whether the queue acted on it. A pending job is
     /// cancelled outright; a running one is left to its worker, so true
     /// means accepted, not stopped. False is a job the queue does not know,
     /// or one already over.
     async fn cancel(&self, job_id: &JobId) -> Result<bool, XynologError> {
-        let request = JobCancelRequest {
-            job_id: job_id.clone(),
-        };
+        let request = JobCancelRequest::new(job_id.clone());
         let answer = self.links.request::<JobCancelRequested>(&request).await?;
         Ok(answer.response.cancelled)
     }

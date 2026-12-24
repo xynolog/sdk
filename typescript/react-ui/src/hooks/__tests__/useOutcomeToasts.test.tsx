@@ -5,7 +5,7 @@ import { useOutcomeToasts } from '../useOutcomeToasts';
 import { createTestXynologWrapper } from '../../test-utils';
 import { testTiming } from '../../__tests__/test-timing';
 import type { ReactNode } from 'react';
-import { resourceId } from '@xynolog/core';
+import { jobId, resourceId, userId } from '@xynolog/core';
 
 // The hook's only dependencies are the toast surface and the bus — spy on the
 // former, drive the latter through the real subscription path (the wiring:
@@ -300,6 +300,33 @@ describe('useOutcomeToasts — partiality on the ephemeral surface', () => {
     });
     expect(showError).not.toHaveBeenCalled();
     expect(showInfo).not.toHaveBeenCalled();
+  });
+
+  it("a silent worker's job toasts once the dispatcher concludes it for good; a retried one and a cancellation toast nothing", () => {
+    const { eventBus } = setup();
+    const concluded = {
+      resourceId: resourceId(RID),
+      jobId: jobId('job-1'),
+      jobType: 'mark',
+      requester: userId('did:web:test:users:u'),
+    } as const;
+    const swept = {
+      ...concluded,
+      outcome: 'failed',
+      attempt: 1,
+      error: 'worker presumed dead',
+      failureClass: 'transient',
+    } as const;
+    act(() => {
+      eventBus.emit('job:conclude', { ...concluded, outcome: 'cancelled' });
+      eventBus.emit('job:conclude', { ...swept, willRetry: true });
+    });
+    expect(showError).not.toHaveBeenCalled();
+    expect(showInfo).not.toHaveBeenCalled();
+    act(() => {
+      eventBus.emit('job:conclude', { ...swept, willRetry: false });
+    });
+    expect(showError).toHaveBeenCalledExactlyOnceWith('worker presumed dead');
   });
 
   it('a terminal failure with completed units → error that says the finds were kept', () => {

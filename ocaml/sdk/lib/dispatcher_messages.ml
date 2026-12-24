@@ -248,6 +248,18 @@ let table : t =
           }
            : refusals_item);
          ({
+            name = "cancel-without-user";
+            operation = "job:cancel-requested";
+            code = None;
+            situation =
+              "A `job:cancel-requested` with no `_userId`, checked before the \
+               queue is consulted: a request to cancel names who asks. The \
+               gateway stamps `_userId` on every frame it accepts, so only a \
+               frame that reached the bus around it is refused so.";
+            message = "job:cancel-requested missing _userId (gateway injection)";
+          }
+           : refusals_item);
+         ({
             name = "job-not-found";
             operation = "job:status-requested";
             code = None;
@@ -255,6 +267,32 @@ let table : t =
               "A `job:status-requested` naming a job the queue holds no record \
                of: never created, or deleted by retention.";
             message = "Job not found";
+          }
+           : refusals_item);
+         ({
+            name = "list-too-large";
+            operation = "job:list-requested";
+            code = None;
+            situation =
+              "A `job:list-requested` whose reply's JSON is larger than a bus \
+               message may be: `{bytes}` is its size in bytes, and \
+               `{maxBodyBytes}` `POST /bus/emit`'s \
+               `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller \
+               `limit` asks for less.";
+            message =
+              "The page could not be sent: it is {bytes} bytes, and a bus \
+               message may be {maxBodyBytes}. Ask for fewer jobs";
+          }
+           : refusals_item);
+         ({
+            name = "list-not-sent";
+            operation = "job:list-requested";
+            code = None;
+            situation =
+              "Any other page that cannot be sent, as one within that size \
+               whose frame is not, once the transport gives up: `{why}` is \
+               why.";
+            message = "The page could not be sent: {why}";
           }
            : refusals_item);
        ];

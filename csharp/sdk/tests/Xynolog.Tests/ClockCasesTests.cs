@@ -36,6 +36,9 @@ public sealed class ClockCasesTests
     private static readonly DateTimeOffset Began = DateTimeOffset.FromUnixTimeSeconds(2000000000);
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
 
+    /// <summary>A running job as the queue holds it: what a claim is answered with, and an ask for its status.</summary>
+    private const string RunningJob = """{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""";
+
     private static readonly IReadOnlyDictionary<ClientClockCasesSubject, Build> Subjects = new Dictionary<ClientClockCasesSubject, Build>
     {
         [ClientClockCasesSubject.RefusedStream] = RefusedStreamAsync,
@@ -377,7 +380,7 @@ public sealed class ClockCasesTests
     {
         var claim = BusOperations.JobClaim.Request.Name;
         var dispatcher = play.Keep(new FaultyTransport(respond: (operation, _) => operation == claim
-            ? Parsed("""{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""")
+            ? Parsed(RunningJob)
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(dispatcher, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var client = play.Keep(new XynologClient(new HttpTransport(GatewayUrl, "a-token", WorkerRules.JobClaimChannels,
@@ -460,7 +463,7 @@ public sealed class ClockCasesTests
         var status = BusOperations.JobStatusRequested.Request.Name;
         var queue = play.Keep(new FaultyTransport(respond: (operation, _) =>
             operation == create ? Parsed("""{"jobId":"job-1"}""")
-            : operation == status ? Parsed("""{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z"}""")
+            : operation == status ? Parsed(RunningJob)
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(queue, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));
@@ -486,7 +489,7 @@ public sealed class ClockCasesTests
     private static (FaultyTransport Queue, Task Polled) PolledJob(Case play)
     {
         var queue = play.Keep(new FaultyTransport(respond: (operation, _) => operation == BusOperations.JobStatusRequested.Request.Name
-            ? Parsed("""{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z"}""")
+            ? Parsed(RunningJob)
             : throw Unscripted(operation), timeProvider: play.Clock));
         var http = play.Keep(new HttpClient(queue, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var client = play.Keep(new XynologClient(GatewayUrl, new ClientTiming(), new TransportTiming(), "a-token", http, play.Clock, play.Random));

@@ -13,19 +13,26 @@ import xynolog.errors.BusRequestErrorCode
 import xynolog.identifiers.JobId
 import xynolog.jobs.Claims
 import xynolog.types.ClaimOptions
+import xynolog.types.Job
 import xynolog.types.JobCancelRequest
+import xynolog.types.JobCancelled
+import xynolog.types.JobComplete
 import xynolog.types.JobCompleteCommand
+import xynolog.types.JobConclusion
 import xynolog.types.JobFailCommand
+import xynolog.types.JobFailed
+import xynolog.types.JobListRequest
+import xynolog.types.JobListResponse
+import xynolog.types.JobPending
 import xynolog.types.JobPollOptions
 import xynolog.types.JobQueuedEvent
 import xynolog.types.JobReportProgressCommand
+import xynolog.types.JobRunning
 import xynolog.types.JobStatusRequest
-import xynolog.types.JobStatusResponse
-import xynolog.types.JobStatusResponseStatus
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
-/** Jobs: their lifecycle, their status and their cancellation. */
+/** Jobs: their lifecycle, their status, the list of the open ones, their cancellation, and a worker's claiming of them. */
 public class JobNamespaceImpl internal constructor(private val links: Links) : JobNamespace {
     /** The jobs queued from now on, as this client hears of them. */
     override fun queued(): Typed<JobQueuedEvent> = links.own.frames(Channels.JOB_QUEUED, null)
@@ -38,6 +45,9 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
 
     /** Each job that fails from now on. */
     override fun fail(): Typed<JobFailCommand> = links.own.frames(Channels.JOB_FAIL, null)
+
+    /** Each job the dispatcher concludes itself from now on: a cancellation, or the conclusion of a job whose worker went silent, as its type says. */
+    override fun conclude(): Typed<JobConclusion> = links.own.frames(Channels.JOB_CONCLUDE, null)
 
     /**
      * A worker's claims of the jobs `options.accepts` takes: each job it comes
@@ -53,26 +63,26 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
      */
     override fun claim(options: ClaimOptions): Claims = Claims(links.transport, links.wire, options, links.scope, links.clock)
 
-    /** A job's status, asked for now. */
-    override suspend fun status(jobId: JobId): JobStatusResponse = links.request(Operations.JOB_STATUS_REQUESTED, JobStatusRequest(jobId = jobId)).response
+    /** The job as the queue holds it now: which of `Job`'s members it is says its status. */
+    override suspend fun status(jobId: JobId): Job = links.request(Operations.JOB_STATUS_REQUESTED, JobStatusRequest(jobId = jobId)).response
 
     /** `status`, for Java. */
     @JvmExposeBoxed
-    override fun statusFuture(jobId: JobId): CompletableFuture<JobStatusResponse> = links.future { status(jobId) }
+    override fun statusFuture(jobId: JobId): CompletableFuture<Job> = links.future { status(jobId) }
 
     /**
      * Ask a job's status every `everyMs` (`jobPollMs` when `options` states
-     * none) until it has ended: the status it ended with. One that has not
-     * ended `withinMs` (`jobPollTimeoutMs`) from the first ask, the asks and
-     * the waits between them included, fails as a timeout at that moment: the
-     * last wait is cut short there, and an ask still unanswered then is given
-     * up. `onStatus` is told each status as it is answered.
+     * none) until it has ended: the job as it ended. One that has not ended
+     * `withinMs` (`jobPollTimeoutMs`) from the first ask, the asks and the
+     * waits between them included, fails as a timeout at that moment: the last
+     * wait is cut short there, and an ask still unanswered then is given up.
+     * `onStatus` is given the job of each answer.
      */
     override suspend fun pollUntilComplete(
         jobId: JobId,
         options: JobPollOptions?,
-        onStatus: ((JobStatusResponse) -> Unit)?,
-    ): JobStatusResponse {
+        onStatus: ((Job) -> Unit)?,
+    ): Job {
         val everyMs = options?.everyMs ?: Timings.JOB_POLL_MS
         val withinMs = options?.withinMs ?: Timings.JOB_POLL_TIMEOUT_MS
         val began = links.clock.markNow()
@@ -80,8 +90,10 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
         while (true) {
             val answered = withTimeoutOrNull(left()) { status(jobId) } ?: throw BusRequestError(BusRequestErrorCode.Timeout, "Job polling timeout after ${withinMs}ms")
             onStatus?.invoke(answered)
-            if (answered.status in ENDED) return answered
-            delay(minOf(everyMs, left()))
+            when (answered) {
+                is JobComplete, is JobFailed, is JobCancelled -> return answered
+                is JobPending, is JobRunning -> delay(minOf(everyMs, left()))
+            }
         }
     }
 
@@ -90,9 +102,15 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
     override fun pollUntilCompleteFuture(
         jobId: JobId,
         options: JobPollOptions?,
-        onStatus: Consumer<JobStatusResponse>?,
-    ): CompletableFuture<JobStatusResponse> =
+        onStatus: Consumer<Job>?,
+    ): CompletableFuture<Job> =
         links.future { pollUntilComplete(jobId, options, onStatus?.let { told -> { told.accept(it) } }) }
+
+    /** One page of the knowledge base's open jobs, those pending or running, or of one resource's, oldest first. */
+    override suspend fun list(page: JobListRequest): JobListResponse = links.request(Operations.JOB_LIST_REQUESTED, page).response
+
+    /** `list`, for Java. */
+    override fun listFuture(page: JobListRequest): CompletableFuture<JobListResponse> = links.future { list(page) }
 
     /**
      * Cancel a job. A pending job is cancelled outright; a running one is left
@@ -104,9 +122,4 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
     /** `cancel`, for Java. */
     @JvmExposeBoxed
     override fun cancelFuture(jobId: JobId): CompletableFuture<Boolean> = links.future { cancel(jobId) }
-
-    private companion object {
-        /** The statuses a job ends in. */
-        val ENDED = setOf(JobStatusResponseStatus.Complete, JobStatusResponseStatus.Failed, JobStatusResponseStatus.Cancelled)
-    }
 }

@@ -20,9 +20,12 @@ package xynolog
 // names the job, to Job.Cancel and to Job.Status.
 //
 // A failure the queue will retry is reported and followed past: the job is
-// not over. A failure it will not retry ends the follower with job.failed. A
-// follower given a stall deadline that hears nothing for that long asks for
-// the cancellation and ends with job.stalled.
+// not over. A failure it will not retry ends the follower with job.failed. The
+// dispatcher concludes a job itself where no worker says how it ended, with a
+// job:conclude: a cancellation ends the follower with job.cancelled, and the
+// conclusion of a job whose worker went silent is read as the job:fail it
+// stands for. A follower given a stall deadline that hears nothing for that
+// long asks for the cancellation and ends with job.stalled.
 //
 // A frame of the lifecycle the follower's reading refuses, its transport
 // refusing it or its payload not being its channel's, names no job: it is
@@ -137,18 +140,17 @@ func (d *Delegation[C]) Events(ctx context.Context) iter.Seq2[api.JobEvent[C], D
 }
 
 // follow creates a job and follows it to the completion its verb's jobs give,
-// C. delegated is the job's verb, and resourceID the resource it is about,
-// for a completion learned from the job's status. stall is how long the job
-// may say nothing before its follower gives up on it; nil when it never
-// does.
-func follow[C api.JobCompleteCommandMember](l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration) *Delegation[C] {
+// C. delegated is the job's verb. stall is how long the job may say nothing
+// before its follower gives up on it; nil when it never does.
+func follow[C api.JobCompleteCommandMember](l *links, create api.JobCreateCommand, delegated api.JobType, stall *time.Duration) *Delegation[C] {
 	return &Delegation[C]{links: l, follow: func(ctx context.Context, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
-		return followed[C](ctx, l, create, delegated, resourceID, stall, report)
+		return followed[C](ctx, l, create, delegated, stall, report)
 	}}
 }
 
-// lifecycle is what a job says of itself, by channel.
-var lifecycle = []bus.Channel{bus.JobReportProgress.Channel(), bus.JobComplete.Channel(), bus.JobFail.Channel()}
+// lifecycle is what is said of a job, by channel: by its worker, and by the
+// dispatcher where it concludes the job itself.
+var lifecycle = []bus.Channel{bus.JobReportProgress.Channel(), bus.JobComplete.Channel(), bus.JobFail.Channel(), bus.JobConclude.Channel()}
 
 // heard is a frame of some job's lifecycle, read as its channel's; or the
 // refusal of one, which names no job.
@@ -158,7 +160,10 @@ type heard struct {
 	jobID    api.JobId
 	jobType  api.JobType
 	progress api.JobReportProgressCommand
-	fail     api.JobFailCommand
+	// fail is a job:fail, or a failed conclusion read as the one it stands for.
+	fail api.JobFailCommand
+	// cancelled is whether a conclusion is a cancellation.
+	cancelled bool
 	// complete is a completion as it came, to be read as the delegated
 	// verb's.
 	complete json.RawMessage
@@ -184,6 +189,20 @@ func hear(one arrival) (heard, bool) {
 		read, refusal := delivered[api.JobFailCommand](frame)
 		said.refusal, said.fail = refusal, read.Payload
 		said.jobID, said.jobType = read.Payload.JobId, read.Payload.JobType
+	case bus.JobConclude.Channel():
+		read, refusal := delivered[api.JobConclusion](frame)
+		if said.refusal = refusal; refusal != nil {
+			break
+		}
+		var cancelled api.CancelledJobConclusion
+		if outcome, err := read.Payload.Discriminator(); err == nil && outcome == string(api.CancelledJobConclusionOutcomeCancelled) && read.Payload.As(&cancelled) == nil {
+			said.jobID, said.jobType, said.cancelled = cancelled.JobId, cancelled.JobType, true
+			break
+		}
+		// A failed conclusion is a job:fail that states more, which reading it as one leaves behind.
+		failed, refusal := delivered[api.JobFailCommand](frame)
+		said.refusal, said.fail = refusal, failed.Payload
+		said.jobID, said.jobType = failed.Payload.JobId, failed.Payload.JobType
 	case bus.JobComplete.Channel():
 		if _, said.refusal = delivered[api.JobCompleteCommand](frame); said.refusal != nil {
 			break
@@ -225,31 +244,28 @@ func isVerbsResult(verb api.JobType, result []byte) bool {
 	return matched == 1
 }
 
-// learned is the completion a complete status stands for, read as the
-// delegated verb's, C. A status states its job's type and a result of any
-// verb's, and does not state the resource the job is about.
-func learned[C any](delegated api.JobType, status api.JobStatusResponse, resourceID api.ResourceId) (C, *TransportError) {
+// learned is the completion a complete job stands for, read as the delegated
+// verb's, C. A job states its type, and a result of any verb's.
+func learned[C any](delegated api.JobType, job api.JobComplete) (C, *TransportError) {
 	var completion C
 	unread := func(why string) (C, *TransportError) {
-		return completion, transportErrorWithoutResponse(fmt.Sprintf("The status of job %s is not a completed %s job's: %s", status.JobId, delegated, why), api.TransportErrorCodeError)
+		return completion, transportErrorWithoutResponse(fmt.Sprintf("The status of job %s is not a completed %s job's: %s", job.Metadata.Id, delegated, why), api.TransportErrorCodeError)
 	}
-	if status.Type != delegated {
-		return unread(fmt.Sprintf("it is a %s job's", status.Type))
+	if job.Metadata.Type != delegated {
+		return unread(fmt.Sprintf("it is a %s job's", job.Metadata.Type))
 	}
-	stated := map[string]any{"resourceId": resourceID, "jobId": status.JobId, "jobType": status.Type}
+	stated := map[string]any{"resourceId": job.Params.ResourceId, "jobId": job.Metadata.Id, "jobType": job.Metadata.Type}
+	raw, err := job.Result.MarshalJSON()
+	if err != nil {
+		return unread(err.Error())
+	}
 	// A job completed without a result is stored with an empty one: an object that holds nothing.
-	if status.Result != nil {
-		raw, err := status.Result.MarshalJSON()
-		if err != nil {
-			return unread(err.Error())
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil || len(fields) > 0 {
+		if !isVerbsResult(delegated, raw) {
+			return unread(api.Fault{Member: "result", Reason: api.FrameRefusalReasonMalformed}.String())
 		}
-		var fields map[string]json.RawMessage
-		if json.Unmarshal(raw, &fields) != nil || len(fields) > 0 {
-			if !isVerbsResult(delegated, raw) {
-				return unread(api.Fault{Member: "result", Reason: api.FrameRefusalReasonMalformed}.String())
-			}
-			stated["result"] = json.RawMessage(raw)
-		}
+		stated["result"] = json.RawMessage(raw)
 	}
 	encoded, err := json.Marshal(stated)
 	if err != nil {
@@ -259,6 +275,12 @@ func learned[C any](delegated api.JobType, status api.JobStatusResponse, resourc
 		return unread(err.Error())
 	}
 	return completion, nil
+}
+
+// cancelledJob is how the follower of the job jobID ends once it was
+// cancelled, whether it heard so or learned it from the job's status.
+func cancelledJob(jobID api.JobId) *JobError {
+	return &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: jobID}
 }
 
 // requestFailed is how a request of the follower that failed with err ends
@@ -277,10 +299,10 @@ type outcome[R any] struct {
 	err   error
 }
 
-func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, resourceID api.ResourceId, stall *time.Duration, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
+func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, create api.JobCreateCommand, delegated api.JobType, stall *time.Duration, report func(api.JobEvent[C])) (C, DelegationFailure, bool) {
 	var none C
 	silence, poll := l.timing.JobSilence, l.timing.JobStatusPoll
-	// One reader of the three channels, so the job's frames are heard in the order they were published.
+	// One reader of the job's channels, so the job's frames are heard in the order they were published.
 	frames, leave := l.own.listenAmong(lifecycle...)
 	defer leave()
 	// The follower's requests end with it.
@@ -377,22 +399,21 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 				// One that may pass is asked again at the next poll.
 				break
 			}
-			switch answer := status.value.Response; answer.Status {
-			case api.JobStatusResponseStatusComplete:
-				completion, unread := learned[C](delegated, answer, resourceID)
+			held, unread := stateOf(status.value.Response)
+			if unread != nil {
+				return none, unread, false
+			}
+			switch job := held.(type) {
+			case api.JobComplete:
+				completion, unread := learned[C](delegated, job)
 				if unread != nil {
 					return none, unread, false
 				}
 				return completion, nil, false
-			case api.JobStatusResponseStatusFailed:
-				message := "Job failed"
-				if answer.Error != nil && *answer.Error != "" {
-					message = *answer.Error
-				}
-				return none, &JobError{Code: api.JobErrorCodeFailed, Message: message, JobID: answer.JobId, FailureClass: answer.FailureClass}, false
-			case api.JobStatusResponseStatusCancelled:
-				// Nothing announces a cancellation: this is where its follower learns of one.
-				return none, &JobError{Code: api.JobErrorCodeCancelled, Message: "The job was cancelled", JobID: answer.JobId}, false
+			case api.JobFailed:
+				return none, &JobError{Code: api.JobErrorCodeFailed, Message: job.Error, JobID: job.Metadata.Id, FailureClass: job.FailureClass}, false
+			case api.JobCancelled:
+				return none, cancelledJob(job.Metadata.Id), false
 			}
 		case <-wake:
 		}
@@ -426,7 +447,10 @@ func followed[C api.JobCompleteCommandMember](ctx context.Context, l *links, cre
 				if stall != nil {
 					stallAt = now.Add(*stall)
 				}
-			case bus.JobFail.Channel():
+			case bus.JobFail.Channel(), bus.JobConclude.Channel():
+				if one.cancelled {
+					return none, cancelledJob(one.jobID), false
+				}
 				// Absent reads as final: a follower that ends early is seen, one that never ends is not.
 				if one.fail.WillRetry == nil || !*one.fail.WillRetry {
 					return none, &JobError{Code: api.JobErrorCodeFailed, Message: one.fail.Error, JobID: one.fail.JobId, FailureClass: one.fail.FailureClass}, false
