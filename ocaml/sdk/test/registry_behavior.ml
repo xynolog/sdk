@@ -3066,6 +3066,152 @@ let claims_malformed_params () =
   Claims.stop claims;
   Client.close client
 
+(* What [job]'s one commit observes, the record played so that it observes
+   [evidence]: it answers the commit, or stays silent and answers the question
+   the commit then asks, or answers neither. *)
+let record_playing (evidence : Enums.Durability_evidence.t) channel =
+  match (channel, evidence) with
+  | "mark:commit", Acknowledged ->
+      Some
+        ( "mark:commit-ok",
+          `Assoc
+            [
+              ( "response",
+                `Assoc
+                  [
+                    ("persisted", `Int 1);
+                    ("annotationIds", `List [ text "ann-1" ]);
+                  ] );
+            ] )
+  | "browse:annotation-requested", Probe_confirmed ->
+      Some
+        ( "browse:annotation-result",
+          `Assoc
+            [
+              ( "response",
+                `Assoc
+                  [
+                    ("annotation", annotated "ann-1");
+                    ("resource", `Null);
+                    ("resolvedResource", `Null);
+                  ] );
+            ] )
+  | "browse:annotation-requested", Probe_refused ->
+      Some
+        ( "browse:annotation-failed",
+          `Assoc [ ("message", text "Annotation not found") ] )
+  | _ -> None
+
+(* What the [channel] message states as its durability, where it states one:
+   a held job commits once for each of [observed], in order, and [settle]
+   then settles it, saying that message. *)
+let durability_stated observed ~channel settle =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let claimed = ref false and playing = ref None and said = ref [] in
+  let client, claims =
+    claims_over ~sw ~clock (fun _ ~channel payload ->
+        if channel = "job:claim" then
+          if !claimed then None
+          else (
+            claimed := true;
+            Some ("job:claimed", running "job-1" "mark" highlighting))
+        else (
+          said := (channel, payload) :: !said;
+          Option.bind !playing (fun evidence -> record_playing evidence channel)))
+  in
+  let job = Option.get (Claims.next claims) in
+  let asked = ref 0 in
+  let correlation_id () =
+    incr asked;
+    "asked-" ^ string_of_int !asked
+  in
+  let timeout_ms = 1000 in
+  List.iter
+    (fun (evidence : Enums.Durability_evidence.t) ->
+      playing := Some evidence;
+      let waits, established =
+        match evidence with
+        | Acknowledged -> (0, true)
+        | Probe_confirmed -> (1, true)
+        | Probe_refused -> (1, false)
+        | Probe_unreachable -> (2, false)
+      in
+      let commit () =
+        Worker.commit job
+          (Client.subscription client)
+          ~correlation_id ~timeout_ms
+          ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+          ~annotations:[ annotated "ann-1" ]
+          ()
+      in
+      let outcome, () =
+        Fiber.pair commit (fun () ->
+            for _ = 1 to waits do
+              pass mono clock (timeout_ms + 1)
+            done)
+      in
+      Alcotest.(check bool)
+        (Enums.Durability_evidence.to_string evidence
+        ^ " establishes the commit, or does not")
+        established (Result.is_ok outcome))
+    observed;
+  settle job;
+  Claims.stop claims;
+  Client.close client;
+  match List.filter (fun (sent, _) -> sent = channel) !said with
+  | [ (_, `Assoc members) ] ->
+      Option.map J.to_string (List.assoc_opt "durability" members)
+  | _ -> Alcotest.fail (channel ^ " was not sent once, as an object")
+
+(* WORKER-CONTRACT A6: what a job's commits observed, in order, and the
+   weakest of them. Acknowledged is the strongest, then established by asking,
+   then not established. The two ways of not being established are equally
+   weak, and the first seen is kept. *)
+let commits_established : (Enums.Durability_evidence.t list * _) list =
+  [
+    ([ Acknowledged ], "acknowledged");
+    ([ Acknowledged; Acknowledged ], "acknowledged");
+    ([ Probe_confirmed ], "probe-confirmed");
+    ([ Acknowledged; Probe_confirmed ], "probe-confirmed");
+    ([ Probe_confirmed; Acknowledged ], "probe-confirmed");
+    ([ Acknowledged; Probe_confirmed; Acknowledged ], "probe-confirmed");
+  ]
+
+let commits_not_established : (Enums.Durability_evidence.t list * _) list =
+  [
+    ([ Probe_refused ], "probe-refused");
+    ([ Probe_unreachable ], "probe-unreachable");
+    ([ Acknowledged; Probe_refused ], "probe-refused");
+    ([ Probe_refused; Acknowledged ], "probe-refused");
+    ([ Acknowledged; Probe_unreachable ], "probe-unreachable");
+    ([ Probe_unreachable; Acknowledged ], "probe-unreachable");
+    ([ Probe_confirmed; Probe_refused ], "probe-refused");
+    ([ Probe_refused; Probe_confirmed ], "probe-refused");
+    ([ Probe_confirmed; Probe_unreachable ], "probe-unreachable");
+    ([ Probe_unreachable; Probe_confirmed ], "probe-unreachable");
+    ([ Probe_refused; Probe_unreachable ], "probe-refused");
+    ([ Probe_unreachable; Probe_refused ], "probe-unreachable");
+  ]
+
+let observing observed =
+  String.concat ", " (List.map Enums.Durability_evidence.to_string observed)
+
+let completion_durability (observed, weakest) () =
+  Alcotest.(check (option string))
+    "the completion says the weakest" (Some weakest)
+    (durability_stated observed ~channel:"job:complete" (fun job ->
+         Worker.Mark.complete job
+           (decode Models.mark_job_result
+              (`Assoc [ ("found", `Int 1); ("persisted", `Int 1) ]))))
+
+let failure_durability observed stated () =
+  Alcotest.(check (option string))
+    "the failure says what a commit that was not established observed" stated
+    (durability_stated observed ~channel:"job:fail"
+       (Worker.fail ~error:"the model timed out"))
+
 (* A job:fail for params not the job type's that cannot be sent is the
    dispatcher's sweep's to conclude: the worker claims again all the same, and
    says no refusal. *)
@@ -4593,7 +4739,28 @@ let () =
             (wire_request_case "failure-codes");
           Alcotest.test_case "the wire case job-cancel-outcomes" `Quick
             (wire_request_case "job-cancel-outcomes");
-        ] );
+        ]
+        @ List.map
+            (fun ((observed, _) as row) ->
+              Alcotest.test_case
+                ("completed after " ^ observing observed)
+                `Quick
+                (completion_durability row))
+            (commits_established @ commits_not_established)
+        @ List.map
+            (fun (observed, _) ->
+              Alcotest.test_case
+                ("failed after " ^ observing observed)
+                `Quick
+                (failure_durability observed None))
+            commits_established
+        @ List.map
+            (fun (observed, weakest) ->
+              Alcotest.test_case
+                ("failed after " ^ observing observed)
+                `Quick
+                (failure_durability observed (Some weakest)))
+            commits_not_established );
       ( "registry errors",
         List.map
           (fun (row : Errors_cases.cases_item) ->

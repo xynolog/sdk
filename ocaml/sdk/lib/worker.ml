@@ -22,7 +22,7 @@ type held = {
   settled : unit Eio.Promise.t * unit Eio.Promise.u;
   mutable phase : phase;
   cancellation : bool State_value.t * bool State_value.writer;
-  mutable durability : (int * Enums.Durability_evidence.t) option;
+  mutable durability : Enums.Durability_evidence.t option;
 }
 
 type claim =
@@ -179,6 +179,17 @@ let checkpoint job (reached : Records.Job_checkpoint.t) =
              unit_cursors = cursors reached.unit_cursors;
            }))
 
+(* How weak an observation of a commit is, as evidence that the batch is on the
+   record (WORKER-CONTRACT A6). The two a commit is not established by are
+   equally weak. *)
+let weakness : Enums.Durability_evidence.t -> int = function
+  | Acknowledged -> 0
+  | Probe_confirmed -> 1
+  | Probe_refused | Probe_unreachable -> 2
+
+let establishes evidence =
+  weakness evidence <= weakness Enums.Durability_evidence.Probe_confirmed
+
 let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
     () =
   let timeout_ms = Option.value timeout_ms ~default:job.commit_timeout_ms in
@@ -193,10 +204,10 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
     Subscription.request subscription ~timeout_ms ~correlation_id operation
       ~send
   in
-  let record rank evidence =
+  let observe evidence =
     match job.durability with
-    | Some (prior, _) when prior >= rank -> ()
-    | _ -> job.durability <- Some (rank, evidence)
+    | Some prior when weakness prior >= weakness evidence -> ()
+    | _ -> job.durability <- Some evidence
   in
   locked job (fun () ->
       if job.phase = Settled then
@@ -219,7 +230,7 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
             | exception Http_wire.Failed failure ->
                 Error (Request_outcome.of_http failure)
             | Ok (Subscription.Result _) ->
-                record 0 Enums.Durability_evidence.Acknowledged;
+                observe Enums.Durability_evidence.Acknowledged;
                 Ok ()
             | Ok (Subscription.Failure payload) ->
                 Error (Request_outcome.of_failure payload)
@@ -231,20 +242,17 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
                         [ resource; ("annotationId", J.member "id" last) ]
                     with
                     | Ok (Subscription.Result _) ->
-                        (0, Enums.Durability_evidence.Probe_confirmed)
+                        Enums.Durability_evidence.Probe_confirmed
                     | Ok (Subscription.Failure _) ->
-                        (1, Enums.Durability_evidence.Probe_refused)
-                    | Error _ -> (2, Enums.Durability_evidence.Probe_unreachable)
+                        Enums.Durability_evidence.Probe_refused
+                    | Error _ -> Enums.Durability_evidence.Probe_unreachable
                   with Http_wire.Failed _ ->
-                    (2, Enums.Durability_evidence.Probe_unreachable)
+                    Enums.Durability_evidence.Probe_unreachable
                 in
-                let rank, label = evidence in
-                record rank label;
-                if rank = 0 then Ok ()
+                observe evidence;
+                if establishes evidence then Ok ()
                 else Error (Request_outcome.of_error unanswered)
             | Error error -> Error (Request_outcome.of_error error)))
-
-let durability job = Option.map snd job.durability
 
 let settle job ~completed send =
   locked job (fun () ->
@@ -309,7 +317,10 @@ let fail ?failure job ~error =
                reached (fun (failure : Records.Job_failure.t) ->
                    failure.failure_class);
              will_retry = Some will_retry;
-             durability = durability job;
+             (* Stated only when a commit was not established. *)
+             durability =
+               Option.bind job.durability (fun evidence ->
+                   if establishes evidence then None else Some evidence);
            }))
 
 (* The trace of a job whose job:claimed reply was delivered in none
@@ -461,7 +472,7 @@ module Mark = struct
            job_type = Mark;
            attempt = Some (attempt job);
            result = Some (Records.Mark_job_result.of_model result);
-           durability = durability job;
+           durability = job.durability;
          })
 end
 
@@ -477,6 +488,6 @@ module Yield = struct
            attempt = Some (attempt job);
            annotation_id = anchor job;
            result = Some (Records.Yield_job_result.of_model result);
-           durability = durability job;
+           durability = job.durability;
          })
 end
