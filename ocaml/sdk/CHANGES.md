@@ -28,6 +28,19 @@ the coming release's, and gathers its changes as they land.
   `Records.Yield_create_command.t` and `Records.Resource_created_payload.t`
   gain an `originated_from`, so a record literal of any of them states one.
 
+### Fixed
+
+- A held job's `durability` is the weakest of what its commits observed, as
+  WORKER-CONTRACT A6 orders them. A job with one commit acknowledged and a
+  later one established by asking says `probe-confirmed`, where it said
+  `acknowledged`. Of `probe-refused` and `probe-unreachable`, which are equally
+  weak, it keeps the first seen, where `probe-unreachable` replaced a
+  `probe-refused` before it.
+- `Worker.fail` states `durability` in its `job:fail` only when a commit was not
+  established: `probe-refused` or `probe-unreachable` (WORKER-CONTRACT A6). It
+  also stated `acknowledged` or `probe-confirmed` when every commit was
+  established.
+
 ## 0.8.4
 
 ### Added

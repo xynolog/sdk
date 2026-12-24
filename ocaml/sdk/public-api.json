@@ -322,7 +322,7 @@
     "lib/weaver_messages.ml": "ec565cabb35d1c94f556f53d7adad47e4e986ef49a58cb6082ad483b56989b13",
     "lib/wire_stream.ml": "388e6d20998f9e514d35d75b16ce8a1c855e1cadf0b26f06e1e5546dd3e3fd7b",
     "lib/wire_stream.mli": "3aeb20d06d8fd9234f6822c234fa2f6e27c0d33769faebc41c94e233ed96fb03",
-    "lib/worker.ml": "9632681a4ce2e43147f1f3fdc3a89f7c4c4d8c17be985ec7a7761f9f6ac6e0c7",
+    "lib/worker.ml": "d2d70fb86a0415879753db7758c0548743d15f88e91f123340359e94e964af28",
     "lib/worker.mli": "b1d56c53c9fc1945538953d955bcb54f96769547d8a8ff0a6eaa64825a794248",
     "lib/worker_answer_formats.ml": "713d5e6500ce02845631a23dd01bc07b6917ca82aa94da798c42425cc9bcdde8",
     "lib/worker_facts.ml": "2b73621a602e894b4953fbfd5513a325eb6729454dc741316b66ee68c80490c7",
