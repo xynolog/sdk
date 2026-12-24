@@ -933,6 +933,68 @@ export function annotationsRegionCases(
   );
 }
 
+export type AnnotationsSvgSizeCasesSize = {
+  width: number;
+  height: number;
+};
+
+export type AnnotationsSvgSizeCasesCasesItem = {
+  why: string;
+  width: string | null;
+  height: string | null;
+  viewBox: string | null;
+  size: AnnotationsSvgSizeCasesSize;
+};
+
+export type AnnotationsSvgSizeCasesTable = {
+  $comment: string;
+  cases: AnnotationsSvgSizeCasesCasesItem[];
+};
+
+const annotationsSvgSizeCasesSizeShape: Shape = {
+  kinds: ['object'],
+  required: ['width', 'height'],
+  members: {
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['width', 'height'],
+};
+
+const annotationsSvgSizeCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'width', 'height', 'viewBox', 'size'],
+  members: {
+    why: { kinds: ['string'] },
+    width: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    height: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    viewBox: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    size: annotationsSvgSizeCasesSizeShape,
+  },
+  closed: ['why', 'width', 'height', 'viewBox', 'size'],
+};
+
+const annotationsSvgSizeCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: annotationsSvgSizeCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/annotations/svg-size-cases.json, read as its table's model. */
+export function annotationsSvgSizeCases(
+  root: string,
+): AnnotationsSvgSizeCasesTable {
+  return printed<AnnotationsSvgSizeCasesTable>(
+    root,
+    'specs/src/annotations/svg-size-cases.json',
+    annotationsSvgSizeCasesTableShape,
+  );
+}
+
 const archivistDefaultEntityTypesTableShape: Shape = {
   kinds: ['object'],
   required: ['$comment', 'entityTypes'],
@@ -17220,6 +17282,7 @@ export const TABLES = {
   annotationsReaderCases: annotationsReaderCases,
   annotationsReconcileCases: annotationsReconcileCases,
   annotationsRegionCases: annotationsRegionCases,
+  annotationsSvgSizeCases: annotationsSvgSizeCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
   archivistMessages: archivistMessages,
@@ -17345,6 +17408,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json',
   'https://xynolog.org/protocol/AnnotationsRegionCases.json',
+  'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json',
   'https://xynolog.org/protocol/AnchoredTextEntries.json',
   'https://xynolog.org/protocol/AnchoredTextEntry.json',
@@ -18025,6 +18089,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsReconcileCases.json',
   'https://xynolog.org/protocol/AnnotationsRegionCases.json':
     'specs/src/annotations/AnnotationsRegionCases.json',
+  'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json':
+    'specs/src/annotations/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json':
     'specs/src/archivist/AnchoredTextDeclinedEntry.json',
   'https://xynolog.org/protocol/AnchoredTextEntries.json':

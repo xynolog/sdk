@@ -12816,7 +12816,9 @@ type MediaTypesRegistryMediaTypesItem struct {
 	Extension string `json:"extension"`
 	// Label The name a person reads.
 	Label string `json:"label"`
-	// Render The viewer a reader mounts, one of `render`.
+	// Render The viewer a reader mounts, one of `render`. It does not say that
+	// every reader can show every file of the type: one that cannot show a file
+	// says so, and offers its download.
 	Render string `json:"render"`
 	// Anchoring The annotation model, one of `anchoring`.
 	Anchoring string `json:"anchoring"`
@@ -13665,8 +13667,9 @@ type PutRepresentationRequest struct {
 	Format string
 	Rel    AddedRepresentationRole
 	// StorageUri Where the file goes in the working tree (file://...). No part
-	// of its path begins with a `.`, and no other file is there, whether a
-	// resource holds it or not.
+	// of its path begins with a `.`, unless it is `.` alone. No other file is
+	// there, and no resource holds one there, by whatever name of the place,
+	// though the file be gone.
 	StorageUri string
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string
@@ -14001,8 +14004,9 @@ type RepresentationFields struct {
 	Format string                  `json:"format"`
 	Rel    AddedRepresentationRole `json:"rel"`
 	// StorageUri Where the file goes in the working tree (file://...). No part
-	// of its path begins with a `.`, and no other file is there, whether a
-	// resource holds it or not.
+	// of its path begins with a `.`, unless it is `.` alone. No other file is
+	// there, and no resource holds one there, by whatever name of the place,
+	// though the file be gone.
 	StorageUri string `json:"storageUri"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
@@ -14089,8 +14093,9 @@ type RepresentationUpload struct {
 	Format string                  `json:"format"`
 	Rel    AddedRepresentationRole `json:"rel"`
 	// StorageUri Where the file goes in the working tree (file://...). No part
-	// of its path begins with a `.`, and no other file is there, whether a
-	// resource holds it or not.
+	// of its path begins with a `.`, unless it is `.` alone. No other file is
+	// there, and no resource holds one there, by whatever name of the place,
+	// though the file be gone.
 	StorageUri string `json:"storageUri"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
@@ -17538,9 +17543,9 @@ func (v StatusSnapshotResult) MarshalJSON() ([]byte, error) {
 // working tree, as its display or as another of its representations. Written
 // as JSON indented by two spaces, `uri` first.
 type StorageUriEntry struct {
-	// Uri The one URI of a place in the working tree: `file://` and its path
-	// from the knowledge base's root, with no `/` before it and no empty or `.`
-	// part, however the record spells it.
+	// Uri The one URI of a path in the working tree: `file://` and the path from
+	// the knowledge base's root, with no `/` before it and no empty or `.` part,
+	// however the record spells it.
 	Uri        string     `json:"uri"`
 	ResourceId ResourceId `json:"resourceId"`
 }

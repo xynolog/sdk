@@ -108,6 +108,9 @@ __all__ = [
     "AnnotationsRegionCasesShapesItem",
     "AnnotationsRegionCasesTable",
     "AnnotationsRegionCasesWrittenItem",
+    "AnnotationsSvgSizeCasesCasesItem",
+    "AnnotationsSvgSizeCasesSize",
+    "AnnotationsSvgSizeCasesTable",
     "ArchivistShardCasesCasesItem",
     "ArchivistShardCasesTable",
     "BusAnswerCasesAnswers",
@@ -850,6 +853,7 @@ __all__ = [
     "annotations_reader_cases",
     "annotations_reconcile_cases",
     "annotations_region_cases",
+    "annotations_svg_size_cases",
     "archivist_default_entity_types",
     "archivist_layout",
     "archivist_messages",
@@ -1244,6 +1248,24 @@ class AnnotationsRegionCasesTable(WireModel, frozen=True, extra="forbid"):
     shapes: list[AnnotationsRegionCasesShapesItem]
     written: list[AnnotationsRegionCasesWrittenItem]
     fragments: list[AnnotationsRegionCasesFragmentsItem]
+
+
+class AnnotationsSvgSizeCasesSize(WireModel, frozen=True, extra="forbid"):
+    width: float
+    height: float
+
+
+class AnnotationsSvgSizeCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    width: str | None
+    height: str | None
+    view_box: Annotated[str | None, Field(alias="viewBox")]
+    size: AnnotationsSvgSizeCasesSize
+
+
+class AnnotationsSvgSizeCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[AnnotationsSvgSizeCasesCasesItem]
 
 
 class ArchivistShardCasesCasesItem(WireModel, frozen=True, extra="forbid"):
@@ -5736,6 +5758,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsReaderCases.json": "specs/src/annotations/AnnotationsReaderCases.json",
         "https://xynolog.org/protocol/AnnotationsReconcileCases.json": "specs/src/annotations/AnnotationsReconcileCases.json",
         "https://xynolog.org/protocol/AnnotationsRegionCases.json": "specs/src/annotations/AnnotationsRegionCases.json",
+        "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json": "specs/src/annotations/AnnotationsSvgSizeCases.json",
         "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json": "specs/src/archivist/AnchoredTextDeclinedEntry.json",
         "https://xynolog.org/protocol/AnchoredTextEntries.json": "specs/src/archivist/AnchoredTextEntries.json",
         "https://xynolog.org/protocol/AnchoredTextEntry.json": "specs/src/archivist/AnchoredTextEntry.json",
@@ -6579,6 +6602,11 @@ def annotations_region_cases(root: Path) -> AnnotationsRegionCasesTable:
     return read_model(root, "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable)
 
 
+def annotations_svg_size_cases(root: Path) -> AnnotationsSvgSizeCasesTable:
+    """`annotations/svg-size-cases.json`, read as `AnnotationsSvgSizeCasesTable`."""
+    return read_model(root, "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable)
+
+
 def archivist_default_entity_types(root: Path) -> ArchivistDefaultEntityTypes:
     """`archivist/default-entity-types.json`, read as `ArchivistDefaultEntityTypes`."""
     return read_model(root, "specs/src/archivist/default-entity-types.json", ArchivistDefaultEntityTypes)
@@ -7172,6 +7200,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_reader_cases": annotations_reader_cases,
         "annotations_reconcile_cases": annotations_reconcile_cases,
         "annotations_region_cases": annotations_region_cases,
+        "annotations_svg_size_cases": annotations_svg_size_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_layout": archivist_layout,
         "archivist_messages": archivist_messages,

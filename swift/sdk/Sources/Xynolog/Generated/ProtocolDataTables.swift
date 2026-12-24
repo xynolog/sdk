@@ -1017,6 +1017,65 @@ extension ProtocolData {
       try c.encode(self.fragments, as: "fragments")
     }
   }
+  /// `size` of the model `annotations_svg_size_cases`.
+  public struct AnnotationsSvgSizeCasesSize: Codable, Sendable, Hashable {
+    public let width: Double
+    public let height: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["width", "height"], in: "ProtocolData.AnnotationsSvgSizeCasesSize")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+    }
+  }
+  /// `cases_item` of the model `annotations_svg_size_cases`.
+  public struct AnnotationsSvgSizeCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let width: String?
+    public let height: String?
+    public let viewBox: String?
+    public let size: AnnotationsSvgSizeCasesSize
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "width", "height", "viewBox", "size"],
+        in: "ProtocolData.AnnotationsSvgSizeCasesCasesItem")
+      self.why = try c.value("why")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+      self.viewBox = try c.value("viewBox")
+      self.size = try c.value("size")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+      try c.encode(self.viewBox, as: "viewBox")
+      try c.encode(self.size, as: "size")
+    }
+  }
+  /// The table, as its schema's model `annotations_svg_size_cases` states it.
+  public struct AnnotationsSvgSizeCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [AnnotationsSvgSizeCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.AnnotationsSvgSizeCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `cases_item` of the model `archivist_shard_cases`.
   public struct ArchivistShardCasesCasesItem: Codable, Sendable, Hashable {
     public let why: String

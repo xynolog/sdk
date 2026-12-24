@@ -10234,7 +10234,12 @@ class MediaTypesRegistryMediaTypesItem(WireModel, frozen=True, extra="forbid"):
     media_type: Annotated[SupportedMediaType, Field(alias="mediaType")]
     extension: Annotated[str, Field(description="A file extension, with its dot.")]
     label: Annotated[str, Field(description="The name a person reads.")]
-    render: Annotated[str, Field(description="The viewer a reader mounts, one of `render`.")]
+    render: Annotated[
+        str,
+        Field(
+            description="The viewer a reader mounts, one of `render`. It does not say that every reader can show every file of the type: one that cannot show a file says so, and offers its download."
+        ),
+    ]
     anchoring: Annotated[str, Field(description="The annotation model, one of `anchoring`.")]
     text_source: Annotated[str, Field(alias="textSource", description="Where its text comes from, one of `textSource`.")]
     authorable: bool
@@ -10579,7 +10584,7 @@ class PutRepresentationRequest:
     """Media type of the file (e.g. application/pdf, image/png): one the media-type registry has."""
     rel: AddedRepresentationRole
     storage_uri: str
-    """Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not."""
+    """Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone."""
     language: str | None = None
     """IETF BCP 47 language tag (e.g., en, es-ES)."""
 
@@ -10726,7 +10731,7 @@ class RepresentationFields(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not.",
+            description="Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.",
         ),
     ]
     language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
@@ -12769,7 +12774,7 @@ class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
     uri: Annotated[
         str,
         Field(
-            description="The one URI of a place in the working tree: `file://` and its path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it."
+            description="The one URI of a path in the working tree: `file://` and the path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it."
         ),
     ]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]

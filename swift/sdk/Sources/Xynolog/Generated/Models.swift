@@ -30470,25 +30470,28 @@ public let mediaTypes: [SpecMediaTypesItem] = [
     label: "WebAssembly module", mediaType: "application/wasm", render: "none", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".gif", generatable: false, label: "GIF image",
-    mediaType: "image/gif", render: "none", textSource: .none, uploadable: true),
+    anchoring: "spatial", authorable: false, extension: ".gif", generatable: false,
+    label: "GIF image", mediaType: "image/gif", render: "image", textSource: .none, uploadable: true
+  ),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".webp", generatable: false,
-    label: "WebP image", mediaType: "image/webp", render: "none", textSource: .none,
+    anchoring: "spatial", authorable: false, extension: ".webp", generatable: false,
+    label: "WebP image", mediaType: "image/webp", render: "image", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".svg", generatable: false, label: "SVG image",
-    mediaType: "image/svg+xml", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".bmp", generatable: false, label: "BMP image",
-    mediaType: "image/bmp", render: "none", textSource: .none, uploadable: true),
-  SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".tiff", generatable: false,
-    label: "TIFF image", mediaType: "image/tiff", render: "none", textSource: .none,
+    anchoring: "spatial", authorable: false, extension: ".svg", generatable: false,
+    label: "SVG image", mediaType: "image/svg+xml", render: "image", textSource: .none,
     uploadable: true),
   SpecMediaTypesItem(
-    anchoring: "none", authorable: false, extension: ".ico", generatable: false, label: "Icon",
-    mediaType: "image/x-icon", render: "none", textSource: .none, uploadable: true),
+    anchoring: "spatial", authorable: false, extension: ".bmp", generatable: false,
+    label: "BMP image", mediaType: "image/bmp", render: "image", textSource: .none, uploadable: true
+  ),
+  SpecMediaTypesItem(
+    anchoring: "spatial", authorable: false, extension: ".tiff", generatable: false,
+    label: "TIFF image", mediaType: "image/tiff", render: "image", textSource: .none,
+    uploadable: true),
+  SpecMediaTypesItem(
+    anchoring: "spatial", authorable: false, extension: ".ico", generatable: false, label: "Icon",
+    mediaType: "image/x-icon", render: "image", textSource: .none, uploadable: true),
   SpecMediaTypesItem(
     anchoring: "none", authorable: false, extension: ".drawing", generatable: false,
     label: "Apple Pencil drawing", mediaType: "application/vnd.apple.drawing", render: "none",

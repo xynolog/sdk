@@ -5210,8 +5210,9 @@ export interface components {
       rel: components['schemas']['AddedRepresentationRole'];
       /**
        * Where the file goes in the working tree (file://...). No part of its
-       * path begins with a `.`, and no other file is there, whether a resource
-       * holds it or not.
+       * path begins with a `.`, unless it is `.` alone. No other file is there,
+       * and no resource holds one there, by whatever name of the place, though
+       * the file be gone.
        */
       storageUri: string;
       /** IETF BCP 47 language tag (e.g., en, es-ES). */
@@ -6758,7 +6759,7 @@ export interface components {
      */
     StorageUriEntry: {
       /**
-       * The one URI of a place in the working tree: `file://` and its path from
+       * The one URI of a path in the working tree: `file://` and the path from
        * the knowledge base's root, with no `/` before it and no empty or `.`
        * part, however the record spells it.
        */
@@ -13324,8 +13325,9 @@ export type PutRepresentationRequest = {
   rel: components['schemas']['AddedRepresentationRole'];
   /**
    * Where the file goes in the working tree (file://...). No part of its path
-   * begins with a `.`, and no other file is there, whether a resource holds it
-   * or not.
+   * begins with a `.`, unless it is `.` alone. No other file is there, and no
+   * resource holds one there, by whatever name of the place, though the file be
+   * gone.
    */
   storageUri: string;
   /** IETF BCP 47 language tag (e.g., en, es-ES). */
@@ -17082,7 +17084,11 @@ export type MediaTypesRegistryMediaTypesItem = {
   extension: string;
   /** The name a person reads. */
   label: string;
-  /** The viewer a reader mounts, one of `render`. */
+  /**
+   * The viewer a reader mounts, one of `render`. It does not say that every
+   * reader can show every file of the type: one that cannot show a file says
+   * so, and offers its download.
+   */
   render: string;
   /** The annotation model, one of `anchoring`. */
   anchoring: string;

@@ -14,7 +14,7 @@ public data class MediaTypesRegistryMediaTypesItem(
     public val extension: String,
     /** The name a person reads. */
     public val label: String,
-    /** The viewer a reader mounts, one of `render`. */
+    /** The viewer a reader mounts, one of `render`. It does not say that every reader can show every file of the type: one that cannot show a file says so, and offers its download. */
     public val render: String,
     /** The annotation model, one of `anchoring`. */
     public val anchoring: String,

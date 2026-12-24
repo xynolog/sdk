@@ -13,7 +13,7 @@ public data class PutRepresentationRequest(
     /** Media type of the file (e.g. application/pdf, image/png): one the media-type registry has. */
     public val format: String,
     public val rel: AddedRepresentationRole,
-    /** Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not. */
+    /** Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. */
     public val storageUri: String,
     /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,

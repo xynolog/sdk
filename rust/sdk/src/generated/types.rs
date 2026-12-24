@@ -17949,7 +17949,7 @@ pub struct MediaTypesRegistryMediaTypesItem {
     pub extension: String,
     /// The name a person reads.
     pub label: String,
-    /// The viewer a reader mounts, one of `render`.
+    /// The viewer a reader mounts, one of `render`. It does not say that every reader can show every file of the type: one that cannot show a file says so, and offers its download.
     pub render: String,
     /// The annotation model, one of `anchoring`.
     pub anchoring: String,
@@ -19162,7 +19162,7 @@ pub struct PutRepresentationRequest {
     /// Media type of the file (e.g. application/pdf, image/png): one the media-type registry has.
     pub format: String,
     pub rel: AddedRepresentationRole,
-    /// Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not.
+    /// Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     pub storage_uri: String,
     /// IETF BCP 47 language tag (e.g., en, es-ES).
     pub language: Option<String>,
@@ -19677,7 +19677,7 @@ pub struct RepresentationFields {
     /// Media type of the file (e.g. application/pdf, image/png): one the media-type registry has.
     pub format: String,
     pub rel: AddedRepresentationRole,
-    /// Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not.
+    /// Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// IETF BCP 47 language tag (e.g., en, es-ES).
@@ -19806,7 +19806,7 @@ pub struct RepresentationUpload {
     /// Media type of the file (e.g. application/pdf, image/png): one the media-type registry has.
     pub format: String,
     pub rel: AddedRepresentationRole,
-    /// Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not.
+    /// Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// IETF BCP 47 language tag (e.g., en, es-ES).
@@ -24530,7 +24530,7 @@ held!(StatusSnapshotResult);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StorageUriEntry {
-    /// The one URI of a place in the working tree: `file://` and its path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it.
+    /// The one URI of a path in the working tree: `file://` and the path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it.
     pub uri: String,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,

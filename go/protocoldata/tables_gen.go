@@ -412,6 +412,28 @@ type AnnotationsRegionCases struct {
 	Fragments []AnnotationsRegionCasesFragmentsItem `json:"fragments"`
 }
 
+// AnnotationsSvgSizeCasesSize is size of AnnotationsSvgSizeCases's model.
+type AnnotationsSvgSizeCasesSize struct {
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// AnnotationsSvgSizeCasesCasesItem is cases_item of AnnotationsSvgSizeCases's
+// model.
+type AnnotationsSvgSizeCasesCasesItem struct {
+	Why     string                      `json:"why"`
+	Width   *string                     `json:"width"`
+	Height  *string                     `json:"height"`
+	ViewBox *string                     `json:"viewBox"`
+	Size    AnnotationsSvgSizeCasesSize `json:"size"`
+}
+
+// AnnotationsSvgSizeCases is the table, as its schema's model states it.
+type AnnotationsSvgSizeCases struct {
+	Comment string                             `json:"$comment"`
+	Cases   []AnnotationsSvgSizeCasesCasesItem `json:"cases"`
+}
+
 // ArchivistShardCasesCasesItem is cases_item of ArchivistShardCases's model.
 type ArchivistShardCasesCasesItem struct {
 	Why   string `json:"why"`

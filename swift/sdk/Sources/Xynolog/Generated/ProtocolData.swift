@@ -42,6 +42,10 @@ public enum ProtocolData: Sendable {
   public static func annotationsRegionCases(_ root: URL) throws -> AnnotationsRegionCasesTable {
     return try readTable(root, "specs/src/annotations/region-cases.json")
   }
+  /// specs/src/annotations/svg-size-cases.json of the tree laid at `root`.
+  public static func annotationsSvgSizeCases(_ root: URL) throws -> AnnotationsSvgSizeCasesTable {
+    return try readTable(root, "specs/src/annotations/svg-size-cases.json")
+  }
   /// specs/src/archivist/default-entity-types.json of the tree laid at `root`.
   public static func archivistDefaultEntityTypes(_ root: URL) throws -> ArchivistDefaultEntityTypes
   {
@@ -517,6 +521,8 @@ public enum ProtocolData: Sendable {
     Table(
       file: "specs/src/annotations/region-cases.json", load: ProtocolData.annotationsRegionCases),
     Table(
+      file: "specs/src/annotations/svg-size-cases.json", load: ProtocolData.annotationsSvgSizeCases),
+    Table(
       file: "specs/src/archivist/default-entity-types.json",
       load: ProtocolData.archivistDefaultEntityTypes),
     Table(file: "specs/src/archivist/layout.json", load: ProtocolData.archivistLayout),
@@ -669,6 +675,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnnotationsReaderCases.json",
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
     "https://xynolog.org/protocol/AnnotationsRegionCases.json",
+    "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
     "https://xynolog.org/protocol/AnchoredTextEntries.json",
     "https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -1347,6 +1354,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsReconcileCases.json",
     "https://xynolog.org/protocol/AnnotationsRegionCases.json":
       "specs/src/annotations/AnnotationsRegionCases.json",
+    "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json":
+      "specs/src/annotations/AnnotationsSvgSizeCases.json",
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":
       "specs/src/archivist/AnchoredTextDeclinedEntry.json",
     "https://xynolog.org/protocol/AnchoredTextEntries.json":

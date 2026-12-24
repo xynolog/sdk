@@ -733,6 +733,40 @@ pub fn annotations_region_cases(root: &Path) -> Result<AnnotationsRegionCases, E
     read(root, "specs/src/annotations/region-cases.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsSvgSizeCasesSize {
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsSvgSizeCasesCasesItem {
+    pub why: String,
+    #[serde(deserialize_with = "nullable")]
+    pub width: Option<String>,
+    #[serde(deserialize_with = "nullable")]
+    pub height: Option<String>,
+    #[serde(rename = "viewBox")]
+    #[serde(deserialize_with = "nullable")]
+    pub view_box: Option<String>,
+    pub size: AnnotationsSvgSizeCasesSize,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsSvgSizeCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<AnnotationsSvgSizeCasesCasesItem>,
+}
+
+/// `specs/src/annotations/svg-size-cases.json`, read as `AnnotationsSvgSizeCases`.
+pub fn annotations_svg_size_cases(root: &Path) -> Result<AnnotationsSvgSizeCases, Error> {
+    read(root, "specs/src/annotations/svg-size-cases.json")
+}
+
 /// `specs/src/archivist/default-entity-types.json`, read as `types::ArchivistDefaultEntityTypes`.
 pub fn archivist_default_entity_types(
     root: &Path,
@@ -15356,6 +15390,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsRegionCases.json",
     ),
     (
+        "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
+        "specs/src/annotations/AnnotationsSvgSizeCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
         "specs/src/archivist/AnchoredTextDeclinedEntry.json",
     ),
@@ -18390,6 +18428,7 @@ pub const TABLES: &[&str] = &[
     "annotations_reader_cases",
     "annotations_reconcile_cases",
     "annotations_region_cases",
+    "annotations_svg_size_cases",
     "archivist_default_entity_types",
     "archivist_layout",
     "archivist_messages",
@@ -18514,6 +18553,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_reader_cases" => Some(annotations_reader_cases(root).map(drop)),
         "annotations_reconcile_cases" => Some(annotations_reconcile_cases(root).map(drop)),
         "annotations_region_cases" => Some(annotations_region_cases(root).map(drop)),
+        "annotations_svg_size_cases" => Some(annotations_svg_size_cases(root).map(drop)),
         "archivist_default_entity_types" => Some(archivist_default_entity_types(root).map(drop)),
         "archivist_layout" => Some(archivist_layout(root).map(drop)),
         "archivist_messages" => Some(archivist_messages(root).map(drop)),
