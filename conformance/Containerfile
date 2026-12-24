@@ -1,11 +1,12 @@
 # A language's driver image: Protocol's conformance harness and one language's
 # drivers, on the services, the broker and the runtimes every language's has
 # (Containerfile.base). make conformance-<language> builds it with a context
-# of the run's own, once the harness and the language's drivers are built
-# there beside implementations.json, and runs the sdk and worker suites in it.
+# of the run's own, once the harness, the gateway (conformance-gateway.sh) and
+# the language's drivers are there beside implementations.json, and runs the
+# sdk and worker suites in it.
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
-COPY harness/xynolog-conformance /usr/local/bin/
+COPY harness/xynolog-conformance gateway/xynolog-gateway /usr/local/bin/
 COPY implementations.json /opt/xynolog/conformance/
 ARG LANGUAGE
 # One archive of the drivers, laid out as implementations.json names them.

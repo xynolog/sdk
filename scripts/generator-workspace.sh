@@ -14,5 +14,5 @@ generator_fingerprint() {
   local root="$1" revision tag
   revision="$(require_protocol_pin "$root")"
   tag="$(bash "$root/build-tools/ocaml/toolchain-image.sh" --tag)"
-  python3 "$root/scripts/generator-fingerprint.py" "$root/codegen" "$revision" "$tag" "${GENERATOR_EXCLUDED[@]}"
+  python3 "$root/scripts/workspace-fingerprint.py" "$root/codegen" "$revision" "$tag" "${GENERATOR_EXCLUDED[@]}"
 }

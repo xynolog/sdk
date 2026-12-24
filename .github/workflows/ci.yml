@@ -142,6 +142,59 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # images' gateway, compiled once for the run on the checkout's own Rust SDK
+  # (scripts/conformance-gateway.sh). Every language's conformance run starts
+  # it, so each is held to the Protocol the checkout pins, whether or not a
+  # released gateway speaks it yet. A fingerprint main saved restores it; any
+  # other compiles it, and a push to main saves it.
+  gateway:
+    name: The conformance run's gateway, built once on the run's own Rust SDK
+    needs: checks
+    if: needs.checks.outputs.languages != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+
+      - uses: ./.github/actions/sign-in-to-ghcr
+
+      - name: Name the gateway's store
+        id: store
+        run: bash scripts/conformance-gateway.sh --store >> "$GITHUB_OUTPUT"
+
+      - name: Restore the gateway
+        id: gateway
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: ${{ runner.os }}-${{ runner.arch }}-conformance-gateway-${{ steps.store.outputs.fingerprint }}
+
+      - name: Build the gateway, or take it from the restored store
+        id: build
+        run: bash scripts/conformance-gateway.sh
+
+      - name: Save the gateway
+        if: github.event_name == 'push' && steps.build.outcome == 'success' && steps.gateway.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: ${{ steps.gateway.outputs.cache-primary-key }}
+
+      # Named by the fingerprint, so a job that names another store finds no
+      # artifact and fails, rather than compiling a gateway itself.
+      - name: Hand the gateway to the run's conformance jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: conformance-gateway-${{ steps.store.outputs.fingerprint }}
+          path: ${{ steps.store.outputs.path }}
+          if-no-files-found: error
+          retention-days: 1
+
   # The artifacts are built and installed in the merge queue and on main
   # alone: the queue holds every merge to them, and a pull request's run
   # stays short.
@@ -207,7 +260,7 @@ jobs:
 
   tests:
     name: ${{ matrix.language }} SDK tests, checks and conformance
-    needs: [checks, protocol]
+    needs: [checks, protocol, gateway]
     if: needs.checks.outputs.languages != '[]'
     runs-on: ubuntu-latest
     permissions:
@@ -405,6 +458,17 @@ jobs:
         with:
           path: ${{ steps.dune.outputs.path }}
           key: ${{ steps.dune.outputs.cache-primary-key }}
+
+      # The conformance target takes the gateway from its store.
+      - name: Name the conformance gateway's store
+        id: gateway
+        run: bash scripts/conformance-gateway.sh --store >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the conformance gateway
+        uses: actions/download-artifact@v8
+        with:
+          name: conformance-gateway-${{ steps.gateway.outputs.fingerprint }}
+          path: ${{ steps.gateway.outputs.path }}
 
       # Protocol's sdk and worker suites, run by its harness against the
       # language's drivers in its driver image (sdk-validation.md D1). It runs
@@ -639,7 +703,7 @@ jobs:
   gate:
     name: CI Gate
     if: always()
-    needs: [dco, labels, checks, protocol, artifacts, tests, generated, codegen, tooling, advisories, crates, shells]
+    needs: [dco, labels, checks, protocol, gateway, artifacts, tests, generated, codegen, tooling, advisories, crates, shells]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

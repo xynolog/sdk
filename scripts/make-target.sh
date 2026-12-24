@@ -519,7 +519,8 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
     # Protocol's sdk and worker suites, run by its harness against one
     # language's drivers, in that language's driver image
     # (conformance/Containerfile): the harness, the services and broker it
-    # starts, and the drivers. The image's context, and the image's tag, are
+    # starts, and the drivers. The gateway is built on the checkout's own Rust
+    # SDK, or taken from its store (conformance-gateway.sh). The image's context, and the image's tag, are
     # the run's own, so any runs go on side by side, of one language or
     # many, in one checkout or many: none builds into another's context, or
     # runs another's image.
@@ -528,13 +529,15 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
     # macOS's TMPDIR, so the context lies in the checkout's own directory
     # (checkout-build-dir.sh), which a killed run's goes with.
     CONTEXT="$(mktemp -d "$(checkout_build_dir "$ROOT" "conformance-$language").XXXXXX")"
-    mkdir "$CONTEXT/harness"
+    mkdir "$CONTEXT/harness" "$CONTEXT/gateway"
     cp "$ROOT/conformance/implementations.json" "$CONTEXT/"
     in_container xynolog-ocaml-toolchain '
       cd /tmp/sdk/protocol/conformance/ocaml
       dune build --root . ./bin/main.exe
       cp _build/default/bin/main.exe /out/xynolog-conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
       --volume "$CONTEXT/harness:/out"
+    gateway="$(bash "$ROOT/scripts/conformance-gateway.sh")"
+    install -m 0755 "$gateway" "$CONTEXT/gateway/xynolog-gateway"
     # Each language's drivers, as one archive, /out/drivers.tar, laid out as
     # implementations.json names them under build/<language>.
     case "$language" in
