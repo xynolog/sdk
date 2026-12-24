@@ -78,6 +78,14 @@ the coming release's, and gathers its changes as they land.
   answers `not-found` for its last annotation (protocol#270), as it is for a
   refusal with no code. It was `ProbeUnreachable`.
 
+### Fixed
+
+- `serde_json` is 1.0.157 or later in all three crates, past RUSTSEC-2026-0649
+  and RUSTSEC-2026-0650. 0.8.4 took it from 1.0.151, so a crate built on the
+  SDK could resolve one the advisories cover. Both need `serde_json`'s
+  `raw_value` feature, which the SDK does not turn on, but Cargo turns a
+  feature on for every crate in a build that shares the dependency.
+
 ## 0.8.4
 
 ### Added
