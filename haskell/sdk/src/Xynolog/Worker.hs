@@ -43,7 +43,7 @@ import Control.Monad (forM_, forever, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
 import Data.Aeson.KeyMap qualified as KM
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time (defaultTimeLocale, formatTime, getCurrentTime)
@@ -575,8 +575,9 @@ commit job resource annotations = withMVar (heldGate job) $ \() -> do
               )
           let evidence = case probe of
                 Right _ -> DurabilityEvidenceProbeConfirmed
-                -- The question was answered, and not with the annotation: it is not there, or the read failed.
-                Left failure | Just refusedProbe <- fromException failure, busRequestErrorCode refusedProbe `elem` [BusRequestNotFound, BusRequestRejected] -> DurabilityEvidenceProbeRefused
+                -- A failure reply is an answer, and not the annotation. Only peer-unavailable is no answer: it is the
+                -- gateway's word that no service is connected to give one.
+                Left failure | Just refusedProbe <- fromException failure, isJust (busRequestFailure refusedProbe), busRequestErrorCode refusedProbe /= BusRequestPeerUnavailable -> DurabilityEvidenceProbeRefused
                 Left _ -> DurabilityEvidenceProbeUnreachable
           observeDurability job evidence
           unless (evidence == DurabilityEvidenceProbeConfirmed) (throwIO problem)

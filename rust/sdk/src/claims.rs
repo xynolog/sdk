@@ -319,20 +319,16 @@ impl Inner {
         };
         match self.ask::<BrowseAnnotationRequested>(&question).await {
             Ok(()) => DurabilityEvidence::ProbeConfirmed,
-            // A failure reply means the question was answered and the answer
-            // was not the annotation: it is not there (`NotFound`), or the
-            // read failed for its own reasons (`Rejected`). Neither
-            // establishes the commit, so the job says what was observed, and
-            // its reader judges.
+            // A failure reply is an answer, and not the annotation, so it
+            // does not establish the commit: the job says what was observed,
+            // and its reader judges. Only `PeerUnavailable` is no answer: it
+            // is the gateway's word that no service is connected to give one.
             Err(XynologError::Bus(answered))
-                if matches!(
-                    answered.code,
-                    BusRequestErrorCode::NotFound | BusRequestErrorCode::Rejected
-                ) =>
+                if answered.failure.is_some()
+                    && answered.code != BusRequestErrorCode::PeerUnavailable =>
             {
                 DurabilityEvidence::ProbeRefused
             }
-            // Anything else (a timeout, a closed bus) means nobody answered.
             Err(_) => DurabilityEvidence::ProbeUnreachable,
         }
     }

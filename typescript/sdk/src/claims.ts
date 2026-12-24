@@ -66,6 +66,7 @@ import {
   MARK_COMMIT_TIMEOUT_MS,
   Bus,
   Refused,
+  busRequestCodeByWireCode,
   isObject,
   isString,
   jobMatchesFilter,
@@ -73,6 +74,7 @@ import {
   membersOf,
   readOfShape,
   said,
+  unrecognizedFailureCode,
 } from '@xynolog/core';
 import type {
   Annotation,
@@ -118,8 +120,8 @@ type ClaimedJob = EventMap['job:claimed']['response'];
 /**
  * How weak each observation of a commit is, as evidence that the batch is on
  * the record. The two a commit is not established by are equally weak: one
- * says the record answered that the annotation is not there, the other that
- * nobody answered, and neither says more than the other.
+ * says the question was refused, the other that nobody answered it, and
+ * neither says more than the other.
  */
 const WEAKNESS: Record<DurabilityEvidence, number> = {
   acknowledged: 0,
@@ -127,6 +129,17 @@ const WEAKNESS: Record<DurabilityEvidence, number> = {
   'probe-refused': 2,
   'probe-unreachable': 2,
 };
+
+/**
+ * The codes of a request its service refused: every one a failure reply gives
+ * but `peer-unavailable`'s, the gateway's word that no service is connected to
+ * answer.
+ */
+const REFUSALS: ReadonlySet<string> = new Set(
+  [unrecognizedFailureCode, ...Object.values(busRequestCodeByWireCode)].filter(
+    (code) => code !== busRequestCodeByWireCode['peer-unavailable'],
+  ),
+);
 
 /**
  * Whether the queue runs a failure of each class again while its job has
@@ -562,18 +575,13 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       );
       return 'probe-confirmed';
     } catch (error) {
-      // A failure reply means the question was answered and the answer was
-      // not the annotation: it is not there (`bus.not-found`), or the read
-      // failed for its own reasons (`bus.rejected`). Neither establishes the
-      // commit, so the job says what was observed, and its reader judges.
-      // Anything else (`bus.timeout`, `bus.closed`) means nobody answered.
-      // Read from the code the error carries, never by its class: a second
-      // copy of @xynolog/core anywhere in the tree makes a class check fail,
-      // and silently, so that a refusal is said as "nobody answered", the one
-      // distinction this observation exists to make.
-      const code =
-        isObject(error) && isString(error.code) ? error.code : undefined;
-      return code === 'bus.not-found' || code === 'bus.rejected'
+      // A refusal is an answer, and not the annotation, so it does not
+      // establish the commit: the job says what was observed, and its reader
+      // judges. Read from the code the error carries, never by its class: a
+      // second copy of @xynolog/core anywhere in the tree makes a class check
+      // fail, and silently, so that a refusal is said as "nobody answered",
+      // the one distinction this observation exists to make.
+      return isObject(error) && isString(error.code) && REFUSALS.has(error.code)
         ? 'probe-refused'
         : 'probe-unreachable';
     }

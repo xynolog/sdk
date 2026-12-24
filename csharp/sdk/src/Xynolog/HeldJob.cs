@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
 using Xynolog.Jobs;
+using Xynolog.Protocol;
 using Xynolog.Types;
 
 namespace Xynolog;
@@ -44,6 +45,11 @@ public abstract partial class HeldJob : IHeldJob
 {
     private static readonly IReadOnlyDictionary<string, UnitCursor> EmptyCursors =
         System.Collections.ObjectModel.ReadOnlyDictionary<string, UnitCursor>.Empty;
+    // The codes of a request its service refused: every one a failure reply gives but peer-unavailable's, the gateway's
+    // word that no service is connected to answer.
+    private static readonly HashSet<string> Refusals = Enum.GetValues<CommandErrorCode>()
+        .Where(code => code != CommandErrorCode.PeerUnavailable).Select(code => FailureCodes.Of(code)).Append(FailureCodes.Of(null))
+        .ToHashSet(StringComparer.Ordinal);
     private readonly Claims holder;
     private readonly Bus wire;
     private readonly SemaphoreSlim turn = new(1, 1);
@@ -163,11 +169,7 @@ public abstract partial class HeldJob : IHeldJob
                 holder.CommitTimeoutMs, cancellation).ConfigureAwait(Spawning.Captures);
             return answer.Response.Annotation.Id == annotationId ? DurabilityEvidence.ProbeConfirmed : DurabilityEvidence.ProbeRefused;
         }
-        catch (BusRequestError error) when (error.Code != BusRequestErrorCode.Timeout &&
-            error.Code != BusRequestErrorCode.Closed && error.Code != BusRequestErrorCode.Unsubscribed)
-        {
-            return DurabilityEvidence.ProbeRefused;
-        }
+        catch (BusRequestError error) when (Refusals.Contains(error.Code)) { return DurabilityEvidence.ProbeRefused; }
         catch (XynologError) { return DurabilityEvidence.ProbeUnreachable; }
     }
 

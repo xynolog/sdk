@@ -33,9 +33,9 @@ use xynolog::types::DurabilityEvidence::{
 };
 use xynolog::types::FrameRefusal;
 use xynolog::types::{
-    Annotation, ClaimOptions, DurabilityEvidence, Engine, FailureClass, FrameRefusalReason,
-    GenerationJobParams, JobFilter, JobProgress, JobType, MarkJobDone, MarkJobParams, ResourceId,
-    YieldJobResult,
+    Annotation, ClaimOptions, CommandErrorCode, DurabilityEvidence, Engine, FailureClass,
+    FrameRefusalReason, GenerationJobParams, JobFilter, JobProgress, JobType, MarkJobDone,
+    MarkJobParams, ResourceId, YieldJobResult,
 };
 use xynolog::types::{
     ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailCommand, JobFailure, JobReached,
@@ -1535,12 +1535,19 @@ async fn a_commit_nobody_acknowledges_asks_whether_its_last_annotation_is_on_the
 }
 
 #[tokio::test(start_paused = true)]
-async fn answered_that_it_is_not_there_or_cannot_be_read_the_commit_fails_as_its_unanswered_request_did_and_the_failure_says_what_was_observed()
+async fn answered_with_a_refusal_the_commit_fails_as_its_unanswered_request_did_and_the_failure_says_what_was_observed()
  {
-    for refusal in [
-        json!({ "message": "Annotation not found", "code": "not-found" }),
+    // Under each code a service refuses with, under one from a later peer,
+    // and under none.
+    let listed = BusRequestErrorCode::ALL
+        .into_iter()
+        .filter_map(BusRequestErrorCode::wire)
+        .filter(|code| *code != CommandErrorCode::PeerUnavailable)
+        .map(|code| json!({ "message": "refused", "code": code }));
+    for refusal in listed.chain([
+        json!({ "message": "a code from a later peer", "code": "not-a-code-yet" }),
         json!({ "message": "the view is unreadable" }),
-    ] {
+    ]) {
         let w = world_observing(&[ProbeRefused]);
         w.answer_questions(Some(refusal.clone()));
         let (_claims, job) = holding(&w).await;
@@ -1596,23 +1603,22 @@ async fn not_answered_it_waits_as_long_again_fails_the_same_way_and_says_that_no
     );
 }
 
-// Only a failure the record answered the question with, under `not-found` or
-// no code of its own, is an answer that is not the annotation. Any other
-// failure of the question says nobody answered it.
 #[tokio::test(start_paused = true)]
-async fn a_question_that_fails_any_other_way_is_observed_as_not_answered() {
-    // The service that answers the question is not connected.
-    let unavailable = world_observing(&[ProbeRefused]);
-    unavailable.answer_questions(Some(
-        json!({ "message": "nobody answers browse:annotation-requested", "code": "peer-unavailable" }),
-    ));
+async fn a_question_that_fails_with_no_reply_or_for_want_of_a_connected_service_is_one_nobody_answered()
+ {
+    // The gateway answered that no service is connected.
+    let unconnected = world_observing(&[ProbeRefused]);
+    unconnected.answer_questions(Some(json!({
+        "message": "nobody answers browse:annotation-requested",
+        "code": CommandErrorCode::PeerUnavailable,
+    })));
     // The gateway did not take the question.
     let untaken = world_meeting(vec![
         FaultAction::Deliver,
         FaultAction::DropReply,
         FaultAction::RejectEmit,
     ]);
-    for w in [unavailable, untaken] {
+    for w in [unconnected, untaken] {
         let (_claims, job) = holding(&w).await;
 
         let failed = job

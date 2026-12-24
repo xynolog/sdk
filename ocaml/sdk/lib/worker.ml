@@ -243,8 +243,15 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
                     with
                     | Ok (Subscription.Result _) ->
                         Enums.Durability_evidence.Probe_confirmed
-                    | Ok (Subscription.Failure _) ->
-                        Enums.Durability_evidence.Probe_refused
+                    | Ok (Subscription.Failure payload) -> (
+                        (* A failure reply is an answer, and not the
+                           annotation. Only peer-unavailable is no answer: it
+                           is the gateway's word that no service is connected
+                           to give one. *)
+                        match Request_outcome.read_failure payload with
+                        | Error_codes.Bus_request.Peer_unavailable, _ ->
+                            Enums.Durability_evidence.Probe_unreachable
+                        | _ -> Enums.Durability_evidence.Probe_refused)
                     | Error _ -> Enums.Durability_evidence.Probe_unreachable
                   with Http_wire.Failed _ ->
                     Enums.Durability_evidence.Probe_unreachable

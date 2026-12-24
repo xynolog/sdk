@@ -201,8 +201,8 @@ def _weakness(evidence: DurabilityEvidence) -> int:
     """How weak an observation of a commit is, as evidence that the batch is on the record.
 
     The two a commit is not established by are equally weak: one says the
-    record answered that the annotation is not there, the other that nobody
-    answered, and neither says more than the other.
+    question was refused, the other that nobody answered it, and neither says
+    more than the other.
     """
     match evidence:
         case "acknowledged":
@@ -470,13 +470,13 @@ class _Held(HeldJobRecordMembers):
         try:
             await self._answered(BROWSE_ANNOTATION_REQUESTED, BrowseAnnotationRequest(resource_id=resource_id, annotation_id=annotation_id))
         except XynologError as unconfirmed:
-            # A failure reply means the question was answered and the answer
-            # was not the annotation: it is not there (`bus.not-found`), or
-            # the read failed for its own reasons (`bus.rejected`). Neither
-            # establishes the commit, so the job says what was observed, and
-            # its reader judges. Anything else (`bus.timeout`, `bus.closed`)
-            # means nobody answered.
-            refused = isinstance(unconfirmed, BusRequestError) and unconfirmed.code in ("bus.not-found", "bus.rejected")
+            # A failure reply is an answer, and not the annotation, so it does
+            # not establish the commit: the job says what was observed, and
+            # its reader judges. Only `peer-unavailable` is no answer: it is
+            # the gateway's word that no service is connected to give one.
+            refused = (
+                isinstance(unconfirmed, BusRequestError) and unconfirmed.failure is not None and unconfirmed.code != "bus.peer-unavailable"
+            )
             return "probe-refused" if refused else "probe-unreachable"
         return "probe-confirmed"
 

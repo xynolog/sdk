@@ -2608,6 +2608,32 @@ let commit_probed ~answers ~durability () =
   Claims.stop claims;
   Client.close client
 
+(* What a job's failure says of its commit when the commit's question is
+   answered with a failure, by the code the answer states: the gateway's own,
+   each other the wire lists, one from a later peer, and none. *)
+let commit_failures =
+  let module Code = Records.Errors_codes_bus_request_codes_item in
+  let refusing =
+    List.filter_map
+      (fun ({ wire; _ } : Code.t) ->
+        match wire with
+        | None | Some Peer_unavailable -> None
+        | Some code -> Some (Code.Wire.to_string code))
+      (Protocol_data.errors_codes Protocol_root.root).bus_request.codes
+  in
+  (Some (Code.Wire.to_string Peer_unavailable), "probe-unreachable")
+  :: List.map
+       (fun code -> (code, "probe-refused"))
+       (List.map Option.some (refusing @ [ "not-a-code-yet" ]) @ [ None ])
+
+let commit_failed code durability =
+  let stated =
+    List.map (fun code -> ("code", text code)) (Option.to_list code)
+  in
+  commit_probed
+    ~answers:(Some (`Assoc (("message", text "refused") :: stated)))
+    ~durability
+
 (* The messages of a held job whose work [around] runs, handed the job:
    job:start, a mark:commit nobody acknowledges, the
    browse:annotation-requested question it then asks, and job:complete. Gives
@@ -4718,21 +4744,6 @@ let () =
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
           Alcotest.test_case "a page of the open jobs" `Quick jobs_listed;
-          Alcotest.test_case "a commit's last annotation is not found" `Quick
-            (commit_probed
-               ~answers:
-                 (Some
-                    (`Assoc
-                       [
-                         ("message", text "Annotation not found");
-                         ("code", text "not-found");
-                       ]))
-               ~durability:"probe-refused");
-          Alcotest.test_case "a commit's last annotation cannot be read" `Quick
-            (commit_probed
-               ~answers:
-                 (Some (`Assoc [ ("message", text "the view is unreadable") ]))
-               ~durability:"probe-refused");
           Alcotest.test_case "nobody says whether a commit was recorded" `Quick
             (commit_probed ~answers:None ~durability:"probe-unreachable");
           Alcotest.test_case "the wire case failure-codes" `Quick
@@ -4740,6 +4751,14 @@ let () =
           Alcotest.test_case "the wire case job-cancel-outcomes" `Quick
             (wire_request_case "job-cancel-outcomes");
         ]
+        @ List.map
+            (fun (code, durability) ->
+              Alcotest.test_case
+                ("a commit's question is answered with a failure under "
+                ^ Option.value code ~default:"no code")
+                `Quick
+                (commit_failed code durability))
+            commit_failures
         @ List.map
             (fun ((observed, _) as row) ->
               Alcotest.test_case
