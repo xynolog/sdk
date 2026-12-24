@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """verify-artifact-bundle.py refuses a bundle without Protocol's printed tree, and one whose tree is not the one its
-manifest records: by count, or by digest. It checks the tree whatever languages it is asked to check.
+manifest records: by count, or by digest. It checks the tree whatever languages it is asked to check. It refuses an
+artifact that does not say whether release publishes it, and a loader of Protocol's printed tree in a published
+artifact of a language whose loaders have left its packages.
 
     python3 scripts/test_verify_artifact_bundle.py
 """
 
+import contextlib
 import hashlib
+import importlib.util
 import io
 import json
 import subprocess
@@ -13,7 +17,9 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from types import ModuleType
 from typing import override
 
 VERIFIER = Path(__file__).resolve().parent / "verify-artifact-bundle.py"
@@ -22,6 +28,7 @@ PROTOCOL_COMMIT = "2" * 40
 TREE = "protocol/tree.tar"
 VERSION = "1.2.3"
 SDIST = f"haskell/xynolog-{VERSION}.tar.gz"
+WHEEL = f"python/xynolog-{VERSION}-py3-none-any.whl"
 FILES = {
     "specs/src/a.json": b'{\n  "a": 1\n}\n',
     "specs/openapi.json": b'{\n  "openapi": "3.1.0"\n}\n',
@@ -31,6 +38,25 @@ FILES = {
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def verifier() -> ModuleType:
+    """The verifier as a module, so that a test can name the languages it holds."""
+    spec = importlib.util.spec_from_file_location("verify_artifact_bundle", VERIFIER)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def wheel(members: list[str]) -> bytes:
+    """A wheel that holds each member, empty."""
+    written = io.BytesIO()
+    with zipfile.ZipFile(written, "w") as archive:
+        for member in members:
+            archive.writestr(member, b"")
+    return written.getvalue()
 
 
 def archive(files: dict[str, bytes], extra: list[tarfile.TarInfo] | None = None) -> bytes:
@@ -58,6 +84,34 @@ class Bundle:
         self.write_tree(archive(FILES))
         self.records_tree = True
         self.tree: dict[str, object] = {"path": TREE, "files": len(FILES), "sha256": sha256(archive(FILES))}
+        self.schema = "xynolog-sdk-artifacts/v3"
+        self.artifacts: list[dict[str, object]] = [
+            {
+                "ecosystem": "hackage-sdist",
+                "package": "xynolog",
+                "version": VERSION,
+                "path": SDIST,
+                "sha256": self.sdist,
+                "published": True,
+            }
+        ]
+        self.write_manifest()
+
+    def add_wheel(self, members: list[str], *, published: bool) -> None:
+        """A Python wheel of the given members, as the bundle's, which release publishes or not."""
+        data = wheel(members)
+        (self.root / "python").mkdir(exist_ok=True)
+        (self.root / WHEEL).write_bytes(data)
+        self.artifacts.append(
+            {
+                "ecosystem": "python",
+                "package": "xynolog",
+                "version": VERSION,
+                "path": WHEEL,
+                "sha256": sha256(data),
+                "published": published,
+            }
+        )
         self.write_manifest()
 
     def write_tree(self, data: bytes) -> None:
@@ -68,40 +122,37 @@ class Bundle:
         protocol: dict[str, object] = {"commit": PROTOCOL_COMMIT}
         if self.records_tree:
             protocol["tree"] = self.tree
+        languages = sorted({str(artifact["path"]).split("/")[0] for artifact in self.artifacts})
         manifest = {
-            "schema": "xynolog-sdk-artifacts/v2",
+            "schema": self.schema,
             "sdk": {"commit": SDK_COMMIT},
             "protocol": protocol,
-            "languages": ["haskell"],
-            "artifacts": [
-                {
-                    "ecosystem": "hackage-sdist",
-                    "package": "xynolog",
-                    "version": VERSION,
-                    "path": SDIST,
-                    "sha256": self.sdist,
-                }
-            ],
+            "languages": languages,
+            "artifacts": self.artifacts,
         }
         (self.root / "artifacts.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
-    def verify(self, *languages: str) -> subprocess.CompletedProcess[str]:
+    def arguments(self, *languages: str) -> list[str]:
         selection = [argument for language in languages for argument in ("--language", language)]
+        return [str(self.root), "--sdk-commit", SDK_COMMIT, "--protocol-commit", PROTOCOL_COMMIT, *selection]
+
+    def verify(self, *languages: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [
-                sys.executable,
-                str(VERIFIER),
-                str(self.root),
-                "--sdk-commit",
-                SDK_COMMIT,
-                "--protocol-commit",
-                PROTOCOL_COMMIT,
-                *selection,
-            ],
+            [sys.executable, str(VERIFIER), *self.arguments(*languages)],
             capture_output=True,
             text=True,
             check=False,
         )
+
+    def verify_holding(self, held: set[str], *languages: str) -> str | None:
+        """The verifier's refusal, holding the languages in `held` to carry no loader where published; None if it
+        takes the bundle."""
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                verifier().verify(self.arguments(*languages), frozenset(held))
+        except SystemExit as refusal:
+            return str(refusal.code)
+        return None
 
 
 class VerifyArtifactBundle(unittest.TestCase):
@@ -165,6 +216,44 @@ class VerifyArtifactBundle(unittest.TestCase):
         self.bundle.tree["sha256"] = sha256(tree)
         self.bundle.write_manifest()
         self.refused("Protocol's printed tree holds ../outside.json")
+
+    def test_refuses_a_manifest_of_another_schema(self) -> None:
+        self.bundle.schema = "xynolog-sdk-artifacts/v2"
+        self.bundle.write_manifest()
+        self.refused("Unsupported SDK artifact manifest schema")
+
+    def test_refuses_an_artifact_that_does_not_say_whether_release_publishes_it(self) -> None:
+        del self.bundle.artifacts[0]["published"]
+        self.bundle.write_manifest()
+        self.refused(f"{SDIST} does not say whether release publishes it")
+
+    def test_refuses_a_loader_in_a_published_artifact_of_a_language_it_holds(self) -> None:
+        self.bundle.add_wheel(["xynolog/__init__.py", "xynolog/protocol_data.py"], published=True)
+        for languages in ((), ("python",)):
+            with self.subTest(languages=languages):
+                refusal = self.bundle.verify_holding({"python"}, *languages)
+                assert refusal == f"{WHEEL} carries a loader (xynolog/protocol_data.py); no published artifact carries one", refusal
+
+    def test_takes_a_loader_in_a_package_no_registry_takes(self) -> None:
+        self.bundle.add_wheel(["xynolog_protocol_data/__init__.py", "xynolog_protocol_data/protocol_data.py"], published=False)
+        assert self.bundle.verify_holding({"python"}) is None
+
+    def test_takes_a_loader_in_a_language_it_does_not_hold_yet(self) -> None:
+        self.bundle.add_wheel(["xynolog/__init__.py", "xynolog/protocol_data.py"], published=True)
+        assert self.bundle.verify_holding(set()) is None
+
+    def test_names_a_loader_in_each_language_s_spelling(self) -> None:
+        module = verifier()
+        loaders = [
+            "xynolog/protocol_data.py",
+            "package/dist/protocol-data.d.ts",
+            "lib/Xynolog/Generated/ProtocolData/Tables.cs",
+            "xynolog/protocoldata/ProtocolData.class",
+            "github.com/xynolog/sdk/go@v1.2.3/protocoldata/loaders_gen.go",
+            "Sources/Xynolog/Generated/ProtocolDataTables.swift",
+        ]
+        others = ["xynolog/protocol.py", "xynolog/data.py", "Sources/Xynolog/Generated/ServiceTables.swift"]
+        assert [name for name in loaders + others if module.loader(name)] == loaders
 
     def test_refuses_a_tree_member_that_is_not_a_file(self) -> None:
         directory = tarfile.TarInfo("specs/src")

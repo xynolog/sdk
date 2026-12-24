@@ -31,7 +31,7 @@ try {
 
   const bundle = outputDir;
   const manifest = JSON.parse(readFileSync(join(bundle, 'artifacts.json'), 'utf8'));
-  if (manifest.schema !== 'xynolog-sdk-artifacts/v2') fail(`Unsupported bundle schema: ${manifest.schema}`);
+  if (manifest.schema !== 'xynolog-sdk-artifacts/v3') fail(`Unsupported bundle schema: ${manifest.schema}`);
   if (manifest.sdk.commit !== sdkCommit) fail(`SDK commit mismatch: expected ${sdkCommit}, got ${manifest.sdk.commit}`);
   if (manifest.protocol.commit !== protocolCommit) fail(`Protocol commit mismatch: expected ${protocolCommit}, got ${manifest.protocol.commit}`);
   for (const language of languages) {
