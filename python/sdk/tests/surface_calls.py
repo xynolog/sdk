@@ -26,6 +26,7 @@ from xynolog.types import (
     CreateFromTokenOptions,
     GatheredContext,
     GenerationJobParams,
+    JobListRequest,
     MarkJobParams,
     MarkSubmitEvent,
     MatchSearchRequest,
@@ -48,6 +49,7 @@ GATHERED_CONTEXT: Final = TypeAdapter[GatheredContext](GatheredContext)
 GENERATION_JOB_PARAMS: Final = TypeAdapter[GenerationJobParams](GenerationJobParams)
 INT: Final = TypeAdapter[int](int)
 JOB_ID: Final = TypeAdapter[JobId](JobId)
+JOB_LIST_REQUEST: Final = TypeAdapter[JobListRequest](JobListRequest)
 LIST_OF_BIND_BODY_OPERATION: Final = TypeAdapter[list[BindBodyOperation]](list[BindBodyOperation])
 LIST_OF_STR: Final = TypeAdapter[list[str]](list[str])
 MARK_JOB_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
@@ -363,6 +365,10 @@ def job_fail(client: Client) -> Awaitable[JsonObject]:
     return first_payload(client.job.fail())
 
 
+def job_conclude(client: Client) -> Awaitable[JsonObject]:
+    return first_payload(client.job.conclude())
+
+
 def job_status(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.status(job_id=given(args, "jobId", JOB_ID))
 
@@ -373,6 +379,10 @@ def job_poll_until_complete(client: Client, args: Args) -> Awaitable[object] | N
         every_ms=member(args, "options", "everyMs", INT),
         within_ms=member(args, "options", "withinMs", INT),
     )
+
+
+def job_list(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.job.list(page=given(args, "page", JOB_LIST_REQUEST))
 
 
 def job_cancel(client: Client, args: Args) -> Awaitable[object] | None:
@@ -459,6 +469,7 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("beckon", "sparkle"): beckon_sparkle,
     ("job", "status"): job_status,
     ("job", "pollUntilComplete"): job_poll_until_complete,
+    ("job", "list"): job_list,
     ("job", "cancel"): job_cancel,
     ("job", "claim"): job_claim,
     ("auth", "me"): auth_me,
@@ -473,4 +484,5 @@ EVENTS: Final[dict[tuple[str, str], Callable[[Client], Awaitable[JsonObject]]]] 
     ("job", "progress"): job_progress,
     ("job", "complete"): job_complete,
     ("job", "fail"): job_fail,
+    ("job", "conclude"): job_conclude,
 }

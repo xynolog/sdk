@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 342] {
+pub fn rows() -> [Row; 349] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -219,51 +219,57 @@ pub fn rows() -> [Row; 342] {
             filled: archivist_messages_refusals_resource_not_found(),
         },
         Row {
-            function: "archivist_messages_refusals_annotation_not_found",
+            function: "archivist_messages_refusals_annotated_resource_not_found",
             table: "archivist/messages.json",
             place: &["refusals", "16", "message"],
+            filled: archivist_messages_refusals_annotated_resource_not_found("{resourceId}"),
+        },
+        Row {
+            function: "archivist_messages_refusals_annotation_not_found",
+            table: "archivist/messages.json",
+            place: &["refusals", "17", "message"],
             filled: archivist_messages_refusals_annotation_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_path_escapes",
             table: "archivist/messages.json",
-            place: &["refusals", "17", "message"],
+            place: &["refusals", "18", "message"],
             filled: archivist_messages_refusals_path_escapes(),
         },
         Row {
             function: "archivist_messages_refusals_path_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "18", "message"],
+            place: &["refusals", "19", "message"],
             filled: archivist_messages_refusals_path_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_clone_source_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "19", "message"],
+            place: &["refusals", "20", "message"],
             filled: archivist_messages_refusals_clone_source_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_clone_content_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "20", "message"],
+            place: &["refusals", "21", "message"],
             filled: archivist_messages_refusals_clone_content_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_invalid_token",
             table: "archivist/messages.json",
-            place: &["refusals", "21", "message"],
+            place: &["refusals", "22", "message"],
             filled: archivist_messages_refusals_invalid_token(),
         },
         Row {
             function: "archivist_messages_refusals_token_expired",
             table: "archivist/messages.json",
-            place: &["refusals", "22", "message"],
+            place: &["refusals", "23", "message"],
             filled: archivist_messages_refusals_token_expired(),
         },
         Row {
             function: "archivist_messages_refusals_token_source_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "23", "message"],
+            place: &["refusals", "24", "message"],
             filled: archivist_messages_refusals_token_source_not_found(),
         },
         Row {
@@ -423,10 +429,28 @@ pub fn rows() -> [Row; 342] {
             filled: dispatcher_messages_refusals_claim_without_user(),
         },
         Row {
-            function: "dispatcher_messages_refusals_job_not_found",
+            function: "dispatcher_messages_refusals_cancel_without_user",
             table: "dispatcher/messages.json",
             place: &["refusals", "7", "message"],
+            filled: dispatcher_messages_refusals_cancel_without_user(),
+        },
+        Row {
+            function: "dispatcher_messages_refusals_job_not_found",
+            table: "dispatcher/messages.json",
+            place: &["refusals", "8", "message"],
             filled: dispatcher_messages_refusals_job_not_found(),
+        },
+        Row {
+            function: "dispatcher_messages_refusals_list_too_large",
+            table: "dispatcher/messages.json",
+            place: &["refusals", "9", "message"],
+            filled: dispatcher_messages_refusals_list_too_large("{bytes}", "{maxBodyBytes}"),
+        },
+        Row {
+            function: "dispatcher_messages_refusals_list_not_sent",
+            table: "dispatcher/messages.json",
+            place: &["refusals", "10", "message"],
+            filled: dispatcher_messages_refusals_list_not_sent("{why}"),
         },
         Row {
             function: "dispatcher_messages_errors_presumed_dead",
@@ -2181,15 +2205,37 @@ pub fn rows() -> [Row; 342] {
             filled: worker_messages_logged_citation_unnamed_fields_resource_id("{resourceId}"),
         },
         Row {
+            function: "worker_messages_logged_citation_repeated_fields_resource_id",
+            table: "worker/messages.json",
+            place: &["logged", "56", "fields", "resourceId"],
+            filled: worker_messages_logged_citation_repeated_fields_resource_id("{resourceId}"),
+        },
+        Row {
+            function: "worker_messages_logged_citation_passage_unread_fields_resource_id",
+            table: "worker/messages.json",
+            place: &["logged", "57", "fields", "resourceId"],
+            filled: worker_messages_logged_citation_passage_unread_fields_resource_id(
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "worker_messages_logged_citation_passage_unread_fields_annotation_id",
+            table: "worker/messages.json",
+            place: &["logged", "57", "fields", "annotationId"],
+            filled: worker_messages_logged_citation_passage_unread_fields_annotation_id(
+                "{annotationId}",
+            ),
+        },
+        Row {
             function: "worker_messages_logged_extension_of_another_format_fields_job_id",
             table: "worker/messages.json",
-            place: &["logged", "56", "fields", "jobId"],
+            place: &["logged", "58", "fields", "jobId"],
             filled: worker_messages_logged_extension_of_another_format_fields_job_id("{jobId}"),
         },
         Row {
             function: "worker_messages_logged_extension_of_another_format_fields_storage_uri",
             table: "worker/messages.json",
-            place: &["logged", "56", "fields", "storageUri"],
+            place: &["logged", "58", "fields", "storageUri"],
             filled: worker_messages_logged_extension_of_another_format_fields_storage_uri(
                 "{storageUri}",
             ),
@@ -2197,13 +2243,13 @@ pub fn rows() -> [Row; 342] {
         Row {
             function: "worker_messages_logged_extension_of_another_format_fields_format",
             table: "worker/messages.json",
-            place: &["logged", "56", "fields", "format"],
+            place: &["logged", "58", "fields", "format"],
             filled: worker_messages_logged_extension_of_another_format_fields_format("{mediaType}"),
         },
         Row {
             function: "worker_messages_logged_extension_of_another_format_fields_expected_extension",
             table: "worker/messages.json",
-            place: &["logged", "56", "fields", "expectedExtension"],
+            place: &["logged", "58", "fields", "expectedExtension"],
             filled: worker_messages_logged_extension_of_another_format_fields_expected_extension(
                 "{extension}",
             ),

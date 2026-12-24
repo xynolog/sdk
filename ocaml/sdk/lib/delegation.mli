@@ -26,7 +26,6 @@ val on_frame : t -> (Wire_stream.frame, Wire_stream.refusal) result -> unit
 val start :
   t ->
   command:[ `JobCreateCommand ] Models.t ->
-  resource:Identifiers.Resource_id.t ->
   ?stall_ms:int ->
   completion:'completion Models.descriptor ->
   on_report:('completion Models.t Records.Job_event.t -> unit) ->
@@ -35,10 +34,10 @@ val start :
   unit ->
   unit ->
   unit
-(** Start following the job [command] creates, of [resource], which its
-    completion names: each report as Protocol's JobEvent, completing with the
-    verb's [completion]. A report that does not read as its schema states fails
-    the delegation. The returned function releases the observer. *)
+(** Start following the job [command] creates: each report as Protocol's
+    JobEvent, completing with the verb's [completion]. A report that does not
+    read as its schema states fails the delegation. The returned function
+    releases the observer. *)
 
 val reports :
   ('completion -> 'read) ->

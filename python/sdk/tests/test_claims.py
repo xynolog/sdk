@@ -100,7 +100,7 @@ REQUESTS: Final = ("job:claim", "mark:commit", "browse:annotation-requested")
 """What a worker asks and waits to be answered: its claims, its commits, and the question an unacknowledged commit asks."""
 WORKER: Final = (*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS)
 """What a worker's stream names: what its claims read, and what its commits await."""
-NOT_THERE: Final[JsonObject] = {"message": "Annotation not found"}
+NOT_THERE: Final[JsonObject] = {"message": "Annotation not found", "code": "not-found"}
 """What the record answers when it is asked of an annotation it does not hold."""
 QUICK: Final = 200
 """A commit's wait, in milliseconds, for a scenario that passes the loop's clock a step at a time."""
@@ -799,13 +799,21 @@ def test_a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() ->
             with pytest.raises(RuntimeError, match="first message"):
                 await job.start()
             await job.progress(JobProgress(percentage=5))
-            await job.complete(YieldJobDone(resource_id=job.resource_id, resource_name="Ouranos", truncated=False))
+            await job.complete(
+                YieldJobDone(resource_id=job.resource_id, resource_name="Ouranos", truncated=False, citations=2, citations_dropped=1)
+            )
 
         identity: JsonObject = {"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7"}
         said = w.said()
         assert said[0] == ("job:start", identity)
         assert said[1][1]["progress"] == {"percentage": 5, "annotationId": "ann-7"}
-        made: JsonObject = {"resourceId": "res-1", "resourceName": "Ouranos", "truncated": False}
+        made: JsonObject = {
+            "resourceId": "res-1",
+            "resourceName": "Ouranos",
+            "truncated": False,
+            "citations": 2,
+            "citationsDropped": 1,
+        }
         assert said[2] == ("job:complete", {**identity, "result": made})
         await w.over()
 
@@ -1088,19 +1096,25 @@ def test_a_commit_nobody_acknowledges_asks_whether_the_batchs_last_annotation_is
     run(scenario())
 
 
-def test_answered_that_it_is_not_there_the_commit_raises_what_its_unanswered_request_did_and_the_failure_says_what_was_observed() -> None:
+@pytest.mark.parametrize(
+    "refusal", [NOT_THERE, {"message": "the view is unreadable"}], ids=["that it is not there", "that it cannot be read"]
+)
+def test_answered_with_a_refusal_the_commit_raises_what_its_unanswered_request_did_and_the_failure_says_what_was_observed(
+    refusal: JsonObject,
+) -> None:
     async def scenario() -> None:
         w = World(channels=WORKER, wire=wire_for("probe-refused"))
+        w.asked_of["ann-1"] = refusal
         w.offered.append(running("job-1", params=highlighting()))
         async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
             job = await held(claims)
-            failed = await commit_observing(w, job, "probe-refused")
+            with pytest.raises(BusRequestError) as failed:
+                await hurried(job.commit(RESOURCE, [made("ann-1")]))
 
             # The failure of the `mark:commit` request itself, and not one made
             # of it, nor the question's: that one carries what the record answered.
-            assert failed is not None
-            assert (failed.code, failed.message) == ("bus.timeout", f"Bus request timed out after {QUICK}ms on mark:commit-ok")
-            assert failed.failure is None
+            assert (failed.value.code, failed.value.message) == ("bus.timeout", f"Bus request timed out after {QUICK}ms on mark:commit-ok")
+            assert failed.value.failure is None
             assert len(w.requested("browse:annotation-requested")) == 1
             await job.fail("the commit was not established")
 
@@ -1187,8 +1201,9 @@ def test_an_answer_this_sdk_cannot_type_establishes_the_commit_all_the_same() ->
     run(scenario())
 
 
-# The question's failure is read by the code it carries: `bus.rejected` is the
-# record's answer that is not the annotation, and nothing else is an answer.
+# The question's failure is read by the code it carries: `bus.not-found` and
+# `bus.rejected` are the record's answers that are not the annotation, and no
+# other code is an answer.
 def test_a_question_that_fails_under_any_code_but_the_records_refusal_is_one_nobody_answered() -> None:
     async def observed(w: World) -> JsonValue:
         w.offered.append(running("job-1", params=highlighting()))
@@ -1329,7 +1344,9 @@ def test_a_yield_job_commits_and_says_how_its_commits_were_established_as_a_mark
             assert isinstance(job, HeldYieldJob)
             assert job.annotation_id is None, "focused on a resource, it is anchored to none"
             assert await commit_observing(w, job, "probe-confirmed") is None
-            await job.complete(YieldJobDone(resource_id=job.resource_id, resource_name="Ouranos", truncated=False))
+            await job.complete(
+                YieldJobDone(resource_id=job.resource_id, resource_name="Ouranos", truncated=False, citations=2, citations_dropped=1)
+            )
 
         assert w.sent("mark:commit")[0]["jobId"] == "job-1"
         assert w.sent("job:complete")[0]["durability"] == "probe-confirmed"

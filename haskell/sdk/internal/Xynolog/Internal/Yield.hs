@@ -72,12 +72,7 @@ delegate (YieldNamespace _ _ _ follower) params stall =
     follower
     (JobCreateCommandYieldJobCreateCommand (YieldJobCreateCommand {yieldJobCreateCommandRoles = Nothing, yieldJobCreateCommandUserId = Nothing, yieldJobCreateCommandJobType = YieldJobCreateCommandJobTypeYield, yieldJobCreateCommandParams = params}))
     Verb.yield
-    identity
     (Just (fromInteger (fromMaybe (Delegation.deriveStallDeadlineMs (generationJobParamsMaxTokens params)) stall)))
-  where
-    identity = case gatheredContextFocus (generationJobParamsContext params) of
-      GatheredContextFocusAnnotation focus -> resourceDescriptorId (gatheredContextFocusAnnotationSourceResource focus)
-      GatheredContextFocusResource focus -> resourceDescriptorId (gatheredContextFocusResourceResource focus)
 
 cloneToken :: YieldNamespace -> YieldNamespaceCloneToken
 cloneToken (YieldNamespace wire _ _ _) identity =

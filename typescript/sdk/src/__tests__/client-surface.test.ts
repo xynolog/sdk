@@ -26,6 +26,7 @@ import {
   type GenerationJobParams,
   type IContentTransport,
   type IGatewayOperations,
+  type JobListRequest,
   type MarkJobParams,
   type Motivation,
   type PutBinaryRequest,
@@ -258,12 +259,14 @@ const CALLS: Calls = {
     progress: (c) => c.job.progress$,
     complete: (c) => c.job.complete$,
     fail: (c) => c.job.fail$,
+    conclude: (c) => c.job.conclude$,
     status: (c, a) => c.job.status(jobId(String(a['jobId']))),
     pollUntilComplete: (c, a) =>
       c.job.pollUntilComplete(jobId(String(a['jobId'])), {
         everyMs: 10,
         withinMs: 50,
       }),
+    list: (c, a) => c.job.list(a['page'] as unknown as JobListRequest),
     cancel: (c, a) => c.job.cancel(jobId(String(a['jobId']))),
     claim: (c, a) => c.job.claim(a['options'] as unknown as ClaimOptions),
   },

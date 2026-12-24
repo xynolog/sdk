@@ -50,6 +50,7 @@ import xynolog.types.GatherAnnotationOptions
 import xynolog.types.GatherResourceOptions
 import xynolog.types.GatheredContext
 import xynolog.types.GenerationJobParams
+import xynolog.types.JobListRequest
 import xynolog.types.JobPollOptions
 import xynolog.types.MarkJobParams
 import xynolog.types.MarkSubmitEvent
@@ -170,8 +171,10 @@ private val calls: Map<String, Call> = mapOf(
     "job.progress" to { c, _ -> c.job.progress() },
     "job.complete" to { c, _ -> c.job.complete() },
     "job.fail" to { c, _ -> c.job.fail() },
+    "job.conclude" to { c, _ -> c.job.conclude() },
     "job.status" to { c, a -> c.job.status(a.job()) },
     "job.pollUntilComplete" to { c, a -> c.job.pollUntilComplete(a.job(), a.stated("options", JobPollOptions.serializer())) },
+    "job.list" to { c, a -> c.job.list(a.read("page", JobListRequest.serializer())) },
     "job.cancel" to { c, a -> c.job.cancel(a.job()) },
     // Read, the claims claim: the first claim is what the row holds.
     "job.claim" to { c, a -> c.job.claim(a.read("options", ClaimOptions.serializer())).next() },

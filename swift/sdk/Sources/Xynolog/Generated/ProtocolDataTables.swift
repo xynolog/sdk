@@ -1075,6 +1075,7 @@ extension ProtocolData {
     case gatherLimitsRequested = "gather:limits-requested"
     case jobCreate = "job:create"
     case jobStatusRequested = "job:status-requested"
+    case jobListRequested = "job:list-requested"
     case jobLimitsRequested = "job:limits-requested"
     case jobCancelRequested = "job:cancel-requested"
     case jobClaim = "job:claim"

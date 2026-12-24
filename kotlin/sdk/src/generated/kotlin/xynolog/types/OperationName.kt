@@ -77,6 +77,9 @@ public enum class OperationName(
     @SerialName("job:status-requested")
     JobStatusRequested("job:status-requested"),
 
+    @SerialName("job:list-requested")
+    JobListRequested("job:list-requested"),
+
     @SerialName("job:limits-requested")
     JobLimitsRequested("job:limits-requested"),
 

@@ -3,6 +3,7 @@
 use crate::bus::Typed;
 use crate::cached::Cached;
 use crate::channels::JobComplete;
+use crate::channels::JobConclude;
 use crate::channels::JobFail;
 use crate::channels::JobQueued;
 use crate::channels::JobReportProgress;
@@ -38,9 +39,11 @@ use crate::types::GetAnnotationHistoryResponse;
 use crate::types::GetReferencedByResponse;
 use crate::types::GetResourceResponse;
 use crate::types::HealthResponse;
+use crate::types::Job;
 use crate::types::JobId;
+use crate::types::JobListRequest;
+use crate::types::JobListResponse;
 use crate::types::JobPollOptions;
-use crate::types::JobStatusResponse;
 use crate::types::KbDescription;
 use crate::types::ListResourcesResponse;
 use crate::types::MarkCreateOkResponse;
@@ -280,22 +283,24 @@ pub trait BeckonNamespace {
     fn sparkle(&self, annotation_id: &AnnotationId) -> Result<(), XynologError>;
 }
 
-/// Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them.
+/// Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for a worker, the claiming of them.
 pub trait JobNamespace {
     fn queued(&self) -> Typed<JobQueued, BusFrames>;
     fn progress(&self) -> Typed<JobReportProgress, BusFrames>;
     fn complete(&self) -> Typed<JobComplete, BusFrames>;
     fn fail(&self) -> Typed<JobFail, BusFrames>;
-    fn status(
-        &self,
-        job_id: &JobId,
-    ) -> impl Future<Output = Result<JobStatusResponse, XynologError>> + Send;
+    fn conclude(&self) -> Typed<JobConclude, BusFrames>;
+    fn status(&self, job_id: &JobId) -> impl Future<Output = Result<Job, XynologError>> + Send;
     fn poll_until_complete(
         &self,
         job_id: &JobId,
         options: Option<JobPollOptions>,
-        on_status: Option<&mut (dyn FnMut(&JobStatusResponse) + Send)>,
-    ) -> impl Future<Output = Result<JobStatusResponse, XynologError>> + Send;
+        on_status: Option<&mut (dyn FnMut(&Job) + Send)>,
+    ) -> impl Future<Output = Result<Job, XynologError>> + Send;
+    fn list(
+        &self,
+        page: JobListRequest,
+    ) -> impl Future<Output = Result<JobListResponse, XynologError>> + Send;
     fn cancel(&self, job_id: &JobId) -> impl Future<Output = Result<bool, XynologError>> + Send;
     fn claim(&self, options: ClaimOptions) -> Claims;
 }

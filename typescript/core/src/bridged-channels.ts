@@ -24,6 +24,7 @@ export const BRIDGED_BROADCASTS = [
   'job:report-progress',
   'job:complete',
   'job:fail',
+  'job:conclude',
   'smelt:settled',
   'frame:entity-type-added',
   'frame:tag-schema-added',
@@ -59,6 +60,7 @@ export const RESOURCE_SCOPED_CHANNELS = [
   'job:assigned',
   'job:completed',
   'job:failed',
+  'job:cancelled',
 ] as const satisfies readonly EventName[];
 
 /** A channel a resource's scope carries. A read of one names its resource. */

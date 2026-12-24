@@ -17,6 +17,7 @@ module Xynolog.Internal.Bus
     Carried (..),
     Fault (..),
     heard,
+    heardAs,
     replyChannelsFor,
     unsubscribed,
     persistedEventTypes,
@@ -100,8 +101,13 @@ heard channel carried
             Nothing
             Nothing
         )
-heard _ (Transport.FrameRejected refusal) = Refused refusal
-heard channel (Transport.Arrived frame) =
+  | otherwise = heardAs channel carried
+
+-- | What was carried, its payload read as one of @channel@, whichever channel carried it: a payload that
+-- is also another channel's is read as that channel's with it. A refusal names the channel that carried it.
+heardAs :: Channel scope payload -> Transport.Carried -> Heard payload
+heardAs _ (Transport.FrameRejected refusal) = Refused refusal
+heardAs channel (Transport.Arrived frame) =
   let raw = busFramePayloadAdditionalProperties (busFramePayload (Transport.wireFrame frame))
       identity = case KM.lookup (Key.fromText userField) raw of
         Nothing -> Right Nothing
@@ -117,7 +123,7 @@ heard channel (Transport.Arrived frame) =
               way = if faultMember issue == "" then "payload" else "payload." <> faultMember issue
            in Refused
                 ( FrameRefusal
-                    { frameRefusalChannel = channelName channel,
+                    { frameRefusalChannel = busFrameChannel (Transport.wireFrame frame),
                       frameRefusalMember = way,
                       frameRefusalReason = faultReason issue,
                       frameRefusalPayload = Just (Object raw),

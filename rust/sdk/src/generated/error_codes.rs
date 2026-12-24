@@ -12,7 +12,7 @@ pub enum BusRequestErrorCode {
     /// The bus stopped before a reply came: its client was disposed, or its transport closed.
     #[serde(rename = "bus.closed")]
     Closed,
-    /// The peer says this resource does not exist in its knowledge base.
+    /// The peer says the resource, or the annotation, it was asked for does not exist in its knowledge base.
     #[serde(rename = "bus.not-found")]
     NotFound,
     /// THIS transport is not subscribed to the reply channel: a local misconfiguration, caught before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite end.
@@ -167,10 +167,10 @@ impl TransportErrorCode {
 /// Why a job its client follows ended without a result. A failure the queue will retry is not one of these: the job goes on, and its follower is told of the setback and keeps following.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum JobErrorCode {
-    /// The job failed and will not be tried again: the failure its worker reported, or the one its status states.
+    /// The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one its status states.
     #[serde(rename = "job.failed")]
     Failed,
-    /// The job was cancelled before it ended, as its status states. Nothing announces a cancellation: its follower learns of it when it asks for the job's status.
+    /// The job was cancelled before it ended, as the dispatcher's `job:conclude` or its status states.
     #[serde(rename = "job.cancelled")]
     Cancelled,
     /// The job said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.

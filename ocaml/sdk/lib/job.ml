@@ -28,6 +28,10 @@ let fail client =
   heard B.Channels.job_fail Models.job_fail_command R.Job_fail_command.of_model
     client
 
+let conclude client =
+  heard B.Channels.job_conclude Models.job_conclusion R.Job_conclusion.of_model
+    client
+
 let status client job =
   Client_core.answer client B.Operations.job_status_requested
     (R.Job_status_request.to_json { job_id = Identifiers.Job_id.to_string job })
@@ -53,11 +57,11 @@ let poll_until_complete client ?(options : R.Job_poll_options.t option)
     else
       match status client job with
       | Error _ as error -> error
-      | Ok (response : R.Job_status_response.t) -> (
-          Option.iter (fun on_status -> on_status response) on_status;
-          match response.status with
-          | Complete | Failed | Cancelled -> Ok response
-          | Pending | Running ->
+      | Ok (held : R.Job.t) -> (
+          Option.iter (fun on_status -> on_status held) on_status;
+          match held with
+          | JobComplete _ | JobFailed _ | JobCancelled _ -> Ok held
+          | JobPending _ | JobRunning _ ->
               Clock.sleep_until clock
                 (after (Clock.monotonic_now clock) (max 1 every_ms));
               poll ())
@@ -66,9 +70,16 @@ let poll_until_complete client ?(options : R.Job_poll_options.t option)
       Clock.sleep_until clock deadline;
       timeout)
 
+let list client page =
+  Client_core.answer client B.Operations.job_list_requested
+    (R.Job_list_request.to_json page)
+    (Client_core.read Models.job_list_result (fun model ->
+         (R.Job_list_result.of_model model).response))
+
 let cancel client job =
   Client_core.answer client B.Operations.job_cancel_requested
-    (R.Job_cancel_request.to_json { job_id = Identifiers.Job_id.to_string job })
+    (R.Job_cancel_request.to_json
+       { field_user_id = None; job_id = Identifiers.Job_id.to_string job })
     (Client_core.read_member "response"
        (Client_core.read Models.job_cancel_result (fun model ->
             (R.Job_cancel_result.of_model model).cancelled)))

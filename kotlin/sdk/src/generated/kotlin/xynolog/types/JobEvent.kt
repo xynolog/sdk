@@ -23,7 +23,7 @@ public sealed interface JobEvent<out C : JobCompleteCommand> {
         public val data: JobProgress,
     ) : JobEvent<Nothing>
 
-    /** The job failed, and the queue will try it again: its job:fail says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md). */
+    /** The job failed, and the queue will try it again: its job:fail, or the dispatcher's job:conclude of the sweep, which is one, says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md). */
     @Serializable
     public data class Failed(
         public val data: JobFailCommand,

@@ -817,6 +817,8 @@ pub enum BusAnswerCasesOperationName {
     JobCreate,
     #[serde(rename = "job:status-requested")]
     JobStatusRequested,
+    #[serde(rename = "job:list-requested")]
+    JobListRequested,
     #[serde(rename = "job:limits-requested")]
     JobLimitsRequested,
     #[serde(rename = "job:cancel-requested")]
@@ -892,6 +894,7 @@ impl BusAnswerCasesOperationName {
             BusAnswerCasesOperationName::GatherLimitsRequested => "gather:limits-requested",
             BusAnswerCasesOperationName::JobCreate => "job:create",
             BusAnswerCasesOperationName::JobStatusRequested => "job:status-requested",
+            BusAnswerCasesOperationName::JobListRequested => "job:list-requested",
             BusAnswerCasesOperationName::JobLimitsRequested => "job:limits-requested",
             BusAnswerCasesOperationName::JobCancelRequested => "job:cancel-requested",
             BusAnswerCasesOperationName::JobClaim => "job:claim",
@@ -14603,6 +14606,11 @@ pub fn worker_failure_class_cases(root: &Path) -> Result<WorkerFailureClassCases
     read(root, "specs/src/worker/failure-class-cases.json")
 }
 
+/// `specs/src/worker/generation-choices.json`, read as `types::WorkerGenerationChoices`.
+pub fn worker_generation_choices(root: &Path) -> Result<types::WorkerGenerationChoices, Error> {
+    read(root, "specs/src/worker/generation-choices.json")
+}
+
 /// `specs/src/worker/messages.json`, read as `types::WorkerMessages`.
 pub fn worker_messages(root: &Path) -> Result<types::WorkerMessages, Error> {
     read(root, "specs/src/worker/messages.json")
@@ -16048,6 +16056,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/BusSubscribeRequest.json",
     ),
     (
+        "https://xynolog.org/protocol/CancelledJobConclusion.json",
+        "specs/src/components/schemas/CancelledJobConclusion.json",
+    ),
+    (
         "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json",
         "specs/src/components/schemas/CloneResourceWithTokenResponse.json",
     ),
@@ -16150,6 +16162,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ExtractionOutcome.json",
         "specs/src/components/schemas/ExtractionOutcome.json",
+    ),
+    (
+        "https://xynolog.org/protocol/FailedJobConclusion.json",
+        "specs/src/components/schemas/FailedJobConclusion.json",
     ),
     (
         "https://xynolog.org/protocol/FailureClass.json",
@@ -16340,6 +16356,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobCancelled.json",
     ),
     (
+        "https://xynolog.org/protocol/JobCancelledPayload.json",
+        "specs/src/components/schemas/JobCancelledPayload.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobCheckpointCommand.json",
         "specs/src/components/schemas/JobCheckpointCommand.json",
     ),
@@ -16362,6 +16382,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobCompletedPayload.json",
         "specs/src/components/schemas/JobCompletedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobConclusion.json",
+        "specs/src/components/schemas/JobConclusion.json",
     ),
     (
         "https://xynolog.org/protocol/JobCreateCommand.json",
@@ -16398,6 +16422,18 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobId.json",
         "specs/src/components/schemas/JobId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobListRequest.json",
+        "specs/src/components/schemas/JobListRequest.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobListResponse.json",
+        "specs/src/components/schemas/JobListResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobListResult.json",
+        "specs/src/components/schemas/JobListResult.json",
     ),
     (
         "https://xynolog.org/protocol/JobMetadata.json",
@@ -16490,10 +16526,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobStatusRequest.json",
         "specs/src/components/schemas/JobStatusRequest.json",
-    ),
-    (
-        "https://xynolog.org/protocol/JobStatusResponse.json",
-        "specs/src/components/schemas/JobStatusResponse.json",
     ),
     (
         "https://xynolog.org/protocol/JobStatusResult.json",
@@ -17908,6 +17940,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/worker/WorkerFailureClassCases.json",
     ),
     (
+        "https://xynolog.org/protocol/WorkerGenerationChoices.json",
+        "specs/src/worker/WorkerGenerationChoices.json",
+    ),
+    (
         "https://xynolog.org/protocol/WorkerHealth.json",
         "specs/src/worker/WorkerHealth.json",
     ),
@@ -18139,6 +18175,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "conformance/sdk/live/job-across-drop.json",
     ),
     ("job-cancelled", "conformance/sdk/live/job-cancelled.json"),
+    (
+        "job-cancelled-unheard",
+        "conformance/sdk/live/job-cancelled-unheard.json",
+    ),
     ("job-created", "conformance/sdk/live/job-created.json"),
     ("job-failed", "conformance/sdk/live/job-failed.json"),
     (
@@ -18154,6 +18194,7 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "conformance/sdk/live/job-refused-progress.json",
     ),
     ("job-stalled", "conformance/sdk/live/job-stalled.json"),
+    ("job-swept", "conformance/sdk/live/job-swept.json"),
     (
         "keys-are-independent",
         "conformance/sdk/live/keys-are-independent.json",
@@ -18413,6 +18454,7 @@ pub const TABLES: &[&str] = &[
     "worker_chunk_plan_cases",
     "worker_citation_cases",
     "worker_failure_class_cases",
+    "worker_generation_choices",
     "worker_messages",
     "worker_parser_cases",
     "worker_prompt_cases",
@@ -18538,6 +18580,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "worker_chunk_plan_cases" => Some(worker_chunk_plan_cases(root).map(drop)),
         "worker_citation_cases" => Some(worker_citation_cases(root).map(drop)),
         "worker_failure_class_cases" => Some(worker_failure_class_cases(root).map(drop)),
+        "worker_generation_choices" => Some(worker_generation_choices(root).map(drop)),
         "worker_messages" => Some(worker_messages(root).map(drop)),
         "worker_parser_cases" => Some(worker_parser_cases(root).map(drop)),
         "worker_prompt_cases" => Some(worker_prompt_cases(root).map(drop)),

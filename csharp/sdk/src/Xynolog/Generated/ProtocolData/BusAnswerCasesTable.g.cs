@@ -28,6 +28,7 @@ public enum BusAnswerCasesOperationName
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("gather:limits-requested")] GatherLimitsRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:create")] JobCreate,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:status-requested")] JobStatusRequested,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:list-requested")] JobListRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:limits-requested")] JobLimitsRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:cancel-requested")] JobCancelRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:claim")] JobClaim,

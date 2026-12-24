@@ -16,6 +16,23 @@ the coming release's, and gathers its changes as they land.
   (Protocol c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
+- `Job.Conclude`: every `job:conclude`, the dispatcher's announcement of an end
+  no worker reports (Protocol 5eb0791, protocol#273). A `JobConclusion` is a
+  `CancelledJobConclusion`, or a `FailedJobConclusion` of a job whose worker
+  went silent. A resource's scope carries the recorded cancellation,
+  `job:cancelled`, whose payload is a `JobCancelledPayload`.
+- `Job.ListAsync`: one page of a knowledge base's open jobs, or of one
+  resource's, oldest first (protocol#274). Its `JobListRequest` states `Offset`
+  and `Limit`, 1 to 200; neither has a default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `CancelledBy` of a `JobCancelled`, a `CancelledJobConclusion`
+  and a `JobCancelledPayload`, and `CancelRequestedBy` of a `JobRunning`. Null
+  says the queue has no record of it.
+- `SpecificResource` has a `Selector`: the passage of its source it names, as a
+  generation's citation states it (protocol#271).
+- `Xynolog.Services.ServiceTables.WorkerGenerationChoices`: the tasks and the
+  structures a generation can be asked for, each with the label a client offers
+  it by (protocol#272).
 
 ### Changed
 
@@ -25,6 +42,26 @@ the coming release's, and gathers its changes as they land.
   wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
   holds one. `YieldCreateCommand` and `ResourceCreatedPayload` gain the same
   member, null unless it is stated.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `Job.StatusAsync`, `Job.PollUntilCompleteAsync` and its `onStatus` give a
+  `Xynolog.Types.Job`, where they gave a `JobStatusResponse`, which is gone with
+  its `JobStatusResponseStatus`. A `switch` reads it as the state it is in, such
+  as `Job.JobComplete(var complete)`. Its id, type, requester and creation time
+  are in its `Metadata`, and its `Params` are there too. A dispatcher that
+  answers the old shape is refused: a follower that asks one for a job's status
+  ends with `error`.
+- **Breaking:** a `YieldJobDone` states its `Citations`, those made, and its
+  `CitationsDropped`, those the model wrote that were not (protocol#271). Both
+  are `required`, so an initializer that leaves one out does not compile, and a
+  completion without them is refused.
+- **Breaking:** `IJobNamespace` has `Conclude` and `ListAsync`, which a class of
+  a caller's own that implements it must have too.
+- `Mark.Delegate` and `Yield.Delegate` follow `job:conclude` (protocol#273). A
+  cancellation ends the delegation with `job.cancelled` when it is announced,
+  not at the next ask for the job's status. The conclusion of a job whose
+  worker went silent is given as the `job:fail` it stands for: a
+  `JobEvent<T>.Failed` when the queue will try the job again, and a `JobError`,
+  `job.failed`, with its `FailureClass` when it will not.
 
 ## 0.8.4
 

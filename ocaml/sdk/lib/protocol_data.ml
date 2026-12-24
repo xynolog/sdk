@@ -1786,6 +1786,7 @@ module Bus_answer_cases = struct
     | Gather_limits_requested
     | Job_create
     | Job_status_requested
+    | Job_list_requested
     | Job_limits_requested
     | Job_cancel_requested
     | Job_claim
@@ -1839,6 +1840,7 @@ module Bus_answer_cases = struct
     | (Gather_limits_requested : operation_name) -> "gather:limits-requested"
     | (Job_create : operation_name) -> "job:create"
     | (Job_status_requested : operation_name) -> "job:status-requested"
+    | (Job_list_requested : operation_name) -> "job:list-requested"
     | (Job_limits_requested : operation_name) -> "job:limits-requested"
     | (Job_cancel_requested : operation_name) -> "job:cancel-requested"
     | (Job_claim : operation_name) -> "job:claim"
@@ -1901,6 +1903,7 @@ module Bus_answer_cases = struct
         Some (Gather_limits_requested : operation_name)
     | "job:create" -> Some (Job_create : operation_name)
     | "job:status-requested" -> Some (Job_status_requested : operation_name)
+    | "job:list-requested" -> Some (Job_list_requested : operation_name)
     | "job:limits-requested" -> Some (Job_limits_requested : operation_name)
     | "job:cancel-requested" -> Some (Job_cancel_requested : operation_name)
     | "job:claim" -> Some (Job_claim : operation_name)
@@ -30607,6 +30610,10 @@ let worker_failure_class_cases root =
   Printed_tree.decoded root "specs/src/worker/failure-class-cases.json"
     Worker_failure_class_cases.t_of_json
 
+let worker_generation_choices root =
+  Printed_tree.decoded root "specs/src/worker/generation-choices.json"
+    Worker_generation_choices.t_of_json
+
 let worker_messages root =
   Printed_tree.decoded root "specs/src/worker/messages.json"
     Worker_messages.t_of_json
@@ -31520,6 +31527,15 @@ let tables : table list =
           Printed_tree.json root "specs/src/worker/failure-class-cases.json");
     };
     {
+      path = "specs/src/worker/generation-choices.json";
+      read =
+        (fun root ->
+          Worker_generation_choices.t_json (worker_generation_choices root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/worker/generation-choices.json");
+    };
+    {
       path = "specs/src/worker/messages.json";
       read = (fun root -> Worker_messages.t_json (worker_messages root));
       stated =
@@ -31731,6 +31747,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/BusResumeGap.json";
     "https://xynolog.org/protocol/BusStreamMessage.json";
     "https://xynolog.org/protocol/BusSubscribeRequest.json";
+    "https://xynolog.org/protocol/CancelledJobConclusion.json";
     "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json";
     "https://xynolog.org/protocol/CommandError.json";
     "https://xynolog.org/protocol/CommentingJobParams.json";
@@ -31757,6 +31774,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ExtractionDeclinedReason.json";
     "https://xynolog.org/protocol/ExtractionMethod.json";
     "https://xynolog.org/protocol/ExtractionOutcome.json";
+    "https://xynolog.org/protocol/FailedJobConclusion.json";
     "https://xynolog.org/protocol/FailureClass.json";
     "https://xynolog.org/protocol/FileEntry.json";
     "https://xynolog.org/protocol/FragmentSelector.json";
@@ -31804,12 +31822,14 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobCancelRequest.json";
     "https://xynolog.org/protocol/JobCancelResult.json";
     "https://xynolog.org/protocol/JobCancelled.json";
+    "https://xynolog.org/protocol/JobCancelledPayload.json";
     "https://xynolog.org/protocol/JobCheckpointCommand.json";
     "https://xynolog.org/protocol/JobClaimCommand.json";
     "https://xynolog.org/protocol/JobClaimedResult.json";
     "https://xynolog.org/protocol/JobComplete.json";
     "https://xynolog.org/protocol/JobCompleteCommand.json";
     "https://xynolog.org/protocol/JobCompletedPayload.json";
+    "https://xynolog.org/protocol/JobConclusion.json";
     "https://xynolog.org/protocol/JobCreateCommand.json";
     "https://xynolog.org/protocol/JobCreatedResult.json";
     "https://xynolog.org/protocol/JobCreatedResultResponse.json";
@@ -31819,6 +31839,9 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobFailedPayload.json";
     "https://xynolog.org/protocol/JobFilter.json";
     "https://xynolog.org/protocol/JobId.json";
+    "https://xynolog.org/protocol/JobListRequest.json";
+    "https://xynolog.org/protocol/JobListResponse.json";
+    "https://xynolog.org/protocol/JobListResult.json";
     "https://xynolog.org/protocol/JobMetadata.json";
     "https://xynolog.org/protocol/JobParams.json";
     "https://xynolog.org/protocol/JobPending.json";
@@ -31842,7 +31865,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobStartCommand.json";
     "https://xynolog.org/protocol/JobStartedPayload.json";
     "https://xynolog.org/protocol/JobStatusRequest.json";
-    "https://xynolog.org/protocol/JobStatusResponse.json";
     "https://xynolog.org/protocol/JobStatusResult.json";
     "https://xynolog.org/protocol/JobStoredProgress.json";
     "https://xynolog.org/protocol/JobStoredResult.json";
@@ -32196,6 +32218,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/WorkerEngineConfig.json";
     "https://xynolog.org/protocol/WorkerEngineHealth.json";
     "https://xynolog.org/protocol/WorkerFailureClassCases.json";
+    "https://xynolog.org/protocol/WorkerGenerationChoices.json";
     "https://xynolog.org/protocol/WorkerHealth.json";
     "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json";
     "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json";
@@ -32576,6 +32599,8 @@ let schema root id =
         "specs/src/components/schemas/BusStreamMessage.json"
     | "https://xynolog.org/protocol/BusSubscribeRequest.json" ->
         "specs/src/components/schemas/BusSubscribeRequest.json"
+    | "https://xynolog.org/protocol/CancelledJobConclusion.json" ->
+        "specs/src/components/schemas/CancelledJobConclusion.json"
     | "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json" ->
         "specs/src/components/schemas/CloneResourceWithTokenResponse.json"
     | "https://xynolog.org/protocol/CommandError.json" ->
@@ -32628,6 +32653,8 @@ let schema root id =
         "specs/src/components/schemas/ExtractionMethod.json"
     | "https://xynolog.org/protocol/ExtractionOutcome.json" ->
         "specs/src/components/schemas/ExtractionOutcome.json"
+    | "https://xynolog.org/protocol/FailedJobConclusion.json" ->
+        "specs/src/components/schemas/FailedJobConclusion.json"
     | "https://xynolog.org/protocol/FailureClass.json" ->
         "specs/src/components/schemas/FailureClass.json"
     | "https://xynolog.org/protocol/FileEntry.json" ->
@@ -32723,6 +32750,8 @@ let schema root id =
         "specs/src/components/schemas/JobCancelResult.json"
     | "https://xynolog.org/protocol/JobCancelled.json" ->
         "specs/src/components/schemas/JobCancelled.json"
+    | "https://xynolog.org/protocol/JobCancelledPayload.json" ->
+        "specs/src/components/schemas/JobCancelledPayload.json"
     | "https://xynolog.org/protocol/JobCheckpointCommand.json" ->
         "specs/src/components/schemas/JobCheckpointCommand.json"
     | "https://xynolog.org/protocol/JobClaimCommand.json" ->
@@ -32735,6 +32764,8 @@ let schema root id =
         "specs/src/components/schemas/JobCompleteCommand.json"
     | "https://xynolog.org/protocol/JobCompletedPayload.json" ->
         "specs/src/components/schemas/JobCompletedPayload.json"
+    | "https://xynolog.org/protocol/JobConclusion.json" ->
+        "specs/src/components/schemas/JobConclusion.json"
     | "https://xynolog.org/protocol/JobCreateCommand.json" ->
         "specs/src/components/schemas/JobCreateCommand.json"
     | "https://xynolog.org/protocol/JobCreatedResult.json" ->
@@ -32753,6 +32784,12 @@ let schema root id =
         "specs/src/components/schemas/JobFilter.json"
     | "https://xynolog.org/protocol/JobId.json" ->
         "specs/src/components/schemas/JobId.json"
+    | "https://xynolog.org/protocol/JobListRequest.json" ->
+        "specs/src/components/schemas/JobListRequest.json"
+    | "https://xynolog.org/protocol/JobListResponse.json" ->
+        "specs/src/components/schemas/JobListResponse.json"
+    | "https://xynolog.org/protocol/JobListResult.json" ->
+        "specs/src/components/schemas/JobListResult.json"
     | "https://xynolog.org/protocol/JobMetadata.json" ->
         "specs/src/components/schemas/JobMetadata.json"
     | "https://xynolog.org/protocol/JobParams.json" ->
@@ -32799,8 +32836,6 @@ let schema root id =
         "specs/src/components/schemas/JobStartedPayload.json"
     | "https://xynolog.org/protocol/JobStatusRequest.json" ->
         "specs/src/components/schemas/JobStatusRequest.json"
-    | "https://xynolog.org/protocol/JobStatusResponse.json" ->
-        "specs/src/components/schemas/JobStatusResponse.json"
     | "https://xynolog.org/protocol/JobStatusResult.json" ->
         "specs/src/components/schemas/JobStatusResult.json"
     | "https://xynolog.org/protocol/JobStoredProgress.json" ->
@@ -33505,6 +33540,8 @@ let schema root id =
         "specs/src/worker/WorkerEngineHealth.json"
     | "https://xynolog.org/protocol/WorkerFailureClassCases.json" ->
         "specs/src/worker/WorkerFailureClassCases.json"
+    | "https://xynolog.org/protocol/WorkerGenerationChoices.json" ->
+        "specs/src/worker/WorkerGenerationChoices.json"
     | "https://xynolog.org/protocol/WorkerHealth.json" ->
         "specs/src/worker/WorkerHealth.json"
     | "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json" ->
@@ -33876,6 +33913,11 @@ let sdk_suite : string -> corpus_case list =
       json = Printed_tree.json root "conformance/sdk/live/job-cancelled.json";
     };
     {
+      name = "job-cancelled-unheard";
+      json =
+        Printed_tree.json root "conformance/sdk/live/job-cancelled-unheard.json";
+    };
+    {
       name = "job-created";
       json = Printed_tree.json root "conformance/sdk/live/job-created.json";
     };
@@ -33902,6 +33944,10 @@ let sdk_suite : string -> corpus_case list =
     {
       name = "job-stalled";
       json = Printed_tree.json root "conformance/sdk/live/job-stalled.json";
+    };
+    {
+      name = "job-swept";
+      json = Printed_tree.json root "conformance/sdk/live/job-swept.json";
     };
     {
       name = "keys-are-independent";

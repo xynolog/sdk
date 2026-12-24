@@ -40,6 +40,7 @@ from xynolog.types import (
     WeaverFolded,
     WeaverMessages,
     WorkerAnswerFormats,
+    WorkerGenerationChoices,
     WorkerMessages,
 )
 
@@ -72,6 +73,7 @@ __all__ = [
     "WEAVER_FOLDED",
     "WEAVER_MESSAGES",
     "WORKER_ANSWER_FORMATS",
+    "WORKER_GENERATION_CHOICES",
     "WORKER_MESSAGES",
 ]
 
@@ -221,90 +223,95 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     'pes"],"situation":"Types to add that are not in the vocabulary: `{types}` is eac'
     'h that is not, in the order the command names them, joined by `, `.","message":"'
     'Entity type not registered: {types}"},{"name":"resource-not-found","operations":'
-    '["browse:resource-requested","mark:create-request"],"code":"not-found","situatio'
-    'n":"A resource the Archivist holds no view of, one with no events; and, for `mar'
-    "k:create-request`, a target whose resource's view holds no representation, so na"
-    'mes no media type to annotate.","message":"Resource not found"},{"name":"annotat'
-    'ion-not-found","operations":["browse:annotation-requested","browse:annotation-hi'
-    'story-requested"],"situation":"An annotation the resource\'s view does not hold."'
-    ',"message":"Annotation not found"},{"name":"path-escapes","operations":["browse:'
-    'directory-requested"],"situation":"A path outside the working tree.","message":"'
-    'path escapes project root"},{"name":"path-not-found","operations":["browse:direc'
-    'tory-requested"],"situation":"A path of the working tree that is not there.","me'
-    'ssage":"path not found"},{"name":"clone-source-not-found","operations":["yield:c'
-    'lone-token-requested"],"situation":"A token asked for a resource with no view.",'
-    '"message":"Resource not found"},{"name":"clone-content-not-found","operations":['
-    '"yield:clone-token-requested"],"situation":"A token asked for a resource whose c'
-    'ontent is not in the working tree.","message":"Resource content not found"},{"na'
-    'me":"invalid-token","operations":["yield:clone-resource-requested","yield:clone-'
-    'create"],"situation":"A token the Archivist did not issue, or has forgotten or s'
-    'pent.","message":"Invalid or expired token"},{"name":"token-expired","operations'
-    '":["yield:clone-resource-requested","yield:clone-create"],"situation":"A token i'
-    'ssued more than fifteen minutes before.","message":"Token expired"},{"name":"tok'
-    'en-source-not-found","operations":["yield:clone-resource-requested","yield:clone'
-    '-create"],"situation":"A token whose resource is no longer held.","message":"Sou'
-    'rce resource not found"}],"unauthorized":{"status":401,"error":"unauthorized","p'
-    'resented":"Bearer error=\\"invalid_token\\"","absent":"Bearer"},"http":[{"name":"s'
-    'tream-listing-failed","method":"GET","route":"/events","status":500,"situation":'
-    '"A listing of the log\'s streams that failed.","error":"stream listing failed"},{'
-    '"name":"events-bad-request","method":"GET","route":"/events/{resourceId}","statu'
-    's":400,"situation":"A `fromSequence` that is not an integer of at least 1 in dec'
-    'imal digits, or an id that is not one.","error":"resourceId path segment and int'
-    'eger fromSequence >= 1 are required"},{"name":"event-read-failed","method":"GET"'
-    ',"route":"/events/{resourceId}","status":500,"situation":"A read of the stream t'
-    'hat failed.","error":"event read failed"},{"name":"content-read-failed","method"'
-    ':"GET","route":"/resources/{id}/content","status":500,"situation":"A file missin'
-    'g from the working tree.","error":"content read failed"},{"name":"content-no-res'
-    'ource","method":"GET","route":"/resources/{id}/content","status":404,"code":"res'
-    'ource","situation":"No view of the resource: `{id}` is the path\'s id.","error":"'
-    'Resource not found: {id}"},{"name":"content-no-representation","method":"GET","r'
-    'oute":"/resources/{id}/content","status":404,"code":"representation","situation"'
-    ':"A view with no storage URI: `{id}` is the path\'s id.","error":"Resource repres'
-    'entation not found: no storageUri for {id}"},{"name":"jsonld-not-found","method"'
-    ':"GET","route":"/resources/{id}/jsonld","status":404,"situation":"A resource wit'
-    'h no events.","error":"Resource not found"},{"name":"annotations-not-found","met'
-    'hod":"GET","route":"/resources/{id}/annotations","status":404,"situation":"No vi'
-    'ew of the resource, or an id that is not one.","error":"Resource not found"},{"n'
-    'ame":"anchored-text-read-failed","method":"GET","route":"/resources/{id}/anchore'
-    'd-text","status":500,"situation":"A read of the store that failed.","error":"anc'
-    'hored-text read failed"},{"name":"anchored-text-not-a-write","method":"PUT","rou'
-    'te":"/resources/{id}/anchored-text","status":400,"situation":"A body that is not'
-    ' an AnchoredTextWrite: `{why}` is why, which varies.","error":"The body is no An'
-    'choredTextWrite: {why}"},{"name":"anchored-text-write-not-found","method":"PUT",'
-    '"route":"/resources/{id}/anchored-text","status":404,"situation":"No view of the'
-    ' resource, or an id that is not one.","error":"Resource not found"},{"name":"anc'
-    'hored-text-stored-not-found","method":"GET","route":"/resources/{id}/anchored-te'
-    'xt/stored","status":404,"situation":"No view of the resource, or an id that is n'
-    'ot one.","error":"Resource not found"},{"name":"anchored-text-no-entry","method"'
-    ':"GET","route":"/resources/{id}/anchored-text/stored","status":404,"situation":"'
-    'No entry stored for the resource\'s content under the stamp stated.","error":"No '
-    'entry is stored for this content"},{"name":"upload-unattributed","method":"POST"'
-    ',"route":"/resources","status":400,"situation":"An upload without `Xynolog-Princ'
-    'ipal`.","error":"Xynolog-Principal is required: the record attributes every reso'
-    'urce to someone"},{"name":"upload-not-multipart","method":"POST","route":"/resou'
-    'rces","status":400,"situation":"A body that is not `multipart/form-data`.","erro'
-    'r":"The body is not multipart/form-data"},{"name":"upload-unsupported-media","me'
-    'thod":"POST","route":"/resources","status":400,"situation":"A `format` whose med'
-    'ia type is not one Xynolog knows: `{type}` is the media type.","error":"Unsuppor'
-    'ted media type: {type}"},{"name":"upload-key-reused","method":"POST","route":"/r'
-    'esources","status":422,"situation":"An `Idempotency-Key` whose resource was reco'
-    "rded from other fields or other bytes, a copy's key sent with no clone token, or"
-    ' a new resource\'s sent with one.","error":"This Idempotency-Key names a resource'
-    ' recorded from other fields or other bytes"},{"name":"upload-refused","method":"'
-    'POST","route":"/resources","status":500,"situation":"A record that is refused: `'
-    "{refusal}` is the refusal's message, as `refusals` states it for `yield:create`,"
-    ' or `yield:clone-create` with a clone token.","error":"{refusal}"}],"logged":[{"'
-    'name":"not-an-event","level":"warn","situation":"A line of the log that is not a'
-    "n event, found when the views are rebuilt: `{path}` is its event file's path, an"
-    'd `{line}` its line number, counted from 1.","message":"The event log holds some'
-    'thing that is not an event","fields":{"what":"{path} line {line} is not an event'
-    '"}},{"name":"generated-not-linked","level":"warn","situation":"A generated resou'
-    "rce recorded, whose link from the annotation it was generated for could not be r"
-    'ecorded.","message":"A generated resource was not linked from its annotation","f'
-    'ields":{}},{"name":"completion-of-another-verb","level":"warn","situation":"A `j'
-    "ob:complete` whose `jobType` is not the one the stream records for the job, whic"
-    'h is not recorded.","message":"job:complete of another verb than the job\'s","fie'
-    'lds":{}}]}'
+    '["browse:resource-requested","browse:events-requested","mark:create-request"],"c'
+    'ode":"not-found","situation":"A resource with no events, and `__system__`, which'
+    " names no resource; and, for `mark:create-request`, a target whose resource the "
+    "Archivist holds no view of, or whose view holds no representation, so names no m"
+    'edia type to annotate.","message":"Resource not found"},{"name":"annotated-resou'
+    'rce-not-found","operations":["browse:annotation-requested","browse:annotation-hi'
+    'story-requested"],"code":"not-found","situation":"An annotation asked for on a r'
+    'esource the Archivist holds no view of: `{resourceId}` is the resource\'s id.","m'
+    'essage":"Resource {resourceId} not found in view storage"},{"name":"annotation-n'
+    'ot-found","operations":["browse:annotation-requested","browse:annotation-history'
+    '-requested"],"code":"not-found","situation":"An annotation the resource\'s view d'
+    'oes not hold.","message":"Annotation not found"},{"name":"path-escapes","operati'
+    'ons":["browse:directory-requested"],"situation":"A path outside the working tree'
+    '.","message":"path escapes project root"},{"name":"path-not-found","operations":'
+    '["browse:directory-requested"],"situation":"A path of the working tree that is n'
+    'ot there.","message":"path not found"},{"name":"clone-source-not-found","operati'
+    'ons":["yield:clone-token-requested"],"situation":"A token asked for a resource w'
+    'ith no view.","message":"Resource not found"},{"name":"clone-content-not-found",'
+    '"operations":["yield:clone-token-requested"],"situation":"A token asked for a re'
+    'source whose content is not in the working tree.","message":"Resource content no'
+    't found"},{"name":"invalid-token","operations":["yield:clone-resource-requested"'
+    ',"yield:clone-create"],"situation":"A token the Archivist did not issue, or has '
+    'forgotten or spent.","message":"Invalid or expired token"},{"name":"token-expire'
+    'd","operations":["yield:clone-resource-requested","yield:clone-create"],"situati'
+    'on":"A token issued more than fifteen minutes before.","message":"Token expired"'
+    '},{"name":"token-source-not-found","operations":["yield:clone-resource-requested'
+    '","yield:clone-create"],"situation":"A token whose resource is no longer held.",'
+    '"message":"Source resource not found"}],"unauthorized":{"status":401,"error":"un'
+    'authorized","presented":"Bearer error=\\"invalid_token\\"","absent":"Bearer"},"htt'
+    'p":[{"name":"stream-listing-failed","method":"GET","route":"/events","status":50'
+    '0,"situation":"A listing of the log\'s streams that failed.","error":"stream list'
+    'ing failed"},{"name":"events-bad-request","method":"GET","route":"/events/{resou'
+    'rceId}","status":400,"situation":"A `fromSequence` that is not an integer of at '
+    'least 1 in decimal digits, or an id that is not one.","error":"resourceId path s'
+    'egment and integer fromSequence >= 1 are required"},{"name":"event-read-failed",'
+    '"method":"GET","route":"/events/{resourceId}","status":500,"situation":"A read o'
+    'f the stream that failed.","error":"event read failed"},{"name":"content-read-fa'
+    'iled","method":"GET","route":"/resources/{id}/content","status":500,"situation":'
+    '"A file missing from the working tree.","error":"content read failed"},{"name":"'
+    'content-no-resource","method":"GET","route":"/resources/{id}/content","status":4'
+    '04,"code":"resource","situation":"No view of the resource: `{id}` is the path\'s '
+    'id.","error":"Resource not found: {id}"},{"name":"content-no-representation","me'
+    'thod":"GET","route":"/resources/{id}/content","status":404,"code":"representatio'
+    'n","situation":"A view with no storage URI: `{id}` is the path\'s id.","error":"R'
+    'esource representation not found: no storageUri for {id}"},{"name":"jsonld-not-f'
+    'ound","method":"GET","route":"/resources/{id}/jsonld","status":404,"situation":"'
+    'A resource with no events, and `__system__`, which names no resource.","error":"'
+    'Resource not found"},{"name":"annotations-not-found","method":"GET","route":"/re'
+    'sources/{id}/annotations","status":404,"situation":"No view of the resource, or '
+    'an id that is not one.","error":"Resource not found"},{"name":"anchored-text-rea'
+    'd-failed","method":"GET","route":"/resources/{id}/anchored-text","status":500,"s'
+    'ituation":"A read of the store that failed.","error":"anchored-text read failed"'
+    '},{"name":"anchored-text-not-a-write","method":"PUT","route":"/resources/{id}/an'
+    'chored-text","status":400,"situation":"A body that is not an AnchoredTextWrite: '
+    '`{why}` is why, which varies.","error":"The body is no AnchoredTextWrite: {why}"'
+    '},{"name":"anchored-text-write-not-found","method":"PUT","route":"/resources/{id'
+    '}/anchored-text","status":404,"situation":"No view of the resource, or an id tha'
+    't is not one.","error":"Resource not found"},{"name":"anchored-text-stored-not-f'
+    'ound","method":"GET","route":"/resources/{id}/anchored-text/stored","status":404'
+    ',"situation":"No view of the resource, or an id that is not one.","error":"Resou'
+    'rce not found"},{"name":"anchored-text-no-entry","method":"GET","route":"/resour'
+    'ces/{id}/anchored-text/stored","status":404,"situation":"No entry stored for the'
+    ' resource\'s content under the stamp stated.","error":"No entry is stored for thi'
+    's content"},{"name":"upload-unattributed","method":"POST","route":"/resources","'
+    'status":400,"situation":"An upload without `Xynolog-Principal`.","error":"Xynolo'
+    'g-Principal is required: the record attributes every resource to someone"},{"nam'
+    'e":"upload-not-multipart","method":"POST","route":"/resources","status":400,"sit'
+    'uation":"A body that is not `multipart/form-data`.","error":"The body is not mul'
+    'tipart/form-data"},{"name":"upload-unsupported-media","method":"POST","route":"/'
+    'resources","status":400,"situation":"A `format` whose media type is not one Xyno'
+    'log knows: `{type}` is the media type.","error":"Unsupported media type: {type}"'
+    '},{"name":"upload-key-reused","method":"POST","route":"/resources","status":422,'
+    '"situation":"An `Idempotency-Key` whose resource was recorded from other fields '
+    "or other bytes, a copy's key sent with no clone token, or a new resource's sent "
+    'with one.","error":"This Idempotency-Key names a resource recorded from other fi'
+    'elds or other bytes"},{"name":"upload-refused","method":"POST","route":"/resourc'
+    'es","status":500,"situation":"A record that is refused: `{refusal}` is the refus'
+    "al's message, as `refusals` states it for `yield:create`, or `yield:clone-create"
+    '` with a clone token.","error":"{refusal}"}],"logged":[{"name":"not-an-event","l'
+    'evel":"warn","situation":"A line of the log that is not an event, found when the'
+    " views are rebuilt: `{path}` is its event file's path, and `{line}` its line num"
+    'ber, counted from 1.","message":"The event log holds something that is not an ev'
+    'ent","fields":{"what":"{path} line {line} is not an event"}},{"name":"generated-'
+    'not-linked","level":"warn","situation":"A generated resource recorded, whose lin'
+    'k from the annotation it was generated for could not be recorded.","message":"A '
+    'generated resource was not linked from its annotation","fields":{}},{"name":"com'
+    'pletion-of-another-verb","level":"warn","situation":"A `job:complete` whose `job'
+    'Type` is not the one the stream records for the job, which is not recorded.","me'
+    'ssage":"job:complete of another verb than the job\'s","fields":{}}]}'
 )
 """protocol/specs/src/archivist/messages.json, read as `ArchivistMessages`."""
 
@@ -341,14 +348,28 @@ DISPATCHER_MESSAGES: Final = DispatcherMessages.model_validate_json(
     '","situation":"A `job:claim` from a worker with no `_userId`, checked after the '
     "transition, which leaves the job `running`. The gateway stamps `_userId` on ever"
     "y frame it accepts, so only a frame that reached the bus around it is refused so"
-    '.","message":"job:claim missing _userId (gateway injection)"},{"name":"job-not-f'
-    'ound","operation":"job:status-requested","situation":"A `job:status-requested` n'
-    "aming a job the queue holds no record of: never created, or deleted by retention"
-    '.","message":"Job not found"}],"errors":[{"name":"presumed-dead","situation":"Th'
-    "e dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{m"
-    "inutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that read"
-    's back as that number, with no `.0` when it is whole.","error":"worker presumed '
-    'dead \\u2014 no progress within {minutes} minutes","failureClass":"transient"}]}'
+    '.","message":"job:claim missing _userId (gateway injection)"},{"name":"cancel-wi'
+    'thout-user","operation":"job:cancel-requested","situation":"A `job:cancel-reques'
+    "ted` with no `_userId`, checked before the queue is consulted: a request to canc"
+    "el names who asks. The gateway stamps `_userId` on every frame it accepts, so on"
+    'ly a frame that reached the bus around it is refused so.","message":"job:cancel-'
+    'requested missing _userId (gateway injection)"},{"name":"job-not-found","operati'
+    'on":"job:status-requested","situation":"A `job:status-requested` naming a job th'
+    'e queue holds no record of: never created, or deleted by retention.","message":"'
+    'Job not found"},{"name":"list-too-large","operation":"job:list-requested","situa'
+    'tion":"A `job:list-requested` whose reply\'s JSON is larger than a bus message ma'
+    "y be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x"
+    "-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for l"
+    'ess.","message":"The page could not be sent: it is {bytes} bytes, and a bus mess'
+    'age may be {maxBodyBytes}. Ask for fewer jobs"},{"name":"list-not-sent","operati'
+    'on":"job:list-requested","situation":"Any other page that cannot be sent, as one'
+    " within that size whose frame is not, once the transport gives up: `{why}` is wh"
+    'y.","message":"The page could not be sent: {why}"}],"errors":[{"name":"presumed-'
+    'dead","situation":"The dead-worker sweep\'s, for a running job with no write for '
+    "`staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the short"
+    'est decimal that reads back as that number, with no `.0` when it is whole.","err'
+    'or":"worker presumed dead \\u2014 no progress within {minutes} minutes","failureC'
+    'lass":"transient"}]}'
 )
 """protocol/specs/src/dispatcher/messages.json, read as `DispatcherMessages`."""
 
@@ -1384,6 +1405,25 @@ WORKER_ANSWER_FORMATS: Final = WorkerAnswerFormats.model_validate_json(
 )
 """protocol/specs/src/worker/answer-formats.json, read as `WorkerAnswerFormats`."""
 
+WORKER_GENERATION_CHOICES: Final = WorkerGenerationChoices.model_validate_json(
+    '{"$comment":"What a generation can be asked to make, and how it can be organized'
+    ": the values of GenerationJobRequest's `task` and `structure` a worker has words"
+    " of its own for (WORKER-SERVICE.md Y2), each with the label a client offers it b"
+    "y. A client that offers them derives its choices from here, in this order. Both "
+    "stay strings: any other value goes to the model as it is written. The words each"
+    " value puts in the prompt are definitions/tables/worker/prompt_cases.ml's, which"
+    ' has a yield case stating each.","tasks":[{"value":"resource","label":"Article",'
+    '"asks":"A concise, informative resource about the job\'s title."},{"value":"answe'
+    'r","label":"Answer","asks":"A direct, concise answer to the question the job\'s t'
+    'itle is, from the context."},{"value":"summary","label":"Summary","asks":"A conc'
+    'ise summary of what the job\'s title names."}],"unsetTask":"resource","structures'
+    '":[{"value":"prose","label":"Prose","asks":"Flowing paragraphs, with no section '
+    'headings."},{"value":"sections","label":"Sections","asks":"Titled sections of pa'
+    'ragraphs."},{"value":"chat","label":"Chat transcript","asks":"Alternating turns,'
+    ' each labeled with its speaker."}]}'
+)
+"""protocol/specs/src/worker/generation-choices.json, read as `WorkerGenerationChoices`."""
+
 WORKER_MESSAGES: Final = WorkerMessages.model_validate_json(
     '{"$comment":"The words of a Worker service\'s refusals to start, of the errors it'
     " fails a job with, and of the messages it logs that a reader of its output relie"
@@ -1933,35 +1973,47 @@ WORKER_MESSAGES: Final = WorkerMessages.model_validate_json(
     'tions/reconcile_cases.ml).","message":"Annotation anchored via degraded method",'
     '"fields":{"label":"{label}","text":"{exact}","anchorMethod":"{anchorMethod}"},"c'
     'arries":[]},{"name":"task-unknown","level":"warn","situation":"A yield job whose'
-    " `task` is none GenerationJobRequest names, and is the instruction its prompt gi"
-    'ves, as it is written (Y2): `{task}` is the task.","message":"Unknown task \\u201'
-    '4 using it verbatim as the framing instruction","fields":{"task":"{task}"},"carr'
-    'ies":[]},{"name":"structure-unknown","level":"warn","situation":"A yield job who'
-    "se `structure` is not empty and none GenerationJobRequest names, and is what its"
-    " prompt asks the document to be organized as, as it is written (Y2): `{structure"
-    '}` is the structure.","message":"Unknown structure \\u2014 passing it through as '
-    'freeform organization guidance","fields":{"structure":"{structure}"},"carries":['
-    ']},{"name":"citation-unshown","level":"warn","situation":"A citation of a resour'
-    'ce the context did not show (Y4): `{resourceId}` is the id the model wrote.","me'
-    'ssage":"Citation token references an id absent from the provided context \\u2014 '
-    'dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},{"name":"citation-'
-    'annotation-unshown","level":"warn","situation":"A citation of a resource the con'
-    "text showed, by an annotation it did not (Y4): `{resourceId}` is the resource, a"
-    'nd `{annotationId}` the annotation\'s id as the model wrote it.","message":"Citat'
-    "ion token references an annotation absent from the provided context \\u2014 dropp"
-    'ed","fields":{"resourceId":"{resourceId}","annotationId":"{annotationId}"},"carr'
-    'ies":[]},{"name":"citation-unnamed","level":"warn","situation":"A mark without a'
-    " claim whose source the context named only by its id (Y4): `{resourceId}` is the"
-    ' source.","message":"Citation token names a source the context gave no name but '
-    'its id \\u2014 dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},{"na'
-    'me":"extension-of-another-format","level":"warn","situation":"A document whose `'
-    "storageUri` does not end in its media type's `extension` (definitions/tables/med"
-    "ia_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `"
-    "{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{e"
-    'xtension}` that extension.","message":"Storage URI extension does not match the '
-    'generated format \\u2014 writing it as requested","fields":{"jobId":"{jobId}","st'
-    'orageUri":"{storageUri}","format":"{mediaType}","expectedExtension":"{extension}'
-    '"},"carries":[]}]}'
+    " `task` is none of the `tasks` of definitions/tables/worker/generation_choices.m"
+    "l, and is the instruction its prompt gives, as it is written (Y2): `{task}` is t"
+    'he task.","message":"Unknown task \\u2014 using it verbatim as the framing instru'
+    'ction","fields":{"task":"{task}"},"carries":[]},{"name":"structure-unknown","lev'
+    'el":"warn","situation":"A yield job whose `structure` is not empty and none of t'
+    "he `structures` of definitions/tables/worker/generation_choices.ml, and is what "
+    "its prompt asks the document to be organized as, as it is written (Y2): `{struct"
+    'ure}` is the structure.","message":"Unknown structure \\u2014 passing it through '
+    'as freeform organization guidance","fields":{"structure":"{structure}"},"carries'
+    '":[]},{"name":"citation-unshown","level":"warn","situation":"A citation of a res'
+    'ource the context did not show (Y4): `{resourceId}` is the id the model wrote.",'
+    '"message":"Citation token references an id absent from the provided context \\u20'
+    '14 dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},{"name":"citati'
+    'on-annotation-unshown","level":"warn","situation":"A citation of a resource the '
+    "context showed, by an annotation it did not (Y4): `{resourceId}` is the resource"
+    ', and `{annotationId}` the annotation\'s id as the model wrote it.","message":"Ci'
+    "tation token references an annotation absent from the provided context \\u2014 dr"
+    'opped","fields":{"resourceId":"{resourceId}","annotationId":"{annotationId}"},"c'
+    'arries":[]},{"name":"citation-unnamed","level":"warn","situation":"A mark withou'
+    "t a claim whose source the context named only by its id (Y4): `{resourceId}` is "
+    'the source.","message":"Citation token names a source the context gave no name b'
+    'ut its id \\u2014 dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},{'
+    '"name":"citation-repeated","level":"warn","situation":"A citation that comes to '
+    "the annotation another of the document's citations made, as where a claim names "
+    'one source twice (Y7): `{resourceId}` is the resource it cites.","message":"Cita'
+    'tion token repeats a citation its claim already makes \\u2014 dropped","fields":{'
+    '"resourceId":"{resourceId}"},"carries":[]},{"name":"citation-passage-unread","le'
+    'vel":"warn","situation":"A citation of an annotation that was not to be read whe'
+    "n the citations were made, so that its body names the cited resource alone (Y7):"
+    " `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` i"
+    's the failure\'s words.","message":"Citation names its resource and no passage \\u'
+    '2014 the annotation it cites was not to be read","fields":{"resourceId":"{resour'
+    'ceId}","annotationId":"{annotationId}"},"carries":["reason"]},{"name":"extension'
+    '-of-another-format","level":"warn","situation":"A document whose `storageUri` do'
+    "es not end in its media type's `extension` (definitions/tables/media_types/regis"
+    "try.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` "
+    "its `storageUri`, `{mediaType}` the document's media type, and `{extension}` tha"
+    't extension.","message":"Storage URI extension does not match the generated form'
+    'at \\u2014 writing it as requested","fields":{"jobId":"{jobId}","storageUri":"{st'
+    'orageUri}","format":"{mediaType}","expectedExtension":"{extension}"},"carries":['
+    "]}]}"
 )
 """protocol/specs/src/worker/messages.json, read as `WorkerMessages`."""
 
@@ -1996,17 +2048,21 @@ BUS_REPLY_BOUNDS: Final = BusReplyBounds.model_validate_json(
     'nse.limits":{"grows":"with the engines the service holds a client for"}},"job:li'
     'mits-requested":{"response.limits":{"grows":"with the engines the service holds '
     'a client for"}},"match:limits-requested":{"response.limits":{"grows":"with the e'
-    'ngines the service holds a client for"}},"job:status-requested":{"response.progr'
-    'ess.completedItems":{"grows":"with the items the job has finished"},"response.pr'
-    'ogress.requestParams":{"grows":"with the job\'s parameters"},"response.result.byC'
-    'ategory":{"grows":"with the tagging job\'s categories"}},"job:claim":{"response.m'
-    'etadata.completedUnits":{"grows":"with the units the job has finished"},"respons'
-    'e.metadata.unitCursors":{"grows":"with the units the job has begun"},"response.p'
-    'arams.schema.tags":{"grows":"with the tag schema\'s tags"},"response.progress.com'
-    'pletedItems":{"grows":"with the items the job has finished"},"response.progress.'
-    'requestParams":{"grows":"with the job\'s parameters"}},"mark:commit":{"response.a'
-    'nnotationIds":{"by":"annotations"}},"match:search-requested":{"response":{"by":"'
-    'limit"}},"match:resources-requested":{"response.resources":{"by":"limit"}}}}'
+    'ngines the service holds a client for"}},"job:status-requested":{"response.metad'
+    'ata.completedUnits":{"grows":"with the units the job has finished"},"response.me'
+    'tadata.unitCursors":{"grows":"with the units the job has begun"},"response.param'
+    's.schema.tags":{"grows":"with the tag schema\'s tags"},"response.progress.complet'
+    'edItems":{"grows":"with the items the job has finished"},"response.progress.requ'
+    'estParams":{"grows":"with the job\'s parameters"},"response.result.byCategory":{"'
+    'grows":"with the tagging job\'s categories"}},"job:list-requested":{"response.job'
+    's":{"by":"limit"}},"job:claim":{"response.metadata.completedUnits":{"grows":"wit'
+    'h the units the job has finished"},"response.metadata.unitCursors":{"grows":"wit'
+    'h the units the job has begun"},"response.params.schema.tags":{"grows":"with the'
+    ' tag schema\'s tags"},"response.progress.completedItems":{"grows":"with the items'
+    ' the job has finished"},"response.progress.requestParams":{"grows":"with the job'
+    '\'s parameters"}},"mark:commit":{"response.annotationIds":{"by":"annotations"}},"'
+    'match:search-requested":{"response":{"by":"limit"}},"match:resources-requested":'
+    '{"response.resources":{"by":"limit"}}}}'
 )
 """protocol/specs/src/bus/reply-bounds.json, read as `BusReplyBounds`."""
 
@@ -2039,6 +2095,7 @@ SERVICE_TABLES: Final[Mapping[str, WireModel]] = MappingProxyType(
         "weaver/folded.json": WEAVER_FOLDED,
         "weaver/messages.json": WEAVER_MESSAGES,
         "worker/answer-formats.json": WORKER_ANSWER_FORMATS,
+        "worker/generation-choices.json": WORKER_GENERATION_CHOICES,
         "worker/messages.json": WORKER_MESSAGES,
         "bus/reply-bounds.json": BUS_REPLY_BOUNDS,
     }

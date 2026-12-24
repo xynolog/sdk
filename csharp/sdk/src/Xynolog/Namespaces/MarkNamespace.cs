@@ -59,7 +59,7 @@ internal sealed class MarkNamespace : IMarkNamespace
         {
             ResourceId = resourceId,
             Params = params_,
-        }), resourceId, JobCompletion.Mark);
+        }), JobCompletion.Mark);
 
     /// <summary>Asks, on this client's own bus, for a new annotation of the selection, for the resource's viewer to compose.</summary>
     public void Request(ResourceId source, AnnotationSelector selector, Motivation motivation) =>

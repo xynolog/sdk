@@ -158,6 +158,47 @@ private let heldJobsMessages = [
   Operations.browseAnnotationRequested.request.name,
 ]
 
+// A commit nobody acknowledged is followed by a question: is its last annotation there? A refusal
+// answers it with no annotation, because none is there or because the read failed, and establishes
+// neither, so the job's failure states the refusal.
+@Test(arguments: ["not-found", nil])
+func aCommitWhoseQuestionIsRefusedIsStatedAsProbeRefused(code: String?) async throws {
+  let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
+  let question = try #require(wireOperations[Operations.browseAnnotationRequested.request.name])
+  let claimed = Answers()
+  probe.handle { name, _ in
+    switch name {
+    case Operations.jobClaim.request.name:
+      if claimed.next() > 1 { throw nonePending() }
+      return try jobClaimedFixture()
+    case Operations.markCommit.request.name:
+      throw BusRequestError(.busTimeout, "mark:commit was never acknowledged")
+    case Operations.browseAnnotationRequested.request.name:
+      var refusal: [String: JSONValue] = ["message": .string("Annotation not found")]
+      if let code { refusal["code"] = .string(code) }
+      throw projectFailure(refusal, on: question.failure, stamps: question.failureStamps)
+    default:
+      throw ShapeFailure.shape("Unscripted request: \(name)")
+    }
+  }
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
+  var jobs = claims.makeAsyncIterator()
+  let held = try #require(await jobs.next())
+  let annotation = Annotation(
+    id: try AnnotationId("ann-1"), motivation: .highlighting, target: .resourceId(held.resourceId),
+    created: "2026-11-04T00:00:00Z")
+  do {
+    try await held.commit(resourceId: held.resourceId, annotations: [annotation])
+    Issue.record("A commit nobody acknowledged was established")
+  } catch let error as BusRequestError { #expect(error.reason == .busTimeout) }
+  try await held.fail("a commit was not established", failure: nil)
+  let failed = try #require(probe.calls.first { $0.name == Channels.jobFail.name })
+  #expect(failed.payload["durability"] == .string("probe-refused"))
+  await claims.stop()
+}
+
 // WORKER-CONTRACT T1: every message a held job sends is in its trace. Code in a span of the job's
 // own trace keeps that span: each lifecycle message, a commit and the question an unacknowledged
 // commit asks is sent as its child, so the transport's `bus.emit` span for it is that span's.

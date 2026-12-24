@@ -8,14 +8,16 @@ namespace Xynolog;
 
 internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, TimeProvider clock, CancellationToken closed, ClientTiming timing)
 {
+    /// <summary>The channels a job is spoken of on: by its worker, and by the dispatcher where it concludes the job
+    /// itself.</summary>
     private static readonly string[] LifecycleChannels =
-        [BusChannels.JobReportProgress.Name, BusChannels.JobFail.Name, BusChannels.JobComplete.Name];
+        [BusChannels.JobReportProgress.Name, BusChannels.JobFail.Name, BusChannels.JobComplete.Name, BusChannels.JobConclude.Name];
 
-    internal Delegation<T> Follow<T>(JobCreateCommand command, ResourceId resource, Func<JobCompleteCommand, T> complete,
-        int? stallMs = null) => new((report, cancellation) => FollowAsync(command, resource, complete, stallMs, report, cancellation));
+    internal Delegation<T> Follow<T>(JobCreateCommand command, Func<JobCompleteCommand, T> complete, int? stallMs = null) =>
+        new((report, cancellation) => FollowAsync(command, complete, stallMs, report, cancellation));
 
-    private async Task<T> FollowAsync<T>(JobCreateCommand command, ResourceId resource, Func<JobCompleteCommand, T> complete,
-        int? stallMs, Action<JobEvent<T>>? report, CancellationToken cancellation)
+    private async Task<T> FollowAsync<T>(JobCreateCommand command, Func<JobCompleteCommand, T> complete, int? stallMs,
+        Action<JobEvent<T>>? report, CancellationToken cancellation)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellation, closed);
         var stop = lifetime.Token;
@@ -24,7 +26,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
         double Now() => clock.GetElapsedTime(start).TotalMilliseconds;
 
         CancellationTokenSource? pollLifetime = null;
-        Task<JobStatusResponse?>? polling = null;
+        Task<Job?>? polling = null;
         void StopPoll()
         {
             pollLifetime?.Cancel();
@@ -75,6 +77,8 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
                                 report?.Invoke(new JobEvent<T>.Failed { Data = failure });
                                 askAt = null;
                                 break;
+                            case Lifecycle.Cancelled:
+                                throw Cancelled(job);
                             case Lifecycle.Complete(var value):
                                 return complete(value);
                         }
@@ -95,16 +99,16 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
                     StopPoll();
                     if (status is not null)
                     {
-                        if (status.JobId != job)
+                        if (MetadataOf(status).Id != job)
                             throw new TransportError(TransportErrorCode.Error, "The status is not the followed job's.");
-                        switch (status.Status)
+                        switch (status)
                         {
-                            case JobStatusResponseStatus.Complete:
-                                return complete(JobCompletion.FromStatus(status, resource));
-                            case JobStatusResponseStatus.Failed:
-                                throw Failed(job, status.Error ?? "Job failed", status.FailureClass);
-                            case JobStatusResponseStatus.Cancelled:
-                                throw new JobError(JobErrorCode.Cancelled, "The job was cancelled.", job);
+                            case Job.JobComplete(var completed):
+                                return complete(JobCompletion.FromStatus(completed));
+                            case Job.JobFailed(var failed):
+                                throw Failed(job, failed.Error, failed.FailureClass);
+                            case Job.JobCancelled:
+                                throw Cancelled(job);
                         }
                     }
                 }
@@ -172,7 +176,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
 
     // An ask that failed with a code the follow rule names, or one given up, is asked again at the next poll; one that
     // failed with any other ends the follower with its error, and the job is not cancelled.
-    private async Task<JobStatusResponse?> PollAsync(JobId job, CancellationToken cancellation)
+    private async Task<Job?> PollAsync(JobId job, CancellationToken cancellation)
     {
         try { return await jobs.StatusAsync(job, cancellation).ConfigureAwait(Spawning.Captures); }
         catch (Exception error) when (error is OperationCanceledException ||
@@ -195,28 +199,52 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
     /// refusal of a frame refused.</summary>
     private static Heard<Lifecycle> Read(Carried carried)
     {
-        if (carried.Channel == BusChannels.JobReportProgress.Name) return Said(BusChannels.JobReportProgress, carried, progress => new Lifecycle.Progress(progress));
-        if (carried.Channel == BusChannels.JobFail.Name) return Said(BusChannels.JobFail, carried, failure => new Lifecycle.Failed(failure));
-        return Said(BusChannels.JobComplete, carried, completion => new Lifecycle.Complete(completion));
+        if (carried.Channel == BusChannels.JobReportProgress.Name) return Said(Bus.Heard(BusChannels.JobReportProgress, carried), progress => new Lifecycle.Progress(progress));
+        if (carried.Channel == BusChannels.JobFail.Name) return Said(Bus.Heard(BusChannels.JobFail, carried), failure => new Lifecycle.Failed(failure));
+        if (carried.Channel == BusChannels.JobComplete.Name) return Said(Bus.Heard(BusChannels.JobComplete, carried), completion => new Lifecycle.Complete(completion));
+        return Bus.Heard(BusChannels.JobConclude, carried) switch
+        {
+            Heard<JobConclusion>.Delivered { Frame: var delivered } => delivered.Payload switch
+            {
+                JobConclusion.CancelledJobConclusion(var cancelled) => Told(delivered, new Lifecycle.Cancelled(cancelled)),
+                // A failed conclusion is a job:fail that states more, which reading it as one leaves behind.
+                JobConclusion.FailedJobConclusion => Said(Bus.Read<JobFailCommand>(carried), failure => new Lifecycle.Failed(failure)),
+            },
+            Heard<JobConclusion>.Refused refused => new Heard<Lifecycle>.Refused(refused.Refusal),
+        };
     }
 
-    private static Heard<Lifecycle> Said<TPayload>(BusChannel<TPayload> channel, Carried carried, Func<TPayload, Lifecycle> said)
-        where TPayload : class =>
-        Bus.Heard(channel, carried) switch
+    private static Heard<Lifecycle> Said<TPayload>(Heard<TPayload> heard, Func<TPayload, Lifecycle> said) where TPayload : class =>
+        heard switch
         {
-            Heard<TPayload>.Delivered { Frame: var delivered } => new Heard<Lifecycle>.Delivered(new Types.Delivered<Lifecycle>
-            {
-                Payload = said(delivered.Payload),
-                CorrelationId = delivered.CorrelationId,
-                Scope = delivered.Scope,
-                UserId = delivered.UserId,
-                Trace = delivered.Trace,
-            }),
+            Heard<TPayload>.Delivered { Frame: var delivered } => Told(delivered, said(delivered.Payload)),
             Heard<TPayload>.Refused refused => new Heard<Lifecycle>.Refused(refused.Refusal),
         };
 
+    /// <summary><paramref name="delivered"/>, its payload read as what it says of its job.</summary>
+    private static Heard<Lifecycle> Told<TPayload>(Types.Delivered<TPayload> delivered, Lifecycle said) =>
+        new Heard<Lifecycle>.Delivered(new Types.Delivered<Lifecycle>
+        {
+            Payload = said,
+            CorrelationId = delivered.CorrelationId,
+            Scope = delivered.Scope,
+            UserId = delivered.UserId,
+            Trace = delivered.Trace,
+        });
+
+    private static JobMetadata MetadataOf(Job job) => job switch
+    {
+        Job.JobPending(var pending) => pending.Metadata,
+        Job.JobRunning(var running) => running.Metadata,
+        Job.JobComplete(var complete) => complete.Metadata,
+        Job.JobFailed(var failed) => failed.Metadata,
+        Job.JobCancelled(var cancelled) => cancelled.Metadata,
+    };
+
     private static JobError Failed(JobId job, string message, FailureClass? classification) =>
         new(JobErrorCode.Failed, message, job, classification);
+
+    private static JobError Cancelled(JobId job) => new(JobErrorCode.Cancelled, "The job was cancelled.", job);
 
     private static JobError Stalled(JobId? job) =>
         new(JobErrorCode.Stalled, "The job stalled without an update.", job);
@@ -229,6 +257,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
     {
         internal sealed record Progress(JobReportProgressCommand Value) : Lifecycle(Value.JobId);
         internal sealed record Failed(JobFailCommand Value) : Lifecycle(Value.JobId);
+        internal sealed record Cancelled(CancelledJobConclusion Value) : Lifecycle(Value.JobId);
         internal sealed record Complete(JobCompleteCommand Value) : Lifecycle(JobCompletion.Id(Value));
     }
 }

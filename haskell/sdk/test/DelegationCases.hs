@@ -10,7 +10,8 @@ import Control.Concurrent.STM
 import Control.Exception (bracket, toException, try)
 import Control.Monad (forM_, unless, void)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
+import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, object, toJSON, (.=))
+import Data.Aeson.KeyMap qualified as KM
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -52,12 +53,37 @@ data Rig = Rig
     requests :: TQueue BusFrame,
     holdCreate :: TVar Bool,
     holdStatus :: TVar Bool,
-    statusValue :: TVar JobStatusResponse,
+    statusValue :: TVar Job,
     jobId :: JobId,
     resourceId :: ResourceId,
     fixtures :: Map.Map Text Value,
     statusCount :: TVar Integer
   }
+
+-- | A fixture's metadata and params as those of the job of a type a rig follows.
+followed :: JobId -> JobType -> JobMetadata -> JobMetadata
+followed identity kind metadata = metadata {jobMetadataId = identity, jobMetadataType = kind}
+
+about :: ResourceId -> JobParams -> JobParams
+about resource params = params {jobParamsResourceId = resource}
+
+-- | The followed job, of the type given, as the queue holds it completed with a result.
+completedJob :: Rig -> JobType -> JobStoredResult -> IO Job
+completedJob rig kind result = do
+  held <- fixture (fixtures rig) "JobComplete"
+  pure (JobJobComplete held {jobCompleteMetadata = followed (jobId rig) kind (jobCompleteMetadata held), jobCompleteParams = about (resourceId rig) (jobCompleteParams held), jobCompleteResult = result})
+
+-- | The followed job as the queue holds it failed for good.
+failedJob :: Rig -> IO Job
+failedJob rig = do
+  held <- fixture (fixtures rig) "JobFailed"
+  pure (JobJobFailed held {jobFailedMetadata = followed (jobId rig) JobTypeMark (jobFailedMetadata held), jobFailedParams = about (resourceId rig) (jobFailedParams held), jobFailedError = "the worker gave up", jobFailedFailureClass = Just FailureClassDeterministic})
+
+-- | The followed job as the queue holds it cancelled.
+cancelledJob :: Rig -> IO Job
+cancelledJob rig = do
+  held <- fixture (fixtures rig) "JobCancelled"
+  pure (JobJobCancelled held {jobCancelledMetadata = followed (jobId rig) JobTypeMark (jobCancelledMetadata held), jobCancelledParams = about (resourceId rig) (jobCancelledParams held)})
 
 newRig :: Map.Map Text Value -> Time.ControlledTime -> IO Rig
 newRig samples clock = do
@@ -69,8 +95,8 @@ newRig samples clock = do
   sourceCell <- newEmptyTMVarIO
   identity <- either (ioError . userError) pure (mkJobId "followed-job")
   resource <- either (ioError . userError) pure (mkResourceId "followed-resource")
-  base <- fixture samples "JobStatusResponse"
-  current <- newTVarIO base {jobStatusResponseJobId = identity, jobStatusResponseStatus = JobStatusResponseStatusRunning, jobStatusResponseType = JobTypeMark}
+  held <- fixture samples "JobRunning"
+  current <- newTVarIO (JobJobRunning held {jobRunningMetadata = followed identity JobTypeMark (jobRunningMetadata held), jobRunningParams = about resource (jobRunningParams held)})
   let answer :: Channel.Channel scope value -> Maybe Text -> value -> IO ()
       answer channel correlation value = do
         source <- atomically (readTMVar sourceCell)
@@ -80,14 +106,14 @@ newRig samples clock = do
         let correlation = busFrameCorrelationId frame
         if busFrameChannel frame == Channel.channelName Channel.JobCreate
           then do
-            held <- readTVarIO createHeld
-            unless held (answer Channel.JobCreated correlation (JobCreatedResult (JobCreatedResultResponse identity)))
+            kept <- readTVarIO createHeld
+            unless kept (answer Channel.JobCreated correlation (JobCreatedResult (JobCreatedResultResponse identity)))
           else
             if busFrameChannel frame == Channel.channelName Channel.JobStatusRequested
               then do
                 atomically (modifyTVar' count (+ 1))
-                held <- readTVarIO statusHeld
-                unless held (readTVarIO current >>= answer Channel.JobStatusResult correlation . (\value -> JobStatusResult value))
+                kept <- readTVarIO statusHeld
+                unless kept (readTVarIO current >>= answer Channel.JobStatusResult correlation . (\value -> JobStatusResult value))
               else
                 if busFrameChannel frame == Channel.channelName Channel.JobCancelRequested
                   then do
@@ -159,6 +185,36 @@ complete rig value =
         Nothing
     )
 
+-- | The dispatcher's word that the job named was cancelled.
+cancellation :: Rig -> JobId -> IO JobConclusion
+cancellation rig identity = do
+  value <- fixture (fixtures rig) "CancelledJobConclusion"
+  pure (JobConclusionCancelledJobConclusion value {cancelledJobConclusionJobId = identity, cancelledJobConclusionResourceId = resourceId rig, cancelledJobConclusionCancelledBy = Just (cancelledJobConclusionRequester value)})
+
+-- | The dispatcher's conclusion of an attempt at the followed job whose worker went silent.
+swept :: Rig -> Integer -> Bool -> IO JobConclusion
+swept rig attempt willRetry = do
+  requester <- either (ioError . userError) pure (mkUserId "did:web:example.org:users:alice")
+  dispatcher <- either (ioError . userError) pure (mkUserId "did:web:example.org:services:dispatcher")
+  pure
+    ( JobConclusionFailedJobConclusion
+        FailedJobConclusion
+          { failedJobConclusionUserId = Just dispatcher,
+            failedJobConclusionJobId = jobId rig,
+            failedJobConclusionJobType = JobTypeMark,
+            failedJobConclusionResourceId = resourceId rig,
+            failedJobConclusionOutcome = FailedJobConclusionOutcomeFailed,
+            failedJobConclusionRequester = requester,
+            failedJobConclusionAttempt = attempt,
+            failedJobConclusionError = "worker presumed dead",
+            failedJobConclusionFailureClass = FailureClassTransient,
+            failedJobConclusionWillRetry = willRetry
+          }
+    )
+
+concluded :: Rig -> JobConclusion -> IO ()
+concluded rig value = Transport.receive (input rig) (BusFrame (Channel.channelName Channel.JobConclude) Nothing (payload Channel.JobConclude value) Nothing)
+
 creationAnswer :: Rig -> BusFrame -> IO ()
 creationAnswer rig frame =
   Transport.receive
@@ -179,6 +235,10 @@ bufferedCases samples = withRig samples $ \rig -> do
   consumer <- async (Running.withReports operation (\events -> Stream.mapM_ (atomically . writeTQueue reports) events))
   asked <- nextRequest rig (Channel.channelName Channel.JobCreate)
   progress rig
+  setback <- swept rig 1 True
+  let unread = case payload Channel.JobConclude setback of BusFramePayload fields -> BusFramePayload (KM.delete "willRetry" fields)
+  Transport.receive (input rig) (BusFrame (Channel.channelName Channel.JobConclude) Nothing unread Nothing)
+  concluded rig setback
   done <- markDone rig
   complete rig done
   Time.settle
@@ -186,7 +246,13 @@ bufferedCases samples = withRig samples $ \rig -> do
   creationAnswer rig asked
   wait consumer >>= require "report consumption lost its terminal result" . (== done)
   notices <- atomically (flushTQueue reports)
-  require "early frames were not released in order after creation" (case notices of [JobEventCreated _, JobEventProgress _, JobEventComplete value] -> value == done; _ -> False)
+  require
+    "early frames were not released in order after creation"
+    ( case notices of
+        [JobEventCreated _, JobEventProgress _, JobEventRefused refused, JobEventFailed failure, JobEventComplete value] ->
+          refused == JobEventRefusedData "job:conclude" "payload.willRetry" FrameRefusalReasonLacks && jobFailCommandAttempt failure == Just 1 && value == done
+        _ -> False
+    )
   twice <- try (Running.await operation) :: IO (Either Running.ConsumptionError MarkJobCompleteCommand)
   require "a delegated job could be created twice" (twice == Left Running.AlreadyConsumed)
   Time.advance (time rig) (3600 * 1000000000)
@@ -212,8 +278,7 @@ retryCases samples = withRig samples $ \rig -> do
         Nothing
     )
   atomically (readTQueue notices) >>= \notice -> require "retryable failure ended the stream" (case notice of JobEventFailed _ -> True; _ -> False)
-  oldStatus <- readTVarIO (statusValue rig)
-  let failed = oldStatus {jobStatusResponseStatus = JobStatusResponseStatusFailed}
+  failed <- failedJob rig
   Transport.receive
     (input rig)
     ( BusFrame
@@ -232,40 +297,95 @@ retryCases samples = withRig samples $ \rig -> do
 
 statusCases :: Map.Map Text Value -> IO ()
 statusCases samples = do
-  forM_ [Nothing, Just JobStatusResponseStatusCancelled, Just JobStatusResponseStatusFailed] $ \ending -> withRig samples $ \rig -> do
-    atomically $ modifyTVar' (statusValue rig) (\value -> value {jobStatusResponseStatus = maybe JobStatusResponseStatusComplete id ending})
+  let unsaid = JobStoredResultEmpty (MkJobStoredResultEmpty KM.empty)
+      ended code message failureClass rig = Left (Report.JobError code (Just (jobId rig)) message failureClass Nothing)
+      -- A completion learned from a status is the job's own, and says nothing the queue does not hold.
+      finished rig =
+        Right
+          MarkJobCompleteCommand
+            { markJobCompleteCommandUserId = Nothing,
+              markJobCompleteCommandAttempt = Nothing,
+              markJobCompleteCommandDurability = Nothing,
+              markJobCompleteCommandJobId = jobId rig,
+              markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark,
+              markJobCompleteCommandResourceId = resourceId rig,
+              markJobCompleteCommandResult = Nothing
+            }
+      endings =
+        [ (\rig -> completedJob rig JobTypeMark unsaid, finished),
+          (cancelledJob, ended Code.JobCancelled Nothing Nothing),
+          (failedJob, ended Code.JobFailed (Just "the worker gave up") (Just FailureClassDeterministic))
+        ]
+  forM_ endings $ \(queued, expected) -> withRig samples $ \rig -> do
+    queued rig >>= atomically . writeTVar (statusValue rig)
     operation <- markRun rig
     worker <- async (try (Running.await operation) :: IO (Either Report.JobError MarkJobCompleteCommand))
     void (nextRequest rig (Channel.channelName Channel.JobCreate))
     Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
     outcome <- wait worker
-    case ending of
-      Nothing -> require "a status completion lost its unreported result" (either (const False) ((== Nothing) . markJobCompleteCommandResult) outcome)
-      Just expected ->
-        require
-          "terminal status did not give its typed job failure"
-          ( either
-              (\problem -> Report.jobErrorCode problem == (if expected == JobStatusResponseStatusCancelled then Code.JobCancelled else Code.JobFailed))
-              (const False)
-              outcome
-          )
+    require ("a status that is an end did not end the follower as it says: " ++ show outcome) (outcome == expected rig)
   forM_ [True, False] $ \wrongType -> withRig samples $ \rig -> do
     otherResult <- fixture samples "YieldJobDone"
-    atomically $
-      modifyTVar'
-        (statusValue rig)
-        ( \value ->
-            value
-              { jobStatusResponseStatus = JobStatusResponseStatusComplete,
-                jobStatusResponseType = if wrongType then JobTypeYield else JobTypeMark,
-                jobStatusResponseResult = if wrongType then Nothing else Just (JobStoredResultJobResult (JobResultYieldJobDone otherResult))
-              }
-        )
+    queued <- if wrongType then completedJob rig JobTypeYield unsaid else completedJob rig JobTypeMark (JobStoredResultJobResult (JobResultYieldJobDone otherResult))
+    atomically (writeTVar (statusValue rig) queued)
     operation <- markRun rig
     worker <- async (try (Running.await operation) :: IO (Either TransportError MarkJobCompleteCommand))
     void (nextRequest rig (Channel.channelName Channel.JobCreate))
     Time.advance (time rig) ((Settings.jobSilenceMs Settings.protocolClientTiming) * 1000000)
     wait worker >>= require "another verb's status became this job's completion" . either ((== Code.TransportError) . transportErrorCode) (const False)
+
+-- | A cancellation the dispatcher announces ends the follower of its job alone, with no status asked for.
+announcedCancellationCase :: Map.Map Text Value -> IO ()
+announcedCancellationCase samples = withRig samples $ \rig -> do
+  operation <- markRun rig
+  notices <- newTQueueIO
+  worker <- async (try (Running.withReports operation (Stream.mapM_ (atomically . writeTQueue notices))) :: IO (Either Report.JobError MarkJobCompleteCommand))
+  void (nextRequest rig (Channel.channelName Channel.JobCreate))
+  another <- either (ioError . userError) pure (mkJobId "another-job")
+  cancellation rig another >>= concluded rig
+  progress rig
+  cancellation rig (jobId rig) >>= concluded rig
+  outcome <- wait worker
+  require ("an announced cancellation did not end its job's follower: " ++ show outcome) (outcome == Left (Report.JobError Code.JobCancelled (Just (jobId rig)) Nothing Nothing Nothing))
+  given <- atomically (flushTQueue notices)
+  require "another job's cancellation was not passed over" (case given of [JobEventCreated _, JobEventProgress _] -> True; _ -> False)
+  Time.advance (time rig) (Settings.jobSilenceMs Settings.protocolClientTiming * 1000000)
+  atomically (isEmptyTQueue (requests rig)) >>= require "a job announced as cancelled was asked for its status"
+
+-- | The conclusion of a job whose worker went silent is the job:fail it stands for: a setback says what a job:fail
+-- names and nothing else, and one that is final ends the follower with its class.
+sweptCase :: Map.Map Text Value -> IO ()
+sweptCase samples = withRig samples $ \rig -> do
+  operation <- markRun rig
+  notices <- newTQueueIO
+  worker <- async (try (Running.withReports operation (Stream.mapM_ (atomically . writeTQueue notices))) :: IO (Either Report.JobError MarkJobCompleteCommand))
+  void (nextRequest rig (Channel.channelName Channel.JobCreate))
+  atomically (readTQueue notices) >>= \notice -> require "creation was not the first report" (case notice of JobEventCreated _ -> True; _ -> False)
+  swept rig 1 True >>= concluded rig
+  setback <- atomically (readTQueue notices)
+  require
+    ("a swept attempt is not the job:fail it stands for: " ++ show setback)
+    ( toJSON setback
+        == object
+          [ "kind" .= ("failed" :: Text),
+            "data"
+              .= object
+                [ "_userId" .= ("did:web:example.org:services:dispatcher" :: Text),
+                  "resourceId" .= resourceId rig,
+                  "jobId" .= jobId rig,
+                  "jobType" .= JobTypeMark,
+                  "attempt" .= (1 :: Integer),
+                  "error" .= ("worker presumed dead" :: Text),
+                  "failureClass" .= FailureClassTransient,
+                  "willRetry" .= True
+                ]
+          ]
+    )
+  Time.advance (time rig) (3 * Settings.jobSilenceMs Settings.protocolClientTiming * 1000000)
+  atomically (isEmptyTQueue (requests rig)) >>= require "the attempt that died was asked about"
+  swept rig 2 False >>= concluded rig
+  outcome <- wait worker
+  require ("a final sweep did not end the follower as the failure it is: " ++ show outcome) (outcome == Left (Report.JobError Code.JobFailed (Just (jobId rig)) (Just "worker presumed dead") (Just FailureClassTransient) Nothing))
 
 stallCases :: Map.Map Text Value -> IO ()
 stallCases samples = forM_ [False, True] $ \beforeCreation -> withRig samples $ \rig -> do
@@ -382,9 +502,9 @@ disposalCases samples = withRig samples $ \rig -> do
 
 delegationCases :: Map.Map Text Value -> IO ()
 delegationCases samples = do
-  outcome <- timeout 15000000 (bufferedCases samples >> retryCases samples >> statusCases samples >> stallCases samples >> defaultStallCase samples >> followCases samples >> disposalCases samples)
+  outcome <- timeout 15000000 (bufferedCases samples >> retryCases samples >> statusCases samples >> announcedCancellationCase samples >> sweptCase samples >> stallCases samples >> defaultStallCase samples >> followCases samples >> disposalCases samples)
   require "delegation lifecycle did not settle" (outcome == Just ())
-  putStrLn "PASS lazy delegation, ordered early reports, retry recovery, status fallback, the follow rule, typed endings, stall cancellation and joined disposal"
+  putStrLn "PASS lazy delegation, ordered early reports, retry recovery, status fallback, the dispatcher's conclusions, the follow rule, typed endings, stall cancellation and joined disposal"
 
 -- Runs the clock table's jobFollower cases through the shared controlled-clock step runner.
 followerClockCases :: FilePath -> Map.Map Text Value -> IO [ClientClockCasesSubject]

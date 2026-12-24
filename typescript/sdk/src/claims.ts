@@ -562,10 +562,10 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       );
       return 'probe-confirmed';
     } catch (error) {
-      // A failure reply (`bus.rejected`) means the question was answered and
-      // the answer was not the annotation. That is not "the annotation is
-      // absent": a read that failed for its own reasons answers on the same
-      // channel. So the job says what was observed, and its reader judges.
+      // A failure reply means the question was answered and the answer was
+      // not the annotation: it is not there (`bus.not-found`), or the read
+      // failed for its own reasons (`bus.rejected`). Neither establishes the
+      // commit, so the job says what was observed, and its reader judges.
       // Anything else (`bus.timeout`, `bus.closed`) means nobody answered.
       // Read from the code the error carries, never by its class: a second
       // copy of @xynolog/core anywhere in the tree makes a class check fail,
@@ -573,7 +573,9 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       // distinction this observation exists to make.
       const code =
         isObject(error) && isString(error.code) ? error.code : undefined;
-      return code === 'bus.rejected' ? 'probe-refused' : 'probe-unreachable';
+      return code === 'bus.not-found' || code === 'bus.rejected'
+        ? 'probe-refused'
+        : 'probe-unreachable';
     }
   }
 

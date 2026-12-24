@@ -194,7 +194,7 @@ job ID, progress, retryable failures, and completion in order. Each delegation
 can be consumed once. Leaving a read stops following the job. Yield's optional
 stall deadline applies to the follower, which asks the queue to cancel the job
 if it stops reporting. A `JobError` carries the shared error code, job ID when
-known, and failure class when the worker supplied one. When an ask for the job's
+known, and failure class when the job's failure states one. When an ask for the job's
 status fails, the follower asks again at the next poll only if the failure's code
 is one Protocol's `follow` rule names; any other failure ends the delegation with
 that `BusRequestError` or `TransportError`, and the job is not cancelled. Each of
@@ -484,7 +484,7 @@ channel, saying "a frame on `<channel>` is not that channel's: " and its first f
 carries a correlation id and states what the failure names, and is otherwise not answered.
 `AnswerAsync` throws what the emit of the answer throws.
 
-A delegation's events tell a refused `job:report-progress`, `job:fail` or `job:complete` as
+A delegation's events tell a refused `job:report-progress`, `job:fail`, `job:complete` or `job:conclude` as
 `JobEvent<T>.Refused`, its `Data` naming the channel, member and reason: it names no job, is no word of
 the job, and starts the silence again neither for the follower nor for a `MarkStateUnit`.
 

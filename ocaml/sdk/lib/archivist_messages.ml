@@ -663,13 +663,33 @@ let table : t =
            : refusals_item);
          ({
             name = "resource-not-found";
-            operations = [ "browse:resource-requested"; "mark:create-request" ];
+            operations =
+              [
+                "browse:resource-requested";
+                "browse:events-requested";
+                "mark:create-request";
+              ];
             code = Some (Not_found : command_error_code);
             situation =
-              "A resource the Archivist holds no view of, one with no events; \
-               and, for `mark:create-request`, a target whose resource's view \
-               holds no representation, so names no media type to annotate.";
+              "A resource with no events, and `__system__`, which names no \
+               resource; and, for `mark:create-request`, a target whose \
+               resource the Archivist holds no view of, or whose view holds no \
+               representation, so names no media type to annotate.";
             message = "Resource not found";
+          }
+           : refusals_item);
+         ({
+            name = "annotated-resource-not-found";
+            operations =
+              [
+                "browse:annotation-requested";
+                "browse:annotation-history-requested";
+              ];
+            code = Some (Not_found : command_error_code);
+            situation =
+              "An annotation asked for on a resource the Archivist holds no \
+               view of: `{resourceId}` is the resource's id.";
+            message = "Resource {resourceId} not found in view storage";
           }
            : refusals_item);
          ({
@@ -679,7 +699,7 @@ let table : t =
                 "browse:annotation-requested";
                 "browse:annotation-history-requested";
               ];
-            code = None;
+            code = Some (Not_found : command_error_code);
             situation = "An annotation the resource's view does not hold.";
             message = "Annotation not found";
           }
@@ -827,7 +847,9 @@ let table : t =
             route = "/resources/{id}/jsonld";
             status = 404;
             code = None;
-            situation = "A resource with no events.";
+            situation =
+              "A resource with no events, and `__system__`, which names no \
+               resource.";
             error = "Resource not found";
           }
            : http_item);

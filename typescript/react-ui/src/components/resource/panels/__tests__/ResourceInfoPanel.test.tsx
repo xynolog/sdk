@@ -458,6 +458,8 @@ describe('ResourceInfoPanel Component', () => {
             resourceId: makeResourceId('res-new1'),
             resourceName: 'Summary of PB',
             truncated: false,
+            citations: 0,
+            citationsDropped: 0,
           }}
           onDismissProgress={onDismissProgress}
         />,
@@ -528,6 +530,8 @@ describe('ResourceInfoPanel Component', () => {
             resourceId: makeResourceId('res-new1'),
             resourceName: 'Summary of PB',
             truncated: false,
+            citations: 0,
+            citationsDropped: 0,
           }}
         />,
       );
@@ -550,6 +554,8 @@ describe('ResourceInfoPanel Component', () => {
             resourceId: makeResourceId('res-new1'),
             resourceName: 'Summary of PB',
             truncated: true,
+            citations: 0,
+            citationsDropped: 0,
           }}
         />,
       );

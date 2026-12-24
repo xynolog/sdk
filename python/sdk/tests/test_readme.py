@@ -245,7 +245,13 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
 
             generation = await asked("job:create", 2)
             answer(made.transport, generation, {"jobId": "job-2"})
-            generated: JsonObject = {"resourceId": "res-summary", "resourceName": "A summary", "truncated": False}
+            generated: JsonObject = {
+                "resourceId": "res-summary",
+                "resourceName": "A summary",
+                "truncated": False,
+                "citations": 0,
+                "citationsDropped": 0,
+            }
             made.transport.deliver(completion("job-2", "yield", generated))
             assert await soon(summarizing) == ResourceId("res-summary")
 

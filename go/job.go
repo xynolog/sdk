@@ -1,7 +1,7 @@
 package xynolog
 
-// Job: a job's lifecycle as it is announced, its status, its cancellation,
-// and, for a worker, the claiming of jobs. Creating a job is Mark.Delegate
+// Job: a job's lifecycle as it is announced, its status, the open jobs, a
+// job's cancellation, and, for a worker, the claiming of jobs. Creating a job is Mark.Delegate
 // and Yield.Delegate.
 
 import (
@@ -15,8 +15,8 @@ import (
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
-// jobNamespace is jobs: their lifecycle, their status, their cancellation,
-// and a worker's claiming of them.
+// jobNamespace is jobs: their lifecycle, their status, the list of the open
+// ones, their cancellation, and a worker's claiming of them.
 type jobNamespace struct {
 	links *links
 }
@@ -45,20 +45,44 @@ func (n *jobNamespace) Fail(ctx context.Context) iter.Seq2[api.Delivered[api.Job
 	return Published(ctx, n.links.own, bus.JobFail)
 }
 
-// Status is a job's status, as the queue holds it.
-func (n *jobNamespace) Status(ctx context.Context, jobID api.JobId) (api.JobStatusResponse, error) {
-	status, err := Request(ctx, n.links.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: jobID})
-	return status.Response, err
+// Conclude is every job:conclude from now on, of every job, until ctx is
+// done: each a cancellation, or the dispatcher's conclusion of a job whose
+// worker went silent, as its outcome says.
+func (n *jobNamespace) Conclude(ctx context.Context) iter.Seq2[api.Delivered[api.JobConclusion], error] {
+	return Published(ctx, n.links.own, bus.JobConclude)
+}
+
+// Status is the job as the queue holds it: which of Job's members it is says
+// its status.
+func (n *jobNamespace) Status(ctx context.Context, jobID api.JobId) (api.Job, error) {
+	answer, err := Request(ctx, n.links.wire, bus.JobStatusRequested, api.JobStatusRequest{JobId: jobID})
+	return answer.Response, err
+}
+
+// List is one page of the knowledge base's open jobs, those pending or
+// running, or of one resource's, oldest first.
+func (n *jobNamespace) List(ctx context.Context, page api.JobListRequest) (api.JobListResponse, error) {
+	answer, err := Request(ctx, n.links.wire, bus.JobListRequested, page)
+	return answer.Response, err
+}
+
+// stateOf is the one of Job's members a job the queue answered with is.
+func stateOf(job api.Job) (any, *TransportError) {
+	held, err := job.Member()
+	if err != nil {
+		return nil, transportErrorWithoutResponse(fmt.Sprintf("The job a status answered is in no state a job has: %v", err), api.TransportErrorCodeError)
+	}
+	return held, nil
 }
 
 // PollUntilComplete asks for a job's status every options.EveryMs until it
 // has ended, giving each answer to onStatus when it is not nil. It gives the
-// status the job ended with. One that has not ended within options.WithinMs
+// job as it ended. One that has not ended within options.WithinMs
 // of the first ask, its asks and the waits between them included, fails as a
 // timeout then: an ask or a wait under way at that instant is cut short. A
 // wait left out (nil, or options nil) is jobPollMs and jobPollTimeoutMs of
 // protocol/specs/src/client/timing.json.
-func (n *jobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, options *api.JobPollOptions, onStatus func(api.JobStatusResponse)) (api.JobStatusResponse, error) {
+func (n *jobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, options *api.JobPollOptions, onStatus func(api.Job)) (api.Job, error) {
 	var stated api.JobPollOptions
 	if options != nil {
 		stated = *options
@@ -70,34 +94,38 @@ func (n *jobNamespace) PollUntilComplete(ctx context.Context, jobID api.JobId, o
 	defer stop()
 	// ended is the failure of a poll whose polling is over: the caller's
 	// ending, or the limit's coming.
-	ended := func(status api.JobStatusResponse) (api.JobStatusResponse, error) {
+	ended := func(job api.Job) (api.Job, error) {
 		if err := ctx.Err(); err != nil {
-			return status, err
+			return job, err
 		}
-		return status, &BusRequestError{Code: api.BusRequestErrorCodeTimeout, Message: fmt.Sprintf("Job polling timeout after %dms", within.Milliseconds())}
+		return job, &BusRequestError{Code: api.BusRequestErrorCodeTimeout, Message: fmt.Sprintf("Job polling timeout after %dms", within.Milliseconds())}
 	}
 	for {
-		status, err := n.Status(polling, jobID)
+		job, err := n.Status(polling, jobID)
 		if err != nil {
 			if polling.Err() != nil {
-				return ended(status)
+				return ended(job)
 			}
-			return status, err
+			return job, err
 		}
 		if onStatus != nil {
-			onStatus(status)
+			onStatus(job)
 		}
-		switch status.Status {
-		case api.JobStatusResponseStatusComplete, api.JobStatusResponseStatusFailed, api.JobStatusResponseStatusCancelled:
-			return status, nil
+		held, unread := stateOf(job)
+		if unread != nil {
+			return job, unread
+		}
+		switch held.(type) {
+		case api.JobComplete, api.JobFailed, api.JobCancelled:
+			return job, nil
 		}
 		select {
 		case <-ctx.Done():
-			return status, ctx.Err()
+			return job, ctx.Err()
 		case <-time.After(min(every, time.Until(deadline))):
 		}
 		if !time.Now().Before(deadline) {
-			return ended(status)
+			return ended(job)
 		}
 	}
 }

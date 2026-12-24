@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""The fingerprint of the generator's workspace (generator-workspace.sh).
+"""The fingerprint of a workspace a container builds a binary from: the
+generator's (generator-workspace.sh) and the Rust SDK's, which the
+conformance run's gateway is built on (conformance-gateway.sh).
 
-Of all the generator's binary is built from: the pinned Protocol's commit,
-the toolchain image's tag, and the workspace as a container is handed it,
+Of all the binary is built from: the commit of the other repository it reads,
+the toolchain that builds it, and the workspace as a container is handed it,
 every entry of it but those named excluded.
 
-    generator-fingerprint.py WORKSPACE REVISION TAG [EXCLUDED ...]
+    workspace-fingerprint.py WORKSPACE REVISION TOOLCHAIN [EXCLUDED ...]
 """
 
 import hashlib
@@ -13,8 +15,8 @@ import os
 import sys
 
 
-def key(workspace: str, revision: str, tag: str, excluded: list[str]) -> str:
-    digest = hashlib.sha256(f"{revision}\0{tag}\0".encode())
+def key(workspace: str, revision: str, toolchain: str, excluded: list[str]) -> str:
+    digest = hashlib.sha256(f"{revision}\0{toolchain}\0".encode())
     for directory, subdirectories, files in os.walk(workspace):
         for name in sorted(subdirectories + files):
             path = os.path.join(directory, name)
@@ -37,9 +39,9 @@ def key(workspace: str, revision: str, tag: str, excluded: list[str]) -> str:
 
 def main() -> None:
     if len(sys.argv) < 4:
-        raise SystemExit("Usage: generator-fingerprint.py WORKSPACE REVISION TAG [EXCLUDED ...]")
-    workspace, revision, tag, *excluded = sys.argv[1:]
-    print(key(workspace, revision, tag, excluded))
+        raise SystemExit("Usage: workspace-fingerprint.py WORKSPACE REVISION TOOLCHAIN [EXCLUDED ...]")
+    workspace, revision, toolchain, *excluded = sys.argv[1:]
+    print(key(workspace, revision, toolchain, excluded))
 
 
 if __name__ == "__main__":

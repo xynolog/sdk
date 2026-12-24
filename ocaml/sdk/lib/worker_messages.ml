@@ -2000,9 +2000,10 @@ let table : t =
             name = "task-unknown";
             level = (Warn : log_level);
             situation =
-              "A yield job whose `task` is none GenerationJobRequest names, \
-               and is the instruction its prompt gives, as it is written (Y2): \
-               `{task}` is the task.";
+              "A yield job whose `task` is none of the `tasks` of \
+               definitions/tables/worker/generation_choices.ml, and is the \
+               instruction its prompt gives, as it is written (Y2): `{task}` \
+               is the task.";
             message =
               "Unknown task \226\128\148 using it verbatim as the framing \
                instruction";
@@ -2014,10 +2015,11 @@ let table : t =
             name = "structure-unknown";
             level = (Warn : log_level);
             situation =
-              "A yield job whose `structure` is not empty and none \
-               GenerationJobRequest names, and is what its prompt asks the \
-               document to be organized as, as it is written (Y2): \
-               `{structure}` is the structure.";
+              "A yield job whose `structure` is not empty and none of the \
+               `structures` of \
+               definitions/tables/worker/generation_choices.ml, and is what \
+               its prompt asks the document to be organized as, as it is \
+               written (Y2): `{structure}` is the structure.";
             message =
               "Unknown structure \226\128\148 passing it through as freeform \
                organization guidance";
@@ -2067,6 +2069,40 @@ let table : t =
                id \226\128\148 dropped";
             fields = [ ("resourceId", "{resourceId}") ];
             carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "citation-repeated";
+            level = (Warn : log_level);
+            situation =
+              "A citation that comes to the annotation another of the \
+               document's citations made, as where a claim names one source \
+               twice (Y7): `{resourceId}` is the resource it cites.";
+            message =
+              "Citation token repeats a citation its claim already makes \
+               \226\128\148 dropped";
+            fields = [ ("resourceId", "{resourceId}") ];
+            carries = [];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "citation-passage-unread";
+            level = (Warn : log_level);
+            situation =
+              "A citation of an annotation that was not to be read when the \
+               citations were made, so that its body names the cited resource \
+               alone (Y7): `{resourceId}` is the resource, and \
+               `{annotationId}` the annotation. `reason` is the failure's \
+               words.";
+            message =
+              "Citation names its resource and no passage \226\128\148 the \
+               annotation it cites was not to be read";
+            fields =
+              [
+                ("resourceId", "{resourceId}");
+                ("annotationId", "{annotationId}");
+              ];
+            carries = [ "reason" ];
           }
            : smelter_messages_logged_item);
          ({

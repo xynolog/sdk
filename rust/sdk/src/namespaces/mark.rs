@@ -151,7 +151,6 @@ impl MarkNamespace for Mark {
             self.links.clone(),
             Following {
                 create: MarkJobCreateCommand::new(resource_id.clone(), params).into(),
-                resource_id: resource_id.clone(),
                 stall: None,
             },
         )

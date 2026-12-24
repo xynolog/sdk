@@ -74,19 +74,19 @@ delegationFailureOf problem =
 
 data Verb completion = Verb
   { heard :: JobCompleteCommand -> Maybe completion,
-    learned :: JobStatusResponse -> ResourceId -> Maybe completion
+    learned :: JobComplete -> Maybe completion
   }
 
 data Follower = Follower Bus.Bus Local.EventBus Bus.BusOptions Timing.Settings Lifetime.Lifetime
 
-data FrameEvent = Advanced JobReportProgressCommand | Finished JobCompleteCommand | FailedAttempt JobFailCommand | Unreadable Bus.FrameRefusal
+data FrameEvent = Advanced JobReportProgressCommand | Finished JobCompleteCommand | FailedAttempt JobFailCommand | CancelledJob JobId | Unreadable Bus.FrameRefusal
 
 type Parent = Maybe Context.Context
 
 data Event
   = CreatedAnswer (Either SomeException JobCreatedResult)
   | Frame Parent FrameEvent
-  | Status Integer (Either SomeException JobStatusResponse)
+  | Status Integer (Either SomeException Job)
   | Stalled Integer
 
 deriveStallDeadlineMs :: Maybe Integer -> Integer
@@ -119,6 +119,7 @@ refusedData refusal = JobEventRefusedData (frameRefusalChannel refusal) (frameRe
 frameIdentity :: FrameEvent -> Maybe JobId
 frameIdentity (Advanced value) = Just (jobReportProgressCommandJobId value)
 frameIdentity (FailedAttempt value) = Just (jobFailCommandJobId value)
+frameIdentity (CancelledJob identity) = Just identity
 frameIdentity (Unreadable _) = Nothing
 frameIdentity (Finished value) = Just $ case value of
   JobCompleteCommandMarkJobCompleteCommand completed -> markJobCompleteCommandJobId completed
@@ -129,21 +130,39 @@ receive events frame parent
   | name == channelName JobReportProgress = offer JobReportProgress Advanced
   | name == channelName Channel.JobComplete = offer Channel.JobComplete Finished
   | name == channelName JobFail = offer JobFail FailedAttempt
+  | name == channelName JobConclude = offer JobConclude concluded
   | otherwise = pure ()
   where
     name = Local.carriedChannel frame
-    offer channel make = case Typed.heard channel frame of
-      Bus.Heard value -> writeTQueue events (Frame parent (make (Bus.deliveredPayload value)))
-      Bus.Refused refusal -> writeTQueue events (Frame parent (Unreadable refusal))
+    offer channel make = writeTQueue events . Frame parent $! said make (Typed.heard channel frame)
+    said make given = case given of
+      Bus.Heard value -> make (Bus.deliveredPayload value)
+      Bus.Refused refusal -> Unreadable refusal
+    concluded conclusion = case conclusion of
+      JobConclusionCancelledJobConclusion cancelled -> CancelledJob (cancelledJobConclusionJobId cancelled)
+      -- A failed conclusion is a job:fail that states more, which reading it as one leaves behind.
+      JobConclusionFailedJobConclusion _ -> said FailedAttempt (Typed.heardAs JobFail frame)
+
+metadataOf :: Job -> JobMetadata
+metadataOf job = case job of
+  JobJobPending held -> jobPendingMetadata held
+  JobJobRunning held -> jobRunningMetadata held
+  JobJobComplete held -> jobCompleteMetadata held
+  JobJobFailed held -> jobFailedMetadata held
+  JobJobCancelled held -> jobCancelledMetadata held
+
+-- | How the follower of a job ends once the job was cancelled, whether it
+-- heard so or learned it from the job's status.
+cancelledJob :: JobId -> JobError
+cancelledJob identity = JobError Code.JobCancelled (Just identity) Nothing Nothing Nothing
 
 follow ::
   Follower ->
   JobCreateCommand ->
   Verb completion ->
-  ResourceId ->
   Maybe Scientific ->
   IO (Running.Running (JobEvent completion) completion)
-follow (Follower wire local clock timing lifetime) command verb resource stallMs = do
+follow (Follower wire local clock timing lifetime) command verb stallMs = do
   when (maybe False (< 0) stallMs) (ioError (userError "negative generation stall deadline"))
   Running.newRunning $ \report -> Lifetime.run lifetime $ mask $ \restore -> do
     events <- newTQueueIO
@@ -238,6 +257,7 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
                 resetStall parent
                 pure Nothing
               FailedAttempt value -> failure value
+              CancelledJob cancelled -> throwIO (cancelledJob cancelled)
         buffered identity held = case held of
           [] -> loop (Just identity) []
           (parent, value) : rest -> consume identity parent value >>= maybe (buffered identity rest) pure
@@ -267,24 +287,24 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
                   Left problem
                     | Retry.retryable Retry.Follow Nothing Nothing False (requestFailureOf problem) -> loop known held
                     | otherwise -> throwIO problem
-                  Right value
+                  Right job
                     | Just identity <- known,
-                      jobStatusResponseJobId value /= identity ->
+                      jobMetadataId (metadataOf job) /= identity ->
                         throwIO (TransportError Code.TransportError "job status names another job" Nothing Nothing)
-                  Right value -> case jobStatusResponseStatus value of
-                    JobStatusResponseStatusPending -> loop known held
-                    JobStatusResponseStatusRunning -> loop known held
-                    JobStatusResponseStatusComplete -> complete (learned verb value resource) >>= maybe (loop known held) pure
-                    JobStatusResponseStatusFailed ->
+                  Right job -> case job of
+                    JobJobPending _ -> loop known held
+                    JobJobRunning _ -> loop known held
+                    JobJobComplete ended -> complete (learned verb ended) >>= maybe (loop known held) pure
+                    JobJobFailed ended ->
                       throwIO
                         ( JobError
                             Code.JobFailed
-                            (Just (jobStatusResponseJobId value))
-                            (jobStatusResponseError value)
-                            (jobStatusResponseFailureClass value)
+                            (Just (jobMetadataId (jobFailedMetadata ended)))
+                            (Just (jobFailedError ended))
+                            (jobFailedFailureClass ended)
                             Nothing
                         )
-                    JobStatusResponseStatusCancelled -> throwIO (JobError Code.JobCancelled (Just (jobStatusResponseJobId value)) Nothing Nothing Nothing)
+                    JobJobCancelled ended -> throwIO (cancelledJob (jobMetadataId (jobCancelledMetadata ended)))
             Stalled generation -> do
               (current, _, parent) <- readTVarIO activity
               if current /= generation
@@ -293,7 +313,7 @@ follow (Follower wire local clock timing lifetime) command verb resource stallMs
                   identity <- readTVarIO activeId
                   mapM_
                     ( \jobId -> void $ Lifetime.start lifetime $ withParent parent $ do
-                        result <- try (Bus.request wire JobCancelRequestedOperation (JobCancelRequest jobId) Nothing)
+                        result <- try (Bus.request wire JobCancelRequestedOperation (JobCancelRequest {jobCancelRequestUserId = Nothing, jobCancelRequestJobId = jobId}) Nothing)
                         case result of
                           Left problem | Just (_ :: SomeAsyncException) <- fromException problem -> throwIO problem
                           _ -> pure ()

@@ -14,7 +14,7 @@ from typing import final, override
 import pytest
 from aio import run, soon, turns
 from json_values import JsonObject
-from kb import refusing, silent
+from kb import job_held, refusing, silent
 from pydantic import JsonValue
 
 from xynolog.bus import Bus
@@ -40,7 +40,11 @@ from xynolog.types import (
     EngineWithLimits,
     FrameRefusal,
     GatheredContext,
-    JobStatusResponse,
+    Job,
+    JobComplete,
+    JobListRequest,
+    JobPending,
+    JobRunning,
     MatchSearchResult,
     ResourceRepresentation,
 )
@@ -336,33 +340,38 @@ def test_a_request_waits_as_long_as_its_client_was_told_and_a_closed_client_ends
     run(scenario())
 
 
-def status(of: str) -> JsonObject:
-    return {
-        "jobId": "job-1",
-        "type": "yield",
-        "status": of,
-        "userId": "did:web:example.org:users:alice",
-        "created": "2026-10-01T00:00:00.000Z",
-    }
-
-
 def test_a_jobs_status_is_asked_for_until_it_has_ended_and_each_answer_is_given_to_whoever_watches() -> None:
     async def scenario() -> None:
         client, transport = world()
-        transport.queue_reply("job:status-requested", [status("pending"), status("running"), status("complete")])
-        watched: list[JobStatusResponse] = []
+        transport.queue_reply("job:status-requested", [job_held("pending"), job_held("running"), job_held("complete")])
+        watched: list[Job] = []
         ended = await soon(client.job.poll_until_complete(JobId("job-1"), every_ms=5, within_ms=5_000, on_status=watched.append))
-        assert ended.status == "complete"
-        assert [answer.status for answer in watched] == ["pending", "running", "complete"]
+        assert isinstance(ended, JobComplete)
+        assert (ended.metadata.id, ended.params.resource_id) == ("job-1", RESOURCE)
+        assert [type(answer) for answer in watched] == [JobPending, JobRunning, JobComplete]
 
         # One that has not ended in time fails as a timeout, having been asked at least once.
-        transport.queue_reply("job:status-requested", [status("running")] * 50)
+        transport.queue_reply("job:status-requested", [job_held("running")] * 50)
         with pytest.raises(BusRequestError, match="Job polling timeout after 30ms") as late:
             await soon(client.job.poll_until_complete(JobId("job-1"), every_ms=10, within_ms=30))
         assert late.value.code == "bus.timeout"
 
         transport.queue_reply("job:cancel-requested", [{"cancelled": True}])
         assert await soon(client.job.cancel(JobId("job-1"))) is True
+        await client.close()
+
+    run(scenario())
+
+
+def test_the_open_jobs_are_listed_a_page_at_a_time_each_as_the_queue_holds_it() -> None:
+    async def scenario() -> None:
+        client, transport = world()
+        transport.queue_reply(
+            "job:list-requested", [{"jobs": [job_held("running"), job_held("pending")], "total": 5, "offset": 3, "limit": 2}]
+        )
+        page = await soon(client.job.list(JobListRequest(offset=3, limit=2)))
+        assert [type(job) for job in page.jobs] == [JobRunning, JobPending]
+        assert (page.total, page.offset, page.limit) == (5, 3, 2)
         await client.close()
 
     run(scenario())

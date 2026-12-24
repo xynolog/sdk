@@ -470,13 +470,13 @@ class _Held(HeldJobRecordMembers):
         try:
             await self._answered(BROWSE_ANNOTATION_REQUESTED, BrowseAnnotationRequest(resource_id=resource_id, annotation_id=annotation_id))
         except XynologError as unconfirmed:
-            # A failure reply (`bus.rejected`) means the question was answered
-            # and the answer was not the annotation. That is not "the
-            # annotation is absent": a read that failed for its own reasons
-            # answers on the same channel. So the job says what was observed,
-            # and its reader judges. Anything else (`bus.timeout`,
-            # `bus.closed`) means nobody answered.
-            refused = isinstance(unconfirmed, BusRequestError) and unconfirmed.code == "bus.rejected"
+            # A failure reply means the question was answered and the answer
+            # was not the annotation: it is not there (`bus.not-found`), or
+            # the read failed for its own reasons (`bus.rejected`). Neither
+            # establishes the commit, so the job says what was observed, and
+            # its reader judges. Anything else (`bus.timeout`, `bus.closed`)
+            # means nobody answered.
+            refused = isinstance(unconfirmed, BusRequestError) and unconfirmed.code in ("bus.not-found", "bus.rejected")
             return "probe-refused" if refused else "probe-unreachable"
         return "probe-confirmed"
 

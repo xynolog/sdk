@@ -55,6 +55,8 @@ import xynolog.types.JobClaimCommand
 import xynolog.types.JobClaimedResult
 import xynolog.types.JobCreateCommand
 import xynolog.types.JobCreatedResult
+import xynolog.types.JobListRequest
+import xynolog.types.JobListResult
 import xynolog.types.JobStatusRequest
 import xynolog.types.JobStatusResult
 import xynolog.types.MarkArchiveCommand
@@ -172,6 +174,10 @@ public object Operations {
         Operation(Channels.JOB_STATUS_REQUESTED, Channels.JOB_STATUS_RESULT, Channels.JOB_STATUS_FAILED, emptyList(), emptyList())
 
     @JvmField
+    public val JOB_LIST_REQUESTED: Operation<JobListRequest, JobListResult, CommandError> =
+        Operation(Channels.JOB_LIST_REQUESTED, Channels.JOB_LIST_RESULT, Channels.JOB_LIST_FAILED, emptyList(), emptyList())
+
+    @JvmField
     public val JOB_LIMITS_REQUESTED: Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> =
         Operation(Channels.JOB_LIMITS_REQUESTED, Channels.JOB_LIMITS_RESULT, Channels.JOB_LIMITS_FAILED, emptyList(), emptyList())
 
@@ -276,6 +282,7 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "gather:limits-requested" to Operations.GATHER_LIMITS_REQUESTED,
     "job:create" to Operations.JOB_CREATE,
     "job:status-requested" to Operations.JOB_STATUS_REQUESTED,
+    "job:list-requested" to Operations.JOB_LIST_REQUESTED,
     "job:limits-requested" to Operations.JOB_LIMITS_REQUESTED,
     "job:cancel-requested" to Operations.JOB_CANCEL_REQUESTED,
     "job:claim" to Operations.JOB_CLAIM,

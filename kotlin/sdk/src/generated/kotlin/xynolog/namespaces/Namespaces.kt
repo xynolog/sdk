@@ -37,12 +37,15 @@ import xynolog.types.GetAnnotationHistoryResponse
 import xynolog.types.GetReferencedByResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
+import xynolog.types.Job
 import xynolog.types.JobCompleteCommand
+import xynolog.types.JobConclusion
 import xynolog.types.JobFailCommand
+import xynolog.types.JobListRequest
+import xynolog.types.JobListResponse
 import xynolog.types.JobPollOptions
 import xynolog.types.JobQueuedEvent
 import xynolog.types.JobReportProgressCommand
-import xynolog.types.JobStatusResponse
 import xynolog.types.KbDescription
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MarkCreateOkResponse
@@ -278,7 +281,7 @@ public interface BeckonNamespace {
     public fun sparkle(annotationId: AnnotationId): Unit
 }
 
-/** Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of them. */
+/** Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for a worker, the claiming of them. */
 public interface JobNamespace {
     public fun queued(): Typed<JobQueuedEvent>
 
@@ -288,15 +291,22 @@ public interface JobNamespace {
 
     public fun fail(): Typed<JobFailCommand>
 
-    public suspend fun status(jobId: JobId): JobStatusResponse
+    public fun conclude(): Typed<JobConclusion>
+
+    public suspend fun status(jobId: JobId): Job
 
     /** `status`, for Java. */
-    public fun statusFuture(jobId: JobId): CompletableFuture<JobStatusResponse>
+    public fun statusFuture(jobId: JobId): CompletableFuture<Job>
 
-    public suspend fun pollUntilComplete(jobId: JobId, options: JobPollOptions? = null, onStatus: ((JobStatusResponse) -> Unit)? = null): JobStatusResponse
+    public suspend fun pollUntilComplete(jobId: JobId, options: JobPollOptions? = null, onStatus: ((Job) -> Unit)? = null): Job
 
     /** `pollUntilComplete`, for Java. */
-    public fun pollUntilCompleteFuture(jobId: JobId, options: JobPollOptions? = null, onStatus: Consumer<JobStatusResponse>? = null): CompletableFuture<JobStatusResponse>
+    public fun pollUntilCompleteFuture(jobId: JobId, options: JobPollOptions? = null, onStatus: Consumer<Job>? = null): CompletableFuture<Job>
+
+    public suspend fun list(page: JobListRequest): JobListResponse
+
+    /** `list`, for Java. */
+    public fun listFuture(page: JobListRequest): CompletableFuture<JobListResponse>
 
     public suspend fun cancel(jobId: JobId): Boolean
 

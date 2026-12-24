@@ -131,9 +131,8 @@ withAnswers fixtures answerOverride action = do
                         (Just Null, "EmptyBusPayload", _) -> value
                         (Just Null, _, _) -> error "surface void answer names a nonempty reply"
                         (Just output, _, _) -> Object (KM.singleton "response" output)
-                        (Nothing, "JobStatusResult", Object outer) -> case KM.lookup "response" outer of
-                          Just (Object response) -> Object (KM.insert "response" (Object (KM.insert "status" (String "complete") response)) outer)
-                          _ -> error "JobStatusResult fixture has no response"
+                        -- A job that has ended, so that a poll of it ends with the first ask.
+                        (Nothing, "JobStatusResult", _) -> maybe (error "no JobComplete fixture") (Object . KM.singleton "response") (Map.lookup "JobComplete" fixtures)
                         -- A claimed job's params are its job type's (WORKER-CONTRACT R3): the sample's mark job highlights.
                         (Nothing, "JobClaimedResult", Object outer) -> case KM.lookup "response" outer of
                           Just (Object response) | Just (Object sent) <- KM.lookup "params" response -> Object (KM.insert "response" (Object (KM.insert "params" (Object (KM.insert "motivation" (String "highlighting") sent)) response)) outer)
@@ -399,6 +398,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     identity <- field "jobId" args
     options <- optional "options" args
     void (Job.pollUntilComplete (Client.job client) identity options Nothing)
+  ("job", "list") -> field "page" args >>= void . Job.list (Client.job client)
   ("job", "cancel") -> field "jobId" args >>= void . Job.cancel (Client.job client)
   ("job", "claim") -> do
     options <- field "options" args
@@ -421,6 +421,7 @@ readEvent client member ready = case member of
   "progress" -> Job.progress (Client.job client) consume
   "complete" -> Job.complete (Client.job client) consume
   "fail" -> Job.fail (Client.job client) consume
+  "conclude" -> Job.conclude (Client.job client) consume
   _ -> ioError (userError "unhandled job event")
   where
     consume :: (ToJSON payload) => Stream (Of (Bus.Heard payload)) IO () -> IO Value

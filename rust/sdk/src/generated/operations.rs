@@ -107,6 +107,11 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "job:status-failed",
     },
     Operation {
+        request: "job:list-requested",
+        result: "job:list-result",
+        failure: "job:list-failed",
+    },
+    Operation {
         request: "job:limits-requested",
         result: "job:limits-result",
         failure: "job:limits-failed",

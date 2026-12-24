@@ -52,4 +52,7 @@ public enum class ScopedChannelName(
 
     @SerialName("job:failed")
     JobFailed("job:failed"),
+
+    @SerialName("job:cancelled")
+    JobCancelled("job:cancelled"),
 }

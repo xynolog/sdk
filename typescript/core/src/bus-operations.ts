@@ -121,6 +121,10 @@ export const BUS_OPERATIONS = {
     result: 'job:status-result',
     failure: 'job:status-failed',
   },
+  'job:list-requested': {
+    result: 'job:list-result',
+    failure: 'job:list-failed',
+  },
   'job:limits-requested': {
     result: 'job:limits-result',
     failure: 'job:limits-failed',
@@ -239,6 +243,7 @@ export const REPLY_NAMES = {
   'gather:limits-requested': [],
   'job:create': [],
   'job:status-requested': [],
+  'job:list-requested': [],
   'job:limits-requested': [],
   'job:cancel-requested': [],
   'job:claim': [],
@@ -300,6 +305,7 @@ export const FAILURE_NAMES = {
   'gather:limits-requested': [],
   'job:create': [],
   'job:status-requested': [],
+  'job:list-requested': [],
   'job:limits-requested': [],
   'job:cancel-requested': [],
   'job:claim': [],

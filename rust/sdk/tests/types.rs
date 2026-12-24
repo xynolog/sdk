@@ -120,7 +120,10 @@ fn a_result_is_one_of_three_told_apart_by_what_each_alone_carries() {
         (7, 5, Some(2), Some(1))
     );
     assert!(matches!(
-        result(json!({ "resourceId": "res-made", "resourceName": "Made", "truncated": false })),
+        result(json!({
+            "resourceId": "res-made", "resourceName": "Made", "truncated": false,
+            "citations": 2, "citationsDropped": 1
+        })),
         Ok(JobResult::YieldJobDone(_))
     ));
     assert!(matches!(
@@ -131,7 +134,11 @@ fn a_result_is_one_of_three_told_apart_by_what_each_alone_carries() {
     for none in [
         json!({ "highlightsFound": 2, "highlightsCreated": 2 }),
         json!({ "kind": "highlight-annotation", "found": 2, "persisted": 2 }),
-        json!({ "found": 2, "persisted": 2, "resourceId": "res-made", "resourceName": "Made", "truncated": false }),
+        json!({
+            "found": 2, "persisted": 2, "resourceId": "res-made", "resourceName": "Made",
+            "truncated": false, "citations": 0, "citationsDropped": 0
+        }),
+        json!({ "resourceId": "res-made", "resourceName": "Made", "truncated": false }),
         json!({ "found": 2, "persisted": 2, "declined": true, "reason": "empty" }),
         json!({ "found": 2 }),
     ] {

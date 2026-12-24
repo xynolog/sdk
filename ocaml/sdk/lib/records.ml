@@ -3643,16 +3643,24 @@ module Graph_citer = struct
 end
 
 module Job_cancel_request = struct
-  type t = { job_id : string }
+  type t = { field_user_id : string option; job_id : string }
 
   let project fields =
     let reader = start fields in
-    { job_id = required reader string "jobId" }
+    {
+      field_user_id = maybe reader string "_userId";
+      job_id = required reader string "jobId";
+    }
 
   let of_model (model : [ `JobCancelRequest ] Models.t) =
     project (fields_of (Models.json model))
 
-  let to_json (value : t) = write [ ("jobId", Some (json_string value.job_id)) ]
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("jobId", Some (json_string value.job_id));
+      ]
 
   let to_model value =
     Models.decode Models.job_cancel_request
@@ -3859,8 +3867,48 @@ module Job_failed_payload = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_cancelled_payload = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    requester : string;
+    cancelled_by : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      requester = required reader string "requester";
+      cancelled_by = maybe reader string "cancelledBy";
+    }
+
+  let of_model (model : [ `JobCancelledPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("requester", Some (json_string value.requester));
+        ("cancelledBy", Option.map json_string value.cancelled_by);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_cancelled_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Yield_job_done = struct
-  type t = { resource_id : string; resource_name : string; truncated : bool }
+  type t = {
+    resource_id : string;
+    resource_name : string;
+    truncated : bool;
+    citations : int;
+    citations_dropped : int;
+  }
 
   let project fields =
     let reader = start fields in
@@ -3868,6 +3916,8 @@ module Yield_job_done = struct
       resource_id = required reader string "resourceId";
       resource_name = required reader string "resourceName";
       truncated = required reader bool "truncated";
+      citations = required reader int "citations";
+      citations_dropped = required reader int "citationsDropped";
     }
 
   let of_model (model : [ `YieldJobDone ] Models.t) =
@@ -3879,6 +3929,8 @@ module Yield_job_done = struct
         ("resourceId", Some (json_string value.resource_id));
         ("resourceName", Some (json_string value.resource_name));
         ("truncated", Some (json_bool value.truncated));
+        ("citations", Some (json_int value.citations));
+        ("citationsDropped", Some (json_int value.citations_dropped));
       ]
 
   let to_model value =
@@ -4199,6 +4251,118 @@ module Job_progress_loading = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Cancelled_job_conclusion = struct
+  module Outcome = struct
+    type t = Cancelled
+
+    let to_string = function Cancelled -> "cancelled"
+    let of_string = function "cancelled" -> Some Cancelled | _ -> None
+  end
+
+  type t = {
+    field_user_id : string option;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    resource_id : string;
+    outcome : Outcome.t;
+    requester : string;
+    cancelled_by : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      resource_id = required reader string "resourceId";
+      outcome = required reader (enum Outcome.of_string) "outcome";
+      requester = required reader string "requester";
+      cancelled_by = maybe reader string "cancelledBy";
+    }
+
+  let of_model (model : [ `CancelledJobConclusion ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("resourceId", Some (json_string value.resource_id));
+        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
+        ("requester", Some (json_string value.requester));
+        ("cancelledBy", Option.map json_string value.cancelled_by);
+      ]
+
+  let to_model value =
+    Models.decode Models.cancelled_job_conclusion
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Failed_job_conclusion = struct
+  module Outcome = struct
+    type t = Failed
+
+    let to_string = function Failed -> "failed"
+    let of_string = function "failed" -> Some Failed | _ -> None
+  end
+
+  type t = {
+    field_user_id : string option;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    resource_id : string;
+    outcome : Outcome.t;
+    requester : string;
+    attempt : int;
+    error : string;
+    failure_class : Enums.Failure_class.t;
+    will_retry : bool;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      resource_id = required reader string "resourceId";
+      outcome = required reader (enum Outcome.of_string) "outcome";
+      requester = required reader string "requester";
+      attempt = required reader int "attempt";
+      error = required reader string "error";
+      failure_class =
+        required reader (enum Enums.Failure_class.of_string) "failureClass";
+      will_retry = required reader bool "willRetry";
+    }
+
+  let of_model (model : [ `FailedJobConclusion ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("resourceId", Some (json_string value.resource_id));
+        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
+        ("requester", Some (json_string value.requester));
+        ("attempt", Some (json_int value.attempt));
+        ("error", Some (json_string value.error));
+        ( "failureClass",
+          Some ((json_enum Enums.Failure_class.to_string) value.failure_class)
+        );
+        ("willRetry", Some (json_bool value.will_retry));
+      ]
+
+  let to_model value =
+    Models.decode Models.failed_job_conclusion
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Mark_job_done = struct
   type t = {
     found : int;
@@ -4429,6 +4593,32 @@ module Principal_profiled_payload = struct
   let to_model value =
     Models.decode Models.principal_profiled_payload
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_list_request = struct
+  type t = { resource_id : string option; offset : int; limit : int }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = maybe reader string "resourceId";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
+    }
+
+  let of_model (model : [ `JobListRequest ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Option.map json_string value.resource_id);
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_list_request (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_status_request = struct
@@ -5166,48 +5356,6 @@ module Settings_theme_changed_event = struct
 
   let to_model value =
     Models.decode Models.settings_theme_changed_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Specific_resource = struct
-  module Type_ = struct
-    type t = SpecificResource
-
-    let to_string = function SpecificResource -> "SpecificResource"
-
-    let of_string = function
-      | "SpecificResource" -> Some SpecificResource
-      | _ -> None
-  end
-
-  type t = {
-    type_ : Type_.t;
-    source : string;
-    purpose : Enums.Body_purpose.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      type_ = required reader (enum Type_.of_string) "type";
-      source = required reader string "source";
-      purpose = maybe reader (enum Enums.Body_purpose.of_string) "purpose";
-    }
-
-  let of_model (model : [ `SpecificResource ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("type", Some ((json_enum Type_.to_string) value.type_));
-        ("source", Some (json_string value.source));
-        ( "purpose",
-          Option.map (json_enum Enums.Body_purpose.to_string) value.purpose );
-      ]
-
-  let to_model value =
-    Models.decode Models.specific_resource
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -14386,87 +14534,6 @@ module Selector = struct
     Models.decode Models.selector (Yojson.Raw.to_string (to_json value))
 end
 
-module Annotation_body = struct
-  type t =
-    | TextualBody of Textual_body.t
-    | SpecificResource of Specific_resource.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "type"; "value" ];
-          allowed = None;
-          fixed =
-            [
-              ("type", [ Text_value "TextualBody" ]);
-              ( "purpose",
-                [
-                  Text_value "assessing";
-                  Text_value "bookmarking";
-                  Text_value "classifying";
-                  Text_value "commenting";
-                  Text_value "describing";
-                  Text_value "editing";
-                  Text_value "highlighting";
-                  Text_value "identifying";
-                  Text_value "linking";
-                  Text_value "moderating";
-                  Text_value "questioning";
-                  Text_value "replying";
-                  Text_value "tagging";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "type"; "source" ];
-          allowed = None;
-          fixed =
-            [
-              ("type", [ Text_value "SpecificResource" ]);
-              ( "purpose",
-                [
-                  Text_value "assessing";
-                  Text_value "bookmarking";
-                  Text_value "classifying";
-                  Text_value "commenting";
-                  Text_value "describing";
-                  Text_value "editing";
-                  Text_value "highlighting";
-                  Text_value "identifying";
-                  Text_value "linking";
-                  Text_value "moderating";
-                  Text_value "questioning";
-                  Text_value "replying";
-                  Text_value "tagging";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> TextualBody ((record Textual_body.project) value)
-    | 1 -> SpecificResource ((record Specific_resource.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `AnnotationBody ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | TextualBody value -> Textual_body.to_json value
-    | SpecificResource value -> Specific_resource.to_json value
-
-  let to_model value =
-    Models.decode Models.annotation_body (Yojson.Raw.to_string (to_json value))
-end
-
 module Agent = struct
   type t =
     | AgentPerson of Agent_person.t
@@ -14976,8 +15043,23 @@ module Job_result = struct
       [
         {
           kind = Object_kind;
-          required = [ "resourceId"; "resourceName"; "truncated" ];
-          allowed = Some [ "resourceId"; "resourceName"; "truncated" ];
+          required =
+            [
+              "resourceId";
+              "resourceName";
+              "truncated";
+              "citations";
+              "citationsDropped";
+            ];
+          allowed =
+            Some
+              [
+                "resourceId";
+                "resourceName";
+                "truncated";
+                "citations";
+                "citationsDropped";
+              ];
           fixed = [];
           values = None;
         };
@@ -15271,8 +15353,23 @@ module Yield_job_result = struct
       [
         {
           kind = Object_kind;
-          required = [ "resourceId"; "resourceName"; "truncated" ];
-          allowed = Some [ "resourceId"; "resourceName"; "truncated" ];
+          required =
+            [
+              "resourceId";
+              "resourceName";
+              "truncated";
+              "citations";
+              "citationsDropped";
+            ];
+          allowed =
+            Some
+              [
+                "resourceId";
+                "resourceName";
+                "truncated";
+                "citations";
+                "citationsDropped";
+              ];
           fixed = [];
           values = None;
         };
@@ -16704,6 +16801,76 @@ module Weaver_health_reconcile = struct
       ]
 end
 
+module Job_conclusion = struct
+  type t =
+    | CancelledJobConclusion of Cancelled_job_conclusion.t
+    | FailedJobConclusion of Failed_job_conclusion.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required =
+            [ "jobId"; "jobType"; "resourceId"; "outcome"; "requester" ];
+          allowed = None;
+          fixed =
+            [
+              ("jobType", [ Text_value "mark"; Text_value "yield" ]);
+              ("outcome", [ Text_value "cancelled" ]);
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required =
+            [
+              "jobId";
+              "jobType";
+              "resourceId";
+              "outcome";
+              "requester";
+              "attempt";
+              "error";
+              "failureClass";
+              "willRetry";
+            ];
+          allowed = None;
+          fixed =
+            [
+              ("jobType", [ Text_value "mark"; Text_value "yield" ]);
+              ("outcome", [ Text_value "failed" ]);
+              ( "failureClass",
+                [
+                  Text_value "transient";
+                  Text_value "deterministic";
+                  Text_value "withheld";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        CancelledJobConclusion ((record Cancelled_job_conclusion.project) value)
+    | 1 -> FailedJobConclusion ((record Failed_job_conclusion.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `JobConclusion ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | CancelledJobConclusion value -> Cancelled_job_conclusion.to_json value
+    | FailedJobConclusion value -> Failed_job_conclusion.to_json value
+
+  let to_model value =
+    Models.decode Models.job_conclusion (Yojson.Raw.to_string (to_json value))
+end
+
 module Conformance_driver_line_failed = struct
   type t = { id : int; error : Conformance_failure.t }
 
@@ -16856,157 +17023,6 @@ module Attributed_event = struct
 
   let to_model value =
     Models.decode Models.attributed_event (Yojson.Raw.to_string (to_json value))
-end
-
-module Bind_body_operation = struct
-  module Op = struct
-    type t = Add | Remove | Replace
-
-    let to_string = function
-      | Add -> "add"
-      | Remove -> "remove"
-      | Replace -> "replace"
-
-    let of_string = function
-      | "add" -> Some Add
-      | "remove" -> Some Remove
-      | "replace" -> Some Replace
-      | _ -> None
-  end
-
-  type t = {
-    op : Op.t;
-    item : Annotation_body.t option;
-    old_item : Annotation_body.t option;
-    new_item : Annotation_body.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      op = required reader (enum Op.of_string) "op";
-      item = maybe reader Annotation_body.read "item";
-      old_item = maybe reader Annotation_body.read "oldItem";
-      new_item = maybe reader Annotation_body.read "newItem";
-    }
-
-  let of_model (model : [ `BindBodyOperation ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("op", Some ((json_enum Op.to_string) value.op));
-        ("item", Option.map Annotation_body.to_json value.item);
-        ("oldItem", Option.map Annotation_body.to_json value.old_item);
-        ("newItem", Option.map Annotation_body.to_json value.new_item);
-      ]
-
-  let to_model value =
-    Models.decode Models.bind_body_operation
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Body_operation_add = struct
-  module Op = struct
-    type t = Add
-
-    let to_string = function Add -> "add"
-    let of_string = function "add" -> Some Add | _ -> None
-  end
-
-  type t = { op : Op.t; item : Annotation_body.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      op = required reader (enum Op.of_string) "op";
-      item = required reader Annotation_body.read "item";
-    }
-
-  let of_model (model : [ `BodyOperationAdd ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("op", Some ((json_enum Op.to_string) value.op));
-        ("item", Some (Annotation_body.to_json value.item));
-      ]
-
-  let to_model value =
-    Models.decode Models.body_operation_add
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Body_operation_remove = struct
-  module Op = struct
-    type t = Remove
-
-    let to_string = function Remove -> "remove"
-    let of_string = function "remove" -> Some Remove | _ -> None
-  end
-
-  type t = { op : Op.t; item : Annotation_body.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      op = required reader (enum Op.of_string) "op";
-      item = required reader Annotation_body.read "item";
-    }
-
-  let of_model (model : [ `BodyOperationRemove ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("op", Some ((json_enum Op.to_string) value.op));
-        ("item", Some (Annotation_body.to_json value.item));
-      ]
-
-  let to_model value =
-    Models.decode Models.body_operation_remove
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Body_operation_replace = struct
-  module Op = struct
-    type t = Replace
-
-    let to_string = function Replace -> "replace"
-    let of_string = function "replace" -> Some Replace | _ -> None
-  end
-
-  type t = {
-    op : Op.t;
-    old_item : Annotation_body.t;
-    new_item : Annotation_body.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      op = required reader (enum Op.of_string) "op";
-      old_item = required reader Annotation_body.read "oldItem";
-      new_item = required reader Annotation_body.read "newItem";
-    }
-
-  let of_model (model : [ `BodyOperationReplace ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("op", Some ((json_enum Op.to_string) value.op));
-        ("oldItem", Some (Annotation_body.to_json value.old_item));
-        ("newItem", Some (Annotation_body.to_json value.new_item));
-      ]
-
-  let to_model value =
-    Models.decode Models.body_operation_replace
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Browse_profiles_result = struct
@@ -18140,96 +18156,6 @@ module Annotation_selector = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Annotation_bodies = struct
-  type t =
-    | AnnotationBody of Annotation_body.t
-    | List of Annotation_body.t list
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "type"; "value" ];
-          allowed = None;
-          fixed =
-            [
-              ("type", [ Text_value "TextualBody" ]);
-              ( "purpose",
-                [
-                  Text_value "assessing";
-                  Text_value "bookmarking";
-                  Text_value "classifying";
-                  Text_value "commenting";
-                  Text_value "describing";
-                  Text_value "editing";
-                  Text_value "highlighting";
-                  Text_value "identifying";
-                  Text_value "linking";
-                  Text_value "moderating";
-                  Text_value "questioning";
-                  Text_value "replying";
-                  Text_value "tagging";
-                ] );
-            ];
-          values = None;
-        };
-        {
-          kind = Object_kind;
-          required = [ "type"; "source" ];
-          allowed = None;
-          fixed =
-            [
-              ("type", [ Text_value "SpecificResource" ]);
-              ( "purpose",
-                [
-                  Text_value "assessing";
-                  Text_value "bookmarking";
-                  Text_value "classifying";
-                  Text_value "commenting";
-                  Text_value "describing";
-                  Text_value "editing";
-                  Text_value "highlighting";
-                  Text_value "identifying";
-                  Text_value "linking";
-                  Text_value "moderating";
-                  Text_value "questioning";
-                  Text_value "replying";
-                  Text_value "tagging";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = List_kind;
-          required = [];
-          allowed = None;
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> AnnotationBody (Annotation_body.read value)
-    | 1 -> List ((list Annotation_body.read) value)
-    | _ -> assert false
-
-  let of_model (model : [ `AnnotationBodies ] Models.t) =
-    read (Models.json model)
-
-  let to_json = function
-    | AnnotationBody value -> Annotation_body.to_json value
-    | List value -> (json_list Annotation_body.to_json) value
-
-  let to_model value =
-    Models.decode Models.annotation_bodies
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module One_or_more_agents = struct
   type t = Agent of Agent.t | List of Agent.t list
 
@@ -18412,8 +18338,23 @@ module Job_stored_result = struct
         };
         {
           kind = Object_kind;
-          required = [ "resourceId"; "resourceName"; "truncated" ];
-          allowed = Some [ "resourceId"; "resourceName"; "truncated" ];
+          required =
+            [
+              "resourceId";
+              "resourceName";
+              "truncated";
+              "citations";
+              "citationsDropped";
+            ];
+          allowed =
+            Some
+              [
+                "resourceId";
+                "resourceName";
+                "truncated";
+                "citations";
+                "citationsDropped";
+              ];
           fixed = [];
           values = None;
         };
@@ -19904,42 +19845,6 @@ module Annotation_target = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Bind_update_body_command = struct
-  type t = {
-    field_user_id : string option;
-    annotation_id : string;
-    resource_id : string;
-    operations : Bind_body_operation.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      annotation_id = required reader string "annotationId";
-      resource_id = required reader string "resourceId";
-      operations =
-        required reader (list (record Bind_body_operation.project)) "operations";
-    }
-
-  let of_model (model : [ `BindUpdateBodyCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("annotationId", Some (json_string value.annotation_id));
-        ("resourceId", Some (json_string value.resource_id));
-        ( "operations",
-          Some ((json_list Bind_body_operation.to_json) value.operations) );
-      ]
-
-  let to_model value =
-    Models.decode Models.bind_update_body_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Browse_directory_result = struct
   type t = { response : Browse_directory_result_response.t }
 
@@ -20252,42 +20157,6 @@ module Mark_requested_event = struct
 
   let to_model value =
     Models.decode Models.mark_requested_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_submit_event = struct
-  type t = {
-    source : string;
-    motivation : Enums.Motivation.t;
-    selector : Annotation_selector.t;
-    body : Annotation_bodies.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      source = required reader string "source";
-      motivation =
-        required reader (enum Enums.Motivation.of_string) "motivation";
-      selector = required reader Annotation_selector.read "selector";
-      body = maybe reader Annotation_bodies.read "body";
-    }
-
-  let of_model (model : [ `MarkSubmitEvent ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("source", Some (json_string value.source));
-        ( "motivation",
-          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
-        ("selector", Some (Annotation_selector.to_json value.selector));
-        ("body", Option.map Annotation_bodies.to_json value.body);
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_submit_event
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -20672,6 +20541,51 @@ module Scored_resource = struct
     Models.decode Models.scored_resource (Yojson.Raw.to_string (to_json value))
 end
 
+module Specific_resource = struct
+  module Type_ = struct
+    type t = SpecificResource
+
+    let to_string = function SpecificResource -> "SpecificResource"
+
+    let of_string = function
+      | "SpecificResource" -> Some SpecificResource
+      | _ -> None
+  end
+
+  type t = {
+    type_ : Type_.t;
+    source : string;
+    selector : Annotation_selector.t option;
+    purpose : Enums.Body_purpose.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      source = required reader string "source";
+      selector = maybe reader Annotation_selector.read "selector";
+      purpose = maybe reader (enum Enums.Body_purpose.of_string) "purpose";
+    }
+
+  let of_model (model : [ `SpecificResource ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("source", Some (json_string value.source));
+        ("selector", Option.map Annotation_selector.to_json value.selector);
+        ( "purpose",
+          Option.map (json_enum Enums.Body_purpose.to_string) value.purpose );
+      ]
+
+  let to_model value =
+    Models.decode Models.specific_resource
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Yield_create_command = struct
   type t = {
     field_user_id : string option;
@@ -20896,6 +20810,7 @@ module Job_cancelled = struct
     params : Job_params.t;
     started_at : string option;
     completed_at : string;
+    cancelled_by : string option;
   }
 
   let project fields =
@@ -20906,6 +20821,7 @@ module Job_cancelled = struct
       params = required reader (record Job_params.project) "params";
       started_at = maybe reader string "startedAt";
       completed_at = required reader string "completedAt";
+      cancelled_by = maybe reader string "cancelledBy";
     }
 
   let of_model (model : [ `JobCancelled ] Models.t) =
@@ -20919,6 +20835,7 @@ module Job_cancelled = struct
         ("params", Some (Job_params.to_json value.params));
         ("startedAt", Option.map json_string value.started_at);
         ("completedAt", Some (json_string value.completed_at));
+        ("cancelledBy", Option.map json_string value.cancelled_by);
       ]
 
   let to_model value =
@@ -21448,61 +21365,6 @@ module Worker_engine_health = struct
   let to_model value =
     Models.decode Models.worker_engine_health
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Body_operation = struct
-  type t =
-    | BodyOperationAdd of Body_operation_add.t
-    | BodyOperationRemove of Body_operation_remove.t
-    | BodyOperationReplace of Body_operation_replace.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "op"; "item" ];
-          allowed = None;
-          fixed = [ ("op", [ Text_value "add" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "op"; "item" ];
-          allowed = None;
-          fixed = [ ("op", [ Text_value "remove" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "op"; "oldItem"; "newItem" ];
-          allowed = None;
-          fixed = [ ("op", [ Text_value "replace" ]) ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> BodyOperationAdd ((record Body_operation_add.project) value)
-    | 1 -> BodyOperationRemove ((record Body_operation_remove.project) value)
-    | 2 -> BodyOperationReplace ((record Body_operation_replace.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `BodyOperation ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | BodyOperationAdd value -> Body_operation_add.to_json value
-    | BodyOperationRemove value -> Body_operation_remove.to_json value
-    | BodyOperationReplace value -> Body_operation_replace.to_json value
-
-  let to_model value =
-    Models.decode Models.body_operation (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_stored_progress = struct
@@ -22518,32 +22380,6 @@ module Conformance_driver_line_emission_emission = struct
       ]
 end
 
-module Annotation_body_updated_payload = struct
-  type t = { annotation_id : string; operations : Body_operation.t list }
-
-  let project fields =
-    let reader = start fields in
-    {
-      annotation_id = required reader string "annotationId";
-      operations = required reader (list Body_operation.read) "operations";
-    }
-
-  let of_model (model : [ `AnnotationBodyUpdatedPayload ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("annotationId", Some (json_string value.annotation_id));
-        ( "operations",
-          Some ((json_list Body_operation.to_json) value.operations) );
-      ]
-
-  let to_model value =
-    Models.decode Models.annotation_body_updated_payload
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Browse_annotation_history_result = struct
   type t = { response : Get_annotation_history_response.t }
 
@@ -22622,39 +22458,6 @@ module Clone_resource_with_token_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Create_annotation_request = struct
-  type t = {
-    motivation : Enums.Motivation.t;
-    target : Annotation_target.t;
-    body : Annotation_bodies.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      motivation =
-        required reader (enum Enums.Motivation.of_string) "motivation";
-      target = required reader (record Annotation_target.project) "target";
-      body = maybe reader Annotation_bodies.read "body";
-    }
-
-  let of_model (model : [ `CreateAnnotationRequest ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "motivation",
-          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
-        ("target", Some (Annotation_target.to_json value.target));
-        ("body", Option.map Annotation_bodies.to_json value.body);
-      ]
-
-  let to_model value =
-    Models.decode Models.create_annotation_request
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Gather_referenced_by_result = struct
   type t = { response : Get_referenced_by_response.t }
 
@@ -22704,84 +22507,6 @@ module Get_resource_by_token_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_status_response = struct
-  module Status = struct
-    type t = Pending | Running | Complete | Failed | Cancelled
-
-    let to_string = function
-      | Pending -> "pending"
-      | Running -> "running"
-      | Complete -> "complete"
-      | Failed -> "failed"
-      | Cancelled -> "cancelled"
-
-    let of_string = function
-      | "pending" -> Some Pending
-      | "running" -> Some Running
-      | "complete" -> Some Complete
-      | "failed" -> Some Failed
-      | "cancelled" -> Some Cancelled
-      | _ -> None
-  end
-
-  type t = {
-    job_id : string;
-    type_ : Enums.Job_type.t;
-    status : Status.t;
-    user_id : string;
-    created : string;
-    started_at : string option;
-    completed_at : string option;
-    error : string option;
-    failure_class : Enums.Failure_class.t option;
-    progress : Job_stored_progress.t option;
-    result : Job_stored_result.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      type_ = required reader (enum Enums.Job_type.of_string) "type";
-      status = required reader (enum Status.of_string) "status";
-      user_id = required reader string "userId";
-      created = required reader string "created";
-      started_at = maybe reader string "startedAt";
-      completed_at = maybe reader string "completedAt";
-      error = maybe reader string "error";
-      failure_class =
-        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
-      progress = maybe reader Job_stored_progress.read "progress";
-      result = maybe reader Job_stored_result.read "result";
-    }
-
-  let of_model (model : [ `JobStatusResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("type", Some ((json_enum Enums.Job_type.to_string) value.type_));
-        ("status", Some ((json_enum Status.to_string) value.status));
-        ("userId", Some (json_string value.user_id));
-        ("created", Some (json_string value.created));
-        ("startedAt", Option.map json_string value.started_at);
-        ("completedAt", Option.map json_string value.completed_at);
-        ("error", Option.map json_string value.error);
-        ( "failureClass",
-          Option.map
-            (json_enum Enums.Failure_class.to_string)
-            value.failure_class );
-        ("progress", Option.map Job_stored_progress.to_json value.progress);
-        ("result", Option.map Job_stored_result.to_json value.result);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_status_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module List_resources_response = struct
   type t = {
     resources : Resource_descriptor.t list;
@@ -22815,41 +22540,6 @@ module List_resources_response = struct
 
   let to_model value =
     Models.decode Models.list_resources_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_update_body_command = struct
-  type t = {
-    field_user_id : string option;
-    annotation_id : string;
-    resource_id : string;
-    operations : Body_operation.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      annotation_id = required reader string "annotationId";
-      resource_id = required reader string "resourceId";
-      operations = required reader (list Body_operation.read) "operations";
-    }
-
-  let of_model (model : [ `MarkUpdateBodyCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("annotationId", Some (json_string value.annotation_id));
-        ("resourceId", Some (json_string value.resource_id));
-        ( "operations",
-          Some ((json_list Body_operation.to_json) value.operations) );
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_update_body_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -22929,32 +22619,6 @@ module Match_resources_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Update_annotation_body_request = struct
-  type t = { resource_id : string; operations : Body_operation.t list }
-
-  let project fields =
-    let reader = start fields in
-    {
-      resource_id = required reader string "resourceId";
-      operations = required reader (list Body_operation.read) "operations";
-    }
-
-  let of_model (model : [ `UpdateAnnotationBodyRequest ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("resourceId", Some (json_string value.resource_id));
-        ( "operations",
-          Some ((json_list Body_operation.to_json) value.operations) );
-      ]
-
-  let to_model value =
-    Models.decode Models.update_annotation_body_request
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Job_running = struct
   module Status = struct
     type t = Running
@@ -22969,6 +22633,7 @@ module Job_running = struct
     params : Job_params.t;
     started_at : string;
     progress : Job_stored_progress.t;
+    cancel_requested_by : string option;
   }
 
   let project fields =
@@ -22979,6 +22644,7 @@ module Job_running = struct
       params = required reader (record Job_params.project) "params";
       started_at = required reader string "startedAt";
       progress = required reader Job_stored_progress.read "progress";
+      cancel_requested_by = maybe reader string "cancelRequestedBy";
     }
 
   let of_model (model : [ `JobRunning ] Models.t) =
@@ -22992,6 +22658,7 @@ module Job_running = struct
         ("params", Some (Job_params.to_json value.params));
         ("startedAt", Some (json_string value.started_at));
         ("progress", Some (Job_stored_progress.to_json value.progress));
+        ("cancelRequestedBy", Option.map json_string value.cancel_requested_by);
       ]
 
   let to_model value =
@@ -23483,6 +23150,87 @@ module Annotation_target_value = struct
     | AnnotationTarget value -> Annotation_target.to_json value
 end
 
+module Annotation_body = struct
+  type t =
+    | TextualBody of Textual_body.t
+    | SpecificResource of Specific_resource.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "value" ];
+          allowed = None;
+          fixed =
+            [
+              ("type", [ Text_value "TextualBody" ]);
+              ( "purpose",
+                [
+                  Text_value "assessing";
+                  Text_value "bookmarking";
+                  Text_value "classifying";
+                  Text_value "commenting";
+                  Text_value "describing";
+                  Text_value "editing";
+                  Text_value "highlighting";
+                  Text_value "identifying";
+                  Text_value "linking";
+                  Text_value "moderating";
+                  Text_value "questioning";
+                  Text_value "replying";
+                  Text_value "tagging";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "source" ];
+          allowed = None;
+          fixed =
+            [
+              ("type", [ Text_value "SpecificResource" ]);
+              ( "purpose",
+                [
+                  Text_value "assessing";
+                  Text_value "bookmarking";
+                  Text_value "classifying";
+                  Text_value "commenting";
+                  Text_value "describing";
+                  Text_value "editing";
+                  Text_value "highlighting";
+                  Text_value "identifying";
+                  Text_value "linking";
+                  Text_value "moderating";
+                  Text_value "questioning";
+                  Text_value "replying";
+                  Text_value "tagging";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> TextualBody ((record Textual_body.project) value)
+    | 1 -> SpecificResource ((record Specific_resource.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `AnnotationBody ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | TextualBody value -> Textual_body.to_json value
+    | SpecificResource value -> Specific_resource.to_json value
+
+  let to_model value =
+    Models.decode Models.annotation_body (Yojson.Raw.to_string (to_json value))
+end
+
 module Browse_engines_result_response = struct
   type t = { engines : Engine_entry.t list }
 
@@ -23687,81 +23435,155 @@ module Conformance_driver_line_emission = struct
       ]
 end
 
-module Annotation = struct
-  module Field_context = struct
-    type t = Http___www_w3_org_ns_anno_jsonld
+module Bind_body_operation = struct
+  module Op = struct
+    type t = Add | Remove | Replace
 
     let to_string = function
-      | Http___www_w3_org_ns_anno_jsonld -> "http://www.w3.org/ns/anno.jsonld"
+      | Add -> "add"
+      | Remove -> "remove"
+      | Replace -> "replace"
 
     let of_string = function
-      | "http://www.w3.org/ns/anno.jsonld" ->
-          Some Http___www_w3_org_ns_anno_jsonld
+      | "add" -> Some Add
+      | "remove" -> Some Remove
+      | "replace" -> Some Replace
       | _ -> None
   end
 
-  module Type_ = struct
-    type t = Annotation
-
-    let to_string = function Annotation -> "Annotation"
-    let of_string = function "Annotation" -> Some Annotation | _ -> None
-  end
-
   type t = {
-    field_context : Field_context.t;
-    type_ : Type_.t;
-    id : string;
-    motivation : Enums.Motivation.t;
-    target : Annotation_target_value.t;
-    body : Annotation_bodies.t option;
-    creator : Agent.t option;
-    created : string;
-    modified : string option;
-    generator : One_or_more_agents.t option;
-    was_attributed_to : One_or_more_agents.t option;
+    op : Op.t;
+    item : Annotation_body.t option;
+    old_item : Annotation_body.t option;
+    new_item : Annotation_body.t option;
   }
 
   let project fields =
     let reader = start fields in
     {
-      field_context = required reader (enum Field_context.of_string) "@context";
-      type_ = required reader (enum Type_.of_string) "type";
-      id = required reader string "id";
-      motivation =
-        required reader (enum Enums.Motivation.of_string) "motivation";
-      target = required reader Annotation_target_value.read "target";
-      body = maybe reader Annotation_bodies.read "body";
-      creator = maybe reader Agent.read "creator";
-      created = required reader string "created";
-      modified = maybe reader string "modified";
-      generator = maybe reader One_or_more_agents.read "generator";
-      was_attributed_to = maybe reader One_or_more_agents.read "wasAttributedTo";
+      op = required reader (enum Op.of_string) "op";
+      item = maybe reader Annotation_body.read "item";
+      old_item = maybe reader Annotation_body.read "oldItem";
+      new_item = maybe reader Annotation_body.read "newItem";
     }
 
-  let of_model (model : [ `Annotation ] Models.t) =
+  let of_model (model : [ `BindBodyOperation ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ( "@context",
-          Some ((json_enum Field_context.to_string) value.field_context) );
-        ("type", Some ((json_enum Type_.to_string) value.type_));
-        ("id", Some (json_string value.id));
-        ( "motivation",
-          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
-        ("target", Some (Annotation_target_value.to_json value.target));
-        ("body", Option.map Annotation_bodies.to_json value.body);
-        ("creator", Option.map Agent.to_json value.creator);
-        ("created", Some (json_string value.created));
-        ("modified", Option.map json_string value.modified);
-        ("generator", Option.map One_or_more_agents.to_json value.generator);
-        ( "wasAttributedTo",
-          Option.map One_or_more_agents.to_json value.was_attributed_to );
+        ("op", Some ((json_enum Op.to_string) value.op));
+        ("item", Option.map Annotation_body.to_json value.item);
+        ("oldItem", Option.map Annotation_body.to_json value.old_item);
+        ("newItem", Option.map Annotation_body.to_json value.new_item);
       ]
 
   let to_model value =
-    Models.decode Models.annotation (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.bind_body_operation
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Body_operation_add = struct
+  module Op = struct
+    type t = Add
+
+    let to_string = function Add -> "add"
+    let of_string = function "add" -> Some Add | _ -> None
+  end
+
+  type t = { op : Op.t; item : Annotation_body.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      op = required reader (enum Op.of_string) "op";
+      item = required reader Annotation_body.read "item";
+    }
+
+  let of_model (model : [ `BodyOperationAdd ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("op", Some ((json_enum Op.to_string) value.op));
+        ("item", Some (Annotation_body.to_json value.item));
+      ]
+
+  let to_model value =
+    Models.decode Models.body_operation_add
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Body_operation_remove = struct
+  module Op = struct
+    type t = Remove
+
+    let to_string = function Remove -> "remove"
+    let of_string = function "remove" -> Some Remove | _ -> None
+  end
+
+  type t = { op : Op.t; item : Annotation_body.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      op = required reader (enum Op.of_string) "op";
+      item = required reader Annotation_body.read "item";
+    }
+
+  let of_model (model : [ `BodyOperationRemove ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("op", Some ((json_enum Op.to_string) value.op));
+        ("item", Some (Annotation_body.to_json value.item));
+      ]
+
+  let to_model value =
+    Models.decode Models.body_operation_remove
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Body_operation_replace = struct
+  module Op = struct
+    type t = Replace
+
+    let to_string = function Replace -> "replace"
+    let of_string = function "replace" -> Some Replace | _ -> None
+  end
+
+  type t = {
+    op : Op.t;
+    old_item : Annotation_body.t;
+    new_item : Annotation_body.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      op = required reader (enum Op.of_string) "op";
+      old_item = required reader Annotation_body.read "oldItem";
+      new_item = required reader Annotation_body.read "newItem";
+    }
+
+  let of_model (model : [ `BodyOperationReplace ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("op", Some ((json_enum Op.to_string) value.op));
+        ("oldItem", Some (Annotation_body.to_json value.old_item));
+        ("newItem", Some (Annotation_body.to_json value.new_item));
+      ]
+
+  let to_model value =
+    Models.decode Models.body_operation_replace
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Browse_engines_result = struct
@@ -23837,52 +23659,6 @@ module Browse_resources_result = struct
 
   let to_model value =
     Models.decode Models.browse_resources_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_status_result = struct
-  type t = { response : Job_status_response.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      response = required reader (record Job_status_response.project) "response";
-    }
-
-  let of_model (model : [ `JobStatusResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write [ ("response", Some (Job_status_response.to_json value.response)) ]
-
-  let to_model value =
-    Models.decode Models.job_status_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_create_request = struct
-  type t = { resource_id : string; request : Create_annotation_request.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      resource_id = required reader string "resourceId";
-      request =
-        required reader (record Create_annotation_request.project) "request";
-    }
-
-  let of_model (model : [ `MarkCreateRequest ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("resourceId", Some (json_string value.resource_id));
-        ("request", Some (Create_annotation_request.to_json value.request));
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_create_request
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -24053,6 +23829,96 @@ module Worker_health = struct
     Models.decode Models.worker_health (Yojson.Raw.to_string (to_json value))
 end
 
+module Annotation_bodies = struct
+  type t =
+    | AnnotationBody of Annotation_body.t
+    | List of Annotation_body.t list
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "value" ];
+          allowed = None;
+          fixed =
+            [
+              ("type", [ Text_value "TextualBody" ]);
+              ( "purpose",
+                [
+                  Text_value "assessing";
+                  Text_value "bookmarking";
+                  Text_value "classifying";
+                  Text_value "commenting";
+                  Text_value "describing";
+                  Text_value "editing";
+                  Text_value "highlighting";
+                  Text_value "identifying";
+                  Text_value "linking";
+                  Text_value "moderating";
+                  Text_value "questioning";
+                  Text_value "replying";
+                  Text_value "tagging";
+                ] );
+            ];
+          values = None;
+        };
+        {
+          kind = Object_kind;
+          required = [ "type"; "source" ];
+          allowed = None;
+          fixed =
+            [
+              ("type", [ Text_value "SpecificResource" ]);
+              ( "purpose",
+                [
+                  Text_value "assessing";
+                  Text_value "bookmarking";
+                  Text_value "classifying";
+                  Text_value "commenting";
+                  Text_value "describing";
+                  Text_value "editing";
+                  Text_value "highlighting";
+                  Text_value "identifying";
+                  Text_value "linking";
+                  Text_value "moderating";
+                  Text_value "questioning";
+                  Text_value "replying";
+                  Text_value "tagging";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = List_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> AnnotationBody (Annotation_body.read value)
+    | 1 -> List ((list Annotation_body.read) value)
+    | _ -> assert false
+
+  let of_model (model : [ `AnnotationBodies ] Models.t) =
+    read (Models.json model)
+
+  let to_json = function
+    | AnnotationBody value -> Annotation_body.to_json value
+    | List value -> (json_list Annotation_body.to_json) value
+
+  let to_model value =
+    Models.decode Models.annotation_bodies
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Job = struct
   type t =
     | JobPending of Job_pending.t
@@ -24077,7 +23943,15 @@ module Job = struct
           kind = Object_kind;
           required = [ "status"; "metadata"; "params"; "startedAt"; "progress" ];
           allowed =
-            Some [ "status"; "metadata"; "params"; "startedAt"; "progress" ];
+            Some
+              [
+                "status";
+                "metadata";
+                "params";
+                "startedAt";
+                "progress";
+                "cancelRequestedBy";
+              ];
           fixed = [ ("status", [ Text_value "running" ]) ];
           values = None;
         };
@@ -24141,7 +24015,15 @@ module Job = struct
           kind = Object_kind;
           required = [ "status"; "metadata"; "params"; "completedAt" ];
           allowed =
-            Some [ "status"; "metadata"; "params"; "startedAt"; "completedAt" ];
+            Some
+              [
+                "status";
+                "metadata";
+                "params";
+                "startedAt";
+                "completedAt";
+                "cancelledBy";
+              ];
           fixed = [ ("status", [ Text_value "cancelled" ]) ];
           values = None;
         };
@@ -24244,6 +24126,449 @@ module Mcp_tools_tools_item_result = struct
     | Members value -> Mcp_tools_tools_item_result_members.to_json value
 end
 
+module Annotation = struct
+  module Field_context = struct
+    type t = Http___www_w3_org_ns_anno_jsonld
+
+    let to_string = function
+      | Http___www_w3_org_ns_anno_jsonld -> "http://www.w3.org/ns/anno.jsonld"
+
+    let of_string = function
+      | "http://www.w3.org/ns/anno.jsonld" ->
+          Some Http___www_w3_org_ns_anno_jsonld
+      | _ -> None
+  end
+
+  module Type_ = struct
+    type t = Annotation
+
+    let to_string = function Annotation -> "Annotation"
+    let of_string = function "Annotation" -> Some Annotation | _ -> None
+  end
+
+  type t = {
+    field_context : Field_context.t;
+    type_ : Type_.t;
+    id : string;
+    motivation : Enums.Motivation.t;
+    target : Annotation_target_value.t;
+    body : Annotation_bodies.t option;
+    creator : Agent.t option;
+    created : string;
+    modified : string option;
+    generator : One_or_more_agents.t option;
+    was_attributed_to : One_or_more_agents.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_context = required reader (enum Field_context.of_string) "@context";
+      type_ = required reader (enum Type_.of_string) "type";
+      id = required reader string "id";
+      motivation =
+        required reader (enum Enums.Motivation.of_string) "motivation";
+      target = required reader Annotation_target_value.read "target";
+      body = maybe reader Annotation_bodies.read "body";
+      creator = maybe reader Agent.read "creator";
+      created = required reader string "created";
+      modified = maybe reader string "modified";
+      generator = maybe reader One_or_more_agents.read "generator";
+      was_attributed_to = maybe reader One_or_more_agents.read "wasAttributedTo";
+    }
+
+  let of_model (model : [ `Annotation ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "@context",
+          Some ((json_enum Field_context.to_string) value.field_context) );
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("id", Some (json_string value.id));
+        ( "motivation",
+          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
+        ("target", Some (Annotation_target_value.to_json value.target));
+        ("body", Option.map Annotation_bodies.to_json value.body);
+        ("creator", Option.map Agent.to_json value.creator);
+        ("created", Some (json_string value.created));
+        ("modified", Option.map json_string value.modified);
+        ("generator", Option.map One_or_more_agents.to_json value.generator);
+        ( "wasAttributedTo",
+          Option.map One_or_more_agents.to_json value.was_attributed_to );
+      ]
+
+  let to_model value =
+    Models.decode Models.annotation (Yojson.Raw.to_string (to_json value))
+end
+
+module Bind_update_body_command = struct
+  type t = {
+    field_user_id : string option;
+    annotation_id : string;
+    resource_id : string;
+    operations : Bind_body_operation.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      annotation_id = required reader string "annotationId";
+      resource_id = required reader string "resourceId";
+      operations =
+        required reader (list (record Bind_body_operation.project)) "operations";
+    }
+
+  let of_model (model : [ `BindUpdateBodyCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("annotationId", Some (json_string value.annotation_id));
+        ("resourceId", Some (json_string value.resource_id));
+        ( "operations",
+          Some ((json_list Bind_body_operation.to_json) value.operations) );
+      ]
+
+  let to_model value =
+    Models.decode Models.bind_update_body_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Create_annotation_request = struct
+  type t = {
+    motivation : Enums.Motivation.t;
+    target : Annotation_target.t;
+    body : Annotation_bodies.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      motivation =
+        required reader (enum Enums.Motivation.of_string) "motivation";
+      target = required reader (record Annotation_target.project) "target";
+      body = maybe reader Annotation_bodies.read "body";
+    }
+
+  let of_model (model : [ `CreateAnnotationRequest ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "motivation",
+          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
+        ("target", Some (Annotation_target.to_json value.target));
+        ("body", Option.map Annotation_bodies.to_json value.body);
+      ]
+
+  let to_model value =
+    Models.decode Models.create_annotation_request
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_list_response = struct
+  type t = { jobs : Job.t list; total : int; offset : int; limit : int }
+
+  let project fields =
+    let reader = start fields in
+    {
+      jobs = required reader (list Job.read) "jobs";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
+    }
+
+  let of_model (model : [ `JobListResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobs", Some ((json_list Job.to_json) value.jobs));
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_list_response
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_status_result = struct
+  type t = { response : Job.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader Job.read "response" }
+
+  let of_model (model : [ `JobStatusResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_status_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_submit_event = struct
+  type t = {
+    source : string;
+    motivation : Enums.Motivation.t;
+    selector : Annotation_selector.t;
+    body : Annotation_bodies.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      source = required reader string "source";
+      motivation =
+        required reader (enum Enums.Motivation.of_string) "motivation";
+      selector = required reader Annotation_selector.read "selector";
+      body = maybe reader Annotation_bodies.read "body";
+    }
+
+  let of_model (model : [ `MarkSubmitEvent ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("source", Some (json_string value.source));
+        ( "motivation",
+          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
+        ("selector", Some (Annotation_selector.to_json value.selector));
+        ("body", Option.map Annotation_bodies.to_json value.body);
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_submit_event
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_record = struct
+  type t = { job : Job.t; last_progress_at : string }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job = required reader Job.read "job";
+      last_progress_at = required reader string "lastProgressAt";
+    }
+
+  let of_model (model : [ `JobRecord ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("job", Some (Job.to_json value.job));
+        ("lastProgressAt", Some (json_string value.last_progress_at));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_record (Yojson.Raw.to_string (to_json value))
+end
+
+module Body_operation = struct
+  type t =
+    | BodyOperationAdd of Body_operation_add.t
+    | BodyOperationRemove of Body_operation_remove.t
+    | BodyOperationReplace of Body_operation_replace.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "op"; "item" ];
+          allowed = None;
+          fixed = [ ("op", [ Text_value "add" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "op"; "item" ];
+          allowed = None;
+          fixed = [ ("op", [ Text_value "remove" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "op"; "oldItem"; "newItem" ];
+          allowed = None;
+          fixed = [ ("op", [ Text_value "replace" ]) ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> BodyOperationAdd ((record Body_operation_add.project) value)
+    | 1 -> BodyOperationRemove ((record Body_operation_remove.project) value)
+    | 2 -> BodyOperationReplace ((record Body_operation_replace.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `BodyOperation ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | BodyOperationAdd value -> Body_operation_add.to_json value
+    | BodyOperationRemove value -> Body_operation_remove.to_json value
+    | BodyOperationReplace value -> Body_operation_replace.to_json value
+
+  let to_model value =
+    Models.decode Models.body_operation (Yojson.Raw.to_string (to_json value))
+end
+
+module Client_option_defaults_defaults_item_schema = struct
+  type t =
+    | Reference of Client_option_defaults_defaults_item_schema_reference.t
+    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
+    | TypeParameter of
+        Client_option_defaults_defaults_item_schema_type_parameter.t
+    | Decided of Client_option_defaults_defaults_item_schema_decided.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "$ref" ];
+          allowed = Some [ "$ref"; "typeArguments" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "description" ];
+          allowed =
+            Some [ "type"; "minimum"; "maximum"; "format"; "description" ];
+          fixed =
+            [
+              ( "type",
+                [
+                  Text_value "integer";
+                  Text_value "string";
+                  Text_value "boolean";
+                ] );
+              ("format", [ Text_value "date-time" ]);
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "typeParameter" ];
+          allowed = Some [ "typeParameter" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "decided" ];
+          allowed = Some [ "decided" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        Reference
+          ((record Client_option_defaults_defaults_item_schema_reference.project)
+             value)
+    | 1 ->
+        DateTime
+          ((record Client_option_defaults_defaults_item_schema_date_time.project)
+             value)
+    | 2 ->
+        TypeParameter
+          ((record
+              Client_option_defaults_defaults_item_schema_type_parameter.project)
+             value)
+    | 3 ->
+        Decided
+          ((record Client_option_defaults_defaults_item_schema_decided.project)
+             value)
+    | _ -> assert false
+
+  let to_json = function
+    | Reference value ->
+        Client_option_defaults_defaults_item_schema_reference.to_json value
+    | DateTime value ->
+        Client_option_defaults_defaults_item_schema_date_time.to_json value
+    | TypeParameter value ->
+        Client_option_defaults_defaults_item_schema_type_parameter.to_json value
+    | Decided value ->
+        Client_option_defaults_defaults_item_schema_decided.to_json value
+end
+
+module Mcp_tools_tools_item = struct
+  type t = {
+    name : string;
+    title : string;
+    description : string;
+    calls : string list;
+    read_only : bool option;
+    destructive : bool option;
+    arguments : Mcp_tools_tools_item_arguments_item.t list;
+    result : Mcp_tools_tools_item_result.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      title = required reader string "title";
+      description = required reader string "description";
+      calls = required reader (list string) "calls";
+      read_only = maybe reader bool "readOnly";
+      destructive = maybe reader bool "destructive";
+      arguments =
+        required reader
+          (list Mcp_tools_tools_item_arguments_item.read)
+          "arguments";
+      result = maybe reader Mcp_tools_tools_item_result.read "result";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("title", Some (json_string value.title));
+        ("description", Some (json_string value.description));
+        ("calls", Some ((json_list json_string) value.calls));
+        ("readOnly", Option.map json_bool value.read_only);
+        ("destructive", Option.map json_bool value.destructive);
+        ( "arguments",
+          Some
+            ((json_list Mcp_tools_tools_item_arguments_item.to_json)
+               value.arguments) );
+        ("result", Option.map Mcp_tools_tools_item_result.to_json value.result);
+      ]
+end
+
 module Annotation_added_payload = struct
   type t = { annotation : Annotation.t; content_checksum : string option }
 
@@ -24266,6 +24591,32 @@ module Annotation_added_payload = struct
 
   let to_model value =
     Models.decode Models.annotation_added_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Annotation_body_updated_payload = struct
+  type t = { annotation_id : string; operations : Body_operation.t list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      annotation_id = required reader string "annotationId";
+      operations = required reader (list Body_operation.read) "operations";
+    }
+
+  let of_model (model : [ `AnnotationBodyUpdatedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("annotationId", Some (json_string value.annotation_id));
+        ( "operations",
+          Some ((json_list Body_operation.to_json) value.operations) );
+      ]
+
+  let to_model value =
+    Models.decode Models.annotation_body_updated_payload
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -24465,6 +24816,23 @@ module Graph_annotation_node = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_list_result = struct
+  type t = { response : Job_list_response.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader (record Job_list_response.project) "response" }
+
+  let of_model (model : [ `JobListResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job_list_response.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_list_result (Yojson.Raw.to_string (to_json value))
+end
+
 module Mark_commit_command = struct
   type t = {
     field_user_id : string option;
@@ -24503,28 +24871,91 @@ module Mark_commit_command = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_record = struct
-  type t = { job : Job.t; last_progress_at : string }
+module Mark_create_request = struct
+  type t = { resource_id : string; request : Create_annotation_request.t }
 
   let project fields =
     let reader = start fields in
     {
-      job = required reader Job.read "job";
-      last_progress_at = required reader string "lastProgressAt";
+      resource_id = required reader string "resourceId";
+      request =
+        required reader (record Create_annotation_request.project) "request";
     }
 
-  let of_model (model : [ `JobRecord ] Models.t) =
+  let of_model (model : [ `MarkCreateRequest ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ("job", Some (Job.to_json value.job));
-        ("lastProgressAt", Some (json_string value.last_progress_at));
+        ("resourceId", Some (json_string value.resource_id));
+        ("request", Some (Create_annotation_request.to_json value.request));
       ]
 
   let to_model value =
-    Models.decode Models.job_record (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.mark_create_request
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_update_body_command = struct
+  type t = {
+    field_user_id : string option;
+    annotation_id : string;
+    resource_id : string;
+    operations : Body_operation.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      annotation_id = required reader string "annotationId";
+      resource_id = required reader string "resourceId";
+      operations = required reader (list Body_operation.read) "operations";
+    }
+
+  let of_model (model : [ `MarkUpdateBodyCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("annotationId", Some (json_string value.annotation_id));
+        ("resourceId", Some (json_string value.resource_id));
+        ( "operations",
+          Some ((json_list Body_operation.to_json) value.operations) );
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_update_body_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Update_annotation_body_request = struct
+  type t = { resource_id : string; operations : Body_operation.t list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = required reader string "resourceId";
+      operations = required reader (list Body_operation.read) "operations";
+    }
+
+  let of_model (model : [ `UpdateAnnotationBodyRequest ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ( "operations",
+          Some ((json_list Body_operation.to_json) value.operations) );
+      ]
+
+  let to_model value =
+    Models.decode Models.update_annotation_body_request
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Resource_annotations = struct
@@ -24560,6 +24991,40 @@ module Resource_annotations = struct
   let to_model value =
     Models.decode Models.resource_annotations
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Mcp_tools = struct
+  type t = {
+    field_comment : string;
+    kb : Yojson.Raw.t;
+    tools : Mcp_tools_tools_item.t list;
+    left_out : (string * string) list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_comment = required reader string "$comment";
+      kb = required reader raw "kb";
+      tools =
+        required reader (list (record Mcp_tools_tools_item.project)) "tools";
+      left_out = required reader (map string) "leftOut";
+    }
+
+  let of_model (model : [ `McpTools ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("$comment", Some (json_string value.field_comment));
+        ("kb", Some (json_raw value.kb));
+        ("tools", Some ((json_list Mcp_tools_tools_item.to_json) value.tools));
+        ("leftOut", Some ((json_map json_string) value.left_out));
+      ]
+
+  let to_model value =
+    Models.decode Models.mcp_tools (Yojson.Raw.to_string (to_json value))
 end
 
 module Gathered_context_focus_annotation = struct
@@ -24619,138 +25084,42 @@ module Gathered_context_focus_annotation = struct
       ]
 end
 
-module Client_option_defaults_defaults_item_schema = struct
-  type t =
-    | Reference of Client_option_defaults_defaults_item_schema_reference.t
-    | DateTime of Client_option_defaults_defaults_item_schema_date_time.t
-    | TypeParameter of
-        Client_option_defaults_defaults_item_schema_type_parameter.t
-    | Decided of Client_option_defaults_defaults_item_schema_decided.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "$ref" ];
-          allowed = Some [ "$ref"; "typeArguments" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "type"; "description" ];
-          allowed =
-            Some [ "type"; "minimum"; "maximum"; "format"; "description" ];
-          fixed =
-            [
-              ( "type",
-                [
-                  Text_value "integer";
-                  Text_value "string";
-                  Text_value "boolean";
-                ] );
-              ("format", [ Text_value "date-time" ]);
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "typeParameter" ];
-          allowed = Some [ "typeParameter" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "decided" ];
-          allowed = Some [ "decided" ];
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 ->
-        Reference
-          ((record Client_option_defaults_defaults_item_schema_reference.project)
-             value)
-    | 1 ->
-        DateTime
-          ((record Client_option_defaults_defaults_item_schema_date_time.project)
-             value)
-    | 2 ->
-        TypeParameter
-          ((record
-              Client_option_defaults_defaults_item_schema_type_parameter.project)
-             value)
-    | 3 ->
-        Decided
-          ((record Client_option_defaults_defaults_item_schema_decided.project)
-             value)
-    | _ -> assert false
-
-  let to_json = function
-    | Reference value ->
-        Client_option_defaults_defaults_item_schema_reference.to_json value
-    | DateTime value ->
-        Client_option_defaults_defaults_item_schema_date_time.to_json value
-    | TypeParameter value ->
-        Client_option_defaults_defaults_item_schema_type_parameter.to_json value
-    | Decided value ->
-        Client_option_defaults_defaults_item_schema_decided.to_json value
-end
-
-module Mcp_tools_tools_item = struct
+module Client_option_defaults_defaults_item = struct
   type t = {
-    name : string;
-    title : string;
-    description : string;
-    calls : string list;
-    read_only : bool option;
-    destructive : bool option;
-    arguments : Mcp_tools_tools_item_arguments_item.t list;
-    result : Mcp_tools_tools_item_result.t option;
+    method_ : string;
+    parameter : string;
+    option : string option;
+    value : Yojson.Raw.t;
+    schema : Client_option_defaults_defaults_item_schema.t option;
+    sends : string option;
+    docs : string;
   }
 
   let project fields =
     let reader = start fields in
     {
-      name = required reader string "name";
-      title = required reader string "title";
-      description = required reader string "description";
-      calls = required reader (list string) "calls";
-      read_only = maybe reader bool "readOnly";
-      destructive = maybe reader bool "destructive";
-      arguments =
-        required reader
-          (list Mcp_tools_tools_item_arguments_item.read)
-          "arguments";
-      result = maybe reader Mcp_tools_tools_item_result.read "result";
+      method_ = required reader string "method";
+      parameter = required reader string "parameter";
+      option = maybe reader string "option";
+      value = required reader raw "value";
+      schema =
+        maybe reader Client_option_defaults_defaults_item_schema.read "schema";
+      sends = maybe reader string "sends";
+      docs = required reader string "docs";
     }
 
   let to_json (value : t) =
     write
       [
-        ("name", Some (json_string value.name));
-        ("title", Some (json_string value.title));
-        ("description", Some (json_string value.description));
-        ("calls", Some ((json_list json_string) value.calls));
-        ("readOnly", Option.map json_bool value.read_only);
-        ("destructive", Option.map json_bool value.destructive);
-        ( "arguments",
-          Some
-            ((json_list Mcp_tools_tools_item_arguments_item.to_json)
-               value.arguments) );
-        ("result", Option.map Mcp_tools_tools_item_result.to_json value.result);
+        ("method", Some (json_string value.method_));
+        ("parameter", Some (json_string value.parameter));
+        ("option", Option.map json_string value.option);
+        ("value", Some (json_raw value.value));
+        ( "schema",
+          Option.map Client_option_defaults_defaults_item_schema.to_json
+            value.schema );
+        ("sends", Option.map json_string value.sends);
+        ("docs", Some (json_string value.docs));
       ]
 end
 
@@ -24807,38 +25176,38 @@ module Resource_view = struct
     Models.decode Models.resource_view (Yojson.Raw.to_string (to_json value))
 end
 
-module Mcp_tools = struct
+module Client_option_defaults = struct
   type t = {
     field_comment : string;
-    kb : Yojson.Raw.t;
-    tools : Mcp_tools_tools_item.t list;
-    left_out : (string * string) list;
+    defaults : Client_option_defaults_defaults_item.t list;
   }
 
   let project fields =
     let reader = start fields in
     {
       field_comment = required reader string "$comment";
-      kb = required reader raw "kb";
-      tools =
-        required reader (list (record Mcp_tools_tools_item.project)) "tools";
-      left_out = required reader (map string) "leftOut";
+      defaults =
+        required reader
+          (list (record Client_option_defaults_defaults_item.project))
+          "defaults";
     }
 
-  let of_model (model : [ `McpTools ] Models.t) =
+  let of_model (model : [ `ClientOptionDefaults ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
         ("$comment", Some (json_string value.field_comment));
-        ("kb", Some (json_raw value.kb));
-        ("tools", Some ((json_list Mcp_tools_tools_item.to_json) value.tools));
-        ("leftOut", Some ((json_map json_string) value.left_out));
+        ( "defaults",
+          Some
+            ((json_list Client_option_defaults_defaults_item.to_json)
+               value.defaults) );
       ]
 
   let to_model value =
-    Models.decode Models.mcp_tools (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.client_option_defaults
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Gathered_context_focus = struct
@@ -24917,45 +25286,6 @@ module Knowledge_graph_nodes_item = struct
     | GraphAnnotationNode value -> Graph_annotation_node.to_json value
 end
 
-module Client_option_defaults_defaults_item = struct
-  type t = {
-    method_ : string;
-    parameter : string;
-    option : string option;
-    value : Yojson.Raw.t;
-    schema : Client_option_defaults_defaults_item_schema.t option;
-    sends : string option;
-    docs : string;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      method_ = required reader string "method";
-      parameter = required reader string "parameter";
-      option = maybe reader string "option";
-      value = required reader raw "value";
-      schema =
-        maybe reader Client_option_defaults_defaults_item_schema.read "schema";
-      sends = maybe reader string "sends";
-      docs = required reader string "docs";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ("method", Some (json_string value.method_));
-        ("parameter", Some (json_string value.parameter));
-        ("option", Option.map json_string value.option);
-        ("value", Some (json_raw value.value));
-        ( "schema",
-          Option.map Client_option_defaults_defaults_item_schema.to_json
-            value.schema );
-        ("sends", Option.map json_string value.sends);
-        ("docs", Some (json_string value.docs));
-      ]
-end
-
 module Knowledge_graph = struct
   type t = {
     nodes : Knowledge_graph_nodes_item.t list;
@@ -24989,40 +25319,6 @@ module Knowledge_graph = struct
 
   let to_model value =
     Models.decode Models.knowledge_graph (Yojson.Raw.to_string (to_json value))
-end
-
-module Client_option_defaults = struct
-  type t = {
-    field_comment : string;
-    defaults : Client_option_defaults_defaults_item.t list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_comment = required reader string "$comment";
-      defaults =
-        required reader
-          (list (record Client_option_defaults_defaults_item.project))
-          "defaults";
-    }
-
-  let of_model (model : [ `ClientOptionDefaults ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("$comment", Some (json_string value.field_comment));
-        ( "defaults",
-          Some
-            ((json_list Client_option_defaults_defaults_item.to_json)
-               value.defaults) );
-      ]
-
-  let to_model value =
-    Models.decode Models.client_option_defaults
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Gathered_context = struct

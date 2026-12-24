@@ -449,6 +449,9 @@ public enum class UnscopedChannelName(
     @SerialName("job:cancel")
     JobCancel("job:cancel"),
 
+    @SerialName("job:conclude")
+    JobConclude("job:conclude"),
+
     @SerialName("job:limits-requested")
     JobLimitsRequested("job:limits-requested"),
 
@@ -461,6 +464,9 @@ public enum class UnscopedChannelName(
     @SerialName("job:status-requested")
     JobStatusRequested("job:status-requested"),
 
+    @SerialName("job:list-requested")
+    JobListRequested("job:list-requested"),
+
     @SerialName("job:create")
     JobCreate("job:create"),
 
@@ -472,6 +478,12 @@ public enum class UnscopedChannelName(
 
     @SerialName("job:status-failed")
     JobStatusFailed("job:status-failed"),
+
+    @SerialName("job:list-result")
+    JobListResult("job:list-result"),
+
+    @SerialName("job:list-failed")
+    JobListFailed("job:list-failed"),
 
     @SerialName("job:created")
     JobCreated("job:created"),

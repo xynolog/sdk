@@ -83,9 +83,9 @@ import xynolog.types.DiscoveryManaged
 import xynolog.types.DiscoveryRead
 import xynolog.types.DiscoveryUnchanged
 import xynolog.types.HighlightingJobParams
+import xynolog.types.Job
 import xynolog.types.JobFilter
 import xynolog.types.JobProgress
-import xynolog.types.JobStatusResponse
 import xynolog.types.RetryBudget
 import xynolog.types.StoredSession
 import xynolog.types.wireJson
@@ -615,7 +615,7 @@ private suspend fun saveDebounce(given: ClientClockCasesGiven?, bench: Bench): S
 }
 
 private val JOB_RUNNING: JsonElement =
-    Json.parseToJsonElement("""{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z"}""")
+    Json.parseToJsonElement("""{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""")
 
 private val PROGRESSED: JsonObject =
     Json.parseToJsonElement("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}""").jsonObject
@@ -637,7 +637,7 @@ private suspend fun jobFollower(given: ClientClockCasesGiven?, bench: Bench): Su
 }
 
 /** A client's poll of `job-1`, naming no interval and no limit, over a job queue that says the job is running whenever it is asked. */
-private fun jobPolled(bench: Bench): Pair<FaultyTransport, Deferred<JobStatusResponse>> {
+private fun jobPolled(bench: Bench): Pair<FaultyTransport, Deferred<Job>> {
     val queue = Respond { operation, payload -> if (operation == "job:status-requested") JOB_RUNNING else REFUSE_UNSCRIPTED.respond(operation, payload) }
     val transport = bench.held(FaultyTransport(BRIDGED_CHANNELS, emptyList(), queue, bench.context))
     val gateway = Recording()

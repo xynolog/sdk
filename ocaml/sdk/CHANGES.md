@@ -17,6 +17,27 @@ the coming release's, and gathers its changes as they land.
   One that states none sends no such field (Protocol c307272, protocol#267).
 - The sdk conformance driver's `put` takes `originatedFrom`, an object, for
   Protocol's `sdk/wire/content-upload`.
+- `Client.Job.conclude`: every `job:conclude`, the dispatcher's announcement of
+  an end no worker reports (Protocol 5eb0791, protocol#273). A
+  `Records.Job_conclusion.t` is a `CancelledJobConclusion`, or a
+  `FailedJobConclusion` of a job whose worker went silent. A resource's scope
+  carries the recorded cancellation, `job:cancelled`, whose payload is a
+  `Records.Job_cancelled_payload.t`.
+- `Client.Job.list`: one page of a knowledge base's open jobs, or of one
+  resource's, oldest first, a `Records.Job_list_response.t` (protocol#274). Its
+  `Records.Job_list_request.t` states `offset` and `limit`, 1 to 200; neither
+  has a default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `cancelled_by` of a `Records.Job_cancelled.t`, a
+  `Records.Cancelled_job_conclusion.t` and a `Records.Job_cancelled_payload.t`,
+  and `cancel_requested_by` of a `Records.Job_running.t`. `None` says the queue
+  has no record of it.
+- `Records.Specific_resource.t` has a `selector`: the passage of its source it
+  names, as a generation's citation states it (protocol#271).
+- `Service_tables.Worker_generation_choices.table`: the tasks and the structures
+  a generation can be asked for, each with the label a client offers it by
+  (protocol#272). `Protocol_data.worker_generation_choices` reads the table from
+  Protocol's tree.
 
 ### Changed
 
@@ -27,6 +48,41 @@ the coming release's, and gathers its changes as they land.
   holds one. `Records.Put_binary_request.t`, `Records.Resource_upload.t`,
   `Records.Yield_create_command.t` and `Records.Resource_created_payload.t`
   gain an `originated_from`, so a record literal of any of them states one.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `Client.Job.status`, `Client.Job.poll_until_complete` and its `on_status` give
+  a `Records.Job.t`, where they gave a `Records.Job_status_response.t`, which is
+  gone. Its constructor is the state it is in, such as `JobComplete`, a
+  `Records.Job_complete.t`. Its id, type, requester and creation time are in its
+  `metadata`, and its `params` are there too. A dispatcher that answers the old
+  shape is refused: a follower that asks one for a job's status ends with
+  `error`.
+- **Breaking:** a `Records.Yield_job_done.t` states its `citations`, those made,
+  and its `citations_dropped`, those the model wrote that were not
+  (protocol#271). A worker that completes a `yield` job states both, and a
+  completion without them is refused.
+- **Breaking:** a record literal states each member its record gains: a
+  `Records.Job_cancelled.t` its `cancelled_by`, a `Records.Job_running.t` its
+  `cancel_requested_by`, a `Records.Specific_resource.t` its `selector`, and a
+  `Records.Job_cancel_request.t` its `field_user_id`, which the gateway stamps
+  and a client leaves `None`.
+- **Breaking:** `Delegation.start` takes no `~resource`: a job's status names
+  the resource the job is about.
+- **Breaking:** `Enums.Channel_name.t`, `Enums.Scoped_channel_name.t`,
+  `Enums.Unscoped_channel_name.t` and `Enums.Operation_name.t` name the new
+  channels, so a match that names every constructor of one names those too.
+- `Client.Mark.delegate` and `Client.Yield.delegate` follow `job:conclude`
+  (protocol#273). A cancellation ends the delegation with `job.cancelled` when
+  it is announced, not at the next ask for the job's status. The conclusion of a
+  job whose worker went silent is given as the `job:fail` it stands for: a
+  `Records.Job_event.Failed` when the queue will try the job again, and
+  `job.failed` with its `failure_class` when it will not.
+- A delegation told that the queue will try its job again does not ask for the
+  job's status until the next attempt says something, as Protocol states. It
+  asked `job_status_poll_ms` after the setback, about the attempt that died.
+- A followed generation that says nothing for its stall deadline ends as
+  `job.stalled` while its status is answered too. Each ask for the status
+  started the deadline again, so one whose status went on being `running`
+  never ended.
 
 ## 0.8.4
 

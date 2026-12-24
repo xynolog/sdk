@@ -320,65 +320,72 @@ pub fn archivist_messages_refusals_entity_type_not_registered(types: &str) -> St
     ["Entity type not registered: ", types].concat()
 }
 
-/// A resource the Archivist holds no view of, one with no events; and, for `mark:create-request`, a target whose resource's view holds no representation, so names no media type to annotate.
+/// A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no representation, so names no media type to annotate.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/15/message.
 pub fn archivist_messages_refusals_resource_not_found() -> String {
     "Resource not found".to_owned()
 }
 
-/// An annotation the resource's view does not hold.
+/// An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/16/message.
+pub fn archivist_messages_refusals_annotated_resource_not_found(resource_id: &str) -> String {
+    ["Resource ", resource_id, " not found in view storage"].concat()
+}
+
+/// An annotation the resource's view does not hold.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
 pub fn archivist_messages_refusals_annotation_not_found() -> String {
     "Annotation not found".to_owned()
 }
 
 /// A path outside the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
 pub fn archivist_messages_refusals_path_escapes() -> String {
     "path escapes project root".to_owned()
 }
 
 /// A path of the working tree that is not there.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
 pub fn archivist_messages_refusals_path_not_found() -> String {
     "path not found".to_owned()
 }
 
 /// A token asked for a resource with no view.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
 pub fn archivist_messages_refusals_clone_source_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// A token asked for a resource whose content is not in the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
 pub fn archivist_messages_refusals_clone_content_not_found() -> String {
     "Resource content not found".to_owned()
 }
 
 /// A token the Archivist did not issue, or has forgotten or spent.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
 pub fn archivist_messages_refusals_invalid_token() -> String {
     "Invalid or expired token".to_owned()
 }
 
 /// A token issued more than fifteen minutes before.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
 pub fn archivist_messages_refusals_token_expired() -> String {
     "Token expired".to_owned()
 }
 
 /// A token whose resource is no longer held.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
 pub fn archivist_messages_refusals_token_source_not_found() -> String {
     "Source resource not found".to_owned()
 }
@@ -429,7 +436,7 @@ pub fn archivist_messages_http_content_no_representation(id: &str) -> String {
     ["Resource representation not found: no storageUri for ", id].concat()
 }
 
-/// A resource with no events.
+/// A resource with no events, and `__system__`, which names no resource.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/6/error.
 pub fn archivist_messages_http_jsonld_not_found() -> String {
@@ -581,11 +588,39 @@ pub fn dispatcher_messages_refusals_claim_without_user() -> String {
     "job:claim missing _userId (gateway injection)".to_owned()
 }
 
-/// A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention.
+/// A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
+pub fn dispatcher_messages_refusals_cancel_without_user() -> String {
+    "job:cancel-requested missing _userId (gateway injection)".to_owned()
+}
+
+/// A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention.
+///
+/// protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
 pub fn dispatcher_messages_refusals_job_not_found() -> String {
     "Job not found".to_owned()
+}
+
+/// A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less.
+///
+/// protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+pub fn dispatcher_messages_refusals_list_too_large(bytes: &str, max_body_bytes: &str) -> String {
+    [
+        "The page could not be sent: it is ",
+        bytes,
+        " bytes, and a bus message may be ",
+        max_body_bytes,
+        ". Ask for fewer jobs",
+    ]
+    .concat()
+}
+
+/// Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why.
+///
+/// protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
+pub fn dispatcher_messages_refusals_list_not_sent(why: &str) -> String {
+    ["The page could not be sent: ", why].concat()
 }
 
 /// The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole.
@@ -2978,14 +3013,14 @@ pub fn worker_messages_logged_anchored_in_doubt_fields_anchor_method(
     [anchor_method].concat()
 }
 
-/// A yield job whose `task` is none GenerationJobRequest names, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.
+/// A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/51/fields/task.
 pub fn worker_messages_logged_task_unknown_fields_task(task: &str) -> String {
     [task].concat()
 }
 
-/// A yield job whose `structure` is not empty and none GenerationJobRequest names, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.
+/// A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
 pub fn worker_messages_logged_structure_unknown_fields_structure(structure: &str) -> String {
@@ -3024,16 +3059,41 @@ pub fn worker_messages_logged_citation_unnamed_fields_resource_id(resource_id: &
     [resource_id].concat()
 }
 
+/// A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites.
+///
+/// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
+pub fn worker_messages_logged_citation_repeated_fields_resource_id(resource_id: &str) -> String {
+    [resource_id].concat()
+}
+
+/// A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.
+///
+/// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
+pub fn worker_messages_logged_citation_passage_unread_fields_resource_id(
+    resource_id: &str,
+) -> String {
+    [resource_id].concat()
+}
+
+/// A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.
+///
+/// protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.
+pub fn worker_messages_logged_citation_passage_unread_fields_annotation_id(
+    annotation_id: &str,
+) -> String {
+    [annotation_id].concat()
+}
+
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/56/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/jobId.
 pub fn worker_messages_logged_extension_of_another_format_fields_job_id(job_id: &str) -> String {
     [job_id].concat()
 }
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/56/fields/storageUri.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri.
 pub fn worker_messages_logged_extension_of_another_format_fields_storage_uri(
     storage_uri: &str,
 ) -> String {
@@ -3042,7 +3102,7 @@ pub fn worker_messages_logged_extension_of_another_format_fields_storage_uri(
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/56/fields/format.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/format.
 pub fn worker_messages_logged_extension_of_another_format_fields_format(
     media_type: &str,
 ) -> String {
@@ -3051,7 +3111,7 @@ pub fn worker_messages_logged_extension_of_another_format_fields_format(
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/56/fields/expectedExtension.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/expectedExtension.
 pub fn worker_messages_logged_extension_of_another_format_fields_expected_extension(
     extension: &str,
 ) -> String {

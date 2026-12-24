@@ -42,13 +42,20 @@ describe('YieldJobDone — the id is always there (A1)', () => {
       resourceId: resourceId('res-1'),
       resourceName: 'Ouranos',
       truncated: false,
+      citations: 0,
+      citationsDropped: 0,
     };
     expect(full.resourceId).toBe('res-1');
   });
 
   it('a result missing resourceId does not typecheck', () => {
     // @ts-expect-error — resourceId is required: the worker always sends it
-    const missing: YieldJobDone = { resourceName: 'Ouranos', truncated: false };
+    const missing: YieldJobDone = {
+      resourceName: 'Ouranos',
+      truncated: false,
+      citations: 0,
+      citationsDropped: 0,
+    };
     expect(missing).toBeDefined();
   });
 });
@@ -66,6 +73,8 @@ describe('JobResult — told apart by its own members, with no `kind` (A2, A3)',
         resourceId: resourceId('res-1'),
         resourceName: 'Ouranos',
         truncated: false,
+        citations: 0,
+        citationsDropped: 0,
       }),
     ).toBe('Ouranos → res-1');
     expect(describeResult({ found: 4, persisted: 3, errors: 1 })).toBe('3/4');

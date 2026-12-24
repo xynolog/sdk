@@ -65,6 +65,7 @@ from xynolog.types import (
     WeaverFolded,
     WeaverMessages,
     WorkerAnswerFormats,
+    WorkerGenerationChoices,
     WorkerMessages,
 )
 
@@ -961,6 +962,7 @@ __all__ = [
     "worker_chunk_plan_cases",
     "worker_citation_cases",
     "worker_failure_class_cases",
+    "worker_generation_choices",
     "worker_messages",
     "worker_parser_cases",
     "worker_prompt_cases",
@@ -1277,6 +1279,7 @@ type BusAnswerCasesOperationName = Literal[
     "gather:limits-requested",
     "job:create",
     "job:status-requested",
+    "job:list-requested",
     "job:limits-requested",
     "job:cancel-requested",
     "job:claim",
@@ -5908,6 +5911,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/BusResumeGap.json": "specs/src/components/schemas/BusResumeGap.json",
         "https://xynolog.org/protocol/BusStreamMessage.json": "specs/src/components/schemas/BusStreamMessage.json",
         "https://xynolog.org/protocol/BusSubscribeRequest.json": "specs/src/components/schemas/BusSubscribeRequest.json",
+        "https://xynolog.org/protocol/CancelledJobConclusion.json": "specs/src/components/schemas/CancelledJobConclusion.json",
         "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json": "specs/src/components/schemas/CloneResourceWithTokenResponse.json",
         "https://xynolog.org/protocol/CommandError.json": "specs/src/components/schemas/CommandError.json",
         "https://xynolog.org/protocol/CommentingJobParams.json": "specs/src/components/schemas/CommentingJobParams.json",
@@ -5934,6 +5938,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ExtractionDeclinedReason.json": "specs/src/components/schemas/ExtractionDeclinedReason.json",
         "https://xynolog.org/protocol/ExtractionMethod.json": "specs/src/components/schemas/ExtractionMethod.json",
         "https://xynolog.org/protocol/ExtractionOutcome.json": "specs/src/components/schemas/ExtractionOutcome.json",
+        "https://xynolog.org/protocol/FailedJobConclusion.json": "specs/src/components/schemas/FailedJobConclusion.json",
         "https://xynolog.org/protocol/FailureClass.json": "specs/src/components/schemas/FailureClass.json",
         "https://xynolog.org/protocol/FileEntry.json": "specs/src/components/schemas/FileEntry.json",
         "https://xynolog.org/protocol/FragmentSelector.json": "specs/src/components/schemas/FragmentSelector.json",
@@ -5981,12 +5986,14 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobCancelRequest.json": "specs/src/components/schemas/JobCancelRequest.json",
         "https://xynolog.org/protocol/JobCancelResult.json": "specs/src/components/schemas/JobCancelResult.json",
         "https://xynolog.org/protocol/JobCancelled.json": "specs/src/components/schemas/JobCancelled.json",
+        "https://xynolog.org/protocol/JobCancelledPayload.json": "specs/src/components/schemas/JobCancelledPayload.json",
         "https://xynolog.org/protocol/JobCheckpointCommand.json": "specs/src/components/schemas/JobCheckpointCommand.json",
         "https://xynolog.org/protocol/JobClaimCommand.json": "specs/src/components/schemas/JobClaimCommand.json",
         "https://xynolog.org/protocol/JobClaimedResult.json": "specs/src/components/schemas/JobClaimedResult.json",
         "https://xynolog.org/protocol/JobComplete.json": "specs/src/components/schemas/JobComplete.json",
         "https://xynolog.org/protocol/JobCompleteCommand.json": "specs/src/components/schemas/JobCompleteCommand.json",
         "https://xynolog.org/protocol/JobCompletedPayload.json": "specs/src/components/schemas/JobCompletedPayload.json",
+        "https://xynolog.org/protocol/JobConclusion.json": "specs/src/components/schemas/JobConclusion.json",
         "https://xynolog.org/protocol/JobCreateCommand.json": "specs/src/components/schemas/JobCreateCommand.json",
         "https://xynolog.org/protocol/JobCreatedResult.json": "specs/src/components/schemas/JobCreatedResult.json",
         "https://xynolog.org/protocol/JobCreatedResultResponse.json": "specs/src/components/schemas/JobCreatedResultResponse.json",
@@ -5996,6 +6003,9 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobFailedPayload.json": "specs/src/components/schemas/JobFailedPayload.json",
         "https://xynolog.org/protocol/JobFilter.json": "specs/src/components/schemas/JobFilter.json",
         "https://xynolog.org/protocol/JobId.json": "specs/src/components/schemas/JobId.json",
+        "https://xynolog.org/protocol/JobListRequest.json": "specs/src/components/schemas/JobListRequest.json",
+        "https://xynolog.org/protocol/JobListResponse.json": "specs/src/components/schemas/JobListResponse.json",
+        "https://xynolog.org/protocol/JobListResult.json": "specs/src/components/schemas/JobListResult.json",
         "https://xynolog.org/protocol/JobMetadata.json": "specs/src/components/schemas/JobMetadata.json",
         "https://xynolog.org/protocol/JobParams.json": "specs/src/components/schemas/JobParams.json",
         "https://xynolog.org/protocol/JobPending.json": "specs/src/components/schemas/JobPending.json",
@@ -6019,7 +6029,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobStartCommand.json": "specs/src/components/schemas/JobStartCommand.json",
         "https://xynolog.org/protocol/JobStartedPayload.json": "specs/src/components/schemas/JobStartedPayload.json",
         "https://xynolog.org/protocol/JobStatusRequest.json": "specs/src/components/schemas/JobStatusRequest.json",
-        "https://xynolog.org/protocol/JobStatusResponse.json": "specs/src/components/schemas/JobStatusResponse.json",
         "https://xynolog.org/protocol/JobStatusResult.json": "specs/src/components/schemas/JobStatusResult.json",
         "https://xynolog.org/protocol/JobStoredProgress.json": "specs/src/components/schemas/JobStoredProgress.json",
         "https://xynolog.org/protocol/JobStoredResult.json": "specs/src/components/schemas/JobStoredResult.json",
@@ -6373,6 +6382,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/WorkerEngineConfig.json": "specs/src/worker/WorkerEngineConfig.json",
         "https://xynolog.org/protocol/WorkerEngineHealth.json": "specs/src/worker/WorkerEngineHealth.json",
         "https://xynolog.org/protocol/WorkerFailureClassCases.json": "specs/src/worker/WorkerFailureClassCases.json",
+        "https://xynolog.org/protocol/WorkerGenerationChoices.json": "specs/src/worker/WorkerGenerationChoices.json",
         "https://xynolog.org/protocol/WorkerHealth.json": "specs/src/worker/WorkerHealth.json",
         "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json": "specs/src/worker/WorkerKnowledgeBaseConfig.json",
         "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json": "specs/src/worker/WorkerKnowledgeBaseHealth.json",
@@ -6460,12 +6470,14 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "invalidation": "conformance/sdk/live/invalidation.json",
         "job-across-drop": "conformance/sdk/live/job-across-drop.json",
         "job-cancelled": "conformance/sdk/live/job-cancelled.json",
+        "job-cancelled-unheard": "conformance/sdk/live/job-cancelled-unheard.json",
         "job-created": "conformance/sdk/live/job-created.json",
         "job-failed": "conformance/sdk/live/job-failed.json",
         "job-failed-unheard": "conformance/sdk/live/job-failed-unheard.json",
         "job-refused-completion": "conformance/sdk/live/job-refused-completion.json",
         "job-refused-progress": "conformance/sdk/live/job-refused-progress.json",
         "job-stalled": "conformance/sdk/live/job-stalled.json",
+        "job-swept": "conformance/sdk/live/job-swept.json",
         "keys-are-independent": "conformance/sdk/live/keys-are-independent.json",
         "missed-while-down": "conformance/sdk/live/missed-while-down.json",
         "patch-while-fetching": "conformance/sdk/live/patch-while-fetching.json",
@@ -7096,6 +7108,11 @@ def worker_failure_class_cases(root: Path) -> WorkerFailureClassCasesTable:
     return read_model(root, "specs/src/worker/failure-class-cases.json", WorkerFailureClassCasesTable)
 
 
+def worker_generation_choices(root: Path) -> WorkerGenerationChoices:
+    """`worker/generation-choices.json`, read as `WorkerGenerationChoices`."""
+    return read_model(root, "specs/src/worker/generation-choices.json", WorkerGenerationChoices)
+
+
 def worker_messages(root: Path) -> WorkerMessages:
     """`worker/messages.json`, read as `WorkerMessages`."""
     return read_model(root, "specs/src/worker/messages.json", WorkerMessages)
@@ -7252,6 +7269,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "worker_chunk_plan_cases": worker_chunk_plan_cases,
         "worker_citation_cases": worker_citation_cases,
         "worker_failure_class_cases": worker_failure_class_cases,
+        "worker_generation_choices": worker_generation_choices,
         "worker_messages": worker_messages,
         "worker_parser_cases": worker_parser_cases,
         "worker_prompt_cases": worker_prompt_cases,

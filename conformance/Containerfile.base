@@ -3,16 +3,16 @@
 # drivers run on. ci-images.json names the images it takes, and it is built
 # once for each change of them or of this file.
 #
-# The gateway, dispatcher and Archivist are images' published images, pinned by
-# digest (sdk-validation.md D2). Each binary is static, so it runs here as in
-# its own image. nats-server is the launcher's pin. The other images are the
-# SDKs' own toolchains'.
+# The dispatcher and Archivist are images' published images, pinned by digest.
+# Each binary is static, so it runs here as in its own image. The gateway is
+# none of this image's: it is built on the run's own Rust SDK
+# (scripts/conformance-gateway.sh), and the driver image adds it. nats-server
+# is the launcher's pin. The other images are the SDKs' own toolchains'.
 ARG SWIFT_IMAGE
 ARG NATS_IMAGE
 ARG NODE_IMAGE
 ARG JRE_IMAGE
 ARG PYTHON_IMAGE
-FROM ghcr.io/xynolog/xynolog-gateway:26.12.0@sha256:5df5fa5cca430a151d64a42b25273240d4d8afe1ca5c68df4ce3c9ba4b58dc55 AS gateway
 FROM ghcr.io/xynolog/xynolog-dispatcher:26.12.0@sha256:c66c8c41e0c72781d6591e8e78be4a87421d3ab5cb024465355368a0ff280cd6 AS dispatcher
 FROM ghcr.io/xynolog/xynolog-archivist:26.12.0@sha256:d8e2d51c66842d05e8859c313c43e22551f3c4d5aff7bbd8d5640e5b01f29f1d AS archivist
 FROM ${NATS_IMAGE} AS nats
@@ -36,7 +36,6 @@ RUN apt-get update \
        libncursesw6 libreadline8t64 libgdbm6t64 libdb5.3t64 libcrypt1 \
        $(apt-cache search --names-only '^libicu[0-9]+$' | cut -d ' ' -f 1) \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=gateway /usr/local/bin/xynolog-gateway /usr/local/bin/
 COPY --from=dispatcher /usr/local/bin/xynolog-dispatcher /usr/local/bin/
 COPY --from=archivist /usr/local/bin/xynolog-archivist /usr/local/bin/
 COPY --from=nats /usr/local/bin/nats-server /usr/local/bin/

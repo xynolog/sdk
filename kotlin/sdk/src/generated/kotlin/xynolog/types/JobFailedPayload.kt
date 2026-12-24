@@ -10,7 +10,7 @@ import xynolog.Generated
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 
-/** Payload for the job:failed domain event — a permanent fact of the resource, not operational state. It carries the judgments the worker COMPUTED, not just its message: at the log they are otherwise unrecoverable, the only remaining witness being a flattened English string. */
+/** Payload for the job:failed domain event — a permanent fact of the resource, not operational state. It is recorded of a worker's `job:fail`, and of the dispatcher's `job:conclude` when the dead-worker sweep concluded the job. It carries the judgments the emitter COMPUTED, not just its message: at the log they are otherwise unrecoverable, the only remaining witness being a flattened English string. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -25,7 +25,7 @@ public data class JobFailedPayload(
     public val annotationId: AnnotationId? = null,
     public val error: String,
     public val failureClass: FailureClass? = null,
-    /** Whether the worker computed that the queue would re-queue this job (same predicate the queue applies, `willRetryAfter`). Absent means the worker stated nothing. Without it a reader of the log cannot tell a run recovering across several job:failed events from that many dead jobs. */
+    /** Whether the worker computed that the queue would re-queue this job (same predicate the queue applies, `willRetryAfter`), or, of the sweep, whether the dispatcher re-queued it. Absent means the worker stated nothing. Without it a reader of the log cannot tell a run recovering across several job:failed events from that many dead jobs. */
     public val willRetry: Boolean? = null,
     public val durability: DurabilityEvidence? = null,
 ) {

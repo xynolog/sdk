@@ -8,16 +8,16 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** Result of a job status request */
+/** The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`, as an announcement gives them. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class JobStatusResult(
-    public val response: JobStatusResponse,
+    public val response: Job,
 ) {
     /** How Java makes a `JobStatusResult`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val response: JobStatusResponse,
+        private val response: Job,
     ) {
         public fun build(): JobStatusResult = JobStatusResult(response = response)
     }
@@ -25,6 +25,6 @@ public data class JobStatusResult(
     public companion object {
         /** A builder of a `JobStatusResult` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(response: JobStatusResponse): Builder = Builder(response)
+        public fun builder(response: Job): Builder = Builder(response)
     }
 }

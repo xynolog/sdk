@@ -20,4 +20,5 @@ public enum ScopedChannelName
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:assigned")] JobAssigned,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:completed")] JobCompleted,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:failed")] JobFailed,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:cancelled")] JobCancelled,
 }

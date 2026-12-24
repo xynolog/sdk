@@ -63,7 +63,7 @@ final class ReadmeTest {
             Thread.sleep(10);
         }
         transport.deliver(new Frame("job:complete",
-                json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"yield\",\"result\":{\"resourceId\":\"res-2\",\"resourceName\":\"A summary\",\"truncated\":false}}"),
+                json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"yield\",\"result\":{\"resourceId\":\"res-2\",\"resourceName\":\"A summary\",\"truncated\":false,\"citations\":0,\"citationsDropped\":0}}"),
                 null, (ResourceId) null, null));
         assertEquals("job-1", done.get(10, SECONDS).getJobId().getValue());
         made.getClient().close();

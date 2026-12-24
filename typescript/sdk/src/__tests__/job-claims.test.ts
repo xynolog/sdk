@@ -1257,6 +1257,8 @@ describe('job.claim — the held job', () => {
       resourceId: resourceId('res-new'),
       resourceName: 'Ouranos',
       truncated: false,
+      citations: 2,
+      citationsDropped: 1,
     });
 
     const identity = {
@@ -1279,6 +1281,8 @@ describe('job.claim — the held job', () => {
           resourceId: 'res-new',
           resourceName: 'Ouranos',
           truncated: false,
+          citations: 2,
+          citationsDropped: 1,
         },
       },
     ]);
@@ -1757,6 +1761,13 @@ describe('job.claim — a held job commits for itself', () => {
   // class: a second copy of the library anywhere in the tree makes a class
   // check fail silently, and a refusal would be said as "nobody answered".
   it.each([
+    [
+      'carries bus.not-found, whatever its class',
+      'probe-refused',
+      Object.assign(new Error('Annotation not found'), {
+        code: 'bus.not-found',
+      }),
+    ],
     [
       'carries bus.rejected, whatever its class',
       'probe-refused',

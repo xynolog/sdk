@@ -12,19 +12,21 @@ internal static class JobCompletion
     internal static YieldJobCompleteCommand Yield(JobCompleteCommand completion) =>
         completion is JobCompleteCommand.YieldJobCompleteCommand(var yield) ? yield : throw WrongVerb();
 
-    internal static JobCompleteCommand FromStatus(JobStatusResponse status, ResourceId resource)
+    /// <summary>The completion a complete job stands for. A job completed without a result is stored with an empty
+    /// one.</summary>
+    internal static JobCompleteCommand FromStatus(JobComplete job)
     {
-        var result = status.Result switch
+        var result = job.Result switch
         {
-            null or JobStoredResult.Empty => null,
+            JobStoredResult.Empty => null,
             JobStoredResult.JobResult(var value) => value,
         };
-        return status.Type switch
+        return job.Metadata.Type switch
         {
             JobType.Mark => new JobCompleteCommand.MarkJobCompleteCommand(new MarkJobCompleteCommand
             {
-                JobId = status.JobId,
-                ResourceId = resource,
+                JobId = job.Metadata.Id,
+                ResourceId = job.Params.ResourceId,
                 Result = result switch
                 {
                     null => null,
@@ -35,8 +37,8 @@ internal static class JobCompletion
             }),
             JobType.Yield => new JobCompleteCommand.YieldJobCompleteCommand(new YieldJobCompleteCommand
             {
-                JobId = status.JobId,
-                ResourceId = resource,
+                JobId = job.Metadata.Id,
+                ResourceId = job.Params.ResourceId,
                 Result = result switch
                 {
                     null => null,

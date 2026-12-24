@@ -281,11 +281,26 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
     },
     {
       name: 'resource-not-found',
-      operations: ['browse:resource-requested', 'mark:create-request'],
+      operations: [
+        'browse:resource-requested',
+        'browse:events-requested',
+        'mark:create-request',
+      ],
       code: 'not-found',
       situation:
-        "A resource the Archivist holds no view of, one with no events; and, for `mark:create-request`, a target whose resource's view holds no representation, so names no media type to annotate.",
+        'A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no representation, so names no media type to annotate.',
       message: 'Resource not found',
+    },
+    {
+      name: 'annotated-resource-not-found',
+      operations: [
+        'browse:annotation-requested',
+        'browse:annotation-history-requested',
+      ],
+      code: 'not-found',
+      situation:
+        "An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id.",
+      message: 'Resource {resourceId} not found in view storage',
     },
     {
       name: 'annotation-not-found',
@@ -293,6 +308,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'browse:annotation-requested',
         'browse:annotation-history-requested',
       ],
+      code: 'not-found',
       situation: "An annotation the resource's view does not hold.",
       message: 'Annotation not found',
     },
@@ -405,7 +421,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       method: 'GET',
       route: '/resources/{id}/jsonld',
       status: HttpStatus(404),
-      situation: 'A resource with no events.',
+      situation:
+        'A resource with no events, and `__system__`, which names no resource.',
       error: 'Resource not found',
     },
     {
@@ -592,11 +609,33 @@ export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
       message: 'job:claim missing _userId (gateway injection)',
     },
     {
+      name: 'cancel-without-user',
+      operation: 'job:cancel-requested',
+      situation:
+        'A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.',
+      message: 'job:cancel-requested missing _userId (gateway injection)',
+    },
+    {
       name: 'job-not-found',
       operation: 'job:status-requested',
       situation:
         'A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention.',
       message: 'Job not found',
+    },
+    {
+      name: 'list-too-large',
+      operation: 'job:list-requested',
+      situation:
+        "A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less.",
+      message:
+        'The page could not be sent: it is {bytes} bytes, and a bus message may be {maxBodyBytes}. Ask for fewer jobs',
+    },
+    {
+      name: 'list-not-sent',
+      operation: 'job:list-requested',
+      situation:
+        'Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why.',
+      message: 'The page could not be sent: {why}',
     },
   ],
   errors: [
@@ -3073,6 +3112,47 @@ export const WORKER_ANSWER_FORMATS: tables['WorkerAnswerFormats'] = {
   ],
 };
 
+/** protocol/specs/src/worker/generation-choices.json, as `WorkerGenerationChoices` types it. */
+export const WORKER_GENERATION_CHOICES: tables['WorkerGenerationChoices'] = {
+  $comment:
+    "What a generation can be asked to make, and how it can be organized: the values of GenerationJobRequest's `task` and `structure` a worker has words of its own for (WORKER-SERVICE.md Y2), each with the label a client offers it by. A client that offers them derives its choices from here, in this order. Both stay strings: any other value goes to the model as it is written. The words each value puts in the prompt are definitions/tables/worker/prompt_cases.ml's, which has a yield case stating each.",
+  tasks: [
+    {
+      value: 'resource',
+      label: 'Article',
+      asks: "A concise, informative resource about the job's title.",
+    },
+    {
+      value: 'answer',
+      label: 'Answer',
+      asks: "A direct, concise answer to the question the job's title is, from the context.",
+    },
+    {
+      value: 'summary',
+      label: 'Summary',
+      asks: "A concise summary of what the job's title names.",
+    },
+  ],
+  unsetTask: 'resource',
+  structures: [
+    {
+      value: 'prose',
+      label: 'Prose',
+      asks: 'Flowing paragraphs, with no section headings.',
+    },
+    {
+      value: 'sections',
+      label: 'Sections',
+      asks: 'Titled sections of paragraphs.',
+    },
+    {
+      value: 'chat',
+      label: 'Chat transcript',
+      asks: 'Alternating turns, each labeled with its speaker.',
+    },
+  ],
+};
+
 /** protocol/specs/src/worker/messages.json, as `WorkerMessages` types it. */
 export const WORKER_MESSAGES: tables['WorkerMessages'] = {
   $comment:
@@ -4106,7 +4186,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'task-unknown',
       level: 'warn',
       situation:
-        'A yield job whose `task` is none GenerationJobRequest names, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.',
+        'A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.',
       message: 'Unknown task — using it verbatim as the framing instruction',
       fields: {
         task: '{task}',
@@ -4117,7 +4197,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'structure-unknown',
       level: 'warn',
       situation:
-        'A yield job whose `structure` is not empty and none GenerationJobRequest names, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.',
+        'A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.',
       message:
         'Unknown structure — passing it through as freeform organization guidance',
       fields: {
@@ -4161,6 +4241,31 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         resourceId: '{resourceId}',
       },
       carries: [],
+    },
+    {
+      name: 'citation-repeated',
+      level: 'warn',
+      situation:
+        "A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites.",
+      message:
+        'Citation token repeats a citation its claim already makes — dropped',
+      fields: {
+        resourceId: '{resourceId}',
+      },
+      carries: [],
+    },
+    {
+      name: 'citation-passage-unread',
+      level: 'warn',
+      situation:
+        "A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.",
+      message:
+        'Citation names its resource and no passage — the annotation it cites was not to be read',
+      fields: {
+        resourceId: '{resourceId}',
+        annotationId: '{annotationId}',
+      },
+      carries: ['reason'],
     },
     {
       name: 'extension-of-another-format',
@@ -4258,6 +4363,15 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
       },
     },
     'job:status-requested': {
+      'response.metadata.completedUnits': {
+        grows: 'with the units the job has finished',
+      },
+      'response.metadata.unitCursors': {
+        grows: 'with the units the job has begun',
+      },
+      'response.params.schema.tags': {
+        grows: "with the tag schema's tags",
+      },
       'response.progress.completedItems': {
         grows: 'with the items the job has finished',
       },
@@ -4266,6 +4380,11 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
       },
       'response.result.byCategory': {
         grows: "with the tagging job's categories",
+      },
+    },
+    'job:list-requested': {
+      'response.jobs': {
+        by: 'limit',
       },
     },
     'job:claim': {
@@ -4331,6 +4450,7 @@ export const SERVICE_TABLES = {
   'weaver/folded.json': WEAVER_FOLDED,
   'weaver/messages.json': WEAVER_MESSAGES,
   'worker/answer-formats.json': WORKER_ANSWER_FORMATS,
+  'worker/generation-choices.json': WORKER_GENERATION_CHOICES,
   'worker/messages.json': WORKER_MESSAGES,
   'bus/reply-bounds.json': BUS_REPLY_BOUNDS,
 } as const;

@@ -19,6 +19,8 @@ public data class SpecificResource(
     /** The id of the resource this body leads to */
     @get:JvmExposeBoxed
     public val source: ResourceId,
+    /** The part of `source` this body leads to, where it leads to a part: a generated text's citation names the passage it cites so. Absent where it leads to the resource as a whole. */
+    public val selector: AnnotationSelector? = null,
     /** Why this body is included */
     public val purpose: BodyPurpose? = null,
 ) : AnnotationBody {
@@ -26,11 +28,13 @@ public data class SpecificResource(
     public class Builder internal constructor(
         private val source: ResourceId,
     ) {
+        private var selector: AnnotationSelector? = null
         private var purpose: BodyPurpose? = null
 
+        public fun selector(selector: AnnotationSelector?): Builder = apply { this.selector = selector }
         public fun purpose(purpose: BodyPurpose?): Builder = apply { this.purpose = purpose }
 
-        public fun build(): SpecificResource = SpecificResource(source = source, purpose = purpose)
+        public fun build(): SpecificResource = SpecificResource(source = source, selector = selector, purpose = purpose)
     }
 
     public companion object {

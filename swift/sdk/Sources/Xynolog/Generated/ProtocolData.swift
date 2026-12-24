@@ -485,6 +485,10 @@ public enum ProtocolData: Sendable {
   public static func workerFailureClassCases(_ root: URL) throws -> WorkerFailureClassCasesTable {
     return try readTable(root, "specs/src/worker/failure-class-cases.json")
   }
+  /// specs/src/worker/generation-choices.json of the tree laid at `root`.
+  public static func workerGenerationChoices(_ root: URL) throws -> WorkerGenerationChoices {
+    return try readTable(root, "specs/src/worker/generation-choices.json")
+  }
   /// specs/src/worker/messages.json of the tree laid at `root`.
   public static func workerMessages(_ root: URL) throws -> WorkerMessages {
     return try readTable(root, "specs/src/worker/messages.json")
@@ -648,6 +652,8 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/worker/citation-cases.json", load: ProtocolData.workerCitationCases),
     Table(
       file: "specs/src/worker/failure-class-cases.json", load: ProtocolData.workerFailureClassCases),
+    Table(
+      file: "specs/src/worker/generation-choices.json", load: ProtocolData.workerGenerationChoices),
     Table(file: "specs/src/worker/messages.json", load: ProtocolData.workerMessages),
     Table(file: "specs/src/worker/parser-cases.json", load: ProtocolData.workerParserCases),
     Table(file: "specs/src/worker/prompt-cases.json", load: ProtocolData.workerPromptCases),
@@ -838,6 +844,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/BusResumeGap.json",
     "https://xynolog.org/protocol/BusStreamMessage.json",
     "https://xynolog.org/protocol/BusSubscribeRequest.json",
+    "https://xynolog.org/protocol/CancelledJobConclusion.json",
     "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json",
     "https://xynolog.org/protocol/CommandError.json",
     "https://xynolog.org/protocol/CommentingJobParams.json",
@@ -864,6 +871,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ExtractionDeclinedReason.json",
     "https://xynolog.org/protocol/ExtractionMethod.json",
     "https://xynolog.org/protocol/ExtractionOutcome.json",
+    "https://xynolog.org/protocol/FailedJobConclusion.json",
     "https://xynolog.org/protocol/FailureClass.json",
     "https://xynolog.org/protocol/FileEntry.json",
     "https://xynolog.org/protocol/FragmentSelector.json",
@@ -911,12 +919,14 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobCancelRequest.json",
     "https://xynolog.org/protocol/JobCancelResult.json",
     "https://xynolog.org/protocol/JobCancelled.json",
+    "https://xynolog.org/protocol/JobCancelledPayload.json",
     "https://xynolog.org/protocol/JobCheckpointCommand.json",
     "https://xynolog.org/protocol/JobClaimCommand.json",
     "https://xynolog.org/protocol/JobClaimedResult.json",
     "https://xynolog.org/protocol/JobComplete.json",
     "https://xynolog.org/protocol/JobCompleteCommand.json",
     "https://xynolog.org/protocol/JobCompletedPayload.json",
+    "https://xynolog.org/protocol/JobConclusion.json",
     "https://xynolog.org/protocol/JobCreateCommand.json",
     "https://xynolog.org/protocol/JobCreatedResult.json",
     "https://xynolog.org/protocol/JobCreatedResultResponse.json",
@@ -926,6 +936,9 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobFailedPayload.json",
     "https://xynolog.org/protocol/JobFilter.json",
     "https://xynolog.org/protocol/JobId.json",
+    "https://xynolog.org/protocol/JobListRequest.json",
+    "https://xynolog.org/protocol/JobListResponse.json",
+    "https://xynolog.org/protocol/JobListResult.json",
     "https://xynolog.org/protocol/JobMetadata.json",
     "https://xynolog.org/protocol/JobParams.json",
     "https://xynolog.org/protocol/JobPending.json",
@@ -949,7 +962,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobStartCommand.json",
     "https://xynolog.org/protocol/JobStartedPayload.json",
     "https://xynolog.org/protocol/JobStatusRequest.json",
-    "https://xynolog.org/protocol/JobStatusResponse.json",
     "https://xynolog.org/protocol/JobStatusResult.json",
     "https://xynolog.org/protocol/JobStoredProgress.json",
     "https://xynolog.org/protocol/JobStoredResult.json",
@@ -1303,6 +1315,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/WorkerEngineConfig.json",
     "https://xynolog.org/protocol/WorkerEngineHealth.json",
     "https://xynolog.org/protocol/WorkerFailureClassCases.json",
+    "https://xynolog.org/protocol/WorkerGenerationChoices.json",
     "https://xynolog.org/protocol/WorkerHealth.json",
     "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json",
     "https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json",
@@ -1616,6 +1629,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/BusStreamMessage.json",
     "https://xynolog.org/protocol/BusSubscribeRequest.json":
       "specs/src/components/schemas/BusSubscribeRequest.json",
+    "https://xynolog.org/protocol/CancelledJobConclusion.json":
+      "specs/src/components/schemas/CancelledJobConclusion.json",
     "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json":
       "specs/src/components/schemas/CloneResourceWithTokenResponse.json",
     "https://xynolog.org/protocol/CommandError.json":
@@ -1666,6 +1681,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/ExtractionMethod.json",
     "https://xynolog.org/protocol/ExtractionOutcome.json":
       "specs/src/components/schemas/ExtractionOutcome.json",
+    "https://xynolog.org/protocol/FailedJobConclusion.json":
+      "specs/src/components/schemas/FailedJobConclusion.json",
     "https://xynolog.org/protocol/FailureClass.json":
       "specs/src/components/schemas/FailureClass.json",
     "https://xynolog.org/protocol/FileEntry.json": "specs/src/components/schemas/FileEntry.json",
@@ -1757,6 +1774,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/JobCancelResult.json",
     "https://xynolog.org/protocol/JobCancelled.json":
       "specs/src/components/schemas/JobCancelled.json",
+    "https://xynolog.org/protocol/JobCancelledPayload.json":
+      "specs/src/components/schemas/JobCancelledPayload.json",
     "https://xynolog.org/protocol/JobCheckpointCommand.json":
       "specs/src/components/schemas/JobCheckpointCommand.json",
     "https://xynolog.org/protocol/JobClaimCommand.json":
@@ -1769,6 +1788,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/JobCompleteCommand.json",
     "https://xynolog.org/protocol/JobCompletedPayload.json":
       "specs/src/components/schemas/JobCompletedPayload.json",
+    "https://xynolog.org/protocol/JobConclusion.json":
+      "specs/src/components/schemas/JobConclusion.json",
     "https://xynolog.org/protocol/JobCreateCommand.json":
       "specs/src/components/schemas/JobCreateCommand.json",
     "https://xynolog.org/protocol/JobCreatedResult.json":
@@ -1784,6 +1805,12 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/JobFailedPayload.json",
     "https://xynolog.org/protocol/JobFilter.json": "specs/src/components/schemas/JobFilter.json",
     "https://xynolog.org/protocol/JobId.json": "specs/src/components/schemas/JobId.json",
+    "https://xynolog.org/protocol/JobListRequest.json":
+      "specs/src/components/schemas/JobListRequest.json",
+    "https://xynolog.org/protocol/JobListResponse.json":
+      "specs/src/components/schemas/JobListResponse.json",
+    "https://xynolog.org/protocol/JobListResult.json":
+      "specs/src/components/schemas/JobListResult.json",
     "https://xynolog.org/protocol/JobMetadata.json":
       "specs/src/components/schemas/JobMetadata.json",
     "https://xynolog.org/protocol/JobParams.json": "specs/src/components/schemas/JobParams.json",
@@ -1825,8 +1852,6 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/JobStartedPayload.json",
     "https://xynolog.org/protocol/JobStatusRequest.json":
       "specs/src/components/schemas/JobStatusRequest.json",
-    "https://xynolog.org/protocol/JobStatusResponse.json":
-      "specs/src/components/schemas/JobStatusResponse.json",
     "https://xynolog.org/protocol/JobStatusResult.json":
       "specs/src/components/schemas/JobStatusResult.json",
     "https://xynolog.org/protocol/JobStoredProgress.json":
@@ -2397,6 +2422,8 @@ public enum ProtocolData: Sendable {
       "specs/src/worker/WorkerEngineHealth.json",
     "https://xynolog.org/protocol/WorkerFailureClassCases.json":
       "specs/src/worker/WorkerFailureClassCases.json",
+    "https://xynolog.org/protocol/WorkerGenerationChoices.json":
+      "specs/src/worker/WorkerGenerationChoices.json",
     "https://xynolog.org/protocol/WorkerHealth.json": "specs/src/worker/WorkerHealth.json",
     "https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json":
       "specs/src/worker/WorkerKnowledgeBaseConfig.json",
@@ -2622,6 +2649,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "job-cancelled", json: try readTable(root, "conformance/sdk/live/job-cancelled.json")),
       CorpusCase(
+        name: "job-cancelled-unheard",
+        json: try readTable(root, "conformance/sdk/live/job-cancelled-unheard.json")),
+      CorpusCase(
         name: "job-created", json: try readTable(root, "conformance/sdk/live/job-created.json")),
       CorpusCase(
         name: "job-failed", json: try readTable(root, "conformance/sdk/live/job-failed.json")),
@@ -2636,6 +2666,8 @@ public enum ProtocolData: Sendable {
         json: try readTable(root, "conformance/sdk/live/job-refused-progress.json")),
       CorpusCase(
         name: "job-stalled", json: try readTable(root, "conformance/sdk/live/job-stalled.json")),
+      CorpusCase(
+        name: "job-swept", json: try readTable(root, "conformance/sdk/live/job-swept.json")),
       CorpusCase(
         name: "keys-are-independent",
         json: try readTable(root, "conformance/sdk/live/keys-are-independent.json")),

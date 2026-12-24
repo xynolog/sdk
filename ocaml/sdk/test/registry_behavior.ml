@@ -390,6 +390,10 @@ let controlled () =
               ^ "\n\n")
           in
           let read = Yojson.Safe.from_string in
+          let running_job =
+            read
+              {|{"response":{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:kb.example:users:one","created":"2026-01-01T00:00:00Z","retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}}|}
+          in
           let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
             if path = "/bus/subscribe" then (
               let queue = Served_body.create () in
@@ -410,13 +414,8 @@ let controlled () =
                   answer "job:created" (read {|{"response":{"jobId":"job-1"}}|})
               | "job:status-requested" ->
                   if subject <> Clock_cases.Job_poll_timeout then incr count;
-                  answer "job:status-result"
-                    (read
-                       {|{"response":{"jobId":"job-1","type":"mark","status":"running","userId":"did:web:kb.example:users:one","created":"2026-01-01T00:00:00Z"}}|})
-              | "job:claim" ->
-                  answer "job:claimed"
-                    (read
-                       {|{"response":{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:kb.example:users:one","created":"2026-01-01T00:00:00Z","retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}}|})
+                  answer "job:status-result" running_job
+              | "job:claim" -> answer "job:claimed" running_job
               | "job:report-progress" -> ()
               | other -> failwith ("unexpected clock-test request " ^ other));
               (202, [], Eio.Flow.string_source "{}"))
@@ -1486,10 +1485,61 @@ let pass mono clock elapsed_ms =
     Fiber.yield ()
   done
 
-(* A mark job followed until it has been silent for the job's silence, its
-   status asked for and answered with [status], a reply on its channel; then
-   [check] is handed what the follower asked for and how it ended. *)
-let following ~status check =
+(* Job [id], of [job_type] and about res-1 with the caller's [params], as the
+   queue holds it in the state [status] names, whose own members are
+   [stated]. *)
+let job_held ?(id = "job-1") ?(job_type = "mark") ?(retry_count = 0)
+    ?(params = []) status stated =
+  `Assoc
+    ([
+       ("status", text status);
+       ( "metadata",
+         `Assoc
+           [
+             ("id", text id);
+             ("type", text job_type);
+             ("userId", text "did:web:kb.example:users:one");
+             ("created", text "2026-01-01T00:00:00Z");
+             ("retryCount", `Int retry_count);
+             ("maxRetries", `Int 3);
+           ] );
+       ("params", `Assoc (("resourceId", text "res-1") :: params));
+     ]
+    @ stated)
+
+let started_at = ("startedAt", text "2026-01-01T00:00:01Z")
+let completed_at = ("completedAt", text "2026-01-01T00:00:05Z")
+
+(* A followed job, as a test drives it and reads it. *)
+type follower = {
+  say : string -> Yojson.Safe.t -> unit;  (** A frame, on a channel. *)
+  wait : int -> unit;  (** Milliseconds. *)
+  asks : int ref;  (** How many times the job's status was asked for. *)
+  cancels : int ref;
+  reports : unit -> Yojson.Safe.t list;
+  failure : Delegation.failure option ref;
+}
+
+let as_json write value =
+  Yojson.Safe.from_string (Yojson.Raw.to_string (write value))
+
+let mark_delegated client ~report =
+  Client.Mark.delegate client
+    (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+    (Records.Mark_job_params.of_model
+       (Result.get_ok
+          (Models.decode Models.mark_job_params
+             {|{"motivation":"highlighting"}|})))
+    ~on_report:(fun event ->
+      report
+        (Records.Job_event.to_json
+           (as_json Records.Mark_job_complete_command.to_json)
+           event))
+
+(* A job followed on a mocked clock: [delegate] asks for it, the queue answers
+   that it is job-1 once it has sent the frames of [early], and each ask for its
+   status is answered with [status], a reply on its channel. *)
+let followed ?(delegate = mark_delegated) ?(early = []) ~status check =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let mono, clock = mock_clock () in
@@ -1500,16 +1550,14 @@ let following ~status check =
       ()
   in
   let stream = ref None in
-  let frame ~correlation_id channel payload =
+  let frame ?correlation_id channel payload =
     Eio.Stream.add (Option.get !stream)
       ("event: bus-event\ndata: "
       ^ Yojson.Safe.to_string
           (`Assoc
-             [
-               ("channel", text channel);
-               ("payload", payload);
-               ("correlationId", correlation_id);
-             ])
+             ([ ("channel", text channel); ("payload", payload) ]
+             @ Option.to_list
+                 (Option.map (fun id -> ("correlationId", id)) correlation_id)))
       ^ "\n\n")
   in
   let asks = ref 0 and cancels = ref 0 in
@@ -1524,6 +1572,7 @@ let following ~status check =
       let correlation_id = field "correlationId" envelope in
       (match string "channel" envelope with
       | "job:create" ->
+          List.iter (fun (channel, payload) -> frame channel payload) early;
           frame ~correlation_id "job:created"
             (`Assoc [ ("response", `Assoc [ ("jobId", text "job-1") ]) ])
       | "job:status-requested" ->
@@ -1541,76 +1590,87 @@ let following ~status check =
       ~key:(fun () -> "follow-key")
       ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
   in
-  let ended = ref None and completed = ref None in
+  let failure = ref None and reports = ref [] in
   let _release =
-    Client.Mark.delegate client
-      (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
-      (Records.Mark_job_params.of_model
-         (Result.get_ok
-            (Models.decode Models.mark_job_params
-               {|{"motivation":"highlighting"}|})))
-      ~on_report:(function
-        | Records.Job_event.Complete { data } ->
-            completed :=
-              Some
-                (Yojson.Safe.from_string
-                   (Yojson.Raw.to_string
-                      (Records.Mark_job_complete_command.to_json data)))
-        | _ -> ())
-      ~on_failure:(fun failure -> ended := Some failure.Delegation.code)
+    delegate client
+      ~report:(fun event -> reports := event :: !reports)
+      ~on_failure:(fun said -> failure := Some said)
       ~on_close:ignore ()
   in
-  let timing = Client_timing.client_defaults in
-  pass mono clock 0;
-  pass mono clock timing.job_silence_ms;
-  Alcotest.(check int) "asked after the job's silence" 1 !asks;
-  check ~asks ~cancels ~ended ~completed ~poll:(fun () ->
-      pass mono clock timing.job_status_poll_ms);
+  let wait = pass mono clock in
+  wait 0;
+  check
+    {
+      say =
+        (fun channel payload ->
+          frame channel payload;
+          wait 0);
+      wait;
+      asks;
+      cancels;
+      reports = (fun () -> List.rev !reports);
+      failure;
+    };
   Client.close client;
   Session.close session
 
+let timing = Client_timing.client_defaults
+
+(* [followed] until the job has been silent for the job's silence, and its
+   status was asked for. *)
+let silent ~status check =
+  followed ~status (fun follower ->
+      follower.wait timing.job_silence_ms;
+      Alcotest.(check int) "asked after the job's silence" 1 !(follower.asks);
+      check follower)
+
 let ended_code = Option.map Error_codes.Delegation_failure_code.code
+
+let ended_with follower =
+  ended_code (Option.map (fun said -> said.Delegation.code) !(follower.failure))
+
+let kinds follower = List.map (string "kind") (follower.reports ())
+
+(* JSON as text, an object's members in the order of their names. *)
+let written value = Yojson.Safe.(to_string (sort value))
 
 (* A follower whose ask for its job's status is refused with [failure]: it
    asks again at its next poll when the follow rule names the code, and
    otherwise ends with the code, [ends]; either way its job is not cancelled
    (contract/JOBS.md, Following a job). *)
 let follower_refused ~failure ~ends () =
-  following ~status:("job:status-failed", failure)
-    (fun ~asks ~cancels ~ended ~completed:_ ~poll ->
-      poll ();
+  silent ~status:("job:status-failed", failure) (fun follower ->
+      follower.wait timing.job_status_poll_ms;
       Alcotest.(check (option string))
-        "how the follower ended" (ended_code ends) (ended_code !ended);
+        "how the follower ended" (ended_code ends) (ended_with follower);
       Alcotest.(check int)
         "asked again at the next poll only when the rule names the code"
         (if ends = None then 2 else 1)
-        !asks;
-      Alcotest.(check int) "the job was not cancelled" 0 !cancels)
+        !(follower.asks);
+      Alcotest.(check int) "the job was not cancelled" 0 !(follower.cancels))
 
 (* A status of the followed job's that says it is complete stands for its
-   completion: the job it names, about the delegated resource, with the
+   completion: the job it names, about the resource its params name, with the
    result its worker reported, or none when the stored result is empty
    (contract/JOBS.md, Following a job). [result] is the status's, and
    [reported] the completion's, absent as [`Null]. *)
-let follower_polled ?(job = "job-1") ?(job_type = "mark") ?result ~ends
-    ~reported () =
-  let status =
-    `Assoc
-      ([
-         ("jobId", text job);
-         ("type", text job_type);
-         ("status", text "complete");
-         ("userId", text "did:web:kb.example:users:one");
-         ("created", text "2026-01-01T00:00:00Z");
-       ]
-      @ Option.fold ~none:[] ~some:(fun result -> [ ("result", result) ]) result
-      )
+let follower_polled ?id ?job_type ?result ~ends ~reported () =
+  let stated =
+    [ started_at; completed_at ]
+    @ Option.to_list (Option.map (fun result -> ("result", result)) result)
   in
-  following
-    ~status:("job:status-result", `Assoc [ ("response", status) ])
-    (fun ~asks:_ ~cancels:_ ~ended ~completed ~poll:_ ->
+  let job = job_held ?id ?job_type "complete" stated in
+  silent
+    ~status:("job:status-result", `Assoc [ ("response", job) ])
+    (fun follower ->
       Alcotest.(check (option string))
-        "how the follower ended" (ended_code ends) (ended_code !ended);
+        "how the follower ended" (ended_code ends) (ended_with follower);
+      let completed =
+        List.find_opt
+          (fun report -> string "kind" report = "complete")
+          (follower.reports ())
+        |> Option.map (field "data")
+      in
       Alcotest.(check (option string))
         "the completion reported"
         (Option.map Yojson.Safe.to_string reported)
@@ -1623,7 +1683,173 @@ let follower_polled ?(job = "job-1") ?(job_type = "mark") ?result ~ends
                "its resource" "res-1"
                (string "resourceId" completion);
              Yojson.Safe.to_string (field "result" completion))
-           !completed))
+           completed))
+
+(* How the follower failed: its code, what went wrong, and its class. *)
+let failed_with follower =
+  Option.map
+    (fun (said : Delegation.failure) ->
+      ( Error_codes.Delegation_failure_code.code said.code,
+        said.message,
+        Option.map Enums.Failure_class.to_string said.failure_class ))
+    !(follower.failure)
+
+let check_failed =
+  Alcotest.(
+    check
+      (option (triple string (option string) (option string)))
+      "how the follower failed")
+
+(* A status that is an end and no completion ends the follower with it
+   (contract/JOBS.md, Following a job). *)
+let follower_ended ~job ~ends () =
+  silent
+    ~status:("job:status-result", `Assoc [ ("response", job) ])
+    (fun follower -> check_failed (Some ends) (failed_with follower))
+
+(* What every frame of job [id], a mark job of res-1's, says, and [more]. *)
+let of_job ?(id = "job-1") ?(job_type = "mark") more =
+  `Assoc
+    ([
+       ("resourceId", text "res-1");
+       ("jobId", text id);
+       ("jobType", text job_type);
+     ]
+    @ more)
+
+(* The dispatcher's job:conclude of job [id]: its [outcome], and [more]. *)
+let concluded ?id ?job_type outcome more =
+  ( "job:conclude",
+    of_job ?id ?job_type
+      ([
+         ("outcome", text outcome);
+         ("requester", text "did:web:kb.example:users:one");
+       ]
+      @ more) )
+
+let cancelled_by_one ?id () =
+  concluded ?id "cancelled"
+    [ ("cancelledBy", text "did:web:kb.example:users:one") ]
+
+(* The conclusion of a job whose worker went silent. *)
+let swept ?job_type ~attempt ~will_retry () =
+  concluded ?job_type "failed"
+    [
+      ("_userId", text "did:web:kb.example:services:dispatcher");
+      ("attempt", `Int attempt);
+      ("error", text "worker presumed dead");
+      ("failureClass", text "transient");
+      ("willRetry", `Bool will_retry);
+    ]
+
+let still_running =
+  ( "job:status-result",
+    `Assoc
+      [
+        ("response", job_held "running" [ started_at; ("progress", `Assoc []) ]);
+      ] )
+
+let hear follower (channel, payload) = follower.say channel payload
+let was_cancelled = Some ("job.cancelled", None, None)
+
+(* A cancellation the dispatcher announces ends the follower of its job, and
+   no other's (contract/JOBS.md, Following a job). *)
+let follower_cancelled () =
+  followed ~status:still_running (fun follower ->
+      hear follower (cancelled_by_one ~id:"job-2" ());
+      hear follower
+        ( "job:report-progress",
+          of_job
+            [
+              ("percentage", `Int 10);
+              ("progress", `Assoc [ ("percentage", `Int 10) ]);
+            ] );
+      check_failed None (failed_with follower);
+      hear follower (cancelled_by_one ());
+      Alcotest.(check (list string))
+        "what was reported" [ "created"; "progress" ] (kinds follower);
+      check_failed was_cancelled (failed_with follower);
+      Alcotest.(check int) "its status is not asked for" 0 !(follower.asks))
+
+(* A conclusion that reached the client ahead of the reply that names the job
+   is held until the job is known. *)
+let follower_cancelled_early () =
+  followed
+    ~early:[ cancelled_by_one ~id:"job-2" (); cancelled_by_one () ]
+    ~status:still_running
+    (fun follower ->
+      Alcotest.(check (list string))
+        "what was reported" [ "created" ] (kinds follower);
+      check_failed was_cancelled (failed_with follower))
+
+(* A conclusion the follower's reading refuses names no job: it is reported,
+   and followed past. *)
+let follower_conclusion_refused () =
+  followed ~status:still_running (fun follower ->
+      follower.say "job:conclude" (of_job [ ("outcome", text "cancelled") ]);
+      Alcotest.(check (list string))
+        "what was reported"
+        [
+          {|{"kind":"refused","data":{"channel":"job:conclude","member":"payload.requester","reason":"lacks"}}|};
+        ]
+        (List.map Yojson.Safe.to_string (List.tl (follower.reports ())));
+      check_failed None (failed_with follower))
+
+(* The conclusion of a job whose worker went silent is read as the job:fail it
+   stands for: a setback says what a job:fail names and nothing else, and one
+   that is final ends the follower with its class. The attempt that died is not
+   asked about, however long the next takes. *)
+let follower_swept () =
+  followed ~status:still_running (fun follower ->
+      hear follower (swept ~attempt:1 ~will_retry:true ());
+      for _ = 1 to 5 do
+        follower.wait timing.job_silence_ms
+      done;
+      Alcotest.(check int)
+        "the attempt that died is not asked about" 0 !(follower.asks);
+      Alcotest.(check (list string))
+        "the setback is a job:fail, whole"
+        [
+          written
+            (`Assoc
+               [
+                 ("kind", text "failed");
+                 ( "data",
+                   of_job
+                     [
+                       ("_userId", text "did:web:kb.example:services:dispatcher");
+                       ("attempt", `Int 1);
+                       ("error", text "worker presumed dead");
+                       ("failureClass", text "transient");
+                       ("willRetry", `Bool true);
+                     ] );
+               ]);
+        ]
+        (List.map written (List.tl (follower.reports ())));
+      hear follower (swept ~attempt:2 ~will_retry:false ());
+      check_failed
+        (Some ("job.failed", Some "worker presumed dead", Some "transient"))
+        (failed_with follower);
+      Alcotest.(check int) "nor is its end" 0 !(follower.asks))
+
+(* A job:fail the queue will retry stops the asking too, until the next
+   attempt says something and is silent in its turn. *)
+let follower_retried () =
+  followed ~status:still_running (fun follower ->
+      let progressed =
+        ("job:report-progress", of_job [ ("percentage", `Int 10) ])
+      in
+      hear follower
+        ( "job:fail",
+          of_job [ ("error", text "overloaded"); ("willRetry", `Bool true) ] );
+      follower.wait (3 * timing.job_silence_ms);
+      Alcotest.(check int)
+        "the attempt that died is not asked about" 0 !(follower.asks);
+      hear follower progressed;
+      follower.wait (timing.job_silence_ms - 1);
+      Alcotest.(check int) "the next has its silence" 0 !(follower.asks);
+      follower.wait 1;
+      Alcotest.(check int) "and is asked about after it" 1 !(follower.asks))
 
 (* How long a followed generation may say nothing grows with the tokens it
    was asked for, from the generationStall timings' floor (contract/JOBS.md,
@@ -1706,23 +1932,8 @@ let running ?(retry_count = 0) ?arrived id job_type params =
        arrived
     @ [
         ( "response",
-          `Assoc
-            [
-              ("status", text "running");
-              ( "metadata",
-                `Assoc
-                  [
-                    ("id", text id);
-                    ("type", text job_type);
-                    ("userId", text "did:web:kb.example:users:one");
-                    ("created", text "2026-01-01T00:00:00Z");
-                    ("retryCount", `Int retry_count);
-                    ("maxRetries", `Int 3);
-                  ] );
-              ("params", `Assoc (("resourceId", text "res-1") :: params));
-              ("startedAt", text "2026-01-01T00:00:01Z");
-              ("progress", `Assoc []);
-            ] );
+          job_held ~id ~job_type ~retry_count ~params "running"
+            [ started_at; ("progress", `Assoc []) ] );
       ])
 
 let highlighting = [ ("motivation", text "highlighting") ]
@@ -1946,6 +2157,91 @@ let generation context =
     ("context", context);
   ]
 
+let yield_delegated ?stall_deadline_ms params client ~report =
+  Client.Yield.delegate client ?stall_deadline_ms params
+    ~on_report:(fun event ->
+      report
+        (Records.Job_event.to_json
+           (as_json Records.Yield_job_complete_command.to_json)
+           event))
+
+let generation_of focus =
+  Records.Generation_job_params.of_model
+    (decode Models.generation_job_params (`Assoc (generation (gathered focus))))
+
+(* A setback starts the stall deadline again: the job is given up on once
+   nothing was heard of it for that long after (contract/JOBS.md, Following a
+   job). *)
+let follower_stalled () =
+  followed
+    ~delegate:
+      (yield_delegated ~stall_deadline_ms:3000 (generation_of on_resource))
+    ~status:still_running
+    (fun follower ->
+      follower.wait 2000;
+      hear follower (swept ~job_type:"yield" ~attempt:1 ~will_retry:true ());
+      follower.wait 2999;
+      check_failed None (failed_with follower);
+      Alcotest.(check int) "it is not cancelled yet" 0 !(follower.cancels);
+      follower.wait 1;
+      check_failed (Some ("job.stalled", None, None)) (failed_with follower);
+      Alcotest.(check int) "its cancellation is asked for" 1 !(follower.cancels))
+
+(* Only a frame of the job starts the stall deadline again: not an ask for its
+   status, whatever it is told, and one still unanswered does not put the end
+   off (contract/JOBS.md, Following a job). *)
+let follower_stalled_while_asking () =
+  let step = 1000 in
+  let stall = timing.job_silence_ms + (2 * timing.job_status_poll_ms) + step in
+  let gives_up ~asks status =
+    followed
+      ~delegate:
+        (yield_delegated ~stall_deadline_ms:stall (generation_of on_resource))
+      ~status
+      (fun follower ->
+        for _ = 2 to stall / step do
+          follower.wait step
+        done;
+        follower.wait (step - 1);
+        Alcotest.(check int) "its status is asked for" asks !(follower.asks);
+        check_failed None (failed_with follower);
+        follower.wait 1;
+        check_failed (Some ("job.stalled", None, None)) (failed_with follower);
+        Alcotest.(check int)
+          "its cancellation is asked for" 1 !(follower.cancels))
+  in
+  gives_up ~asks:3 still_running;
+  let no_answer = cancelled_by_one ~id:"job-2" () in
+  gives_up ~asks:1 no_answer
+
+(* A generation from a context whose focus names no resource is refused, and
+   no job is asked for. *)
+let generation_unfocused focus () =
+  let unnamed (resource : Records.Resource_descriptor.t) =
+    { resource with field_id = "" }
+  in
+  let params = generation_of focus in
+  let focus : Records.Gathered_context_focus.t =
+    match params.context.focus with
+    | Resource focus ->
+        Resource { focus with resource = unnamed focus.resource }
+    | Annotation focus ->
+        Annotation
+          { focus with source_resource = unnamed focus.source_resource }
+  in
+  let params = { params with context = { params.context with focus } } in
+  let delegate client ~report ~on_failure ~on_close () =
+    Alcotest.check_raises "it is refused"
+      (Invalid_argument "a job's create command out of its range") (fun () ->
+        let _release =
+          yield_delegated params client ~report ~on_failure ~on_close ()
+        in
+        ());
+    ignore
+  in
+  followed ~delegate ~status:still_running (fun follower ->
+      Alcotest.(check (list string)) "nothing is reported" [] (kinds follower))
+
 (* Each command a held job settles or checkpoints with carries every member
    of the record it is given, as the record writes it; and each lifecycle
    message of a yield job whose context focuses on an annotation names it
@@ -2108,6 +2404,8 @@ let claims_anchor () =
               ("resourceId", text "res-2");
               ("resourceName", text "A summary");
               ("truncated", `Bool false);
+              ("citations", `Int 0);
+              ("citationsDropped", `Int 0);
             ]))
   in
   let first = Option.get (Claims.next claims) in
@@ -2258,6 +2556,58 @@ let claims_traceless_traced () =
         "an unsampled root is not recorded" 0
         (List.length (recorded ())))
 
+(* [job] commits an annotation, and nobody acknowledges the commit. *)
+let commit_unacknowledged ~mono ~clock client job =
+  let asked = ref 0 in
+  let correlation_id () =
+    incr asked;
+    "asked-" ^ string_of_int !asked
+  in
+  let timeout_ms = 1000 in
+  Fiber.both
+    (fun () ->
+      ignore
+        (Worker.commit job
+           (Client.subscription client)
+           ~correlation_id ~timeout_ms
+           ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+           ~annotations:[ annotated "ann-1" ]
+           ()))
+    (fun () ->
+      pass mono clock (timeout_ms + 1);
+      pass mono clock (timeout_ms + 1))
+
+(* After a commit nobody acknowledged, a held job asks for its last annotation:
+   [answers] answers the question, or nobody does. The job's failure says what
+   was observed, [durability]. *)
+let commit_probed ~answers ~durability () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let claimed = ref false and failed = ref None in
+  let client, claims =
+    claims_over ~sw ~clock (fun _ ~channel payload ->
+        match channel with
+        | "job:claim" when not !claimed ->
+            claimed := true;
+            Some ("job:claimed", running "job-1" "mark" highlighting)
+        | "browse:annotation-requested" ->
+            Option.map
+              (fun answer -> ("browse:annotation-failed", answer))
+              answers
+        | "job:fail" ->
+            failed := Some (string "durability" payload);
+            None
+        | _ -> None)
+  in
+  let job = Option.get (Claims.next claims) in
+  commit_unacknowledged ~mono ~clock client job;
+  Worker.fail job ~error:"a commit was not established";
+  Alcotest.(check (option string))
+    "what the failure says of the commit" (Some durability) !failed;
+  Claims.stop claims;
+  Client.close client
+
 (* The messages of a held job whose work [around] runs, handed the job:
    job:start, a mark:commit nobody acknowledges, the
    browse:annotation-requested question it then asks, and job:complete. Gives
@@ -2278,38 +2628,9 @@ let held_job_sent around =
         else None)
   in
   let job = Option.get (Claims.next claims) in
-  let asked = ref 0 in
-  let correlation_id () =
-    incr asked;
-    "asked-" ^ string_of_int !asked
-  in
-  let timeout_ms = 1000 in
   around job (fun () ->
       Worker.start job;
-      Fiber.both
-        (fun () ->
-          ignore
-            (Worker.commit job
-               (Client.subscription client)
-               ~correlation_id ~timeout_ms
-               ~resource:
-                 (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
-               ~annotations:
-                 [
-                   `Assoc
-                     [
-                       ("@context", text "http://www.w3.org/ns/anno.jsonld");
-                       ("type", text "Annotation");
-                       ("id", text "ann-1");
-                       ("motivation", text "highlighting");
-                       ("target", text "res-1");
-                       ("created", text "2026-01-01T00:00:00Z");
-                     ];
-                 ]
-               ()))
-        (fun () ->
-          pass mono clock (timeout_ms + 1);
-          pass mono clock (timeout_ms + 1));
+      commit_unacknowledged ~mono ~clock client job;
       Worker.Mark.complete job
         (decode Models.mark_job_result
            (`Assoc [ ("found", `Int 1); ("persisted", `Int 1) ])));
@@ -2805,21 +3126,16 @@ let held_job_raise () =
   Claims.stop claims;
   Client.close client
 
-(* contract/JOBS.md § job:cancel-requested: a cancel the store fails is
-   job:cancel-failed, a CommandError with the store's words and no code. Its
-   caller is told bus.rejected, in those words. *)
-let job_cancel_failed () =
+(* What [ask] is given by a client whose requests of [operation] are answered
+   with [reply], on its channel. *)
+let asking operation ~reply ask =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let _, clock = mock_clock () in
   let testing =
     Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel _ ->
-        match channel with
-        | "job:cancel-requested" ->
-            Some
-              ( "job:cancel-failed",
-                `Assoc [ ("message", text "the store is read-only") ] )
-        | _ -> None)
+        if channel = Bus_registry.(name (request operation)) then Some reply
+        else None)
   in
   let session =
     Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
@@ -2830,24 +3146,70 @@ let job_cancel_failed () =
   let client =
     Client.connect ~client_timing:Client_timing.client_defaults
       ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
-      ~client_id:"cancel"
-      ~key:(fun () -> "cancel-1")
+      ~client_id:"asking"
+      ~key:(fun () -> "asking-1")
       ~call:(Testing.call testing)
-      ~global:
-        (Bus.reply_channels_for Bus_registry.Operations.job_cancel_requested)
+      ~global:(Bus.reply_channels_for operation)
       ~on_event:ignore ()
   in
-  (match
-     Client.Job.cancel client
-       (Result.get_ok (Identifiers.Job_id.of_string "job-1"))
-   with
+  let given = ask client in
+  Client.close client;
+  given
+
+(* contract/JOBS.md § job:cancel-requested: a cancel the store fails is
+   job:cancel-failed, a CommandError with the store's words and no code. Its
+   caller is told bus.rejected, in those words. *)
+let job_cancel_failed () =
+  match
+    asking Bus_registry.Operations.job_cancel_requested
+      ~reply:
+        ( "job:cancel-failed",
+          `Assoc [ ("message", text "the store is read-only") ] )
+      (fun client ->
+        Client.Job.cancel client
+          (Result.get_ok (Identifiers.Job_id.of_string "job-1")))
+  with
   | Error { Request_failure.code; message; _ } ->
       Alcotest.(check string)
         "its code" "bus.rejected"
         (Error_codes.Request_failure_code.code code);
       Alcotest.(check string) "its words" "the store is read-only" message
-  | Ok _ -> Alcotest.fail "the cancel did not fail");
-  Client.close client
+  | Ok _ -> Alcotest.fail "the cancel did not fail"
+
+(* A page of the open jobs is given as the queue answered it, each job in the
+   state it is in. *)
+let jobs_listed () =
+  let page =
+    `Assoc
+      [
+        ( "jobs",
+          `List
+            [
+              job_held ~id:"job-1" "running"
+                [ started_at; ("progress", `Assoc []) ];
+              job_held ~id:"job-2" ~job_type:"yield" "pending" [];
+            ] );
+        ("total", `Int 7);
+        ("offset", `Int 2);
+        ("limit", `Int 2);
+      ]
+  in
+  match
+    asking Bus_registry.Operations.job_list_requested
+      ~reply:("job:list-result", `Assoc [ ("response", page) ])
+      (fun client ->
+        Client.Job.list client { resource_id = None; offset = 2; limit = 2 })
+  with
+  | Ok
+      ({ jobs = [ JobRunning first; JobPending second ]; total; offset; limit } :
+        Records.Job_list_response.t) ->
+      Alcotest.(check (list string))
+        "its jobs" [ "job-1"; "job-2" ]
+        [ first.metadata.id; second.metadata.id ];
+      Alcotest.(check (list int))
+        "where it is" [ 7; 2; 2 ] [ total; offset; limit ]
+  | Ok _ -> Alcotest.fail "the page holds other jobs"
+  | Error failure -> Alcotest.fail failure.message
 
 (* A value as a wire case states it. A value the suite binds ($var) is its
    name. *)
@@ -4093,14 +4455,17 @@ let () =
           Alcotest.test_case "a complete status's empty result is none" `Quick
             (follower_polled ~result:(`Assoc []) ~ends:None
                ~reported:(Some `Null));
-          Alcotest.test_case "a complete status with no result" `Quick
-            (follower_polled ~ends:None ~reported:(Some `Null));
+          Alcotest.test_case "a complete status without its result is refused"
+            `Quick
+            (follower_polled
+               ~ends:(Some (`Transport Error_codes.Transport.Error))
+               ~reported:None);
           Alcotest.test_case "a status of another job is refused" `Quick
-            (follower_polled ~job:"job-2"
+            (follower_polled ~id:"job-2" ~result:(`Assoc [])
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
           Alcotest.test_case "a status of another verb's job is refused" `Quick
-            (follower_polled ~job_type:"yield"
+            (follower_polled ~job_type:"yield" ~result:(`Assoc [])
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
           Alcotest.test_case "a result of another verb's is refused" `Quick
@@ -4111,9 +4476,52 @@ let () =
                       ("resourceId", text "res-2");
                       ("resourceName", text "made");
                       ("truncated", `Bool false);
+                      ("citations", `Int 0);
+                      ("citationsDropped", `Int 0);
                     ])
                ~ends:(Some (`Transport Error_codes.Transport.Error))
                ~reported:None);
+          Alcotest.test_case "a failed status ends the follower" `Quick
+            (follower_ended
+               ~job:
+                 (job_held "failed"
+                    [
+                      started_at;
+                      completed_at;
+                      ("error", text "the worker gave up");
+                      ("failureClass", text "deterministic");
+                    ])
+               ~ends:
+                 ("job.failed", Some "the worker gave up", Some "deterministic"));
+          Alcotest.test_case "a cancelled status ends the follower" `Quick
+            (follower_ended
+               ~job:
+                 (job_held "cancelled"
+                    [
+                      completed_at;
+                      ("cancelledBy", text "did:web:kb.example:users:one");
+                    ])
+               ~ends:("job.cancelled", None, None));
+          Alcotest.test_case "a cancellation announced ends its job's follower"
+            `Quick follower_cancelled;
+          Alcotest.test_case "a cancellation ahead of the job's id is held"
+            `Quick follower_cancelled_early;
+          Alcotest.test_case "a conclusion refused is reported" `Quick
+            follower_conclusion_refused;
+          Alcotest.test_case "a silent worker's job fails as a job:fail says"
+            `Quick follower_swept;
+          Alcotest.test_case "a setback stops the asking for the job's status"
+            `Quick follower_retried;
+          Alcotest.test_case "a setback starts the stall deadline again" `Quick
+            follower_stalled;
+          Alcotest.test_case
+            "asking for the job's status puts no stall deadline off" `Quick
+            follower_stalled_while_asking;
+          Alcotest.test_case "a generation about no resource is refused" `Quick
+            (generation_unfocused on_resource);
+          Alcotest.test_case
+            "a generation about an annotation of no resource is refused" `Quick
+            (generation_unfocused (on_annotation "ann-7"));
         ] );
       ( "queries",
         [ Alcotest.test_case "refused by the bus" `Quick query_refused ] );
@@ -4163,6 +4571,24 @@ let () =
             `Quick held_job_commands;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
+          Alcotest.test_case "a page of the open jobs" `Quick jobs_listed;
+          Alcotest.test_case "a commit's last annotation is not found" `Quick
+            (commit_probed
+               ~answers:
+                 (Some
+                    (`Assoc
+                       [
+                         ("message", text "Annotation not found");
+                         ("code", text "not-found");
+                       ]))
+               ~durability:"probe-refused");
+          Alcotest.test_case "a commit's last annotation cannot be read" `Quick
+            (commit_probed
+               ~answers:
+                 (Some (`Assoc [ ("message", text "the view is unreadable") ]))
+               ~durability:"probe-refused");
+          Alcotest.test_case "nobody says whether a commit was recorded" `Quick
+            (commit_probed ~answers:None ~durability:"probe-unreachable");
           Alcotest.test_case "the wire case failure-codes" `Quick
             (wire_request_case "failure-codes");
           Alcotest.test_case "the wire case job-cancel-outcomes" `Quick

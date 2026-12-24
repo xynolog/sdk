@@ -124,6 +124,7 @@ var (
 	JobAssigned                   = Scoped[api.StoredEventResponse, api.JobAssignedPayload]{"job:assigned"}
 	JobCompleted                  = Scoped[api.StoredEventResponse, api.JobCompletedPayload]{"job:completed"}
 	JobFailed                     = Scoped[api.StoredEventResponse, api.JobFailedPayload]{"job:failed"}
+	JobCancelled                  = Scoped[api.StoredEventResponse, api.JobCancelledPayload]{"job:cancelled"}
 	JobStart                      = Emittable[api.JobStartCommand]{"job:start"}
 	JobAssign                     = Emittable[api.JobAssignCommand]{"job:assign"}
 	JobReportProgress             = Emittable[api.JobReportProgressCommand]{"job:report-progress"}
@@ -132,10 +133,13 @@ var (
 	JobCheckpoint                 = Emittable[api.JobCheckpointCommand]{"job:checkpoint"}
 	JobQueued                     = Emittable[api.JobQueuedEvent]{"job:queued"}
 	JobCancel                     = Emittable[api.JobCancelCommand]{"job:cancel"}
+	JobConclude                   = Emittable[api.JobConclusion]{"job:conclude"}
 	JobLimitsResult               = Emittable[api.InferenceLimitsResult]{"job:limits-result"}
 	JobLimitsFailed               = Of[api.CommandError]{"job:limits-failed"}
 	JobStatusResult               = Emittable[api.JobStatusResult]{"job:status-result"}
 	JobStatusFailed               = Of[api.CommandError]{"job:status-failed"}
+	JobListResult                 = Emittable[api.JobListResult]{"job:list-result"}
+	JobListFailed                 = Of[api.CommandError]{"job:list-failed"}
 	JobCreated                    = Emittable[api.JobCreatedResult]{"job:created"}
 	JobCreateFailed               = Of[api.CommandError]{"job:create-failed"}
 	JobClaimed                    = Of[api.JobClaimedResult]{"job:claimed"}
@@ -310,6 +314,7 @@ var ChannelSchemas = map[Channel]*string{
 	"job:assigned":                        nil,
 	"job:completed":                       nil,
 	"job:failed":                          nil,
+	"job:cancelled":                       nil,
 	"job:start":                           new("JobStartCommand"),
 	"job:assign":                          new("JobAssignCommand"),
 	"job:report-progress":                 new("JobReportProgressCommand"),
@@ -319,14 +324,18 @@ var ChannelSchemas = map[Channel]*string{
 	"job:queued":                          new("JobQueuedEvent"),
 	"job:cancel-requested":                new("JobCancelRequest"),
 	"job:cancel":                          new("JobCancelCommand"),
+	"job:conclude":                        new("JobConclusion"),
 	"job:limits-requested":                new("InferenceLimitsRequest"),
 	"job:limits-result":                   new("InferenceLimitsResult"),
 	"job:limits-failed":                   nil,
 	"job:status-requested":                new("JobStatusRequest"),
+	"job:list-requested":                  new("JobListRequest"),
 	"job:create":                          new("JobCreateCommand"),
 	"job:claim":                           new("JobClaimCommand"),
 	"job:status-result":                   new("JobStatusResult"),
 	"job:status-failed":                   nil,
+	"job:list-result":                     new("JobListResult"),
+	"job:list-failed":                     nil,
 	"job:created":                         new("JobCreatedResult"),
 	"job:create-failed":                   nil,
 	"job:claimed":                         nil,

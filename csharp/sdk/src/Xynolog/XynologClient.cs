@@ -68,7 +68,7 @@ public sealed class XynologClient : IDisposable
     public IBrowseNamespace Browse { get; }
     /// <summary>Creates resources: uploads, clones and generation jobs.</summary>
     public IYieldNamespace Yield { get; }
-    /// <summary>Claims, follows and cancels jobs.</summary>
+    /// <summary>Claims, follows, lists and cancels jobs.</summary>
     public IJobNamespace Job { get; }
     /// <summary>The connection to the gateway, which the client owns and closes.</summary>
     public HttpTransport Transport { get; }

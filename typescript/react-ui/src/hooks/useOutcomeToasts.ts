@@ -1,3 +1,4 @@
+import type { JobFailCommand } from '@xynolog/core';
 import { useToast } from '../components/Toast';
 import { useEventSubscriptions } from '../contexts/useEventSubscription';
 import { declineCopyKey, declineReason } from '../lib/job-outcome';
@@ -9,6 +10,9 @@ import { useTranslations } from '../contexts/TranslationContext';
  *
  *   mark:create-error / mark:delete-error / bind:body-error          → error
  *   job:fail                                                         → error
+ *   job:conclude of a silent worker's job                            → error,
+ *     as the job:fail it stands for. A cancellation is no failure, and
+ *     toasts nothing.
  *   mark:delegate-timeout                                            → info
  *     (the delegated job went SILENT, not wrong: no job:fail ever fires and the
  *     worker keeps going, so this is an advisory — the only notification
@@ -48,6 +52,31 @@ import { useTranslations } from '../contexts/TranslationContext';
 export function useOutcomeToasts(resourceId: string): void {
   const t = useTranslations('OutcomeToasts');
   const { showError, showSuccess, showInfo } = useToast();
+
+  const toastFailure = (
+    failure: Pick<
+      JobFailCommand,
+      'resourceId' | 'jobType' | 'error' | 'completedUnits' | 'willRetry'
+    >,
+  ): void => {
+    if (failure.resourceId !== resourceId) return;
+    // A failure the queue will retry is "a setback, not an ending": the run
+    // continues on a fresh attempt and the progress display stays live. An
+    // error toast here would report a recovering run as a failed one.
+    if (failure.willRetry === true) return;
+    if (failure.jobType === 'yield') {
+      showError(t('generationFailed', { detail: failure.error }));
+    } else if (failure.completedUnits && failure.completedUnits.length > 0) {
+      // The terminal failure left durable finds standing (partial results
+      // STAND — they are never retracted). Say so, so the annotations on
+      // screen are not mistaken for a complete run's.
+      showError(
+        t('annotationFailedPartial', { kept: failure.completedUnits.length }),
+      );
+    } else {
+      showError(failure.error || t('annotationFailed'));
+    }
+  };
 
   useEventSubscriptions({
     'mark:create-error': (event) => {
@@ -110,24 +139,9 @@ export function useOutcomeToasts(resourceId: string): void {
         showSuccess(t('annotationComplete'));
       }
     },
-    'job:fail': (event) => {
-      if (event.resourceId !== resourceId) return;
-      // A failure the queue will retry is "a setback, not an ending": the run
-      // continues on a fresh attempt and the progress display stays live. An
-      // error toast here would report a recovering run as a failed one.
-      if (event.willRetry === true) return;
-      if (event.jobType === 'yield') {
-        showError(t('generationFailed', { detail: event.error }));
-      } else if (event.completedUnits && event.completedUnits.length > 0) {
-        // The terminal failure left durable finds standing (partial results
-        // STAND — they are never retracted). Say so, so the annotations on
-        // screen are not mistaken for a complete run's.
-        showError(
-          t('annotationFailedPartial', { kept: event.completedUnits.length }),
-        );
-      } else {
-        showError(event.error || t('annotationFailed'));
-      }
+    'job:fail': toastFailure,
+    'job:conclude': (event) => {
+      if (event.outcome === 'failed') toastFailure(event);
     },
   });
 }

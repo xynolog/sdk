@@ -1,4 +1,4 @@
-"""Job: a job's lifecycle as it is announced, its status, its cancellation, and, for a worker, the claiming of jobs.
+"""Job: a job's lifecycle as it is announced, its status, the open jobs, a job's cancellation, and, for a worker, the claiming of jobs.
 
 Creating a job is `mark.delegate` and `yield_.delegate`.
 """
@@ -8,12 +8,12 @@ from collections.abc import Callable
 from typing import Final, final
 
 from xynolog.bus import Typed
-from xynolog.channels import JOB_COMPLETE, JOB_FAIL, JOB_QUEUED, JOB_REPORT_PROGRESS
+from xynolog.channels import JOB_COMPLETE, JOB_CONCLUDE, JOB_FAIL, JOB_QUEUED, JOB_REPORT_PROGRESS
 from xynolog.claims import Claims
 from xynolog.errors import BusRequestError
 from xynolog.identifiers import JobId
 from xynolog.namespaces.links import Links
-from xynolog.operations import JOB_CANCEL_REQUESTED, JOB_STATUS_REQUESTED
+from xynolog.operations import JOB_CANCEL_REQUESTED, JOB_LIST_REQUESTED, JOB_STATUS_REQUESTED
 from xynolog.timing import (
     HELD_JOB_STALL_CHECK_MS,
     HELD_JOB_STALL_MS,
@@ -24,13 +24,19 @@ from xynolog.timing import (
 )
 from xynolog.types import (
     ClaimOptions,
+    Job,
+    JobCancelled,
     JobCancelRequest,
+    JobComplete,
     JobCompleteCommand,
+    JobConclusion,
     JobFailCommand,
+    JobFailed,
+    JobListRequest,
+    JobListResponse,
     JobQueuedEvent,
     JobReportProgressCommand,
     JobStatusRequest,
-    JobStatusResponse,
 )
 
 __all__ = ["JobNamespace"]
@@ -59,8 +65,16 @@ class JobNamespace:
         """Every `job:fail` from now on, of every job."""
         return self._links.own.frames(JOB_FAIL)
 
-    async def status(self, job_id: JobId) -> JobStatusResponse:
-        """A job's status, as the queue holds it."""
+    def conclude(self) -> Typed[JobConclusion]:
+        """Every `job:conclude` from now on, of every job.
+
+        Each is a cancellation, or the dispatcher's conclusion of a job whose
+        worker went silent, as its `outcome` says.
+        """
+        return self._links.own.frames(JOB_CONCLUDE)
+
+    async def status(self, job_id: JobId) -> Job:
+        """The job as the queue holds it: which of `Job`'s members it is says its status."""
         return (await self._links.request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=job_id))).response
 
     async def poll_until_complete(
@@ -69,11 +83,11 @@ class JobNamespace:
         *,
         every_ms: int | None = None,
         within_ms: int | None = None,
-        on_status: Callable[[JobStatusResponse], None] | None = None,
-    ) -> JobStatusResponse:
+        on_status: Callable[[Job], None] | None = None,
+    ) -> Job:
         """Ask for a job's status every `every_ms` until it has ended, giving each answer to `on_status`.
 
-        The status it ended with. One that has not ended `within_ms` after the
+        The job as it ended. One that has not ended `within_ms` after the
         first ask, its asks and the waits between them included, fails as a
         timeout then: the ask or the wait under way is given up, and no ask
         follows. The two are the values of protocol/specs/src/client/timing.json
@@ -85,17 +99,21 @@ class JobNamespace:
         try:
             async with due:
                 while True:
-                    status = await self.status(job_id)
+                    job = await self.status(job_id)
                     if on_status is not None:
-                        on_status(status)
-                    if status.status in ("complete", "failed", "cancelled"):
-                        return status
+                        on_status(job)
+                    if isinstance(job, JobComplete | JobFailed | JobCancelled):
+                        return job
                     await asyncio.sleep(every_ms / 1000)
         except TimeoutError:
             # Only the poll's own deadline times it out.
             if not due.expired():
                 raise
             raise BusRequestError("bus.timeout", f"Job polling timeout after {within_ms}ms") from None
+
+    async def list(self, page: JobListRequest) -> JobListResponse:
+        """One page of the knowledge base's open jobs, those pending or running, or of one resource's, oldest first."""
+        return (await self._links.request(JOB_LIST_REQUESTED, page)).response
 
     async def cancel(self, job_id: JobId) -> bool:
         """Cancel one job: whether the queue acted on it.

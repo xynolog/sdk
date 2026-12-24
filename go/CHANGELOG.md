@@ -17,6 +17,24 @@ the coming release's, and gathers its changes as they land.
   the member too.
 - The sdk conformance driver's `put` takes `originatedFrom`, an
   `api.ResourceOrigin`, for Protocol's `sdk/wire/content-upload`.
+- `Job.Conclude`: every `job:conclude`, the dispatcher's announcement of an end
+  no worker reports (Protocol 5eb0791, protocol#273). An `api.JobConclusion` is
+  an `api.CancelledJobConclusion`, or an `api.FailedJobConclusion` of a job
+  whose worker went silent. A resource's scope carries the recorded
+  cancellation, `job:cancelled`, an `api.JobCancelledPayload`.
+- `Job.List`: one page of a knowledge base's open jobs, or of one resource's,
+  oldest first (protocol#274). Its `api.JobListRequest` states `Offset` and
+  `Limit`, 1 to 200; neither has a default.
+- Who asked for a cancellation, where the queue knows (protocol#273 and
+  protocol#276): `CancelledBy` of an `api.JobCancelled`, an
+  `api.CancelledJobConclusion` and an `api.JobCancelledPayload`, and
+  `CancelRequestedBy` of an `api.JobRunning`. Nil says the queue has no record
+  of it.
+- `api.SpecificResource` has a `Selector`: the passage of its source it names,
+  as a generation's citation states it (protocol#271).
+- `servicetables.WorkerGenerationChoices`: the tasks and the structures a
+  generation can be asked for, each with the label a client offers it by
+  (protocol#272).
 
 ### Changed
 
@@ -25,6 +43,28 @@ the coming release's, and gathers its changes as they land.
   `*api.ResourceOrigin`, where it was a `*string` that no released service
   wrote. A reader built on an SDK of 0.8.4 or earlier refuses a reply that
   holds one.
+- **Breaking:** a job's status is the job as the queue holds it (protocol#268):
+  `Job.Status`, `Job.PollUntilComplete` and its `onStatus` give an `api.Job`,
+  where they gave an `api.JobStatusResponse`, which is gone. `Member` reads it
+  as the state it is in, such as an `api.JobComplete`. Its id, type, requester
+  and creation time are in its `Metadata`, and its `Params` are there too. A
+  dispatcher that answers the old shape is refused: a follower that asks one
+  for a job's status ends with `error`.
+- **Breaking:** an `api.YieldJobDone` states its `Citations`, those made, and
+  its `CitationsDropped`, those the model wrote that were not (protocol#271). A
+  worker that completes a `yield` job states both, and a completion without
+  them is refused.
+- **Breaking:** the interface `JobNamespace` has `Conclude` and `List`, which a
+  type of a caller's own that implements it must have too.
+- `Mark.Delegate` and `Yield.Delegate` follow `job:conclude` (protocol#273). A
+  cancellation ends the delegation with `job.cancelled` when it is announced,
+  not at the next ask for the job's status. The conclusion of a job whose
+  worker went silent is given as the `job:fail` it stands for: an
+  `api.JobEventFailed` when the queue will try the job again, and `job.failed`
+  with its `FailureClass` when it will not.
+- A commit nobody acknowledged is `probe-refused` when the knowledge base
+  answers `not-found` for its last annotation (protocol#270), as it is for a
+  refusal with no code. It was `probe-unreachable`.
 
 ## 0.8.4
 

@@ -104,8 +104,8 @@ include!("generated/held_job.rs");
 
 /// How weak an observation of a commit is, as evidence that the batch is on
 /// the record. The two a commit is not established by are equally weak: one
-/// says the record answered that the annotation is not there, the other that
-/// nobody answered, and neither says more than the other.
+/// says the record's answer was not the annotation, the other that nobody
+/// answered, and neither says more than the other.
 const fn weakness(evidence: DurabilityEvidence) -> u8 {
     match evidence {
         DurabilityEvidence::Acknowledged => 0,
@@ -319,12 +319,17 @@ impl Inner {
         };
         match self.ask::<BrowseAnnotationRequested>(&question).await {
             Ok(()) => DurabilityEvidence::ProbeConfirmed,
-            // A failure reply (`Rejected`) means the question was answered
-            // and the answer was not the annotation. That is not "the
-            // annotation is absent": a read that failed for its own reasons
-            // answers on the same channel. So the job says what was observed,
-            // and its reader judges.
-            Err(XynologError::Bus(answered)) if answered.code == BusRequestErrorCode::Rejected => {
+            // A failure reply means the question was answered and the answer
+            // was not the annotation: it is not there (`NotFound`), or the
+            // read failed for its own reasons (`Rejected`). Neither
+            // establishes the commit, so the job says what was observed, and
+            // its reader judges.
+            Err(XynologError::Bus(answered))
+                if matches!(
+                    answered.code,
+                    BusRequestErrorCode::NotFound | BusRequestErrorCode::Rejected
+                ) =>
+            {
                 DurabilityEvidence::ProbeRefused
             }
             // Anything else (a timeout, a closed bus) means nobody answered.

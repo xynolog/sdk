@@ -763,6 +763,11 @@ export const CHANNEL_ATTRS = {
     direction: 'inbound',
     delivery: 'positioned',
   },
+  'job:cancelled': {
+    recorded: true,
+    direction: 'inbound',
+    delivery: 'positioned',
+  },
   'job:start': {
     recorded: false,
     direction: 'outbound',
@@ -805,6 +810,11 @@ export const CHANNEL_ATTRS = {
     writes: true,
     delivery: 'passing',
   },
+  'job:conclude': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
   'job:limits-requested': {
     recorded: false,
     direction: 'outbound',
@@ -822,6 +832,12 @@ export const CHANNEL_ATTRS = {
     delivery: 'correlated',
   },
   'job:status-requested': {
+    recorded: false,
+    direction: 'outbound',
+    writes: false,
+    delivery: 'passing',
+  },
+  'job:list-requested': {
     recorded: false,
     direction: 'outbound',
     writes: false,
@@ -845,6 +861,16 @@ export const CHANNEL_ATTRS = {
     delivery: 'correlated',
   },
   'job:status-failed': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'job:list-result': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'correlated',
+  },
+  'job:list-failed': {
     recorded: false,
     direction: 'inbound',
     delivery: 'correlated',

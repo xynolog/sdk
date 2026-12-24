@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/surface.json; do not edit.
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
-module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldDelegate, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobStatus, jobPollUntilComplete, jobCancel, jobClaim, authMe, authMediaToken, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
+module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldDelegate, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobConclude, jobStatus, jobPollUntilComplete, jobList, jobCancel, jobClaim, authMe, authMediaToken, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
 
 import Xynolog.Auth qualified as Auth
 import Xynolog.Beckon qualified as Beckon
@@ -185,11 +185,17 @@ jobComplete = Job.complete
 jobFail :: Job.JobNamespace -> Job.JobNamespaceFail result
 jobFail = Job.fail
 
+jobConclude :: Job.JobNamespace -> Job.JobNamespaceConclude result
+jobConclude = Job.conclude
+
 jobStatus :: Job.JobNamespace -> Job.JobNamespaceStatus
 jobStatus = Job.status
 
 jobPollUntilComplete :: Job.JobNamespace -> Job.JobNamespacePollUntilComplete
 jobPollUntilComplete = Job.pollUntilComplete
+
+jobList :: Job.JobNamespace -> Job.JobNamespaceList
+jobList = Job.list
 
 jobCancel :: Job.JobNamespace -> Job.JobNamespaceCancel
 jobCancel = Job.cancel

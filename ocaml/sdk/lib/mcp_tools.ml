@@ -774,8 +774,8 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
-           a target's `selector` holds: one W3C selector, or several of the \
-           same \
+           the `selector` of a target, or of a body that links to a passage, \
+           holds: one W3C selector, or several of the same \
            segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
            it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -816,7 +816,11 @@ let tools : tool list =
            apart by `type`, which is required on each and \
            single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
-           to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           to\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"The \
+           part of `source` this body leads to, where it leads to a part: a \
+           generated text's citation names the passage it cites so. Absent \
+           where it leads to the resource as a \
+           whole.\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
            included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
@@ -992,8 +996,8 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
-           a target's `selector` holds: one W3C selector, or several of the \
-           same \
+           the `selector` of a target, or of a body that links to a passage, \
+           holds: one W3C selector, or several of the same \
            segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
            it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -1081,12 +1085,14 @@ let tools : tool list =
            graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
            summary of the focal anchor's relationships in the knowledge \
            graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"description\":\"An \
-           annotation's graph presence. The node IS the annotation, so the \
-           full W3C object is required \226\128\148 selectors and body \
-           included, which is what lets a client place context annotations \
-           without a second fetch. Citations ride here too: an inbound \
-           reference is its linking annotation, anchored by an `annotation-of` \
-           edge to the resource it lives on and a `cites` edge to the focal \
+           annotation's graph presence. The node IS the annotation as the \
+           graph holds it, so the W3C object is required: its target's \
+           selectors are there, which is what lets a client place context \
+           annotations without a second fetch, and a link in its body is \
+           without the passage it names, which `browse:annotation-requested` \
+           gives. Citations ride here too: an inbound reference is its linking \
+           annotation, anchored by an `annotation-of` edge to the resource it \
+           lives on and a `cites` edge to the focal \
            resource.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            AnnotationId \226\128\148 the same value as \
            annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"description\":\"The \
@@ -1264,7 +1270,11 @@ let tools : tool list =
            no document attached and cannot recompute how the text was \
            obtained.\",\"type\":\"boolean\"}},\"required\":[\"text\",\"resourceId\",\"resourceName\",\"score\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
-           to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           to\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"The \
+           part of `source` this body leads to, where it leads to a part: a \
+           generated text's citation names the passage it cites so. Absent \
+           where it leads to the resource as a \
+           whole.\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
            included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
@@ -1426,8 +1436,8 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
-           a target's `selector` holds: one W3C selector, or several of the \
-           same \
+           the `selector` of a target, or of a body that links to a passage, \
+           holds: one W3C selector, or several of the same \
            segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
            it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -1515,12 +1525,14 @@ let tools : tool list =
            graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
            summary of the focal anchor's relationships in the knowledge \
            graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GraphAnnotationNode\":{\"description\":\"An \
-           annotation's graph presence. The node IS the annotation, so the \
-           full W3C object is required \226\128\148 selectors and body \
-           included, which is what lets a client place context annotations \
-           without a second fetch. Citations ride here too: an inbound \
-           reference is its linking annotation, anchored by an `annotation-of` \
-           edge to the resource it lives on and a `cites` edge to the focal \
+           annotation's graph presence. The node IS the annotation as the \
+           graph holds it, so the W3C object is required: its target's \
+           selectors are there, which is what lets a client place context \
+           annotations without a second fetch, and a link in its body is \
+           without the passage it names, which `browse:annotation-requested` \
+           gives. Citations ride here too: an inbound reference is its linking \
+           annotation, anchored by an `annotation-of` edge to the resource it \
+           lives on and a `cites` edge to the focal \
            resource.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            AnnotationId \226\128\148 the same value as \
            annotation.id\"},\"type\":{\"type\":\"string\",\"enum\":[\"annotation\"]},\"label\":{\"description\":\"The \
@@ -1698,7 +1710,11 @@ let tools : tool list =
            no document attached and cannot recompute how the text was \
            obtained.\",\"type\":\"boolean\"}},\"required\":[\"text\",\"resourceId\",\"resourceName\",\"score\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
-           to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           to\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"The \
+           part of `source` this body leads to, where it leads to a part: a \
+           generated text's citation names the passage it cites so. Absent \
+           where it leads to the resource as a \
+           whole.\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
            included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
@@ -1857,8 +1873,8 @@ let tools : tool list =
            refuses a payload that carries anything else. How one is made is no \
            part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
-           a target's `selector` holds: one W3C selector, or several of the \
-           same \
+           the `selector` of a target, or of a body that links to a passage, \
+           holds: one W3C selector, or several of the same \
            segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
            selectors of the same segment, each a different way of finding \
            it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -2012,7 +2028,11 @@ let tools : tool list =
            apart by `type`, which is required on each and \
            single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
            id of the resource this body leads \
-           to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+           to\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"The \
+           part of `source` this body leads to, where it leads to a part: a \
+           generated text's citation names the passage it cites so. Absent \
+           where it leads to the resource as a \
+           whole.\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
            this body is \
            included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
            markup defining the region (must include xmlns \
@@ -2060,7 +2080,8 @@ let tools : tool list =
          both and single-valued \226\128\148 a consumer never has to probe for \
          which fields happen to be \
          present.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextualBody\"},{\"$ref\":\"#/$defs/SpecificResource\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextualBody\":\"#/$defs/TextualBody\",\"SpecificResource\":\"#/$defs/SpecificResource\"}}},\"AnnotationSelector\":{\"description\":\"What \
-         a target's `selector` holds: one W3C selector, or several of the same \
+         the `selector` of a target, or of a body that links to a passage, \
+         holds: one W3C selector, or several of the same \
          segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
          selectors of the same segment, each a different way of finding \
          it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"AnnotationTarget\":{\"description\":\"W3C \
@@ -2097,7 +2118,11 @@ let tools : tool list =
          apart by `type`, which is required on each and \
          single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
          id of the resource this body leads \
-         to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+         to\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"The \
+         part of `source` this body leads to, where it leads to a part: a \
+         generated text's citation names the passage it cites so. Absent where \
+         it leads to the resource as a \
+         whole.\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
          this body is \
          included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
          markup defining the region (must include xmlns \
@@ -2627,7 +2652,12 @@ let tools : tool list =
          and `-`. It is one segment of a URL and one name in a file system, \
          and it is held to that wherever it enters: a gateway refuses a \
          payload that carries anything else. How one is made is no part of the \
-         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"BindBodyOperation\":{\"description\":\"One \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"AnnotationSelector\":{\"description\":\"What \
+         the `selector` of a target, or of a body that links to a passage, \
+         holds: one W3C selector, or several of the same \
+         segment.\",\"oneOf\":[{\"$ref\":\"#/$defs/Selector\"},{\"description\":\"Several \
+         selectors of the same segment, each a different way of finding \
+         it\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Selector\"}}]},\"BindBodyOperation\":{\"description\":\"One \
          edit to a linking annotation's body list: add or remove a body item, \
          or replace an existing \
          one.\",\"type\":\"object\",\"properties\":{\"op\":{\"description\":\"The \
@@ -2640,7 +2670,14 @@ let tools : tool list =
          body item for replace \
          operations\"}},\"required\":[\"op\"]},\"BodyPurpose\":{\"description\":\"W3C \
          Web Annotation body purpose vocabulary - \
-         https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"ResourceId\":{\"description\":\"A \
+         https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"bookmarking\",\"classifying\",\"commenting\",\"describing\",\"editing\",\"highlighting\",\"identifying\",\"linking\",\"moderating\",\"questioning\",\"replying\",\"tagging\"]},\"FragmentSelector\":{\"description\":\"W3C \
+         Web Annotation FragmentSelector for media fragment identifiers (RFC \
+         3778 for \
+         PDFs)\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"Media \
+         fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
+         PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
+         identifying the fragment syntax \
+         specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"ResourceId\":{\"description\":\"A \
          resource's id: a name, never the resource's URI or a path. 1 to 128 \
          of the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
          `_` and `-`. It is one segment of a URL and one name in a file \
@@ -2648,11 +2685,26 @@ let tools : tool list =
          a payload that carries anything else. How one is made is no part of \
          the rule. `__system__` is the one that names no resource: the scope \
          events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
+         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+         W3C selector: a way of finding a segment of a resource. Tell them \
+         apart by `type`, which is required on each and \
+         single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
          id of the resource this body leads \
-         to\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
+         to\"},\"selector\":{\"$ref\":\"#/$defs/AnnotationSelector\",\"description\":\"The \
+         part of `source` this body leads to, where it leads to a part: a \
+         generated text's citation names the passage it cites so. Absent where \
+         it leads to the resource as a \
+         whole.\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
          this body is \
-         included\"}},\"required\":[\"type\",\"source\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
+         included\"}},\"required\":[\"type\",\"source\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+         markup defining the region (must include xmlns \
+         attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TextPositionSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextPositionSelector\"]},\"start\":{\"description\":\"Offset \
+         into the resource's decoded text, exactly as decoded, in Unicode code \
+         points from its start: where the selected text \
+         starts.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
+         into the resource's decoded text, exactly as decoded, in Unicode code \
+         points from its start: just past where the selected text \
+         ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"type\",\"start\",\"end\"]},\"TextQuoteSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextQuoteSelector\"]},\"exact\":{\"type\":\"string\"},\"prefix\":{\"type\":\"string\"},\"suffix\":{\"type\":\"string\"}},\"required\":[\"type\",\"exact\"]},\"TextualBody\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"TextualBody\"]},\"value\":{\"description\":\"The \
          text content (e.g., entity type \
          name)\",\"type\":\"string\"},\"purpose\":{\"$ref\":\"#/$defs/BodyPurpose\",\"description\":\"Why \
          this body is included\"},\"format\":{\"description\":\"MIME type \
@@ -2757,22 +2809,23 @@ let tools : tool list =
          supported output set and FAILS the job for anything it can't write \
          \226\128\148 not a silent \
          fallback.\"},\"task\":{\"description\":\"What the model is asked to \
-         produce \226\128\148 the prompt's framing verb. Canonical values \
-         ('resource', 'answer', 'summary') map to the worker's tested \
-         framings; any other string is used VERBATIM as the framing \
-         instruction (loud degrade: the worker warns, never silently falls \
-         back). Unset \226\135\146 'resource' (article \
-         framing).\",\"type\":\"string\"},\"structure\":{\"description\":\"How \
+         produce \226\128\148 the prompt's framing verb. The examples are the \
+         values the worker has tested framings for, the `tasks` of \
+         definitions/tables/worker/generation_choices.ml; any other string is \
+         used VERBATIM as the framing instruction (loud degrade: the worker \
+         warns, never silently falls back). Unset \226\135\146 \
+         'resource'.\",\"type\":\"string\",\"examples\":[\"resource\",\"answer\",\"summary\"]},\"structure\":{\"description\":\"How \
          the output is internally segmented \226\128\148 shape for \
          text-bearing media, subordinate to `outputMediaType` (never its \
-         peer). Canonical values: 'prose' (flowing paragraphs), 'sections' \
-         (titled sections + title), 'chat' (speaker-labeled turns); any other \
-         string becomes a freeform \\\"organize as: \226\128\166\\\" directive \
-         (loud degrade). Unset \226\135\146 NO structure directive at all \
+         peer). The examples are the values the worker has directives of its \
+         own for, the `structures` of \
+         definitions/tables/worker/generation_choices.ml; any other string \
+         becomes a freeform \\\"organize as: \226\128\166\\\" directive (loud \
+         degrade). Unset \226\135\146 NO structure directive at all \
          \226\128\148 the task framing and the model determine \
-         shape.\",\"type\":\"string\"},\"cite\":{\"description\":\"Ask the \
-         model to cite its sources, by the ids the gathered context labels its \
-         passages with. The model wraps the words a source supports as \
+         shape.\",\"type\":\"string\",\"examples\":[\"prose\",\"sections\",\"chat\"]},\"cite\":{\"description\":\"Ask \
+         the model to cite its sources, by the ids the gathered context labels \
+         its passages with. The model wraps the words a source supports as \
          `[[<id>: <claim>]]`, the ids of several sources separated by commas; \
          a bare `[[<id>]]` is replaced by the source's name. The worker checks \
          every id against the gathered context (an id it did not show is \
@@ -2907,7 +2960,16 @@ let tools : tool list =
            artifact is cut off, not complete. Derived at the producer from the \
            provider's stopReason ('max_tokens' \226\134\146 true); required \
            because the worker always \
-           knows.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false},\"YieldJobResult\":{\"description\":\"What \
+           knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+           citations made: the annotations committed on the generated \
+           resource, each linking a claim to what it cites. 0 when the job did \
+           not ask for \
+           `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
+           citations the model wrote in the document uploaded that were not \
+           made, whatever the reason: a source the context did not show, a \
+           claim that could not be placed in the document, or a source the \
+           claim had named already. 0 when the job did not ask for \
+           `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobResult\":{\"description\":\"What \
            a `yield` job reports when it concludes without failing: the \
            resource it made, or a decline. Neither names its kind: a decline \
            is the one with \
@@ -3099,7 +3161,16 @@ let tools : tool list =
            artifact is cut off, not complete. Derived at the producer from the \
            provider's stopReason ('max_tokens' \226\134\146 true); required \
            because the worker always \
-           knows.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\"],\"additionalProperties\":false}}}";
+           knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+           citations made: the annotations committed on the generated \
+           resource, each linking a claim to what it cites. 0 when the job did \
+           not ask for \
+           `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
+           citations the model wrote in the document uploaded that were not \
+           made, whatever the reason: a source the context did not show, a \
+           claim that could not be placed in the document, or a source the \
+           claim had named already. 0 when the job did not ask for \
+           `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false}}}";
     };
     {
       name = "job_cancel";

@@ -64,7 +64,7 @@ let delegate client resource params ~on_report ~on_failure ~on_close () =
   Delegation.start
     (Client_core.delegation client)
     ~command:(Delegation.command command)
-    ~resource ~completion:Models.mark_job_complete_command
+    ~completion:Models.mark_job_complete_command
     ~on_report:
       (Delegation.reports R.Mark_job_complete_command.of_model on_report)
     ~on_failure ~on_close ()

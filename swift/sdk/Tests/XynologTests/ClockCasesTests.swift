@@ -1075,7 +1075,7 @@ private func jobFollower(
     switch operation {
     case Operations.jobCreate.request.name: return try jobCreatedFixture()
     case Operations.jobStatusRequested.request.name:
-      return try wirePayload(JobStatusResult(response: statusFixture(status: .running)))
+      return try jobStatusFixture(.jobRunning(jobRunningFixture()))
     default: throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
   }
@@ -1111,7 +1111,7 @@ private func polling(_ clock: TestClock) async throws -> (
     guard operation == Operations.jobStatusRequested.request.name else {
       throw ShapeFailure.shape("Unscripted request: \(operation)")
     }
-    return try wirePayload(JobStatusResult(response: statusFixture(status: .running)))
+    return try jobStatusFixture(.jobRunning(jobRunningFixture()))
   }
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let ended = Ended()

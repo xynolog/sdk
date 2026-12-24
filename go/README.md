@@ -471,13 +471,14 @@ Every method returns one of nine shapes, and the table says which:
   `api.JobEvent[C]`: `api.JobEventCreated[C]`, `api.JobEventProgress[C]`,
   `api.JobEventFailed[C]`, `api.JobEventRefused[C]` and
   `api.JobEventComplete[C]`, read with a type switch. A `JobEventRefused` is
-  a frame of a job's progress, completion or failure that was refused, naming
-  its channel and the member and reason of its fault: it names no job, and the job goes on being
-  followed. A job that says nothing is asked for its status, so a completion
-  the stream did not carry is still heard. It ends as a `*JobError` when the
-  job failed for good, was cancelled, or (a generation) said nothing for
-  longer than its stall deadline allows; and as a `*TransportError` when what
-  completed is not a job of the verb that was delegated.
+  a frame of a job's progress, completion, failure or conclusion that was
+  refused, naming its channel and the member and reason of its fault: it names
+  no job, and the job goes on being followed. A job that says nothing is asked
+  for its status, so a completion the stream did not carry is still heard. It
+  ends as a `*JobError` when the job failed for good, was cancelled, or (a
+  generation) said nothing for longer than its stall deadline allows; and as a
+  `*TransportError` when what completed is not a job of the verb that was
+  delegated.
 - **`client.Bus`** is the client's own bus: every frame its transport
   delivered, and every signal its own parts gave each other.
   **`client.Wire`** is the bus over the transport, typed by channel.

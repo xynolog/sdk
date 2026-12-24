@@ -1669,6 +1669,18 @@ module Channels = struct
       in_process = false;
     }
 
+  let job_cancelled =
+    {
+      name = "job:cancelled";
+      payload =
+        Recorded
+          { envelope = "StoredEventResponse"; payload = "JobCancelledPayload" };
+      delivery = Some Positioned;
+      emittable = false;
+      audience = Some Scoped;
+      in_process = false;
+    }
+
   let job_start =
     {
       name = "job:start";
@@ -1759,6 +1771,16 @@ module Channels = struct
       in_process = false;
     }
 
+  let job_conclude =
+    {
+      name = "job:conclude";
+      payload = Component "JobConclusion";
+      delivery = Some Passing;
+      emittable = true;
+      audience = Some Everyone;
+      in_process = false;
+    }
+
   let job_limits_requested =
     {
       name = "job:limits-requested";
@@ -1799,6 +1821,16 @@ module Channels = struct
       in_process = false;
     }
 
+  let job_list_requested =
+    {
+      name = "job:list-requested";
+      payload = Component "JobListRequest";
+      delivery = Some Passing;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
   let job_create =
     {
       name = "job:create";
@@ -1832,6 +1864,26 @@ module Channels = struct
   let job_status_failed =
     {
       name = "job:status-failed";
+      payload = Component "CommandError";
+      delivery = Some Correlated;
+      emittable = false;
+      audience = None;
+      in_process = false;
+    }
+
+  let job_list_result =
+    {
+      name = "job:list-result";
+      payload = Component "JobListResult";
+      delivery = Some Correlated;
+      emittable = true;
+      audience = None;
+      in_process = false;
+    }
+
+  let job_list_failed =
+    {
+      name = "job:list-failed";
       payload = Component "CommandError";
       delivery = Some Correlated;
       emittable = false;
@@ -2261,6 +2313,16 @@ module Operations = struct
       operation_effect = Some Reads;
     }
 
+  let job_list_requested =
+    {
+      request = Channels.job_list_requested;
+      result = Channels.job_list_result;
+      failure = Channels.job_list_failed;
+      reply_names = [];
+      failure_names = [];
+      operation_effect = Some Reads;
+    }
+
   let job_limits_requested =
     {
       request = Channels.job_limits_requested;
@@ -2613,6 +2675,7 @@ let channels =
     Channel Channels.job_assigned;
     Channel Channels.job_completed;
     Channel Channels.job_failed;
+    Channel Channels.job_cancelled;
     Channel Channels.job_start;
     Channel Channels.job_assign;
     Channel Channels.job_report_progress;
@@ -2622,14 +2685,18 @@ let channels =
     Channel Channels.job_queued;
     Channel Channels.job_cancel_requested;
     Channel Channels.job_cancel;
+    Channel Channels.job_conclude;
     Channel Channels.job_limits_requested;
     Channel Channels.job_limits_result;
     Channel Channels.job_limits_failed;
     Channel Channels.job_status_requested;
+    Channel Channels.job_list_requested;
     Channel Channels.job_create;
     Channel Channels.job_claim;
     Channel Channels.job_status_result;
     Channel Channels.job_status_failed;
+    Channel Channels.job_list_result;
+    Channel Channels.job_list_failed;
     Channel Channels.job_created;
     Channel Channels.job_create_failed;
     Channel Channels.job_claimed;
@@ -2676,6 +2743,7 @@ let operations =
     Operation Operations.gather_limits_requested;
     Operation Operations.job_create;
     Operation Operations.job_status_requested;
+    Operation Operations.job_list_requested;
     Operation Operations.job_limits_requested;
     Operation Operations.job_cancel_requested;
     Operation Operations.job_claim;
@@ -2742,6 +2810,8 @@ let bridged_channels =
     Channel Channels.job_create_failed;
     Channel Channels.job_status_result;
     Channel Channels.job_status_failed;
+    Channel Channels.job_list_result;
+    Channel Channels.job_list_failed;
     Channel Channels.job_limits_result;
     Channel Channels.job_limits_failed;
     Channel Channels.job_cancel_ok;
@@ -2785,6 +2855,7 @@ let bridged_channels =
     Channel Channels.job_report_progress;
     Channel Channels.job_complete;
     Channel Channels.job_fail;
+    Channel Channels.job_conclude;
     Channel Channels.smelt_settled;
     Channel Channels.frame_entity_type_added;
     Channel Channels.frame_tag_schema_added;
@@ -2954,6 +3025,7 @@ let channel_schemas =
     ("job:assigned", None);
     ("job:completed", None);
     ("job:failed", None);
+    ("job:cancelled", None);
     ("job:start", Some "JobStartCommand");
     ("job:assign", Some "JobAssignCommand");
     ("job:report-progress", Some "JobReportProgressCommand");
@@ -2963,14 +3035,18 @@ let channel_schemas =
     ("job:queued", Some "JobQueuedEvent");
     ("job:cancel-requested", Some "JobCancelRequest");
     ("job:cancel", Some "JobCancelCommand");
+    ("job:conclude", Some "JobConclusion");
     ("job:limits-requested", Some "InferenceLimitsRequest");
     ("job:limits-result", Some "InferenceLimitsResult");
     ("job:limits-failed", None);
     ("job:status-requested", Some "JobStatusRequest");
+    ("job:list-requested", Some "JobListRequest");
     ("job:create", Some "JobCreateCommand");
     ("job:claim", Some "JobClaimCommand");
     ("job:status-result", Some "JobStatusResult");
     ("job:status-failed", None);
+    ("job:list-result", Some "JobListResult");
+    ("job:list-failed", None);
     ("job:created", Some "JobCreatedResult");
     ("job:create-failed", None);
     ("job:claimed", None);

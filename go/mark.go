@@ -59,7 +59,7 @@ func (n *markNamespace) Delegate(resourceID api.ResourceId, params api.MarkJobPa
 	if err := create.From(api.MarkJobCreateCommand{JobType: api.MarkJobCreateCommandJobTypeMark, ResourceId: resourceID, Params: params}); err != nil {
 		return refused[api.MarkJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a mark job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
 	}
-	return follow[api.MarkJobCompleteCommand](n.links, create, api.JobTypeMark, resourceID, nil)
+	return follow[api.MarkJobCompleteCommand](n.links, create, api.JobTypeMark, nil)
 }
 
 // Request signals that a new annotation is wanted on source.

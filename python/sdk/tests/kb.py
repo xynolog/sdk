@@ -1,4 +1,4 @@
-"""A knowledge base's answers and events, as small as their shapes allow: what a test of a client's queries scripts."""
+"""A knowledge base's answers and events, as small as their shapes allow: what a test of a client's queries, or of its jobs, scripts."""
 
 import asyncio
 from collections.abc import Coroutine, Mapping, Sequence
@@ -18,6 +18,7 @@ from xynolog.types import (
     AnchoredTextAnswer,
     GetAnnotationsResponse,
     GetResourceResponse,
+    JobType,
     PutBinaryRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
@@ -60,6 +61,35 @@ def annotation(annotation_id: str, resource: str, modified: str | None = None) -
     if modified is not None:
         stated["modified"] = modified
     return stated
+
+
+_REACHED: Final[Mapping[str, JsonObject]] = {
+    "pending": {},
+    "running": {"startedAt": "2026-10-01T00:00:01.000Z", "progress": {}},
+    # A job completed without a result is stored with an empty one.
+    "complete": {"startedAt": "2026-10-01T00:00:01.000Z", "completedAt": "2026-10-01T00:00:05.000Z", "result": {}},
+    "failed": {"completedAt": "2026-10-01T00:00:05.000Z", "error": "the worker gave up"},
+    "cancelled": {"completedAt": "2026-10-01T00:00:05.000Z"},
+}
+"""What a job holds beside its status, its metadata and its params, by the status it has reached."""
+
+
+def job_held(status: str, of: JobType = "mark", /, **more: JsonValue) -> JsonObject:
+    """The job `job-1`, an `of` job about `RESOURCE`, as the queue holds it once it has reached `status`, with `more` of its members."""
+    return {
+        "status": status,
+        "metadata": {
+            "id": "job-1",
+            "type": of,
+            "userId": "did:web:example.org:users:alice",
+            "created": "2026-10-01T00:00:00.000Z",
+            "retryCount": 0,
+            "maxRetries": 1,
+        },
+        "params": {"resourceId": RESOURCE},
+        **_REACHED[status],
+        **more,
+    }
 
 
 _PAGE: Final[JsonObject] = {"resources": [], "total": 0, "offset": 0, "limit": 100}

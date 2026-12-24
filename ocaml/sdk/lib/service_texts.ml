@@ -284,52 +284,59 @@ let archivist_messages_refusals_entity_type_not_registered ~types =
 
 let archivist_messages_refusals_resource_not_found () = "Resource not found"
 [@@ocaml.doc
-  "A resource the Archivist holds no view of, one with no events; and, for \
-   `mark:create-request`, a target whose resource's view holds no \
-   representation, so names no media type to annotate. \
-   protocol/specs/src/archivist/messages.json, /refusals/15/message."]
+  "A resource with no events, and `__system__`, which names no resource; and, \
+   for `mark:create-request`, a target whose resource the Archivist holds no \
+   view of, or whose view holds no representation, so names no media type to \
+   annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message."]
+
+let archivist_messages_refusals_annotated_resource_not_found ~resource_id =
+  String.concat "" [ "Resource "; resource_id; " not found in view storage" ]
+[@@ocaml.doc
+  "An annotation asked for on a resource the Archivist holds no view of: \
+   `\\{resourceId\\}` is the resource's id. \
+   protocol/specs/src/archivist/messages.json, /refusals/16/message."]
 
 let archivist_messages_refusals_annotation_not_found () = "Annotation not found"
 [@@ocaml.doc
   "An annotation the resource's view does not hold. \
-   protocol/specs/src/archivist/messages.json, /refusals/16/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/17/message."]
 
 let archivist_messages_refusals_path_escapes () = "path escapes project root"
 [@@ocaml.doc
   "A path outside the working tree. \
-   protocol/specs/src/archivist/messages.json, /refusals/17/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/18/message."]
 
 let archivist_messages_refusals_path_not_found () = "path not found"
 [@@ocaml.doc
   "A path of the working tree that is not there. \
-   protocol/specs/src/archivist/messages.json, /refusals/18/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/19/message."]
 
 let archivist_messages_refusals_clone_source_not_found () = "Resource not found"
 [@@ocaml.doc
   "A token asked for a resource with no view. \
-   protocol/specs/src/archivist/messages.json, /refusals/19/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/20/message."]
 
 let archivist_messages_refusals_clone_content_not_found () =
   "Resource content not found"
 [@@ocaml.doc
   "A token asked for a resource whose content is not in the working tree. \
-   protocol/specs/src/archivist/messages.json, /refusals/20/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/21/message."]
 
 let archivist_messages_refusals_invalid_token () = "Invalid or expired token"
 [@@ocaml.doc
   "A token the Archivist did not issue, or has forgotten or spent. \
-   protocol/specs/src/archivist/messages.json, /refusals/21/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/22/message."]
 
 let archivist_messages_refusals_token_expired () = "Token expired"
 [@@ocaml.doc
   "A token issued more than fifteen minutes before. \
-   protocol/specs/src/archivist/messages.json, /refusals/22/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/23/message."]
 
 let archivist_messages_refusals_token_source_not_found () =
   "Source resource not found"
 [@@ocaml.doc
   "A token whose resource is no longer held. \
-   protocol/specs/src/archivist/messages.json, /refusals/23/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/24/message."]
 
 let archivist_messages_http_stream_listing_failed () = "stream listing failed"
 [@@ocaml.doc
@@ -368,8 +375,8 @@ let archivist_messages_http_content_no_representation ~id =
 
 let archivist_messages_http_jsonld_not_found () = "Resource not found"
 [@@ocaml.doc
-  "A resource with no events. protocol/specs/src/archivist/messages.json, \
-   /http/6/error."]
+  "A resource with no events, and `__system__`, which names no resource. \
+   protocol/specs/src/archivist/messages.json, /http/6/error."]
 
 let archivist_messages_http_annotations_not_found () = "Resource not found"
 [@@ocaml.doc
@@ -500,11 +507,43 @@ let dispatcher_messages_refusals_claim_without_user () =
    refused so. protocol/specs/src/dispatcher/messages.json, \
    /refusals/6/message."]
 
+let dispatcher_messages_refusals_cancel_without_user () =
+  "job:cancel-requested missing _userId (gateway injection)"
+[@@ocaml.doc
+  "A `job:cancel-requested` with no `_userId`, checked before the queue is \
+   consulted: a request to cancel names who asks. The gateway stamps `_userId` \
+   on every frame it accepts, so only a frame that reached the bus around it \
+   is refused so. protocol/specs/src/dispatcher/messages.json, \
+   /refusals/7/message."]
+
 let dispatcher_messages_refusals_job_not_found () = "Job not found"
 [@@ocaml.doc
   "A `job:status-requested` naming a job the queue holds no record of: never \
    created, or deleted by retention. \
-   protocol/specs/src/dispatcher/messages.json, /refusals/7/message."]
+   protocol/specs/src/dispatcher/messages.json, /refusals/8/message."]
+
+let dispatcher_messages_refusals_list_too_large ~bytes ~max_body_bytes =
+  String.concat ""
+    [
+      "The page could not be sent: it is ";
+      bytes;
+      " bytes, and a bus message may be ";
+      max_body_bytes;
+      ". Ask for fewer jobs";
+    ]
+[@@ocaml.doc
+  "A `job:list-requested` whose reply's JSON is larger than a bus message may \
+   be: `\\{bytes\\}` is its size in bytes, and `\\{maxBodyBytes\\}` `POST \
+   /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A \
+   smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, \
+   /refusals/9/message."]
+
+let dispatcher_messages_refusals_list_not_sent ~why =
+  String.concat "" [ "The page could not be sent: "; why ]
+[@@ocaml.doc
+  "Any other page that cannot be sent, as one within that size whose frame is \
+   not, once the transport gives up: `\\{why\\}` is why. \
+   protocol/specs/src/dispatcher/messages.json, /refusals/10/message."]
 
 let dispatcher_messages_errors_presumed_dead ~minutes =
   String.concat ""
@@ -3209,16 +3248,18 @@ let worker_messages_logged_anchored_in_doubt_fields_anchor_method ~anchor_method
 let worker_messages_logged_task_unknown_fields_task ~task =
   String.concat "" [ task ]
 [@@ocaml.doc
-  "A yield job whose `task` is none GenerationJobRequest names, and is the \
-   instruction its prompt gives, as it is written (Y2): `\\{task\\}` is the \
-   task. protocol/specs/src/worker/messages.json, /logged/51/fields/task."]
+  "A yield job whose `task` is none of the `tasks` of \
+   definitions/tables/worker/generation_choices.ml, and is the instruction its \
+   prompt gives, as it is written (Y2): `\\{task\\}` is the task. \
+   protocol/specs/src/worker/messages.json, /logged/51/fields/task."]
 
 let worker_messages_logged_structure_unknown_fields_structure ~structure =
   String.concat "" [ structure ]
 [@@ocaml.doc
-  "A yield job whose `structure` is not empty and none GenerationJobRequest \
-   names, and is what its prompt asks the document to be organized as, as it \
-   is written (Y2): `\\{structure\\}` is the structure. \
+  "A yield job whose `structure` is not empty and none of the `structures` of \
+   definitions/tables/worker/generation_choices.ml, and is what its prompt \
+   asks the document to be organized as, as it is written (Y2): \
+   `\\{structure\\}` is the structure. \
    protocol/specs/src/worker/messages.json, /logged/52/fields/structure."]
 
 let worker_messages_logged_citation_unshown_fields_resource_id ~resource_id =
@@ -3253,6 +3294,34 @@ let worker_messages_logged_citation_unnamed_fields_resource_id ~resource_id =
    `\\{resourceId\\}` is the source. protocol/specs/src/worker/messages.json, \
    /logged/55/fields/resourceId."]
 
+let worker_messages_logged_citation_repeated_fields_resource_id ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A citation that comes to the annotation another of the document's citations \
+   made, as where a claim names one source twice (Y7): `\\{resourceId\\}` is \
+   the resource it cites. protocol/specs/src/worker/messages.json, \
+   /logged/56/fields/resourceId."]
+
+let worker_messages_logged_citation_passage_unread_fields_resource_id
+    ~resource_id =
+  String.concat "" [ resource_id ]
+[@@ocaml.doc
+  "A citation of an annotation that was not to be read when the citations were \
+   made, so that its body names the cited resource alone (Y7): \
+   `\\{resourceId\\}` is the resource, and `\\{annotationId\\}` the \
+   annotation. `reason` is the failure's words. \
+   protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId."]
+
+let worker_messages_logged_citation_passage_unread_fields_annotation_id
+    ~annotation_id =
+  String.concat "" [ annotation_id ]
+[@@ocaml.doc
+  "A citation of an annotation that was not to be read when the citations were \
+   made, so that its body names the cited resource alone (Y7): \
+   `\\{resourceId\\}` is the resource, and `\\{annotationId\\}` the \
+   annotation. `reason` is the failure's words. \
+   protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId."]
+
 let worker_messages_logged_extension_of_another_format_fields_job_id ~job_id =
   String.concat "" [ job_id ]
 [@@ocaml.doc
@@ -3261,7 +3330,7 @@ let worker_messages_logged_extension_of_another_format_fields_job_id ~job_id =
    (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
    `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
    extension. protocol/specs/src/worker/messages.json, \
-   /logged/56/fields/jobId."]
+   /logged/58/fields/jobId."]
 
 let worker_messages_logged_extension_of_another_format_fields_storage_uri
     ~storage_uri =
@@ -3272,7 +3341,7 @@ let worker_messages_logged_extension_of_another_format_fields_storage_uri
    (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
    `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
    extension. protocol/specs/src/worker/messages.json, \
-   /logged/56/fields/storageUri."]
+   /logged/58/fields/storageUri."]
 
 let worker_messages_logged_extension_of_another_format_fields_format ~media_type
     =
@@ -3283,7 +3352,7 @@ let worker_messages_logged_extension_of_another_format_fields_format ~media_type
    (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
    `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
    extension. protocol/specs/src/worker/messages.json, \
-   /logged/56/fields/format."]
+   /logged/58/fields/format."]
 
 let worker_messages_logged_extension_of_another_format_fields_expected_extension
     ~extension =
@@ -3294,4 +3363,4 @@ let worker_messages_logged_extension_of_another_format_fields_expected_extension
    (Y5): `\\{jobId\\}` is the job, `\\{storageUri\\}` its `storageUri`, \
    `\\{mediaType\\}` the document's media type, and `\\{extension\\}` that \
    extension. protocol/specs/src/worker/messages.json, \
-   /logged/56/fields/expectedExtension."]
+   /logged/58/fields/expectedExtension."]

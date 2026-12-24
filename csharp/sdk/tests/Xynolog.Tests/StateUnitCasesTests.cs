@@ -153,8 +153,7 @@ public sealed partial class TransportTests
             }
             if (answers == ClientStateUnitsAnswers.Jobs && name == BusOperations.JobStatusRequested.Request.Name)
             {
-                Reply(gateway, request, operation.Result,
-                    new { response = new { jobId = "job-1", type = "mark", status = "running", userId = "did:web:example.org:users:alice", created = "2026-10-01T00:00:00.000Z" } });
+                Reply(gateway, request, operation.Result, new JobStatusResult { Response = new Job.JobRunning(RunningMarkJob()) });
                 return;
             }
             Reply(gateway, request, operation.Failure, new { message = "Unscripted " + name });

@@ -39,6 +39,7 @@ export const PERSISTED_EVENT_PAYLOADS = {
   'job:assigned': 'JobAssignedPayload',
   'job:completed': 'JobCompletedPayload',
   'job:failed': 'JobFailedPayload',
+  'job:cancelled': 'JobCancelledPayload',
 } as const satisfies Record<string, keyof components['schemas']>;
 
 /** Each persisted event type and the payload it carries. */
@@ -91,6 +92,7 @@ export const PERSISTED_EVENT_TYPES = [
   'job:assigned',
   'job:completed',
   'job:failed',
+  'job:cancelled',
 ] as const satisfies readonly PersistedEventType[];
 
 /** Input type for appendEvent — PersistedEvent without id/timestamp (assigned at persistence time). */

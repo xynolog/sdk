@@ -63,18 +63,13 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// <summary>Follows generation grounded in the supplied context. The stall deadline applies locally.</summary>
     public Delegation<YieldJobCompleteCommand> Delegate(GenerationJobParams params_, long? stallDeadlineMs = null)
     {
-        var resource = params_.Context.Focus switch
-        {
-            GatheredContextFocus.Resource(var focus) => focus.Resource.Id,
-            GatheredContextFocus.Annotation(var focus) => focus.SourceResource.Id,
-        };
         var stall = stallDeadlineMs ?? GenerationStallMs(params_.MaxTokens);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stall, nameof(stallDeadlineMs));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(stall, int.MaxValue, nameof(stallDeadlineMs));
         return follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
         {
             Params = params_,
-        }), resource, JobCompletion.Yield, (int)stall);
+        }), JobCompletion.Yield, (int)stall);
     }
 
     private static int GenerationStallMs(long? maxTokens)

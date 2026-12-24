@@ -1020,7 +1020,10 @@ public abstract interface class xynolog/namespaces/JobNamespace {
 	public abstract fun cancelFuture-v5rtfDE (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun claim (Lxynolog/types/ClaimOptions;)Lxynolog/jobs/Claims;
 	public abstract fun complete ()Lxynolog/bus/Typed;
+	public abstract fun conclude ()Lxynolog/bus/Typed;
 	public abstract fun fail ()Lxynolog/bus/Typed;
+	public abstract fun list (Lxynolog/types/JobListRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun listFuture (Lxynolog/types/JobListRequest;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun pollUntilComplete-lsrf4-k (Ljava/lang/String;Lxynolog/types/JobPollOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun pollUntilComplete-lsrf4-k$default (Lxynolog/namespaces/JobNamespace;Ljava/lang/String;Lxynolog/types/JobPollOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun pollUntilCompleteFuture-QQ6HzF4 (Ljava/lang/String;Lxynolog/types/JobPollOptions;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
@@ -1042,7 +1045,10 @@ public final class xynolog/namespaces/JobNamespaceImpl : xynolog/namespaces/JobN
 	public fun cancelFuture-v5rtfDE (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun claim (Lxynolog/types/ClaimOptions;)Lxynolog/jobs/Claims;
 	public fun complete ()Lxynolog/bus/Typed;
+	public fun conclude ()Lxynolog/bus/Typed;
 	public fun fail ()Lxynolog/bus/Typed;
+	public fun list (Lxynolog/types/JobListRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun listFuture (Lxynolog/types/JobListRequest;)Ljava/util/concurrent/CompletableFuture;
 	public fun pollUntilComplete-lsrf4-k (Ljava/lang/String;Lxynolog/types/JobPollOptions;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun pollUntilCompleteFuture (Lxynolog/identifiers/JobId;Lxynolog/types/JobPollOptions;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
 	public fun pollUntilCompleteFuture-QQ6HzF4 (Ljava/lang/String;Lxynolog/types/JobPollOptions;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;

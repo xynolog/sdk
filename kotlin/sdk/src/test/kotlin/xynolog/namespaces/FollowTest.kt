@@ -43,6 +43,7 @@ import xynolog.errors.TransportError
 import xynolog.errors.XynologError
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.UserId
 import xynolog.kind
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
@@ -57,6 +58,7 @@ import xynolog.transport.Transport
 import xynolog.transport.Watched
 import xynolog.types.CommentingJobParams
 import xynolog.types.ConnectionState
+import xynolog.types.FailureClass
 import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
 import xynolog.types.GenerationJobParams
@@ -65,7 +67,9 @@ import xynolog.types.JobCompleteCommand
 import xynolog.types.JobDeclined
 import xynolog.types.JobEvent
 import xynolog.types.JobEventKind
+import xynolog.types.JobFailCommand
 import xynolog.types.JobProgress
+import xynolog.types.JobType
 import xynolog.types.MarkJobCompleteCommand
 import xynolog.types.MarkJobDone
 import xynolog.types.YieldJobCompleteCommand
@@ -83,7 +87,7 @@ private val CONTEXT = json(
     """{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}""",
 )
 
-private val GENERATED = json("""{"resourceId":"res-summary","resourceName":"A summary","truncated":false}""")
+private val GENERATED = json("""{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}""")
 
 /** What reached the queue: on which channel, with what, and when, in milliseconds of the test's clock. */
 private data class Asked(val channel: String, val payload: JsonObject, val correlationId: String?, val atMs: Long)
@@ -197,15 +201,28 @@ private fun XynologClient.say(channel: String, jobId: String, of: String = "mark
 private fun progress(percentage: Int): Array<Pair<String, JsonElement>> =
     arrayOf("percentage" to JsonPrimitive(percentage), "progress" to JsonObject(mapOf("percentage" to JsonPrimitive(percentage))))
 
-private fun status(of: String, vararg more: Pair<String, JsonElement>): JsonObject = JsonObject(
-    mapOf(
-        "jobId" to JsonPrimitive("job-1"),
-        "type" to JsonPrimitive("mark"),
-        "status" to JsonPrimitive(of),
-        "userId" to JsonPrimitive("did:web:example.org:users:alice"),
-        "created" to JsonPrimitive("2026-10-01T00:00:00.000Z"),
-    ) + more,
-)
+/** What the dispatcher's `job:conclude` says of a job beside what every frame of a job does: how it ended, and who created it. */
+private fun concluded(outcome: String, vararg more: Pair<String, JsonElement>): Array<Pair<String, JsonElement>> =
+    arrayOf("outcome" to JsonPrimitive(outcome), "requester" to JsonPrimitive("did:web:example.org:users:alice"), *more)
+
+/** job-1, a job of `res-1` and of the type `verb`, as the queue holds it in the state `of`, with `more` of its members. */
+private fun status(of: String, vararg more: Pair<String, JsonElement>, verb: String = "mark"): JsonObject {
+    val began = "startedAt" to JsonPrimitive("2026-10-01T00:00:01.000Z")
+    val ended = "completedAt" to JsonPrimitive("2026-10-01T00:00:05.000Z")
+    val state = when (of) {
+        "running" -> mapOf(began, "progress" to JsonObject(emptyMap()))
+        // A job completed without a result is stored with an empty one.
+        "complete" -> mapOf(began, ended, "result" to JsonObject(emptyMap()))
+        else -> mapOf(ended)
+    }
+    return JsonObject(
+        mapOf(
+            "status" to JsonPrimitive(of),
+            "metadata" to json("""{"id":"job-1","type":"$verb","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1}"""),
+            "params" to json("""{"resourceId":"res-1"}"""),
+        ) + state + more,
+    )
+}
 
 private fun <C : JobCompleteCommand> kind(event: JobEvent<C>): String = when (event) {
     is JobEvent.Created -> "created ${event.data.jobId.value}"
@@ -215,9 +232,13 @@ private fun <C : JobCompleteCommand> kind(event: JobEvent<C>): String = when (ev
     is JobEvent.Complete -> "complete"
 }
 
-/** Everything a follower gives, as words: each event's kind, and the code of the failure that ended it. */
+/** Everything a follower gives, as words: each event's kind, and the code of the failure that ended it; and the events and the failure themselves. */
 private class Following<C : JobCompleteCommand>(delegation: Delegation<C>, scope: CoroutineScope) {
     val seen = CopyOnWriteArrayList<JobEvent<C>>()
+
+    @Volatile
+    var failure: XynologError? = null
+        private set
     val words: Deferred<List<String>> = scope.async {
         val kinds = mutableListOf<String>()
         try {
@@ -226,6 +247,7 @@ private class Following<C : JobCompleteCommand>(delegation: Delegation<C>, scope
                 kinds += kind(it)
             }
         } catch (error: XynologError) {
+            failure = error
             kinds += "error ${codeOf(error)}"
         }
         kinds
@@ -322,7 +344,7 @@ class FollowTest {
         client.say("job:complete", "job-1", "yield", "result" to GENERATED)
         val done = soon(awaited)
         assertEquals("yield", done.jobType.value)
-        assertEquals(YieldJobDone(resourceId = ResourceId("res-summary"), resourceName = "A summary", truncated = false), done.result)
+        assertEquals(YieldJobDone(resourceId = ResourceId("res-summary"), resourceName = "A summary", truncated = false, citations = 0, citationsDropped = 0), done.result)
         client.close()
     }
 
@@ -429,7 +451,7 @@ class FollowTest {
         val created = queue.asked("job:create").single().atMs
         assertEquals(listOf(SILENCE, POLL), listOf(asks[0].atMs - created, asks[1].atMs - asks[0].atMs))
 
-        // What the stream did not carry, from the status: which says what the job was, and the follower knows what it was about.
+        // What the stream did not carry, from the status, which says what the job was and what it was about.
         val done = assertInstanceOf(MarkJobCompleteCommand::class.java, assertInstanceOf(JobEvent.Complete::class.java, read.seen[1]).data)
         assertEquals(listOf(JobId("job-1"), RESOURCE, "mark", null), listOf(done.jobId, done.resourceId, done.jobType.value, done.result))
         client.close()
@@ -482,16 +504,16 @@ class FollowTest {
 
     @TestFactory
     fun aStatusWhoseCompletionIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJob(): List<DynamicTest> = listOf(
-        Triple("a mark job, and the status is a yield job's", "mark", arrayOf<Pair<String, JsonElement>>("type" to JsonPrimitive("yield"))),
-        Triple("a mark job, and the status is a yield job's with its result", "mark", arrayOf("type" to JsonPrimitive("yield"), "result" to GENERATED)),
-        Triple("a mark job, and the result is a generation's", "mark", arrayOf<Pair<String, JsonElement>>("result" to GENERATED)),
-        Triple("a yield job, and the status is a mark job's", "yield", arrayOf<Pair<String, JsonElement>>("type" to JsonPrimitive("mark"))),
-        Triple("a yield job, and the result is a mark job's counts", "yield", arrayOf("type" to JsonPrimitive("yield"), "result" to json("""{"found":3,"persisted":2}"""))),
-    ).map { (why, delegated, said) ->
+        Triple("a mark job, and the status is a yield job's", "mark", status("complete", verb = "yield")),
+        Triple("a mark job, and the status is a yield job's with its result", "mark", status("complete", "result" to GENERATED, verb = "yield")),
+        Triple("a mark job, and the result is a generation's", "mark", status("complete", "result" to GENERATED)),
+        Triple("a yield job, and the status is a mark job's", "yield", status("complete")),
+        Triple("a yield job, and the result is a mark job's counts", "yield", status("complete", "result" to json("""{"found":3,"persisted":2}"""), verb = "yield")),
+    ).map { (why, delegated, answered) ->
         DynamicTest.dynamicTest(why) {
             runTest {
                 val (client, queue) = world("job-1", timing = QUICK)
-                queue.statuses(status("complete", *said))
+                queue.statuses(answered)
                 val words = if (delegated == "mark") following(client.highlighting()).words else following(client.generation(null)).words
                 // What the knowledge base answered is not the protocol's: no completion is made of it, and the job is not said to have failed.
                 assertEquals(listOf("created job-1", "error error"), soon(words))
@@ -534,15 +556,13 @@ class FollowTest {
 
     @TestFactory
     fun aStatusThatIsAnEndAndNoCompletionEndsTheFollowerWithIt(): List<DynamicTest> = listOf(
-        listOf("failed", "the worker gave up", "job.failed", "the worker gave up"),
-        listOf("failed", null, "job.failed", "Job failed"),
-        // Nothing announces a cancellation: this is where its follower learns of one.
-        listOf("cancelled", null, "job.cancelled", "The job was cancelled"),
-    ).map { (of, error, code, message) ->
-        DynamicTest.dynamicTest("$of${if (error == null) ", with no word why" else ""}") {
+        Triple(status("failed", "error" to JsonPrimitive("the worker gave up")), "job.failed", "the worker gave up"),
+        Triple(status("cancelled"), "job.cancelled", "The job was cancelled"),
+    ).map { (answered, code, message) ->
+        DynamicTest.dynamicTest(code) {
             runTest {
                 val (client, queue) = world("job-1", timing = QUICK)
-                queue.statuses(if (error == null) status(of!!) else status(of!!, "error" to JsonPrimitive(error)))
+                queue.statuses(answered)
                 val ended = assertInstanceOf(JobError::class.java, failedWith(awaiting(client.highlighting())))
                 assertEquals(listOf(code, message, JobId("job-1")), listOf(ended.code, ended.message, ended.jobId))
                 client.close()
@@ -564,6 +584,84 @@ class FollowTest {
         assertEquals(listOf("created job-1", "failed", "progress 60", "complete"), soon(read.words))
         val setback = assertInstanceOf(JobEvent.Failed::class.java, read.seen[1])
         assertEquals(JobEventKind.Failed to "a blip", setback.kind to setback.data.error)
+        client.close()
+    }
+
+    @Test
+    fun aCancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone() = runTest {
+        val (client, queue) = world("job-1")
+        val read = following(client.highlighting())
+        queue.until("job:create")
+        val cancelled = concluded("cancelled", "cancelledBy" to JsonPrimitive("did:web:example.org:users:alice"))
+        client.say("job:conclude", "job-2", "mark", *cancelled)
+        client.say("job:report-progress", "job-1", "mark", *progress(10))
+        client.say("job:conclude", "job-1", "mark", *cancelled)
+        assertEquals(listOf("created job-1", "progress 10", "error job.cancelled"), soon(read.words))
+        val ended = assertInstanceOf(JobError::class.java, read.failure)
+        assertEquals("The job was cancelled" to JobId("job-1"), ended.message to ended.jobId)
+        // A job said to be cancelled is not asked for its status.
+        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
+        client.close()
+    }
+
+    /**
+     * The conclusion of a job whose worker went silent is the `job:fail` it
+     * stands for: a setback says what a `job:fail` names and nothing else, and
+     * one that is final ends the follower with its class.
+     */
+    @Test
+    fun theConclusionOfASilentWorkersJobIsReadAsTheFailureItStandsFor() = runTest {
+        val (client, queue) = world("job-1", timing = ClientTiming(jobSilenceMs = SILENCE, jobStatusPollMs = POLL))
+        val read = following(client.highlighting())
+        queue.until("job:create")
+        fun swept(attempt: Int, willRetry: Boolean) = concluded(
+            "failed",
+            "_userId" to JsonPrimitive("did:web:example.org:services:dispatcher"),
+            "attempt" to JsonPrimitive(attempt),
+            "error" to JsonPrimitive("worker presumed dead"),
+            "failureClass" to JsonPrimitive("transient"),
+            "willRetry" to JsonPrimitive(willRetry),
+        )
+        client.say("job:conclude", "job-1", "mark", *swept(1, willRetry = true))
+        // The attempt that died is not asked about, however long the next takes.
+        advanceTimeBy(SILENCE * 3)
+        assertEquals(emptyList<Asked>(), queue.asked("job:status-requested"))
+        client.say("job:conclude", "job-1", "mark", *swept(2, willRetry = false))
+        assertEquals(listOf("created job-1", "failed", "error job.failed"), soon(read.words))
+        assertEquals(
+            JobEvent.Failed(
+                JobFailCommand(
+                    userId = UserId("did:web:example.org:services:dispatcher"),
+                    resourceId = RESOURCE,
+                    jobId = JobId("job-1"),
+                    jobType = JobType.Mark,
+                    attempt = 1,
+                    error = "worker presumed dead",
+                    failureClass = FailureClass.Transient,
+                    willRetry = true,
+                ),
+            ),
+            read.seen[1],
+        )
+        val ended = assertInstanceOf(JobError::class.java, read.failure)
+        assertEquals(listOf("worker presumed dead", JobId("job-1"), FailureClass.Transient), listOf(ended.message, ended.jobId, ended.failureClass))
+        client.close()
+    }
+
+    @Test
+    fun aConclusionHeardBeforeTheJobsIdIsKeptAndOneRefusedIsReported() = runTest {
+        val (client, queue) = world()
+        val read = following(client.highlighting())
+        queue.until("job:create")
+        val created = queue.asked("job:create").single()
+        // A failed conclusion that lacks the failure, which its channel's reader refuses.
+        client.say("job:conclude", "job-1", "mark", *concluded("failed", "attempt" to JsonPrimitive(1)))
+        client.say("job:report-progress", "job-1", "mark", *progress(10))
+        client.say("job:conclude", "job-1", "mark", *concluded("cancelled"))
+        runCurrent()
+        assertFalse(read.words.isCompleted)
+        queue.reply("job:created", json("""{"response":{"jobId":"job-1"}}"""), created.correlationId)
+        assertEquals(listOf("created job-1", "refused job:conclude payload.error lacks", "progress 10", "error job.cancelled"), soon(read.words))
         client.close()
     }
 

@@ -155,6 +155,7 @@ export function formatEventType(
     case 'job:assigned':
     case 'job:completed':
     case 'job:failed':
+    case 'job:cancelled':
       return t('jobEvent');
 
     case 'yield:representation-added':
@@ -219,6 +220,8 @@ export function getEventEmoji(type: string, payload?: unknown): string {
       return '⚙️'; // Gear for job processing
     case 'job:failed':
       return '❌'; // X mark for failed jobs
+    case 'job:cancelled':
+      return '🚫'; // Prohibited sign for cancelled jobs
 
     case 'yield:representation-added':
     case 'yield:representation-removed':
@@ -338,6 +341,7 @@ export function getEventDisplayContent(
     case 'job:assigned':
     case 'job:completed':
     case 'job:failed':
+    case 'job:cancelled':
       return null;
 
     default: {

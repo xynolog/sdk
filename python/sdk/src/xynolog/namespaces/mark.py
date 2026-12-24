@@ -74,7 +74,7 @@ class MarkNamespace:
         option not given.
         """
         create = MarkJobCreateCommand(job_type="mark", resource_id=resource_id, params=stated(params))
-        return follow(self._links, create, MarkJobCompleteCommand, resource_id=resource_id, stall_ms=None)
+        return follow(self._links, create, MarkJobCompleteCommand, stall_ms=None)
 
     def request(self, source: ResourceId, selector: AnnotationSelector, motivation: Motivation) -> None:
         """Signal: a new annotation is wanted on `source`."""

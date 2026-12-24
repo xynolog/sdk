@@ -383,6 +383,9 @@ var calls = map[string]call{
 	"job.pollUntilComplete": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Job.PollUntilComplete(ctx, a.jid("jobId"), optional[api.JobPollOptions](a, "options"), nil)
 	},
+	"job.list": func(ctx context.Context, c *xynolog.Client, a args) {
+		_, _ = c.Job.List(ctx, *optional[api.JobListRequest](a, "page"))
+	},
 	"job.cancel": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Job.Cancel(ctx, a.jid("jobId"))
 	},
@@ -432,6 +435,10 @@ var events = map[string]func(c *xynolog.Client) func() (any, error){
 	},
 	"job.fail": func(c *xynolog.Client) func() (any, error) {
 		e := c.Job.Fail(context.Background())
+		return func() (any, error) { return firstPayload(e) }
+	},
+	"job.conclude": func(c *xynolog.Client) func() (any, error) {
+		e := c.Job.Conclude(context.Background())
 		return func() (any, error) { return firstPayload(e) }
 	},
 }

@@ -219,9 +219,9 @@ export function createMarkStateUnit(
         try {
           failure$.next(delegationFailure(error));
         } finally {
-          // A cancellation is announced by nothing else, and the job's commits
-          // stand: its display stays, to say so. A real failure: `job:fail`
-          // already toasts it through the outcome channel, so its display goes.
+          // Nothing else on screen says a cancellation, and the job's commits
+          // stand: its display stays, to say so. A real failure is toasted
+          // through the outcome channel, so its display goes.
           if (!(error instanceof JobCancelledError)) {
             progress$.next(null);
             progressMotivation$.next(null);

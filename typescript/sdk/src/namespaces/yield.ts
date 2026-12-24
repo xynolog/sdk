@@ -31,19 +31,17 @@ import type {
 const YIELD: DelegatedVerb<YieldJobCompleteCommand> = {
   jobType: 'yield',
   heard: (frame) => (frame.jobType === 'yield' ? frame : undefined),
-  learned: (status, resourceId) => {
-    if (status.type !== 'yield') return undefined;
+  learned: ({ metadata, params, result }) => {
+    if (metadata.type !== 'yield') return undefined;
     const completion = {
-      jobId: status.jobId,
-      jobType: status.type,
-      resourceId,
+      jobId: metadata.id,
+      jobType: metadata.type,
+      resourceId: params.resourceId,
     };
     // A job completed without a result is stored with an empty one; the
     // job:complete this stands for carried none.
-    if (!isReportedJobResult(status.result)) return completion;
-    return isYieldJobResult(status.result)
-      ? { ...completion, result: status.result }
-      : undefined;
+    if (!isReportedJobResult(result)) return completion;
+    return isYieldJobResult(result) ? { ...completion, result } : undefined;
   },
 };
 
@@ -130,18 +128,14 @@ export class Yield implements YieldNamespace {
     params: GenerationJobParams,
     stallDeadlineMs?: number,
   ): DelegationObservable<YieldJobCompleteCommand> {
-    // The resource read here is for the completion the status poll stands in
-    // for; the wire carries none, and the dispatcher derives its own from the
-    // same focus.
     const focus = params.context?.focus;
-    const resourceId =
-      focus?.kind === 'resource' && typeof focus.resource?.['@id'] === 'string'
-        ? focus.resource['@id']
-        : focus?.kind === 'annotation' &&
-            typeof focus.sourceResource?.['@id'] === 'string'
-          ? focus.sourceResource['@id']
+    const focused =
+      focus?.kind === 'resource'
+        ? focus.resource
+        : focus?.kind === 'annotation'
+          ? focus.sourceResource
           : undefined;
-    if (resourceId === undefined) {
+    if (typeof focused?.['@id'] !== 'string') {
       throw new Error(
         'yield.delegate: params.context has no usable focus — pass a GatheredContext ' +
           'produced by gather.resource(...) or gather.annotation(...).',
@@ -153,7 +147,6 @@ export class Yield implements YieldNamespace {
       this.timing,
       { jobType: 'yield', params },
       YIELD,
-      resourceId,
       stallDeadlineMs ?? deriveStallDeadlineMs(params.maxTokens),
     );
   }

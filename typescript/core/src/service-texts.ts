@@ -332,9 +332,10 @@ export function archivistMessagesRefusalsEntityTypeNotRegistered(placeholders: {
 }
 
 /**
- * A resource the Archivist holds no view of, one with no events; and, for
- * `mark:create-request`, a target whose resource's view holds no
- * representation, so names no media type to annotate.
+ * A resource with no events, and `__system__`, which names no resource; and,
+ * for `mark:create-request`, a target whose resource the Archivist holds no
+ * view of, or whose view holds no representation, so names no media type to
+ * annotate.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/15/message.
  */
@@ -343,9 +344,21 @@ export function archivistMessagesRefusalsResourceNotFound(): string {
 }
 
 /**
- * An annotation the resource's view does not hold.
+ * An annotation asked for on a resource the Archivist holds no view of:
+ * `{resourceId}` is the resource's id.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/16/message.
+ */
+export function archivistMessagesRefusalsAnnotatedResourceNotFound(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `Resource ${placeholders.resourceId} not found in view storage`;
+}
+
+/**
+ * An annotation the resource's view does not hold.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/17/message.
  */
 export function archivistMessagesRefusalsAnnotationNotFound(): string {
   return 'Annotation not found';
@@ -354,7 +367,7 @@ export function archivistMessagesRefusalsAnnotationNotFound(): string {
 /**
  * A path outside the working tree.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/17/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/18/message.
  */
 export function archivistMessagesRefusalsPathEscapes(): string {
   return 'path escapes project root';
@@ -363,7 +376,7 @@ export function archivistMessagesRefusalsPathEscapes(): string {
 /**
  * A path of the working tree that is not there.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/18/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/19/message.
  */
 export function archivistMessagesRefusalsPathNotFound(): string {
   return 'path not found';
@@ -372,7 +385,7 @@ export function archivistMessagesRefusalsPathNotFound(): string {
 /**
  * A token asked for a resource with no view.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/19/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/20/message.
  */
 export function archivistMessagesRefusalsCloneSourceNotFound(): string {
   return 'Resource not found';
@@ -381,7 +394,7 @@ export function archivistMessagesRefusalsCloneSourceNotFound(): string {
 /**
  * A token asked for a resource whose content is not in the working tree.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/20/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/21/message.
  */
 export function archivistMessagesRefusalsCloneContentNotFound(): string {
   return 'Resource content not found';
@@ -390,7 +403,7 @@ export function archivistMessagesRefusalsCloneContentNotFound(): string {
 /**
  * A token the Archivist did not issue, or has forgotten or spent.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/21/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/22/message.
  */
 export function archivistMessagesRefusalsInvalidToken(): string {
   return 'Invalid or expired token';
@@ -399,7 +412,7 @@ export function archivistMessagesRefusalsInvalidToken(): string {
 /**
  * A token issued more than fifteen minutes before.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/22/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/23/message.
  */
 export function archivistMessagesRefusalsTokenExpired(): string {
   return 'Token expired';
@@ -408,7 +421,7 @@ export function archivistMessagesRefusalsTokenExpired(): string {
 /**
  * A token whose resource is no longer held.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/23/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/24/message.
  */
 export function archivistMessagesRefusalsTokenSourceNotFound(): string {
   return 'Source resource not found';
@@ -474,7 +487,7 @@ export function archivistMessagesHttpContentNoRepresentation(placeholders: {
 }
 
 /**
- * A resource with no events.
+ * A resource with no events, and `__system__`, which names no resource.
  *
  * protocol/specs/src/archivist/messages.json, /http/6/error.
  */
@@ -685,13 +698,52 @@ export function dispatcherMessagesRefusalsClaimWithoutUser(): string {
 }
 
 /**
- * A `job:status-requested` naming a job the queue holds no record of: never
- * created, or deleted by retention.
+ * A `job:cancel-requested` with no `_userId`, checked before the queue is
+ * consulted: a request to cancel names who asks. The gateway stamps `_userId`
+ * on every frame it accepts, so only a frame that reached the bus around it is
+ * refused so.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
  */
+export function dispatcherMessagesRefusalsCancelWithoutUser(): string {
+  return 'job:cancel-requested missing _userId (gateway injection)';
+}
+
+/**
+ * A `job:status-requested` naming a job the queue holds no record of: never
+ * created, or deleted by retention.
+ *
+ * protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
+ */
 export function dispatcherMessagesRefusalsJobNotFound(): string {
   return 'Job not found';
+}
+
+/**
+ * A `job:list-requested` whose reply's JSON is larger than a bus message may
+ * be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s
+ * `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks
+ * for less.
+ *
+ * protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+ */
+export function dispatcherMessagesRefusalsListTooLarge(placeholders: {
+  readonly bytes: string;
+  readonly maxBodyBytes: string;
+}): string {
+  return `The page could not be sent: it is ${placeholders.bytes} bytes, and a bus message may be ${placeholders.maxBodyBytes}. Ask for fewer jobs`;
+}
+
+/**
+ * Any other page that cannot be sent, as one within that size whose frame is
+ * not, once the transport gives up: `{why}` is why.
+ *
+ * protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
+ */
+export function dispatcherMessagesRefusalsListNotSent(placeholders: {
+  readonly why: string;
+}): string {
+  return `The page could not be sent: ${placeholders.why}`;
 }
 
 /**
@@ -4374,8 +4426,9 @@ export function workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(placeholde
 }
 
 /**
- * A yield job whose `task` is none GenerationJobRequest names, and is the
- * instruction its prompt gives, as it is written (Y2): `{task}` is the task.
+ * A yield job whose `task` is none of the `tasks` of
+ * definitions/tables/worker/generation_choices.ml, and is the instruction its
+ * prompt gives, as it is written (Y2): `{task}` is the task.
  *
  * protocol/specs/src/worker/messages.json, /logged/51/fields/task.
  */
@@ -4386,9 +4439,10 @@ export function workerMessagesLoggedTaskUnknownFieldsTask(placeholders: {
 }
 
 /**
- * A yield job whose `structure` is not empty and none GenerationJobRequest
- * names, and is what its prompt asks the document to be organized as, as it is
- * written (Y2): `{structure}` is the structure.
+ * A yield job whose `structure` is not empty and none of the `structures` of
+ * definitions/tables/worker/generation_choices.ml, and is what its prompt asks
+ * the document to be organized as, as it is written (Y2): `{structure}` is the
+ * structure.
  *
  * protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
  */
@@ -4449,12 +4503,53 @@ export function workerMessagesLoggedCitationUnnamedFieldsResourceId(placeholders
 }
 
 /**
+ * A citation that comes to the annotation another of the document's citations
+ * made, as where a claim names one source twice (Y7): `{resourceId}` is the
+ * resource it cites.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
+ */
+export function workerMessagesLoggedCitationRepeatedFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A citation of an annotation that was not to be read when the citations were
+ * made, so that its body names the cited resource alone (Y7): `{resourceId}` is
+ * the resource, and `{annotationId}` the annotation. `reason` is the failure's
+ * words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
+ */
+export function workerMessagesLoggedCitationPassageUnreadFieldsResourceId(placeholders: {
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.resourceId}`;
+}
+
+/**
+ * A citation of an annotation that was not to be read when the citations were
+ * made, so that its body names the cited resource alone (Y7): `{resourceId}` is
+ * the resource, and `{annotationId}` the annotation. `reason` is the failure's
+ * words.
+ *
+ * protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.
+ */
+export function workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(placeholders: {
+  readonly annotationId: string;
+}): string {
+  return `${placeholders.annotationId}`;
+}
+
+/**
  * A document whose `storageUri` does not end in its media type's `extension`
  * (definitions/tables/media_types/registry.ml), in capital letters or small
  * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
  * the document's media type, and `{extension}` that extension.
  *
- * protocol/specs/src/worker/messages.json, /logged/56/fields/jobId.
+ * protocol/specs/src/worker/messages.json, /logged/58/fields/jobId.
  */
 export function workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(placeholders: {
   readonly jobId: string;
@@ -4468,7 +4563,7 @@ export function workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(placehol
  * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
  * the document's media type, and `{extension}` that extension.
  *
- * protocol/specs/src/worker/messages.json, /logged/56/fields/storageUri.
+ * protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri.
  */
 export function workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(placeholders: {
   readonly storageUri: string;
@@ -4482,7 +4577,7 @@ export function workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(pla
  * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
  * the document's media type, and `{extension}` that extension.
  *
- * protocol/specs/src/worker/messages.json, /logged/56/fields/format.
+ * protocol/specs/src/worker/messages.json, /logged/58/fields/format.
  */
 export function workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(placeholders: {
   readonly mediaType: string;
@@ -4496,7 +4591,7 @@ export function workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(placeho
  * (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
  * the document's media type, and `{extension}` that extension.
  *
- * protocol/specs/src/worker/messages.json, /logged/56/fields/expectedExtension.
+ * protocol/specs/src/worker/messages.json, /logged/58/fields/expectedExtension.
  */
 export function workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(placeholders: {
   readonly extension: string;

@@ -35,6 +35,7 @@ __all__ = [
     "archivist_messages_refusals_unarchive_without_file",
     "archivist_messages_refusals_entity_type_not_registered",
     "archivist_messages_refusals_resource_not_found",
+    "archivist_messages_refusals_annotated_resource_not_found",
     "archivist_messages_refusals_annotation_not_found",
     "archivist_messages_refusals_path_escapes",
     "archivist_messages_refusals_path_not_found",
@@ -69,7 +70,10 @@ __all__ = [
     "dispatcher_messages_refusals_not_a_worker",
     "dispatcher_messages_refusals_none_pending",
     "dispatcher_messages_refusals_claim_without_user",
+    "dispatcher_messages_refusals_cancel_without_user",
     "dispatcher_messages_refusals_job_not_found",
+    "dispatcher_messages_refusals_list_too_large",
+    "dispatcher_messages_refusals_list_not_sent",
     "dispatcher_messages_errors_presumed_dead",
     "gateway_media_token_claims_iss",
     "gateway_media_token_claims_sub",
@@ -347,6 +351,9 @@ __all__ = [
     "worker_messages_logged_citation_annotation_unshown_fields_resource_id",
     "worker_messages_logged_citation_annotation_unshown_fields_annotation_id",
     "worker_messages_logged_citation_unnamed_fields_resource_id",
+    "worker_messages_logged_citation_repeated_fields_resource_id",
+    "worker_messages_logged_citation_passage_unread_fields_resource_id",
+    "worker_messages_logged_citation_passage_unread_fields_annotation_id",
     "worker_messages_logged_extension_of_another_format_fields_job_id",
     "worker_messages_logged_extension_of_another_format_fields_storage_uri",
     "worker_messages_logged_extension_of_another_format_fields_format",
@@ -577,65 +584,73 @@ def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str
 
 
 def archivist_messages_refusals_resource_not_found() -> str:
-    """A resource the Archivist holds no view of, one with no events; and, for
-    `mark:create-request`, a target whose resource's view holds no representation, so names no
-    media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/15/message.
+    """A resource with no events, and `__system__`, which names no resource; and, for
+    `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view
+    holds no representation, so names no media type to annotate.
+    protocol/specs/src/archivist/messages.json, /refusals/15/message.
     """
     return "Resource not found"
 
 
+def archivist_messages_refusals_annotated_resource_not_found(*, resource_id: str) -> str:
+    """An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the
+    resource's id. protocol/specs/src/archivist/messages.json, /refusals/16/message.
+    """
+    return "Resource " + resource_id + " not found in view storage"
+
+
 def archivist_messages_refusals_annotation_not_found() -> str:
     """An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json,
-    /refusals/16/message.
+    /refusals/17/message.
     """
     return "Annotation not found"
 
 
 def archivist_messages_refusals_path_escapes() -> str:
     """A path outside the working tree. protocol/specs/src/archivist/messages.json,
-    /refusals/17/message.
+    /refusals/18/message.
     """
     return "path escapes project root"
 
 
 def archivist_messages_refusals_path_not_found() -> str:
     """A path of the working tree that is not there. protocol/specs/src/archivist/messages.json,
-    /refusals/18/message.
+    /refusals/19/message.
     """
     return "path not found"
 
 
 def archivist_messages_refusals_clone_source_not_found() -> str:
     """A token asked for a resource with no view. protocol/specs/src/archivist/messages.json,
-    /refusals/19/message.
+    /refusals/20/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_clone_content_not_found() -> str:
     """A token asked for a resource whose content is not in the working tree.
-    protocol/specs/src/archivist/messages.json, /refusals/20/message.
+    protocol/specs/src/archivist/messages.json, /refusals/21/message.
     """
     return "Resource content not found"
 
 
 def archivist_messages_refusals_invalid_token() -> str:
     """A token the Archivist did not issue, or has forgotten or spent.
-    protocol/specs/src/archivist/messages.json, /refusals/21/message.
+    protocol/specs/src/archivist/messages.json, /refusals/22/message.
     """
     return "Invalid or expired token"
 
 
 def archivist_messages_refusals_token_expired() -> str:
     """A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json,
-    /refusals/22/message.
+    /refusals/23/message.
     """
     return "Token expired"
 
 
 def archivist_messages_refusals_token_source_not_found() -> str:
     """A token whose resource is no longer held. protocol/specs/src/archivist/messages.json,
-    /refusals/23/message.
+    /refusals/24/message.
     """
     return "Source resource not found"
 
@@ -681,7 +696,9 @@ def archivist_messages_http_content_no_representation(*, id: str) -> str:
 
 
 def archivist_messages_http_jsonld_not_found() -> str:
-    """A resource with no events. protocol/specs/src/archivist/messages.json, /http/6/error."""
+    """A resource with no events, and `__system__`, which names no resource.
+    protocol/specs/src/archivist/messages.json, /http/6/error.
+    """
     return "Resource not found"
 
 
@@ -824,11 +841,37 @@ def dispatcher_messages_refusals_claim_without_user() -> str:
     return "job:claim missing _userId (gateway injection)"
 
 
+def dispatcher_messages_refusals_cancel_without_user() -> str:
+    """A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request
+    to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a
+    frame that reached the bus around it is refused so.
+    protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
+    """
+    return "job:cancel-requested missing _userId (gateway injection)"
+
+
 def dispatcher_messages_refusals_job_not_found() -> str:
     """A `job:status-requested` naming a job the queue holds no record of: never created, or
-    deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
+    deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
     """
     return "Job not found"
+
+
+def dispatcher_messages_refusals_list_too_large(*, bytes: str, max_body_bytes: str) -> str:
+    """A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is
+    its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes`
+    in the gateway's API. A smaller `limit` asks for less.
+    protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+    """
+    return "The page could not be sent: it is " + bytes + " bytes, and a bus message may be " + max_body_bytes + ". Ask for fewer jobs"
+
+
+def dispatcher_messages_refusals_list_not_sent(*, why: str) -> str:
+    """Any other page that cannot be sent, as one within that size whose frame is not, once the
+    transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json,
+    /refusals/10/message.
+    """
+    return "The page could not be sent: " + why
 
 
 def dispatcher_messages_errors_presumed_dead(*, minutes: str) -> str:
@@ -3294,17 +3337,19 @@ def worker_messages_logged_anchored_in_doubt_fields_anchor_method(*, anchor_meth
 
 
 def worker_messages_logged_task_unknown_fields_task(*, task: str) -> str:
-    """A yield job whose `task` is none GenerationJobRequest names, and is the instruction its
-    prompt gives, as it is written (Y2): `{task}` is the task.
-    protocol/specs/src/worker/messages.json, /logged/51/fields/task.
+    """A yield job whose `task` is none of the `tasks` of
+    definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as
+    it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json,
+    /logged/51/fields/task.
     """
     return task
 
 
 def worker_messages_logged_structure_unknown_fields_structure(*, structure: str) -> str:
-    """A yield job whose `structure` is not empty and none GenerationJobRequest names, and is what
-    its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the
-    structure. protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
+    """A yield job whose `structure` is not empty and none of the `structures` of
+    definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to
+    be organized as, as it is written (Y2): `{structure}` is the structure.
+    protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
     """
     return structure
 
@@ -3339,12 +3384,38 @@ def worker_messages_logged_citation_unnamed_fields_resource_id(*, resource_id: s
     return resource_id
 
 
+def worker_messages_logged_citation_repeated_fields_resource_id(*, resource_id: str) -> str:
+    """A citation that comes to the annotation another of the document's citations made, as where a
+    claim names one source twice (Y7): `{resourceId}` is the resource it cites.
+    protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
+    """
+    return resource_id
+
+
+def worker_messages_logged_citation_passage_unread_fields_resource_id(*, resource_id: str) -> str:
+    """A citation of an annotation that was not to be read when the citations were made, so that
+    its body names the cited resource alone (Y7): `{resourceId}` is the resource, and
+    `{annotationId}` the annotation. `reason` is the failure's words.
+    protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
+    """
+    return resource_id
+
+
+def worker_messages_logged_citation_passage_unread_fields_annotation_id(*, annotation_id: str) -> str:
+    """A citation of an annotation that was not to be read when the citations were made, so that
+    its body names the cited resource alone (Y7): `{resourceId}` is the resource, and
+    `{annotationId}` the annotation. `reason` is the failure's words.
+    protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.
+    """
+    return annotation_id
+
+
 def worker_messages_logged_extension_of_another_format_fields_job_id(*, job_id: str) -> str:
     """A document whose `storageUri` does not end in its media type's `extension`
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/56/fields/jobId.
+    /logged/58/fields/jobId.
     """
     return job_id
 
@@ -3354,7 +3425,7 @@ def worker_messages_logged_extension_of_another_format_fields_storage_uri(*, sto
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/56/fields/storageUri.
+    /logged/58/fields/storageUri.
     """
     return storage_uri
 
@@ -3364,7 +3435,7 @@ def worker_messages_logged_extension_of_another_format_fields_format(*, media_ty
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/56/fields/format.
+    /logged/58/fields/format.
     """
     return media_type
 
@@ -3374,6 +3445,6 @@ def worker_messages_logged_extension_of_another_format_fields_expected_extension
     (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is
     the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and
     `{extension}` that extension. protocol/specs/src/worker/messages.json,
-    /logged/56/fields/expectedExtension.
+    /logged/58/fields/expectedExtension.
     """
     return extension

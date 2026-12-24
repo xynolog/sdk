@@ -98,15 +98,19 @@ from xynolog.types import (
     JobCancelCommand,
     JobCancelRequest,
     JobCancelResult,
+    JobCancelledPayload,
     JobCheckpointCommand,
     JobClaimCommand,
     JobClaimedResult,
     JobCompleteCommand,
     JobCompletedPayload,
+    JobConclusion,
     JobCreateCommand,
     JobCreatedResult,
     JobFailCommand,
     JobFailedPayload,
+    JobListRequest,
+    JobListResult,
     JobQueuedEvent,
     JobReportProgressCommand,
     JobStartCommand,
@@ -246,6 +250,7 @@ __all__ = [
     "JOB_ASSIGN",
     "JOB_ASSIGNED",
     "JOB_CANCEL",
+    "JOB_CANCELLED",
     "JOB_CANCEL_FAILED",
     "JOB_CANCEL_OK",
     "JOB_CANCEL_REQUESTED",
@@ -255,6 +260,7 @@ __all__ = [
     "JOB_CLAIM_FAILED",
     "JOB_COMPLETE",
     "JOB_COMPLETED",
+    "JOB_CONCLUDE",
     "JOB_CREATE",
     "JOB_CREATED",
     "JOB_CREATE_FAILED",
@@ -263,6 +269,9 @@ __all__ = [
     "JOB_LIMITS_FAILED",
     "JOB_LIMITS_REQUESTED",
     "JOB_LIMITS_RESULT",
+    "JOB_LIST_FAILED",
+    "JOB_LIST_REQUESTED",
+    "JOB_LIST_RESULT",
     "JOB_QUEUED",
     "JOB_REPORT_PROGRESS",
     "JOB_START",
@@ -513,6 +522,7 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "job:assigned",
     "job:completed",
     "job:failed",
+    "job:cancelled",
     "job:start",
     "job:assign",
     "job:report-progress",
@@ -522,14 +532,18 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "job:queued",
     "job:cancel-requested",
     "job:cancel",
+    "job:conclude",
     "job:limits-requested",
     "job:limits-result",
     "job:limits-failed",
     "job:status-requested",
+    "job:list-requested",
     "job:create",
     "job:claim",
     "job:status-result",
     "job:status-failed",
+    "job:list-result",
+    "job:list-failed",
     "job:created",
     "job:create-failed",
     "job:claimed",
@@ -740,6 +754,7 @@ JOB_STARTED: Final = ScopedChannel[StoredEventResponse, JobStartedPayload]("job:
 JOB_ASSIGNED: Final = ScopedChannel[StoredEventResponse, JobAssignedPayload]("job:assigned", StoredEventResponse, JobAssignedPayload)
 JOB_COMPLETED: Final = ScopedChannel[StoredEventResponse, JobCompletedPayload]("job:completed", StoredEventResponse, JobCompletedPayload)
 JOB_FAILED: Final = ScopedChannel[StoredEventResponse, JobFailedPayload]("job:failed", StoredEventResponse, JobFailedPayload)
+JOB_CANCELLED: Final = ScopedChannel[StoredEventResponse, JobCancelledPayload]("job:cancelled", StoredEventResponse, JobCancelledPayload)
 JOB_START: Final = Channel[JobStartCommand]("job:start", JobStartCommand)
 JOB_ASSIGN: Final = Channel[JobAssignCommand]("job:assign", JobAssignCommand)
 JOB_REPORT_PROGRESS: Final = Channel[JobReportProgressCommand]("job:report-progress", JobReportProgressCommand)
@@ -749,14 +764,18 @@ JOB_CHECKPOINT: Final = Channel[JobCheckpointCommand]("job:checkpoint", JobCheck
 JOB_QUEUED: Final = Channel[JobQueuedEvent]("job:queued", JobQueuedEvent)
 JOB_CANCEL_REQUESTED: Final = Channel[JobCancelRequest]("job:cancel-requested", JobCancelRequest)
 JOB_CANCEL: Final = Channel[JobCancelCommand]("job:cancel", JobCancelCommand)
+JOB_CONCLUDE: Final = Channel[JobConclusion]("job:conclude", JobConclusion)
 JOB_LIMITS_REQUESTED: Final = Channel[InferenceLimitsRequest]("job:limits-requested", InferenceLimitsRequest)
 JOB_LIMITS_RESULT: Final = Channel[InferenceLimitsResult]("job:limits-result", InferenceLimitsResult)
 JOB_LIMITS_FAILED: Final = Channel[CommandError]("job:limits-failed", CommandError)
 JOB_STATUS_REQUESTED: Final = Channel[JobStatusRequest]("job:status-requested", JobStatusRequest)
+JOB_LIST_REQUESTED: Final = Channel[JobListRequest]("job:list-requested", JobListRequest)
 JOB_CREATE: Final = Channel[JobCreateCommand]("job:create", JobCreateCommand)
 JOB_CLAIM: Final = Channel[JobClaimCommand]("job:claim", JobClaimCommand)
 JOB_STATUS_RESULT: Final = Channel[JobStatusResult]("job:status-result", JobStatusResult)
 JOB_STATUS_FAILED: Final = Channel[CommandError]("job:status-failed", CommandError)
+JOB_LIST_RESULT: Final = Channel[JobListResult]("job:list-result", JobListResult)
+JOB_LIST_FAILED: Final = Channel[CommandError]("job:list-failed", CommandError)
 JOB_CREATED: Final = Channel[JobCreatedResult]("job:created", JobCreatedResult)
 JOB_CREATE_FAILED: Final = Channel[CommandError]("job:create-failed", CommandError)
 JOB_CLAIMED: Final = Channel[JobClaimedResult]("job:claimed", JobClaimedResult)
@@ -933,6 +952,7 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "job:assigned": JOB_ASSIGNED,
         "job:completed": JOB_COMPLETED,
         "job:failed": JOB_FAILED,
+        "job:cancelled": JOB_CANCELLED,
         "job:start": JOB_START,
         "job:assign": JOB_ASSIGN,
         "job:report-progress": JOB_REPORT_PROGRESS,
@@ -942,14 +962,18 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "job:queued": JOB_QUEUED,
         "job:cancel-requested": JOB_CANCEL_REQUESTED,
         "job:cancel": JOB_CANCEL,
+        "job:conclude": JOB_CONCLUDE,
         "job:limits-requested": JOB_LIMITS_REQUESTED,
         "job:limits-result": JOB_LIMITS_RESULT,
         "job:limits-failed": JOB_LIMITS_FAILED,
         "job:status-requested": JOB_STATUS_REQUESTED,
+        "job:list-requested": JOB_LIST_REQUESTED,
         "job:create": JOB_CREATE,
         "job:claim": JOB_CLAIM,
         "job:status-result": JOB_STATUS_RESULT,
         "job:status-failed": JOB_STATUS_FAILED,
+        "job:list-result": JOB_LIST_RESULT,
+        "job:list-failed": JOB_LIST_FAILED,
         "job:created": JOB_CREATED,
         "job:create-failed": JOB_CREATE_FAILED,
         "job:claimed": JOB_CLAIMED,
@@ -1126,6 +1150,7 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "job:assigned": None,
         "job:completed": None,
         "job:failed": None,
+        "job:cancelled": None,
         "job:start": "JobStartCommand",
         "job:assign": "JobAssignCommand",
         "job:report-progress": "JobReportProgressCommand",
@@ -1135,14 +1160,18 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "job:queued": "JobQueuedEvent",
         "job:cancel-requested": "JobCancelRequest",
         "job:cancel": "JobCancelCommand",
+        "job:conclude": "JobConclusion",
         "job:limits-requested": "InferenceLimitsRequest",
         "job:limits-result": "InferenceLimitsResult",
         "job:limits-failed": None,
         "job:status-requested": "JobStatusRequest",
+        "job:list-requested": "JobListRequest",
         "job:create": "JobCreateCommand",
         "job:claim": "JobClaimCommand",
         "job:status-result": "JobStatusResult",
         "job:status-failed": None,
+        "job:list-result": "JobListResult",
+        "job:list-failed": None,
         "job:created": "JobCreatedResult",
         "job:create-failed": None,
         "job:claimed": None,
@@ -1212,6 +1241,8 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "job:create-failed",
     "job:status-result",
     "job:status-failed",
+    "job:list-result",
+    "job:list-failed",
     "job:limits-result",
     "job:limits-failed",
     "job:cancel-ok",
@@ -1255,6 +1286,7 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "job:report-progress",
     "job:complete",
     "job:fail",
+    "job:conclude",
     "smelt:settled",
     "frame:entity-type-added",
     "frame:tag-schema-added",
@@ -1287,6 +1319,7 @@ RESOURCE_SCOPED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "job:assigned",
     "job:completed",
     "job:failed",
+    "job:cancelled",
 )
 
 # The channels of the events of the record, each named for the event it carries: every event the event log
@@ -1313,6 +1346,7 @@ PERSISTED_EVENT_TYPES: Final[tuple[ChannelName, ...]] = (
     "job:assigned",
     "job:completed",
     "job:failed",
+    "job:cancelled",
 )
 
 # The field of a relayed frame's payload that carries the trace the frame was published under: a

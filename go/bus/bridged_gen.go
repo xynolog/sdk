@@ -11,6 +11,7 @@ var BridgedBroadcasts = []Channel{
 	"job:report-progress",
 	"job:complete",
 	"job:fail",
+	"job:conclude",
 	"smelt:settled",
 	"frame:entity-type-added",
 	"frame:tag-schema-added",
@@ -46,6 +47,7 @@ var ResourceScopedChannels = []Channel{
 	"job:assigned",
 	"job:completed",
 	"job:failed",
+	"job:cancelled",
 }
 
 // PersistedEventTypes: the channels of the events of the record, each named
@@ -73,4 +75,5 @@ var PersistedEventTypes = []Channel{
 	"job:assigned",
 	"job:completed",
 	"job:failed",
+	"job:cancelled",
 }

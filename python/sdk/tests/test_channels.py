@@ -271,13 +271,21 @@ def test_a_channel_of_several_shapes_writes_each_of_them() -> None:
 
 def test_a_job_s_completion_is_read_as_its_verb_s_with_what_that_verb_reports() -> None:
     said: dict[str, JsonValue] = {"resourceId": "res-1", "jobId": "job-1"}
-    generated: dict[str, JsonValue] = {"resourceId": "res-summary", "resourceName": "A summary", "truncated": False}
+    generated: dict[str, JsonValue] = {
+        "resourceId": "res-summary",
+        "resourceName": "A summary",
+        "truncated": False,
+        "citations": 2,
+        "citationsDropped": 1,
+    }
     marked = channels.JOB_COMPLETE.decode({**said, "jobType": "mark", "result": {"found": 3, "persisted": 2}})
     assert type(marked) is MarkJobCompleteCommand
     assert marked.result == MarkJobDone(found=3, persisted=2)
     made = channels.JOB_COMPLETE.decode({**said, "jobType": "yield", "result": generated})
     assert type(made) is YieldJobCompleteCommand
-    assert made.result == YieldJobDone(resource_id=ResourceId("res-summary"), resource_name="A summary", truncated=False)
+    assert made.result == YieldJobDone(
+        resource_id=ResourceId("res-summary"), resource_name="A summary", truncated=False, citations=2, citations_dropped=1
+    )
     # Either may have declined, and either may report nothing.
     declined: dict[str, JsonValue] = {"declined": True, "reason": "encrypted"}
     assert type(channels.JOB_COMPLETE.decode({**said, "jobType": "mark", "result": declined}).result) is JobDeclined

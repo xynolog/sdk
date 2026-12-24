@@ -12,4 +12,5 @@ public sealed record JobRunning
     [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.JobParams Params { get; init; }
     [global::Xynolog.Serialization.Wire("startedAt")] public required string StartedAt { get; init; }
     [global::Xynolog.Serialization.Wire("progress")] public required global::Xynolog.Types.JobStoredProgress Progress { get; init; }
+    [global::Xynolog.Serialization.Wire("cancelRequestedBy")] public global::Xynolog.Identifiers.UserId? CancelRequestedBy { get; init; }
 }

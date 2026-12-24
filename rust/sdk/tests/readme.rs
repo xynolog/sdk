@@ -420,6 +420,7 @@ async fn the_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_
             "resourceId": "test-content-1", "jobId": "job-2", "jobType": "yield",
             "result": {
                 "resourceId": "res-summary", "resourceName": "A summary", "truncated": false,
+                "citations": 0, "citationsDropped": 0,
             },
         })),
         Envelope::default(),

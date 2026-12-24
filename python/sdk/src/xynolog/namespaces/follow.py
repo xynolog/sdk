@@ -25,9 +25,12 @@ An ask for the job's status that fails is asked again at the next
 job is not cancelled: the follower is what ends.
 
 A failure the queue will retry is reported and followed past: the job is not
-over. A failure it will not retry ends the follower with `job.failed`. A
-follower given a stall deadline that hears nothing for that long asks for the
-cancellation and ends with `job.stalled`.
+over. A failure it will not retry ends the follower with `job.failed`. The
+dispatcher concludes a job itself where no worker says how it ended, with a
+`job:conclude`: a cancellation ends the follower with `job.cancelled`, and the
+conclusion of a job whose worker went silent is read as the `job:fail` it
+stands for. A follower given a stall deadline that hears nothing for that long
+asks for the cancellation and ends with `job.stalled`.
 
 A job completes as its verb's jobs do: a `mark` job with a
 `MarkJobCompleteCommand`, a `yield` job with a `YieldJobCompleteCommand`. The
@@ -47,9 +50,10 @@ from typing import Final, final
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog.bus import Heard, heard
-from xynolog.channels import JOB_COMPLETE, JOB_FAIL, JOB_REPORT_PROGRESS
+from xynolog.channel import Channel
+from xynolog.channels import JOB_COMPLETE, JOB_CONCLUDE, JOB_FAIL, JOB_REPORT_PROGRESS
 from xynolog.errors import BusRequestError, JobError, TransportError, XynologError
-from xynolog.identifiers import JobId, ResourceId
+from xynolog.identifiers import JobId
 from xynolog.model import WireModel, written
 from xynolog.namespaces.links import Links
 from xynolog.operations import JOB_CANCEL_REQUESTED, JOB_CREATE, JOB_STATUS_REQUESTED
@@ -58,9 +62,14 @@ from xynolog.retry import FOLLOW, RetryFacts
 from xynolog.running import Running
 from xynolog.transport import Frame
 from xynolog.types import (
+    CancelledJobConclusion,
+    FailedJobConclusion,
     Fault,
     FrameRefusal,
+    Job,
+    JobCancelled,
     JobCancelRequest,
+    JobComplete,
     JobCompleteCommand,
     JobCreateCommand,
     JobCreatedResult,
@@ -72,9 +81,11 @@ from xynolog.types import (
     JobEventRefused,
     JobEventRefusedData,
     JobFailCommand,
+    JobFailed,
+    JobPending,
     JobReportProgressCommand,
+    JobRunning,
     JobStatusRequest,
-    JobStatusResponse,
     JobStoredResultEmpty,
     JobType,
     RequestFailureCode,
@@ -121,13 +132,25 @@ class Delegation[C: JobCompleteCommand]:
         return aiter(self._following)
 
 
-type _Heard = JobReportProgressCommand | JobCompleteCommand | JobFailCommand
+type _Heard = JobReportProgressCommand | JobCompleteCommand | JobFailCommand | CancelledJobConclusion
 
-_LIFECYCLE: Final = (JOB_REPORT_PROGRESS, JOB_COMPLETE, JOB_FAIL)
+# What is said of a job, by channel: by its worker, and by the dispatcher where it concludes the job itself.
+_LIFECYCLE: Final = (JOB_REPORT_PROGRESS, JOB_COMPLETE, JOB_FAIL, JOB_CONCLUDE)
+
+# A failed conclusion is a `job:fail` that states more, which reading it as one leaves behind.
+_CONCLUDED_AS_FAILED: Final = Channel[JobFailCommand](JOB_CONCLUDE.name, JobFailCommand)
 
 
 def _said[P: WireModel](read: Heard[P]) -> P | FrameRefusal:
     return read if isinstance(read, FrameRefusal) else read.payload
+
+
+def _concluded(carried: Frame | FrameRefusal) -> JobFailCommand | CancelledJobConclusion | FrameRefusal:
+    """A `job:conclude`, read as the end it names: a cancellation, or the `job:fail` a failed conclusion stands for; or its refusal."""
+    conclusion = _said(heard(JOB_CONCLUDE, carried))
+    if isinstance(conclusion, FailedJobConclusion):
+        return _said(heard(_CONCLUDED_AS_FAILED, carried))
+    return conclusion
 
 
 def _heard(carried: Frame | FrameRefusal) -> _Heard | FrameRefusal:
@@ -139,41 +162,45 @@ def _heard(carried: Frame | FrameRefusal) -> _Heard | FrameRefusal:
             return _said(heard(JOB_COMPLETE, carried))
         case JOB_FAIL.name:
             return _said(heard(JOB_FAIL, carried))
+        case JOB_CONCLUDE.name:
+            return _concluded(carried)
         case other:
             raise AssertionError(f"a follower reads the lifecycle of a job, and {other} is not one of its channels")
 
 
-def _learned[C: JobCompleteCommand](completion: type[C], delegated: JobType, status: JobStatusResponse, resource_id: ResourceId) -> C:
-    """The completion a complete status stands for, read as the delegated verb's.
+def _learned[C: JobCompleteCommand](completion: type[C], delegated: JobType, job: JobComplete) -> C:
+    """The completion a complete job stands for, read as the delegated verb's.
 
-    A status states its job's type and a result of any verb's, and does not
-    state the resource the job is about. What it states is given to the
-    verb's own shape to read: nothing here says which result is which verb's.
+    A job states its type, and a result of any verb's. What it states is
+    given to the verb's own shape to read: nothing here says which result is
+    which verb's.
     """
-    stated: dict[str, JsonValue] = {"resourceId": resource_id, "jobId": status.job_id, "jobType": status.type}
+    stated: dict[str, JsonValue] = {"resourceId": job.params.resource_id, "jobId": job.metadata.id, "jobType": job.metadata.type}
     # A job completed without a result is stored with an empty one: an object that holds nothing.
-    if not (status.result is None or isinstance(status.result, JobStoredResultEmpty)):
-        stated["result"] = written(status.result)
+    if not isinstance(job.result, JobStoredResultEmpty):
+        stated["result"] = written(job.result)
     completed = decoded_as(completion, stated, TypeAdapter(completion).validate_python)
     if isinstance(completed, Fault):
-        raise TransportError("error", f"The status of job {status.job_id} is not a completed {delegated} job's: {said(completed)}")
+        raise TransportError("error", f"The status of job {job.metadata.id} is not a completed {delegated} job's: {said(completed)}")
     return completed
 
 
-def follow[C: JobCompleteCommand](
-    links: Links, create: JobCreateCommand, completion: type[C], *, resource_id: ResourceId, stall_ms: int | None
-) -> Delegation[C]:
+def _job_cancelled(job_id: JobId) -> JobError:
+    """How the follower of a job ends once it was cancelled, whether it heard so or learned it from the job's status."""
+    return JobError("job.cancelled", "The job was cancelled", job_id=job_id, failure_class=None)
+
+
+def follow[C: JobCompleteCommand](links: Links, create: JobCreateCommand, completion: type[C], *, stall_ms: int | None) -> Delegation[C]:
     """Create a job and follow it to the completion its verb's jobs give.
 
-    `completion` is that completion's shape. `resource_id` is the resource
-    the job is about, for a completion learned from the job's status.
-    `stall_ms` is how long the job may say nothing before its follower gives
-    up on it, when it gives up at all.
+    `completion` is that completion's shape. `stall_ms` is how long the job
+    may say nothing before its follower gives up on it, when it gives up at
+    all.
     """
-    return Delegation(Running(lambda report: links.run(_followed(links, create, completion, resource_id, stall_ms, report))))
+    return Delegation(Running(lambda report: links.run(_followed(links, create, completion, stall_ms, report))))
 
 
-async def _status(links: Links, job_id: JobId) -> JobStatusResponse:
+async def _status(links: Links, job_id: JobId) -> Job:
     return (await links.request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=job_id))).response
 
 
@@ -188,7 +215,6 @@ async def _followed[C: JobCompleteCommand](
     links: Links,
     create: JobCreateCommand,
     completion: type[C],
-    resource_id: ResourceId,
     stall_ms: int | None,
     report: Callable[[JobEvent[C]], None],
 ) -> JobEventComplete[C]:
@@ -196,11 +222,11 @@ async def _followed[C: JobCompleteCommand](
     silence, poll = links.job_silence_ms / 1000, links.job_status_poll_ms / 1000
     stall = None if stall_ms is None else stall_ms / 1000
 
-    # One reader of the three channels, so the job's frames are heard in the order they were published.
+    # One reader of the job's channels, so the job's frames are heard in the order they were published.
     frames = links.own.frames_among([channel.name for channel in _LIFECYCLE])
     creating: asyncio.Task[JobCreatedResult] | None = asyncio.ensure_future(links.request(JOB_CREATE, create))
     hearing: asyncio.Task[Frame | FrameRefusal | None] = asyncio.ensure_future(anext(frames, None))
-    asking: asyncio.Task[JobStatusResponse] | None = None
+    asking: asyncio.Task[Job] | None = None
     job_id: JobId | None = None
     held: list[_Heard | FrameRefusal] = []
     ask_at: float | None = None
@@ -257,18 +283,15 @@ async def _followed[C: JobCompleteCommand](
                     if not FOLLOW.retryable(RetryFacts(code=code)):
                         raise failure
                 else:
-                    status = answered.result()
-                    match status.status:
-                        case "complete":
-                            return JobEventComplete(kind="complete", data=_learned(completion, create.job_type, status, resource_id))
-                        case "failed":
-                            raise JobError(
-                                "job.failed", status.error or "Job failed", job_id=status.job_id, failure_class=status.failure_class
-                            )
-                        case "cancelled":
-                            # Nothing announces a cancellation: this is where its follower learns of one.
-                            raise JobError("job.cancelled", "The job was cancelled", job_id=status.job_id, failure_class=None)
-                        case "pending" | "running":
+                    job = answered.result()
+                    match job:
+                        case JobComplete():
+                            return JobEventComplete(kind="complete", data=_learned(completion, create.job_type, job))
+                        case JobFailed():
+                            raise JobError("job.failed", job.error, job_id=job.metadata.id, failure_class=job.failure_class)
+                        case JobCancelled():
+                            raise _job_cancelled(job.metadata.id)
+                        case JobPending() | JobRunning():
                             pass
 
             if ask_at is not None and now >= ask_at:
@@ -305,8 +328,10 @@ async def _followed[C: JobCompleteCommand](
                         ask_at = None
                         stall_at = None if stall is None else now + stall
                         report(JobEventFailed(kind="failed", data=message))
+                    case CancelledJobConclusion():
+                        raise _job_cancelled(message.job_id)
                     case _:
-                        # The third thing a job says: that it completed, read as the delegated verb's completion.
+                        # What is left is that the job completed, read as the delegated verb's completion.
                         try:
                             return JobEventComplete(kind="complete", data=TypeAdapter(completion).validate_python(message))
                         except ValidationError:

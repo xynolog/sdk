@@ -51,6 +51,25 @@ member _ _ = error "actor case member of nonobject"
 decode :: (FromJSON result) => Value -> IO result
 decode value = case fromJSON value of Error diagnostic -> ioError (userError diagnostic); Success result -> pure result
 
+-- | The mark job of the id given, as the queue holds it running.
+runningJob :: Value -> Value
+runningJob identity =
+  object
+    [ "status" .= ("running" :: Text),
+      "metadata"
+        .= object
+          [ "id" .= identity,
+            "type" .= ("mark" :: Text),
+            "userId" .= ("did:web:example.org:users:alice" :: Text),
+            "created" .= ("2026-10-01T00:00:00.000Z" :: Text),
+            "retryCount" .= (0 :: Integer),
+            "maxRetries" .= (1 :: Integer)
+          ],
+      "params" .= object ["resourceId" .= ("res-1" :: Text)],
+      "startedAt" .= ("2026-10-01T00:00:01.000Z" :: Text),
+      "progress" .= object []
+    ]
+
 objectFields :: Value -> KM.KeyMap Value
 objectFields (Object fields) = fields
 objectFields _ = error "actor case object expected"
@@ -255,7 +274,7 @@ makeRig time expanded config = do
             auto
               | Just reply <- queued = Just reply
               | jobs && channel == Channel.channelName Channel.JobCreate = Just (object ["jobId" .= ("job-1" :: Text)])
-              | jobs && channel == Channel.channelName Channel.JobStatusRequested = Just (object ["jobId" .= member "jobId" input, "type" .= ("mark" :: Text), "status" .= ("running" :: Text), "userId" .= ("did:web:example.org:users:alice" :: Text), "created" .= ("2026-10-01T00:00:00.000Z" :: Text)])
+              | jobs && channel == Channel.channelName Channel.JobStatusRequested = Just (runningJob (member "jobId" input))
               | otherwise = Nothing
         case auto of
           Nothing | ProtocolData.clientStateUnitsTransportAnswers config == ProtocolData.ClientStateUnitsAnswersNever -> pure ()

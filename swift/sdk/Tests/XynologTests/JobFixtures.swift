@@ -3,14 +3,48 @@ import Testing
 
 @testable import Xynolog
 
-func statusFixture(
-  _ job: String = "job-1", kind: JobType = .mark, status: JobStatusResponseStatus = .complete,
-  error: String? = nil
-) throws -> JobStatusResponse {
-  JobStatusResponse(
-    jobId: try JobId(job), type: kind, status: status,
-    userId: try UserId("did:web:kb.test:users:person"), created: "2026-11-03T00:00:00Z",
-    error: error)
+/// What the queue states of `job`, a job of `type`, in every state.
+func jobMetadataFixture(
+  _ job: String = "job-1", type: JobType = .mark, retryCount: Int = 0, maxRetries: Int = 1
+) throws -> JobMetadata {
+  JobMetadata(
+    id: try JobId(job), type: type, userId: try UserId("did:web:kb.test:users:person"),
+    created: "2026-11-04T00:00:00Z", retryCount: retryCount, maxRetries: maxRetries)
+}
+/// The params of a job on res-1, those its caller sent `sent`.
+func jobParamsFixture(_ sent: [String: JSONValue] = highlightingParams) throws -> JobParams {
+  JobParams(resourceId: try ResourceId("res-1"), rest: sent)
+}
+func jobPendingFixture() throws -> JobPending {
+  JobPending(metadata: try jobMetadataFixture(), params: try jobParamsFixture())
+}
+func jobRunningFixture() throws -> JobRunning {
+  JobRunning(
+    metadata: try jobMetadataFixture(), params: try jobParamsFixture(),
+    startedAt: "2026-11-04T00:00:01Z", progress: .empty(JobStoredProgressEmpty()))
+}
+/// `job`, complete with `result`: an empty one when it completed without one.
+func jobCompleteFixture(
+  _ job: String = "job-1", type: JobType = .mark,
+  result: JobStoredResult = .empty(JobStoredResultEmpty())
+) throws -> JobComplete {
+  JobComplete(
+    metadata: try jobMetadataFixture(job, type: type), params: try jobParamsFixture(),
+    startedAt: "2026-11-04T00:00:01Z", completedAt: "2026-11-04T00:00:05Z", result: result)
+}
+func jobFailedFixture(error: String) throws -> JobFailed {
+  JobFailed(
+    metadata: try jobMetadataFixture(), params: try jobParamsFixture(),
+    completedAt: "2026-11-04T00:00:05Z", error: error)
+}
+func jobCancelledFixture() throws -> JobCancelled {
+  JobCancelled(
+    metadata: try jobMetadataFixture(), params: try jobParamsFixture(),
+    completedAt: "2026-11-04T00:00:05Z")
+}
+/// A status request's reply of `job`.
+func jobStatusFixture(_ job: Job) throws -> [String: JSONValue] {
+  try wirePayload(JobStatusResult(response: job))
 }
 func contextFixture() throws -> GatheredContext {
   try decoded(GatheredContext.self, ProtocolData.clientSurface(Checkout.tree).fixtures.context)
@@ -25,14 +59,11 @@ func jobClaimedFixture(
   _ job: String = "job-1", type: JobType = .mark, retryCount: Int = 0, maxRetries: Int = 1,
   params: [String: JSONValue] = highlightingParams
 ) throws -> [String: JSONValue] {
-  try wirePayload(
-    JobClaimedResult(
-      response: JobRunning(
-        metadata: JobMetadata(
-          id: JobId(job), type: type, userId: UserId("did:web:kb.test:users:person"),
-          created: "2026-11-04T00:00:00Z", retryCount: retryCount, maxRetries: maxRetries),
-        params: JobParams(resourceId: ResourceId("res-1"), rest: params),
-        startedAt: "2026-11-04T00:00:00Z", progress: .empty(JobStoredProgressEmpty()))))
+  var claimed = try jobRunningFixture()
+  claimed.metadata = try jobMetadataFixture(
+    job, type: type, retryCount: retryCount, maxRetries: maxRetries)
+  claimed.params = try jobParamsFixture(params)
+  return try wirePayload(JobClaimedResult(response: claimed))
 }
 func completionFixture(_ create: JobCreateCommand, job: String = "job-1") throws
   -> JobCompleteCommand
@@ -131,7 +162,14 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
     case Operations.jobClaim.request.name:
       return try jobClaimedFixture()
     case Operations.jobStatusRequested.request.name:
-      return try wirePayload(JobStatusResult(response: statusFixture()))
+      return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
+    case Operations.jobListRequested.request.name:
+      let page = try decoded(JobListRequest.self, .object(payload))
+      return try wirePayload(
+        JobListResult(
+          response: JobListResponse(
+            jobs: [.jobRunning(jobRunningFixture())], total: 1, offset: page.offset,
+            limit: page.limit)))
     case Operations.jobCancelRequested.request.name:
       return try wirePayload(ResponseEnvelope(response: JobCancelResult(cancelled: true)))
     case Operations.markDelete.request.name:

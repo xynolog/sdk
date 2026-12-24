@@ -29,6 +29,7 @@ import {
   archivistMessagesRefusalsUnarchiveWithoutFile,
   archivistMessagesRefusalsEntityTypeNotRegistered,
   archivistMessagesRefusalsResourceNotFound,
+  archivistMessagesRefusalsAnnotatedResourceNotFound,
   archivistMessagesRefusalsAnnotationNotFound,
   archivistMessagesRefusalsPathEscapes,
   archivistMessagesRefusalsPathNotFound,
@@ -63,7 +64,10 @@ import {
   dispatcherMessagesRefusalsNotAWorker,
   dispatcherMessagesRefusalsNonePending,
   dispatcherMessagesRefusalsClaimWithoutUser,
+  dispatcherMessagesRefusalsCancelWithoutUser,
   dispatcherMessagesRefusalsJobNotFound,
+  dispatcherMessagesRefusalsListTooLarge,
+  dispatcherMessagesRefusalsListNotSent,
   dispatcherMessagesErrorsPresumedDead,
   gatewayMediaTokenClaimsIss,
   gatewayMediaTokenClaimsSub,
@@ -341,6 +345,9 @@ import {
   workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId,
   workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId,
   workerMessagesLoggedCitationUnnamedFieldsResourceId,
+  workerMessagesLoggedCitationRepeatedFieldsResourceId,
+  workerMessagesLoggedCitationPassageUnreadFieldsResourceId,
+  workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId,
   workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId,
   workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri,
   workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat,
@@ -586,51 +593,59 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesRefusalsResourceNotFound(),
   },
   {
-    function: 'archivistMessagesRefusalsAnnotationNotFound',
+    function: 'archivistMessagesRefusalsAnnotatedResourceNotFound',
     table: 'archivist/messages.json',
     place: ['refusals', '16', 'message'],
+    filled: archivistMessagesRefusalsAnnotatedResourceNotFound({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesRefusalsAnnotationNotFound',
+    table: 'archivist/messages.json',
+    place: ['refusals', '17', 'message'],
     filled: archivistMessagesRefusalsAnnotationNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsPathEscapes',
     table: 'archivist/messages.json',
-    place: ['refusals', '17', 'message'],
+    place: ['refusals', '18', 'message'],
     filled: archivistMessagesRefusalsPathEscapes(),
   },
   {
     function: 'archivistMessagesRefusalsPathNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '18', 'message'],
+    place: ['refusals', '19', 'message'],
     filled: archivistMessagesRefusalsPathNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsCloneSourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '19', 'message'],
+    place: ['refusals', '20', 'message'],
     filled: archivistMessagesRefusalsCloneSourceNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsCloneContentNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '20', 'message'],
+    place: ['refusals', '21', 'message'],
     filled: archivistMessagesRefusalsCloneContentNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsInvalidToken',
     table: 'archivist/messages.json',
-    place: ['refusals', '21', 'message'],
+    place: ['refusals', '22', 'message'],
     filled: archivistMessagesRefusalsInvalidToken(),
   },
   {
     function: 'archivistMessagesRefusalsTokenExpired',
     table: 'archivist/messages.json',
-    place: ['refusals', '22', 'message'],
+    place: ['refusals', '23', 'message'],
     filled: archivistMessagesRefusalsTokenExpired(),
   },
   {
     function: 'archivistMessagesRefusalsTokenSourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '23', 'message'],
+    place: ['refusals', '24', 'message'],
     filled: archivistMessagesRefusalsTokenSourceNotFound(),
   },
   {
@@ -797,10 +812,31 @@ export const ROWS: readonly Row[] = [
     filled: dispatcherMessagesRefusalsClaimWithoutUser(),
   },
   {
-    function: 'dispatcherMessagesRefusalsJobNotFound',
+    function: 'dispatcherMessagesRefusalsCancelWithoutUser',
     table: 'dispatcher/messages.json',
     place: ['refusals', '7', 'message'],
+    filled: dispatcherMessagesRefusalsCancelWithoutUser(),
+  },
+  {
+    function: 'dispatcherMessagesRefusalsJobNotFound',
+    table: 'dispatcher/messages.json',
+    place: ['refusals', '8', 'message'],
     filled: dispatcherMessagesRefusalsJobNotFound(),
+  },
+  {
+    function: 'dispatcherMessagesRefusalsListTooLarge',
+    table: 'dispatcher/messages.json',
+    place: ['refusals', '9', 'message'],
+    filled: dispatcherMessagesRefusalsListTooLarge({
+      bytes: '{bytes}',
+      maxBodyBytes: '{maxBodyBytes}',
+    }),
+  },
+  {
+    function: 'dispatcherMessagesRefusalsListNotSent',
+    table: 'dispatcher/messages.json',
+    place: ['refusals', '10', 'message'],
+    filled: dispatcherMessagesRefusalsListNotSent({ why: '{why}' }),
   },
   {
     function: 'dispatcherMessagesErrorsPresumedDead',
@@ -2894,9 +2930,33 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'workerMessagesLoggedCitationRepeatedFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '56', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationRepeatedFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationPassageUnreadFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '57', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedCitationPassageUnreadFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId',
+    table: 'worker/messages.json',
+    place: ['logged', '57', 'fields', 'annotationId'],
+    filled: workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId({
+      annotationId: '{annotationId}',
+    }),
+  },
+  {
     function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '56', 'fields', 'jobId'],
+    place: ['logged', '58', 'fields', 'jobId'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId({
       jobId: '{jobId}',
     }),
@@ -2904,7 +2964,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri',
     table: 'worker/messages.json',
-    place: ['logged', '56', 'fields', 'storageUri'],
+    place: ['logged', '58', 'fields', 'storageUri'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri({
       storageUri: '{storageUri}',
     }),
@@ -2912,7 +2972,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat',
     table: 'worker/messages.json',
-    place: ['logged', '56', 'fields', 'format'],
+    place: ['logged', '58', 'fields', 'format'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat({
       mediaType: '{mediaType}',
     }),
@@ -2921,7 +2981,7 @@ export const ROWS: readonly Row[] = [
     function:
       'workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension',
     table: 'worker/messages.json',
-    place: ['logged', '56', 'fields', 'expectedExtension'],
+    place: ['logged', '58', 'fields', 'expectedExtension'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(
       { extension: '{extension}' },
     ),

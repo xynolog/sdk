@@ -111,6 +111,7 @@ public sealed partial class TransportTests
     [InlineData("progress")]
     [InlineData("complete")]
     [InlineData("fail")]
+    [InlineData("conclude")]
     public async Task JobEventsFollowTheirSurfaceCases(string method)
     {
         using var server = new Handler();
@@ -141,6 +142,7 @@ public sealed partial class TransportTests
             case "progress": await VerifyAsync(client.Job.Progress()); break;
             case "complete": await VerifyAsync(client.Job.Complete()); break;
             case "fail": await VerifyAsync(client.Job.Fail()); break;
+            case "conclude": await VerifyAsync(client.Job.Conclude()); break;
             default: throw new InvalidOperationException("Unknown Job event: " + method);
         }
     }
@@ -149,6 +151,7 @@ public sealed partial class TransportTests
     [InlineData("status")]
     [InlineData("cancel")]
     [InlineData("pollUntilComplete")]
+    [InlineData("list")]
     public async Task JobRequestsFollowTheirSurfaceCases(string method)
     {
         using var server = new Handler();
@@ -160,13 +163,26 @@ public sealed partial class TransportTests
 
         foreach (var example in row.Cases)
         {
-            var job = example.Args.GetProperty("jobId").Deserialize<JobId>();
-            var finished = JobStatus(job, JobStatusResponseStatus.Complete);
+            var job = example.Args.TryGetProperty("jobId", out var jobId) ? jobId.Deserialize<JobId>() : default;
+            var running = new Job.JobRunning(RunningMarkJob() with { Metadata = MetadataOf(job, JobType.Mark) });
+            var finished = CompleteJob(job, JobType.Mark, new JobStoredResult.JobResult(new JobResult.MarkJobDone(new MarkJobDone { Found = 3, Persisted = 2 })));
             switch (method)
             {
                 case "status":
-                    server.Answer = sent => Reply(server, sent, BusOperations.JobStatusRequested.Result.Name, finished);
-                    Assert.Equal(finished.Response, await client.Job.StatusAsync(job, deadline.Token));
+                    server.Answer = sent => Reply(server, sent, BusOperations.JobStatusRequested.Result.Name, new JobStatusResult { Response = finished });
+                    AssertWrittenAlike(finished, await client.Job.StatusAsync(job, deadline.Token));
+                    break;
+                case "list":
+                    var page = Required<JobListRequest>(example.Args.GetProperty("page"));
+                    var listed = new JobListResponse
+                    {
+                        Jobs = [new Job.JobRunning(RunningMarkJob())],
+                        Total = page.Offset + 1,
+                        Offset = page.Offset,
+                        Limit = page.Limit,
+                    };
+                    server.Answer = sent => Reply(server, sent, BusOperations.JobListRequested.Result.Name, new JobListResult { Response = listed });
+                    AssertWrittenAlike(listed, await client.Job.ListAsync(page, deadline.Token));
                     break;
                 case "cancel":
                     foreach (var accepted in new[] { false, true })
@@ -178,12 +194,12 @@ public sealed partial class TransportTests
                     }
                     continue;
                 case "pollUntilComplete":
-                    var statuses = new List<JobStatusResponseStatus>();
-                    var responses = new Queue<JobStatusResult>([JobStatus(job, JobStatusResponseStatus.Running), finished]);
-                    server.Answer = sent => Reply(server, sent, BusOperations.JobStatusRequested.Result.Name, responses.Dequeue());
-                    Assert.Equal(finished.Response, await client.Job.PollUntilCompleteAsync(job, new JobPollOptions { EveryMs = 1 },
-                        onStatus: status => statuses.Add(status.Status), cancellation: deadline.Token));
-                    Assert.Equal([JobStatusResponseStatus.Running, JobStatusResponseStatus.Complete], statuses);
+                    var seen = new List<Job>();
+                    var responses = new Queue<Job>([running, finished]);
+                    server.Answer = sent => Reply(server, sent, BusOperations.JobStatusRequested.Result.Name, new JobStatusResult { Response = responses.Dequeue() });
+                    AssertWrittenAlike(finished, await client.Job.PollUntilCompleteAsync(job, new JobPollOptions { EveryMs = 1 },
+                        onStatus: seen.Add, cancellation: deadline.Token));
+                    AssertWrittenAlike<IReadOnlyList<Job>>([running, finished], seen);
                     await ExpectRequestAsync(server, row, example, deadline.Token);
                     break;
                 default: throw new InvalidOperationException("Unknown Job request: " + method);
@@ -217,15 +233,40 @@ public sealed partial class TransportTests
         Assert.True(JsonElement.DeepEquals(example.Sends, body.GetProperty("payload")));
     }
 
-    private static JobStatusResult JobStatus(JobId jobId, JobStatusResponseStatus status) => new()
+    /// <summary>Holds two values to being written as the same JSON: a job's params are held in a dictionary, which a
+    /// record compares by reference.</summary>
+    private static void AssertWrittenAlike<T>(T expected, T actual)
     {
-        Response = new JobStatusResponse
-        {
-            JobId = jobId,
-            Status = status,
-            Type = JobType.Mark,
-            UserId = UserId.Parse("did:web:example.org:users:alice"),
-            Created = "2026-11-04T00:00:00Z",
-        },
-    };
+        var written = JsonSerializer.SerializeToElement(actual);
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(expected), written), written.GetRawText());
+    }
+
+    private const string JobEndedAt = "2026-01-01T00:00:05Z";
+
+    private static JobMetadata MetadataOf(JobId id, JobType type) => RunningMarkJob().Metadata with { Id = id, Type = type };
+
+    private static Job CompleteJob(JobId id, JobType type, JobStoredResult result) => new Job.JobComplete(new JobComplete
+    {
+        Metadata = MetadataOf(id, type),
+        Params = new JobParams { ResourceId = DelegatedResource },
+        StartedAt = RunningMarkJob().StartedAt,
+        CompletedAt = JobEndedAt,
+        Result = result,
+    });
+
+    private static Job FailedJob(JobId id, JobType type, string error, FailureClass failureClass) => new Job.JobFailed(new JobFailed
+    {
+        Metadata = MetadataOf(id, type),
+        Params = new JobParams { ResourceId = DelegatedResource },
+        CompletedAt = JobEndedAt,
+        Error = error,
+        FailureClass = failureClass,
+    });
+
+    private static Job CancelledJob(JobId id, JobType type) => new Job.JobCancelled(new JobCancelled
+    {
+        Metadata = MetadataOf(id, type),
+        Params = new JobParams { ResourceId = DelegatedResource },
+        CompletedAt = JobEndedAt,
+    });
 }

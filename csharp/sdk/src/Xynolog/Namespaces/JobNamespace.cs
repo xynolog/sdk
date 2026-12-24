@@ -6,8 +6,8 @@ using Xynolog.Types;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Jobs: their lifecycle as it is announced, their status, their cancellation, and, for a worker, the claiming of
-/// them.</summary>
+/// <summary>Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for
+/// a worker, the claiming of them.</summary>
 internal sealed class JobNamespace : IJobNamespace
 {
     private readonly Bus wire;
@@ -45,21 +45,31 @@ internal sealed class JobNamespace : IJobNamespace
     public IAsyncEnumerable<Heard<JobFailCommand>> Fail(CancellationToken cancellation = default) =>
         bus.Frames(BusChannels.JobFail, cancellation: cancellation);
 
-    /// <summary>Asks the queue for the job's status.</summary>
-    public async Task<JobStatusResponse> StatusAsync(JobId jobId, CancellationToken cancellation = default) =>
+    /// <summary>Observes the dispatcher's conclusions of jobs on this client's own bus, from now on: a cancellation, or the
+    /// failure of a job whose worker went silent.</summary>
+    public IAsyncEnumerable<Heard<JobConclusion>> Conclude(CancellationToken cancellation = default) =>
+        bus.Frames(BusChannels.JobConclude, cancellation: cancellation);
+
+    /// <summary>Asks the queue for the job as it holds it, in the state it is in.</summary>
+    public async Task<Job> StatusAsync(JobId jobId, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.JobStatusRequested, new JobStatusRequest { JobId = jobId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
+
+    /// <summary>Asks the queue for one page of the knowledge base's open jobs, those pending or running, or of one
+    /// resource's, oldest first.</summary>
+    public async Task<JobListResponse> ListAsync(JobListRequest page, CancellationToken cancellation = default) =>
+        (await wire.RequestAsync(BusOperations.JobListRequested, page, cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
     /// <summary>Reports whether the queue accepted cancellation of the job.</summary>
     public async Task<bool> CancelAsync(JobId jobId, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.JobCancelRequested, new JobCancelRequest { JobId = jobId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response.Cancelled;
 
-    /// <summary>Returns the first terminal status, reporting each status received along the way. It asks every
+    /// <summary>Returns the job once it has ended, reporting it as each ask along the way found it. It asks every
     /// <see cref="JobPollOptions.EveryMs"/>, jobPollMs when the options name none, and fails as timed out at
     /// <see cref="JobPollOptions.WithinMs"/> from its first ask, jobPollTimeoutMs when they name none.</summary>
-    public async Task<JobStatusResponse> PollUntilCompleteAsync(JobId jobId, JobPollOptions? options = null,
-        Action<JobStatusResponse>? onStatus = null, CancellationToken cancellation = default)
+    public async Task<Job> PollUntilCompleteAsync(JobId jobId, JobPollOptions? options = null,
+        Action<Job>? onStatus = null, CancellationToken cancellation = default)
     {
         var everyMs = options?.EveryMs ?? Timings.JobPollMs;
         var limitMs = options?.WithinMs ?? Timings.JobPollTimeoutMs;
@@ -73,10 +83,10 @@ internal sealed class JobNamespace : IJobNamespace
             while (true)
             {
                 waiting.Token.ThrowIfCancellationRequested();
-                var status = await StatusAsync(jobId, waiting.Token).ConfigureAwait(Spawning.Captures);
+                var job = await StatusAsync(jobId, waiting.Token).ConfigureAwait(Spawning.Captures);
                 waiting.Token.ThrowIfCancellationRequested();
-                onStatus?.Invoke(status);
-                if (status.Status is not (JobStatusResponseStatus.Pending or JobStatusResponseStatus.Running)) return status;
+                onStatus?.Invoke(job);
+                if (job is not (Job.JobPending or Job.JobRunning)) return job;
                 await Task.Delay(interval, clock, waiting.Token).ConfigureAwait(Spawning.Captures);
             }
         }

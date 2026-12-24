@@ -22,7 +22,13 @@ import {
   DEFAULT_CLIENT_TIMING,
   Bus,
 } from '@xynolog/core';
-import type { ITransport, IContentTransport } from '@xynolog/core';
+import type {
+  ITransport,
+  IContentTransport,
+  JobCancelled,
+  JobPending,
+  JobRunning,
+} from '@xynolog/core';
 import { resourceContextFor } from '../../__tests__/fixtures/gathered-context';
 import { Yield } from '../yield';
 import { createYieldStateUnit } from '../../state/flows/yield-state-unit';
@@ -34,12 +40,28 @@ import {
 } from '../generation-stall';
 
 const CTX_RES = resourceContextFor('res-1');
-// What the dispatcher holds for job `j1` whatever its status.
-const J1_STORED = {
-  jobId: jobId('j1'),
-  type: 'yield',
-  userId: userId('did:web:test:users:u'),
-  created: '2026-01-01T00:00:00.000Z',
+// What the queue holds of job `j1`, whatever its status.
+const J1: Pick<JobPending, 'metadata' | 'params'> = {
+  metadata: {
+    id: jobId('j1'),
+    type: 'yield',
+    userId: userId('did:web:test:users:u'),
+    created: '2026-01-01T00:00:00.000Z',
+    retryCount: 0,
+    maxRetries: 1,
+  },
+  params: { resourceId: resourceId('res-1') },
+};
+const J1_RUNNING: JobRunning = {
+  ...J1,
+  status: 'running',
+  startedAt: '2026-01-01T00:00:01.000Z',
+  progress: {},
+};
+const J1_CANCELLED: JobCancelled = {
+  ...J1,
+  status: 'cancelled',
+  completedAt: '2026-01-01T00:01:00.000Z',
 };
 
 type ResponseMap = Record<
@@ -108,7 +130,7 @@ function harness() {
     }),
     'job:status-requested': () => ({
       resultChannel: 'job:status-result',
-      response: { ...J1_STORED, status: 'running' },
+      response: J1_RUNNING,
     }),
     'job:cancel-requested': () => ({
       resultChannel: 'job:cancel-ok',
@@ -235,7 +257,7 @@ describe('generation stall guard', () => {
       }),
       'job:status-requested': () => ({
         resultChannel: 'job:status-result',
-        response: { ...J1_STORED, status: 'cancelled' },
+        response: J1_CANCELLED,
       }),
     });
     const y = new Yield(
@@ -396,6 +418,8 @@ describe('generation stall guard', () => {
         resourceId: resourceId('res-1'),
         resourceName: 'X',
         truncated: false,
+        citations: 0,
+        citationsDropped: 0,
       },
     });
 

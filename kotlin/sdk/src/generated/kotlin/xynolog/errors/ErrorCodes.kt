@@ -120,7 +120,7 @@ public enum class BusRequestErrorCode(
     Closed("bus.closed"),
 
     /**
-     * The peer says this resource does not exist in its knowledge base.
+     * The peer says the resource, or the annotation, it was asked for does not exist in its knowledge base.
      */
     @SerialName("bus.not-found")
     NotFound("bus.not-found"),
@@ -158,13 +158,13 @@ public enum class JobErrorCode(
     override val code: String,
 ) : DelegationFailureCode {
     /**
-     * The job failed and will not be tried again: the failure its worker reported, or the one its status states.
+     * The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one its status states.
      */
     @SerialName("job.failed")
     Failed("job.failed"),
 
     /**
-     * The job was cancelled before it ended, as its status states. Nothing announces a cancellation: its follower learns of it when it asks for the job's status.
+     * The job was cancelled before it ended, as the dispatcher's `job:conclude` or its status states.
      */
     @SerialName("job.cancelled")
     Cancelled("job.cancelled"),

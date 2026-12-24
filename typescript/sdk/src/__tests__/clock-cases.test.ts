@@ -41,6 +41,7 @@ import {
   type EventMap,
   type HttpEndpoint,
   type JobFilter,
+  type JobRunning,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
@@ -1068,12 +1069,19 @@ async function saveDebounce(
   };
 }
 
-const JOB_RUNNING = {
-  jobId: 'job-1',
-  type: 'mark',
+const JOB_RUNNING: JobRunning = {
   status: 'running',
-  userId: 'did:web:example.org:users:alice',
-  created: '2026-10-01T00:00:00.000Z',
+  metadata: {
+    id: jobId('job-1'),
+    type: 'mark',
+    userId: userId('did:web:example.org:users:alice'),
+    created: '2026-10-01T00:00:00.000Z',
+    retryCount: 0,
+    maxRetries: 1,
+  },
+  params: { resourceId: RESOURCE, motivation: 'highlighting' },
+  startedAt: '2026-10-01T00:00:01.000Z',
+  progress: {},
 };
 
 const PROGRESSED: EventMap['job:report-progress'] = {
