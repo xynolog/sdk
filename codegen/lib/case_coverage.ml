@@ -143,6 +143,17 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
             "Drawing a selector's region is a viewer's; this SDK reads no \
              SvgSelector's markup and no FragmentSelector's value, and writes \
              a fragment only of a span it locates (pdf-locate-cases.json)." );
+    ( "annotations/svg-size-cases.json",
+      function
+      | Typescript ->
+          Absent
+            "react-ui takes a picture's size from the browser that shows it, \
+             and works out none itself. Firefox sizes some SVGs with a viewBox \
+             and no size otherwise than these cases do."
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+          Absent
+            "An SVG's size is for drawing a region on it, which is a viewer's; \
+             this SDK shows no picture." );
     ( "archivist/shard-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

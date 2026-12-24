@@ -53,6 +53,9 @@ export interface AnnotateMediaRendererProps {
   hoveredAnnotationId?: string | null;
   hoverDelayMs?: number;
 
+  /** Says that `content` cannot be shown, as `MediaRendererProps.onLoadError` does. */
+  onLoadError: () => void;
+
   // Text-path extras. Optional on the shared interface: a custom image or PDF
   // renderer simply ignores them, the same way `MediaRendererProps.session` is
   // documented to be ignorable.
@@ -117,6 +120,7 @@ export function ImageAnnotateRenderer({
   hoveredAnnotationId,
   hoverDelayMs = HOVER_DELAY_MS,
   zoom = 1,
+  onLoadError,
 }: AnnotateMediaRendererProps) {
   if (!content) return null;
   return (
@@ -130,6 +134,7 @@ export function ImageAnnotateRenderer({
       hoveredAnnotationId={hoveredAnnotationId || null}
       hoverDelayMs={hoverDelayMs}
       zoom={zoom}
+      onLoadError={onLoadError}
     />
   );
 }

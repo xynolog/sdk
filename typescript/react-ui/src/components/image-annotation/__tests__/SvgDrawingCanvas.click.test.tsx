@@ -78,6 +78,7 @@ describe('SvgDrawingCanvas — drawing-path hit-test anchorRect', () => {
         drawingMode="rectangle"
         selectedMotivation="highlighting"
         session={session}
+        onLoadError={vi.fn()}
       />,
     );
 
@@ -147,6 +148,7 @@ describe('SvgDrawingCanvas — drawing-path hit-test anchorRect', () => {
         selectedMotivation="highlighting"
         session={session}
         zoom={2}
+        onLoadError={vi.fn()}
       />,
     );
 

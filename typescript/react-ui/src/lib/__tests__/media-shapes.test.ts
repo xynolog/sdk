@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { MEDIA_TYPES } from '@xynolog/core';
 import {
   getSupportedShapes,
   isShapeSupported,
@@ -6,6 +7,16 @@ import {
   getSelectedShapeForSelectorType,
   saveSelectedShapeForSelectorType,
 } from '../media-shapes';
+
+const rows = Object.entries(MEDIA_TYPES);
+/** The registry's types a reader views as a picture. */
+const PICTURES = rows
+  .filter(([, caps]) => caps.render === 'image')
+  .map(([type]) => type);
+/** The registry's types that carry no annotation. */
+const NOT_ANNOTATED = rows
+  .filter(([, caps]) => caps.anchoring === 'none')
+  .map(([type]) => type);
 
 describe('media-shapes', () => {
   beforeEach(() => {
@@ -23,13 +34,8 @@ describe('media-shapes', () => {
       expect(getSupportedShapes('application/pdf')).toEqual(['rectangle']);
     });
 
-    it('returns all shapes for images', () => {
-      expect(getSupportedShapes('image/png')).toEqual([
-        'rectangle',
-        'circle',
-        'polygon',
-      ]);
-      expect(getSupportedShapes('image/jpeg')).toEqual([
+    it.each(PICTURES)('returns all shapes for %s', (type) => {
+      expect(getSupportedShapes(type)).toEqual([
         'rectangle',
         'circle',
         'polygon',
@@ -44,23 +50,14 @@ describe('media-shapes', () => {
       expect(getSupportedShapes('text/html')).toEqual([]);
     });
 
-    // The dispatch asks the registry, never a string prefix. These six image
-    // rows are storage tier — `anchoring: 'none'`, `render: 'none'` — so they
-    // draw nothing, however their type name begins.
-    it('returns no shapes for storage-tier image types — the registry, not the prefix, decides', () => {
-      for (const t of [
-        'image/gif',
-        'image/webp',
-        'image/svg+xml',
-        'image/bmp',
-        'image/tiff',
-        'image/x-icon',
-      ]) {
-        expect(getSupportedShapes(t)).toEqual([]);
-      }
+    it.each(NOT_ANNOTATED)('returns no shapes for %s', (type) => {
+      expect(getSupportedShapes(type)).toEqual([]);
     });
 
-    it('returns no shapes on a registry miss — import leniency means stored types need not be members', () => {
+    // The dispatch asks the registry, never a string prefix: a type is not a
+    // picture because its name begins `image/`. Import leniency means stored
+    // types need not be members.
+    it('returns no shapes on a registry miss — the registry, not the prefix, decides', () => {
       expect(getSupportedShapes('image/x-obscure-raster')).toEqual([]);
       expect(getSupportedShapes('application/x-nonesuch')).toEqual([]);
     });
@@ -72,7 +69,7 @@ describe('media-shapes', () => {
         'circle',
         'polygon',
       ]);
-      expect(getSupportedShapes('image/gif; charset=binary')).toEqual([]);
+      expect(getSupportedShapes('text/csv; charset=utf-8')).toEqual([]);
     });
   });
 
@@ -104,9 +101,8 @@ describe('media-shapes', () => {
       expect(getSelectorType('application/pdf')).toBe('fragment');
     });
 
-    it('returns svg for spatially-anchored, image-rendered types', () => {
-      expect(getSelectorType('image/png')).toBe('svg');
-      expect(getSelectorType('image/jpeg')).toBe('svg');
+    it.each(PICTURES)('returns svg for %s', (type) => {
+      expect(getSelectorType(type)).toBe('svg');
     });
 
     it('returns text for text types', () => {
@@ -114,23 +110,11 @@ describe('media-shapes', () => {
       expect(getSelectorType('text/html')).toBe('text');
     });
 
-    // 'svg' for `image/svg+xml` would encode a `startsWith('image/')` test
-    // rather than the registry, which gives every storage-tier image
-    // `anchoring: 'none'`. There is no 'none' member of SelectorType, so they
-    // land on the catch-all; harmless, because getSupportedShapes answers []
-    // for them and the write path refuses.
-    it('does not claim svg for storage-tier image types', () => {
-      for (const t of [
-        'image/gif',
-        'image/webp',
-        'image/svg+xml',
-        'image/bmp',
-        'image/tiff',
-        'image/x-icon',
-      ]) {
-        expect(getSelectorType(t)).not.toBe('svg');
-        expect(getSelectorType(t)).toBe('text');
-      }
+    // There is no 'none' member of SelectorType, so a type nothing annotates
+    // lands on the catch-all; harmless, because getSupportedShapes answers []
+    // for it and the write path refuses.
+    it.each(NOT_ANNOTATED)('returns text for %s', (type) => {
+      expect(getSelectorType(type)).toBe('text');
     });
 
     it('does not claim svg or fragment on a registry miss', () => {

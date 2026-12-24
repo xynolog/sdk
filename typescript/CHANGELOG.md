@@ -136,6 +136,34 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `extensionForMediaType` answers `undefined` for a media type
   the registry has no row for, where it answered `.dat`, which no row states. A
   caller that must name content of any type gives the extension itself.
+- GIF, WebP, SVG, BMP, TIFF and ICO are viewed and annotated as PNG and JPEG are
+  (Protocol 9068158, protocol#282): in `MEDIA_TYPES` the `render` of each is
+  `image` and its `anchoring` `spatial`, where both were `none`.
+  `@xynolog/react-ui` shows them, offers the shapes to draw on them, and
+  previews one chosen for upload. A shape is counted in the size the browser
+  gives the picture. Firefox gives some SVGs with a `viewBox` and no size
+  another than Protocol does, so a shape drawn there on one lies elsewhere in
+  other browsers.
+- A picture that does not load gets from `BrowseView` and `AnnotateView` what a
+  type with no viewer gets: its type and its download, and no toolbar. It was
+  shown as the browser's broken image, with no way to the file. Chrome shows no
+  TIFF, so that is what a TIFF gets there. The compose page takes away the
+  preview of a picture the browser cannot show.
+- **Breaking:** `SvgDrawingCanvas`, `MediaRendererProps` and
+  `AnnotateMediaRendererProps` have an `onLoadError`, which is called when the
+  content does not load. `BrowseView` and `AnnotateView` give it to every
+  renderer, a host's own among them. A program that mounts the canvas or a
+  renderer itself must give one.
+- Protocol 9068158 (protocol#282): `annotationsSvgSizeCases` reads Protocol's
+  new `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a
+  region of it is counted, as `AnnotationsSvgSizeCasesTable`.
+
+### Fixed
+
+- A shape drawn on a picture is counted in that picture's own size. Where
+  `SvgDrawingCanvas` was given another resource's picture, a shape drawn before
+  that one had loaded was counted in the size of the one before it, and one that
+  loaded late left its size on the next.
 
 ## 0.8.4
 

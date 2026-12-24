@@ -44,6 +44,13 @@ export interface MediaRendererProps {
    * BrowseView's dispatch; custom renderers may ignore it.
    */
   session?: XynologSession | null;
+  /**
+   * Says that `content` cannot be shown: the browser does not decode it, or was
+   * not given it. The view then shows what it shows for a type with no viewer,
+   * the type and its download, until it is given other content. A renderer that
+   * shows its own failure, as the PDF one does, does not call it.
+   */
+  onLoadError: () => void;
 }
 
 /** Read-only media dispatch, keyed by the registry render mode. */
@@ -70,6 +77,7 @@ export function ImageBrowseRenderer({
   annotations,
   session,
   zoom = 1,
+  onLoadError,
 }: MediaRendererProps) {
   // The annotate-mode canvas, read-only (drawingMode=null): paints SvgSelector
   // shapes over the image and routes click/hover via the session — the same
@@ -83,6 +91,7 @@ export function ImageBrowseRenderer({
       selectedMotivation={null}
       session={session}
       zoom={zoom}
+      onLoadError={onLoadError}
     />
   );
 }
