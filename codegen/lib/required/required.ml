@@ -114,15 +114,11 @@ let replies (spec : Spec.t) (derivation : Shape.t) =
             (fun (operation : Openapi.operation) ->
               let at = "/" ^ method_ in
               let name = String.capitalize_ascii operation.operation_id in
-              match
-                List.filter
-                  (fun (status, _) -> String.starts_with ~prefix:"2" status)
-                  operation.responses
-              with
-              | [
-               ( status,
-                 Openapi.Inline { content = Some [ (media, content) ]; _ } );
-              ] ->
+              match Operation_success.of_operation operation with
+              | Some
+                  ( status,
+                    Openapi.Inline { content = Some [ (media, content) ]; _ } )
+                ->
                   Result.map
                     (fun shape -> (name, shape))
                     (derivation.inline ~file
@@ -130,18 +126,18 @@ let replies (spec : Spec.t) (derivation : Shape.t) =
                          (Printf.sprintf "%s/responses/%s/content/%s/schema" at
                             status (Shape.token media))
                        content.schema)
-              | [ (status, Openapi.Inline _) ] ->
+              | Some (status, Openapi.Inline _) ->
                   Error
                     (refusal file
                        (at ^ "/responses/" ^ status)
                        "is a success with no one content to hold a reply to")
-              | [ (status, Openapi.Ref _) ] ->
+              | Some (status, Openapi.Ref _) ->
                   Error
                     (refusal file
                        (at ^ "/responses/" ^ status)
                        "is a success stated elsewhere, which the table does \
                         not read")
-              | _ ->
+              | None ->
                   Error
                     (refusal file (at ^ "/responses")
                        "states no one success to hold a reply to"))
