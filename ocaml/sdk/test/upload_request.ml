@@ -1,6 +1,7 @@
-(* The upload a JSON object asks for, with [file] its bytes: PutBinaryRequest
-   has no JSON of its own, its file being a source. A member that is not what
-   it should be raises Yojson's Type_error, naming it. *)
+(* The uploads a JSON object asks for: PutBinaryRequest and
+   PutRepresentationRequest have no JSON of their own, their files being
+   sources. A member that is not what it should be raises Yojson's Type_error,
+   naming it. *)
 
 module J = Yojson.Safe.Util
 module I = Xynolog.Identifiers
@@ -22,7 +23,25 @@ let generator =
       Xynolog.Models.decode Xynolog.Models.one_or_more_agents
         (Yojson.Safe.to_string value))
 
-let of_json input ~file : Xynolog.Records.Put_binary_request.t =
+let rel =
+  decoded (fun value ->
+      Option.to_result ~none:()
+        (Xynolog.Enums.Added_representation_role.of_string (J.to_string value)))
+
+(* A file added to a resource, with [file] its bytes. *)
+let representation_of_json input ~file :
+    Xynolog.Records.Put_representation_request.t =
+  {
+    file;
+    format = J.to_string (J.member "format" input);
+    rel = rel "rel" (J.member "rel" input);
+    storage_uri = J.to_string (J.member "storageUri" input);
+    language = J.to_option J.to_string (J.member "language" input);
+  }
+
+(* A resource, with [file] its bytes, and [further] the bytes of each of its
+   [representations]. *)
+let of_json input ~file ~further : Xynolog.Records.Put_binary_request.t =
   let required read name = read (J.member name input) in
   let optional read name = J.to_option read (J.member name input) in
   let checked read name = optional (read name) name in
@@ -32,6 +51,13 @@ let of_json input ~file : Xynolog.Records.Put_binary_request.t =
     format = required J.to_string "format";
     storage_uri = required J.to_string "storageUri";
     language = optional J.to_string "language";
+    representations =
+      optional
+        (fun added ->
+          List.map
+            (fun added -> representation_of_json added ~file:(further added))
+            (J.to_list added))
+        "representations";
     entity_types =
       optional
         (fun types -> List.map J.to_string (J.to_list types))

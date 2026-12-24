@@ -65,10 +65,11 @@ let owned_fibers () =
       Eio.Fiber.yield ());
   Alcotest.(check bool) "scope joins child cleanup" true !finalized
 
-(* One request as a gateway on the other end of a socket reads it: its head,
-   and its body, of its Content-Length or chunked. *)
+(* One request as a gateway on the other end of a socket reads it: its first
+   line, its headers, and its body, of its Content-Length or chunked. *)
 let read_request flow =
   let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
+  let asked = Eio.Buf_read.line input in
   let rec head lines =
     match Eio.Buf_read.line input with
     | "" -> List.rev lines
@@ -103,7 +104,7 @@ let read_request flow =
         chunks []
     | _ -> Alcotest.fail "a request with no length and no chunks"
   in
-  (header, body)
+  (asked, header, body)
 
 let upload file : Xynolog.Records.Put_binary_request.t =
   {
@@ -112,6 +113,7 @@ let upload file : Xynolog.Records.Put_binary_request.t =
     format = "text/plain";
     storage_uri = "file://streamed.txt";
     language = None;
+    representations = None;
     entity_types = None;
     source_annotation_id = None;
     source_resource_id = None;
@@ -155,14 +157,14 @@ let on_cohttp ~serve f =
       accept ());
   let gateway = Uri.of_string ("http://127.0.0.1:" ^ string_of_int port) in
   let http = Cohttp_eio.Client.make ~https:None net in
-  let call ~sw ~meth ~path ~headers ~body =
+  let call ~sw ~meth ~path ~query ~headers ~body =
     let response, body =
       try
         Cohttp_eio.Client.call http ~sw
           ~headers:(Cohttp.Header.of_list headers)
           ~body
           (Cohttp.Code.method_of_string meth)
-          (Uri.with_path gateway path)
+          (Uri.with_query' (Uri.with_path gateway path) query)
       with Failure message when message = "connection closed by peer" ->
         raise End_of_file
     in
@@ -226,7 +228,7 @@ let streamed_upload ~length () =
            length = (if length then Some (String.length bytes) else None);
          })
   in
-  let header, body = Eio.Promise.peek seen |> Option.get in
+  let _, header, body = Eio.Promise.peek seen |> Option.get in
   (match ended with
   | Ok answered ->
       Alcotest.(check string)
@@ -254,6 +256,32 @@ let streamed_upload ~length () =
        && (String.sub body i (String.length part) = part || at (i + 1))
      in
      at 0)
+
+(* A read by checksum asks for it in its URL's query, percent-encoded, and one
+   without asks nothing after its path. *)
+let queried_read ?checksum ~asked () =
+  let seen, see = Eio.Promise.create () in
+  let serve flow =
+    Eio.Promise.resolve see (read_request flow);
+    Eio.Flow.copy_string
+      "HTTP/1.1 200 OK\r\ncontent-length: 5\r\nconnection: close\r\n\r\nbytes"
+      flow
+  in
+  let resource =
+    Result.get_ok (Xynolog.Identifiers.Resource_id.of_string "res-1")
+  in
+  let read, _, _ =
+    on_cohttp ~serve (fun ~clock:_ wire ->
+        Xynolog.Http_wire.with_content wire ?checksum resource
+          (fun ~content_type:_ stream ->
+            Eio.Buf_read.(take_all (of_flow ~max_size:max_int stream))))
+  in
+  let line, _, _ = Eio.Promise.peek seen |> Option.get in
+  Alcotest.(check string)
+    "what is asked for"
+    ("GET " ^ asked ^ " HTTP/1.1")
+    line;
+  Alcotest.(check string) "the bytes answered" "bytes" read
 
 type Eio.Exn.Backend.t += Disk
 
@@ -438,6 +466,11 @@ let () =
             (streamed_upload ~length:true);
           Alcotest.test_case "no length is streamed chunked" `Quick
             (streamed_upload ~length:false);
+          Alcotest.test_case "a read by checksum" `Quick
+            (queried_read ~checksum:"a+b&c d"
+               ~asked:"/resources/res-1?checksum=a%2Bb%26c%20d");
+          Alcotest.test_case "a read of the display" `Quick
+            (queried_read ~asked:"/resources/res-1");
           Alcotest.test_case "a source that cannot be read" `Quick
             (failing_upload ~fails:true ~stated:(fun length -> Some length));
           Alcotest.test_case "a source shorter than it states" `Quick

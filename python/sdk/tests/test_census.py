@@ -516,7 +516,7 @@ JSON_READERS: Final[dict[str, tuple[int, str]]] = {
     "tests/test_cache_cases.py": (1, _STORED),
     "tests/test_drivers.py": (1, "the lines a conformance driver wrote"),
     "tests/test_frame_cases.py": (1, "the lines a case table's rows hold, read by the channels they name"),
-    "tests/test_http_content.py": (1, _SENT),
+    "tests/test_http_content.py": (2, _SENT),
     "tests/test_key_credential.py": (2, "the header and claims of an assertion the package signed"),
     "tests/test_live_queries.py": (3, _STORED),
     "tests/test_persisted_cases.py": (2, _STORED),

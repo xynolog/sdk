@@ -17,6 +17,8 @@ import Xynolog.Internal.Held (Held (..), HeldAs (..))
 data ResourceUpload = ResourceUpload
   { resourceUploadName :: Text,
     resourceUploadFile :: Binary,
+    resourceUploadRepresentation :: Maybe [Binary],
+    resourceUploadRepresentationFields :: Maybe Text,
     resourceUploadFormat :: Text,
     resourceUploadStorageUri :: Text,
     resourceUploadLanguage :: Maybe Text,
@@ -33,8 +35,8 @@ data ResourceUpload = ResourceUpload
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourceUpload where parseJSON = checked "ResourceUpload" $ withObject "ResourceUpload" (\fields -> ResourceUpload <$> (fields .: "name") <*> (fields .: "file") <*> (fields .: "format") <*> (fields .: "storageUri") <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "sourceAnnotationId" <*> optional fields "sourceResourceId" <*> optional fields "generationPrompt" <*> optional fields "originatedFrom" <*> optional fields "generator" <*> optional fields "jobId" <*> optional fields "isDraft" <*> optional fields "cloneToken" <*> optional fields "archiveOriginal")
+instance FromJSON ResourceUpload where parseJSON = checked "ResourceUpload" $ withObject "ResourceUpload" (\fields -> ResourceUpload <$> (fields .: "name") <*> (fields .: "file") <*> optional fields "representation" <*> optional fields "representationFields" <*> (fields .: "format") <*> (fields .: "storageUri") <*> optional fields "language" <*> optional fields "entityTypes" <*> optional fields "sourceAnnotationId" <*> optional fields "sourceResourceId" <*> optional fields "generationPrompt" <*> optional fields "originatedFrom" <*> optional fields "generator" <*> optional fields "jobId" <*> optional fields "isDraft" <*> optional fields "cloneToken" <*> optional fields "archiveOriginal")
 
-instance ToJSON ResourceUpload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceUploadName value))], [("file", toJSON (resourceUploadFile value))], [("format", toJSON (resourceUploadFormat value))], [("storageUri", toJSON (resourceUploadStorageUri value))], optionalPair "language" (resourceUploadLanguage value), optionalPair "entityTypes" (resourceUploadEntityTypes value), optionalPair "sourceAnnotationId" (resourceUploadSourceAnnotationId value), optionalPair "sourceResourceId" (resourceUploadSourceResourceId value), optionalPair "generationPrompt" (resourceUploadGenerationPrompt value), optionalPair "originatedFrom" (resourceUploadOriginatedFrom value), optionalPair "generator" (resourceUploadGenerator value), optionalPair "jobId" (resourceUploadJobId value), optionalPair "isDraft" (resourceUploadIsDraft value), optionalPair "cloneToken" (resourceUploadCloneToken value), optionalPair "archiveOriginal" (resourceUploadArchiveOriginal value)]))
+instance ToJSON ResourceUpload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceUploadName value))], [("file", toJSON (resourceUploadFile value))], optionalPair "representation" (resourceUploadRepresentation value), optionalPair "representationFields" (resourceUploadRepresentationFields value), [("format", toJSON (resourceUploadFormat value))], [("storageUri", toJSON (resourceUploadStorageUri value))], optionalPair "language" (resourceUploadLanguage value), optionalPair "entityTypes" (resourceUploadEntityTypes value), optionalPair "sourceAnnotationId" (resourceUploadSourceAnnotationId value), optionalPair "sourceResourceId" (resourceUploadSourceResourceId value), optionalPair "generationPrompt" (resourceUploadGenerationPrompt value), optionalPair "originatedFrom" (resourceUploadOriginatedFrom value), optionalPair "generator" (resourceUploadGenerator value), optionalPair "jobId" (resourceUploadJobId value), optionalPair "isDraft" (resourceUploadIsDraft value), optionalPair "cloneToken" (resourceUploadCloneToken value), optionalPair "archiveOriginal" (resourceUploadArchiveOriginal value)]))
 
 instance Held ResourceUpload where heldAs _ = Component "ResourceUpload"

@@ -1,8 +1,11 @@
 //! Bytes over the gateway's HTTP transport, as
-//! `xynolog::transport::ContentTransport`: an upload (`POST /resources`), a
-//! resource's bytes whole or as a stream (`GET /resources/{id}`), its
-//! description as linked data (`GET /resources/{id}/jsonld`), its
-//! annotations (`GET /resources/{id}/annotations`), and its anchored text
+//! `xynolog::transport::ContentTransport`: an upload of a resource with its
+//! further files (`POST /resources`), or of one more file of a resource
+//! (`POST /resources/{id}/representations`), a resource's bytes whole or as a
+//! stream, its display's or those of the representation a `checksum` names
+//! (`GET /resources/{id}`), its description as linked data
+//! (`GET /resources/{id}/jsonld`), its annotations
+//! (`GET /resources/{id}/annotations`), and its anchored text
 //! (`GET /resources/{id}/anchored-text`). Bytes never ride the bus.
 //!
 //! It uses the bus transport's token, its retry rule and its error stream,
@@ -11,26 +14,31 @@
 //! an emit does, and so is sent once more, as a read is, when the gateway
 //! answered it with a status that promises recovery or did not answer at
 //! all. Every sending is the same key, fields and bytes: each opens the
-//! upload's `ByteSource` afresh, a held file as much as a produced source,
-//! and states its length only when that opening does, the body otherwise
-//! sent chunked. A source that cannot be opened fails the upload before that
-//! sending is made. One upload has one length, its first opening's: a held
-//! file a later sending opens at another size fails the upload as its
-//! source's failure, and it is not sent again. Each request is logged (`[bus PUT]`, `[bus GET]`) and
-//! made in a client span (`content.put`, `content.get`, `content.get_graph`,
+//! `ByteSource` of each of the upload's files afresh, a held file as much as
+//! a produced source, and states its length only when every opening does, the
+//! body otherwise sent chunked. A source that cannot be opened fails the
+//! upload before that sending is made. Each file has one length for the whole
+//! upload, its first opening's: a held file a later sending opens at another
+//! size fails the upload as its source's failure, and it is not sent again.
+//! An upload's files are counted as one: its size is all of theirs, stated
+//! when each states its own, and its progress is how many of all their bytes
+//! have gone. Each request is logged (`[bus PUT]`, `[bus GET]`) and made in a
+//! client span (`content.put`, `content.get`, `content.get_graph`,
 //! `content.get_annotations`, `content.get_anchored_text`).
 
 use crate::transport::{HttpTransport, Shared, idempotency_key, locked, method_of};
 use bytes::Bytes;
 use futures::{StreamExt, TryStreamExt};
-use serde_json::json;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
     GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
-    GET_RESOURCE_REPRESENTATION, REQUEST_HEADER_IDEMPOTENCY_KEY, UPLOAD_RESOURCE, UploadField,
+    GET_RESOURCE_REPRESENTATION, REQUEST_HEADER_IDEMPOTENCY_KEY, RepresentationUploadField,
+    ResourceUploadField, Route, UPLOAD_REPRESENTATION, UPLOAD_RESOURCE, representation_target,
 };
 use xynolog::json_number;
 use xynolog::trace::active_trace;
@@ -42,9 +50,11 @@ use xynolog::types::GetResourceResponse;
 use xynolog::types::ResourceId;
 use xynolog::types::ResourceRepresentation;
 use xynolog::types::ResourceRepresentationStream;
+use xynolog::types::Schema;
 use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
+use xynolog::types::{AddRepresentationResponse, CreateResourceResponse, RepresentationFields};
 use xynolog::types::{AnnotationId, JobId};
-use xynolog::types::{ByteSource, ByteStream, Opened, PutBinaryRequest};
+use xynolog::types::{ByteSource, ByteStream, Opened, PutBinaryRequest, PutRepresentationRequest};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
 
 /// How much of an upload's body is handed to the connection at a time: the
@@ -64,49 +74,135 @@ impl HttpContentTransport {
     }
 }
 
-/// A `multipart/form-data` body: each field under its own name, and the
-/// bytes as the part `file`, opened from its source for each sending.
+/// A `multipart/form-data` body: each part under its member's name, and each
+/// file's bytes opened from its source for each sending.
 struct Form {
     boundary: String,
-    /// What is sent before the file's bytes, and what follows them.
-    before: Bytes,
+    /// Each file, and what is sent of the form before its bytes.
+    files: Vec<(Bytes, ByteSource)>,
+    /// What is sent of the form after the last file's bytes.
     after: Bytes,
-    file: ByteSource,
 }
 
-/// What an upload sends as a member's text, if anything: the file is its
-/// bytes, sent between the members every upload sends and the others. Every
-/// member of `ResourceUpload` is named, so one it gains or loses does not
-/// compile.
-fn sent(request: &PutBinaryRequest, member: UploadField) -> Option<String> {
-    let stated = |value: Option<&str>| value.filter(|value| !value.is_empty()).map(str::to_owned);
-    match member {
-        UploadField::Name => Some(request.name.to_string()),
-        UploadField::File => None,
-        UploadField::Format => Some(request.format.to_string()),
-        UploadField::StorageUri => Some(request.storage_uri.to_string()),
-        UploadField::Language => stated(request.language.as_deref()),
-        UploadField::EntityTypes => request
+/// A part of a form.
+enum Part {
+    Text(String),
+    File {
+        filename: String,
+        format: String,
+        source: ByteSource,
+    },
+}
+
+/// A member of a form: its name, whether every upload sends it, and its
+/// parts, none when this one does not.
+type Member = (&'static str, bool, Vec<Part>);
+
+/// `value`, unless it is empty: a member that says nothing is not sent.
+fn stated(value: Option<&str>) -> Option<String> {
+    value.filter(|value| !value.is_empty()).map(str::to_owned)
+}
+
+/// What an upload of a resource sends as `member`. Every member of
+/// `ResourceUpload` is named, so one it gains or loses does not compile.
+fn resource_parts(request: &PutBinaryRequest, member: ResourceUploadField) -> Vec<Part> {
+    let further = request.representations.as_deref().unwrap_or_default();
+    let text = match member {
+        ResourceUploadField::File => {
+            return vec![Part::File {
+                filename: request.name.clone(),
+                format: request.format.clone(),
+                source: request.file.clone(),
+            }];
+        }
+        ResourceUploadField::Representation => return further.iter().map(further_file).collect(),
+        ResourceUploadField::RepresentationFields => (!further.is_empty()).then(|| {
+            written(
+                &further
+                    .iter()
+                    .map(representation_fields)
+                    .collect::<Vec<_>>(),
+            )
+        }),
+        ResourceUploadField::Name => Some(request.name.clone()),
+        ResourceUploadField::Format => Some(request.format.clone()),
+        ResourceUploadField::StorageUri => Some(request.storage_uri.clone()),
+        ResourceUploadField::Language => stated(request.language.as_deref()),
+        ResourceUploadField::EntityTypes => request
             .entity_types
             .as_ref()
             .filter(|entity_types| !entity_types.is_empty())
             .map(written),
-        UploadField::SourceAnnotationId => stated(
+        ResourceUploadField::SourceAnnotationId => stated(
             request
                 .source_annotation_id
                 .as_ref()
                 .map(AnnotationId::as_str),
         ),
-        UploadField::SourceResourceId => {
+        ResourceUploadField::SourceResourceId => {
             stated(request.source_resource_id.as_ref().map(ResourceId::as_str))
         }
-        UploadField::GenerationPrompt => stated(request.generation_prompt.as_deref()),
-        UploadField::OriginatedFrom => request.originated_from.as_ref().map(written),
-        UploadField::Generator => request.generator.as_ref().map(written),
-        UploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
-        UploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
-        UploadField::CloneToken => stated(request.clone_token.as_deref()),
-        UploadField::ArchiveOriginal => request.archive_original.map(|value| value.to_string()),
+        ResourceUploadField::GenerationPrompt => stated(request.generation_prompt.as_deref()),
+        ResourceUploadField::OriginatedFrom => request.originated_from.as_ref().map(written),
+        ResourceUploadField::Generator => request.generator.as_ref().map(written),
+        ResourceUploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
+        ResourceUploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
+        ResourceUploadField::CloneToken => stated(request.clone_token.as_deref()),
+        ResourceUploadField::ArchiveOriginal => {
+            request.archive_original.map(|value| value.to_string())
+        }
+    };
+    text.map(Part::Text).into_iter().collect()
+}
+
+/// What an upload of one more file of a resource sends as `member`. Every
+/// member of `RepresentationUpload` is named, so one it gains or loses does
+/// not compile.
+fn representation_parts(
+    request: &PutRepresentationRequest,
+    member: RepresentationUploadField,
+) -> Vec<Part> {
+    let text = match member {
+        RepresentationUploadField::File => return vec![further_file(request)],
+        RepresentationUploadField::Format => Some(request.format.clone()),
+        RepresentationUploadField::Rel => Some(request.rel.as_str().to_owned()),
+        RepresentationUploadField::StorageUri => Some(request.storage_uri.clone()),
+        RepresentationUploadField::Language => stated(request.language.as_deref()),
+    };
+    text.map(Part::Text).into_iter().collect()
+}
+
+/// The part a further file of a resource is sent as. The upload names no
+/// such file, so its part is named by the end of its place.
+fn further_file(request: &PutRepresentationRequest) -> Part {
+    let place = request.storage_uri.as_str();
+    Part::File {
+        filename: place
+            .rsplit_once('/')
+            .map_or(place, |(_, last)| last)
+            .to_owned(),
+        format: request.format.clone(),
+        source: request.file.clone(),
+    }
+}
+
+/// What an upload of a resource states of one of its further files, beside
+/// the file's own part. Every member of the request and of
+/// `RepresentationFields` is named, so one either gains or loses does not
+/// compile.
+fn representation_fields(request: &PutRepresentationRequest) -> RepresentationFields {
+    let PutRepresentationRequest {
+        file: _,
+        format,
+        rel,
+        storage_uri,
+        language,
+    } = request;
+    RepresentationFields {
+        format: format.clone(),
+        rel: *rel,
+        storage_uri: storage_uri.clone(),
+        language: stated(language.as_deref()),
     }
 }
 
@@ -119,7 +215,16 @@ fn written(value: &impl serde::Serialize) -> String {
     }
 }
 
-/// What an upload has lent its bodies of its source's openings, released
+/// `text` as a part's header states it: what would end the value, or the
+/// line, is escaped.
+fn quoted(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\r', "%0D")
+        .replace('\n', "%0A")
+}
+
+/// What an upload has lent its bodies of its sources' openings, released
 /// when the upload ends, however it ends. A connection runs apart from the
 /// upload, and one whose sending is stalled holds its body until it is let
 /// go: what the body reads is taken from it as the upload ends, so nothing
@@ -154,81 +259,126 @@ impl Drop for Lent {
 }
 
 impl Form {
-    fn of(request: &PutBinaryRequest) -> Form {
-        let boundary = format!("xynolog-{}", uuid::Uuid::new_v4().simple());
-        let field = |name: &str, value: &str| {
-            format!(
-                "--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+    fn of_resource(request: &PutBinaryRequest) -> Result<Form, TransportError> {
+        Form::of(ResourceUploadField::ALL.map(|member| {
+            (
+                member.name(),
+                member.required(),
+                resource_parts(request, member),
             )
-        };
-        let quoted = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"");
-        let mut before = String::new();
-        let mut after = String::from("\r\n");
-        let (every, others): (Vec<_>, Vec<_>) = UploadField::ALL
-            .into_iter()
-            .partition(|member| member.required());
-        for member in every
-            .into_iter()
-            .filter(|member| *member != UploadField::File)
-        {
-            if let Some(value) = sent(request, member) {
-                before.push_str(&field(member.name(), &value));
+        }))
+    }
+
+    fn of_representation(request: &PutRepresentationRequest) -> Result<Form, TransportError> {
+        Form::of(RepresentationUploadField::ALL.map(|member| {
+            (
+                member.name(),
+                member.required(),
+                representation_parts(request, member),
+            )
+        }))
+    }
+
+    /// The texts every upload sends, then the other members, each in the
+    /// order given. A file whose format holds a line break makes no form: the
+    /// rest of its format would head its part as a line of its own.
+    fn of(members: impl IntoIterator<Item = Member>) -> Result<Form, TransportError> {
+        let (first, others): (Vec<Member>, Vec<Member>) =
+            members.into_iter().partition(|(_, required, parts)| {
+                *required && parts.iter().all(|part| matches!(part, Part::Text(_)))
+            });
+        let boundary = format!("xynolog-{}", uuid::Uuid::new_v4().simple());
+        let mut files = Vec::new();
+        let mut form = String::new();
+        for (name, _, parts) in first.into_iter().chain(others) {
+            for part in parts {
+                form.push_str(&format!(
+                    "--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\""
+                ));
+                match part {
+                    Part::Text(value) => form.push_str(&format!("\r\n\r\n{value}\r\n")),
+                    Part::File {
+                        filename,
+                        format,
+                        source,
+                    } => {
+                        if format.contains(['\r', '\n']) {
+                            return Err(TransportError::without_response(
+                                format!("the format {format:?} holds a line break"),
+                                TransportErrorCode::Error,
+                            ));
+                        }
+                        form.push_str(&format!(
+                            "; filename=\"{}\"\r\nContent-Type: {format}\r\n\r\n",
+                            quoted(&filename)
+                        ));
+                        files.push((Bytes::from(std::mem::take(&mut form)), source));
+                        form.push_str("\r\n");
+                    }
+                }
             }
         }
-        before.push_str(&format!(
-            "--{boundary}\r\nContent-Disposition: form-data; name=\"{}\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
-            UploadField::File.name(),
-            quoted(&request.name),
-            request.format
-        ));
-        for member in others {
-            if let Some(value) = sent(request, member) {
-                after.push_str(&field(member.name(), &value));
-            }
-        }
-        after.push_str(&format!("--{boundary}--\r\n"));
-        Form {
+        form.push_str(&format!("--{boundary}--\r\n"));
+        Ok(Form {
             boundary,
-            before: Bytes::from(before),
-            after: Bytes::from(after),
-            file: request.file.clone(),
+            files,
+            after: Bytes::from(form),
+        })
+    }
+
+    /// Each file's source opened afresh for one sending, in their order. One
+    /// that cannot be opened fails the sending, and what was opened before it
+    /// is released.
+    async fn open(&self) -> Result<Vec<Opened>, TransportError> {
+        let mut opened = Vec::with_capacity(self.files.len());
+        for (_, source) in &self.files {
+            opened.push(source.open().await?);
         }
+        Ok(opened)
     }
 
-    /// How many bytes the body is, when the opening it sends states its
+    /// How many bytes the body is, when every opening it sends states its
     /// length.
-    fn len(&self, opened: &Opened) -> Option<u64> {
-        opened
-            .length
-            .map(|length| self.before.len() as u64 + length + self.after.len() as u64)
+    fn len(&self, opened: &[Opened]) -> Option<u64> {
+        let before: usize = self.files.iter().map(|(before, _)| before.len()).sum();
+        size_of(opened).map(|size| (before + self.after.len()) as u64 + size)
     }
 
-    /// The body as it is sent, with `opened`, its source opened afresh and
-    /// held to the length it states: a piece at a time. Progress counts the
-    /// source's bytes, never the form's: each piece of them is reported to
-    /// `progress` as it is handed to the connection, and the end of the form
-    /// reports them all, 0 of an empty source included. `reported` is the
-    /// most this upload has reported sent: a sending that repeats an earlier
-    /// one reports nothing until it has passed that.
+    /// The body as it is sent, with `opened`, each file's source opened
+    /// afresh and held to the length it states: a piece at a time. Progress
+    /// counts the bytes of all the sources, never the form's: each piece of
+    /// them is reported to `progress` as it is handed to the connection, and
+    /// the end of the form reports them all, 0 of empty sources included.
+    /// `reported` is the most this upload has reported sent: a sending that
+    /// repeats an earlier one reports nothing until it has passed that.
     fn body(
         &self,
-        opened: Opened,
+        opened: Vec<Opened>,
         progress: mpsc::UnboundedSender<UploadProgress>,
         reported: Arc<Mutex<Option<u64>>>,
     ) -> reqwest::Body {
-        let total_bytes = opened.length;
+        let total_bytes = size_of(&opened);
         let mut bytes_uploaded = 0;
-        let file = opened.bytes.map_ok(pieces).try_flatten();
-        let parts = pieces(self.before.clone())
-            .map_ok(|piece| (Part::Before, piece))
-            .chain(file.map_ok(|piece| (Part::Source, piece)))
-            .chain(pieces(self.after.clone()).map_ok(|piece| (Part::After, piece)));
-        reqwest::Body::wrap_stream(parts.map_ok(move |(part, piece)| {
-            if part == Part::Source {
+        let files: Vec<_> = self
+            .files
+            .iter()
+            .zip(opened)
+            .map(|((before, _), opened)| {
+                let file = opened.bytes.map_ok(pieces).try_flatten();
+                pieces(before.clone())
+                    .map_ok(|piece| (Place::Before, piece))
+                    .chain(file.map_ok(|piece| (Place::Source, piece)))
+            })
+            .collect();
+        let body = futures::stream::iter(files)
+            .flatten()
+            .chain(pieces(self.after.clone()).map_ok(|piece| (Place::After, piece)));
+        reqwest::Body::wrap_stream(body.map_ok(move |(place, piece)| {
+            if place == Place::Source {
                 bytes_uploaded += piece.len() as u64;
             }
             let mut last = locked(&reported);
-            if part != Part::Before && last.is_none_or(|last| last < bytes_uploaded) {
+            if place != Place::Before && last.is_none_or(|last| last < bytes_uploaded) {
                 *last = Some(bytes_uploaded);
                 let _ = progress.send(UploadProgress::Progress(UploadProgressProgress {
                     total_bytes,
@@ -240,11 +390,20 @@ impl Form {
     }
 }
 
+/// How many bytes an upload's files are together, when every opening states
+/// its length.
+fn size_of(opened: &[Opened]) -> Option<u64> {
+    opened.iter().map(|opened| opened.length).sum()
+}
+
 /// Where in the form a piece of its body is.
 #[derive(PartialEq)]
-enum Part {
+enum Place {
+    /// Before a file's bytes.
     Before,
+    /// Of a file's bytes.
     Source,
+    /// After the last file's.
     After,
 }
 
@@ -258,119 +417,64 @@ fn pieces(bytes: Bytes) -> impl futures::Stream<Item = Result<Bytes, TransportEr
 }
 
 impl ContentTransport for HttpContentTransport {
-    fn put_binary(&self, request: PutBinaryRequest) -> Upload {
-        let shared = self.shared.clone();
-        let (progress, reports) = mpsc::unbounded_channel();
-        let reported = Arc::new(Mutex::new(None));
-        let sending = async move {
-            // The first sending's opening, whose length is the upload's. A
-            // held file that cannot be opened has none: the upload begins
-            // stating none, and ends with its source's failure.
-            let first = request.file.open().await;
-            let size = first.as_ref().ok().and_then(|opened| opened.length);
-            let mut logged = json!({
+    fn put_binary(&self, request: PutBinaryRequest) -> Upload<CreateResourceResponse> {
+        self.upload(
+            UPLOAD_RESOURCE,
+            UPLOAD_RESOURCE.path.to_owned(),
+            Form::of_resource(&request),
+            json!({
                 "name": request.name,
                 "format": request.format,
                 "storageUri": request.storage_uri,
-            });
-            if let Some(size) = size {
-                logged["sizeBytes"] = json!(size);
-            }
-            let form = Form::of(&request);
-            // Once, before the first sending: one that repeats it does not
-            // start the upload again.
-            let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
-                total_bytes: size,
-                ..UploadProgressStarted::new()
-            }));
-            let key = idempotency_key();
-            let lent = Lent::default();
-            xynolog_telemetry::content_put(&request.format, size, async {
-                bus_log(
-                    ServiceTelemetryLogLinesBusOpsItem::PUT,
-                    "content",
-                    &logged,
-                    None,
-                    None,
-                    active_trace().as_ref(),
-                );
-                let first = Mutex::new(Some(first.map_err(|failed| shared.failed(failed))?));
-                let (form, first, key, progress, reported, lent) =
-                    (&form, &first, &key, &progress, &reported, &lent);
-                shared
-                    .answer_at_length(
-                        method_of(&UPLOAD_RESOURCE),
-                        UPLOAD_RESOURCE.path,
-                        true,
-                        move |builder| async move {
-                            let taken = locked(first).take();
-                            let opened = match taken {
-                                Some(opened) => opened,
-                                None => {
-                                    let opened = form.file.open().await?;
-                                    if let (Some(now), Some(stated)) = (opened.length, size)
-                                        && now != stated
-                                    {
-                                        return Err(TransportError::of_source(
-                                            format!(
-                                                "it is {now} bytes, not the {stated} it states"
-                                            ),
-                                            None,
-                                        ));
-                                    }
-                                    opened
-                                }
-                            };
-                            let builder = match UPLOAD_RESOURCE.sends {
-                                Some(media) => builder.header(
-                                    reqwest::header::CONTENT_TYPE,
-                                    format!("{media}; boundary={}", form.boundary),
-                                ),
-                                None => builder,
-                            };
-                            // With no length, the body is sent chunked.
-                            let builder = match form.len(&opened) {
-                                Some(length) => {
-                                    builder.header(reqwest::header::CONTENT_LENGTH, length)
-                                }
-                                None => builder,
-                            };
-                            Ok(builder
-                                .header(REQUEST_HEADER_IDEMPOTENCY_KEY, key.as_str())
-                                .body(form.body(
-                                    lent.lend(opened),
-                                    progress.clone(),
-                                    reported.clone(),
-                                )))
-                        },
-                    )
-                    .await
-            })
-            .await
-        };
-        Upload::new(reports, Box::pin(sending))
+            }),
+            request.format,
+            |created: &CreateResourceResponse| created.resource_id.clone(),
+        )
+    }
+
+    fn put_representation(
+        &self,
+        resource_id: &ResourceId,
+        request: PutRepresentationRequest,
+    ) -> Upload<AddRepresentationResponse> {
+        let added_to = resource_id.clone();
+        self.upload(
+            UPLOAD_REPRESENTATION,
+            UPLOAD_REPRESENTATION.path_for(resource_id),
+            Form::of_representation(&request),
+            json!({
+                "resourceId": resource_id,
+                "format": request.format,
+                "rel": request.rel,
+                "storageUri": request.storage_uri,
+            }),
+            request.format,
+            move |_: &AddRepresentationResponse| added_to,
+        )
     }
 
     fn get_binary<'a>(
         &'a self,
         resource_id: &'a ResourceId,
+        checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentation, TransportError>> {
         Box::pin(async move {
             xynolog_telemetry::content_get(resource_id, false, async {
                 bus_log(
                     ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
-                    &json!({ "resourceId": resource_id }),
+                    &asked(resource_id, checksum, false),
                     None,
                     None,
                     active_trace().as_ref(),
                 );
-                let response = self.read(resource_id).await?;
+                let target = representation_target(resource_id, checksum);
+                let response = self.read(&target).await?;
                 let content_type = content_type(&response);
                 let bytes = response
                     .bytes()
                     .await
-                    .map_err(|error| self.shared.failed(interrupted(resource_id, &error)))?;
+                    .map_err(|error| self.shared.failed(interrupted(&target, &error)))?;
                 Ok(ResourceRepresentation {
                     data: Binary(bytes),
                     content_type,
@@ -383,23 +487,24 @@ impl ContentTransport for HttpContentTransport {
     fn get_binary_stream<'a>(
         &'a self,
         resource_id: &'a ResourceId,
+        checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>> {
         Box::pin(async move {
             xynolog_telemetry::content_get(resource_id, true, async {
                 bus_log(
                     ServiceTelemetryLogLinesBusOpsItem::GET,
                     "content",
-                    &json!({ "resourceId": resource_id, "stream": true }),
+                    &asked(resource_id, checksum, true),
                     None,
                     None,
                     active_trace().as_ref(),
                 );
-                let response = self.read(resource_id).await?;
+                let target = representation_target(resource_id, checksum);
+                let response = self.read(&target).await?;
                 let content_type = content_type(&response);
-                let resource = resource_id.clone();
                 let shared = self.shared.clone();
                 let bytes = response.bytes_stream().map(move |read| {
-                    read.map_err(|error| shared.failed(interrupted(&resource, &error)))
+                    read.map_err(|error| shared.failed(interrupted(&target, &error)))
                 });
                 Ok(ResourceRepresentationStream {
                     stream: Box::pin(bytes),
@@ -496,14 +601,109 @@ impl ContentTransport for HttpContentTransport {
 }
 
 impl HttpContentTransport {
+    /// An upload in flight: `form` sent to `path` by `route`, its files'
+    /// bytes counted as one and stated as `format`, and logged as `logged`
+    /// with their size. It gives what the gateway answers, which is of the
+    /// resource `resource_of` it.
+    fn upload<T: DeserializeOwned + Schema>(
+        &self,
+        route: Route,
+        path: String,
+        form: Result<Form, TransportError>,
+        mut logged: Value,
+        format: String,
+        resource_of: impl FnOnce(&T) -> ResourceId + Send + 'static,
+    ) -> Upload<T> {
+        let shared = self.shared.clone();
+        let (progress, reports) = mpsc::unbounded_channel();
+        let reported = Arc::new(Mutex::new(None));
+        let sending = async move {
+            let form = form.map_err(|refused| shared.failed(refused))?;
+            // The first sending's openings, whose lengths are the upload's. A
+            // held file that cannot be opened has none: the upload begins
+            // stating none, and ends with its source's failure.
+            let first = form.open().await;
+            let lengths: Vec<Option<u64>> =
+                first.iter().flatten().map(|opened| opened.length).collect();
+            let size = first.as_deref().ok().and_then(size_of);
+            if let Some(size) = size {
+                logged["sizeBytes"] = json!(size);
+            }
+            // Once, before the first sending: one that repeats it does not
+            // start the upload again.
+            let _ = progress.send(UploadProgress::Started(UploadProgressStarted {
+                total_bytes: size,
+                ..UploadProgressStarted::new()
+            }));
+            let key = idempotency_key();
+            let lent = Lent::default();
+            let answer: T = xynolog_telemetry::content_put(&format, size, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::PUT,
+                    "content",
+                    &logged,
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
+                let first = Mutex::new(Some(first.map_err(|failed| shared.failed(failed))?));
+                let (form, first, lengths, key, progress, reported, lent) =
+                    (&form, &first, &lengths, &key, &progress, &reported, &lent);
+                shared
+                    .answer_at_length(method_of(&route), &path, true, move |builder| async move {
+                        let taken = locked(first).take();
+                        let opened = match taken {
+                            Some(opened) => opened,
+                            None => {
+                                let opened = form.open().await?;
+                                for (opened, stated) in opened.iter().zip(lengths) {
+                                    if let (Some(now), Some(stated)) = (opened.length, *stated)
+                                        && now != stated
+                                    {
+                                        return Err(TransportError::of_source(
+                                            format!(
+                                                "it is {now} bytes, not the {stated} it states"
+                                            ),
+                                            None,
+                                        ));
+                                    }
+                                }
+                                opened
+                            }
+                        };
+                        let builder = match route.sends {
+                            Some(media) => builder.header(
+                                reqwest::header::CONTENT_TYPE,
+                                format!("{media}; boundary={}", form.boundary),
+                            ),
+                            None => builder,
+                        };
+                        // With no length, the body is sent chunked.
+                        let builder = match form.len(&opened) {
+                            Some(length) => builder.header(reqwest::header::CONTENT_LENGTH, length),
+                            None => builder,
+                        };
+                        let opened = opened.into_iter().map(|opened| lent.lend(opened)).collect();
+                        Ok(builder
+                            .header(REQUEST_HEADER_IDEMPOTENCY_KEY, key.as_str())
+                            .body(form.body(opened, progress.clone(), reported.clone())))
+                    })
+                    .await
+            })
+            .await?;
+            Ok((resource_of(&answer), answer))
+        };
+        Upload::new(reports, Box::pin(sending))
+    }
+
     /// The stored bytes, as they are: no `Accept`, so the gateway serves them
     /// with their own media type. The deadline is on their beginning to
     /// arrive: how long they take after that is how many there are.
-    async fn read(&self, resource_id: &ResourceId) -> Result<reqwest::Response, TransportError> {
+    async fn read(&self, target: &str) -> Result<reqwest::Response, TransportError> {
         self.shared
             .send(
                 method_of(&GET_RESOURCE_REPRESENTATION),
-                &GET_RESOURCE_REPRESENTATION.path_for(resource_id),
+                target,
                 true,
                 |builder| builder,
             )
@@ -520,13 +720,25 @@ fn content_type(response: &reqwest::Response) -> String {
         .to_owned()
 }
 
-/// A read whose bytes stopped coming.
-fn interrupted(resource_id: &ResourceId, error: &reqwest::Error) -> TransportError {
+/// What a read of a resource's bytes logs: the resource, the checksum it asks
+/// for a representation by, and whether it is a stream.
+fn asked(resource_id: &ResourceId, checksum: Option<&str>, stream: bool) -> Value {
+    let mut asked = json!({ "resourceId": resource_id });
+    if let Some(checksum) = checksum {
+        asked["checksum"] = json!(checksum);
+    }
+    if stream {
+        asked["stream"] = json!(true);
+    }
+    asked
+}
+
+/// A read of `target` whose bytes stopped coming.
+fn interrupted(target: &str, error: &reqwest::Error) -> TransportError {
     TransportError::without_response(
         format!(
-            "{} {} ended before its bytes did: {error}",
-            method_of(&GET_RESOURCE_REPRESENTATION),
-            GET_RESOURCE_REPRESENTATION.path_for(resource_id)
+            "{} {target} ended before its bytes did: {error}",
+            method_of(&GET_RESOURCE_REPRESENTATION)
         ),
         TransportErrorCode::Unavailable,
     )
@@ -537,8 +749,8 @@ mod tests {
     use super::*;
     use xynolog::testing::as_id;
     use xynolog::types::{
-        Agent, AgentSoftware, ByteSource, OneOrMoreAgents, OriginLearned, ResourceOrigin,
-        byte_source_of,
+        AddedRepresentationRole, Agent, AgentSoftware, ByteSource, OneOrMoreAgents, OriginLearned,
+        ResourceOrigin, byte_source_of,
     };
 
     fn request() -> PutBinaryRequest {
@@ -549,6 +761,7 @@ mod tests {
             storage_uri: "file://uploads/a.png".to_owned(),
             entity_types: Some(vec!["Person".to_owned(), "Place".to_owned()]),
             language: Some("en".to_owned()),
+            representations: None,
             source_annotation_id: None,
             source_resource_id: None,
             generation_prompt: None,
@@ -564,18 +777,50 @@ mod tests {
         }
     }
 
+    /// The picture's strokes, and the words written on it.
+    fn further_files() -> Vec<PutRepresentationRequest> {
+        vec![
+            PutRepresentationRequest::new(
+                byte_source_of(Bytes::from_static(&[3, 4])),
+                "application/vnd.apple.drawing",
+                AddedRepresentationRole::Source,
+                "file://uploads/a.drawing",
+            ),
+            PutRepresentationRequest {
+                language: Some("es".to_owned()),
+                ..PutRepresentationRequest::new(
+                    byte_source_of("unas palabras"),
+                    "text/plain",
+                    AddedRepresentationRole::Other,
+                    "file://uploads/a \"quoted\" place.txt",
+                )
+            },
+        ]
+    }
+
+    /// What `form` sends before the bytes of its one file.
+    fn before(form: &Form) -> &Bytes {
+        let [(before, _)] = form.files.as_slice() else {
+            panic!("a form of {} files", form.files.len());
+        };
+        before
+    }
+
+    fn text(form: &Bytes) -> String {
+        String::from_utf8(form.to_vec()).expect("text")
+    }
+
     #[test]
     fn a_form_carries_each_field_under_its_own_name_and_the_bytes_unchanged() {
-        let form = Form::of(&request());
-        let before = String::from_utf8(form.before.to_vec()).expect("text");
-        let after = String::from_utf8(form.after.to_vec()).expect("text");
+        let form = Form::of_resource(&request()).expect("a form");
+        let (before, after) = (text(before(&form)), text(&form.after));
         assert!(before.contains("name=\"name\"\r\n\r\nA \"quoted\" name\r\n"));
         assert!(before.contains("name=\"storageUri\"\r\n\r\nfile://uploads/a.png\r\n"));
         assert!(before.ends_with(
             "name=\"file\"; filename=\"A \\\"quoted\\\" name\"\r\nContent-Type: image/png\r\n\r\n"
         ));
         assert!(matches!(
-            form.file,
+            form.files[0].1,
             ByteSource::Produced {
                 length: Some(4),
                 ..
@@ -594,6 +839,113 @@ mod tests {
         assert!(after.ends_with(&format!("--{}--\r\n", form.boundary)));
     }
 
+    #[tokio::test]
+    async fn a_form_carries_each_further_file_as_a_part_and_says_what_they_are_in_their_order() {
+        let mut several = request();
+        several.representations = Some(further_files());
+        let form = Form::of_resource(&several).expect("a form");
+        let (_, sent, _) = sent(&form).await;
+        let boundary = &form.boundary;
+        let further = [
+            [
+                format!(
+                    "\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"representation\"; filename=\"a.drawing\"\r\nContent-Type: application/vnd.apple.drawing\r\n\r\n"
+                )
+                .as_bytes(),
+                &[3, 4],
+            ]
+            .concat(),
+            format!(
+                "\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"representation\"; filename=\"a \\\"quoted\\\" place.txt\"\r\nContent-Type: text/plain\r\n\r\nunas palabras"
+            )
+            .into_bytes(),
+            format!(
+                "\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"representationFields\"\r\n\r\n{}\r\n--{boundary}\r\n",
+                concat!(
+                    r#"[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/a.drawing"},"#,
+                    r#"{"format":"text/plain","rel":"other","storageUri":"file://uploads/a \"quoted\" place.txt","language":"es"}]"#
+                )
+            )
+            .into_bytes(),
+        ]
+        .concat();
+        let display = [0, 1, 2, 255];
+        assert!(
+            sent.windows(display.len() + further.len())
+                .any(|window| window == [display.as_slice(), &further].concat()),
+            "{}",
+            String::from_utf8_lossy(&sent)
+        );
+    }
+
+    /// A name is a line of its part's headers, and stays one: a further
+    /// file's comes from its place, which is the caller's text.
+    #[test]
+    fn a_files_name_with_line_breaks_in_it_adds_no_line_to_its_parts_headers() {
+        let name = "a \"b\"\r\nX-Part: 1\r\n\r\nc";
+        let words = PutRepresentationRequest::new(
+            byte_source_of("unas palabras"),
+            "text/plain",
+            AddedRepresentationRole::Other,
+            format!("file://uploads/{name}"),
+        );
+        let added = Form::of_representation(&words).expect("a form");
+        let several = Form::of_resource(&PutBinaryRequest {
+            name: name.to_owned(),
+            representations: Some(vec![words]),
+            ..request()
+        })
+        .expect("a form");
+        for (form, nth, member, format) in [
+            (&several, 0, "file", "image/png"),
+            (&several, 1, "representation", "text/plain"),
+            (&added, 0, "file", "text/plain"),
+        ] {
+            let before = text(&form.files[nth].0);
+            assert!(
+                before.ends_with(&format!(
+                    "\r\n--{}\r\nContent-Disposition: form-data; name=\"{member}\"; filename=\"a \\\"b\\\"%0D%0AX-Part: 1%0D%0A%0D%0Ac\"\r\nContent-Type: {format}\r\n\r\n",
+                    form.boundary
+                )),
+                "{before}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_form_of_no_further_files_says_nothing_of_them() {
+        for none in [None, Some(Vec::new())] {
+            let mut alone = request();
+            alone.representations = none;
+            let form = Form::of_resource(&alone).expect("a form");
+            let form = text(&[before(&form).clone(), form.after.clone()].concat().into());
+            assert!(!form.contains("representation"), "{form}");
+        }
+    }
+
+    #[test]
+    fn a_form_of_an_added_file_carries_each_field_and_the_file_under_the_end_of_its_place() {
+        let [drawing, words] = further_files().try_into().expect("two files");
+        let form = Form::of_representation(&words).expect("a form");
+        let boundary = &form.boundary;
+        assert_eq!(
+            text(before(&form)),
+            format!(
+                "--{boundary}\r\nContent-Disposition: form-data; name=\"format\"\r\n\r\ntext/plain\r\n\
+                 --{boundary}\r\nContent-Disposition: form-data; name=\"rel\"\r\n\r\nother\r\n\
+                 --{boundary}\r\nContent-Disposition: form-data; name=\"storageUri\"\r\n\r\nfile://uploads/a \"quoted\" place.txt\r\n\
+                 --{boundary}\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nes\r\n\
+                 --{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a \\\"quoted\\\" place.txt\"\r\nContent-Type: text/plain\r\n\r\n"
+            )
+        );
+        assert_eq!(text(&form.after), format!("\r\n--{boundary}--\r\n"));
+        let form = Form::of_representation(&drawing).expect("a form");
+        assert!(
+            !text(before(&form)).contains("language"),
+            "an absent field is not sent"
+        );
+    }
+
     #[test]
     fn a_generators_numbers_are_written_as_every_sdk_writes_one() {
         let parameters = json!({ "temperature": 1e-6, "topP": -0.0 });
@@ -603,8 +955,8 @@ mod tests {
         };
         let mut generated = request();
         generated.generator = Some(OneOrMoreAgents::Agent(Agent::AgentSoftware(generator)));
-        let form = Form::of(&generated);
-        let after = String::from_utf8(form.after.to_vec()).expect("text");
+        let form = Form::of_resource(&generated).expect("a form");
+        let after = text(&form.after);
         assert!(
             after.contains(
                 "name=\"generator\"\r\n\r\n{\"@type\":\"Software\",\"parameters\":{\"temperature\":0.000001,\"topP\":0}}\r\n"
@@ -617,7 +969,7 @@ mod tests {
     /// what it reported as it was sent.
     async fn sent(form: &Form) -> (Option<u64>, Bytes, Vec<UploadProgressProgress>) {
         let (progress, mut reported) = mpsc::unbounded_channel();
-        let opened = form.file.open().await.expect("the source opens");
+        let opened = form.open().await.expect("each source opens");
         let length = form.len(&opened);
         let body = form.body(opened, progress, Arc::default());
         let sent = http_body_util::BodyExt::collect(body)
@@ -639,12 +991,12 @@ mod tests {
         let file = Bytes::from(vec![7u8; UPLOAD_CHUNK * 2 + 10]);
         let mut large = request();
         large.file = byte_source_of(file.clone());
-        let form = Form::of(&large);
+        let form = Form::of_resource(&large).expect("a form");
         let (length, sent, reports) = sent(&form).await;
         assert_eq!(length, Some(sent.len() as u64));
         assert_eq!(
             sent,
-            [form.before.clone(), file.clone(), form.after.clone()].concat()
+            [before(&form).clone(), file.clone(), form.after.clone()].concat()
         );
         let mut last = None;
         for report in &reports {
@@ -680,7 +1032,7 @@ mod tests {
             }),
             length: None,
         };
-        let form = Form::of(&unsized_);
+        let form = Form::of_resource(&unsized_).expect("a form");
         let mut file = vec![1u8; UPLOAD_CHUNK + 1];
         file.extend([2, 3]);
         for sending in 1..=2 {
@@ -690,7 +1042,7 @@ mod tests {
             assert_eq!(
                 sent,
                 [
-                    form.before.clone(),
+                    before(&form).clone(),
                     Bytes::from(file.clone()),
                     form.after.clone()
                 ]
@@ -709,9 +1061,9 @@ mod tests {
     async fn an_empty_source_reports_that_none_of_its_bytes_are_left_to_send() {
         let mut empty = request();
         empty.file = byte_source_of(Bytes::new());
-        let form = Form::of(&empty);
+        let form = Form::of_resource(&empty).expect("a form");
         let (_, sent, reports) = sent(&form).await;
-        assert_eq!(sent, [form.before.clone(), form.after.clone()].concat());
+        assert_eq!(sent, [before(&form).clone(), form.after.clone()].concat());
         assert_eq!(
             reports,
             [UploadProgressProgress {

@@ -1,42 +1,42 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
-using Xynolog.Http;
 using Xynolog.Types;
 
 namespace Xynolog;
 
 /// <summary>
-/// An upload that starts immediately. Read what it reports once and await the created resource. It reports
-/// <see cref="UploadProgress.Started"/> before any bytes are sent, with their length where its
+/// An upload that starts immediately. Read what it reports once and await the knowledge base's answer. It reports
+/// <see cref="UploadProgress.Started"/> before any bytes are sent, with the length of all its files where each
 /// <see cref="ByteSource"/> states one, a <see cref="UploadProgress.Progress"/> as they are sent, and
-/// <see cref="UploadProgress.Finished"/> with the resource made, once the knowledge base has answered. An upload that fails reports no resource, and its failure is
-/// thrown to its reader and its awaiter.
+/// <see cref="UploadProgress.Finished"/> with the resource it made, or added a file to, once the knowledge base has
+/// answered. An upload that fails reports no resource, and its failure is thrown to its reader and its awaiter.
 /// </summary>
-public sealed class Upload : IAsyncEnumerable<UploadProgress>, IDisposable
+/// <typeparam name="T">What the knowledge base answers the upload with.</typeparam>
+public sealed class Upload<T> : IAsyncEnumerable<UploadProgress>, IDisposable
 {
     private readonly object gate = new();
     private readonly CancellationTokenSource stopping;
     private readonly Channel<UploadProgress> progress = Channel.CreateUnbounded<UploadProgress>(
         new UnboundedChannelOptions { SingleReader = true });
-    private readonly Task<CreateResourceResponse> completion;
+    private readonly Task<T> completion;
     private bool finished;
     private int consumed;
 
-    internal Upload(HttpContentTransport content, PutBinaryRequest request, CancellationToken cancellation)
+    internal Upload(Func<IProgress<UploadProgress>, CancellationToken, Task<T>> send, CancellationToken cancellation)
     {
         stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        completion = SendAsync(content, request);
+        completion = SendAsync(send);
     }
 
-    /// <summary>Waits for the knowledge base's answer and returns the resource made; cancelling stops the upload.</summary>
-    public async Task<CreateResourceResponse> CompleteAsync(CancellationToken cancellation = default)
+    /// <summary>Waits for the knowledge base's answer and returns it; cancelling stops the upload.</summary>
+    public async Task<T> CompleteAsync(CancellationToken cancellation = default)
     {
         using var registration = cancellation.Register(Dispose);
         return await Spawning.WaitAsync(completion, cancellation).ConfigureAwait(Spawning.Captures);
     }
 
-    /// <summary>Lets the upload be awaited for the resource made, as <see cref="CompleteAsync"/> does.</summary>
-    public TaskAwaiter<CreateResourceResponse> GetAwaiter() => CompleteAsync().GetAwaiter();
+    /// <summary>Lets the upload be awaited for the knowledge base's answer, as <see cref="CompleteAsync"/> does.</summary>
+    public TaskAwaiter<T> GetAwaiter() => CompleteAsync().GetAwaiter();
 
     /// <summary>Reads the upload's progress, once; the stream ends when the upload does and throws its failure.</summary>
     public IAsyncEnumerator<UploadProgress> GetAsyncEnumerator(CancellationToken cancellationToken = default)
@@ -66,12 +66,12 @@ public sealed class Upload : IAsyncEnumerable<UploadProgress>, IDisposable
         finally { Dispose(); }
     }
 
-    private async Task<CreateResourceResponse> SendAsync(HttpContentTransport content, PutBinaryRequest request)
+    private async Task<T> SendAsync(Func<IProgress<UploadProgress>, CancellationToken, Task<T>> send)
     {
         try
         {
             stopping.Token.ThrowIfCancellationRequested();
-            return await content.UploadAsync(request, new Reporter(progress.Writer), stopping.Token).ConfigureAwait(Spawning.Captures);
+            return await send(new Reporter(progress.Writer), stopping.Token).ConfigureAwait(Spawning.Captures);
         }
         finally
         {

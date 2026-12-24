@@ -32,10 +32,16 @@ type yieldNamespace struct {
 	content ContentTransport
 }
 
-// Resource uploads bytes as a new resource: the upload's progress, and the
-// resource created.
-func (n *yieldNamespace) Resource(ctx context.Context, data api.PutBinaryRequest) *Upload {
+// Resource uploads bytes as a new resource, any further files of it with
+// them: the upload's progress, and the resource created.
+func (n *yieldNamespace) Resource(ctx context.Context, data api.PutBinaryRequest) *Upload[api.CreateResourceResponse] {
 	return n.content.PutBinary(ctx, data)
+}
+
+// Representation uploads one more file of a resource, beside its display: the
+// upload's progress, and the representation as the resource now holds it.
+func (n *yieldNamespace) Representation(ctx context.Context, resourceID api.ResourceId, data api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse] {
+	return n.content.PutRepresentation(ctx, resourceID, data)
 }
 
 // Delegate delegates the making of a resource from a gathered context, as a

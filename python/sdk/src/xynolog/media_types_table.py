@@ -28,7 +28,7 @@ class MediaType:
     """The generation worker can produce it."""
 
 
-# The registry, in its own order: 63 media types.
+# The registry, in its own order: 64 media types.
 MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="text/markdown", extension=".md", text_source="decode", authorable=True, generatable=True),
     MediaType(media_type="text/plain", extension=".txt", text_source="decode", authorable=True, generatable=True),
@@ -95,6 +95,7 @@ MEDIA_TYPES: Final[tuple[MediaType, ...]] = (
     MediaType(media_type="image/bmp", extension=".bmp", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="image/tiff", extension=".tiff", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="image/x-icon", extension=".ico", text_source="none", authorable=False, generatable=False),
+    MediaType(media_type="application/vnd.apple.drawing", extension=".drawing", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="video/mp4", extension=".mp4", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="video/mpeg", extension=".mpeg", text_source="none", authorable=False, generatable=False),
     MediaType(media_type="video/webm", extension=".webm", text_source="none", authorable=False, generatable=False),

@@ -28,6 +28,7 @@ val connect :
     (sw:Eio.Switch.t ->
     meth:string ->
     path:string ->
+    query:(string * string) list ->
     headers:(string * string) list ->
     body:Eio.Flow.source_ty Eio.Resource.t ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
@@ -36,13 +37,14 @@ val connect :
   unit ->
   t
 (** Starts the bus on [sw]. The caller owns [session] and its lifetime. [call]
-    makes one request: [body] is its body, opened for it, to be sent as it is
-    read; [headers] carry its Content-Length when its length is stated, and a
-    body of none is sent with no length. [global] is every channel the bus
-    subscribes to: a full client passes [Bus_registry.bridged_channels].
-    [persistence] keeps the queries {!Kept_queries} names, each held to the
-    Required table as its persister types it, and the stream's places; left out,
-    the client keeps nothing. *)
+    makes one request: [query] is what its URL asks after its [path], each name
+    and value for [call] to percent-encode, and empty for most; [body] is its
+    body, opened for it, to be sent as it is read; [headers] carry its
+    Content-Length when its length is stated, and a body of none is sent with no
+    length. [global] is every channel the bus subscribes to: a full client
+    passes [Bus_registry.bridged_channels]. [persistence] keeps the queries
+    {!Kept_queries} names, each held to the Required table as its persister
+    types it, and the stream's places; left out, the client keeps nothing. *)
 
 val switch : t -> Eio.Switch.t
 val client_id : t -> string

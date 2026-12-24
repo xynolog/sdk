@@ -25,6 +25,7 @@ data HttpRoute request answer where
   GetResourceAnchoredText :: HttpRoute () AnchoredTextAnswer
   GetResourceAnnotations :: HttpRoute () GetAnnotationsResponse
   GetResourceJsonLd :: HttpRoute () GetResourceResponse
+  UploadRepresentation :: HttpRoute RepresentationUpload AddRepresentationResponse
 
 routeName :: HttpRoute request answer -> Text
 routeName GetHealthAtRoot = "GetHealthAtRoot"
@@ -42,6 +43,7 @@ routeName GetResourceRepresentation = "GetResourceRepresentation"
 routeName GetResourceAnchoredText = "GetResourceAnchoredText"
 routeName GetResourceAnnotations = "GetResourceAnnotations"
 routeName GetResourceJsonLd = "GetResourceJsonLd"
+routeName UploadRepresentation = "UploadRepresentation"
 
 routeMethod :: HttpRoute request answer -> ByteString
 routeMethod GetHealthAtRoot = "GET"
@@ -59,6 +61,7 @@ routeMethod GetResourceRepresentation = "GET"
 routeMethod GetResourceAnchoredText = "GET"
 routeMethod GetResourceAnnotations = "GET"
 routeMethod GetResourceJsonLd = "GET"
+routeMethod UploadRepresentation = "POST"
 
 routePath :: HttpRoute request answer -> Text
 routePath GetHealthAtRoot = "/"
@@ -76,6 +79,7 @@ routePath GetResourceRepresentation = "/resources/{id}"
 routePath GetResourceAnchoredText = "/resources/{id}/anchored-text"
 routePath GetResourceAnnotations = "/resources/{id}/annotations"
 routePath GetResourceJsonLd = "/resources/{id}/jsonld"
+routePath UploadRepresentation = "/resources/{id}/representations"
 
 routeStatus :: HttpRoute request answer -> Int
 routeStatus GetHealthAtRoot = 200
@@ -93,6 +97,7 @@ routeStatus GetResourceRepresentation = 200
 routeStatus GetResourceAnchoredText = 200
 routeStatus GetResourceAnnotations = 200
 routeStatus GetResourceJsonLd = 200
+routeStatus UploadRepresentation = 202
 
 routeMediaType :: HttpRoute request answer -> ByteString
 routeMediaType GetHealthAtRoot = "application/json"
@@ -110,6 +115,7 @@ routeMediaType GetResourceRepresentation = "*/*"
 routeMediaType GetResourceAnchoredText = "application/json"
 routeMediaType GetResourceAnnotations = "application/json"
 routeMediaType GetResourceJsonLd = "application/ld+json"
+routeMediaType UploadRepresentation = "application/json"
 
 routeRequestMediaType :: HttpRoute request answer -> Maybe ByteString
 routeRequestMediaType GetHealthAtRoot = Nothing
@@ -127,6 +133,7 @@ routeRequestMediaType GetResourceRepresentation = Nothing
 routeRequestMediaType GetResourceAnchoredText = Nothing
 routeRequestMediaType GetResourceAnnotations = Nothing
 routeRequestMediaType GetResourceJsonLd = Nothing
+routeRequestMediaType UploadRepresentation = Just "multipart/form-data"
 
 routeAuthenticated :: HttpRoute request answer -> Bool
 routeAuthenticated GetHealthAtRoot = False
@@ -144,6 +151,7 @@ routeAuthenticated GetResourceRepresentation = True
 routeAuthenticated GetResourceAnchoredText = True
 routeAuthenticated GetResourceAnnotations = True
 routeAuthenticated GetResourceJsonLd = True
+routeAuthenticated UploadRepresentation = True
 
 routeRequiredHeaders :: HttpRoute request answer -> [ByteString]
 routeRequiredHeaders GetHealthAtRoot = []
@@ -161,6 +169,7 @@ routeRequiredHeaders GetResourceRepresentation = []
 routeRequiredHeaders GetResourceAnchoredText = []
 routeRequiredHeaders GetResourceAnnotations = []
 routeRequiredHeaders GetResourceJsonLd = []
+routeRequiredHeaders UploadRepresentation = ["Idempotency-Key"]
 
 busEventName :: Text
 busEventName = "bus-event"

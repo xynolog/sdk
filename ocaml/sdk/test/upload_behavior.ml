@@ -72,6 +72,7 @@ let upload file : Records.Put_binary_request.t =
     format = "text/plain";
     storage_uri = "file://uploads/no-length-stated.txt";
     language = None;
+    representations = None;
     entity_types = None;
     source_annotation_id = None;
     source_resource_id = None;
@@ -84,16 +85,18 @@ let upload file : Records.Put_binary_request.t =
     archive_original = None;
   }
 
-(* One sending as the gateway saw it: its headers, its body once read whole,
-   and the Content-Length its headers carry. *)
+(* One sending as the gateway saw it: its method and path, its headers, its
+   body once read whole, and the Content-Length its headers carry. *)
 type sending = {
+  route : string * string;
   headers : (string * string) list;
   mutable body : string;
   length : int option;
 }
 
-(* A clock and a session on [env]'s clocks, the session's on [sw]. *)
-let started ~sw env f =
+(* A clock and a session on [env]'s clocks, the session's on [sw], whose token
+   is renewed as [renewal] says. *)
+let started ?(renewal = Session.Refused) ~sw env f =
   let clock =
     Clock.make
       ~monotonic:(Eio.Stdenv.mono_clock env)
@@ -103,31 +106,35 @@ let started ~sw env f =
   let session =
     Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
       ~initial_token:(Some "token")
-      ~renew:(fun ~holding:_ -> Session.Refused)
+      ~renew:(fun ~holding:_ -> renewal)
       ()
   in
   f ~clock ~session
 
-let run f =
+let run ?renewal f =
   Eio_mock.Backend.run_full @@ fun env ->
-  Switch.run @@ fun sw -> started ~sw env f
+  Switch.run @@ fun sw -> started ?renewal ~sw env f
 
 (* As [run], on the host's own clocks and file system. *)
 let on_disk f =
   Eio_main.run @@ fun env ->
   Switch.run @@ fun sw -> started ~sw env (f ~fs:(Eio.Stdenv.fs env))
 
-(* Uploads [file], as the [request] made of it, to a gateway whose answer to
-   the [n]th sending is [answer n]: what the upload ends with, each sending,
-   each progress report and each failure on the error stream. *)
+(* A resource of [file], and of [further] files. *)
+let resource ?further file http =
+  Http_wire.put http { (upload file) with representations = further }
+
+(* Uploads [file], as [send] does, to a gateway whose answer to the [n]th
+   sending is [answer n]: what the upload ends with, each sending, each
+   progress report and each failure on the error stream. *)
 let uploading_with ?(read = Served_body.text) ?(on_progress = ignore)
-    ?(request = upload) ~answer file ~clock ~session =
+    ?(send = resource ?further:None) ~answer file ~clock ~session =
   let sendings = ref [] and progress = ref [] and failures = ref [] in
-  let call ~sw:_ ~meth:_ ~path:_ ~headers ~body =
+  let call ~sw:_ ~meth ~path ~query:_ ~headers ~body =
     let length =
       Option.map int_of_string (List.assoc_opt "content-length" headers)
     in
-    let sending = { headers; body = ""; length } in
+    let sending = { route = (meth, path); headers; body = ""; length } in
     sendings := !sendings @ [ sending ];
     sending.body <- read body;
     answer (List.length !sendings)
@@ -143,7 +150,7 @@ let uploading_with ?(read = Served_body.text) ?(on_progress = ignore)
   in
   let ended =
     match
-      Http_wire.put http (request file) ~on_progress:(fun report ->
+      send file http ~on_progress:(fun report ->
           on_progress report;
           progress := !progress @ [ report ])
     with
@@ -152,15 +159,25 @@ let uploading_with ?(read = Served_body.text) ?(on_progress = ignore)
   in
   (ended, !sendings, !progress, !failures)
 
-let uploading ~answer file = run (uploading_with ~answer file)
+let uploading ?renewal ?send ~answer file =
+  run ?renewal (uploading_with ?send ~answer file)
+
 let created () = (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
 
-let contains text part =
-  let rec at i =
-    i + String.length part <= String.length text
-    && (String.sub text i (String.length part) = part || at (i + 1))
+(* [text] on either side of the first [part] in it. *)
+let cut text part =
+  let length = String.length part in
+  let rec from at =
+    if at + length > String.length text then None
+    else if String.sub text at length = part then
+      Some
+        ( String.sub text 0 at,
+          String.sub text (at + length) (String.length text - at - length) )
+    else from (at + 1)
   in
-  at 0
+  from 0
+
+let contains text part = Option.is_some (cut text part)
 
 (* Each report of bytes sent, in order, with the length each states. *)
 let sent progress =
@@ -171,13 +188,12 @@ let sent progress =
       | Started _ | Finished _ -> None)
     progress
 
-let resolved = function
+let resolved ?(answer = {|{"resourceId":"uploaded"}|}) = function
   | Ok answered ->
-      Alcotest.(check string)
-        "it resolves with the answer" {|{"resourceId":"uploaded"}|} answered
+      Alcotest.(check string) "it resolves with the answer" answer answered
   | Error (failure : Http_wire.failure) -> Alcotest.fail failure.message
 
-let check_progress ~bytes ~total progress =
+let check_progress ?(resource = "uploaded") ~bytes ~total progress =
   (match progress with
   | Records.Upload_progress.Started { total_bytes } :: _ ->
       Alcotest.(check (option int))
@@ -186,7 +202,7 @@ let check_progress ~bytes ~total progress =
   (match List.rev progress with
   | Records.Upload_progress.Finished { resource_id } :: _ ->
       Alcotest.(check string)
-        "the end names the resource" "uploaded"
+        "the end names the resource" resource
         (Identifiers.Resource_id.to_string resource_id)
   | _ -> Alcotest.fail "the upload reports no end last");
   let reports = sent progress in
@@ -200,7 +216,7 @@ let check_progress ~bytes ~total progress =
     "never less than it last said" true
     (List.sort compare counts = counts);
   Alcotest.(check (option int))
-    "its last report is all of the source's bytes"
+    "its last report is all of its sources' bytes"
     (Some (String.length bytes))
     (List.nth_opt (List.rev counts) 0)
 
@@ -212,24 +228,53 @@ let sent_once ~bytes = function
       sending
   | _ -> Alcotest.fail "the upload is not sent once"
 
-(* Each text a sent form carries before its file, under its field's name. No
-   text sent here holds a line break. *)
-let texts sending =
-  let rec from = function
-    | _ :: disposition :: "" :: text :: rest ->
-        (List.nth (String.split_on_char '"' disposition) 1, text) :: from rest
-    | _ -> []
+(* Each part of a form sent with [headers], in order: its name, and what it
+   holds. *)
+let parts ~headers body =
+  let _, boundary =
+    Option.get (cut (List.assoc "content-type" headers) "boundary=")
   in
-  from (List.map String.trim (String.split_on_char '\n' sending.body))
+  let delimiter = "\r\n--" ^ boundary in
+  let rec from rest =
+    match cut rest delimiter with
+    | None ->
+        Alcotest.(check string) "the form is ended" "--\r\n" rest;
+        []
+    | Some (part, rest) ->
+        let head, held = Option.get (cut part "\r\n\r\n") in
+        (List.nth (String.split_on_char '"' head) 1, held) :: from rest
+  in
+  match cut ("\r\n" ^ body) delimiter with
+  | Some ("", rest) -> from rest
+  | _ -> Alcotest.fail "the body does not begin with its form"
 
-(* The members of an upload's form, as the gateway's OpenAPI document lists
-   ResourceUpload's. *)
-let form_members =
-  List.fold_left
-    (fun shape name -> Yojson.Safe.Util.member name shape)
-    (Result.get_ok (Json.read Schema_texts.gateway_openapi))
-    [ "components"; "schemas"; "ResourceUpload"; "properties" ]
-  |> Yojson.Safe.Util.keys
+let sent_parts sending = parts ~headers:sending.headers sending.body
+
+(* The members of the upload form [name], as the gateway's OpenAPI document
+   lists them: its own, and those of each schema it is made of. *)
+let form_members name =
+  let open Yojson.Safe.Util in
+  let schemas =
+    Result.get_ok (Json.read Schema_texts.gateway_openapi)
+    |> member "components" |> member "schemas"
+  in
+  let rec members schema =
+    (match member "$ref" schema with
+      | `String reference -> named (Filename.basename reference)
+      | _ -> [])
+    @ (match member "properties" schema with `Null -> [] | own -> keys own)
+    @ List.concat_map members
+        (match member "allOf" schema with `Null -> [] | all -> to_list all)
+  and named name = members (member name schemas) in
+  named name
+
+let check_parts = Alcotest.(check (list (pair string string)))
+
+let check_every_member form sent =
+  Alcotest.(check (list string))
+    "each member of the form is a part under its own name"
+    (List.sort compare (form_members form))
+    (List.sort compare (List.map fst sent))
 
 (* An upload of every member it can state. *)
 let every =
@@ -238,6 +283,15 @@ let every =
   "format": "text/plain",
   "storageUri": "file://a.txt",
   "language": "en",
+  "representations": [
+    {
+      "file": "its outline",
+      "format": "text/markdown",
+      "rel": "source",
+      "storageUri": "file://a.md",
+      "language": "fr"
+    }
+  ],
   "entityTypes": ["Person"],
   "sourceAnnotationId": "a1",
   "sourceResourceId": "r1",
@@ -254,51 +308,67 @@ let every =
 }|}
 
 let every_member () =
-  let bytes = "its bytes" in
-  let file = Byte_source.byte_source_of bytes in
   let input = Result.get_ok (Json.read every) in
-  let request file = Upload_request.of_json input ~file in
-  let answer _ = created () in
-  let ended, sendings, _, _ = run (uploading_with ~request ~answer file) in
+  let further added =
+    Byte_source.byte_source_of
+      Yojson.Safe.Util.(to_string (member "file" added))
+  in
+  let send file http =
+    Http_wire.put http (Upload_request.of_json input ~file ~further)
+  in
+  let bytes = "its bytes" in
+  let ended, sendings, _, _ =
+    uploading ~send
+      ~answer:(fun _ -> created ())
+      (Byte_source.byte_source_of bytes)
+  in
   resolved ended;
-  let sent = texts (sent_once ~bytes sendings) in
-  Alcotest.(check (list string))
-    "each member but the file is a part under its own name"
-    (List.filter (( <> ) "file") form_members)
-    (List.map fst sent);
-  Alcotest.(check (list string))
-    "a text is sent as it is, any other value as its JSON"
+  let sent = sent_parts (sent_once ~bytes sendings) in
+  check_every_member "ResourceUpload" sent;
+  check_parts "a text is sent as it is, any other value as its JSON"
     [
-      "A name";
-      "text/plain";
-      "file://a.txt";
-      "en";
-      {|["Person"]|};
-      "a1";
-      "r1";
-      "Write it.";
-      {|{"address":"https://example.org/a.txt","learned":"read"}|};
-      {|{"@type":"Software"}|};
-      "j1";
-      "true";
-      "t1";
-      "false";
+      ("name", "A name");
+      ("format", "text/plain");
+      ("storageUri", "file://a.txt");
+      ("language", "en");
+      ( "representationFields",
+        {|[{"format":"text/markdown","rel":"source","storageUri":"file://a.md","language":"fr"}]|}
+      );
+      ("entityTypes", {|["Person"]|});
+      ("sourceAnnotationId", "a1");
+      ("sourceResourceId", "r1");
+      ("generationPrompt", "Write it.");
+      ( "originatedFrom",
+        {|{"address":"https://example.org/a.txt","learned":"read"}|} );
+      ("generator", {|{"@type":"Software"}|});
+      ("jobId", "j1");
+      ("isDraft", "true");
+      ("cloneToken", "t1");
+      ("archiveOriginal", "false");
+      ("file", bytes);
+      ("representation", "its outline");
     ]
-    (List.map snd sent)
+    sent
 
 let unstated_members () =
   let bytes = "its bytes" in
-  let file = Byte_source.byte_source_of bytes in
-  let ended, sendings, _, _ = uploading ~answer:(fun _ -> created ()) file in
-  resolved ended;
-  Alcotest.(check (list (pair string string)))
-    "a member the upload does not state is not sent"
-    [
-      ("name", "No length stated");
-      ("format", "text/plain");
-      ("storageUri", "file://uploads/no-length-stated.txt");
-    ]
-    (texts (sent_once ~bytes sendings))
+  List.iter
+    (fun further ->
+      let ended, sendings, _, _ =
+        uploading ~send:(resource ?further)
+          ~answer:(fun _ -> created ())
+          (Byte_source.byte_source_of bytes)
+      in
+      resolved ended;
+      check_parts "a member the upload does not state is not sent"
+        [
+          ("name", "No length stated");
+          ("format", "text/plain");
+          ("storageUri", "file://uploads/no-length-stated.txt");
+          ("file", bytes);
+        ]
+        (sent_parts (sent_once ~bytes sendings)))
+    [ None; Some [] ]
 
 let unsized_progress () =
   let bytes = "no length stated, every byte sent" in
@@ -314,6 +384,8 @@ let unsized_progress () =
   Alcotest.(check int) "the source is opened once" 1 !opened;
   Alcotest.(check int) "each opening is released" !opened !released;
   Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+let key sending = List.assoc_opt "Idempotency-Key" sending.headers
 
 let unsized_unanswered () =
   let bytes = "opened again, sent whole, recorded once" in
@@ -333,7 +405,6 @@ let unsized_unanswered () =
         "each sending has every byte" true
         (contains sending.body ("\r\n\r\n" ^ bytes ^ "\r\n")))
     sendings;
-  let key sending = List.assoc_opt "Idempotency-Key" sending.headers in
   (match sendings with
   | [ first; second ] ->
       Alcotest.(check bool) "it carries a key" true (Option.is_some (key first));
@@ -522,7 +593,7 @@ let cancelled ~mid_body () =
   run @@ fun ~clock ~session ->
   let entered, enter = Promise.create () in
   let never, _ = Promise.create () in
-  let call ~sw:_ ~meth:_ ~path:_ ~headers:_ ~body =
+  let call ~sw:_ ~meth:_ ~path:_ ~query:_ ~headers:_ ~body =
     if mid_body then (
       ignore (Eio.Flow.single_read body (Cstruct.create 65536));
       ignore (Eio.Flow.single_read body (Cstruct.create 4)));
@@ -538,7 +609,7 @@ let cancelled ~mid_body () =
   Fiber.first
     (fun () ->
       ignore
-        (Http_wire.put http (upload file) ~on_progress:(fun report ->
+        (resource file http ~on_progress:(fun report ->
              reported := report :: !reported)))
     (fun () -> Promise.await entered);
   if mid_body then
@@ -548,6 +619,364 @@ let cancelled ~mid_body () =
       (sent !reported);
   Alcotest.(check int) "the source is opened" 1 !opened;
   Alcotest.(check int) "a cancelled sending releases its opening" 1 !released
+
+(* The strokes a picture was drawn as, and the words written on it: files of
+   its resource beside its display. *)
+let strokes = "\x00\x01\x02\x03\xfe\xfd\xfc\xff"
+
+let drawing file : Records.Put_representation_request.t =
+  {
+    file;
+    format = "application/vnd.apple.drawing";
+    rel = Source;
+    storage_uri = "file://uploads/sketch.drawing";
+    language = None;
+  }
+
+let words = "Las palabras"
+
+let written file : Records.Put_representation_request.t =
+  {
+    file;
+    format = "text/plain";
+    rel = Other;
+    storage_uri = "file://uploads/sketch.txt";
+    language = Some "es";
+  }
+
+(* The gateway never answers the first sending, so that every source is opened
+   and sent twice, and its bytes counted from the first again. [length] is what
+   the last source states of its own. *)
+let further_files ~length () =
+  let picture = "the picture" in
+  let stated bytes = Some (String.length bytes) in
+  let file, opened, released = source picture ~length:(stated picture) in
+  let second, second_opened, second_released =
+    source strokes ~length:(stated strokes)
+  in
+  let third, third_opened, third_released = source words ~length in
+  let ended, sendings, progress, failures =
+    uploading
+      ~send:(resource ~further:[ drawing second; written third ])
+      ~answer:(function 1 -> raise End_of_file | _ -> created ())
+      file
+  in
+  resolved ended;
+  let bytes = picture ^ strokes ^ words in
+  check_progress ~bytes
+    ~total:(Option.map (fun _ -> String.length bytes) length)
+    progress;
+  Alcotest.(check int) "it is sent twice" 2 (List.length sendings);
+  List.iter
+    (fun sending ->
+      check_parts "each file is a part, in the order given, after its fields"
+        [
+          ("name", "No length stated");
+          ("format", "text/plain");
+          ("storageUri", "file://uploads/no-length-stated.txt");
+          ( "representationFields",
+            {|[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing"},{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","language":"es"}]|}
+          );
+          ("file", picture);
+          ("representation", strokes);
+          ("representation", words);
+        ]
+        (sent_parts sending);
+      Alcotest.(check (option int))
+        "its Content-Length is the body's, when every source states its length"
+        (Option.map (fun _ -> String.length sending.body) length)
+        sending.length)
+    sendings;
+  List.iter
+    (fun (opened, released) ->
+      Alcotest.(check int) "each sending opens each source" 2 !opened;
+      Alcotest.(check int) "each opening is released" 2 !released)
+    [
+      (opened, released);
+      (second_opened, second_released);
+      (third_opened, third_released);
+    ];
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+(* A further file's source fails as the display's does, and the display's
+   opening is released. *)
+let further_fails behaviour ~sends ~cause () =
+  let file, opened, released = source "the picture" ~length:None in
+  let second, second_opened, second_released =
+    source ~behaviour strokes ~length:None
+  in
+  failed_source ~sends ~cause:(Some cause)
+    (uploading
+       ~send:(resource ~further:[ drawing second ])
+       ~answer:(fun _ -> created ())
+       file)
+    ~opened:second_opened ~released:second_released;
+  Alcotest.(check int) "the display's source is opened" 1 !opened;
+  Alcotest.(check int) "its opening is released" 1 !released
+
+(* A further file that cannot be opened, once the display's opening is made
+   and cannot be released: each is reported, and the upload fails as its
+   source did. *)
+let further_unopenable_and_unreleasable () =
+  let file, _, released =
+    source ~behaviour:Cannot_release "the picture" ~length:None
+  in
+  let second, _, _ = source ~behaviour:Cannot_open strokes ~length:None in
+  let ended, sendings, _, failures =
+    uploading
+      ~send:(resource ~further:[ drawing second ])
+      ~answer:(fun _ -> created ())
+      file
+  in
+  Alcotest.(check int) "it is never sent" 0 (List.length sendings);
+  Alcotest.(check int) "the display's opening is released" 1 !released;
+  match (ended, failures) with
+  | Error (failure : Http_wire.failure), [ release; reported ] ->
+      Alcotest.(check bool)
+        "it carries the source's cause" true
+        (failure.cause = Some unopenable);
+      unreleased [ release ];
+      Alcotest.(check bool) "its failure is reported" true (reported = failure)
+  | _ -> Alcotest.fail "the release and the source are not each reported"
+
+let added_answer =
+  {|{"representation":{"mediaType":"application/vnd.apple.drawing","storageUri":"file://uploads/sketch.drawing","byteSize":8,"rel":"source"}}|}
+
+let added () = (202, [], Eio.Flow.string_source added_answer)
+
+(* Uploads [file] as the drawing of the resource res-1. *)
+let to_resource file http =
+  Http_wire.put_representation http
+    (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+    (drawing file)
+
+let representation () =
+  let file, opened, released =
+    source strokes ~length:(Some (String.length strokes))
+  in
+  let ended, sendings, progress, failures =
+    uploading ~send:to_resource ~answer:(fun _ -> added ()) file
+  in
+  resolved ~answer:added_answer ended;
+  check_progress ~resource:"res-1" ~bytes:strokes
+    ~total:(Some (String.length strokes))
+    progress;
+  let sending = sent_once ~bytes:strokes sendings in
+  Alcotest.(check (pair string string))
+    "it is sent to its resource's representations"
+    ("POST", "/resources/res-1/representations")
+    sending.route;
+  Alcotest.(check bool) "it carries a key" true (Option.is_some (key sending));
+  check_parts "its form"
+    [
+      ("format", "application/vnd.apple.drawing");
+      ("rel", "source");
+      ("storageUri", "file://uploads/sketch.drawing");
+      ("file", strokes);
+    ]
+    (sent_parts sending);
+  Alcotest.(check int) "each opening is released" !opened !released;
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+let representation_every_member () =
+  let send file http =
+    Http_wire.put_representation http
+      (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+      (written file)
+  in
+  let ended, sendings, _, _ =
+    uploading ~send
+      ~answer:(fun _ -> added ())
+      (Byte_source.byte_source_of words)
+  in
+  resolved ~answer:added_answer ended;
+  let sent = sent_parts (sent_once ~bytes:words sendings) in
+  check_every_member "RepresentationUpload" sent;
+  check_parts "each member as it is stated"
+    [
+      ("format", "text/plain");
+      ("rel", "other");
+      ("storageUri", "file://uploads/sketch.txt");
+      ("language", "es");
+      ("file", words);
+    ]
+    sent
+
+(* The gateway turns the first sending away as [turned_away] does, and takes
+   the second, sent with [token]. *)
+let representation_sent_again ~turned_away ~token () =
+  let file, opened, released = source strokes ~length:None in
+  let ended, sendings, progress, failures =
+    uploading ~renewal:(Session.Renewed "renewed") ~send:to_resource
+      ~answer:(function 1 -> turned_away () | _ -> added ())
+      file
+  in
+  resolved ~answer:added_answer ended;
+  check_progress ~resource:"res-1" ~bytes:strokes ~total:None progress;
+  (match sendings with
+  | [ first; second ] ->
+      Alcotest.(check (option string))
+        "it has the key it was sent with" (key first) (key second);
+      Alcotest.(check (option string))
+        "it is sent with the token held"
+        (Some ("Bearer " ^ token))
+        (List.assoc_opt "authorization" second.headers);
+      check_parts "it is sent whole" (sent_parts first) (sent_parts second)
+  | _ -> Alcotest.fail "the upload is not sent twice");
+  Alcotest.(check int) "each sending opens the source" 2 !opened;
+  Alcotest.(check int) "each opening is released" 2 !released;
+  Alcotest.(check int) "nothing is reported" 0 (List.length failures)
+
+let representation_unnamed () =
+  let ended, _, progress, failures =
+    uploading ~send:to_resource
+      ~answer:(fun _ -> created ())
+      (Byte_source.byte_source_of strokes)
+  in
+  (match ended with
+  | Ok _ -> Alcotest.fail "an answer that names no representation resolves"
+  | Error failure ->
+      Alcotest.(check string)
+        "it says what the answer lacks"
+        "The gateway's answer to the upload names no representation"
+        failure.message);
+  Alcotest.(check int)
+    "it is reported on the error stream" 1 (List.length failures);
+  Alcotest.(check bool)
+    "it reports no end" false
+    (List.exists
+       (function Records.Upload_progress.Finished _ -> true | _ -> false)
+       progress)
+
+(* An empty language is none, of a file sent with its resource and of one added
+   to it. *)
+let empty_language () =
+  let unsaid =
+    { (written (Byte_source.byte_source_of words)) with language = Some "" }
+  in
+  let sent send ~answer =
+    let ended, sendings, _, _ =
+      uploading ~send
+        ~answer:(fun _ -> answer ())
+        (Byte_source.byte_source_of words)
+    in
+    Alcotest.(check bool) "it resolves" true (Result.is_ok ended);
+    sent_parts (sent_once ~bytes:words sendings)
+  in
+  Alcotest.(check (option string))
+    "representationFields states none"
+    (Some
+       {|[{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt"}]|})
+    (List.assoc_opt "representationFields"
+       (sent (resource ~further:[ unsaid ]) ~answer:created));
+  Alcotest.(check (option string))
+    "an added file's form states none" None
+    (List.assoc_opt "language"
+       (sent
+          (fun _ http ->
+            Http_wire.put_representation http
+              (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+              unsaid)
+          ~answer:added))
+
+(* A client's uploads, each awaited: what the gateway answered, after the
+   progress that ends with the resource. A clone's format is its source's
+   display's, wherever the source lists it. *)
+let through_a_client () =
+  run @@ fun ~clock ~session ->
+  Switch.run @@ fun sw ->
+  let forms = ref [] in
+  let content ~meth:_ ~path ~query:_ ~headers ~body =
+    forms := !forms @ [ (path, parts ~headers body) ];
+    if path = "/resources" then created () else added ()
+  in
+  let source_resource =
+    Result.get_ok
+      (Json.read
+         {|{"response":{"sourceResource":{"@context":"https://schema.org","@id":"res-1","name":"A page","representations":[{"mediaType":"image/png","rel":"thumbnail"},{"mediaType":"text/markdown","rel":"display"}]},"expiresAt":"2030-01-01T00:00:00.000Z"}}|})
+  in
+  let respond ~channel _ =
+    if channel = "yield:clone-resource-requested" then
+      Some ("yield:clone-resource-result", source_resource)
+    else None
+  in
+  let serial = ref 0 in
+  let client =
+    Client.connect ~client_timing:Client_timing.client_defaults
+      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
+      ~client_id:"uploads"
+      ~key:(fun () ->
+        incr serial;
+        "key-" ^ string_of_int !serial)
+      ~call:
+        (Testing.call ~content
+           (Testing.transport ~sw ~clock ~schedule:[] ~respond))
+      ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+  in
+  let awaited start =
+    let progress = ref [] in
+    let ended =
+      Upload.await
+        (start ~on_progress:(fun report -> progress := !progress @ [ report ]))
+    in
+    match ended with
+    | Ok answer -> (answer, !progress)
+    | Error (failure : Request_failure.t) -> Alcotest.fail failure.message
+  in
+  let created, progress =
+    awaited
+      (Client.Yield.resource client
+         (upload (Byte_source.byte_source_of "the picture")))
+  in
+  Alcotest.(check string)
+    "yield.resource gives the new resource's id" "uploaded" created.resource_id;
+  check_progress ~bytes:"the picture"
+    ~total:(Some (String.length "the picture"))
+    progress;
+  let ({ representation } : Records.Add_representation_response.t), progress =
+    awaited
+      (Client.Yield.representation client
+         (Result.get_ok (Identifiers.Resource_id.of_string created.resource_id))
+         (drawing (Byte_source.byte_source_of strokes)))
+  in
+  Alcotest.(check (triple string (option string) (option int)))
+    "yield.representation gives the representation as the resource holds it"
+    ( "application/vnd.apple.drawing",
+      Some "file://uploads/sketch.drawing",
+      Some 8 )
+    ( representation.media_type,
+      representation.storage_uri,
+      representation.byte_size );
+  Alcotest.(check bool)
+    "and what it is for" true
+    (representation.rel = Some Source);
+  check_progress ~bytes:strokes ~total:(Some (String.length strokes)) progress;
+  (match
+     Client.Yield.create_from_token client
+       {
+         token = "t1";
+         name = "A copy";
+         content = "copied";
+         archive_original = None;
+       }
+   with
+  | Ok copy ->
+      Alcotest.(check string)
+        "yield.createFromToken gives the copy's id" "uploaded" copy.resource_id
+  | Error failure -> Alcotest.fail failure.message);
+  Alcotest.(check (list (pair string (option string))))
+    "each upload's path and format"
+    [
+      ("/resources", Some "text/plain");
+      ( "/resources/uploaded/representations",
+        Some "application/vnd.apple.drawing" );
+      ("/resources", Some "text/markdown");
+    ]
+    (List.map
+       (fun (path, parts) -> (path, List.assoc_opt "format" parts))
+       !forms);
+  Client.close client;
+  Client.await_closed client
 
 (* A file of [bytes] the host holds, at a fresh path. *)
 let held_file ~fs bytes =
@@ -624,6 +1053,17 @@ let held_missing () =
   Alcotest.(check bool)
     "it begins stating no size" true
     (progress = [ Records.Upload_progress.Started { total_bytes = None } ])
+
+let held_further_missing () =
+  on_disk @@ fun ~fs ~clock ~session ->
+  let name, path = held_file ~fs "the picture" in
+  let missing =
+    Filename.concat (Filename.get_temp_dir_name ()) "no-such-file"
+  in
+  held_failed name
+    (uploading_with ~clock ~session (Held path)
+       ~send:(resource ~further:[ drawing (Held Eio.Path.(fs / missing)) ])
+       ~answer:(fun _ -> created ()))
 
 (* The opening a held file's size is taken from as the upload begins is the
    one its first sending reads: a file put in its place after that is not what
@@ -770,7 +1210,7 @@ let held_cancelled () =
   let open_mid_body = ref 0 in
   let entered, enter = Promise.create () in
   let never, _ = Promise.create () in
-  let call ~sw:_ ~meth:_ ~path:_ ~headers:_ ~body =
+  let call ~sw:_ ~meth:_ ~path:_ ~query:_ ~headers:_ ~body =
     ignore (Eio.Flow.single_read body (Cstruct.create 65536));
     ignore (Eio.Flow.single_read body (Cstruct.create 4));
     open_mid_body := open_files name;
@@ -784,8 +1224,7 @@ let held_cancelled () =
       ~call ()
   in
   Fiber.first
-    (fun () ->
-      ignore (Http_wire.put http (upload (Held path)) ~on_progress:ignore))
+    (fun () -> ignore (resource (Held path) http ~on_progress:ignore))
     (fun () -> Promise.await entered);
   Alcotest.(check int) "the file is open mid-body" 1 !open_mid_body;
   Alcotest.(check int) "a cancelled sending closes it" 0 (open_files name)
@@ -808,6 +1247,44 @@ let () =
           Alcotest.test_case "every member, as text" `Quick every_member;
           Alcotest.test_case "no member it does not state" `Quick
             unstated_members;
+        ] );
+      ( "further files",
+        [
+          Alcotest.test_case "each a part, counted as one" `Quick
+            (further_files ~length:(Some (String.length words)));
+          Alcotest.test_case "one that states no length" `Quick
+            (further_files ~length:None);
+          Alcotest.test_case "one that cannot be opened" `Quick
+            (further_fails Cannot_open ~sends:0 ~cause:unopenable);
+          Alcotest.test_case "one that cannot be read" `Quick
+            (further_fails Cannot_read ~sends:1 ~cause:unreadable);
+          Alcotest.test_case
+            "one that cannot be opened, the display's opening unreleasable"
+            `Quick further_unopenable_and_unreleasable;
+          Alcotest.test_case "a held one missing" `Quick held_further_missing;
+          Alcotest.test_case "one whose language is empty" `Quick empty_language;
+        ] );
+      ( "a file added to a resource",
+        [
+          Alcotest.test_case "its route, form, progress and answer" `Quick
+            representation;
+          Alcotest.test_case "every member, as text" `Quick
+            representation_every_member;
+          Alcotest.test_case "unanswered, sent again" `Quick
+            (representation_sent_again ~token:"token" ~turned_away:(fun () ->
+                 raise End_of_file));
+          Alcotest.test_case "unavailable, sent again" `Quick
+            (representation_sent_again ~token:"token" ~turned_away:(fun () ->
+                 (503, [], Eio.Flow.string_source {|{"error":"later"}|})));
+          Alcotest.test_case "its credential refused, renewed" `Quick
+            (representation_sent_again ~token:"renewed" ~turned_away:(fun () ->
+                 (401, [], Eio.Flow.string_source {|{"error":"no"}|})));
+          Alcotest.test_case "an answer that names no representation" `Quick
+            representation_unnamed;
+        ] );
+      ( "a client's",
+        [
+          Alcotest.test_case "progress, then the answer" `Quick through_a_client;
         ] );
       ( "a source that fails",
         [

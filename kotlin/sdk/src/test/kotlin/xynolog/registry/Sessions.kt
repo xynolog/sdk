@@ -36,6 +36,7 @@ import xynolog.types.HttpEndpoint
 import xynolog.types.HttpEndpointProtocol
 import xynolog.types.KbRead
 import xynolog.types.KnowledgeBase
+import xynolog.types.RepresentationRel
 import xynolog.types.StoredSession
 import xynolog.types.UserResponse
 import xynolog.types.wireJson
@@ -56,6 +57,12 @@ internal fun alice(): UserResponse = wireJson.decodeFromString(
 )
 
 private fun resourceOf(payload: JsonObject): String = payload.getValue("resourceId").jsonPrimitive.content
+
+/** A resource's display, in `mediaType`. */
+private fun displayIn(mediaType: String): JsonObject = buildJsonObject {
+    put("mediaType", mediaType)
+    put("rel", RepresentationRel.Display.value)
+}
 
 /** What the knowledge bases behind the factory say of themselves and of each resource. */
 internal class Behind {
@@ -81,7 +88,7 @@ internal class Behind {
         RESOURCE_REQUESTED -> {
             val resource = resourceOf(payload)
             if (resource in failing) throw TransportError(TransportErrorCode.Error, "$resource could not be read")
-            val representations = mediaTypes[resource]?.let { JsonArray(listOf(buildJsonObject { put("mediaType", it) })) } ?: JsonArray(emptyList())
+            val representations = mediaTypes[resource]?.let { JsonArray(listOf(displayIn(it))) } ?: JsonArray(emptyList())
             buildJsonObject {
                 put(
                     "resource",

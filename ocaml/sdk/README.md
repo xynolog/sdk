@@ -30,14 +30,14 @@ let () =
   Eio_main.run @@ fun env ->
   Eio.Switch.run @@ fun sw ->
   let http = Cohttp_eio.Client.make ~https:None (Eio.Stdenv.net env) in
-  let call ~sw ~meth ~path ~headers ~body =
+  let call ~sw ~meth ~path ~query ~headers ~body =
     let response, body =
       try
         Cohttp_eio.Client.call http ~sw
           ~headers:(Cohttp.Header.of_list headers)
           ~body
           (Cohttp.Code.method_of_string meth)
-          (Uri.with_path gateway path)
+          (Uri.with_query' (Uri.with_path gateway path) query)
       with Failure message when message = "connection closed by peer" ->
         raise End_of_file
     in
@@ -76,7 +76,7 @@ let () =
   Session.close session
 ```
 
-Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct yojson`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. It sends each body with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload whose source states no length. The client hands `call` the body as a stream it reads piece by piece, but cohttp-eio 6.3.0 copies what it reads into its write buffer without waiting for the socket: an upload's source is read through, and its bytes held in memory, while the socket drains them, however slowly the gateway reads. A held file, `Records.Byte_source.Held` of its path, reaches `call` as the same stream a produced source does: the client opens it with `Eio.Path.open_in` for each sending, and states its size as the upload starts as its length, the one every sending states: a sending that finds it another size fails the upload as `Error`, sent no more. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
+Its Dune `libraries` are `xynolog eio_main cohttp-eio uri cstruct yojson`. The session renews nothing, so the client holds the token until the gateway refuses it. The adapter speaks plain HTTP: TLS is the adapter's, and for an `https` gateway the application gives `Cohttp_eio.Client.make` its `~https`. `~query` is what a request's URL asks after its path, as a read by checksum does, and `Uri.with_query'` percent-encodes it. It sends each body with the Content-Length the client puts in its headers, and chunked when they carry none, as for an upload with a source that states no length. The client hands `call` the body as a stream it reads piece by piece, but cohttp-eio 6.3.0 copies what it reads into its write buffer without waiting for the socket: an upload's source is read through, and its bytes held in memory, while the socket drains them, however slowly the gateway reads. A held file, `Records.Byte_source.Held` of its path, reaches `call` as the same stream a produced source does: the client opens it with `Eio.Path.open_in` for each sending, and states its size as the upload starts as its length, the one every sending states: a sending that finds it another size fails the upload as `Error`, sent no more. cohttp-eio says a gateway hung up without answering by raising `Failure "connection closed by peer"`; the adapter raises `End_of_file` for it, so the client counts it as the network's failure.
 
 ## Sign in and connect
 

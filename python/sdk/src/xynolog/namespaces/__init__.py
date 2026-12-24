@@ -11,7 +11,7 @@ every SDK is held to:
 - an `async def`: asked once, answered once;
 - a `Running`: a long-running operation, its reports and its final value;
 - a `Delegation`: a job another party does, its events and the completion its verb's jobs give;
-- an `Upload`: an upload's progress and the resource it created;
+- an `Upload`: an upload's progress and what the knowledge base answered it with;
 - a `Cached`: a query, sent when its `fresh` is called;
 - a `Claims`: a worker's claims, and each job it comes to hold;
 - a plain `def` that returns nothing: a signal, fire-and-forget;

@@ -41,6 +41,7 @@ from xynolog.testing.content import (
     GetResourceGraph,
     InMemoryContent,
     PutBinary,
+    PutRepresentation,
 )
 from xynolog.testing.gateway import StubGateway
 from xynolog.testing.sessions import ScriptedSessions
@@ -76,6 +77,7 @@ __all__ = [
     "InMemoryContent",
     "MakeResponse",
     "PutBinary",
+    "PutRepresentation",
     "Refuse",
     "RejectEmit",
     "RequestLogEntry",

@@ -2,8 +2,8 @@
    (swift/sdk/Sources/Xynolog/Generated/GatewayHTTP.swift): each operation as
    a GatewayRoute named for its operationId, with its method and path; the
    media types each sends and answers with, stated only where it has a body;
-   each header it is asked with and each it answers with; an upload's members,
-   by the name each is sent under; and the client secret form, its fixed
+   each header it is asked with and each it answers with; each query
+   parameter; the members of each upload, by the name each is sent under; and the client secret form, its fixed
    members as they are and the others the account's. And the Archivist's
    operations as ArchivistRoutes, beside which is how long a caller waits for
    the Archivist ([Archivist_routes.waits]), a constant of whole seconds
@@ -130,16 +130,16 @@ let headers name ~doc named =
   namespace ~doc name
     (List.map (fun h -> constant (header_name h) (S.String h)) named)
 
-let upload_fields (m : Model.t) =
+let upload_fields (u : Model.upload) =
   decl
     ~doc:
       (docs
-         "A member of an upload (`ResourceUpload`), by the name it is sent \
-          under.")
+         (Printf.sprintf "A member of a `%s`, by the name it is sent under."
+            u.schema))
     [ "public" ]
     (S.Enum
        {
-         name = "UploadField";
+         name = u.schema ^ "Field";
          generics = [];
          inherits =
            [ S.Named "String"; S.Named "Sendable"; S.Named "CaseIterable" ];
@@ -156,7 +156,7 @@ let upload_fields (m : Model.t) =
                         (if name = f.field then S.Bare
                          else S.Raw (S.String f.field));
                     }))
-             m.upload_fields;
+             u.fields;
        })
 
 (* A form member's name as a Swift parameter's: [client_id] is [clientId]. *)
@@ -235,18 +235,21 @@ let file (spec : Spec.t) (m : Model.t) =
           decls =
             List.map
               (fun d -> (S.Blank, d))
-              [
-                routes m;
-                archivist_routes spec;
-                media m;
-                headers "GatewayRequestHeader"
-                  ~doc:"Each header the gateway's operations are asked with."
-                  m.asked;
-                headers "GatewayResponseHeader"
-                  ~doc:"Each header the gateway's operations answer with."
-                  m.answered;
-                upload_fields m;
-                client_secret_form m;
-              ];
+              ([
+                 routes m;
+                 archivist_routes spec;
+                 media m;
+                 headers "GatewayRequestHeader"
+                   ~doc:"Each header the gateway's operations are asked with."
+                   m.asked;
+                 headers "GatewayResponseHeader"
+                   ~doc:"Each header the gateway's operations answer with."
+                   m.answered;
+                 headers "GatewayQueryParameter"
+                   ~doc:"Each query parameter the gateway's operations take."
+                   m.queried;
+               ]
+              @ List.map upload_fields m.uploads
+              @ [ client_secret_form m ]);
         };
   }

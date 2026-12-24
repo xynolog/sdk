@@ -44,15 +44,15 @@ struct BrowseNamespace: BrowseNamespaceProtocol {
   func resourceAnchoredText(_ resourceId: ResourceId) async throws -> AnchoredTextAnswer {
     try await contentTransport.getAnchoredText(resourceId)
   }
-  func resourceRepresentation(_ resourceId: ResourceId) async throws
+  func resourceRepresentation(_ resourceId: ResourceId, checksum: String?) async throws
     -> ResourceRepresentation
   {
-    try await contentTransport.getBinary(resourceId)
+    try await contentTransport.getBinary(resourceId, checksum: checksum)
   }
-  func resourceRepresentationStream(_ resourceId: ResourceId) async throws
+  func resourceRepresentationStream(_ resourceId: ResourceId, checksum: String?) async throws
     -> ResourceRepresentationStream
   {
-    try await contentTransport.getBinaryStream(resourceId)
+    try await contentTransport.getBinaryStream(resourceId, checksum: checksum)
   }
 
   func resourceEvents(_ resourceId: ResourceId) async throws -> [AttributedEvent] {

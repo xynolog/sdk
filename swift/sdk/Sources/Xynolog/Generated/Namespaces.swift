@@ -22,8 +22,9 @@ public protocol BrowseNamespaceProtocol: Sendable {
   func resourceContent(_ resourceId: ResourceId) async throws -> String
   func resourceGraph(_ resourceId: ResourceId) async throws -> GetResourceResponse
   func resourceAnchoredText(_ resourceId: ResourceId) async throws -> AnchoredTextAnswer
-  func resourceRepresentation(_ resourceId: ResourceId) async throws -> ResourceRepresentation
-  func resourceRepresentationStream(_ resourceId: ResourceId) async throws
+  func resourceRepresentation(_ resourceId: ResourceId, checksum: String?) async throws
+    -> ResourceRepresentation
+  func resourceRepresentationStream(_ resourceId: ResourceId, checksum: String?) async throws
     -> ResourceRepresentationStream
   func resourceEvents(_ resourceId: ResourceId) async throws -> [AttributedEvent]
   func annotationHistory(resourceId: ResourceId, annotationId: AnnotationId) async throws
@@ -38,6 +39,12 @@ public protocol BrowseNamespaceProtocol: Sendable {
 
 extension BrowseNamespaceProtocol {
   public func resources() -> Cached<ListResourcesResponse> { resources(filters: nil) }
+  public func resourceRepresentation(_ resourceId: ResourceId) async throws
+    -> ResourceRepresentation
+  { try await resourceRepresentation(resourceId, checksum: nil) }
+  public func resourceRepresentationStream(_ resourceId: ResourceId) async throws
+    -> ResourceRepresentationStream
+  { try await resourceRepresentationStream(resourceId, checksum: nil) }
   public func files(dirPath: String?) async throws -> BrowseDirectoryResultResponse {
     try await files(dirPath: dirPath, sort: nil)
   }
@@ -121,7 +128,10 @@ extension MatchNamespaceProtocol {
 
 /// Creating resources: by upload, by a generation delegated as a job, by cloning.
 public protocol YieldNamespaceProtocol: Sendable {
-  func resource(_ data: PutBinaryRequest) throws -> Upload
+  func resource(_ data: PutBinaryRequest) throws -> Upload<CreateResourceResponse>
+  func representation(resourceId: ResourceId, data: PutRepresentationRequest) throws -> Upload<
+    AddRepresentationResponse
+  >
   func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws -> Delegation<
     YieldJobCompleteCommand
   >

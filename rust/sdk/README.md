@@ -127,6 +127,16 @@ a sending that finds it another size fails the upload. `ByteSource::Produced
 their length when it is known; one whose length nobody knows is sent with
 none stated. `byte_source_of` makes a produced one of bytes held whole.
 
+A resource can hold several files. The one uploaded as `file` is its display,
+what a reader shows and annotations attach to. Each other is a
+`PutRepresentationRequest`, whose `rel` says what it is for, such as the
+drawing a picture was made from (`AddedRepresentationRole::Source`). Those in
+`PutBinaryRequest`'s `representations` are sent with the display in one
+upload, and `yield_.representation` adds one to a resource that is there.
+`browse.resource_representation` reads the display when given `None`, and
+any file of the resource when given the `checksum` its `Representation`
+states.
+
 Both resources, and every annotation the model made, are in the knowledge
 base for the next participant, person or agent, to read and build on.
 
@@ -171,7 +181,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context | `yield_.resource`, `yield_.delegate` |
+| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, and add a file to one | `yield_.resource`, `yield_.representation`, `yield_.delegate` |
 | | `mark` | Annotate a resource | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.add_entity_types`, `frame.add_tag_schema` |
@@ -406,7 +416,7 @@ A method's return type says how to use it.
 | `async fn … -> Result<T, XynologError>` | asked once, answered once | `.await?` |
 | `Running<T, E>` | a long-running operation that fails with an `E` | `.await` for its final value; `.next()` for each report and then the final value; `.run(f)` for both |
 | `Delegation<C>` | a job another party does | `.await` for its completion, a `C`: its verb's, `MarkJobCompleteCommand` or `YieldJobCompleteCommand`; `.next()` for each of the job's events: the queue's answer that names the job first (its id is what `job.cancel` takes), the completion last. A job that does not complete is a `DelegationFailure` where its completion would be |
-| `Upload` | an upload in flight | `.await` for the resource created; as a stream, each `UploadProgress`: `Started`, `Progress` as the bytes are sent, and `Finished`; dropped, cancelled |
+| `Upload<T>` | an upload in flight | `.await` for what it is answered with, a `T`: the resource created (`CreateResourceResponse`) or the representation added (`AddRepresentationResponse`); as a stream, each `UploadProgress`: `Started`, `Progress` as the bytes are sent, and `Finished`; dropped, cancelled |
 | `Cached<T>` | a query, built without touching the wire | `.watch()` for its state now and as it changes; `.fresh().await?` for one read; `.invalidate()` to ask again |
 | `Result<(), XynologError>`, from a plain `fn` | a signal to the client's own parts | called, `?` for a payload that cannot be written, which is neither published nor sent |
 | `async fn … -> Result<Option<u64>, XynologError>` | a drive at the other participants | `.await?`: how many the gateway reached, `None` when it kept no count |
@@ -543,7 +553,7 @@ dropping cannot do: wait.
 | `OpenedSession` | Its client is closed, then its session ends. | Its session ends. The client is dropped with it, not closed. |
 | `XynologBrowser` | The active session's client is closed, then the session ends, and everything it holds ends. The first failure of what it ran in the background is its error. | Everything it holds ends. The active session is dropped, and its client with it, not closed. |
 | a state unit | `dispose()`, which is not async: it is inert and its readers have ended. | The same. |
-| `Running<T, E>`, `Delegation<C>`, `Upload` | | The operation is abandoned; an upload is cancelled. |
+| `Running<T, E>`, `Delegation<C>`, `Upload<T>` | | The operation is abandoned; an upload is cancelled. |
 | a watcher of a query | | The resource's scope it held is let go. |
 
 A process that is ending calls `close` on what it built, so that what is in
@@ -581,9 +591,9 @@ assert!(refused.is_err());
   `BRIDGED_CHANNELS`, and `create_test_client` and `ScriptedSessions` give
   theirs that. A reply that names what it answers for, as a gathered context
   names its resource, takes that from the request, so a test queues the
-  response alone. `InMemoryContent` keeps what is
-  uploaded and fails a read of what nobody stored. `StubGateway` answers
-  only what it was told to.
+  response alone. `InMemoryContent` keeps what is uploaded, reads each of a
+  resource's files by its checksum, and fails a read of what nobody stored.
+  `StubGateway` answers only what it was told to.
 - `ScriptedSessions` is a `SessionFactory` for a `XynologBrowser`: each
   session is real, over a transport of its own, and a test scripts what each
   knowledge base answers, who a token is and what a renewal gives.
@@ -607,7 +617,7 @@ and the same case tables. What differs is how each language says "later".
 | an `Observable` of events | a `Stream` | A reader that falls behind is given `Lagged(n)` in place of what it missed. Nothing is dropped silently. |
 | a `BehaviorSubject` of state | a `watch::Receiver` | The value now, and each value after it. A slow reader sees the latest value and not each one between: state is what is true now. What must be seen in sequence, such as a job's progress, is a stream. |
 | `StreamObservable<T>` | `Running<T, E>` | `.await` for the final value, `.next()` for each report. It is consumed by value, so one operation is never started twice. |
-| `UploadObservable` | `Upload` | `.await` for the resource created; as a stream, each `UploadProgress`; dropped, cancelled. |
+| `UploadObservable<T>` | `Upload<T>` | `.await` for what it is answered with; as a stream, each `UploadProgress`; dropped, cancelled. |
 | `CacheObservable<T>` | `Cached<T>` | `.watch()` for its state, `.fresh().await?` for one read. Neither is awaited itself. |
 | a method returning `void` | a plain `fn … -> Result<(), XynologError>` | A signal. A payload that cannot be written is its error, in the caller's own call, and nothing is published or sent. A report over the wire that is not sent is said on the transport's failure stream. |
 | `client.yield`, `client.match` | `client.yield_`, `client.match_` | `yield` and `match` are Rust's own words. |
@@ -622,7 +632,7 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 |---|---|
 | `client` | `XynologClient` and its options |
 | `prelude`, `namespaces` | The trait of each namespace, its methods as Protocol states them, and what a delegated job's follower gives |
-| `running`, `cached` | `Running<T, E>`, `Upload` and `Cached<T>`: what long-running operations and queries return |
+| `running`, `cached` | `Running<T, E>` and `Cached<T>`: what long-running operations and queries return |
 | `types` | The protocol's types, generated from the spec when the crate is built: the ids, and every request, response and event |
 | `channels` | The bus's channels, one type each, naming its payload. A channel the protocol does not have, or a payload that is not that channel's, does not compile. Each is `Scoped`, carried by a resource's scope, or `Unscoped`. `PERSISTED_EVENT_TYPES` names the channels of the events of the record, in the registry's order: each one a follower of the record subscribes to. |
 | `errors`, `timing`, `retry` | The failure codes, the deadlines and the retry rules every Xynolog SDK shares |
@@ -632,11 +642,11 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | `storage`, `sign_in_store` | Where a client keeps what must outlive it, and the sign-ins `xynolog login` keeps, each an entry (`SignInStore::entry`) |
 | `state`, `state_unit` | The state units, and what every unit commits to |
 | `cache`, `refresh`, `resume` | The cache queries answer from, what each event does to it, and where a stream resumes after a restart |
-| `transport` | The contract a transport implements: `Transport`, `ContentTransport`, `GatewayOperations` |
+| `transport` | The contract a transport implements: `Transport`, `ContentTransport`, `GatewayOperations`; and `Upload<T>`, an upload in flight |
 | `bus`, `event_bus` | The typed client of the bus over a transport, and a client's own in-process bus. A client hands out its bus over its transport as `client.wire()`. `bus.request::<R>(&payload, None)` waits the client's `bus_request_timeout`, and `Some(within)` waits `within`. `bus.frames::<C>()` reads a channel of no scope. A resource's channel is read for the resource, `bus.frames_of::<MarkAdded>(&resource)`, which holds that resource's scope until it is dropped; read with no resource, it does not compile. A service answers a request of the operation `R` it reads with `bus.answer::<R, _>(asked, handle)`, `asked` as `heard::<R>` gives it: `handle` is run in the request's trace, and what it answers with is sent on the result channel, what it fails with (a `HandlerError`: a `CommandError` as it is, any other error as its message) on the failure channel, under the request's correlation id. A refused request is never handled, and is answered with its fault when its asker can be told ([`answer_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/answer_cases.ml)). |
 | `media_types` | The media types a knowledge base admits, and what the system can do with each. Of any media type: where its text comes from (`text_source_of`), whether that text has places on a page (`yields_geometry_of`), and whether it is derived by reading the bytes, where a decoded text is the bytes themselves (`derives_text_of`). [`cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/cases.ml) holds every SDK's rules to the same answers. |
 | `locales` | The languages Xynolog supports, in the registry's order: `LOCALES`, each one's code, what it calls itself and its name in English |
-| `resources` | The readers of a resource's description: its first representation (`primary_representation`), that representation's media type (`primary_media_type`), and its entity types (`resource_entity_types`). Its representations are one or a list, and these read either. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/resources/reader_cases.ml) holds every SDK's readers to the same answers. And `decode_representation(bytes, media_type)`, a representation's bytes as the text they are, which `browse.resource_content` reads with. It refuses by name a media type whose text is not its bytes, and a charset it does not decode. |
+| `resources` | The readers of a resource's description: its display (`primary_representation`), the representation whose `rel` says so, wherever it is among them, and `None` when none does; the display's media type (`primary_media_type`); and its entity types (`resource_entity_types`). Its representations are one or a list, and these read either. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/resources/reader_cases.ml) holds every SDK's readers to the same answers. And `decode_representation(bytes, media_type)`, a representation's bytes as the text they are, which `browse.resource_content` reads with. It refuses by name a media type whose text is not its bytes, and a charset it does not decode. |
 | `knowledge_graph_views` | `derive_views`, the views of a knowledge graph's main resource: what it is connected to, what cites it and the entity types of the other annotations on it. [`derive_views_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/librarian/derive_views_cases.ml) holds every implementation to the same views. |
 | `text_offsets` | `Offsets`: where an offset into a text, which counts Unicode code points as the wire's do, meets the index of a `&str`, which counts bytes of UTF-8. Made once for a text (`Offsets::of`), it answers the text's length in code points, an offset's index and an index's offset, and the text between two offsets. [`offset_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/text/offset_cases.ml) holds every SDK's count to the same answers. |
 | `discovery` | The knowledge bases a launcher manages |

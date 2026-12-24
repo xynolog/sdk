@@ -55,6 +55,7 @@ val call :
   ?content:
     (meth:string ->
     path:string ->
+    query:(string * string) list ->
     headers:(string * string) list ->
     body:string ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
@@ -62,6 +63,7 @@ val call :
   sw:Eio.Switch.t ->
   meth:string ->
   path:string ->
+  query:(string * string) list ->
   headers:(string * string) list ->
   body:Eio.Flow.source_ty Eio.Resource.t ->
   int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t

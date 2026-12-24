@@ -23,7 +23,8 @@ var spanBusEmit = telemetrySpan{name: "bus.emit:{channel}", kind: trace.SpanKind
 // (definitions/schemas/client/types/delivered.ml `trace`).
 var spanBusRecv = telemetrySpan{name: "bus.recv:{channel}", kind: trace.SpanKindConsumer}
 
-// An upload.
+// An upload: of a resource, with its further files if it has any, or of one
+// more representation of a resource.
 var spanContentPut = telemetrySpan{name: "content.put", kind: trace.SpanKindClient}
 
 // A read of a resource's bytes.

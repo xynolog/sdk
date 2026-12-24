@@ -1,40 +1,74 @@
 /**
- * An upload's multipart body, as the gateway's `ResourceUpload` names its
- * members: the bytes before the file's and the bytes after them, encoded as
- * the runtime's `FormData` encodes a form. The file's own bytes go between,
- * opened afresh for each sending, so neither half is ever sent without them.
+ * An upload's multipart body, as the gateway's schemas name its members:
+ * `ResourceUpload`'s for a new resource, `RepresentationUpload`'s for a file
+ * added to one. It is the form's own bytes, encoded as the runtime's
+ * `FormData` encodes a form, around each file's. A file's bytes go between,
+ * opened afresh for each sending, so the form is never sent without them.
  */
 
 import {
+  TransportError,
   refuseNonFinite,
   uuidV4,
+  type ByteSource,
   type PutBinaryRequest,
+  type PutRepresentationRequest,
   type components,
 } from '@xynolog/core';
 
-/** An upload's members, as the gateway's `ResourceUpload` names them. */
-type UploadField = keyof components['schemas']['ResourceUpload'];
+/** The members of an upload that makes a resource. */
+type ResourceUploadField = keyof components['schemas']['ResourceUpload'];
 
-/** The file part's name and media type. */
+/** The members of an upload that adds a file to a resource. */
+type RepresentationUploadField =
+  keyof components['schemas']['RepresentationUpload'];
+
+/** What an upload states of a file beside the display. */
+type RepresentationField = keyof components['schemas']['RepresentationFields'];
+
+/** A file part: its name, its media type, and what its bytes are read from. */
 interface FilePart {
   readonly filename: string;
   readonly type: string;
+  readonly source: ByteSource;
 }
 
 /**
- * How each of an upload's members is sent: as text, as the file, or not at
- * all. Every member is named, so one `ResourceUpload` gains or loses does not
- * compile; they are sent in this order.
+ * How each member of a form is sent of a request: as text, as a part for each
+ * file, or not at all. Every member is named, so one the schema gains or loses
+ * does not compile; they are sent in this order.
  */
-const UPLOAD_FORM: {
-  [field in UploadField]: (
-    request: PutBinaryRequest,
-  ) => string | FilePart | undefined;
+type Members<Field extends string, Request> = {
+  readonly [field in Field]: (
+    request: Request,
+  ) => string | readonly FilePart[] | undefined;
+};
+
+/** What an upload states of a file beside the display, each member as text. */
+const REPRESENTATION_FIELDS: {
+  readonly [field in RepresentationField]: (
+    request: PutRepresentationRequest,
+  ) => string | undefined;
 } = {
+  format: (request) => request.format,
+  rel: (request) => request.rel,
+  storageUri: (request) => request.storageUri,
+  language: (request) => request.language || undefined,
+};
+
+const REPRESENTATION_FORM: Members<
+  RepresentationUploadField,
+  PutRepresentationRequest
+> = {
+  ...REPRESENTATION_FIELDS,
+  file: (request) => [representationPartOf(request)],
+};
+
+const RESOURCE_FORM: Members<ResourceUploadField, PutBinaryRequest> = {
   name: (request) => request.name,
   format: (request) => request.format,
   storageUri: (request) => request.storageUri,
-  file: filePartOf,
+  file: (request) => [filePartOf(request, request.name)],
   entityTypes: (request) =>
     request.entityTypes && request.entityTypes.length > 0
       ? JSON.stringify(request.entityTypes, refuseNonFinite)
@@ -61,28 +95,73 @@ const UPLOAD_FORM: {
       : String(request.archiveOriginal),
   isDraft: (request) =>
     request.isDraft === undefined ? undefined : String(request.isDraft),
+  representationFields: (request) =>
+    request.representations && request.representations.length > 0
+      ? JSON.stringify(
+          request.representations.map(representationFieldsOf),
+          refuseNonFinite,
+        )
+      : undefined,
+  representation: (request) =>
+    request.representations?.map(representationPartOf),
 };
 
-/**
- * The file part's name and type: a `File`'s own, and for any other bytes the
- * resource's name and format.
- */
-function filePartOf(request: PutBinaryRequest): FilePart {
-  return typeof File !== 'undefined' && request.file instanceof File
-    ? {
-        filename: request.file.name,
-        type: request.file.type || 'application/octet-stream',
-      }
-    : { filename: request.name, type: request.format };
+/** What an upload states of `request`'s file, by its members' names: one it does not state is left out as JSON is written. */
+function representationFieldsOf(
+  request: PutRepresentationRequest,
+): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(REPRESENTATION_FIELDS).map(([field, encode]) => [
+      field,
+      encode(request),
+    ]),
+  );
 }
 
-/** An upload's body, but for the file's own bytes. */
+/** The part of a file beside the display: a `File`'s own name, and for any other bytes the last segment of where they go. */
+function representationPartOf(request: PutRepresentationRequest): FilePart {
+  const { storageUri } = request;
+  return filePartOf(request, storageUri.slice(storageUri.lastIndexOf('/') + 1));
+}
+
+/**
+ * The part of a file: a `File`'s own name and type, and for any other bytes
+ * `name` and the format the upload states. A format that holds a line break
+ * would write a header of its own in the part, and is refused; the type of a
+ * `File` can hold none.
+ */
+function filePartOf(
+  { file, format }: { file: ByteSource; format: string },
+  name: string,
+): FilePart {
+  if (/[\r\n]/.test(format))
+    throw new TransportError(
+      `the format of an upload's file holds a line break: ${JSON.stringify(format)}`,
+      'error',
+    );
+  return typeof File !== 'undefined' && file instanceof File
+    ? {
+        filename: file.name,
+        type: file.type || 'application/octet-stream',
+        source: file,
+      }
+    : { filename: name, type: format, source: file };
+}
+
+/** A file an upload brings, and the form's bytes that go before its own. */
+export interface UploadFile {
+  /** The end of the file before it, the members between them, and its own part's headers. */
+  readonly before: Uint8Array<ArrayBuffer>;
+  readonly source: ByteSource;
+}
+
+/** An upload's body, but for its files' own bytes. */
 export interface UploadForm {
   /** The body's media type, which names its boundary. */
   readonly contentType: string;
-  /** Every member before the file, and the file part's own headers. */
-  readonly before: Uint8Array<ArrayBuffer>;
-  /** The end of the file part, every member after it, and the body's end. */
+  /** The upload's files, in the order their bytes are sent. */
+  readonly files: readonly UploadFile[];
+  /** The end of the last file's part, every member after it, and the body's end. */
   readonly after: Uint8Array<ArrayBuffer>;
 }
 
@@ -93,34 +172,44 @@ const quoted = (text: string): string =>
 /** A text value as `FormData` sends it: each line break a CRLF. */
 const lines = (text: string): string => text.replace(/\r\n|\r|\n/g, '\r\n');
 
-/** `request`'s multipart body around its file's bytes. */
-export function uploadFormOf(request: PutBinaryRequest): UploadForm {
+/** The multipart body of the upload that makes the resource `request` states. */
+export const resourceFormOf = (request: PutBinaryRequest): UploadForm =>
+  formOf(RESOURCE_FORM, request);
+
+/** The multipart body of the upload that adds `request`'s file to a resource. */
+export const representationFormOf = (
+  request: PutRepresentationRequest,
+): UploadForm => formOf(REPRESENTATION_FORM, request);
+
+function formOf<Request>(
+  members: Members<string, Request>,
+  request: Request,
+): UploadForm {
   const boundary = `----XynologUpload${uuidV4().replace(/-/g, '')}`;
-  let before = '';
-  let after: string | undefined;
-  for (const [field, encode] of Object.entries(UPLOAD_FORM)) {
+  const encoder = new TextEncoder();
+  const files: UploadFile[] = [];
+  let written = '';
+  for (const [field, encode] of Object.entries(members)) {
     const value = encode(request);
     if (value === undefined) continue;
+    const opening =
+      `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="${quoted(lines(field))}"`;
     if (typeof value === 'string') {
-      const part =
-        `--${boundary}\r\n` +
-        `Content-Disposition: form-data; name="${quoted(lines(field))}"\r\n\r\n` +
-        `${lines(value)}\r\n`;
-      if (after === undefined) before += part;
-      else after += part;
+      written += `${opening}\r\n\r\n${lines(value)}\r\n`;
       continue;
     }
-    before +=
-      `--${boundary}\r\n` +
-      `Content-Disposition: form-data; name="${quoted(lines(field))}"; filename="${quoted(value.filename)}"\r\n` +
-      `Content-Type: ${value.type}\r\n\r\n`;
-    after = '\r\n';
+    for (const { filename, type, source } of value) {
+      written +=
+        `${opening}; filename="${quoted(filename)}"\r\n` +
+        `Content-Type: ${type}\r\n\r\n`;
+      files.push({ before: encoder.encode(written), source });
+      written = '\r\n';
+    }
   }
-  if (after === undefined) throw new Error('an upload names no file part');
-  const encoder = new TextEncoder();
   return {
     contentType: `multipart/form-data; boundary=${boundary}`,
-    before: encoder.encode(before),
-    after: encoder.encode(`${after}--${boundary}--\r\n`),
+    files,
+    after: encoder.encode(`${written}--${boundary}--\r\n`),
   };
 }

@@ -16,7 +16,7 @@ public data class UploadProgressProgress(
     public val phase: UploadProgressProgressPhase = UploadProgressProgressPhase.Progress,
     /** How many bytes are sent so far. */
     public val bytesUploaded: Long,
-    /** How many bytes the upload is: its ByteSource's length. Absent when the source states none. */
+    /** How many bytes the upload is: the length of its ByteSource, or of all of them together. Absent when one states none. */
     public val totalBytes: Long? = null,
 ) : UploadProgress {
     /** How Java makes a `UploadProgressProgress`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

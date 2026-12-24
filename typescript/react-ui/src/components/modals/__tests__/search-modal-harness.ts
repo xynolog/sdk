@@ -65,7 +65,7 @@ export const buildResource = (
   '@id': id,
   name,
   description,
-  representations: [{ mediaType: 'text/plain', isPrimary: true }],
+  representations: [{ mediaType: 'text/plain', rel: 'display' }],
 });
 
 export const searchTranslations = {

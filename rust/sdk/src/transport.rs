@@ -26,9 +26,10 @@ use crate::required::{fault_of, schema};
 use crate::types::ConnectionState;
 use crate::types::ResourceRepresentationStream;
 use crate::types::{
-    AnchoredTextAnswer, CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse,
-    HealthResponse, MediaTokenResponse, ProtectedResourceMetadata, PutBinaryRequest,
-    ResourceRepresentation, StatusResponse, UploadProgress, UploadProgressFinished, UserResponse,
+    AddRepresentationResponse, AnchoredTextAnswer, CreateResourceResponse, GetAnnotationsResponse,
+    GetResourceResponse, HealthResponse, MediaTokenResponse, ProtectedResourceMetadata,
+    PutBinaryRequest, PutRepresentationRequest, ResourceRepresentation, StatusResponse,
+    UploadProgress, UploadProgressFinished, UserResponse,
 };
 use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, ResourceId, Schema, TraceCarrier};
 use futures_core::Stream;
@@ -520,30 +521,32 @@ pub fn unsubscribed(channel: &str) -> BusRequestError {
 // ── Content ─────────────────────────────────────────────────────────────
 
 /// An upload in flight. As a stream it gives what the upload reports as it
-/// goes, and ends when the upload has; awaited, it gives the id of the
-/// resource created. Dropped, it is cancelled: nothing more is sent.
+/// goes, and ends when the upload has; awaited, it gives `T`, what the
+/// knowledge base answered. Dropped, it is cancelled: nothing more is sent.
 ///
 /// As a stream, it reports `started` with the upload's size before any bytes
 /// are sent, `progress` as they are sent, and `finished` with the resource
-/// made, once the knowledge base has answered. Its size is every byte sent
-/// for it: over HTTP, the whole request body. An upload that fails ends its
+/// made or added to, once the knowledge base has answered. Its size is the
+/// bytes of all its files together, never the body around them, and is stated
+/// when the source of each states its own. An upload that fails ends its
 /// stream without `finished`, and awaiting it gives the failure.
-pub struct Upload {
+pub struct Upload<T> {
     reports: mpsc::UnboundedReceiver<UploadProgress>,
-    sending: Option<BoxFuture<'static, Result<CreateResourceResponse, TransportError>>>,
-    outcome: Option<Result<CreateResourceResponse, TransportError>>,
+    sending: Option<BoxFuture<'static, Result<(ResourceId, T), TransportError>>>,
+    outcome: Option<Result<(ResourceId, T), TransportError>>,
     /// Whether the stream has given its last report.
     ended: bool,
 }
 
-impl Upload {
+impl<T> Upload<T> {
     /// An upload `sending` performs. Its transport sends `started` and each
-    /// `progress` to the sender `reports` is the other end of, and `finished`
-    /// is reported from what `sending` answers.
+    /// `progress` to the sender `reports` is the other end of. `sending`
+    /// gives the resource the upload is of, which `finished` reports, and
+    /// what awaiting the upload gives.
     pub fn new(
         reports: mpsc::UnboundedReceiver<UploadProgress>,
-        sending: BoxFuture<'static, Result<CreateResourceResponse, TransportError>>,
-    ) -> Upload {
+        sending: BoxFuture<'static, Result<(ResourceId, T), TransportError>>,
+    ) -> Upload<T> {
         Upload {
             reports,
             sending: Some(sending),
@@ -562,7 +565,7 @@ impl Upload {
     }
 }
 
-impl Stream for Upload {
+impl<T: Unpin> Stream for Upload<T> {
     type Item = UploadProgress;
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
@@ -575,8 +578,8 @@ impl Stream for Upload {
             return Poll::Pending;
         }
         let finished = match &self.outcome {
-            Some(Ok(created)) if !self.ended => Some(UploadProgress::Finished(
-                UploadProgressFinished::new(created.resource_id.clone()),
+            Some(Ok((resource_id, _))) if !self.ended => Some(UploadProgress::Finished(
+                UploadProgressFinished::new(resource_id.clone()),
             )),
             _ => None,
         };
@@ -585,8 +588,8 @@ impl Stream for Upload {
     }
 }
 
-impl IntoFuture for Upload {
-    type Output = Result<CreateResourceResponse, TransportError>;
+impl<T: Send + 'static> IntoFuture for Upload<T> {
+    type Output = Result<T, TransportError>;
     type IntoFuture = BoxFuture<'static, Self::Output>;
 
     fn into_future(mut self) -> Self::IntoFuture {
@@ -594,7 +597,7 @@ impl IntoFuture for Upload {
             std::future::poll_fn(|cx| {
                 self.drive(cx);
                 match self.outcome.take() {
-                    Some(outcome) => Poll::Ready(outcome),
+                    Some(outcome) => Poll::Ready(outcome.map(|(_, answer)| answer)),
                     None => Poll::Pending,
                 }
             })
@@ -606,19 +609,30 @@ impl IntoFuture for Upload {
 /// Bytes, which never ride the bus, a resource's description as linked data,
 /// its annotations and its anchored text.
 pub trait ContentTransport: Send + Sync + 'static {
-    /// Upload `request`'s bytes as a new resource.
-    fn put_binary(&self, request: PutBinaryRequest) -> Upload;
+    /// Upload `request`'s bytes as a new resource's display, and its further
+    /// files with it.
+    fn put_binary(&self, request: PutBinaryRequest) -> Upload<CreateResourceResponse>;
 
-    /// A resource's bytes, unchanged, with their media type.
+    /// Upload one more file of a resource, beside its display.
+    fn put_representation(
+        &self,
+        resource_id: &ResourceId,
+        request: PutRepresentationRequest,
+    ) -> Upload<AddRepresentationResponse>;
+
+    /// A resource's bytes, unchanged, with their media type: its display's,
+    /// or, given a `checksum`, those of the representation that has it.
     fn get_binary<'a>(
         &'a self,
         resource_id: &'a ResourceId,
+        checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentation, TransportError>>;
 
     /// The same, as a stream.
     fn get_binary_stream<'a>(
         &'a self,
         resource_id: &'a ResourceId,
+        checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>>;
 
     /// A resource's description: itself and its annotations, as linked data.

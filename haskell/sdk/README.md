@@ -272,11 +272,15 @@ and completes the local bus. `Client.wire` is its typed wire bus; the namespace
 getters include `Client.browse`, `Client.gather` and `Client.match`.
 
 HTTP content supports scoped binary streams, buffered binary reads, metadata,
-annotations and anchored text. Uploads take generated `ResourceUploadMetadata`
-and a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
+annotations and anchored text. `Content.putBinary` uploads a resource, a
+`PutBinaryRequest`: the file its readers are shown, and in
+`putBinaryRequestRepresentations` any further ones, each a
+`PutRepresentationRequest` whose `putRepresentationRequestRel` says what it is
+for. `Content.putRepresentation` adds such a file to a resource there is. Each
+file is a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
 file for each sending and closes it however the sending ends. One upload has
-one length: the file's size when the upload begins, which every progress report
-states, so a sending that finds the file another size fails the upload as a
+one length: the size of its files when the upload begins, which every progress
+report states, so a sending that finds a file another size fails the upload as a
 source that gives other than its length, and it is not sent again. `Produced` is its length when it is known
 (`byteSourceLength`), and `byteSourceOpen`, which opens the bytes afresh, from
 the first, and releases what it opened when its callback returns. Those name
@@ -286,9 +290,10 @@ the source again, a retry and the resend after a renewed credential among
 them. Its idempotency key stays the same and
 progress never decreases across replay. A source that states no length is sent
 chunked, with no `Content-Length`. An upload reports `UploadProgressStarted`
-with the body's size, none for a source that states no length, before any bytes
-are sent; `UploadProgressProgress` as they are sent, with that size; and
-`UploadProgressFinished` with the resource the gateway's answer names; an empty
+with the size of its files together, none when one of them states no length,
+before any bytes are sent; `UploadProgressProgress` as they are sent, one count
+of all its files' bytes, with that size; and `UploadProgressFinished` with the
+resource they are of, once the gateway has answered; an empty
 source reports a progress of 0. One that fails reports no resource. A source that cannot be opened, whose
 read fails, or that gives other than the length it states, a held file that
 grows or shrinks as it is sent among them, ends the upload with
@@ -348,7 +353,9 @@ failure restarts it. On expiry it requests cancellation of the known job and
 raises `job.stalled`. `Yield.resource` takes a `PutBinaryRequest`, its bytes a
 `ByteSource`, and returns `Running UploadProgress CreateResourceResponse`,
 reporting started, byte progress and finished; abandoning its reader cancels
-the upload.
+the upload. `Yield.representation` adds a file to a resource, a
+`PutRepresentationRequest`, in the same way, and gives the
+`AddRepresentationResponse`: the file as the resource now holds it.
 
 Constructing an operation starts no work. `await` starts it and returns its
 terminal result; `withReports` instead supplies a `Stream (Of report) IO result`
@@ -419,7 +426,8 @@ readResourceName client identity =
 `Gather.resource` returns a complete `GatheredContext`. Buffered text reads use
 the media registry, MIME charset and byte-order mark rules; PDF text is read
 through `Browse.resourceAnchoredText`, and binary content through
-`Browse.resourceRepresentation` or its scoped stream.
+`Browse.resourceRepresentation` or its scoped stream: the resource's display,
+or, given a `representationChecksum`, the representation that has it.
 
 Persisted query documents and replay bookmarks share the application storage.
 Query behavior follows the
@@ -705,8 +713,9 @@ apply the same protocol constraints. Optional properties use `Maybe`, and are
 absent or a value.
 
 `Xynolog.Resources` reads a descriptor's primary representation, primary media
-type and entity types. Representation order decides which is primary; media
-types retain their case and parameters.
+type and entity types. The primary representation is the display, the one whose
+`rel` is `RepresentationRelDisplay`, wherever it is listed; a resource without
+one has none. Media types retain their case and parameters.
 
 Records preserve extra members when their schema permits them. Closed enums
 and unions are algebraic types. JSON numbers use `Integer` or `Scientific`,

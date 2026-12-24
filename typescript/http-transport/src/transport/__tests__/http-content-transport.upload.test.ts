@@ -37,9 +37,11 @@ import {
   AccessToken,
   baseUrl,
   byteSourceOf,
+  resourceId,
   type ByteSource,
   type PutBinaryProgress,
   type PutBinaryRequest,
+  type PutRepresentationRequest,
   type TransportTiming,
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
@@ -48,6 +50,8 @@ import { HttpContentTransport } from '../http-content-transport';
 import { HttpTransport } from '../http-transport';
 
 interface Received {
+  /** Its method and its path, as they arrived. */
+  asked: string;
   headers: IncomingMessage['headers'];
   /** How much of the body has been read off the connection. */
   bytes: number;
@@ -84,6 +88,7 @@ async function gateway(
   const received: Received[] = [];
   server = createServer((request, response) => {
     const record: Received = {
+      asked: `${request.method} ${request.url}`,
       headers: request.headers,
       bytes: 0,
       closed: false,
@@ -232,13 +237,52 @@ function counted(
   };
 }
 
-/** The file an upload's body carries, as the runtime's own form reads it. */
-async function fileOf(received: Received): Promise<Buffer> {
-  const form = await new Response(new Uint8Array(received.body!), {
+/** An upload's body, as the runtime's own form reads it. */
+const formOf = (received: Received): Promise<FormData> =>
+  new Response(new Uint8Array(received.body!), {
     headers: { 'content-type': received.headers['content-type']! },
   }).formData();
-  return Buffer.from(await (form.get('file') as File).arrayBuffer());
-}
+
+/** The head of each of an upload's file parts, as it was sent. */
+const headsOf = ({ headers, body }: Received): string[] =>
+  body!
+    .toString('latin1')
+    .split(`--${headers['content-type']!.split('boundary=')[1]!}`)
+    .map((part) =>
+      Buffer.from(part.slice(0, part.indexOf('\r\n\r\n')), 'latin1').toString(),
+    )
+    .filter((head) => head.includes('; filename='));
+
+/** Where a file goes, and the filename its part's head states for it: what would end the value, or the line, is written as `%XX`. */
+const FILENAMES = [
+  ['file://uploads/', ''],
+  [
+    'file://uploads/a "b"\\c\r\nX-Header: d é.txt',
+    'a %22b%22\\c%0D%0AX-Header: d é.txt',
+  ],
+] as const;
+
+/** Media types that would write a line of their own in a part's head. */
+const BROKEN_FORMATS = [
+  'image/png\r\nX-Header: d',
+  'image/png\r',
+  'image/png\n',
+];
+
+/** What an upload is refused with whose format is `format`. */
+const brokenFormat = (format: string): TransportError =>
+  new TransportError(
+    `the format of an upload's file holds a line break: ${JSON.stringify(format)}`,
+    'error',
+  );
+
+/** The bytes of a file part. */
+const bytesOf = async (part: FormDataEntryValue | null): Promise<Buffer> =>
+  Buffer.from(await (part as File).arrayBuffer());
+
+/** The file an upload's body carries: a new resource's display, or the one added. */
+const fileOf = async (received: Received): Promise<Buffer> =>
+  bytesOf((await formOf(received)).get('file'));
 
 /**
  * `size` bytes that are not all alike: 0 to 250 over and over. Filled from
@@ -323,18 +367,14 @@ describe('an upload outside a browser', () => {
       onProgress: () => {},
     });
 
-    const [{ headers, body }] = received as [Received];
-    expect(headers.authorization).toBe('Bearer first');
-    const form = await new Response(new Uint8Array(body!), {
-      headers: { 'content-type': headers['content-type']! },
-    }).formData();
+    expect(received[0]!.headers.authorization).toBe('Bearer first');
+    const form = await formOf(received[0]!);
     expect(form.get('name')).toBe('Every byte');
     expect(form.get('format')).toBe('image/png');
     expect(form.get('storageUri')).toBe('file://uploads/every-byte.png');
     expect(form.get('language')).toBe('en');
-    const sent = form.get('file') as File;
-    expect(sent.type).toBe('image/png');
-    expect(Buffer.from(await sent.arrayBuffer()).equals(file)).toBe(true);
+    expect((form.get('file') as File).type).toBe('image/png');
+    expect((await bytesOf(form.get('file'))).equals(file)).toBe(true);
   });
 
   test('reports no more than the connection has taken', async () => {
@@ -1047,4 +1087,554 @@ describe('an upload of a source the SDK opens, outside a browser', () => {
       expect(tally).toEqual({ opened: 1, released: 1 });
     });
   }
+});
+
+describe('an upload of several files, outside a browser', () => {
+  /** An upload of `display`, and beside it the drawing it was made from and a smaller picture. */
+  const withFurther = (
+    display: ByteSource,
+    drawing: ByteSource,
+    thumbnail: ByteSource,
+  ): PutBinaryRequest => ({
+    ...upload(bytes(0), display),
+    representations: [
+      {
+        file: drawing,
+        format: 'application/vnd.apple.drawing',
+        rel: 'source',
+        storageUri: 'file://uploads/every-byte.drawing',
+        language: 'fr',
+      },
+      {
+        file: thumbnail,
+        format: 'image/webp',
+        rel: 'thumbnail',
+        storageUri: 'file://uploads/small/every-byte.webp',
+      },
+    ],
+  });
+
+  test('each further file arrives as its own part, in order, its bytes unchanged, and what is stated of them as one JSON list', async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+    const [display, drawing, thumbnail] = [
+      bytes(200 * 1024),
+      bytes(100 * 1024 + 3),
+      bytes(7),
+    ] as const;
+
+    await expect(
+      content.putBinary(
+        withFurther(
+          new Blob([new Uint8Array(display)]),
+          counted(drawing, drawing.length).source,
+          byteSourceOf(thumbnail),
+        ),
+        { auth: TOKEN },
+      ),
+    ).resolves.toEqual({ resourceId: 'uploaded' });
+
+    const form = await formOf(received[0]!);
+    expect((await bytesOf(form.get('file'))).equals(display)).toBe(true);
+    const parts = form.getAll('representation') as File[];
+    expect(parts.map(({ name, type }) => ({ name, type }))).toEqual([
+      { name: 'every-byte.drawing', type: 'application/vnd.apple.drawing' },
+      { name: 'every-byte.webp', type: 'image/webp' },
+    ]);
+    expect((await bytesOf(parts[0]!)).equals(drawing)).toBe(true);
+    expect((await bytesOf(parts[1]!)).equals(thumbnail)).toBe(true);
+    expect(form.getAll('representationFields')).toHaveLength(1);
+    expect(JSON.parse(form.get('representationFields') as string)).toEqual([
+      {
+        format: 'application/vnd.apple.drawing',
+        rel: 'source',
+        storageUri: 'file://uploads/every-byte.drawing',
+        language: 'fr',
+      },
+      {
+        format: 'image/webp',
+        rel: 'thumbnail',
+        storageUri: 'file://uploads/small/every-byte.webp',
+      },
+    ]);
+  });
+
+  test("a further file's filename is the last segment of where it goes, and writes nothing else in its part's head", async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+
+    await content.putBinary(
+      {
+        ...upload(bytes(1)),
+        representations: FILENAMES.map(([storageUri]) => ({
+          file: byteSourceOf(bytes(1)),
+          format: 'text/plain',
+          rel: 'other',
+          storageUri,
+        })),
+      },
+      { auth: TOKEN },
+    );
+
+    expect(headsOf(received[0]!)).toEqual([
+      '\r\nContent-Disposition: form-data; name="file"; filename="Every byte"\r\nContent-Type: image/png',
+      ...FILENAMES.map(
+        ([, filename]) =>
+          `\r\nContent-Disposition: form-data; name="representation"; filename="${filename}"\r\nContent-Type: text/plain`,
+      ),
+    ]);
+  });
+
+  for (const format of BROKEN_FORMATS) {
+    test(`a file whose format is ${JSON.stringify(format)}, the display or a further one, is refused with a TransportError coded error: no source is opened, and nothing is sent`, async () => {
+      const { url, received } = await gateway(accepts);
+      const { content, errors } = contentOf(url);
+      const display = counted(bytes(1024), 1024);
+      const further = counted(bytes(7), 7);
+      const beside: PutRepresentationRequest = {
+        file: further.source,
+        format: 'text/plain',
+        rel: 'other',
+        storageUri: 'file://uploads/beside.txt',
+      };
+      const request = upload(bytes(0), display.source);
+
+      for (const refused of [
+        { ...request, format, representations: [beside] },
+        { ...request, representations: [{ ...beside, format }] },
+        // A `File` has a type of its own, which its part states; its format is refused all the same.
+        { ...request, format, file: new File(['x'], 'x.png') },
+      ])
+        await expect(
+          content.putBinary(refused, { auth: TOKEN }),
+        ).rejects.toEqual(brokenFormat(format));
+
+      expect(received).toEqual([]);
+      for (const { tally } of [display, further])
+        expect(tally).toEqual({ opened: 0, released: 0 });
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("progress is one count of all the files' bytes, its total the sum of their lengths, and the length stated is the whole body's", async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+    const [display, drawing, thumbnail] = [
+      counted(bytes(200 * 1024), 200 * 1024),
+      counted(bytes(100 * 1024), 100 * 1024),
+      counted(bytes(0), 0),
+    ] as const;
+    const reports: Report[] = [];
+
+    await content.putBinary(
+      withFurther(display.source, drawing.source, thumbnail.source),
+      { auth: TOKEN, onProgress: (report) => reports.push(report) },
+    );
+
+    const total = 300 * 1024;
+    expect(reports.map((report) => report.totalBytes)).toEqual(
+      reports.map(() => total),
+    );
+    reports.reduce((before, report) => {
+      expect(report.bytesUploaded).toBeGreaterThan(before);
+      return report.bytesUploaded;
+    }, 0);
+    expect(
+      reports.map((report) => report.bytesUploaded),
+      'the count goes on from one file to the next',
+    ).toContain(200 * 1024);
+    expect(reports.at(-1)!.bytesUploaded).toBe(total);
+    expect(received[0]!.headers['content-length']).toBe(
+      String(received[0]!.bytes),
+    );
+    for (const { tally } of [display, drawing, thumbnail])
+      expect(tally).toEqual({ opened: 1, released: 1 });
+  });
+
+  test('one source that states no length leaves the upload with no total, and it is sent chunked', async () => {
+    const { url, received } = await gateway(accepts);
+    const { content } = contentOf(url);
+    const drawing = bytes(100 * 1024);
+    const reports: Report[] = [];
+
+    await content.putBinary(
+      withFurther(
+        byteSourceOf(bytes(1024)),
+        counted(drawing).source,
+        byteSourceOf(bytes(7)),
+      ),
+      { auth: TOKEN, onProgress: (report) => reports.push(report) },
+    );
+
+    for (const report of reports)
+      expect(report).not.toHaveProperty('totalBytes');
+    expect(reports.at(-1)!.bytesUploaded).toBe(1024 + drawing.length + 7);
+    expect(received[0]!.headers['content-length']).toBeUndefined();
+    expect(received[0]!.headers['transfer-encoding']).toBe('chunked');
+  });
+
+  test('files of no bytes are reported once, as none sent', async () => {
+    const { url } = await gateway(accepts);
+    const { content } = contentOf(url);
+    const reports: Report[] = [];
+
+    await content.putBinary(
+      withFurther(new Blob([]), new Blob([]), new Blob([])),
+      { auth: TOKEN, onProgress: (report) => reports.push(report) },
+    );
+
+    expect(reports).toEqual([{ bytesUploaded: 0, totalBytes: 0 }]);
+  });
+
+  test('given no answer, it is sent once more: each file opened again, and the same key and bytes', async () => {
+    const { url, received } = await gateway(
+      (request, response, record, nth) => {
+        if (nth === 1) {
+          request.socket.destroy();
+          return;
+        }
+        accepts(request, response, record, nth);
+      },
+    );
+    const { content, errors } = contentOf(url);
+    const files = [
+      counted(bytes(1024), 1024),
+      counted(bytes(2048), 2048),
+      counted(bytes(5)),
+    ] as const;
+
+    await content.putBinary(
+      withFurther(files[0].source, files[1].source, files[2].source),
+      { auth: TOKEN },
+    );
+
+    expect(received).toHaveLength(2);
+    expect(received[1]!.headers['idempotency-key']).toBe(
+      received[0]!.headers['idempotency-key'],
+    );
+    expect(received[1]!.body!.equals(received[0]!.body!)).toBe(true);
+    for (const { tally } of files)
+      expect(tally).toEqual({ opened: 2, released: 2 });
+    expect(errors).toEqual([]);
+  });
+
+  test('a further file whose source fails as it is read ends the upload with a TransportError coded error, reported and not sent again, and every opening is released', async () => {
+    const { url, received } = await gateway(() => {});
+    const { content, errors } = contentOf(url);
+    const display = counted(bytes(1024), 1024);
+    const thumbnail = counted(bytes(7), 7);
+    const failing: ByteSource = {
+      open: () =>
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            controller.error(new Error('the disk went away'));
+          },
+        }),
+    };
+
+    const failure = await content
+      .putBinary(withFurther(display.source, failing, thumbnail.source), {
+        auth: TOKEN,
+      })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(TransportError);
+    expect(failure).toMatchObject({
+      code: 'error',
+      message: "the upload's source could not be read: the disk went away",
+    });
+    expect(display.tally).toEqual({ opened: 1, released: 1 });
+    expect(thumbnail.tally.released).toBe(thumbnail.tally.opened);
+    await pause(REQUEST_RETRY_PAUSE_MS + 100);
+    expect(received.length).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([failure]);
+  });
+
+  for (const [gives, states] of [
+    [1024, 1025],
+    [1024, 1023],
+  ] as const) {
+    test(`a further file that gives ${gives} bytes and states ${states} ends the upload with a TransportError coded error, whatever the others give, and every opening is released`, async () => {
+      const { url } = await gateway(() => {});
+      const { content, errors } = contentOf(url);
+      const files = [
+        counted(bytes(2048), 2048),
+        counted(bytes(gives), states),
+        counted(bytes(7), 7),
+      ] as const;
+
+      const failure = await content
+        .putBinary(
+          withFurther(files[0].source, files[1].source, files[2].source),
+          { auth: TOKEN },
+        )
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect((failure as TransportError).code).toBe('error');
+      expect(files[1].tally.opened).toBe(1);
+      for (const { tally } of files) expect(tally.released).toBe(tally.opened);
+      expect(errors).toEqual([failure]);
+    });
+  }
+
+  test('cancelled as a further file is sent, it releases every opening', async () => {
+    const { url, stalled } = await stalling();
+    const { content, errors } = contentOf(url);
+    const display = counted(bytes(1024), 1024);
+    const drawing = counted(Buffer.alloc(32 * 1024 * 1024));
+    const caller = new AbortController();
+
+    const settled = content
+      .putBinary(withFurther(display.source, drawing.source, new Blob([])), {
+        auth: TOKEN,
+        signal: caller.signal,
+      })
+      .catch((error: unknown) => error);
+    await stalled;
+    expect(display.tally).toEqual({ opened: 1, released: 1 });
+    expect(drawing.tally).toEqual({ opened: 1, released: 0 });
+    caller.abort();
+
+    expect(await settled).toBe(caller.signal.reason);
+    await until(
+      'the opening to be released',
+      () => drawing.tally.released === 1,
+    );
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('a file added to a resource, outside a browser', () => {
+  const RESOURCE = resourceId('res-1');
+
+  /** What the gateway answers of the file added. */
+  const ANSWER = {
+    representation: {
+      mediaType: 'application/vnd.apple.drawing',
+      rel: 'source',
+      storageUri: 'file://uploads/sketch.drawing',
+      checksum: 'a'.repeat(64),
+      byteSize: 1024,
+    },
+  };
+
+  const adds: Answer = (_request, response) => {
+    response.writeHead(202, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(ANSWER));
+  };
+
+  const added = (
+    file: ByteSource,
+    more: { language?: string } = {},
+  ): PutRepresentationRequest => ({
+    file,
+    format: 'application/vnd.apple.drawing',
+    rel: 'source',
+    storageUri: 'file://uploads/sketch.drawing',
+    ...more,
+  });
+
+  test("is POSTed to the resource's representations, its id one segment of the path, and resolves with the representation answered", async () => {
+    const { url, received } = await gateway(adds);
+    const { content } = contentOf(url);
+    const file = bytes(1024);
+
+    // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
+    const answer = await content.putRepresentation(
+      'what? 100% #1/x' as never,
+      added(new Blob([new Uint8Array(file)]), { language: 'en' }),
+      { auth: TOKEN },
+    );
+
+    expect(answer).toEqual(ANSWER);
+    expect(received[0]!.asked).toBe(
+      'POST /resources/what%3F%20100%25%20%231%2Fx/representations',
+    );
+    expect(received[0]!.headers.authorization).toBe('Bearer first');
+    const form = await formOf(received[0]!);
+    expect([...form.keys()].sort()).toEqual([
+      'file',
+      'format',
+      'language',
+      'rel',
+      'storageUri',
+    ]);
+    expect(form.get('format')).toBe('application/vnd.apple.drawing');
+    expect(form.get('rel')).toBe('source');
+    expect(form.get('storageUri')).toBe('file://uploads/sketch.drawing');
+    expect(form.get('language')).toBe('en');
+    const part = form.get('file') as File;
+    expect({ name: part.name, type: part.type }).toEqual({
+      name: 'sketch.drawing',
+      type: 'application/vnd.apple.drawing',
+    });
+    expect((await bytesOf(part)).equals(file)).toBe(true);
+  });
+
+  for (const [storageUri, filename] of FILENAMES) {
+    test(`that goes to ${JSON.stringify(storageUri)} has a filename that writes nothing else in its part's head`, async () => {
+      const { url, received } = await gateway(adds);
+      const { content } = contentOf(url);
+
+      await content.putRepresentation(
+        RESOURCE,
+        { ...added(new Blob(['x'])), storageUri },
+        { auth: TOKEN },
+      );
+
+      expect(headsOf(received[0]!)).toEqual([
+        `\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: application/vnd.apple.drawing`,
+      ]);
+    });
+  }
+
+  for (const format of BROKEN_FORMATS) {
+    test(`whose format is ${JSON.stringify(format)} is refused with a TransportError coded error: its source is not opened, and nothing is sent`, async () => {
+      const { url, received } = await gateway(adds);
+      const { content, errors } = contentOf(url);
+      const { source, tally } = counted(bytes(1024), 1024);
+
+      await expect(
+        content.putRepresentation(
+          RESOURCE,
+          { ...added(source), format },
+          { auth: TOKEN },
+        ),
+      ).rejects.toEqual(brokenFormat(format));
+
+      expect(received).toEqual([]);
+      expect(tally).toEqual({ opened: 0, released: 0 });
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('sends no language where none is stated', async () => {
+    const { url, received } = await gateway(adds);
+    const { content } = contentOf(url);
+
+    await content.putRepresentation(RESOURCE, added(new Blob(['x'])), {
+      auth: TOKEN,
+    });
+
+    expect((await formOf(received[0]!)).has('language')).toBe(false);
+  });
+
+  test('reports its progress, of the length its source states', async () => {
+    const { url, received } = await gateway(adds);
+    const { content } = contentOf(url);
+    const file = bytes(200 * 1024);
+    const { source, tally } = counted(file, file.length);
+    const reports: Report[] = [];
+
+    await content.putRepresentation(RESOURCE, added(source), {
+      auth: TOKEN,
+      onProgress: (report) => reports.push(report),
+    });
+
+    expect(reports.length).toBeGreaterThan(1);
+    expect(reports.at(-1)).toEqual({
+      bytesUploaded: file.length,
+      totalBytes: file.length,
+    });
+    expect(received[0]!.headers['content-length']).toBe(
+      String(received[0]!.bytes),
+    );
+    expect(tally).toEqual({ opened: 1, released: 1 });
+  });
+
+  test('given no answer, it is sent once more with the same key and bytes, and reports nothing', async () => {
+    const { url, received } = await gateway(
+      (request, response, record, nth) => {
+        if (nth === 1) {
+          request.socket.destroy();
+          return;
+        }
+        adds(request, response, record, nth);
+      },
+    );
+    const { content, errors } = contentOf(url);
+    const { source, tally } = counted(bytes(1024), 1024);
+
+    await expect(
+      content.putRepresentation(RESOURCE, added(source), { auth: TOKEN }),
+    ).resolves.toEqual(ANSWER);
+
+    expect(received).toHaveLength(2);
+    expect(received[0]!.headers['idempotency-key']).toEqual(expect.any(String));
+    expect(received[1]!.headers['idempotency-key']).toBe(
+      received[0]!.headers['idempotency-key'],
+    );
+    expect(received[1]!.body!.equals(received[0]!.body!)).toBe(true);
+    expect(tally).toEqual({ opened: 2, released: 2 });
+    expect(errors).toEqual([]);
+  });
+
+  test('refused its credential, it is sent again with a renewed token and the same key', async () => {
+    const { url, received } = await gateway(
+      (request, response, record, nth) => {
+        if (nth === 1) {
+          response.writeHead(401, { 'content-type': 'application/json' });
+          response.end(JSON.stringify({ error: 'The token has expired' }));
+          return;
+        }
+        adds(request, response, record, nth);
+      },
+    );
+    const { content, errors } = contentOf(url, {
+      tokenRefresher: async () => 'second',
+    });
+
+    await expect(
+      content.putRepresentation(RESOURCE, added(new Blob(['x'])), {
+        auth: TOKEN,
+      }),
+    ).resolves.toEqual(ANSWER);
+
+    expect(received.map((record) => record.headers.authorization)).toEqual([
+      'Bearer first',
+      'Bearer second',
+    ]);
+    expect(received[1]!.headers['idempotency-key']).toBe(
+      received[0]!.headers['idempotency-key'],
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test('refused, it fails as the refusal says, reported once and not sent again', async () => {
+    const { url, received } = await gateway((_request, response) => {
+      response.writeHead(404, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ error: 'Resource not found' }));
+    });
+    const { content, errors } = contentOf(url);
+
+    const failure = await content
+      .putRepresentation(RESOURCE, added(new Blob(['x'])), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({
+      name: 'APIError',
+      code: 'not-found',
+      status: 404,
+    });
+    expect(received).toHaveLength(1);
+    expect(errors).toEqual([failure]);
+  });
+
+  test('answered with what is no representation, it is refused as the answer it is not', async () => {
+    const { url } = await gateway(accepts);
+    const { content, errors } = contentOf(url);
+
+    const failure = await content
+      .putRepresentation(RESOURCE, added(new Blob(['x'])), { auth: TOKEN })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({
+      name: 'APIError',
+      code: 'error',
+      message:
+        'POST /resources/res-1/representations answered what is not its declared body: it has no `representation`',
+    });
+    expect(errors).toEqual([failure]);
+  });
 });

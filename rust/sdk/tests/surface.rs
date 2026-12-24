@@ -30,7 +30,10 @@ use xynolog::testing::{
     create_test_client,
 };
 use xynolog::transport::Frame;
-use xynolog::types::{Envelope, GatherAnnotationOptions, PutBinaryRequest, byte_source_of};
+use xynolog::types::{
+    Envelope, GatherAnnotationOptions, PutBinaryRequest, PutRepresentationRequest, ResourceId,
+    byte_source_of,
+};
 
 /// The table's fixtures, by name. Each is named here: a fixture the table
 /// gains does not compile until it is listed.
@@ -147,6 +150,18 @@ impl Args {
     }
 }
 
+/// A file of a resource beside its display, as a case states it.
+fn representation(stated: &Value) -> PutRepresentationRequest {
+    let stated = Args(object(stated));
+    PutRepresentationRequest {
+        file: byte_source_of(stated.text("file")),
+        format: stated.text("format"),
+        rel: stated.typed("rel"),
+        storage_uri: stated.text("storageUri"),
+        language: stated.optional_text("language"),
+    }
+}
+
 /// Start `namespace.method` as the case states it. A call that is awaited is
 /// driven on its own task, and what it resolves with is not this test's to
 /// judge: the case holds what it did, not what it was answered.
@@ -214,14 +229,18 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
         }
         ("browse", "resourceRepresentation") => {
             let resource_id = args.text("resourceId");
-            go!(client.browse.resource_representation(&as_id(&resource_id)))
+            let checksum = args.optional_text("checksum");
+            go!(client
+                .browse
+                .resource_representation(&as_id(&resource_id), checksum.as_deref()))
         }
         ("browse", "resourceRepresentationStream") => {
             let resource_id = args.text("resourceId");
+            let checksum = args.optional_text("checksum");
             tokio::spawn(async move {
                 let _ = client
                     .browse
-                    .resource_representation_stream(&as_id(&resource_id))
+                    .resource_representation_stream(&as_id(&resource_id), checksum.as_deref())
                     .await
                     .map(|_| ());
             });
@@ -367,18 +386,15 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             .fresh()),
 
         ("yield", "resource") => {
-            let data = object(&args.0["data"]);
-            let stated = |name: &str| {
-                data.get(name)
-                    .and_then(Value::as_str)
-                    .unwrap_or_else(|| panic!("the upload states no {name}"))
-                    .to_owned()
-            };
+            let data = Args(object(&args.0["data"]));
+            let representations: Option<Vec<Value>> = data.given("representations");
             let upload = client.yield_.resource(PutBinaryRequest {
-                name: stated("name"),
-                file: byte_source_of(stated("file")),
-                format: stated("format"),
-                storage_uri: stated("storageUri"),
+                name: data.text("name"),
+                file: byte_source_of(data.text("file")),
+                format: data.text("format"),
+                storage_uri: data.text("storageUri"),
+                representations: representations
+                    .map(|further| further.iter().map(representation).collect()),
                 entity_types: None,
                 language: None,
                 source_annotation_id: None,
@@ -391,6 +407,13 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 clone_token: None,
                 archive_original: None,
             });
+            go!(upload.into_future())
+        }
+        ("yield", "representation") => {
+            let upload = client.yield_.representation(
+                &as_id(&args.text("resourceId")),
+                representation(&args.0["data"]),
+            );
             go!(upload.into_future())
         }
         ("yield", "delegate") => {
@@ -534,15 +557,57 @@ async fn eventually<T>(what: &str, mut seen: impl FnMut() -> Option<T>) -> T {
     panic!("{what} did not happen");
 }
 
+/// What a read of a resource's bytes was given.
+fn read_of(resource_id: &ResourceId, checksum: Option<&str>) -> Value {
+    let mut given = json!({ "resourceId": resource_id });
+    if let Some(checksum) = checksum {
+        object_of(&mut given).insert("checksum".to_owned(), json!(checksum));
+    }
+    given
+}
+
+/// What an upload of a file beside a resource's display was given.
+fn sent_as(request: &PutRepresentationRequest, bytes: &[u8]) -> Value {
+    let mut given = json!({
+        "content": String::from_utf8_lossy(bytes),
+        "format": request.format,
+        "rel": request.rel,
+        "storageUri": request.storage_uri,
+    });
+    if let Some(language) = &request.language {
+        object_of(&mut given).insert("language".to_owned(), json!(language));
+    }
+    given
+}
+
 /// The content transport's name for a call, and what the call was given.
 fn content_call(call: &ContentCall) -> (&'static str, Value) {
     match call {
-        ContentCall::GetBinary(id) => ("getBinary", json!({ "resourceId": id })),
-        ContentCall::GetBinaryStream(id) => ("getBinaryStream", json!({ "resourceId": id })),
+        ContentCall::GetBinary {
+            resource_id,
+            checksum,
+        } => ("getBinary", read_of(resource_id, checksum.as_deref())),
+        ContentCall::GetBinaryStream {
+            resource_id,
+            checksum,
+        } => ("getBinaryStream", read_of(resource_id, checksum.as_deref())),
         ContentCall::GetResourceGraph(id) => ("getResourceGraph", json!({ "resourceId": id })),
         ContentCall::GetAnnotations(id) => ("getAnnotations", json!({ "resourceId": id })),
         ContentCall::GetAnchoredText(id) => ("getAnchoredText", json!({ "resourceId": id })),
-        ContentCall::PutBinary { request, bytes } => {
+        ContentCall::PutRepresentation {
+            resource_id,
+            request,
+            bytes,
+        } => {
+            let mut given = sent_as(request, bytes);
+            object_of(&mut given).insert("resourceId".to_owned(), json!(resource_id));
+            ("putRepresentation", given)
+        }
+        ContentCall::PutBinary {
+            request,
+            bytes,
+            representations,
+        } => {
             let mut given = json!({
                 "name": request.name,
                 "content": String::from_utf8_lossy(bytes),
@@ -551,6 +616,14 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
             });
             if let Some(token) = &request.clone_token {
                 object_of(&mut given).insert("cloneToken".to_owned(), json!(token));
+            }
+            if let Some(further) = &request.representations {
+                let further: Vec<Value> = further
+                    .iter()
+                    .zip(representations)
+                    .map(|(further, bytes)| sent_as(further, bytes))
+                    .collect();
+                object_of(&mut given).insert("representations".to_owned(), json!(further));
             }
             ("putBinary", given)
         }

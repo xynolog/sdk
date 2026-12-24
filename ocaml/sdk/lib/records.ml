@@ -1547,6 +1547,18 @@ module Image = struct
     fun (Image value) -> json_string value
 end
 
+module Memory_limit = struct
+  type t = Memory_limit of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Memory_limit value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Memory_limit value) -> json_string value
+end
+
 module Neo4j_uri = struct
   type t = Neo4j_uri of string
 
@@ -1954,23 +1966,13 @@ module Job_event = struct
           ]
 end
 
-module Put_binary_request = struct
+module Put_representation_request = struct
   type t = {
-    name : string;
     file : Byte_source.t;
     format : string;
+    rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
-    entity_types : string list option;
-    source_annotation_id : Identifiers.Annotation_id.t option;
-    source_resource_id : Identifiers.Resource_id.t option;
-    generation_prompt : string option;
-    originated_from : [ `ResourceOrigin ] Models.t option;
-    generator : [ `OneOrMoreAgents ] Models.t option;
-    job_id : Identifiers.Job_id.t option;
-    is_draft : bool option;
-    clone_token : string option;
-    archive_original : bool option;
   }
 end
 
@@ -2090,6 +2092,27 @@ module Discovery_diff = struct
           ("removed", Some ((json_list json_model) value.removed));
           ("duplicated", Some ((json_list json_string) value.duplicated));
         ]
+end
+
+module Put_binary_request = struct
+  type t = {
+    name : string;
+    file : Byte_source.t;
+    format : string;
+    storage_uri : string;
+    language : string option;
+    representations : Put_representation_request.t list option;
+    entity_types : string list option;
+    source_annotation_id : Identifiers.Annotation_id.t option;
+    source_resource_id : Identifiers.Resource_id.t option;
+    generation_prompt : string option;
+    originated_from : [ `ResourceOrigin ] Models.t option;
+    generator : [ `OneOrMoreAgents ] Models.t option;
+    job_id : Identifiers.Job_id.t option;
+    is_draft : bool option;
+    clone_token : string option;
+    archive_original : bool option;
+  }
 end
 
 module Agent_organization = struct
@@ -5087,6 +5110,83 @@ module Protected_resource_metadata = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Representation_fields = struct
+  type t = {
+    format : string;
+    rel : Enums.Added_representation_role.t;
+    storage_uri : string;
+    language : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      format = required reader string "format";
+      rel =
+        required reader (enum Enums.Added_representation_role.of_string) "rel";
+      storage_uri = required reader string "storageUri";
+      language = maybe reader string "language";
+    }
+
+  let of_model (model : [ `RepresentationFields ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("format", Some (json_string value.format));
+        ( "rel",
+          Some ((json_enum Enums.Added_representation_role.to_string) value.rel)
+        );
+        ("storageUri", Some (json_string value.storage_uri));
+        ("language", Option.map json_string value.language);
+      ]
+
+  let to_model value =
+    Models.decode Models.representation_fields
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Representation_upload = struct
+  type t = {
+    format : string;
+    rel : Enums.Added_representation_role.t;
+    storage_uri : string;
+    language : string option;
+    file : Binary.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      format = required reader string "format";
+      rel =
+        required reader (enum Enums.Added_representation_role.of_string) "rel";
+      storage_uri = required reader string "storageUri";
+      language = maybe reader string "language";
+      file = required reader (tabled Binary.of_json) "file";
+    }
+
+  let of_model (model : [ `RepresentationUpload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("format", Some (json_string value.format));
+        ( "rel",
+          Some ((json_enum Enums.Added_representation_role.to_string) value.rel)
+        );
+        ("storageUri", Some (json_string value.storage_uri));
+        ("language", Option.map json_string value.language);
+        ("file", Some ((json_tabled Binary.to_json) value.file));
+      ]
+
+  let to_model value =
+    Models.decode Models.representation_upload
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Representation_removed_payload = struct
   type t = { checksum : string }
 
@@ -5950,6 +6050,8 @@ module Resource_upload = struct
   type t = {
     name : string;
     file : Binary.t;
+    representation : Binary.t list option;
+    representation_fields : string option;
     format : string;
     storage_uri : string;
     language : string option;
@@ -5970,6 +6072,9 @@ module Resource_upload = struct
     {
       name = required reader string "name";
       file = required reader (tabled Binary.of_json) "file";
+      representation =
+        maybe reader (list (tabled Binary.of_json)) "representation";
+      representation_fields = maybe reader string "representationFields";
       format = required reader string "format";
       storage_uri = required reader string "storageUri";
       language = maybe reader string "language";
@@ -5993,6 +6098,12 @@ module Resource_upload = struct
       [
         ("name", Some (json_string value.name));
         ("file", Some ((json_tabled Binary.to_json) value.file));
+        ( "representation",
+          Option.map
+            (json_list (json_tabled Binary.to_json))
+            value.representation );
+        ( "representationFields",
+          Option.map json_string value.representation_fields );
         ("format", Some (json_string value.format));
         ("storageUri", Some (json_string value.storage_uri));
         ("language", Option.map json_string value.language);
@@ -7842,6 +7953,40 @@ module Runtimes_status_params = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Service_container = struct
+  type t = {
+    name : string;
+    image : Image.t;
+    memory : Memory_limit.t;
+    started_at : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      image = required reader (tabled Image.of_json) "image";
+      memory = required reader (tabled Memory_limit.of_json) "memory";
+      started_at = required reader string "startedAt";
+    }
+
+  let of_model (model : [ `ServiceContainer ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("image", Some ((json_tabled Image.to_json) value.image));
+        ("memory", Some ((json_tabled Memory_limit.to_json) value.memory));
+        ("startedAt", Some (json_string value.started_at));
+      ]
+
+  let to_model value =
+    Models.decode Models.service_container
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Service_host_params = struct
   type t = {
     api_version : Enums.Api_version.t;
@@ -7940,93 +8085,6 @@ module Service_signal_result = struct
   let to_model value =
     Models.decode Models.service_signal_result
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Service_status = struct
-  module State = struct
-    type t =
-      | Running
-      | Stopped
-      | Reachable
-      | Unreachable
-      | Absent
-      | Not_configured
-      | Unknown
-
-    let to_string = function
-      | Running -> "running"
-      | Stopped -> "stopped"
-      | Reachable -> "reachable"
-      | Unreachable -> "unreachable"
-      | Absent -> "absent"
-      | Not_configured -> "not-configured"
-      | Unknown -> "unknown"
-
-    let of_string = function
-      | "running" -> Some Running
-      | "stopped" -> Some Stopped
-      | "reachable" -> Some Reachable
-      | "unreachable" -> Some Unreachable
-      | "absent" -> Some Absent
-      | "not-configured" -> Some Not_configured
-      | "unknown" -> Some Unknown
-      | _ -> None
-  end
-
-  type t = {
-    role : Enums.Service_role.t;
-    group : Enums.Service_group.t;
-    product : string option;
-    runs_on : string option;
-    state : State.t;
-    container_state : string option;
-    healthy : bool;
-    counted : bool;
-    probe : string option;
-    page : string option;
-    realm : string option;
-    serves : string list option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      role = required reader (enum Enums.Service_role.of_string) "role";
-      group = required reader (enum Enums.Service_group.of_string) "group";
-      product = maybe reader string "product";
-      runs_on = maybe reader string "runsOn";
-      state = required reader (enum State.of_string) "state";
-      container_state = maybe reader string "containerState";
-      healthy = required reader bool "healthy";
-      counted = required reader bool "counted";
-      probe = maybe reader string "probe";
-      page = maybe reader string "page";
-      realm = maybe reader string "realm";
-      serves = maybe reader (list string) "serves";
-    }
-
-  let of_model (model : [ `ServiceStatus ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("role", Some ((json_enum Enums.Service_role.to_string) value.role));
-        ("group", Some ((json_enum Enums.Service_group.to_string) value.group));
-        ("product", Option.map json_string value.product);
-        ("runsOn", Option.map json_string value.runs_on);
-        ("state", Some ((json_enum State.to_string) value.state));
-        ("containerState", Option.map json_string value.container_state);
-        ("healthy", Some (json_bool value.healthy));
-        ("counted", Some (json_bool value.counted));
-        ("probe", Option.map json_string value.probe);
-        ("page", Option.map json_string value.page);
-        ("realm", Option.map json_string value.realm);
-        ("serves", Option.map (json_list json_string) value.serves);
-      ]
-
-  let to_model value =
-    Models.decode Models.service_status (Yojson.Raw.to_string (to_json value))
 end
 
 module Session = struct
@@ -8953,6 +9011,90 @@ module Worker_active_job = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module One_or_more_strings = struct
+  type t = Text of string | List of string list
+
+  let members =
+    [
+      [
+        {
+          kind = Text_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = List_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Text (string value)
+    | 1 -> List ((list string) value)
+    | _ -> assert false
+
+  let of_model (model : [ `OneOrMoreStrings ] Models.t) =
+    read (Models.json model)
+
+  let to_json = function
+    | Text value -> json_string value
+    | List value -> (json_list json_string) value
+
+  let to_model value =
+    Models.decode Models.one_or_more_strings
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module One_or_more_uris = struct
+  type t = Text of string | List of string list
+
+  let members =
+    [
+      [
+        {
+          kind = Text_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = List_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Text (string value)
+    | 1 -> List ((list string) value)
+    | _ -> assert false
+
+  let of_model (model : [ `OneOrMoreUris ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | Text value -> json_string value
+    | List value -> (json_list json_string) value
+
+  let to_model value =
+    Models.decode Models.one_or_more_uris (Yojson.Raw.to_string (to_json value))
+end
+
 module Mark_job_filter_params = struct
   type t = { motivation : Enums.Motivation.t }
 
@@ -9005,49 +9147,6 @@ module Resource_descriptor_context_item = struct
   let to_json = function
     | Text value -> json_string value
     | Object value -> (json_map json_raw) value
-end
-
-module One_or_more_strings = struct
-  type t = Text of string | List of string list
-
-  let members =
-    [
-      [
-        {
-          kind = Text_kind;
-          required = [];
-          allowed = None;
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = List_kind;
-          required = [];
-          allowed = None;
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> Text (string value)
-    | 1 -> List ((list string) value)
-    | _ -> assert false
-
-  let of_model (model : [ `OneOrMoreStrings ] Models.t) =
-    read (Models.json model)
-
-  let to_json = function
-    | Text value -> json_string value
-    | List value -> (json_list json_string) value
-
-  let to_model value =
-    Models.decode Models.one_or_more_strings
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Resource_descriptor_identifier_object = struct
@@ -9114,47 +9213,6 @@ module Resource_descriptor_was_derived_from = struct
   let to_json = function
     | ResourceId value -> json_string value
     | List value -> (json_list json_string) value
-end
-
-module One_or_more_uris = struct
-  type t = Text of string | List of string list
-
-  let members =
-    [
-      [
-        {
-          kind = Text_kind;
-          required = [];
-          allowed = None;
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = List_kind;
-          required = [];
-          allowed = None;
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> Text (string value)
-    | 1 -> List ((list string) value)
-    | _ -> assert false
-
-  let of_model (model : [ `OneOrMoreUris ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | Text value -> json_string value
-    | List value -> (json_list json_string) value
-
-  let to_model value =
-    Models.decode Models.one_or_more_uris (Yojson.Raw.to_string (to_json value))
 end
 
 module Bus_subscribe_request_scoped_item = struct
@@ -11475,14 +11533,14 @@ module Smelter_health_index_stamp_embedding = struct
 end
 
 module Resources_limits = struct
-  type t = { memory : string }
+  type t = { memory : Memory_limit.t }
 
   let project fields =
     let reader = start fields in
-    { memory = required reader string "memory" }
+    { memory = required reader (tabled Memory_limit.of_json) "memory" }
 
   let to_json (value : t) =
-    write [ ("memory", Some (json_string value.memory)) ]
+    write [ ("memory", Some ((json_tabled Memory_limit.to_json) value.memory)) ]
 end
 
 module Knowledge_index_spec_embedding_chunking = struct
@@ -12475,22 +12533,31 @@ end
 
 module Representation = struct
   module Rel = struct
-    type t = Original | Thumbnail | Preview | Optimized | Derived | Other
+    type t =
+      | Display
+      | Source
+      | Thumbnail
+      | Preview
+      | Optimized
+      | Anchored_text
+      | Other
 
     let to_string = function
-      | Original -> "original"
+      | Display -> "display"
+      | Source -> "source"
       | Thumbnail -> "thumbnail"
       | Preview -> "preview"
       | Optimized -> "optimized"
-      | Derived -> "derived"
+      | Anchored_text -> "anchored-text"
       | Other -> "other"
 
     let of_string = function
-      | "original" -> Some Original
+      | "display" -> Some Display
+      | "source" -> Some Source
       | "thumbnail" -> Some Thumbnail
       | "preview" -> Some Preview
       | "optimized" -> Some Optimized
-      | "derived" -> Some Derived
+      | "anchored-text" -> Some Anchored_text
       | "other" -> Some Other
       | _ -> None
   end
@@ -13702,6 +13769,96 @@ module Service_started = struct
 
   let to_model value =
     Models.decode Models.service_started (Yojson.Raw.to_string (to_json value))
+end
+
+module Service_status = struct
+  module State = struct
+    type t =
+      | Running
+      | Stopped
+      | Reachable
+      | Unreachable
+      | Absent
+      | Not_configured
+      | Unknown
+
+    let to_string = function
+      | Running -> "running"
+      | Stopped -> "stopped"
+      | Reachable -> "reachable"
+      | Unreachable -> "unreachable"
+      | Absent -> "absent"
+      | Not_configured -> "not-configured"
+      | Unknown -> "unknown"
+
+    let of_string = function
+      | "running" -> Some Running
+      | "stopped" -> Some Stopped
+      | "reachable" -> Some Reachable
+      | "unreachable" -> Some Unreachable
+      | "absent" -> Some Absent
+      | "not-configured" -> Some Not_configured
+      | "unknown" -> Some Unknown
+      | _ -> None
+  end
+
+  type t = {
+    role : Enums.Service_role.t;
+    group : Enums.Service_group.t;
+    product : string option;
+    runs_on : string option;
+    state : State.t;
+    container_state : string option;
+    container : Service_container.t option;
+    healthy : bool;
+    counted : bool;
+    probe : string option;
+    page : string option;
+    realm : string option;
+    serves : string list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      role = required reader (enum Enums.Service_role.of_string) "role";
+      group = required reader (enum Enums.Service_group.of_string) "group";
+      product = maybe reader string "product";
+      runs_on = maybe reader string "runsOn";
+      state = required reader (enum State.of_string) "state";
+      container_state = maybe reader string "containerState";
+      container = maybe reader (record Service_container.project) "container";
+      healthy = required reader bool "healthy";
+      counted = required reader bool "counted";
+      probe = maybe reader string "probe";
+      page = maybe reader string "page";
+      realm = maybe reader string "realm";
+      serves = maybe reader (list string) "serves";
+    }
+
+  let of_model (model : [ `ServiceStatus ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("role", Some ((json_enum Enums.Service_role.to_string) value.role));
+        ("group", Some ((json_enum Enums.Service_group.to_string) value.group));
+        ("product", Option.map json_string value.product);
+        ("runsOn", Option.map json_string value.runs_on);
+        ("state", Some ((json_enum State.to_string) value.state));
+        ("containerState", Option.map json_string value.container_state);
+        ("container", Option.map Service_container.to_json value.container);
+        ("healthy", Some (json_bool value.healthy));
+        ("counted", Some (json_bool value.counted));
+        ("probe", Option.map json_string value.probe);
+        ("page", Option.map json_string value.page);
+        ("realm", Option.map json_string value.realm);
+        ("serves", Option.map (json_list json_string) value.serves);
+      ]
+
+  let to_model value =
+    Models.decode Models.service_status (Yojson.Raw.to_string (to_json value))
 end
 
 module Setting = struct
@@ -16977,6 +17134,28 @@ module Conformance_driver_line_refused = struct
     write [ ("refused", Some (Conformance_failure.to_json value.refused)) ]
 end
 
+module Add_representation_response = struct
+  type t = { representation : Representation.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      representation =
+        required reader (record Representation.project) "representation";
+    }
+
+  let of_model (model : [ `AddRepresentationResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("representation", Some (Representation.to_json value.representation)) ]
+
+  let to_model value =
+    Models.decode Models.add_representation_response
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Attributed_event = struct
   type t = {
     id : string;
@@ -18270,11 +18449,12 @@ module Resource_descriptor_representations = struct
             [
               ( "rel",
                 [
-                  Text_value "original";
+                  Text_value "display";
+                  Text_value "source";
                   Text_value "thumbnail";
                   Text_value "preview";
                   Text_value "optimized";
-                  Text_value "derived";
+                  Text_value "anchored-text";
                   Text_value "other";
                 ] );
             ];
@@ -25702,6 +25882,7 @@ module Conformance_held_job_description = struct
                   Text_value "image/bmp";
                   Text_value "image/tiff";
                   Text_value "image/x-icon";
+                  Text_value "application/vnd.apple.drawing";
                   Text_value "video/mp4";
                   Text_value "video/mpeg";
                   Text_value "video/webm";

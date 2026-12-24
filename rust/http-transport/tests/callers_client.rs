@@ -97,7 +97,7 @@ async fn a_transport_makes_its_stream_its_emits_its_requests_and_its_content_wit
         .await
         .expect("the gateway says who the token is");
     HttpContentTransport::new(&transport)
-        .get_binary(&as_id("res-1"))
+        .get_binary(&as_id("res-1"), None)
         .await
         .expect("the content is read");
 

@@ -12,7 +12,8 @@
 //! - a `Future` of a `Result`: asked once, answered once;
 //! - a `Running`: a long-running operation, its reports and its final value;
 //! - a `Delegation`: a job another party does, its events and its completion;
-//! - an `Upload`: an upload's progress and the id of what it created;
+//! - an `Upload`: an upload's progress and what the knowledge base answered it
+//!   with;
 //! - a `Cached`: a query, sent when its `fresh` is called;
 //! - a `Claims`: a worker's claims, and each job it comes to hold;
 //! - a `Result` of `()`: a signal, fire-and-forget, whose payload that

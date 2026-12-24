@@ -25,6 +25,7 @@ import xynolog.protocoldata.ResourcesReaderCasesRefused
 import xynolog.types.Fault
 import xynolog.types.FrameRefusalReason
 import xynolog.types.Representation
+import xynolog.types.RepresentationRel
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceDescriptorRepresentations
 import xynolog.types.wireJson
@@ -43,12 +44,15 @@ class ResourceReadersTest {
 
     @Test
     fun theTableHasAResourceOfEachShape() {
-        // What the cases must tell apart: one representation from a list of them, the first of a list from the
-        // others, a resource with none, and a resource that states entity types from one that states none.
+        // What the cases must tell apart: a display from what is none, as the one representation and in a list, where
+        // it is not the first; a resource with none; and a resource that states entity types from one that states none.
         val stated = read.map { resource(it.resource).representations }
-        assertTrue(stated.any { it is Representation })
-        assertTrue(stated.any { it is ResourceDescriptorRepresentations.List && it.value.size > 1 })
-        assertTrue(stated.any { it is ResourceDescriptorRepresentations.List && it.value.isEmpty() })
+        val single = stated.filterIsInstance<Representation>().map { it.rel == RepresentationRel.Display }
+        assertEquals(setOf(true, false), single.toSet())
+        val lists = stated.filterIsInstance<ResourceDescriptorRepresentations.List>().map { list -> list.value.map { it.rel } }
+        assertTrue(lists.any { it.indexOf(RepresentationRel.Display) > 0 })
+        assertTrue(lists.any { it.isNotEmpty() && RepresentationRel.Display !in it })
+        assertTrue(lists.any { it.isEmpty() })
         assertTrue(read.any { it.entityTypes.isNotEmpty() })
         assertTrue(read.any { it.entityTypes.isEmpty() })
         assertTrue(refused.any { it.reason == ResourcesReaderCasesReason.Lacks })

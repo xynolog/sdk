@@ -24,15 +24,14 @@ __all__ = ["decode_representation", "primary_media_type", "primary_representatio
 
 
 def primary_representation(resource: ResourceDescriptor) -> Representation | None:
-    """A resource's primary representation: its one, or the first of its list. Nothing for a resource with none."""
+    """A resource's primary representation: its display, wherever it is among them. Nothing for a resource with no display."""
     stated = resource.representations
-    if isinstance(stated, Representation):
-        return stated
-    return stated[0] if stated else None
+    held = [stated] if isinstance(stated, Representation) else stated
+    return next((representation for representation in held if representation.rel == "display"), None)
 
 
 def primary_media_type(resource: ResourceDescriptor) -> str | None:
-    """The media type of a resource's primary representation. Nothing for a resource with none."""
+    """The media type of a resource's primary representation. Nothing for a resource with no display."""
     representation = primary_representation(resource)
     return None if representation is None else representation.media_type
 

@@ -155,7 +155,7 @@ The client's namespaces follow the [eight protocol verbs][flows].
 | Bind | Resolve a reference | `bind.body`, `bind.initiate` |
 | Gather | Assemble grounding context | `gather.resource`, `gather.annotation` |
 | Match | Search for resources and reference candidates | `match.resources`, `match.search` |
-| Yield | Upload or generate a resource | `yield.resource`, `yield.delegate` |
+| Yield | Upload or generate a resource, or add a file to one | `yield.resource`, `yield.representation`, `yield.delegate` |
 | Beckon | Direct attention across participants | `beckon.hover`, `beckon.sparkle` |
 
 The client also exposes `job`, plus `auth` and `system` when it has gateway
@@ -373,14 +373,28 @@ client transport itself when it conforms. An upload's bytes are a `ByteSource`: 
 at a file URL, which each sending opens, reads from its first byte, and closes, its length the
 size it has when the upload begins, which every sending states; or `.produced(open:length:)`,
 opened afresh for each sending of them, with their length when it is known.
-`byteSourceOf(data)` is produced bytes held whole in memory. An
-`Upload` is awaited with `completed()` for the resource it created, and iterated for its
-`UploadProgress`: `started`, `progress` as its source's bytes are sent, each with its size when
-its source states its length, and `finished` with the resource made. An upload that fails throws to
-its awaiter and reports no `finished`; one whose source fails, or gives other than the length it
-states, is not sent again and throws `TransportError` `.error` with the source's error as `cause`. Custom content transports supply
-`getAnnotations(_:)` for the live annotation list. The client implements all 68
-namespace methods: vocabulary writes, binding,
+`byteSourceOf(data)` is produced bytes held whole in memory.
+
+A resource can hold several files, its representations, and each one's `rel` says what it is for.
+Its `.display` is its content: the file it is created with, and what a reader shows. Further files
+come with it, as `PutBinaryRequest.representations`, or later, by
+`yield.representation(resourceId:data:)`, each a `PutRepresentationRequest` whose `rel` is an
+`AddedRepresentationRole`, such as `.source`, what the display was made from.
+`browse.resourceRepresentation(_:checksum:)` and `browse.resourceRepresentationStream(_:checksum:)`
+read the display, or the representation whose `checksum` they are given.
+`primaryRepresentation(_:)` gives a `ResourceDescriptor`'s display, and `primaryMediaType(_:)` that
+display's media type: nil for a resource with no display, since no other representation stands in for
+it. `resourceEntityTypes(_:)` gives the entity types it states, none when it states none.
+
+An `Upload` is awaited with `completed()` for what the knowledge base answered, the resource
+created or the representation added, and iterated for its `UploadProgress`: `started`, `progress`
+as its files' bytes are sent, all in one count, each with their size when every source states its
+length, and `finished` with the resource. An upload that fails throws to its awaiter and reports no
+`finished`; one with a source that fails, or gives other than the length it states, is not sent
+again and throws `TransportError` `.error` with the source's error as `cause`.
+
+Custom content transports supply `getAnnotations(_:)` for the live annotation list. The client
+implements all 69 namespace methods: vocabulary writes, binding,
 attention, authentication/status, annotation writes, job events/status/lists/cancellation,
 gather/search operations, delegation, uploads and cloning, and Browse history,
 directory, knowledge-base, navigation, graph, decoded and anchored text, and

@@ -9,7 +9,7 @@ credential is withheld under.
 """
 
 import re
-from collections.abc import Generator, Iterator
+from collections.abc import AsyncGenerator, Generator, Iterator
 from contextlib import aclosing
 from itertools import combinations
 from typing import Final, TypeAliasType, get_args
@@ -33,7 +33,7 @@ from xynolog.model import WireModel
 from xynolog.protocol_data import BusLogCasesCasesItem
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
-from xynolog.types import PutBinaryRequest, RetryBudget, TraceCarrier
+from xynolog.types import ProducedBytes, PutBinaryRequest, PutRepresentationRequest, RetryBudget, TraceCarrier
 from xynolog.watched import Variable, reached
 
 QUICK: Final = TransportTiming(
@@ -435,6 +435,10 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             gateway.stored["res-1"] = ("text/plain", b"what the resource says")
             gateway.anchored_texts["res-1"] = {"kind": "not-yet"}
+            gateway.stored["res-1?checksum=9f86"] = ("text/plain", b"what its source says")
+            notes = PutRepresentationRequest(
+                file=byte_source_of(b"what is added"), format="text/plain", rel="source", storage_uri="file://uploads/notes.txt"
+            )
             created = await transport.content.put_binary(
                 PutBinaryRequest(
                     name="A name",
@@ -442,13 +446,19 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
                     format="text/plain",
                     storage_uri="file://uploads/a-name.txt",
                     clone_token=CARRIED,
+                    representations=[notes],
                 )
             )
             assert created.resource_id == "res-uploaded-1"
+            assert (await transport.content.put_representation(RESOURCE, notes)).representation.byte_size == 13
             assert (await transport.content.get_binary(RESOURCE)).data == b"what the resource says"
             streamed = await transport.content.get_binary_stream(RESOURCE)
             async with aclosing(streamed.stream) as pieces:
                 assert b"".join([piece async for piece in pieces]) == b"what the resource says"
+            assert (await transport.content.get_binary(RESOURCE, "9f86")).data == b"what its source says"
+            streamed = await transport.content.get_binary_stream(RESOURCE, "9f86")
+            async with aclosing(streamed.stream) as pieces:
+                assert b"".join([piece async for piece in pieces]) == b"what its source says"
             assert (await transport.content.get_anchored_text(RESOURCE)).kind == "not-yet"
             # A read that is refused was asked for all the same.
             with pytest.raises(XynologError):
@@ -457,15 +467,48 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
     run(scenario())
     captured = capsys.readouterr().err
     assert captured.splitlines() == [
-        '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}',
+        '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":29}',
+        '[bus PUT] content {"resourceId":"res-1","format":"text/plain","rel":"source","storageUri":"file://uploads/notes.txt","sizeBytes":13}',
         '[bus GET] content {"resourceId":"res-1"}',
         '[bus GET] content {"resourceId":"res-1","stream":true}',
+        '[bus GET] content {"resourceId":"res-1","checksum":"9f86"}',
+        '[bus GET] content {"resourceId":"res-1","checksum":"9f86","stream":true}',
         '[bus GET] content {"resourceId":"res-1","anchoredText":true}',
         '[bus GET] content {"resourceId":"res-absent","graph":true}',
     ]
     # The token a clone is made with goes in the upload, and in no line.
     assert parts_of(CARRIED, captured) == []
     assert "what is uploaded" not in captured
+    assert "what is added" not in captured
+
+
+@pytest.mark.usefixtures("logging_the_bus")
+def test_an_upload_one_of_whose_files_states_no_length_is_a_line_that_says_no_size(capsys: pytest.CaptureFixture[str]) -> None:
+    async def what_is_added() -> AsyncGenerator[bytes]:
+        yield b"what is added"
+
+    notes = PutRepresentationRequest(
+        file=ProducedBytes(open=what_is_added, length=None), format="text/plain", rel="source", storage_uri="file://uploads/notes.txt"
+    )
+
+    async def scenario() -> None:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            await transport.content.put_binary(
+                PutBinaryRequest(
+                    name="A name",
+                    file=byte_source_of(b"what is uploaded"),
+                    format="text/plain",
+                    storage_uri="file://uploads/a-name.txt",
+                    representations=[notes],
+                )
+            )
+            await transport.content.put_representation(RESOURCE, notes)
+
+    run(scenario())
+    assert written(capsys) == [
+        '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt"}',
+        '[bus PUT] content {"resourceId":"res-1","format":"text/plain","rel":"source","storageUri":"file://uploads/notes.txt"}',
+    ]
 
 
 @pytest.mark.usefixtures("not_logging_the_bus")

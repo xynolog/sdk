@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from xynolog.transport import Upload
     from xynolog.identifiers import AnnotationId, JobId, ResourceId
     from xynolog.types import (
+        AddRepresentationResponse,
         AnchorRect,
         AnchoredTextAnswer,
         Annotation,
@@ -62,6 +63,7 @@ if TYPE_CHECKING:
         Motivation,
         ProtectedResourceMetadata,
         PutBinaryRequest,
+        PutRepresentationRequest,
         ResourceDescriptor,
         ResourceErrorEvent,
         ResourceRepresentation,
@@ -115,9 +117,9 @@ class BrowseNamespace(Protocol):
 
     async def resource_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer: ...
 
-    async def resource_representation(self, resource_id: ResourceId) -> ResourceRepresentation: ...
+    async def resource_representation(self, resource_id: ResourceId, checksum: str | None = ...) -> ResourceRepresentation: ...
 
-    async def resource_representation_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream: ...
+    async def resource_representation_stream(self, resource_id: ResourceId, checksum: str | None = ...) -> ResourceRepresentationStream: ...
 
     async def resource_events(self, resource_id: ResourceId) -> list[AttributedEvent]: ...
 
@@ -231,7 +233,9 @@ class MatchNamespace(Protocol):
 class YieldNamespace(Protocol):
     """Creating resources: by upload, by a generation delegated as a job, by cloning."""
 
-    def resource(self, data: PutBinaryRequest) -> Upload: ...
+    def resource(self, data: PutBinaryRequest) -> Upload[CreateResourceResponse]: ...
+
+    def representation(self, resource_id: ResourceId, data: PutRepresentationRequest) -> Upload[AddRepresentationResponse]: ...
 
     def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = ...) -> Delegation[YieldJobCompleteCommand]: ...
 

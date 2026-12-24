@@ -60,7 +60,7 @@ let answered (row : Cases.cases_item) =
   in
   let subscribed = Served_body.create () in
   let sent = ref [] in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body =
     match path with
     | "/bus/subscribe" -> (200, [], Served_body.source subscribed)
     | "/bus/emit" ->

@@ -753,6 +753,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/PendingAnnotation.json",
     "https://xynolog.org/protocol/PermissionDenied.json",
     "https://xynolog.org/protocol/PutBinaryRequest.json",
+    "https://xynolog.org/protocol/PutRepresentationRequest.json",
     "https://xynolog.org/protocol/QuotedText.json",
     "https://xynolog.org/protocol/ReconciledSpan.json",
     "https://xynolog.org/protocol/ReferencedByFilters.json",
@@ -768,6 +769,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/UnscopedChannelName.json",
     "https://xynolog.org/protocol/UploadProgress.json",
     "https://xynolog.org/protocol/WorkerVitals.json",
+    "https://xynolog.org/protocol/AddRepresentationResponse.json",
+    "https://xynolog.org/protocol/AddedRepresentationRole.json",
     "https://xynolog.org/protocol/Agent.json",
     "https://xynolog.org/protocol/AgentOrganization.json",
     "https://xynolog.org/protocol/AgentPerson.json",
@@ -1028,7 +1031,9 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ReplyEventId.json",
     "https://xynolog.org/protocol/Representation.json",
     "https://xynolog.org/protocol/RepresentationAddedPayload.json",
+    "https://xynolog.org/protocol/RepresentationFields.json",
     "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
+    "https://xynolog.org/protocol/RepresentationUpload.json",
     "https://xynolog.org/protocol/ResourceAnnotations.json",
     "https://xynolog.org/protocol/ResourceArchivedPayload.json",
     "https://xynolog.org/protocol/ResourceClonedPayload.json",
@@ -1146,6 +1151,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/RuntimeVerdict.json",
     "https://xynolog.org/protocol/RuntimesStatusParams.json",
     "https://xynolog.org/protocol/RuntimesStatusResult.json",
+    "https://xynolog.org/protocol/ServiceContainer.json",
     "https://xynolog.org/protocol/ServiceGroup.json",
     "https://xynolog.org/protocol/ServiceHostParams.json",
     "https://xynolog.org/protocol/ServiceHostResult.json",
@@ -1282,6 +1288,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Inference.json",
     "https://xynolog.org/protocol/Issuer.json",
     "https://xynolog.org/protocol/KnowledgeIndex.json",
+    "https://xynolog.org/protocol/MemoryLimit.json",
     "https://xynolog.org/protocol/Metadata.json",
     "https://xynolog.org/protocol/Provider.json",
     "https://xynolog.org/protocol/Resources.json",
@@ -1458,6 +1465,8 @@ public enum ProtocolData: Sendable {
       "specs/src/client/types/PermissionDenied.json",
     "https://xynolog.org/protocol/PutBinaryRequest.json":
       "specs/src/client/types/PutBinaryRequest.json",
+    "https://xynolog.org/protocol/PutRepresentationRequest.json":
+      "specs/src/client/types/PutRepresentationRequest.json",
     "https://xynolog.org/protocol/QuotedText.json": "specs/src/client/types/QuotedText.json",
     "https://xynolog.org/protocol/ReconciledSpan.json":
       "specs/src/client/types/ReconciledSpan.json",
@@ -1482,6 +1491,10 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/UploadProgress.json":
       "specs/src/client/types/UploadProgress.json",
     "https://xynolog.org/protocol/WorkerVitals.json": "specs/src/client/types/WorkerVitals.json",
+    "https://xynolog.org/protocol/AddRepresentationResponse.json":
+      "specs/src/components/schemas/AddRepresentationResponse.json",
+    "https://xynolog.org/protocol/AddedRepresentationRole.json":
+      "specs/src/components/schemas/AddedRepresentationRole.json",
     "https://xynolog.org/protocol/Agent.json": "specs/src/components/schemas/Agent.json",
     "https://xynolog.org/protocol/AgentOrganization.json":
       "specs/src/components/schemas/AgentOrganization.json",
@@ -1973,8 +1986,12 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/Representation.json",
     "https://xynolog.org/protocol/RepresentationAddedPayload.json":
       "specs/src/components/schemas/RepresentationAddedPayload.json",
+    "https://xynolog.org/protocol/RepresentationFields.json":
+      "specs/src/components/schemas/RepresentationFields.json",
     "https://xynolog.org/protocol/RepresentationRemovedPayload.json":
       "specs/src/components/schemas/RepresentationRemovedPayload.json",
+    "https://xynolog.org/protocol/RepresentationUpload.json":
+      "specs/src/components/schemas/RepresentationUpload.json",
     "https://xynolog.org/protocol/ResourceAnnotations.json":
       "specs/src/components/schemas/ResourceAnnotations.json",
     "https://xynolog.org/protocol/ResourceArchivedPayload.json":
@@ -2170,6 +2187,7 @@ public enum ProtocolData: Sendable {
       "specs/src/control/RuntimesStatusParams.json",
     "https://xynolog.org/protocol/RuntimesStatusResult.json":
       "specs/src/control/RuntimesStatusResult.json",
+    "https://xynolog.org/protocol/ServiceContainer.json": "specs/src/control/ServiceContainer.json",
     "https://xynolog.org/protocol/ServiceGroup.json": "specs/src/control/ServiceGroup.json",
     "https://xynolog.org/protocol/ServiceHostParams.json":
       "specs/src/control/ServiceHostParams.json",
@@ -2377,6 +2395,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Inference.json": "specs/src/stack/Inference.json",
     "https://xynolog.org/protocol/Issuer.json": "specs/src/stack/Issuer.json",
     "https://xynolog.org/protocol/KnowledgeIndex.json": "specs/src/stack/KnowledgeIndex.json",
+    "https://xynolog.org/protocol/MemoryLimit.json": "specs/src/stack/MemoryLimit.json",
     "https://xynolog.org/protocol/Metadata.json": "specs/src/stack/Metadata.json",
     "https://xynolog.org/protocol/Provider.json": "specs/src/stack/Provider.json",
     "https://xynolog.org/protocol/Resources.json": "specs/src/stack/Resources.json",
@@ -2467,6 +2486,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "content-upload",
         json: try readTable(root, "conformance/sdk/wire/content-upload.json")),
+      CorpusCase(
+        name: "content-upload-representations",
+        json: try readTable(root, "conformance/sdk/wire/content-upload-representations.json")),
       CorpusCase(
         name: "dedup-window", json: try readTable(root, "conformance/sdk/wire/dedup-window.json")),
       CorpusCase(
@@ -2600,6 +2622,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "upload-progress",
         json: try readTable(root, "conformance/sdk/wire/upload-progress.json")),
+      CorpusCase(
+        name: "upload-representations-progress",
+        json: try readTable(root, "conformance/sdk/wire/upload-representations-progress.json")),
       CorpusCase(
         name: "upload-unanswered",
         json: try readTable(root, "conformance/sdk/wire/upload-unanswered.json")),

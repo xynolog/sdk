@@ -1,7 +1,8 @@
 """Bytes over the gateway's HTTP transport, as a `xynolog.transport.ContentTransport`.
 
-An upload (`POST /resources`), a resource's bytes whole or as a stream
-(`GET /resources/{id}`), its description as linked data
+An upload of a resource with its files (`POST /resources`) or of one more file
+of one (`POST /resources/{id}/representations`), a resource's bytes whole or as
+a stream (`GET /resources/{id}`), its description as linked data
 (`GET /resources/{id}/jsonld`), its annotations
 (`GET /resources/{id}/annotations`), and its anchored text
 (`GET /resources/{id}/anchored-text`). Bytes never ride the bus.
@@ -12,18 +13,18 @@ the telemetry table (`content.put`, `content.get`, `content.get_graph`,
 `content.get_annotations`, `content.get_anchored_text`).
 """
 
-import asyncio
-import os
 import uuid
-from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
+from contextlib import AsyncExitStack, closing
+from dataclasses import dataclass
 from typing import Final, final, override
 
 import httpx
-from pydantic import TypeAdapter
+from pydantic import JsonValue, TypeAdapter
 
 from xynolog import telemetry
 from xynolog._bus_log import bus_log
-from xynolog._produced import SourceFailed, opening, produced, read, unsent
+from xynolog._produced import SourceFailed, Sources, opening, produced, read, unsent
 from xynolog.errors import TransportError
 from xynolog.http._withheld import why_unanswered
 from xynolog.http.exchange import Exchange
@@ -32,17 +33,23 @@ from xynolog.http.gateway_http import (
     GET_RESOURCE_ANNOTATIONS,
     GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION,
+    QUERY_CHECKSUM,
     REQUEST_HEADER_IDEMPOTENCY_KEY,
+    UPLOAD_REPRESENTATION,
+    UPLOAD_REPRESENTATION_SENDS,
     UPLOAD_RESOURCE,
     UPLOAD_RESOURCE_SENDS,
     GatewayRoute,
 )
 from xynolog.identifiers import ResourceId
-from xynolog.model import json_text, written
+from xynolog.identity import encode_uri_component
+from xynolog.model import WireModel, json_text, written
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
+    AddRepresentationResponse,
     Agent,
     AnchoredTextAnswer,
+    ByteSource,
     ByteStream,
     CreateResourceResponse,
     GetAnnotationsResponse,
@@ -50,6 +57,9 @@ from xynolog.types import (
     OneOrMoreAgents,
     ProducedBytes,
     PutBinaryRequest,
+    PutRepresentationRequest,
+    RepresentationFields,
+    RepresentationUpload,
     ResourceRepresentation,
     ResourceRepresentationStream,
     ResourceUpload,
@@ -62,9 +72,6 @@ __all__ = ["HttpContentTransport", "form_of"]
 
 # How much of an upload's body is handed to the connection at a time: the grain its progress is reported in.
 _UPLOAD_PIECE_BYTES: Final = 64 * 1024
-
-_UPLOADING: Final = f"{UPLOAD_RESOURCE.method} {UPLOAD_RESOURCE.path}"
-
 
 _AGENT: Final = TypeAdapter[Agent](Agent)
 _AGENTS: Final = TypeAdapter[list[Agent]](list[Agent])
@@ -84,15 +91,35 @@ def _generated_by(generator: OneOrMoreAgents | None) -> str | None:
     return json_text(_AGENT.dump_python(generator, mode="json", by_alias=True, exclude_unset=True))
 
 
+def _texts_of(request: PutRepresentationRequest) -> dict[str, str]:
+    """What an upload states of a file beside its resource's display: each as text, by its name in `RepresentationFields`.
+
+    One with nothing to say is left out.
+    """
+    said = {
+        "format": request.format,
+        "rel": request.rel,
+        "storage_uri": request.storage_uri,
+        "language": request.language or None,
+    }
+    return {name: value for name, value in said.items() if value is not None}
+
+
 def form_of(request: PutBinaryRequest) -> dict[str, str]:
-    """An upload's fields as its form carries them beside its bytes: each as text, by its name in `ResourceUpload`.
+    """An upload's fields as its form carries them beside its files' bytes: each as text, by its name in `ResourceUpload`.
 
     A field with nothing to say is left out.
     """
+    fields = RepresentationFields.model_fields
+    further: list[JsonValue] = [
+        {fields[name].alias or name: text for name, text in _texts_of(representation).items()}
+        for representation in request.representations or ()
+    ]
     said = {
         "name": request.name,
         "format": request.format,
         "storage_uri": request.storage_uri,
+        "representation_fields": json_text(further) if further else None,
         "language": request.language or None,
         "entity_types": json_text(_NAMES.dump_python(request.entity_types, mode="json")) if request.entity_types else None,
         "source_annotation_id": request.source_annotation_id,
@@ -108,6 +135,73 @@ def form_of(request: PutBinaryRequest) -> dict[str, str]:
     return {name: value for name, value in said.items() if value is not None}
 
 
+@final
+@dataclass(frozen=True, slots=True)
+class _File:
+    """One file of an upload: the member of its form it is a part of, the file's name and media type there, and its bytes."""
+
+    member: str
+    filename: str
+    format: str
+    source: ByteSource
+
+
+def _file_of(request: PutRepresentationRequest, member: str) -> _File:
+    """A file beside its resource's display: it is named by its place, the last segment of its storage URI."""
+    return _File(member, request.storage_uri.rpartition("/")[2], request.format, request.file)
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Uploading:
+    """What an upload sends, and where."""
+
+    route: GatewayRoute
+    path: str
+    sends: str
+    form: type[ResourceUpload | RepresentationUpload]
+    texts: Mapping[str, str]
+    """The fields of its form beside its files, each by its name in `form`. One with nothing to say is not here."""
+    files: Sequence[_File]
+    format: str
+    line: Mapping[str, JsonValue]
+    """What its line of the bus log says, beside its size."""
+
+    @property
+    def named(self) -> str:
+        """What its failures call it."""
+        return f"{self.route.method} {self.path}"
+
+
+def _of_a_resource(request: PutBinaryRequest) -> _Uploading:
+    return _Uploading(
+        route=UPLOAD_RESOURCE,
+        path=UPLOAD_RESOURCE.path,
+        sends=UPLOAD_RESOURCE_SENDS,
+        form=ResourceUpload,
+        texts=form_of(request),
+        files=[
+            _File("file", request.name, request.format, request.file),
+            *(_file_of(representation, "representation") for representation in request.representations or ()),
+        ],
+        format=request.format,
+        line={"name": request.name, "format": request.format, "storageUri": request.storage_uri},
+    )
+
+
+def _of_a_representation(resource_id: ResourceId, request: PutRepresentationRequest) -> _Uploading:
+    return _Uploading(
+        route=UPLOAD_REPRESENTATION,
+        path=_path_of(UPLOAD_REPRESENTATION, resource_id),
+        sends=UPLOAD_REPRESENTATION_SENDS,
+        form=RepresentationUpload,
+        texts=_texts_of(request),
+        files=[_file_of(request, "file")],
+        format=request.format,
+        line={"resourceId": resource_id, "format": request.format, "rel": request.rel, "storageUri": request.storage_uri},
+    )
+
+
 def _quoted(text: str) -> str:
     """`text` as a part's header states it: what would end the value, or the line, written as `%XX`."""
     return text.replace('"', "%22").replace("\r", "%0D").replace("\n", "%0A")
@@ -115,36 +209,33 @@ def _quoted(text: str) -> str:
 
 @final
 class _Form:
-    """An upload's body, as `UPLOAD_RESOURCE` sends it: each field under its own name, the bytes as the part that holds them.
+    """An upload's body: each field under its own name, and each file's bytes as a part of its own.
 
-    The fields every upload sends come before the bytes, so whatever reads the
-    form knows what the bytes are before it meets them; the others follow.
+    The fields every upload sends come before the first file, so whatever
+    reads the form knows what the bytes are before it meets them; the others
+    follow it, before any further file.
     """
 
-    def __init__(self, request: PutBinaryRequest, source: ProducedBytes) -> None:
+    def __init__(self, upload: _Uploading, sources: Sources) -> None:
         self.boundary: Final = f"xynolog-{uuid.uuid4().hex}"
-        texts = form_of(request)
-        before: list[str] = []
-        after: list[str] = []
-        named: str | None = None
-        for name, field in ResourceUpload.model_fields.items():
-            member = _quoted(field.alias or name)
-            if isinstance(getattr(request, name), ProducedBytes | os.PathLike):
-                named = f'name="{member}"; filename="{_quoted(request.name)}"'
-                continue
-            value = texts.get(name)
-            if value is None:
-                continue
-            part = f'--{self.boundary}\r\nContent-Disposition: form-data; name="{member}"\r\n\r\n{value}\r\n'
-            (before if field.is_required() else after).append(part)
-        if named is None:
-            raise TypeError("the upload form has no member that holds its bytes")
-        before.append(f"--{self.boundary}\r\nContent-Disposition: form-data; {named}\r\nContent-Type: {request.format}\r\n\r\n")
-        self.source: Final = source
-        self.before: Final = "".join(before).encode()
-        self.after: Final = ("\r\n" + "".join(after) + f"--{self.boundary}--\r\n").encode()
-        self.size: Final = None if self.source.length is None else len(self.before) + self.source.length + len(self.after)
-        """How many bytes the body is, when its source states how many it gives."""
+        given = list(zip(upload.files, sources.bytes, strict=True))
+        of_files = {file.member for file in upload.files}
+        members = sorted(upload.form.model_fields.items(), key=lambda member: (not member[1].is_required(), member[0] in of_files))
+        self.files: Final[list[tuple[bytes, ProducedBytes]]] = []
+        """Each file's source, in order, with what the body says between the file before it and its bytes."""
+        so_far = ""
+        for name, field in members:
+            disposition = f'--{self.boundary}\r\nContent-Disposition: form-data; name="{_quoted(field.alias or name)}"'
+            if name in upload.texts:
+                so_far += f"{disposition}\r\n\r\n{upload.texts[name]}\r\n"
+            for file, source in given:
+                if file.member == name:
+                    so_far += f'{disposition}; filename="{_quoted(file.filename)}"\r\nContent-Type: {file.format}\r\n\r\n'
+                    self.files.append((so_far.encode(), source))
+                    so_far = "\r\n"
+        self.end: Final = f"{so_far}--{self.boundary}--\r\n".encode()
+        self.size: Final = None if sources.length is None else sum(len(before) for before, _ in self.files) + sources.length + len(self.end)
+        """How many bytes the body is, when each of its sources states how many it gives."""
 
 
 def _pieces(data: bytes) -> list[memoryview]:
@@ -154,11 +245,11 @@ def _pieces(data: bytes) -> list[memoryview]:
 
 @final
 class _Progress:
-    """How much of an upload's bytes has been reported sent, over every sending of it.
+    """How much of an upload's bytes, those of all its files, has been reported sent, over every sending of it.
 
-    Made, it reports the length its source states, or none, before any
-    sending. Its first report of bytes is made whatever their number, so a
-    source of none reports that none are sent. A sending that repeats an
+    Made, it reports the length its sources state together, or none, before
+    any sending. Its first report of bytes is made whatever their number, so
+    an upload of none reports that none are sent. A sending that repeats an
     earlier one, as the second attempt of a refused upload does, reports only
     what goes past it: progress never goes back.
     """
@@ -181,67 +272,68 @@ class _Progress:
 
 @final
 class _Sendings:
-    """An upload's body, sent as often as it is sent: each sending opens its source afresh.
+    """An upload's body, sent as often as it is sent: each sending opens its sources afresh.
 
-    A sending's source is opened, and its first piece read, before its request
-    is made: one that fails before it gives a byte, as a held file found
-    another size does, sends nothing. Each piece of the bytes is reported as
-    it is handed to the connection. An opening a sending left unread is closed
-    when the next sending begins, and the last when the upload is over
+    A sending's sources are opened, and the first piece of each read, before
+    its request is made: one that fails before it gives a byte, as a held file
+    found another size does, sends nothing. Each piece of the bytes is reported
+    as it is handed to the connection. The openings of a sending are closed
+    when the next sending begins, and the last ones when the upload is over
     (`close`), however it ended. A source that fails is `SourceFailed`,
     whatever it raised: only what the connection raises is the network's. An
     opening that fails to close is reported to `failed`, never raised: what the
     gateway answered, or what ended the sending, is the upload's outcome.
     """
 
-    def __init__(self, form: _Form, progress: _Progress, failed: Callable[[TransportError], TransportError]) -> None:
+    def __init__(self, named: str, form: _Form, progress: _Progress, failed: Callable[[TransportError], TransportError]) -> None:
+        self._named = named
         self._form = form
         self._progress = progress
         self._failed = failed
-        self._opened: ByteStream | None = None
+        self._openings = AsyncExitStack()
 
     async def body(self) -> AsyncIterator[bytes]:
-        """The body, from its start, its source opened and its first piece read."""
+        """The body, from its start, its sources opened and the first piece of each read."""
         await self.close()
-        source = self._form.source
-        opened = self._opened = opening(source)
-        given = read(source, opened)
-        first = await anext(given, None)
-        return self._sent(first, given)
+        begun: list[tuple[bytes, bytes | None, AsyncGenerator[bytes]]] = []
+        for before, source in self._form.files:
+            opened = opening(source)
+            self._openings.push_async_callback(self._closed, opened)
+            given = read(source, opened)
+            begun.append((before, await anext(given, None), given))
+        return self._sent(begun)
 
-    async def _sent(self, first: bytes | None, given: AsyncGenerator[bytes]) -> AsyncGenerator[bytes]:
-        for piece in _pieces(self._form.before):
-            yield bytes(piece)
+    async def _sent(self, begun: list[tuple[bytes, bytes | None, AsyncGenerator[bytes]]]) -> AsyncGenerator[bytes]:
         sent = 0
-        if first is not None:
-            for piece in _pieces(first):
-                sent += len(piece)
-                self._progress.sent(sent)
+        for before, first, given in begun:
+            for piece in _pieces(before):
                 yield bytes(piece)
-            async for data in given:
+            data = first
+            while data is not None:
                 for piece in _pieces(data):
                     sent += len(piece)
                     self._progress.sent(sent)
                     yield bytes(piece)
+                data = await anext(given, None)
         self._progress.sent(sent)
-        for piece in _pieces(self._form.after):
+        for piece in _pieces(self._form.end):
             yield bytes(piece)
 
-    async def close(self) -> None:
-        """Close the opening of the source a sending holds, when one does."""
-        opened, self._opened = self._opened, None
-        if opened is None:
-            return
+    async def _closed(self, opened: ByteStream) -> None:
         try:
             await opened.aclose()
         except Exception as error:
-            unclosed = TransportError("error", f"{_UPLOADING}: an opening of its source failed to close: {error!r}")
+            unclosed = TransportError("error", f"{self._named}: an opening of its source failed to close: {error!r}")
             unclosed.__cause__ = error
             self._failed(unclosed)
 
+    async def close(self) -> None:
+        """Close every opening of a source a sending holds."""
+        await self._openings.aclose()
+
 
 def _path_of(route: GatewayRoute, resource_id: ResourceId) -> str:
-    """Where `route` reads a resource.
+    """Where `route` is of a resource.
 
     Its id is one segment of the path as it is: the rule an id is held to
     admits nothing a path reads as its own.
@@ -249,15 +341,27 @@ def _path_of(route: GatewayRoute, resource_id: ResourceId) -> str:
     return route.path.replace("{id}", str(resource_id), 1)
 
 
+def _bytes_of(resource_id: ResourceId, checksum: str | None) -> str:
+    """Where a resource's bytes are read: its display's, or those of its representation that has `checksum`."""
+    path = _path_of(GET_RESOURCE_REPRESENTATION, resource_id)
+    return path if checksum is None else f"{path}?{QUERY_CHECKSUM}={encode_uri_component(checksum)}"
+
+
+def _asked(resource_id: ResourceId, checksum: str | None) -> dict[str, JsonValue]:
+    """What a read of a resource's bytes says of itself in the bus log: the `checksum` it names, when it names one."""
+    return {"resourceId": resource_id} if checksum is None else {"resourceId": resource_id, "checksum": checksum}
+
+
 def _content_type(response: httpx.Response) -> str:
     stated: str | None = response.headers.get("content-type")
     return stated or "application/octet-stream"
 
 
-def _interrupted(resource_id: ResourceId, error: httpx.HTTPError) -> TransportError:
-    """A read whose bytes stopped coming."""
-    read = f"{GET_RESOURCE_REPRESENTATION.method} {_path_of(GET_RESOURCE_REPRESENTATION, resource_id)}"
-    return TransportError.without_response(f"{read} ended before its bytes did: {why_unanswered(error)}")
+def _interrupted(path: str, error: httpx.HTTPError) -> TransportError:
+    """A read of bytes at `path` that stopped coming."""
+    return TransportError.without_response(
+        f"{GET_RESOURCE_REPRESENTATION.method} {path} ended before its bytes did: {why_unanswered(error)}"
+    )
 
 
 @final
@@ -268,53 +372,67 @@ class HttpContentTransport(ContentTransport):
         self._exchange = exchange
 
     @override
-    def put_binary(self, request: PutBinaryRequest) -> Upload:
-        def start(report: Callable[[UploadProgress], None]) -> asyncio.Task[CreateResourceResponse]:
-            return self._exchange.run(self._put(request, report))
+    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
+        async def put(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
+            return await self._put(CreateResourceResponse, _of_a_resource(request), report)
 
-        return Upload(start)
+        return Upload(lambda report: self._exchange.run(put(report)), lambda created: created.resource_id)
 
-    async def _put(self, request: PutBinaryRequest, report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
+    @override
+    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        async def put(report: Callable[[UploadProgress], None]) -> AddRepresentationResponse:
+            return await self._put(AddRepresentationResponse, _of_a_representation(resource_id, request), report)
+
+        return Upload(lambda report: self._exchange.run(put(report)), lambda _: resource_id)
+
+    async def _put[M: WireModel](self, answers: type[M], upload: _Uploading, report: Callable[[UploadProgress], None]) -> M:
+        for file in upload.files:
+            # The rest of its format would head its part as a line of its own.
+            if "\r" in file.format or "\n" in file.format:
+                raise self._exchange.failed(
+                    TransportError("error", f"{upload.named} was not sent: the format {file.format!r} holds a line break")
+                )
         try:
-            given = await produced(request.file)
+            given = await produced([file.source for file in upload.files])
         except SourceFailed as failed:
             # A held file that cannot be opened has no size: the upload begins stating none, and ends with its failure.
-            with telemetry.putting(request.format, None):
+            with telemetry.putting(upload.format, None):
                 report(UploadProgressStarted(phase="started"))
-                raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
-        try:
-            return await self._send(request, given.bytes, report)
-        finally:
-            given.close()
+                raise self._exchange.failed(unsent(upload.named, failed)) from failed.error
+        with closing(given):
+            return await self._send(answers, upload, given, report)
 
-    async def _send(
-        self, request: PutBinaryRequest, source: ProducedBytes, report: Callable[[UploadProgress], None]
-    ) -> CreateResourceResponse:
-        form = _Form(request, source)
-        sendings = _Sendings(form, _Progress(source.length, report), self._exchange.failed)
-        stated = {"name": request.name, "format": request.format, "storageUri": request.storage_uri}
-        # A body whose length is stated says so; one whose length is not is sent in chunks, as it comes.
-        length = {} if form.size is None else {"Content-Length": str(form.size)}
-        with telemetry.putting(request.format, source.length):
+    async def _send[M: WireModel](
+        self, answers: type[M], upload: _Uploading, sources: Sources, report: Callable[[UploadProgress], None]
+    ) -> M:
+        with telemetry.putting(upload.format, sources.length):
+            progress = _Progress(sources.length, report)
+            try:
+                form = _Form(upload, sources)
+            except UnicodeEncodeError as error:
+                raise self._exchange.failed(TransportError("error", f"{upload.named} was not sent: its form: {error}")) from error
+            sendings = _Sendings(upload.named, form, progress, self._exchange.failed)
+            # A body whose length is stated says so; one whose length is not is sent in chunks, as it comes.
+            length = {} if form.size is None else {"Content-Length": str(form.size)}
             # Written in the trace its request is sent with.
             bus_log(
                 "PUT",
                 "content",
-                stated if source.length is None else {**stated, "sizeBytes": source.length},
+                upload.line if sources.length is None else {**upload.line, "sizeBytes": sources.length},
                 scope=None,
                 correlation_id=None,
                 trace=telemetry.active(),
             )
-            # No deadline: how long an upload takes is how large the resource is.
+            # No deadline: how long an upload takes is how large its files are.
             # Its key is made once: every attempt carries it, so the gateway knows each as the same upload,
             # and one that got no answer, or a status that promises recovery, is sent again as a read is.
             try:
                 return await self._exchange.answer(
-                    CreateResourceResponse,
-                    UPLOAD_RESOURCE.method,
-                    UPLOAD_RESOURCE.path,
+                    answers,
+                    upload.route.method,
+                    upload.path,
                     headers={
-                        "Content-Type": f"{UPLOAD_RESOURCE_SENDS}; boundary={form.boundary}",
+                        "Content-Type": f"{upload.sends}; boundary={form.boundary}",
                         **length,
                         REQUEST_HEADER_IDEMPOTENCY_KEY: str(uuid.uuid4()),
                     },
@@ -323,44 +441,47 @@ class HttpContentTransport(ContentTransport):
                     resend="by-the-rule",
                 )
             except SourceFailed as failed:
-                raise self._exchange.failed(unsent(_UPLOADING, failed)) from failed.error
+                raise self._exchange.failed(unsent(upload.named, failed)) from failed.error
             finally:
                 await sendings.close()
 
     @override
-    async def get_binary(self, resource_id: ResourceId) -> ResourceRepresentation:
+    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
+        path = _bytes_of(resource_id, checksum)
         with telemetry.getting(resource_id, stream=False):
-            bus_log("GET", "content", {"resourceId": resource_id}, scope=None, correlation_id=None, trace=telemetry.active())
+            bus_log("GET", "content", _asked(resource_id, checksum), scope=None, correlation_id=None, trace=telemetry.active())
             # The deadline is on the bytes beginning to arrive: how long they take after that is how many there are.
-            response = await self._exchange.begin(
-                GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
-            )
+            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, path, resend="by-the-rule")
             try:
                 data = await response.aread()
             except httpx.HTTPError as error:
-                raise self._exchange.failed(_interrupted(resource_id, error)) from None
+                raise self._exchange.failed(_interrupted(path, error)) from None
             finally:
                 await response.aclose()
             return ResourceRepresentation(data=data, content_type=_content_type(response))
 
     @override
-    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
+    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
+        path = _bytes_of(resource_id, checksum)
         with telemetry.getting(resource_id, stream=True):
             bus_log(
-                "GET", "content", {"resourceId": resource_id, "stream": True}, scope=None, correlation_id=None, trace=telemetry.active()
+                "GET",
+                "content",
+                {**_asked(resource_id, checksum), "stream": True},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
             )
-            response = await self._exchange.begin(
-                GET_RESOURCE_REPRESENTATION.method, _path_of(GET_RESOURCE_REPRESENTATION, resource_id), resend="by-the-rule"
-            )
-        return ResourceRepresentationStream(stream=self._arriving(resource_id, response), content_type=_content_type(response))
+            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, path, resend="by-the-rule")
+        return ResourceRepresentationStream(stream=self._arriving(path, response), content_type=_content_type(response))
 
-    async def _arriving(self, resource_id: ResourceId, response: httpx.Response) -> AsyncGenerator[bytes]:
+    async def _arriving(self, path: str, response: httpx.Response) -> AsyncGenerator[bytes]:
         pieces: AsyncIterator[bytes] = response.aiter_bytes()
         try:
             async for piece in pieces:
                 yield piece
         except httpx.HTTPError as error:
-            raise self._exchange.failed(_interrupted(resource_id, error)) from None
+            raise self._exchange.failed(_interrupted(path, error)) from None
         finally:
             # A read left early is ended here, by the one who left it.
             if isinstance(pieces, AsyncGenerator):

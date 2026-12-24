@@ -23,7 +23,7 @@ public func archivistLayoutViewPath(shard: String, resourceId: String) -> String
   return ["resources/", shard, "/", resourceId, ".json"].joined()
 }
 
-/// An entry of the storage-uri index, which names the resource whose content is at a storage URI. Its path in its tree, `/`-separated.
+/// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /storageUriIndex/path.
 public func archivistLayoutStorageUriIndexPath(shard: String, uriHash: String) -> String {
@@ -192,23 +192,30 @@ public func archivistMessagesRefusalsNotAnnotatable(mediaType: String) -> String
   return ["\"", mediaType, "\" cannot be annotated"].joined()
 }
 
-/// A storage URI that does not begin `file://`: `{uri}` is the URI.
+/// New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/10/message.
+public func archivistMessagesRefusalsUpdateNotTheDisplay(uri: String) -> String {
+  return ["The resource's display is not at this storage URI: ", uri].joined()
+}
+
+/// A storage URI that does not begin `file://`: `{uri}` is the URI.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/11/message.
 public func archivistMessagesRefusalsStorageUriScheme(uri: String) -> String {
   return ["Invalid storage URI (must start with file://): ", uri].joined()
 }
 
 /// A storage URI naming a place outside the working tree: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/11/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/12/message.
 public func archivistMessagesRefusalsStorageUriOutside(uri: String) -> String {
   return ["Invalid storage URI (must name a file inside the working tree): ", uri].joined()
 }
 
 /// Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/12/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/13/message.
 public func archivistMessagesRefusalsChecksumMismatch(uri: String, expected: String, actual: String)
   -> String
 {
@@ -220,84 +227,84 @@ public func archivistMessagesRefusalsChecksumMismatch(uri: String, expected: Str
 
 /// A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/13/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/14/message.
 public func archivistMessagesRefusalsUnarchiveWithoutFile(uri: String) -> String {
   return ["Cannot unarchive: file not found at ", uri].joined()
 }
 
 /// Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/14/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/15/message.
 public func archivistMessagesRefusalsEntityTypeNotRegistered(types: String) -> String {
   return ["Entity type not registered: ", types].joined()
 }
 
-/// A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no representation, so names no media type to annotate.
+/// A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/15/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/16/message.
 public func archivistMessagesRefusalsResourceNotFound() -> String {
   return "Resource not found"
 }
 
 /// An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/16/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
 public func archivistMessagesRefusalsAnnotatedResourceNotFound(resourceId: String) -> String {
   return ["Resource ", resourceId, " not found in view storage"].joined()
 }
 
 /// An annotation the resource's view does not hold.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
 public func archivistMessagesRefusalsAnnotationNotFound() -> String {
   return "Annotation not found"
 }
 
 /// A path outside the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
 public func archivistMessagesRefusalsPathEscapes() -> String {
   return "path escapes project root"
 }
 
 /// A path of the working tree that is not there.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
 public func archivistMessagesRefusalsPathNotFound() -> String {
   return "path not found"
 }
 
 /// A token asked for a resource with no view.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
 public func archivistMessagesRefusalsCloneSourceNotFound() -> String {
   return "Resource not found"
 }
 
 /// A token asked for a resource whose content is not in the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
 public func archivistMessagesRefusalsCloneContentNotFound() -> String {
   return "Resource content not found"
 }
 
 /// A token the Archivist did not issue, or has forgotten or spent.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
 public func archivistMessagesRefusalsInvalidToken() -> String {
   return "Invalid or expired token"
 }
 
 /// A token issued more than fifteen minutes before.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
 public func archivistMessagesRefusalsTokenExpired() -> String {
   return "Token expired"
 }
 
 /// A token whose resource is no longer held.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/25/message.
 public func archivistMessagesRefusalsTokenSourceNotFound() -> String {
   return "Source resource not found"
 }
@@ -337,95 +344,180 @@ public func archivistMessagesHttpContentNoResource(id: String) -> String {
   return ["Resource not found: ", id].joined()
 }
 
-/// A view with no storage URI: `{id}` is the path's id.
+/// A view with no display, or one with no storage URI: `{id}` is the path's id.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/5/error.
 public func archivistMessagesHttpContentNoRepresentation(id: String) -> String {
   return ["Resource representation not found: no storageUri for ", id].joined()
 }
 
-/// A resource with no events, and `__system__`, which names no resource.
+/// A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/6/error.
+public func archivistMessagesHttpContentNoChecksum(id: String, checksum: String) -> String {
+  return ["Resource representation not found: ", id, " holds none with checksum ", checksum]
+    .joined()
+}
+
+/// A resource with no events, and `__system__`, which names no resource.
+///
+/// protocol/specs/src/archivist/messages.json, /http/7/error.
 public func archivistMessagesHttpJsonldNotFound() -> String {
   return "Resource not found"
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/7/error.
+/// protocol/specs/src/archivist/messages.json, /http/8/error.
 public func archivistMessagesHttpAnnotationsNotFound() -> String {
   return "Resource not found"
 }
 
 /// A read of the store that failed.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/8/error.
+/// protocol/specs/src/archivist/messages.json, /http/9/error.
 public func archivistMessagesHttpAnchoredTextReadFailed() -> String {
   return "anchored-text read failed"
 }
 
 /// A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/9/error.
+/// protocol/specs/src/archivist/messages.json, /http/10/error.
 public func archivistMessagesHttpAnchoredTextNotAWrite(why: String) -> String {
   return ["The body is no AnchoredTextWrite: ", why].joined()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/10/error.
+/// protocol/specs/src/archivist/messages.json, /http/11/error.
 public func archivistMessagesHttpAnchoredTextWriteNotFound() -> String {
   return "Resource not found"
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/11/error.
+/// protocol/specs/src/archivist/messages.json, /http/12/error.
 public func archivistMessagesHttpAnchoredTextStoredNotFound() -> String {
   return "Resource not found"
 }
 
 /// No entry stored for the resource's content under the stamp stated.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/12/error.
+/// protocol/specs/src/archivist/messages.json, /http/13/error.
 public func archivistMessagesHttpAnchoredTextNoEntry() -> String {
   return "No entry is stored for this content"
 }
 
 /// An upload without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/13/error.
+/// protocol/specs/src/archivist/messages.json, /http/14/error.
 public func archivistMessagesHttpUploadUnattributed() -> String {
   return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/14/error.
+/// protocol/specs/src/archivist/messages.json, /http/15/error.
 public func archivistMessagesHttpUploadNotMultipart() -> String {
+  return "The body is not multipart/form-data"
+}
+
+/// A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/16/error.
+public func archivistMessagesHttpUploadUnsupportedMedia(type: String) -> String {
+  return ["Unsupported media type: ", type].joined()
+}
+
+/// An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one.
+///
+/// protocol/specs/src/archivist/messages.json, /http/17/error.
+public func archivistMessagesHttpUploadKeyReused() -> String {
+  return "This Idempotency-Key names a resource recorded from other fields or other bytes"
+}
+
+/// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
+///
+/// protocol/specs/src/archivist/messages.json, /http/18/error.
+public func archivistMessagesHttpUploadRefused(refusal: String) -> String {
+  return [refusal].joined()
+}
+
+/// A file added without `Xynolog-Principal`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/19/error.
+public func archivistMessagesHttpRepresentationUnattributed() -> String {
+  return "Xynolog-Principal is required: the record attributes every resource to someone"
+}
+
+/// A body that is not `multipart/form-data`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/20/error.
+public func archivistMessagesHttpRepresentationNotMultipart() -> String {
   return "The body is not multipart/form-data"
 }
 
 /// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/15/error.
-public func archivistMessagesHttpUploadUnsupportedMedia(type: String) -> String {
+/// protocol/specs/src/archivist/messages.json, /http/21/error.
+public func archivistMessagesHttpRepresentationUnsupportedMedia(type: String) -> String {
   return ["Unsupported media type: ", type].joined()
 }
 
-/// An `Idempotency-Key` whose resource was recorded from other fields or other bytes, a copy's key sent with no clone token, or a new resource's sent with one.
+/// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/16/error.
-public func archivistMessagesHttpUploadKeyReused() -> String {
-  return "This Idempotency-Key names a resource recorded from other fields or other bytes"
+/// protocol/specs/src/archivist/messages.json, /http/22/error.
+public func archivistMessagesHttpRepresentationNoResource() -> String {
+  return "Resource not found"
 }
 
-/// A record that is refused: `{refusal}` is the refusal's message, as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
+/// Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/17/error.
-public func archivistMessagesHttpUploadRefused(refusal: String) -> String {
+/// protocol/specs/src/archivist/messages.json, /http/23/error.
+public func archivistMessagesHttpRepresentationRefused(refusal: String) -> String {
   return [refusal].joined()
+}
+
+/// A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/24/error.
+public func archivistMessagesHttpUploadPlaceInvalid(refusal: String) -> String {
+  return [refusal].joined()
+}
+
+/// A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.
+///
+/// protocol/specs/src/archivist/messages.json, /http/25/error.
+public func archivistMessagesHttpUploadPlaceHidden(uri: String) -> String {
+  return ["Invalid storage URI (must not name a hidden file or directory): ", uri].joined()
+}
+
+/// A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
+///
+/// protocol/specs/src/archivist/messages.json, /http/26/error.
+public func archivistMessagesHttpUploadPlaceTaken(uri: String) -> String {
+  return ["Another file is at this storage URI: ", uri].joined()
+}
+
+/// A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/27/error.
+public func archivistMessagesHttpRepresentationPlaceInvalid(refusal: String) -> String {
+  return [refusal].joined()
+}
+
+/// A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.
+///
+/// protocol/specs/src/archivist/messages.json, /http/28/error.
+public func archivistMessagesHttpRepresentationPlaceHidden(uri: String) -> String {
+  return ["Invalid storage URI (must not name a hidden file or directory): ", uri].joined()
+}
+
+/// A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
+///
+/// protocol/specs/src/archivist/messages.json, /http/29/error.
+public func archivistMessagesHttpRepresentationPlaceTaken(uri: String) -> String {
+  return ["Another file is at this storage URI: ", uri].joined()
 }
 
 /// A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1.
@@ -657,7 +749,7 @@ public func gatewayMessagesMessagesResourceNotFound() -> String {
   return "Resource not found"
 }
 
-/// A resource the knowledge base holds, whose bytes the Archivist answers it does not hold.
+/// A resource the knowledge base holds, whose bytes the Archivist answers it does not hold, or which has no representation with the `checksum` asked for.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/17/error.
 public func gatewayMessagesMessagesRepresentationNotFound() -> String {

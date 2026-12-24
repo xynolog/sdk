@@ -3,8 +3,8 @@
    method, its path (a parameter left as [{name}], for the SDK to fill), the
    media type it sends and the one it answers with; every header the
    gateway's operations name, those they are asked with apart from those they
-   answer with, a header of both in both; the members of an upload
-   (ResourceUpload); the form a service account posts with a client secret
+   answer with, a header of both in both; every query parameter they take; the
+   members of each upload, the multipart form an operation is sent; the form a service account posts with a client secret
    (session/ClientSecretForm.json), whose grant the client assertion's
    grantType refers to; the members of a bus frame (BusFrame); and where each credential the gateway
    takes as a key goes, and by what name. Each SDK's writer names them in
@@ -32,6 +32,9 @@ type form_member =
 (* A member of an upload, and whether every upload sends it. *)
 and upload_field = { field : string; required : bool }
 
+(* The multipart form an operation is sent, by the schema it is of. *)
+and upload = { schema : string; fields : upload_field list }
+
 (* A credential the gateway takes as a key: where it goes, and its name
    there. *)
 and api_key = { in_ : Openapi.location; name : string }
@@ -44,7 +47,10 @@ type t = {
   answered : string list;
       (** The headers the gateway's operations answer with, each named once, as
           the document spells it. *)
-  upload_fields : upload_field list;  (** In the schema's order. *)
+  queried : string list;
+      (** The query parameters the gateway's operations take, each named once.
+      *)
+  uploads : upload list;  (** Each once, its members in its schema's order. *)
   client_secret_form : form_member list;  (** In the schema's order. *)
   bus_frame : string list;
   api_keys : (string * api_key) list;  (** By the security scheme's name. *)
@@ -146,12 +152,15 @@ let operations (spec : Spec.t) =
     spec.gateway.paths
   |> Result.map List.concat
 
-let named headers =
-  List.sort_uniq
-    (fun a b -> compare (String.lowercase_ascii a) (String.lowercase_ascii b))
-    headers
+(* Each name once, in order: a header's is the same in any case, and any
+   other parameter's only as it is written. *)
+let named (in_ : Openapi.location) names =
+  let compared =
+    match in_ with Header -> String.lowercase_ascii | Path | Query -> Fun.id
+  in
+  List.sort_uniq (fun a b -> compare (compared a) (compared b)) names
 
-let headers spec operations =
+let answered spec operations =
   let* answered =
     each
       (fun (file, _, method_, (o : Openapi.operation)) ->
@@ -167,16 +176,18 @@ let headers spec operations =
           o.responses)
       operations
   in
-  let asked =
-    List.concat_map
-      (fun (_, _, _, (o : Openapi.operation)) ->
-        List.filter_map
-          (fun (p : Openapi.parameter) ->
-            match p.in_ with Header -> Some p.name | Path | Query -> None)
-          (Operation_parameters.of_operation spec o))
-      operations
-  in
-  Ok (named asked, named (List.concat (List.concat answered)))
+  Ok (named Header (List.concat (List.concat answered)))
+
+(* Every parameter the operations take that goes [in_]. *)
+let taken in_ spec operations =
+  named in_
+    (List.concat_map
+       (fun (_, _, _, (o : Openapi.operation)) ->
+         List.filter_map
+           (fun (p : Openapi.parameter) ->
+             if p.in_ = in_ then Some p.name else None)
+           (Operation_parameters.of_operation spec o))
+       operations)
 
 let members (spec : Spec.t) file =
   match List.assoc_opt file spec.schemas with
@@ -184,10 +195,48 @@ let members (spec : Spec.t) file =
       Ok (List.map fst properties)
   | _ -> Error [ refusal file "/properties" "states no members" ]
 
-let secret_form = "session/ClientSecretForm.json"
-
 (* The keywords a schema states beyond what it holds: what is said of it. *)
 let described s = List.filter (fun k -> k <> "description") (Schema.keywords s)
+let multipart = "multipart/form-data"
+
+let upload spec (file, _, method_, (operation : Openapi.operation)) =
+  let sent =
+    Option.bind operation.request_body (fun (body : Openapi.request_body) ->
+        List.assoc_opt multipart body.content)
+  in
+  match sent with
+  | None -> Ok None
+  | Some { schema = Schema.Schema ({ ref_ = Some reference; _ } as stated) }
+    when described stated = [ "$ref" ] -> (
+      let target, _ = Decode.resolve spec.Spec.ids reference in
+      let schema = Definitions.stem target in
+      match ((Typing.of_spec spec ~tables:[]).find schema).form with
+      | Typing.Record { members; _ } ->
+          let field (m : Typing.member) =
+            { field = m.wire; required = m.required }
+          in
+          Ok (Some { schema; fields = List.map field members })
+      | _ -> Error [ refusal target "/" "is an upload's form, and no record" ])
+  | Some _ ->
+      Error
+        [
+          refusal file
+            ("/" ^ String.lowercase_ascii method_ ^ "/requestBody")
+            "states its form in place, or states more of it than its schema's \
+             name, which is an upload's";
+        ]
+
+let uploads spec operations =
+  let* found = each (upload spec) operations in
+  Ok
+    (List.fold_left
+       (fun uploads u ->
+         if List.exists (fun v -> v.schema = u.schema) uploads then uploads
+         else uploads @ [ u ])
+       []
+       (List.filter_map Fun.id found))
+
+let secret_form = "session/ClientSecretForm.json"
 
 (* A member [name] of the client secret form: one the form fixes to the one
    word it states, or a string the account fills, whose bounds and pattern
@@ -272,20 +321,8 @@ let derive (spec : Spec.t) =
         route spec file path method_ operation)
       operations
   in
-  let* asked, answered = headers spec operations in
-  let* upload_fields =
-    let file = "components/schemas/ResourceUpload.json" in
-    let* names = members spec file in
-    let required =
-      match List.assoc_opt file spec.schemas with
-      | Some (Schema.Schema { required = Some r; _ }) -> r
-      | _ -> []
-    in
-    Ok
-      (List.map
-         (fun field -> { field; required = List.mem field required })
-         names)
-  in
+  let* answered = answered spec operations in
+  let* uploads = uploads spec operations in
   let* bus_frame = members spec "components/schemas/BusFrame.json" in
   let* client_secret_form = client_secret_form spec in
   let api_keys =
@@ -299,9 +336,10 @@ let derive (spec : Spec.t) =
   Ok
     {
       routes;
-      asked;
+      asked = taken Header spec operations;
       answered;
-      upload_fields;
+      queried = taken Query spec operations;
+      uploads;
       client_secret_form;
       bus_frame;
       api_keys;

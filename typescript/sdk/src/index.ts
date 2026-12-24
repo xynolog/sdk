@@ -255,10 +255,12 @@ export {
 } from './session/xynolog-browser';
 export { SignInError } from '@xynolog/core';
 export type {
+  AddRepresentationResponse,
   BeginAuthorizationOptions,
   ByteSource,
   DeviceCode,
   PutBinaryRequest,
+  PutRepresentationRequest,
   UploadProgress,
 } from '@xynolog/core';
 export { byteSourceOf } from '@xynolog/core';

@@ -384,6 +384,13 @@ public static class RunWorker
 
 Browse reads resource text, bytes, streams, graphs, anchored text, history, and
 knowledge base metadata. Dispose a representation stream when finished with it.
+A resource can hold several files, each a `Representation` whose `Rel` says what it is for. The one whose
+`Rel` is `RepresentationRel.Display` is its content, and what a read gives.
+`ResourceReaders.PrimaryRepresentation`, in `Xynolog.Resources`, gives that one of a `ResourceDescriptor`, null where
+it lists none, and `ResourceReaders.PrimaryMediaType` its media type.
+`Browse.ResourceRepresentationAsync` and `Browse.ResourceRepresentationStreamAsync` also take a `checksum`,
+the `Checksum` of another of its representations as its description lists it, and give that one's bytes.
+
 `Yield.Resource` starts an upload immediately. Its bytes are a `ByteSource` of either kind:
 `ByteSource.Held`, a `FileInfo` the SDK opens and reads, whose length is the file's size when the
 upload begins, one length for every sending of it; or `ByteSource.Produced`, a function that opens
@@ -397,6 +404,15 @@ gives other than the length it states, ends the upload with a `TransportError` o
 `UploadProgress`: the length before any bytes are sent, where the source states one, the bytes sent as they go, and
 the resource made once the knowledge base has answered. Await the upload for the
 created resource. Dispose an upload to abandon its request.
+
+The file a resource is created with is its display. Its further files, such as the drawing a picture was made from,
+come with it as `PutBinaryRequest.Representations`, or later, by `Yield.Representation`, which is an upload too and
+gives, awaited, the representation as the resource holds it. Each is a `PutRepresentationRequest`, whose `Rel` is an
+`AddedRepresentationRole`: what the file is for, which is never the display. An upload of several files is refused whole
+or recorded: a refused file leaves no resource without it, and where a stop falls between the resource and one of its
+files, the same upload sent again adds the file, unless another has taken its place since. It reports their bytes as one
+count, with a length only where every source states one.
+
 `Yield.CreateFromTokenAsync` reads the source first and uploads the copy in a
 format that can be authored, using plain text for other formats.
 

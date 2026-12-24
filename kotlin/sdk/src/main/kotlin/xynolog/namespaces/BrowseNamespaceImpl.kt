@@ -161,19 +161,21 @@ public class BrowseNamespaceImpl internal constructor(private val links: Links, 
     @JvmExposeBoxed
     override fun resourceContentFuture(resourceId: ResourceId): CompletableFuture<String> = links.future { resourceContent(resourceId) }
 
-    /** A resource's bytes, unchanged, with their media type. */
-    override suspend fun resourceRepresentation(resourceId: ResourceId): ResourceRepresentation = content.getBinary(resourceId)
+    /** A resource's bytes, unchanged, with their media type: its display's, or, given `checksum`, those of its representation that has it. */
+    override suspend fun resourceRepresentation(resourceId: ResourceId, checksum: String?): ResourceRepresentation = content.getBinary(resourceId, checksum)
 
     /** `resourceRepresentation`, for Java. */
     @JvmExposeBoxed
-    override fun resourceRepresentationFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = links.future { resourceRepresentation(resourceId) }
+    override fun resourceRepresentationFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentation> =
+        links.future { resourceRepresentation(resourceId, checksum) }
 
     /** The same, as they arrive. */
-    override suspend fun resourceRepresentationStream(resourceId: ResourceId): ResourceRepresentationStream = content.getBinaryStream(resourceId)
+    override suspend fun resourceRepresentationStream(resourceId: ResourceId, checksum: String?): ResourceRepresentationStream = content.getBinaryStream(resourceId, checksum)
 
     /** `resourceRepresentationStream`, for Java. */
     @JvmExposeBoxed
-    override fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = links.future { resourceRepresentationStream(resourceId) }
+    override fun resourceRepresentationStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> =
+        links.future { resourceRepresentationStream(resourceId, checksum) }
 
     /** A resource's events, each with who it is attributed to, asked for now. */
     override suspend fun resourceEvents(resourceId: ResourceId): List<AttributedEvent> =

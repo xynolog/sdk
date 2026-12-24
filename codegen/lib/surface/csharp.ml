@@ -27,9 +27,6 @@ module T = Typing
 
 let path = "csharp/sdk/src/Xynolog/Generated/Namespaces.g.cs"
 let refuse = Definitions.refuse
-
-(* What an [Upload] gives once awaited (Xynolog/Upload.cs). *)
-let upload_gives = "CreateResourceResponse"
 let sdk name = C.T ("global::Xynolog." ^ name)
 let task = "global::System.Threading.Tasks.Task"
 
@@ -78,13 +75,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> C.Generic ("global::Xynolog.Cached", [ returned m ])
     | Stream, _ -> C.Generic ("global::Xynolog.Running", [ returned m ])
     | Delegation, _ -> C.Generic ("global::Xynolog.Delegation", [ returned m ])
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as Upload.cs types it. *)
-        if returned m <> C.T ("global::Xynolog.Types." ^ upload_gives) then
-          refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
-            m.namespace m.name upload_gives;
-        sdk "Upload"
+    | Upload, _ -> C.Generic ("global::Xynolog.Upload", [ returned m ])
     | Claims, _ -> sdk "Claims"
     | Events, _ ->
         C.Generic

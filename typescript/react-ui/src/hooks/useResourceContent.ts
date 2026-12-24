@@ -23,11 +23,12 @@ interface Outcome {
 }
 
 /**
- * Fetch + decode a resource's primary representation from a bare client — the
+ * Fetch + decode a resource's content, its display, from a bare client — the
  * content sibling of `useResourceLoader`/`useMediaToken` (bring-your-own-client;
  * `null` → idle). Headless: errors are RETURNED, never toasted — the host
  * decides chrome (the Browser page toasts; an embedded host may render inline
- * or ignore). `enabled=false` fetches nothing (the binary/media-token path).
+ * or ignore). `enabled=false` fetches nothing (the binary/media-token path),
+ * and nor does a resource with no display, which has no content to read.
  */
 export function useResourceContent(
   client: XynologClient | null,
@@ -35,14 +36,12 @@ export function useResourceContent(
   resource: ResourceDescriptor,
   enabled = true,
 ): UseResourceContentResult {
-  const mediaType = enabled
-    ? getPrimaryMediaType(resource) || 'text/plain'
-    : '';
+  const mediaType = enabled ? getPrimaryMediaType(resource) : undefined;
 
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => {
-    if (!client || !enabled) return;
+    if (!client || mediaType === undefined) return;
     let cancelled = false;
     client.browse
       .resourceRepresentation(rUri)
@@ -70,9 +69,9 @@ export function useResourceContent(
     return () => {
       cancelled = true;
     };
-  }, [client, rUri, mediaType, enabled]);
+  }, [client, rUri, mediaType]);
 
-  if (!client || !enabled)
+  if (!client || mediaType === undefined)
     return { content: undefined, loading: false, error: null };
 
   // An outcome answers only for the inputs it was fetched for, and that is

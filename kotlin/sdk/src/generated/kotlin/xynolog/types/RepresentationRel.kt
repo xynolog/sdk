@@ -7,15 +7,18 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** Semantics of this rendition relative to the resource (e.g., original, thumbnail, preview, derived). */
+/** What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here. */
 @Generated
 @Serializable
 public enum class RepresentationRel(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    @SerialName("original")
-    Original("original"),
+    @SerialName("display")
+    Display("display"),
+
+    @SerialName("source")
+    Source("source"),
 
     @SerialName("thumbnail")
     Thumbnail("thumbnail"),
@@ -26,8 +29,8 @@ public enum class RepresentationRel(
     @SerialName("optimized")
     Optimized("optimized"),
 
-    @SerialName("derived")
-    Derived("derived"),
+    @SerialName("anchored-text")
+    AnchoredText("anchored-text"),
 
     @SerialName("other")
     Other("other"),

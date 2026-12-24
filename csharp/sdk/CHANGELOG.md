@@ -33,6 +33,39 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Services.ServiceTables.WorkerGenerationChoices`: the tasks and the
   structures a generation can be asked for, each with the label a client offers
   it by (protocol#272).
+- `Yield.Representation`: adds a file to a resource, beside its display, such as
+  the drawing a picture was made from (protocol#277). It is an upload, as
+  `Yield.Resource` is, and gives, awaited, an `AddRepresentationResponse`: the
+  representation as the resource holds it. It takes a
+  `PutRepresentationRequest`, whose `Rel` is an `AddedRepresentationRole`:
+  `Source`, `Thumbnail`, `Preview`, `Optimized` or `Other`.
+  `HttpContentTransport.PutRepresentationAsync` sends it.
+- `PutBinaryRequest.Representations`: a resource's further files, sent with it in
+  one upload. The upload reports the bytes of all its files as one count, with a
+  total only where every one of its sources states a length.
+- `Browse.ResourceRepresentationAsync` and
+  `Browse.ResourceRepresentationStreamAsync`, and
+  `HttpContentTransport.GetBinaryAsync` and `GetBinaryStreamAsync`, take a
+  `checksum`: the bytes of the resource's representation that has it, where they
+  give the display's without one. A gateway from before protocol#277 answers a
+  read by checksum with the display's bytes.
+- `Xynolog.Resources.ResourceReaders`: `PrimaryRepresentation`, a resource's
+  display, wherever its description lists it, and `PrimaryMediaType`, the
+  display's media type. Each is null for a resource with none. They were
+  internal.
+- `SupportedMediaType.ApplicationVndAppleDrawing`: the media type
+  `application/vnd.apple.drawing`, which Xynolog stores.
+- The sdk conformance driver's `put` and its uploads take `representations`, the
+  resource's further files, for Protocol's
+  `sdk/wire/content-upload-representations` and
+  `sdk/wire/upload-representations-progress`.
+- `ServiceStatus` has a `Container`, a `ServiceContainer`: the container a
+  service runs in, by its name, the image it was started from, the most memory
+  it may use and when it was started (protocol#281).
+- `ServiceTexts` gains a function for each answer the Archivist gives a file
+  added to a resource, such as `ArchivistMessagesHttpRepresentationPlaceTaken`,
+  and for its refusal of new content sent to another place than the display's
+  (protocol#277).
 
 ### Changed
 
@@ -56,6 +89,40 @@ the coming release's, and gathers its changes as they land.
   completion without them is refused.
 - **Breaking:** `IJobNamespace` has `Conclude` and `ListAsync`, which a class of
   a caller's own that implements it must have too.
+- **Breaking:** a representation's `Rel` says only what it is for
+  (protocol#277). `RepresentationRel` is `Display`, `Source`, `Thumbnail`,
+  `Preview`, `Optimized`, `AnchoredText` or `Other`; `Original` and `Derived`
+  are gone. What the SDK reads of a resource's primary representation, such as
+  the `MediaType` of a `TabCheckReady` and the format a clone is made in, it
+  reads of the display, wherever it is listed, where it read the first. A
+  resource with no display has none, and no other stands in for it. An SDK at
+  this version refuses a resource whose representation a service still calls
+  `original`, and an older SDK refuses every resource whose display says
+  `display`.
+- **Breaking:** the `Memory` of a stack document's `ResourcesLimits` is a
+  `MemoryLimit`, where it was a `string` (protocol#281).
+- **Breaking:** `Upload` is `Upload<T>`, of the answer it gives when awaited.
+  `Yield.Resource` returns an `Upload<CreateResourceResponse>`.
+- **Breaking:** `IYieldNamespace` has `Representation`, and
+  `IBrowseNamespace.ResourceRepresentationAsync` and
+  `ResourceRepresentationStreamAsync` take a `checksum` before their
+  `cancellation`, which a class of a caller's own that implements either must have
+  too. `HttpContentTransport.GetBinaryAsync` and `GetBinaryStreamAsync` take it
+  there as well, so a call that gives any of the four its `CancellationToken` by
+  position names it: `cancellation: token`.
+- The live queries that show resources, `Browse.Resource`, `Browse.Resources`
+  and `Match.Resources`, ask again on `yield:representation-added` and
+  `yield:representation-removed`: when a file is added to a resource or removed
+  from it.
+- An upload's form names its file in UTF-8, in a quoted `filename` alone, with a
+  quote or a backslash in it escaped, and a line break written `%0D%0A`. A name
+  beyond ASCII was sent as an encoded word with a `filename*` beside it, and a
+  blank name, or one that holds a quote, ended the upload with an
+  `ArgumentException`.
+- An upload takes a `Format` with parameters, such as
+  `text/plain; charset=utf-8`, which ended it with a `FormatException`. One that
+  is no media type ends it with a `TransportError` of code `error`, before any
+  of it is sent.
 - `Mark.Delegate` and `Yield.Delegate` follow `job:conclude` (protocol#273). A
   cancellation ends the delegation with `job.cancelled` when it is announced,
   not at the next ask for the job's status. The conclusion of a job whose

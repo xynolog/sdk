@@ -210,6 +210,7 @@ const createMockProps = (
         '@type': 'schema:MediaObject',
         mediaType: 'text/plain',
         byteSize: 1024,
+        rel: 'display',
       },
     ],
   },

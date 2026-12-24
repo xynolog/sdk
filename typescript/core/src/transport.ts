@@ -13,9 +13,10 @@
  *                         implement none, some, or a different set.
  *                         Optional on `XynologClient` — passed only when
  *                         the host has a gateway that supports them.
- *   IContentTransport   — binary I/O (putBinary / getBinary). Narrow by
- *                         design because binary has different backpressure
- *                         and streaming characteristics.
+ *   IContentTransport   — binary I/O (putBinary / putRepresentation /
+ *                         getBinary). Narrow by design because binary has
+ *                         different backpressure and streaming
+ *                         characteristics.
  *
  * The behavioral guarantees every implementation must honor are documented
  * in `protocol/contract/TRANSPORT-CONTRACT.md`.
@@ -24,7 +25,9 @@
 import type { Observable } from 'rxjs';
 
 import type {
+  AddRepresentationResponse,
   PutBinaryRequest,
+  PutRepresentationRequest,
   ResourceRepresentationStream,
   UploadProgressProgress,
   GetResourceResponse,
@@ -230,22 +233,24 @@ export interface IGatewayOperations {
 // ── IContentTransport ───────────────────────────────────────────────────
 
 /**
- * Optional byte-progress hook for `putBinary`: how many of the source's bytes
- * are sent so far, and how many it states there are, as `UploadProgress`'s
- * `progress` phase says them. Derived shapes (percentage, ETA) are the
- * caller's responsibility. A source that states no length is reported with
- * no `totalBytes`.
+ * Optional byte-progress hook for `putBinary` and `putRepresentation`: how
+ * many of the bytes of the upload's files are sent so far, and how many their
+ * sources state there are, as `UploadProgress`'s `progress` phase says them.
+ * Several files are one count. Derived shapes (percentage, ETA) are the
+ * caller's responsibility. An upload with a source that states no length is
+ * reported with no `totalBytes`.
  */
 export type PutBinaryProgress = (
   event: Omit<UploadProgressProgress, 'phase'>,
 ) => void;
 
+/** How a file is uploaded: with a resource (`putBinary`), or added to one (`putRepresentation`). */
 export interface PutBinaryOptions {
   auth?: AccessToken;
   /**
-   * Called as the source's bytes are sent: how much has gone and how much
+   * Called as the files' bytes are sent: how much has gone and how much
    * there is, never less than it last said, and all of it by the time the
-   * upload resolves. An empty source is reported once, as none sent.
+   * upload resolves. An upload of no bytes is reported once, as none sent.
    */
   onProgress?: PutBinaryProgress;
   /**
@@ -255,20 +260,45 @@ export interface PutBinaryOptions {
   signal?: AbortSignal;
 }
 
+/** How a resource's bytes are read, whole or as a stream. */
+export interface GetBinaryOptions {
+  auth?: AccessToken;
+  /**
+   * Which of the resource's representations to read, by the `checksum` its
+   * description gives it. Absent, the display.
+   */
+  checksum?: string;
+}
+
 export interface IContentTransport {
+  /**
+   * Create a resource: `request.file` is its display, and
+   * `request.representations` the further files it comes with.
+   */
   putBinary(
     request: PutBinaryRequest,
     options?: PutBinaryOptions,
   ): Promise<{ resourceId: ResourceId }>;
 
+  /**
+   * Add one more file to a resource, beside its display. The answer is the
+   * representation as the resource holds it: of bytes it held already, the
+   * one that held them.
+   */
+  putRepresentation(
+    resourceId: ResourceId,
+    request: PutRepresentationRequest,
+    options?: PutBinaryOptions,
+  ): Promise<AddRepresentationResponse>;
+
   getBinary(
     resourceId: ResourceId,
-    options?: { auth?: AccessToken },
+    options?: GetBinaryOptions,
   ): Promise<ResourceRepresentation>;
 
   getBinaryStream(
     resourceId: ResourceId,
-    options?: { auth?: AccessToken },
+    options?: GetBinaryOptions,
   ): Promise<ResourceRepresentationStream>;
 
   /**

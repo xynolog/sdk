@@ -21,20 +21,25 @@
 
 use crate::errors::{TransportError, TransportErrorCode};
 use crate::media_types::{TextSource, base_media_type, derives_text_of, text_source_of};
-use crate::types::{Representation, ResourceDescriptor, ResourceDescriptorRepresentations};
+use crate::types::{
+    Representation, RepresentationRel, ResourceDescriptor, ResourceDescriptorRepresentations,
+};
 
-/// A resource's first representation: the one it has, or the first of its
-/// list. `None` for a resource whose list is empty.
+/// A resource's display: the representation whose `rel` says it is, wherever
+/// it is among them. `None` for a resource with none that says so: no other
+/// stands in for it.
 pub fn primary_representation(resource: &ResourceDescriptor) -> Option<&Representation> {
-    match &resource.representations {
-        ResourceDescriptorRepresentations::Representation(only) => Some(only),
-        ResourceDescriptorRepresentations::List(several) => several.first(),
-    }
+    let held = match &resource.representations {
+        ResourceDescriptorRepresentations::Representation(only) => std::slice::from_ref(only),
+        ResourceDescriptorRepresentations::List(several) => several.as_slice(),
+    };
+    held.iter()
+        .find(|representation| representation.rel == Some(RepresentationRel::Display))
 }
 
-/// The media type of a resource's first representation.
+/// The media type of a resource's display.
 pub fn primary_media_type(resource: &ResourceDescriptor) -> Option<&str> {
-    primary_representation(resource).map(|first| first.media_type.as_str())
+    primary_representation(resource).map(|display| display.media_type.as_str())
 }
 
 /// The entity types a resource states, in its order: none for a resource

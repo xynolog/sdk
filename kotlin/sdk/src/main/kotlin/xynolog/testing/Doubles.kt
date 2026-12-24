@@ -17,15 +17,21 @@ import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.GatewayOperations
 import xynolog.transport.Upload
+import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Binary
+import xynolog.types.ByteSource
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
 import xynolog.types.MediaTokenResponse
+import xynolog.types.Opening
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
+import xynolog.types.Representation
+import xynolog.types.RepresentationRel
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
 import xynolog.types.SourceFailed
@@ -36,6 +42,8 @@ import xynolog.types.UploadProgressProgress
 import xynolog.types.UploadProgressStarted
 import xynolog.types.UserResponse
 import xynolog.types.opening
+import xynolog.types.totalOf
+import java.security.MessageDigest
 import java.util.concurrent.CompletableFuture
 
 /** One call made of `InMemoryContent`. */
@@ -44,11 +52,14 @@ public sealed interface ContentCall
 /** A call of `putBinary`, with what it was given. */
 public data class PutBinary(public val request: PutBinaryRequest) : ContentCall
 
-/** A call of `getBinary`. */
-public data class GetBinary(@get:JvmExposeBoxed public val resourceId: ResourceId) : ContentCall
+/** A call of `putRepresentation`, with what it was given. */
+public data class PutRepresentation(@get:JvmExposeBoxed public val resourceId: ResourceId, public val request: PutRepresentationRequest) : ContentCall
 
-/** A call of `getBinaryStream`. */
-public data class GetBinaryStream(@get:JvmExposeBoxed public val resourceId: ResourceId) : ContentCall
+/** A call of `getBinary`, with the checksum it was given, null for the display's bytes. */
+public data class GetBinary(@get:JvmExposeBoxed public val resourceId: ResourceId, public val checksum: String?) : ContentCall
+
+/** A call of `getBinaryStream`, with the checksum it was given, null for the display's bytes. */
+public data class GetBinaryStream(@get:JvmExposeBoxed public val resourceId: ResourceId, public val checksum: String?) : ContentCall
 
 /** A call of `getResourceGraph`. */
 public data class GetResourceGraph(@get:JvmExposeBoxed public val resourceId: ResourceId) : ContentCall
@@ -62,26 +73,43 @@ public data class GetAnchoredText(@get:JvmExposeBoxed public val resourceId: Res
 private fun notFound(what: String, resourceId: ResourceId): TransportError =
     TransportError(TransportErrorCode.NotFound, "InMemoryContent: no $what stored for ${resourceId.value}", 404)
 
+/** The checksum a representation of `bytes` states: their SHA-256, in lowercase hexadecimal. */
+private fun checksumOf(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
+
+/** One of a resource's files: the representation its description would hold of it, and its bytes. */
+private class HeldFile(val representation: Representation, val data: Binary)
+
+/** `bytes`, as a file whose representation is `stated` with their size and their checksum. */
+private fun heldFile(bytes: ByteArray, stated: Representation): HeldFile =
+    HeldFile(stated.copy(byteSize = bytes.size.toLong(), checksum = checksumOf(bytes)), Binary(bytes))
+
 /**
- * A `ContentTransport` with no wire, for tests. It keeps what `putBinary`
- * receives and gives it back to a read, and records every call made of it.
- * A read of a resource nobody stored fails as `not-found`, as a gateway's
- * would, so a test that forgot to seed its content fails where it forgot,
- * not on bytes the double made up; a read of an anchored text nobody seeded
- * fails the same way. Nothing it does waits: a future of it runs on the
- * thread that asks.
+ * A `ContentTransport` with no wire, for tests. It keeps what an upload
+ * brings and gives it back to a read, by its checksum or, for a resource's
+ * display, without one, and records every call made of it. A resource holds
+ * the same bytes once, as it does at a gateway.
+ * A read of a resource nobody stored, or a file added to one, fails as
+ * `not-found`, as a gateway's would, so a test that forgot to seed its
+ * content fails where it forgot, not on bytes the double made up; a read of
+ * an anchored text nobody seeded fails the same way. Nothing it does waits: a
+ * future of it runs on the thread that asks.
  */
 public class InMemoryContent : ContentTransport {
-    private val stored = mutableMapOf<ResourceId, ResourceRepresentation>()
+    /** The files each resource holds, its display among them. */
+    private val resources = mutableMapOf<ResourceId, List<HeldFile>>()
     private val graphs = mutableMapOf<ResourceId, GetResourceResponse>()
     private val annotations = mutableMapOf<ResourceId, GetAnnotationsResponse>()
     private val anchoredTexts = mutableMapOf<ResourceId, AnchoredTextAnswer>()
     private val made = mutableListOf<ContentCall>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
-    /** Store `content` as the bytes of `resourceId`. */
+    /** Store `content` as the bytes of `resourceId`'s display. */
     @JvmExposeBoxed
-    public fun seed(resourceId: ResourceId, content: ResourceRepresentation): Unit = synchronized(this) { stored[resourceId] = content }
+    public fun seed(resourceId: ResourceId, content: ResourceRepresentation): Unit = synchronized(this) {
+        val display = heldFile(content.data.value, Representation(mediaType = content.contentType, rel = RepresentationRel.Display))
+        val beside = resources[resourceId].orEmpty().filter { it.representation.rel != RepresentationRel.Display && it.representation.checksum != display.representation.checksum }
+        resources[resourceId] = listOf(display) + beside
+    }
 
     /** Store `graph` as the description of `resourceId`. */
     @JvmExposeBoxed
@@ -104,62 +132,110 @@ public class InMemoryContent : ContentTransport {
     }
 
     /**
-     * Its source read once, as the HTTP transport reads it, and stored under
-     * an id of this double's making, `test-content-<n>`: it reports its size
-     * where the source states one, that all of it was sent, and the resource
-     * made. A source that cannot be opened or read, or gives other than the
-     * length it states, fails the upload as the transport's does, and nothing
-     * is stored or recorded. What it opened is closed; a close that fails
-     * changes nothing of the upload, and this double, with no error stream,
-     * reports it nowhere.
+     * Stored under an id of this double's making, `test-content-<n>`, its
+     * further files beside it.
      */
-    override fun putBinary(request: PutBinaryRequest): Upload {
+    override fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse> {
+        val beside = request.representations.orEmpty()
+        return uploaded(listOf(request.file) + beside.map { it.file }, { it.resourceId }) { files ->
+            val resourceId = ResourceId("test-content-${resources.size + 1}")
+            val display = Representation(mediaType = request.format, storageUri = request.storageUri, language = request.language?.takeIf { it.isNotEmpty() }, rel = RepresentationRel.Display)
+            resources[resourceId] = listOf(heldFile(files.first(), display))
+            beside.zip(files.drop(1)).forEach { (added, bytes) -> heldAs(resourceId, added, bytes) }
+            made += PutBinary(request)
+            CreateResourceResponse(resourceId = resourceId)
+        }
+    }
+
+    /**
+     * Stored beside the resource's display, and answered with the
+     * representation as the resource holds it: of bytes it held already, the
+     * one that held them.
+     */
+    @JvmExposeBoxed
+    override fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse> =
+        uploaded(listOf(request.file), { resourceId }) { files ->
+            made += PutRepresentation(resourceId, request)
+            AddRepresentationResponse(representation = heldAs(resourceId, request, files.single()))
+        }
+
+    /** The representation of `bytes` among the files of `resourceId`: the one that has them, or, where none does, one of what `added` states, which the resource then holds. */
+    private fun heldAs(resourceId: ResourceId, added: PutRepresentationRequest, bytes: ByteArray): Representation {
+        val held = resources[resourceId] ?: throw notFound("content", resourceId)
+        val stated = Representation(
+            mediaType = added.format,
+            storageUri = added.storageUri,
+            language = added.language?.takeIf { it.isNotEmpty() },
+            rel = RepresentationRel.entries.single { it.value == added.rel.value },
+        )
+        val file = heldFile(bytes, stated)
+        held.firstOrNull { it.representation.checksum == file.representation.checksum }?.let { return it.representation }
+        resources[resourceId] = held + file
+        return file.representation
+    }
+
+    /**
+     * An upload of `sources`, each read once, as the HTTP transport reads it,
+     * and given to `store`, which answers it: it reports their size together
+     * where each states its own, that all of it was sent, and the resource
+     * `resourceOf` its answer. A source that cannot be opened or read, or
+     * gives other than the length it states, fails the upload as the
+     * transport's does, and nothing is stored or recorded; one `store`
+     * refuses fails as it was refused. What it opened is closed; a close that
+     * fails changes nothing of the upload, and this double, with no error
+     * stream, reports it nowhere.
+     */
+    private fun <T : Any> uploaded(sources: List<ByteSource>, resourceOf: (T) -> ResourceId, store: (List<ByteArray>) -> T): Upload<T> {
         val progress = Channel<UploadProgress>(3)
-        val sending = CompletableDeferred<CreateResourceResponse>()
+        val sending = CompletableDeferred<T>()
+        val opened = mutableListOf<Opening>()
         try {
-            val opened = try {
-                request.file.opening()
+            try {
+                sources.mapTo(opened) { it.opening() }
             } catch (failed: SourceFailed) {
                 // A held file that cannot be opened has no size: the upload begins stating none, and ends with its failure.
                 progress.trySend(UploadProgressStarted(totalBytes = null))
                 throw failed
             }
-            val stated = opened.stated
+            val stated = totalOf(opened.map { it.stated })
             progress.trySend(UploadProgressStarted(totalBytes = stated))
-            val bytes = try {
-                opened.whole()
-            } finally {
-                opened.release {}
-            }
-            val created = synchronized(this) {
-                val resourceId = ResourceId("test-content-${stored.size + 1}")
-                stored[resourceId] = ResourceRepresentation(data = Binary(bytes), contentType = request.format)
-                made += PutBinary(request)
-                CreateResourceResponse(resourceId = resourceId)
-            }
-            progress.trySend(UploadProgressProgress(bytesUploaded = bytes.size.toLong(), totalBytes = stated))
-            progress.trySend(UploadProgressFinished(resourceId = created.resourceId))
-            sending.complete(created)
+            val files = opened.map { it.whole() }
+            val answer = synchronized(this) { store(files) }
+            progress.trySend(UploadProgressProgress(bytesUploaded = files.sumOf { it.size.toLong() }, totalBytes = stated))
+            progress.trySend(UploadProgressFinished(resourceId = resourceOf(answer)))
+            sending.complete(answer)
         } catch (failed: SourceFailed) {
             sending.completeExceptionally(failed.transportError())
+        } catch (refused: TransportError) {
+            sending.completeExceptionally(refused)
         } finally {
+            opened.forEach { it.release {} }
             progress.close()
         }
         return Upload(sending, Events(progress.consumeAsFlow()) { progress.close() })
     }
 
-    override suspend fun getBinary(resourceId: ResourceId): ResourceRepresentation = called(GetBinary(resourceId)) { stored[resourceId] ?: throw notFound("content", resourceId) }
+    /** What is stored of `resourceId`'s bytes: its display, or, given `checksum`, whichever of its files has it. */
+    private fun bytesOf(resourceId: ResourceId, checksum: String?): ResourceRepresentation {
+        val found = resources[resourceId].orEmpty().firstOrNull {
+            if (checksum == null) it.representation.rel == RepresentationRel.Display else it.representation.checksum == checksum
+        } ?: throw notFound("content", resourceId)
+        return ResourceRepresentation(data = found.data, contentType = found.representation.mediaType)
+    }
+
+    override suspend fun getBinary(resourceId: ResourceId, checksum: String?): ResourceRepresentation = called(GetBinary(resourceId, checksum)) { bytesOf(resourceId, checksum) }
 
     @JvmExposeBoxed
-    override fun getBinaryFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation> = scope.futureOf { getBinary(resourceId) }
+    override fun getBinaryFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentation> = scope.futureOf { getBinary(resourceId, checksum) }
 
-    override suspend fun getBinaryStream(resourceId: ResourceId): ResourceRepresentationStream {
-        val content = called(GetBinaryStream(resourceId)) { stored[resourceId] ?: throw notFound("content", resourceId) }
+    override suspend fun getBinaryStream(resourceId: ResourceId, checksum: String?): ResourceRepresentationStream {
+        val content = called(GetBinaryStream(resourceId, checksum)) { bytesOf(resourceId, checksum) }
         return ResourceRepresentationStream(stream = Events(flowOf(content.data.value)) {}, contentType = content.contentType)
     }
 
     @JvmExposeBoxed
-    override fun getBinaryStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream> = scope.futureOf { getBinaryStream(resourceId) }
+    override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> =
+        scope.futureOf { getBinaryStream(resourceId, checksum) }
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse =
         called(GetResourceGraph(resourceId)) { graphs[resourceId] ?: throw notFound("description", resourceId) }

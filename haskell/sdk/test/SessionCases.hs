@@ -80,9 +80,10 @@ withClient time action = do
   let unused = ioError (userError "the session used a client operation its case never called")
       contents =
         Content.ContentTransport
-          (\_ _ _ -> unused)
-          (\_ -> unused)
           (\_ _ -> unused)
+          (\_ _ _ -> unused)
+          (\_ _ -> unused)
+          (\_ _ _ -> unused)
           (\_ -> unused)
           (\_ -> unused)
           (\_ -> unused)
@@ -612,9 +613,10 @@ sessionClockCases protocol fixtures = do
         unused = ioError (userError "renewal clock unexpectedly used the client")
         contents =
           Content.ContentTransport
-            (\_ _ _ -> unused)
-            (\_ -> unused)
             (\_ _ -> unused)
+            (\_ _ _ -> unused)
+            (\_ _ -> unused)
+            (\_ _ _ -> unused)
             (\_ -> unused)
             (\_ -> unused)
             (\_ -> unused)

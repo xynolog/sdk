@@ -85,6 +85,10 @@ internal fun JsonObject.texts(name: String): List<String> =
     (this[name] as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw Misuse("$name must be a list of text") }
         ?: throw Misuse("$name must be a list of text")
 
+internal fun JsonObject.objects(name: String): List<JsonObject> =
+    (this[name] as? JsonArray)?.map { it as? JsonObject ?: throw Misuse("$name must be a list of objects") }
+        ?: throw Misuse("$name must be a list of objects")
+
 internal fun JsonObject.count(name: String): Long =
     (this[name] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: throw Misuse("$name must be a whole number")
 

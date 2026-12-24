@@ -151,7 +151,9 @@ describe('usePendingCreation — the exported creation seam', () => {
       created: '2024-01-01T00:00:00Z',
       entityTypes: [],
       archived: false,
-      representations: [{ mediaType: 'text/plain', byteSize: 10 }],
+      representations: [
+        { mediaType: 'text/plain', byteSize: 10, rel: 'display' },
+      ],
       content: CONTENT,
     };
     const annotations = {

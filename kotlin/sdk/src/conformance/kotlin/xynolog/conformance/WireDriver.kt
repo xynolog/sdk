@@ -40,6 +40,7 @@ import xynolog.types.ConformanceDriverLineProgressProgress
 import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.TraceCarrier
 import xynolog.types.UploadProgressProgress
 import xynolog.types.byteSourceOf
@@ -238,7 +239,13 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         return file
     }
 
-    /** An upload of `args`' bytes, as the source `source` makes of them. */
+    /** A further file of an upload's resource, as `stated` has it. */
+    private fun further(stated: JsonObject): PutRepresentationRequest {
+        val fields = Stated.representation(stated)
+        return PutRepresentationRequest(file = byteSourceOf(decoded(stated)), format = fields.format, rel = fields.rel, storageUri = fields.storageUri, language = fields.language)
+    }
+
+    /** An upload of `args`' bytes, as the source `source` makes of them, and of the further files `args` states. */
     private suspend fun put(id: Long, args: JsonObject, reporting: Boolean, source: (ByteArray) -> ByteSource): JsonElement {
         val request = PutBinaryRequest(
             name = args.text("name"),
@@ -247,6 +254,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             storageUri = args.text("storageUri"),
             entityTypes = if ("entityTypes" in args) args.texts("entityTypes") else null,
             language = args.optionalText("language"),
+            representations = if ("representations" in args) args.objects("representations").map(::further) else null,
             sourceAnnotationId = args.optionalText("sourceAnnotationId")?.let { AnnotationId.parse(it) ?: throw Misuse("sourceAnnotationId: $it is not an annotation's id") },
             sourceResourceId = args.optionalText("sourceResourceId")?.let { resource(it, "sourceResourceId") },
             generationPrompt = args.optionalText("generationPrompt"),

@@ -22,13 +22,15 @@ public data class ServiceStatus(
     public val state: ServiceStatusState,
     /** The runtime's own word for a container that is not running (exited, created). */
     public val containerState: String? = null,
+    /** The container it runs in, when state is running or stopped and the launcher recorded all of this when it started it. Absent where there is no container to describe: somebody else runs the service, a process on this machine does, its container is gone or was never asked for, or the runtime did not answer. */
+    public val container: ServiceContainer? = null,
     /** Whether its health endpoint answers. */
     public val healthy: Boolean,
     /** Whether its health counts toward its knowledge base's: a service the documents ask for none of, and a telemetry backend --no-observe leaves out, do not. */
     public val counted: Boolean,
     /** The endpoint the launcher asks its health of: an http URL, or tcp://host:port. */
     public val probe: String? = null,
-    /** The page a person opens: the Browser, Jaeger's and Prometheus's interfaces, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. */
+    /** The page a person opens: the Browser, the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person. */
     public val page: String? = null,
     /** For the issuer the knowledge base signs in at, when it is the machine's: its realm there. */
     public val realm: String? = null,
@@ -46,6 +48,7 @@ public data class ServiceStatus(
         private var product: String? = null
         private var runsOn: String? = null
         private var containerState: String? = null
+        private var container: ServiceContainer? = null
         private var probe: String? = null
         private var page: String? = null
         private var realm: String? = null
@@ -54,12 +57,13 @@ public data class ServiceStatus(
         public fun product(product: String?): Builder = apply { this.product = product }
         public fun runsOn(runsOn: String?): Builder = apply { this.runsOn = runsOn }
         public fun containerState(containerState: String?): Builder = apply { this.containerState = containerState }
+        public fun container(container: ServiceContainer?): Builder = apply { this.container = container }
         public fun probe(probe: String?): Builder = apply { this.probe = probe }
         public fun page(page: String?): Builder = apply { this.page = page }
         public fun realm(realm: String?): Builder = apply { this.realm = realm }
         public fun serves(serves: kotlin.collections.List<String>?): Builder = apply { this.serves = serves }
 
-        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, serves = serves)
+        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, container = container, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, serves = serves)
     }
 
     public companion object {

@@ -35,6 +35,7 @@ import xynolog.types.ByteSource;
 import xynolog.types.ByteSources;
 import xynolog.types.CacheState;
 import xynolog.types.CreateFromTokenOptions;
+import xynolog.types.CreateResourceResponse;
 import xynolog.types.Delivered;
 import xynolog.types.GatherAnnotationComplete;
 import xynolog.types.HighlightingJobParams;
@@ -212,7 +213,7 @@ final class ClientTest {
     void anUploadAndAResourcesTextAreHadFromJava() throws Exception {
         try (Opened opened = new Opened()) {
             PutBinaryRequest request = PutBinaryRequest.builder("Notes", ByteSources.byteSourceOf("the bytes".getBytes(UTF_8)), "text/plain", "file://notes.txt").build();
-            try (Upload upload = opened.client.getYield().resource(request)) {
+            try (Upload<CreateResourceResponse> upload = opened.client.getYield().resource(request)) {
                 assertEquals(new ResourceId("res-2"), upload.awaitFuture().get(10, SECONDS).getResourceId());
             }
             assertEquals("the bytes", opened.client.getBrowse().resourceContentFuture(new ResourceId("res-1")).get(10, SECONDS));
@@ -222,7 +223,7 @@ final class ClientTest {
     @Test
     void aCloneIsMadeFromItsTokenFromJava() throws Exception {
         try (Opened opened = new Opened()) {
-            String source = "{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\",\"representations\":[{\"mediaType\":\"text/markdown\"}]}";
+            String source = "{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\",\"representations\":[{\"mediaType\":\"text/markdown\",\"rel\":\"display\"}]}";
             opened.gateway.answer = body -> reply("yield:clone-resource-result", "{\"response\":{\"sourceResource\":" + source + ",\"expiresAt\":\"2030-01-01T00:00:00.000Z\"}}", body);
             assertEquals(new ResourceId("res-2"), opened.client.getYield().createFromTokenFuture(CreateFromTokenOptions.builder("tok-1", "A Copy", "hello").build()).get(10, SECONDS).getResourceId());
             String sent = new String(opened.gateway.uploaded.get(10, SECONDS), UTF_8);

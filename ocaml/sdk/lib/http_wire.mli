@@ -24,6 +24,7 @@ val make :
     (sw:Eio.Switch.t ->
     meth:string ->
     path:string ->
+    query:(string * string) list ->
     headers:(string * string) list ->
     body:Eio.Flow.source_ty Eio.Resource.t ->
     int * (string * string) list * Eio.Flow.source_ty Eio.Resource.t) ->
@@ -84,27 +85,41 @@ val anchored_text : t -> Identifiers.Resource_id.t -> string
 val with_content :
   t ->
   ?streaming:bool ->
+  ?checksum:string ->
   Identifiers.Resource_id.t ->
   (content_type:string -> Eio.Flow.source_ty Eio.Resource.t -> 'a) ->
   'a
+(** Reads a resource's bytes: its display's, or those of its representation
+    whose [checksum] this is. *)
 
 val put :
   t ->
   Records.Put_binary_request.t ->
   on_progress:(Records.Upload_progress.t -> unit) ->
   string
-(** Uploads a resource. Each sending opens the request's [file] afresh, a held
-    file with [Eio.Path.open_in], and releases what it opened when it ends,
-    answered, failed or cancelled; one whose length is not stated is sent with
-    none. A held file's length is its size as the upload starts, the one length
-    every sending states. [on_progress] hears the upload start, with that
-    length, and how much of the file has gone, never less than it last said,
-    with that length when there is one, and all of it, none for an empty file,
-    before it resolves. A source that cannot be opened or read, a held file a
-    sending finds at another size, or a source that gives more or fewer bytes
-    than the length it states, fails the upload as [Error], sent no more. An
-    opening that cannot be released is reported as [Error] and changes nothing:
-    the upload ends as it would have. *)
+(** Uploads a resource: its display, the request's [file], and each of its
+    further files, its [representations]. Each sending opens every file's source
+    afresh, a held file with [Eio.Path.open_in], and releases what it opened
+    when it ends, answered, failed or cancelled; an upload with a source whose
+    length is not stated is sent with none. A held file's length is its size as
+    the upload starts, the one length every sending states. [on_progress] hears
+    the upload start, with the length of all its files together, and how much of
+    them has gone, never less than it last said, with that length when there is
+    one, and all of it, none for an empty file, before it resolves. A source
+    that cannot be opened or read, a held file a sending finds at another size,
+    or a source that gives more or fewer bytes than the length it states, fails
+    the upload as [Error], sent no more. An opening that cannot be released is
+    reported as [Error] and changes nothing: the upload ends as it would have.
+*)
+
+val put_representation :
+  t ->
+  Identifiers.Resource_id.t ->
+  Records.Put_representation_request.t ->
+  on_progress:(Records.Upload_progress.t -> unit) ->
+  string
+(** Uploads one more file of a resource, beside its display, as {!put} uploads a
+    resource. *)
 
 val check_user : t -> string -> (string, failure) result
 (** Who the gateway names [token] by, as a session asks it: a

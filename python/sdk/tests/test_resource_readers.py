@@ -18,12 +18,16 @@ REFUSED: Final = [case for case in TABLE.cases if isinstance(case, ResourcesRead
 
 
 def test_the_table_has_a_resource_of_each_shape() -> None:
-    # What the cases must tell apart: one representation from a list of them, the first of a list from the
-    # others, a resource with none, and a resource that states entity types from one that states none.
+    # What the cases must tell apart: one representation from a list of them, the display from the others
+    # wherever it is listed, a resource with none, and a resource that states entity types from one that states none.
     stated = [ResourceDescriptor.model_validate(case.resource).representations for case in READ]
-    assert any(isinstance(representations, Representation) for representations in stated)
-    assert any(isinstance(representations, list) and len(representations) > 1 for representations in stated)
-    assert any(isinstance(representations, list) and not representations for representations in stated)
+    roles = [[representation.rel for representation in listed] for listed in stated if isinstance(listed, list)]
+    alone = [one.rel for one in stated if isinstance(one, Representation)]
+    assert "display" in alone
+    assert any(rel != "display" for rel in alone)
+    assert any("display" in listed and listed[0] != "display" for listed in roles)
+    assert any(listed and "display" not in listed for listed in roles)
+    assert [] in roles
     assert any(case.entity_types for case in READ)
     assert any(not case.entity_types for case in READ)
     assert any(case.reason == "lacks" for case in REFUSED)

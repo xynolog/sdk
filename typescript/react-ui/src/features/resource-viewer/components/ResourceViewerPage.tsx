@@ -22,7 +22,6 @@ import {
   getPrimaryRepresentation,
   getPrimaryMediaType,
   getStorageUri,
-  capabilitiesOf,
   MEDIA_TYPES,
 } from '@xynolog/core';
 import { ANNOTATORS } from '@xynolog/react-ui';
@@ -59,6 +58,7 @@ import {
 import { useObservableExternalNavigation } from '../../../hooks/useObservableBrowse';
 import { useToolbarPrefs } from '../../../hooks/useToolbarPrefs';
 import { getSelectorType } from '../../../lib/media-shapes';
+import { renderModeOf } from '../../../lib/render-mode';
 import { useResourceAnnotations } from '../../../contexts/ResourceAnnotationsContext';
 import { useXynolog } from '../../../session/XynologProvider';
 import { createResourceViewerPageStateUnit } from '../state/resource-viewer-page-state-unit';
@@ -235,17 +235,16 @@ export function ResourceViewerPage({
   // The view the viewer mounts decides what the page loads: decoded text for a
   // text view, a media-token URL for an image or PDF view, and nothing for a
   // type with no preview — that fallback reads no content, and its download
-  // link mints its own token. A registry miss has no preview either, the same
-  // reading BrowseView and AnnotateView take.
-  const resourceMediaType = getPrimaryMediaType(resource) || 'text/plain';
+  // link mints its own token. A registry miss has no preview either, and nor
+  // has a resource with no display: BrowseView and AnnotateView read it alike.
+  const resourceMediaType = getPrimaryMediaType(resource);
 
   // Toolbar prefs: the POLICY layer. The page owns the Browser's global-toolbar
   // UX — shared values, localStorage persistence — and feeds the viewer its
   // controlled props; the components hold no pref state policy.
   const toolbarPrefs = useToolbarPrefs(getSelectorType(resourceMediaType));
   const annotateMode = toolbarPrefs.annotateMode;
-  const contentSource =
-    CONTENT_SOURCE[capabilitiesOf(resourceMediaType)?.render ?? 'none'];
+  const contentSource = CONTENT_SOURCE[renderModeOf(resourceMediaType)];
 
   // Headless hook returns the error; the page (chrome tier) owns the toast.
   const {
@@ -665,7 +664,7 @@ export function ResourceViewerPage({
   // Derived state
   const documentEntityTypes = resource.entityTypes || [];
 
-  // Get primary representation metadata
+  // The display's metadata
   const primaryRep = getPrimaryRepresentation(resource);
   const primaryMediaType = primaryRep?.mediaType;
   const primaryByteSize = primaryRep?.byteSize;

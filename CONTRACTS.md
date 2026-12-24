@@ -6,7 +6,7 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 
 | Contract | Items | TypeScript | Python | Rust | Go | C# | Haskell | Kotlin | OCaml | Swift |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| schemas | 490 | 490 | 490 | 490 | 490 | 490 | 490 | 490 | 490 | 490 |
+| schemas | 496 | 496 | 496 | 496 | 496 | 496 | 496 | 496 | 496 | 496 |
 | client registry types | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 |
 | bus channels | 192 | 192 | 192 | 192 | 192 | 192 | 192 | 192 | 192 | 192 |
 | control methods | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 | 22 |
@@ -22,7 +22,7 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 | refresh queries | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 |
 | testing fault actions | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
 | testing records | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| gateway operations | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 |
-| archivist operations | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 |
-| surface methods | 68 | 68 | 68 | 68 | 68 | 68 | 68 | 68 | 68 | 68 |
+| gateway operations | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 |
+| archivist operations | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 |
+| surface methods | 69 | 69 | 69 | 69 | 69 | 69 | 69 | 69 | 69 | 69 |
 | state units | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 10 |

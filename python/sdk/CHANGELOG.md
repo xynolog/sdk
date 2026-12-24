@@ -36,9 +36,59 @@ the coming release's, and gathers its changes as they land.
 - `xynolog.service_tables.WORKER_GENERATION_CHOICES`: the tasks and the
   structures a generation can be asked for, each with the label a client offers
   it by (protocol#272).
+- A resource can hold several files (protocol#277). A `PutBinaryRequest` takes
+  `representations`, a resource's further files, each a
+  `xynolog.types.PutRepresentationRequest`: they are sent in the upload's one
+  request, and its size and its progress are of all its files together.
+- `client.yield_.representation`, and `put_representation` of a
+  `ContentTransport`: a file added to a resource that is there. It is an
+  `Upload`, which reports its progress and is awaited for an
+  `AddRepresentationResponse`, the representation that holds the file's bytes,
+  as the resource now has it.
+- `client.browse.resource_representation` and `resource_representation_stream`,
+  and `get_binary` and `get_binary_stream` of a `ContentTransport`, take a
+  `checksum`, and read the file of the resource that has it. Without one they
+  read the display. A gateway from before protocol#277 answers a read by
+  `checksum` with the display's bytes.
+- The media type `application/vnd.apple.drawing`, which a knowledge base
+  stores.
+- `xynolog.testing.PutRepresentation`: what an `InMemoryContent` records of a
+  call of `put_representation`.
+- The sdk conformance driver's `put` and `upload` take `representations`, an
+  upload's further files, for Protocol's
+  `sdk/wire/content-upload-representations`.
+- `xynolog.types.ServiceStatus` has a `container`, a `ServiceContainer`: the
+  container a service runs in, by its name, the image it was started from, the
+  most memory it may use and when it was started (protocol#281).
+- `xynolog.service_texts` gains a function for each answer the Archivist gives a
+  file added to a resource, such as
+  `archivist_messages_http_representation_place_taken`, and for its refusal of
+  new content sent to another place than the display's (protocol#277).
 
 ### Changed
 
+- **Breaking:** the `rel` of a `Representation` says what it is for, and only
+  that (protocol#277): `display`, `source`, `thumbnail`, `preview`, `optimized`,
+  `anchored-text` or `other`. `original` and `derived` are gone. An SDK of this
+  version refuses a resource whose representation a service still calls
+  `original`, and an SDK of 0.8.4 or earlier refuses every resource whose
+  display says `display`: services and clients move together.
+- **Breaking:** the `memory` of a stack document's `ResourcesLimits` is a
+  `MemoryLimit`, a type of its own over `str`, where it was a `str`
+  (protocol#281).
+- **Breaking:** `xynolog.resources.primary_representation` gives the
+  representation whose `rel` is `display`, wherever it is listed, and `None`
+  when a resource has none. It gave the first. `primary_media_type` reads the
+  same one.
+- **Breaking:** a `ContentTransport` has a further method to implement,
+  `put_representation`, and its `get_binary` and `get_binary_stream` take a
+  `checksum`, `None` when the display is asked for.
+- **Breaking:** an `Upload` is generic in what it is awaited for: `put_binary`
+  and `client.yield_.resource` give an `Upload[CreateResourceResponse]`. Who
+  makes one also gives it what reads the resource's id from that answer.
+- **Breaking:** the records of an `InMemoryContent` say more: a `PutBinary` has
+  the bytes of its `representations`, and a `GetBinary` and a `GetBinaryStream`
+  the `checksum` they were given.
 - **Breaking:** Protocol c307272 (protocol#267): the `originated_from` of a
   `ResourceDescriptor` and of a `ScoredResource` is a `ResourceOrigin`, where
   it was a `str` that no released service wrote. A reader built on an SDK of
@@ -58,6 +108,9 @@ the coming release's, and gathers its changes as they land.
   `citations_dropped`, those the model wrote that were not (protocol#271). A
   worker that completes a `yield` job states both, and a completion without
   them is refused.
+- `client.browse.resource`, `client.browse.resources` and
+  `client.match.resources` ask again when a representation is added to a
+  resource or removed from it.
 - `client.mark.delegate` and `client.yield_.delegate` follow `job:conclude`
   (protocol#273). A cancellation ends the delegation with `job.cancelled` when
   it is announced, not at the next ask for the job's status. The conclusion of
@@ -70,6 +123,12 @@ the coming release's, and gathers its changes as they land.
   code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
   `probe-unreachable`, as `peer-unavailable` still is: it says that no service
   is connected to answer.
+- An upload with a text UTF-8 cannot write, such as half of a surrogate pair,
+  fails with a `TransportError` coded `error`, which the transport reports as
+  it does any other. It failed with a `UnicodeEncodeError`, and unreported.
+- An upload of a file whose `format` holds a line break fails with a
+  `TransportError` coded `error` before it begins. The rest of the format was
+  sent as a header of the file's part.
 
 ## 0.8.4
 

@@ -27,6 +27,7 @@ from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ResourceId
 from xynolog.types import (
+    AddRepresentationResponse,
     AnchoredTextAnswer,
     ConnectionState,
     CreateResourceResponse,
@@ -38,6 +39,7 @@ from xynolog.types import (
     ProducedBytes,
     ProtectedResourceMetadata,
     PutBinaryRequest,
+    PutRepresentationRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
     StatusResponse,
@@ -359,44 +361,48 @@ def byte_source_of(data: bytes) -> ProducedBytes:
 
 
 @final
-class Upload:
-    """An upload. Awaited, it gives the resource created; iterated, what it reports as it goes, ending when it has ended.
+class Upload[T]:
+    """An upload. Awaited, it gives what the knowledge base answered it; iterated, what it reports as it goes, ending when it has ended.
 
     It begins when it is first awaited or iterated, and each is done once.
     Iterated, it reports `started` with its size before any bytes are sent,
-    `progress` as they are sent, and `finished` with the resource made, once
-    the knowledge base has answered. Its size is the length its source
-    states, and it states none when its source states none; `progress`
-    counts the source's bytes. An upload that fails raises to its awaiter, and
-    its reports end without `finished`. Its caller abandons it by cancelling
-    the task that awaits it or reads its reports: nothing more is sent, and
-    nothing is reported.
+    `progress` as they are sent, and `finished` with the resource they are of,
+    once the knowledge base has answered. Its size is the length of all its
+    files together, and it states none when the source of one states none;
+    `progress` counts the bytes of them all. An upload that fails raises to
+    its awaiter, and its reports end without `finished`. Its caller abandons
+    it by cancelling the task that awaits it or reads its reports: nothing
+    more is sent, and nothing is reported.
     """
 
-    def __init__(self, start: Callable[[Callable[[UploadProgress], None]], "asyncio.Task[CreateResourceResponse]"]) -> None:
+    def __init__(
+        self, start: Callable[[Callable[[UploadProgress], None]], "asyncio.Task[T]"], resource_of: Callable[[T], ResourceId]
+    ) -> None:
+        """`start` begins the upload, given where it reports. `resource_of` says which resource an answer to it is of."""
         self._start = start
-        self._sending: asyncio.Task[CreateResourceResponse] | None = None
+        self._resource_of = resource_of
+        self._sending: asyncio.Task[T] | None = None
         self._reports: asyncio.Queue[UploadProgress | None] = asyncio.Queue()
         self._awaited = False
         self._iterated = False
 
-    def _begun(self) -> "asyncio.Task[CreateResourceResponse]":
+    def _begun(self) -> "asyncio.Task[T]":
         if self._sending is None:
             self._sending = self._start(self._reports.put_nowait)
             self._sending.add_done_callback(self._ended)
         return self._sending
 
-    def _ended(self, sending: "asyncio.Task[CreateResourceResponse]") -> None:
+    def _ended(self, sending: "asyncio.Task[T]") -> None:
         # What it reported before it ended has been queued, and it reports no more but that it finished.
         # Its failure is its awaiter's to hear. Read here, it is not also said to be unheard.
         if not sending.cancelled() and sending.exception() is None:
-            self._reports.put_nowait(UploadProgressFinished(phase="finished", resource_id=sending.result().resource_id))
+            self._reports.put_nowait(UploadProgressFinished(phase="finished", resource_id=self._resource_of(sending.result())))
         self._reports.put_nowait(None)
 
-    async def _outcome(self) -> CreateResourceResponse:
+    async def _outcome(self) -> T:
         return await self._begun()
 
-    def __await__(self) -> Generator[object, None, CreateResourceResponse]:
+    def __await__(self) -> Generator[object, None, T]:
         if self._awaited:
             raise RuntimeError("an upload is awaited once")
         self._awaited = True
@@ -425,15 +431,19 @@ class Upload:
 class ContentTransport(Protocol):
     """Bytes, which never ride the bus, a resource's description as linked data, its annotations, and its anchored text."""
 
-    def put_binary(self, request: PutBinaryRequest) -> Upload:
-        """Upload `request`'s bytes as a new resource."""
+    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
+        """Upload `request`'s bytes, and those of its further files, as a new resource."""
         ...
 
-    async def get_binary(self, resource_id: ResourceId) -> ResourceRepresentation:
-        """A resource's bytes, unchanged, with their media type."""
+    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        """Upload `request`'s bytes as one more file of a resource."""
         ...
 
-    async def get_binary_stream(self, resource_id: ResourceId) -> ResourceRepresentationStream:
+    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
+        """A resource's bytes, unchanged, with their media type: its display's, or those of its representation that has `checksum`."""
+        ...
+
+    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
         """The same, as a stream, read once: its holder closes it, as `async with aclosing(rep.stream)` does."""
         ...
 

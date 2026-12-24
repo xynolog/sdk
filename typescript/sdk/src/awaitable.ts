@@ -11,23 +11,28 @@
  * ⚠️ Pick ONE consumption per stream, delegation or upload instance. All
  * three are **cold** Observables, so `await` and `.subscribe(...)` each re-run
  * the producer — doing both on the same instance fires the underlying
- * request, job or upload *twice* (`.then` calls `lastValueFrom`, which
- * subscribes again). To get progress *and* the terminal result from a single
- * execution, use `.run(onNext)`.
+ * request, job or upload *twice* (`.then` subscribes again). To get progress
+ * *and* the terminal result from a single execution, use `.run(onNext)`.
  *
  * `.pipe(...)` returns a plain `Observable<T>` (RxJS doesn't propagate
  * subclasses through `pipe`). Once you compose, you've explicitly entered
  * RxJS land; `lastValueFrom` from `rxjs` is the right bridge there.
  */
 
-import { Observable, EmptyError, firstValueFrom, lastValueFrom } from 'rxjs';
+import {
+  Observable,
+  EmptyError,
+  firstValueFrom,
+  lastValueFrom,
+  type Subscriber,
+  type TeardownLogic,
+} from 'rxjs';
 import { filter } from 'rxjs/operators';
 import type {
   CacheState,
   JobEvent,
   JobCompleteCommand,
   UploadProgress,
-  components,
 } from '@xynolog/core';
 
 /**
@@ -193,78 +198,63 @@ const wrapperCache = new WeakMap<
 >();
 
 /**
- * Specialized `StreamObservable` for `yield.resource`. Subscribers see the
- * full `UploadProgress` event sequence (started → optional progress → finished).
- * Awaiting resolves specifically to `{ resourceId }` extracted from the
- * `'finished'` event, so `await client.yield.resource(...)` callers don't
- * need to narrow the union.
+ * An upload in flight, from `yield.resource` and `yield.representation`.
+ * Subscribers see the full `UploadProgress` event sequence (started → optional
+ * progress → finished). Awaiting resolves to `T`, what the gateway answered
+ * the upload with: the new resource's id, or the representation as the
+ * resource holds it. No event carries it.
  *
- * `started` is emitted on `yield.resource(...)`, before any bytes flow.
- * `progress` is emitted as the source's bytes are sent, the last of them
- * all of its bytes, none for an empty source. `totalBytes` is the
- * source's length, and absent where the source states none, which a UI
- * renders as indeterminate. `finished`
- * is emitted on the gateway's acknowledgement. Failures surface as
+ * `started` is emitted on the call, before any bytes flow. `progress` is
+ * emitted as the bytes of the upload's files are sent, one count of them all,
+ * the last of them all of its bytes, none for an upload of no bytes.
+ * `totalBytes` is the sum of its sources' lengths, and absent where one states
+ * none, which a UI renders as indeterminate. `finished` is emitted on the
+ * gateway's acknowledgement, with the resource's id. Failures surface as
  * `Observable.error(...)`, not as an event. Unsubscribing before `finished`
  * cancels the upload, and over HTTP closes its connection.
  */
-export class UploadObservable
+export class UploadObservable<T>
   extends Observable<UploadProgress>
-  implements PromiseLike<components['schemas']['CreateResourceResponse']>
+  implements PromiseLike<T>
 {
-  then<R1 = components['schemas']['CreateResourceResponse'], R2 = never>(
-    onfulfilled?:
-      | ((
-          v: components['schemas']['CreateResourceResponse'],
-        ) => R1 | PromiseLike<R1>)
-      | null,
+  /**
+   * `upload` sends the upload for one subscriber: it emits the upload's
+   * events, gives `answered` what it was answered with, and completes.
+   */
+  constructor(
+    private readonly upload: (
+      subscriber: Subscriber<UploadProgress>,
+      answered: (answer: T) => void,
+    ) => TeardownLogic,
+  ) {
+    super((subscriber) => upload(subscriber, () => {}));
+  }
+
+  then<R1 = T, R2 = never>(
+    onfulfilled?: ((v: T) => R1 | PromiseLike<R1>) | null,
     onrejected?: ((e: unknown) => R2 | PromiseLike<R2>) | null,
   ): PromiseLike<R1 | R2> {
-    return lastValueFrom(this).then((v) => {
-      if (v.phase !== 'finished') {
-        throw new Error(
-          `UploadObservable resolved on a non-finished event: ${v.phase}`,
-        );
-      }
-      const result: components['schemas']['CreateResourceResponse'] = {
-        resourceId: v.resourceId,
-      };
-      return onfulfilled ? onfulfilled(result) : (result as unknown as R1);
-    }, onrejected);
+    return this.run(() => {}).then(onfulfilled, onrejected);
   }
 
   /**
-   * Subscribe **once**, delivering every `UploadProgress` event to `onNext`, and
-   * resolve to `{ resourceId }` from the `finished` event (rejects on error, or
-   * if the terminal event isn't `finished`). The single-subscription way to
-   * track upload progress *and* get the resource id — unlike `.subscribe(...)` +
-   * `await`, which re-runs this cold Observable and uploads twice.
+   * Subscribe **once**, delivering every `UploadProgress` event to `onNext`,
+   * and resolve to the upload's answer (rejects on error, or if the upload
+   * completes with none). The single-subscription way to track upload progress
+   * *and* get the answer — unlike `.subscribe(...)` + `await`, which re-runs
+   * this cold Observable and uploads twice.
    */
-  run(
-    onNext: (event: UploadProgress) => void,
-  ): Promise<components['schemas']['CreateResourceResponse']> {
-    return new Promise<components['schemas']['CreateResourceResponse']>(
-      (resolve, reject) => {
-        let last: UploadProgress | undefined;
-        this.subscribe({
-          next: (e) => {
-            last = e;
-            onNext(e);
-          },
-          error: reject,
-          complete: () => {
-            if (last?.phase === 'finished')
-              resolve({ resourceId: last.resourceId });
-            else
-              reject(
-                new Error(
-                  `UploadObservable completed on a non-finished event: ${last?.phase ?? '<none>'}`,
-                ),
-              );
-          },
-        });
-      },
-    );
+  run(onNext: (event: UploadProgress) => void): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      new Observable<UploadProgress>((subscriber) =>
+        this.upload(subscriber, resolve),
+      ).subscribe({
+        next: onNext,
+        error: reject,
+        complete: () =>
+          reject(new Error('The upload completed with no answer')),
+      });
+    });
   }
 }
 

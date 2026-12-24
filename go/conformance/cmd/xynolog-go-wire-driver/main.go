@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -406,6 +407,51 @@ func origin(args protocol.Arguments, name string) (*api.ResourceOrigin, error) {
 	return &stated, nil
 }
 
+// representations is args' representations, a resource's further files, each
+// a source that states its length; nil when there are none given.
+func representations(args protocol.Arguments) (*[]api.PutRepresentationRequest, error) {
+	raw, given := args["representations"]
+	if !given {
+		return nil, nil
+	}
+	var listed []protocol.Arguments
+	if json.Unmarshal(raw, &listed) != nil || listed == nil {
+		return nil, protocol.Misused("representations must be a list of objects")
+	}
+	files := make([]api.PutRepresentationRequest, len(listed))
+	for i, stated := range listed {
+		for name := range stated {
+			if !slices.Contains([]string{"bytes", "format", "rel", "storageUri", "language"}, name) {
+				return nil, protocol.Misused("a representation states no %q", name)
+			}
+		}
+		file := &files[i]
+		content, err := base64Bytes(stated)
+		if err != nil {
+			return nil, err
+		}
+		file.File = api.ByteSourceOf(content)
+		rel, err := protocol.Text(stated, "rel")
+		if err != nil {
+			return nil, err
+		}
+		if file.Rel = api.AddedRepresentationRole(rel); !file.Rel.Valid() {
+			return nil, protocol.Misused("rel: %q is nothing an added file is for", rel)
+		}
+		for name, field := range map[string]*string{"format": &file.Format, "storageUri": &file.StorageUri} {
+			if *field, err = protocol.Text(stated, name); err != nil {
+				return nil, err
+			}
+		}
+		if language, ok, err := protocol.OptionalText(stated, "language"); err != nil {
+			return nil, err
+		} else if ok {
+			file.Language = &language
+		}
+	}
+	return &files, nil
+}
+
 // sourcing is how an upload gives the SDK its bytes, content, as a source.
 type sourcing func(args protocol.Arguments, content []byte) (api.ByteSource, error)
 
@@ -516,6 +562,9 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 			*field = &text
 		}
 	}
+	if request.Representations, err = representations(args); err != nil {
+		return nil, err
+	}
 	if request.OriginatedFrom, err = origin(args, "originatedFrom"); err != nil {
 		return nil, err
 	}
@@ -590,7 +639,7 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 	var contentType string
 	var bytes []byte
 	if asStream {
-		stream, err := c.content.GetBinaryStream(ctx, id)
+		stream, err := c.content.GetBinaryStream(ctx, id, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -600,7 +649,7 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 		}
 		contentType = stream.ContentType
 	} else {
-		content, err := c.content.GetBinary(ctx, id)
+		content, err := c.content.GetBinary(ctx, id, nil)
 		if err != nil {
 			return nil, err
 		}

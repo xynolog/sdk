@@ -8,6 +8,10 @@ export const archivistRoutes = {
   getResourceEvents: { method: 'GET', path: '/events/{resourceId}' },
   storeResource: { method: 'POST', path: '/resources' },
   getResourceContent: { method: 'GET', path: '/resources/{id}/content' },
+  storeRepresentation: {
+    method: 'POST',
+    path: '/resources/{id}/representations',
+  },
   getResourceJsonLd: { method: 'GET', path: '/resources/{id}/jsonld' },
   getResourceAnnotations: {
     method: 'GET',

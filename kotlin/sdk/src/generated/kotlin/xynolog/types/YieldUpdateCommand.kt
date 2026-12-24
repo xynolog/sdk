@@ -11,7 +11,7 @@ import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** Bus command to update a yielded resource's storage content. */
+/** Bus command to record new bytes of a resource's display. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -22,7 +22,7 @@ public data class YieldUpdateCommand(
     public val userId: UserId? = null,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's primary Representation (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
+    /** Where the new bytes are: the place of the resource's display, which an update leaves where it is. Any other is refused. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,

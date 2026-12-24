@@ -56,7 +56,8 @@ pub async fn bus_emit<T>(channel: &str, scope: Option<&str>, send: impl Future<O
     .await
 }
 
-/// `content.put`: an upload, and its size when its source states one.
+/// `content.put`: an upload, and its size, all its files' together, when the
+/// source of each states its own.
 pub async fn content_put<T>(
     format: &str,
     size_bytes: Option<u64>,

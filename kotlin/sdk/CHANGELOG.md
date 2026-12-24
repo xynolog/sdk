@@ -36,9 +36,76 @@ the coming release's, and gathers its changes as they land.
 - `ServiceTables.WORKER_GENERATION_CHOICES`, a `WorkerGenerationChoices`: the
   tasks and the structures a generation can be asked for, each with the label
   a client offers it by (protocol#272).
+- A resource can hold several files, and each representation's `rel` says what
+  it is for. An upload takes further files beside the resource's display as
+  `PutBinaryRequest.representations`, each a `PutRepresentationRequest`: its
+  bytes, `format`, `rel` (an `AddedRepresentationRole`), `storageUri` and
+  `language`. Its progress is one count of the bytes of them all, whose total
+  is absent when a source of them states no length.
+- `yield.representation(resourceId, data)` adds one more file to a resource
+  there is, over the content transport's `putRepresentation`. It is an
+  `Upload`: its progress ends with that resource's id, and awaited it gives the
+  `AddRepresentationResponse`, the representation as the resource holds it.
+- A read of a resource's bytes by the `checksum` of one of its
+  representations: `browse.resourceRepresentation`,
+  `browse.resourceRepresentationStream`, and the content transport's
+  `getBinary` and `getBinaryStream`, with their futures for Java. Given none,
+  each reads the display's, as before.
+- `xynolog.resources.primaryRepresentation` and `primaryMediaType`: a
+  resource's display, the representation whose `rel` says so, and its media
+  type, or null when it has none. Java calls each on the class `Resources`.
+- `InMemoryContent` keeps a resource's further files, gives each back by its
+  checksum, and records a `PutRepresentation`. A file for a resource nobody
+  stored fails as `not-found`, and one of bytes the resource holds is answered
+  with the representation that holds them.
+- The media type `application/vnd.apple.drawing`.
+- The sdk conformance driver's `put` and `upload` take `representations`, a
+  list of further files.
+- `ServiceStatus` has a `container`, a `ServiceContainer`: the container a
+  service runs in, by its name, the image it was started from, the most memory
+  it may use and when it was started (protocol#281).
+- `ServiceTexts` gains a function for each answer the Archivist gives a file
+  added to a resource, such as `archivistMessagesHttpRepresentationPlaceTaken`,
+  and for its refusal of new content sent to another place than the display's
+  (protocol#277).
 
 ### Changed
 
+- **Breaking:** a representation's `rel` says only what it is for.
+  `RepresentationRel` has `Display`, `Source` and `AnchoredText`, and
+  `Original` and `Derived` are gone. A resource's primary representation is its
+  display, wherever it is among them, and nothing when it has none: it was the
+  first of them. So the media type an open resource is given, and the one a
+  clone made by `yield.createFromToken` keeps, are the display's. An SDK of
+  this version refuses a resource whose representation a service still says is
+  `original` or `derived`, and an SDK of 0.8.4 or earlier refuses every
+  resource whose display says `display`.
+- **Breaking:** the `memory` of a stack document's `ResourcesLimits` is a
+  `MemoryLimit`, where it was a `String`. The constructor, `copy` and
+  `componentN` of `ServiceStatus` take `container` after `containerState`, so a
+  later argument given by position shifts (protocol#281).
+- **Breaking:** the interface `ContentTransport` has `putRepresentation`, and
+  its `getBinary` and `getBinaryStream`, and their futures, take a `checksum`,
+  null for the display's bytes. The interface `YieldNamespace` has
+  `representation`, and the `resourceRepresentation` and
+  `resourceRepresentationStream` of `BrowseNamespace`, and their futures, take
+  the `checksum`. A class that implements one must have them too, and Java,
+  which sees no default, passes `null` for none.
+- **Breaking:** `Upload` is generic in what it is answered with:
+  `yield.resource` and `putBinary` give an `Upload<CreateResourceResponse>`.
+- **Breaking:** the constructor, `copy` and `componentN` of `PutBinaryRequest`
+  take `representations` before `entityTypes`, and those of `ResourceUpload`
+  take `representation` and `representationFields` before `format`.
+  `InMemoryContent`'s records `GetBinary` and `GetBinaryStream` hold the
+  `checksum` they were given, null for none.
+- An upload's form carries what it states before its files, which came between
+  its fields.
+- An upload of a file whose `format` holds a line break is refused as an
+  `error`, and nothing is sent. What followed the line break was sent as a
+  header of the file's part.
+- The live queries that show resources, `browse.resource`, `browse.resources`
+  and `match.resources`, ask again when a representation is added to one or
+  removed from it.
 - **Breaking:** Protocol c307272 (protocol#267):
   `ResourceDescriptor.originatedFrom` and `ScoredResource.originatedFrom` are
   a `ResourceOrigin`, where each was a `String` that no released service

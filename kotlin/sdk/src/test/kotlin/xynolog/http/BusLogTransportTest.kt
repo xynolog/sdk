@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,9 +35,12 @@ import xynolog.identifiers.ResourceId
 import xynolog.protocoldata.ProtocolData
 import xynolog.services.ServiceEnvironmentVariable
 import xynolog.transport.Frame
+import xynolog.types.AddedRepresentationRole
 import xynolog.types.BusEventMessageEvent
+import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.byteSourceOf
 import java.io.IOException
@@ -56,6 +58,10 @@ private const val RESOURCE = "res-1"
 
 /** What [TracedSending] says on its standard output before the path and the traceparent of what it sent. */
 private const val SENT_WITH = "sent "
+
+/** Where [TracedSending] adds a file to its resource, and where it reads that file. */
+private val ADDED_TO = UPLOAD_REPRESENTATION.path.replace("{id}", RESOURCE)
+private val READ_FROM = GET_RESOURCE_REPRESENTATION.path.replace("{id}", RESOURCE)
 
 /** The channel [TracedSending] emits on. */
 private val HOVERED = Channels.BECKON_HOVER.name
@@ -200,9 +206,11 @@ private object Dropped : SpanExporter {
 }
 
 /**
- * Emits a frame and uploads sixteen bytes to a gateway in this process, which accepts both, with
- * OpenTelemetry installed as an application installs it, so that each is sent in its span's trace.
- * Says on its standard output, for each, the path it was sent to and the traceparent it carried.
+ * Emits a frame, uploads a resource of sixteen bytes with a further file of seven, uploads that file
+ * alone, and again from a source that states no length, and reads the resource's bytes by a checksum
+ * and by none, all of a gateway in this process, which accepts each, with OpenTelemetry installed as
+ * an application installs it, so that each is sent in its span's trace. Says on its standard output,
+ * for each, in the order they were sent, the path it was sent to and the traceparent it carried.
  */
 internal object TracedSending {
     @JvmStatic
@@ -214,7 +222,13 @@ internal object TracedSending {
             .buildAndRegisterGlobal()
         val sentWith = CopyOnWriteArrayList<String>()
         val gateway = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        for ((path, answer) in listOf(EMIT_ON_BUS.path to "{}", UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""")) {
+        val answers = listOf(
+            EMIT_ON_BUS.path to "{}",
+            UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""",
+            ADDED_TO to """{"representation":{"mediaType":"application/vnd.apple.drawing"}}""",
+            READ_FROM to "strokes",
+        )
+        for ((path, answer) in answers) {
             gateway.createContext(path) { exchange ->
                 sentWith += "$path ${exchange.requestHeaders.getFirst("traceparent")}"
                 exchange.requestBody.readAllBytes()
@@ -228,10 +242,26 @@ internal object TracedSending {
         try {
             HttpTransport("http://127.0.0.1:${gateway.address.port}", MutableStateFlow<String?>("a-token"), emptyList(), TransportTiming()).use { transport ->
                 HttpContentTransport(transport).use { content ->
-                    val upload = PutBinaryRequest(name = "A name", file = byteSourceOf("sixteen bytes!!!".toByteArray()), format = "text/plain", storageUri = "file://uploads/a-name.txt")
+                    val drawing = PutRepresentationRequest(
+                        file = byteSourceOf("strokes".toByteArray()),
+                        format = "application/vnd.apple.drawing",
+                        rel = AddedRepresentationRole.Source,
+                        storageUri = "file://uploads/a-name.drawing",
+                    )
+                    val upload = PutBinaryRequest(
+                        name = "A name",
+                        file = byteSourceOf("sixteen bytes!!!".toByteArray()),
+                        format = "text/plain",
+                        storageUri = "file://uploads/a-name.txt",
+                        representations = listOf(drawing),
+                    )
                     withTimeout(20_000) {
                         transport.emit(HOVERED, JsonObject(mapOf("annotationId" to JsonPrimitive("a-1"))))
                         content.putBinary(upload).use { it.await() }
+                        content.putRepresentation(ResourceId(RESOURCE), drawing).use { it.await() }
+                        content.putRepresentation(ResourceId(RESOURCE), drawing.copy(file = ByteSource.Produced({ "strokes".byteInputStream() }, null))).use { it.await() }
+                        content.getBinary(ResourceId(RESOURCE), "9f86d081")
+                        content.getBinary(ResourceId(RESOURCE))
                     }
                 }
             }
@@ -301,24 +331,33 @@ class BusLogTransportTest {
         val placeholder = "{${BusPart.TraceId.text}}"
         val traced = bus.parts.single { placeholder in it.text }
 
-        /** The payload of the one line of `op` on `channel`, which is written in the trace of the one traceparent sent to `path`. */
-        fun written(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, path: String): JsonElement {
-            val traceparents = sentWith.filter { it[0] == path }.map { it[1] }
-            assertEquals(1, traceparents.size, "$path was sent with $said")
+        /** The payload, its members in the order they are written, of the one line of `op` on `channel` written in the trace of each traceparent sent to `path`, in the order they were sent. */
+        fun written(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, path: String): List<String> = sentWith.filter { it[0] == path }.map { (_, traceparent) ->
             // A traceparent's second field is the trace's id.
-            val traceId = checkNotNull(traceparents.single().split('-').getOrNull(1)) { "$path was sent with no traceparent: $said, $lines" }
+            val traceId = checkNotNull(traceparent.split('-').getOrNull(1)) { "$path was sent with no traceparent: $said, $lines" }
             val shownOfIt = traced.characters?.let { traceId.take(it.toInt()) } ?: traceId
             val tag = "${head(op, channel)}${traced.text.replace(placeholder, shownOfIt)} "
-            val of = lines.filter { it.startsWith(head(op, channel)) }
-            assertEquals(1, of.size, "$lines")
-            assertTrue(of.single().startsWith(tag), "${of.single()} does not begin $tag")
-            return Json.parseToJsonElement(of.single().removePrefix(tag))
+            val of = lines.filter { it.startsWith(tag) }
+            assertEquals(1, of.size, "how many lines begin $tag: $lines")
+            Json.parseToJsonElement(of.single().removePrefix(tag)).toString()
         }
 
-        assertEquals(Json.parseToJsonElement("""{"annotationId":"a-1"}"""), written(ServiceTelemetryLogLinesBusOpsItem.EMIT, HOVERED, EMIT_ON_BUS.path))
+        assertEquals(sentWith.size, lines.size, "$lines")
+        assertEquals(listOf("""{"annotationId":"a-1"}"""), written(ServiceTelemetryLogLinesBusOpsItem.EMIT, HOVERED, EMIT_ON_BUS.path))
         assertEquals(
-            Json.parseToJsonElement("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":16}"""),
+            listOf("""{"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":23}"""),
             written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", UPLOAD_RESOURCE.path),
+        )
+        assertEquals(
+            listOf(
+                """{"resourceId":"res-1","format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/a-name.drawing","sizeBytes":7}""",
+                """{"resourceId":"res-1","format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/a-name.drawing"}""",
+            ),
+            written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", ADDED_TO),
+        )
+        assertEquals(
+            listOf("""{"resourceId":"res-1","checksum":"9f86d081"}""", """{"resourceId":"res-1"}"""),
+            written(ServiceTelemetryLogLinesBusOpsItem.GET, "content", READ_FROM),
         )
     }
 }

@@ -21,7 +21,7 @@ public data class ResourceCreatedPayload(
     public val contentChecksum: String,
     public val contentByteSize: Long? = null,
     public val entityTypes: kotlin.collections.List<String>? = null,
-    /** The creating instruction's URI, recorded on the event. Append-only, so this value never changes — the LOCATION the projection serves is maintained across moves and lives on the resource's primary Representation, relocated by yield:moved. Optional: a resource may have no bytes. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
+    /** The creating instruction's URI, recorded on the event. Append-only, so this value never changes — the LOCATION the projection serves is maintained across moves and lives on the resource's display, relocated by yield:moved. Optional: a resource may have no bytes. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
     public val storageUri: String? = null,
     public val language: String? = null,
     public val isDraft: Boolean? = null,

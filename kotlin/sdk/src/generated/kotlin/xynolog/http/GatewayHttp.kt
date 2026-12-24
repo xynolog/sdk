@@ -41,6 +41,9 @@ internal val UPLOAD_RESOURCE = GatewayRoute(method = "POST", path = "/resources"
 /** `getResourceRepresentation`. */
 internal val GET_RESOURCE_REPRESENTATION = GatewayRoute(method = "GET", path = "/resources/{id}")
 
+/** `uploadRepresentation`. */
+internal val UPLOAD_REPRESENTATION = GatewayRoute(method = "POST", path = "/resources/{id}/representations")
+
 /** `getResourceJsonLd`. */
 internal val GET_RESOURCE_JSON_LD = GatewayRoute(method = "GET", path = "/resources/{id}/jsonld")
 
@@ -68,6 +71,8 @@ internal const val EMIT_ON_BUS_ANSWERS = "application/json"
 internal const val UPLOAD_RESOURCE_SENDS = "multipart/form-data"
 internal const val UPLOAD_RESOURCE_ANSWERS = "application/json"
 internal const val GET_RESOURCE_REPRESENTATION_ANSWERS = "*/*"
+internal const val UPLOAD_REPRESENTATION_SENDS = "multipart/form-data"
+internal const val UPLOAD_REPRESENTATION_ANSWERS = "application/json"
 internal const val GET_RESOURCE_JSON_LD_ANSWERS = "application/ld+json"
 internal const val GET_RESOURCE_ANNOTATIONS_ANSWERS = "application/json"
 internal const val GET_RESOURCE_ANCHORED_TEXT_ANSWERS = "application/json"
@@ -81,10 +86,14 @@ internal const val RESPONSE_HEADER_LINK = "Link"
 internal const val RESPONSE_HEADER_RETRY_AFTER = "Retry-After"
 internal const val RESPONSE_HEADER_WWW_AUTHENTICATE = "WWW-Authenticate"
 
-/** A member of an upload (`ResourceUpload`), in the schema's order. */
-internal enum class UploadField(val wire: String, val required: Boolean) {
+internal const val QUERY_CHECKSUM = "checksum"
+
+/** A member of a `ResourceUpload`, in the schema's order. */
+internal enum class ResourceUploadField(val wire: String, val required: Boolean) {
     Name("name", true),
     File("file", true),
+    Representation("representation", false),
+    RepresentationFields("representationFields", false),
     Format("format", true),
     StorageUri("storageUri", true),
     Language("language", false),
@@ -98,6 +107,15 @@ internal enum class UploadField(val wire: String, val required: Boolean) {
     IsDraft("isDraft", false),
     CloneToken("cloneToken", false),
     ArchiveOriginal("archiveOriginal", false),
+}
+
+/** A member of a `RepresentationUpload`, in the schema's order. */
+internal enum class RepresentationUploadField(val wire: String, val required: Boolean) {
+    Format("format", true),
+    Rel("rel", true),
+    StorageUri("storageUri", true),
+    Language("language", false),
+    File("file", true),
 }
 
 internal const val BUS_FRAME_CHANNEL = "channel"

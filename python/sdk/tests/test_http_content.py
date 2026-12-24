@@ -7,7 +7,10 @@ an upload does when it is read twice or abandoned.
 """
 
 import asyncio
+import hashlib
+import json
 import os
+import re
 import socket
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
@@ -20,20 +23,26 @@ from typing import Final, Literal, Self, final, override
 import httpx
 import pytest
 from aio import run, soon
-from gateway_server import NOT_FOUND, Answer, GatewayServer, Recording
+from gateway_server import NOT_FOUND, Answer, Asked, GatewayServer, Recording
 from pydantic import JsonValue, TypeAdapter
 
 from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming
 from xynolog.http.content import form_of
 from xynolog.identifiers import AnnotationId, JobId, ResourceId
-from xynolog.transport import UploadProgress, byte_source_of
+from xynolog.transport import ContentTransport, Upload, UploadProgress, byte_source_of
 from xynolog.types import (
+    AddRepresentationResponse,
     AgentSoftware,
     ByteSource,
+    CreateResourceResponse,
     ProducedBytes,
     PutBinaryRequest,
+    PutRepresentationRequest,
+    RepresentationFields,
+    RepresentationUpload,
     ResourceOrigin,
+    ResourceRepresentation,
     ResourceUpload,
     UploadProgressFinished,
     UploadProgressProgress,
@@ -42,8 +51,12 @@ from xynolog.types import (
 from xynolog.watched import Variable
 
 EVERY_BYTE = bytes(range(256)) * 600
+STROKES = bytes(reversed(range(256))) * 300
+WORDS = b"Las palabras"
 QUICK = TransportTiming(reconnect_ms=10, http_request_timeout_ms=150)
 RESOURCE = ResourceId("res-1")
+REPRESENTATIONS = "/resources/res-1/representations"
+"""Where a file is added to `RESOURCE`."""
 _JSON = TypeAdapter[JsonValue](JsonValue)
 
 
@@ -51,9 +64,18 @@ def transport_to(gateway: GatewayServer, token: str | None = "t") -> HttpTranspo
     return HttpTransport(gateway.origin, token=Variable[str | None](token), channels=("beckon:focus",), timing=QUICK)
 
 
-def test_an_upload_names_every_field_the_form_has_and_no_other() -> None:
-    # The upload a caller writes and the form the spec states are two shapes of one thing.
-    assert {field.name for field in fields(PutBinaryRequest)} == set(ResourceUpload.model_fields)
+def test_an_upload_names_every_field_its_form_has_and_no_other() -> None:
+    # The upload a caller writes and the form the spec states are two shapes of one thing. A resource's further files
+    # are one member of its upload and two of its form: their bytes, and what describes them.
+    upload = {field.name for field in fields(PutBinaryRequest)}
+    assert upload - {"representations"} == set(ResourceUpload.model_fields) - {"representation", "representation_fields"}
+    assert {field.name for field in fields(PutRepresentationRequest)} == set(RepresentationUpload.model_fields)
+
+
+def a_representation_of_every_member() -> PutRepresentationRequest:
+    return PutRepresentationRequest(
+        file=byte_source_of(WORDS), format="text/plain", rel="other", storage_uri='file://uploads/a "quoted"\r\nplace.txt', language="es"
+    )
 
 
 def an_upload_of_every_member() -> PutBinaryRequest:
@@ -64,6 +86,7 @@ def an_upload_of_every_member() -> PutBinaryRequest:
         storage_uri="file://uploads/every-byte.png",
         entity_types=["Person", "Place"],
         language="en",
+        representations=[a_representation_of_every_member()],
         source_resource_id=ResourceId("res-source"),
         source_annotation_id=AnnotationId("ann-source"),
         generation_prompt="a prompt",
@@ -76,14 +99,23 @@ def an_upload_of_every_member() -> PutBinaryRequest:
     )
 
 
-def test_the_form_carries_every_member_an_upload_can_state() -> None:
-    # `form_of` is written by hand: a member the form gains is missing here until `form_of` writes it and the upload states it.
-    async def scenario() -> set[str]:
+def test_each_form_carries_every_member_its_upload_can_state() -> None:
+    # What fills each form is written by hand. A member a request gains is to be stated here, and one a form gains is
+    # missing from what is sent until the upload fills it.
+    for request in (an_upload_of_every_member(), a_representation_of_every_member()):
+        assert [field.name for field in fields(request) if getattr(request, field.name) is None] == []
+
+    async def scenario() -> tuple[dict[str, tuple[bytes, dict[str, str]]], dict[str, tuple[bytes, dict[str, str]]]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             await transport.content.put_binary(an_upload_of_every_member())
-            return set(gateway.of("POST", "/resources")[0].form())
+            await transport.content.put_representation(RESOURCE, a_representation_of_every_member())
+            return gateway.of("POST", "/resources")[0].form(), gateway.of("POST", REPRESENTATIONS)[0].form()
 
-    assert run(scenario()) == {field.alias or name for name, field in ResourceUpload.model_fields.items()}
+    of_a_resource, of_a_representation = run(scenario())
+    assert set(of_a_resource) == {field.alias or name for name, field in ResourceUpload.model_fields.items()}
+    assert set(of_a_representation) == {field.alias or name for name, field in RepresentationUpload.model_fields.items()}
+    [described] = json.loads(of_a_resource["representationFields"][0])
+    assert set(described) == {field.alias or name for name, field in RepresentationFields.model_fields.items()}
 
 
 def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name() -> None:
@@ -101,11 +133,19 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
     assert data == EVERY_BYTE
     assert file_headers["content-type"] == "image/png"
     assert 'filename="A %22quoted%22%0D%0Aname"' in file_headers["content-disposition"]
+    further, further_headers = form.pop("representation")
+    assert further == WORDS
+    assert further_headers["content-type"] == "text/plain"
+    # It has no name of its own: it is named by its place.
+    assert 'filename="a %22quoted%22%0D%0Aplace.txt"' in further_headers["content-disposition"]
     assert {name: value.decode() for name, (value, _) in form.items()} == {
         "name": 'A "quoted"\r\nname',
         "format": "image/png",
         "storageUri": "file://uploads/every-byte.png",
         "language": "en",
+        "representationFields": (
+            r'[{"format":"text/plain","rel":"other","storageUri":"file://uploads/a \"quoted\"\r\nplace.txt","language":"es"}]'
+        ),
         "entityTypes": '["Person","Place"]',
         "sourceAnnotationId": "ann-source",
         "sourceResourceId": "res-source",
@@ -117,26 +157,129 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
         "cloneToken": "a clone token",
         "archiveOriginal": "false",
     }
-    # The request states its length, the whole of it, since its source states its own.
-    assert int(stated_length) > len(EVERY_BYTE)
-    # Its reports: its size first, its bytes' length; then how much is sent, of that one total, never less than
-    # it last said, and all of it at the end; then the resource made.
+    # The request states its length, the whole of it, since each of its sources states its own.
+    total = len(EVERY_BYTE) + len(WORDS)
+    assert int(stated_length) > total
+    assert len(one_count(reports, total=total, sent=total, of=created)) > 2
+
+
+def one_count(reports: list[UploadProgress], *, total: int | None, sent: int, of: ResourceId) -> list[UploadProgressProgress]:
+    """What an upload reported between its start and its end, having held all of it to the rule of one count.
+
+    Its size comes first, `total`, or none; then how much is sent, of that one
+    total, never less than it last said, and `sent`, all of it, at the end;
+    then the resource it is `of`.
+    """
     started, *sending, finished = reports
-    assert started == UploadProgressStarted(phase="started", total_bytes=len(EVERY_BYTE))
-    assert finished == UploadProgressFinished(phase="finished", resource_id=created)
+    assert started == UploadProgressStarted(phase="started", total_bytes=total)
+    assert finished == UploadProgressFinished(phase="finished", resource_id=of)
     progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
     assert progress == sending
-    assert len(progress) > 2
-    assert {report.total_bytes for report in progress} == {len(EVERY_BYTE)}
+    assert {report.total_bytes for report in progress} == {total}
     assert [report.bytes_uploaded for report in progress] == sorted(report.bytes_uploaded for report in progress)
-    assert progress[-1].bytes_uploaded == progress[-1].total_bytes
+    assert progress[-1].bytes_uploaded == sent
+    return progress
 
 
-def test_a_field_with_nothing_to_say_is_left_out_of_the_form() -> None:
+@pytest.mark.parametrize("further", [None, list[PutRepresentationRequest]()], ids=["none stated", "an empty list"])
+def test_a_field_with_nothing_to_say_is_left_out_of_the_form(further: list[PutRepresentationRequest] | None) -> None:
     said = form_of(
-        PutBinaryRequest(name="n", file=byte_source_of(b""), format="text/plain", storage_uri="file://n", language="", generation_prompt="")
+        PutBinaryRequest(
+            name="n",
+            file=byte_source_of(b""),
+            format="text/plain",
+            storage_uri="file://n",
+            language="",
+            generation_prompt="",
+            representations=further,
+        )
     )
     assert said == {"name": "n", "format": "text/plain", "storage_uri": "file://n"}
+
+
+# Half of a UTF-16 pair: a `str` can hold one alone, and UTF-8 has no bytes for it.
+LONE_SURROGATE = chr(0xD800)
+
+type Sent = Upload[CreateResourceResponse] | Upload[AddRepresentationResponse]
+
+UNWRITABLE: dict[str, Callable[[ContentTransport], Sent]] = {
+    "a name": lambda content: content.put_binary(replace(an_upload(), name=LONE_SURROGATE)),
+    "a place": lambda content: content.put_binary(replace(an_upload(), storage_uri=f"file://{LONE_SURROGATE}.png")),
+    "a language": lambda content: content.put_binary(replace(an_upload(), language=LONE_SURROGATE)),
+    "an entity type": lambda content: content.put_binary(replace(an_upload(), entity_types=[LONE_SURROGATE])),
+    "a prompt": lambda content: content.put_binary(replace(an_upload(), generation_prompt=LONE_SURROGATE)),
+    "a further file's place": lambda content: content.put_binary(
+        replace(an_upload(), representations=[replace(a_representation_of_every_member(), storage_uri=f"file://{LONE_SURROGATE}.png")])
+    ),
+    "a further file's language": lambda content: content.put_binary(
+        replace(an_upload(), representations=[replace(a_representation_of_every_member(), language=LONE_SURROGATE)])
+    ),
+    "an added file's place": lambda content: content.put_representation(
+        RESOURCE, replace(a_representation_of_every_member(), storage_uri=f"file://{LONE_SURROGATE}.png")
+    ),
+    "an added file's language": lambda content: content.put_representation(
+        RESOURCE, replace(a_representation_of_every_member(), language=LONE_SURROGATE)
+    ),
+}
+
+
+@pytest.mark.parametrize("send", UNWRITABLE.values(), ids=UNWRITABLE)
+def test_an_upload_with_a_text_utf_8_cannot_write_fails_as_an_error_caused_by_that_is_reported_and_is_not_sent(
+    send: Callable[[ContentTransport], Sent],
+) -> None:
+    async def scenario() -> tuple[TransportError, list[UploadProgress], list[XynologError], list[Asked]]:
+        async with GatewayServer() as gateway:
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                upload = send(transport.content)
+                reports = [progress async for progress in upload]
+                with pytest.raises(TransportError) as failed:
+                    await soon(upload)
+            sent = [*gateway.of("POST", "/resources"), *gateway.of("POST", REPRESENTATIONS)]
+            return failed.value, reports, [error async for error in failures], sent
+
+    failed, reports, reported, sent = run(scenario())
+    assert failed.code == "error"
+    assert re.match(r"POST /resources(/res-1/representations)? was not sent: its form: ", failed.message)
+    assert isinstance(failed.__cause__, UnicodeEncodeError)
+    assert reported == [failed]
+    assert [report.phase for report in reports] == ["started"]
+    assert sent == []
+
+
+OF_A_FORMAT: dict[str, Callable[[ContentTransport, str], Sent]] = {
+    "the display's": lambda content, format: content.put_binary(replace(an_upload(), format=format)),
+    "a further file's": lambda content, format: content.put_binary(
+        replace(an_upload(), representations=[replace(a_representation_of_every_member(), format=format)])
+    ),
+    "an added file's": lambda content, format: content.put_representation(
+        RESOURCE, replace(a_representation_of_every_member(), format=format)
+    ),
+}
+
+
+@pytest.mark.parametrize("broken", ["text/plain\r\nX-Part: 1", "text/plain\nX-Part: 1", "\r"])
+@pytest.mark.parametrize("send", OF_A_FORMAT.values(), ids=OF_A_FORMAT)
+def test_an_upload_of_a_file_whose_format_holds_a_line_break_fails_before_it_begins(
+    send: Callable[[ContentTransport, str], Sent], broken: str
+) -> None:
+    async def scenario() -> tuple[TransportError, list[UploadProgress], list[XynologError], list[Asked]]:
+        async with GatewayServer() as gateway:
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                upload = send(transport.content, broken)
+                reports = [progress async for progress in upload]
+                with pytest.raises(TransportError) as failed:
+                    await soon(upload)
+            sent = [*gateway.of("POST", "/resources"), *gateway.of("POST", REPRESENTATIONS)]
+            return failed.value, reports, [error async for error in failures], sent
+
+    failed, reports, reported, sent = run(scenario())
+    assert failed.code == "error"
+    assert failed.message.endswith(f" was not sent: the format {broken!r} holds a line break")
+    assert reported == [failed]
+    assert reports == []
+    assert sent == []
 
 
 def test_an_upload_is_awaited_once_and_its_progress_read_once() -> None:
@@ -253,14 +396,7 @@ def test_an_upload_whose_source_states_no_length_is_sent_in_chunks_whole_and_rep
     assert "content-length" not in headers
     assert headers["transfer-encoding"] == "chunked"
     assert data == EVERY_BYTE
-    started, *sending, finished = reports
-    assert started == UploadProgressStarted(phase="started")
-    assert finished == UploadProgressFinished(phase="finished", resource_id=created)
-    progress = [report for report in sending if isinstance(report, UploadProgressProgress)]
-    assert progress == sending
-    assert {report.total_bytes for report in progress} == {None}
-    assert [report.bytes_uploaded for report in progress] == sorted(report.bytes_uploaded for report in progress)
-    assert progress[-1].bytes_uploaded == len(EVERY_BYTE)
+    one_count(reports, total=None, sent=len(EVERY_BYTE), of=created)
     assert (counted.opened, counted.closed) == (1, 1)
 
 
@@ -1067,6 +1203,334 @@ def test_a_transport_over_its_caller_s_client_closed_under_an_upload_a_read_and_
     assert run(scenario()) == ("unavailable", "unavailable", "unavailable", True, False)
 
 
+# ── Several files ───────────────────────────────────────────────────────
+
+
+def a_sketch(picture: ByteSource, strokes: ByteSource) -> PutBinaryRequest:
+    """A picture, with the strokes it was drawn as and the words written on it."""
+    return PutBinaryRequest(
+        name="A sketch",
+        file=picture,
+        format="image/png",
+        storage_uri="file://uploads/sketch.png",
+        entity_types=["Sketch"],
+        representations=[
+            the_strokes(strokes),
+            PutRepresentationRequest(
+                file=byte_source_of(WORDS), format="text/plain", rel="other", storage_uri="file://uploads/sketch.txt", language="es"
+            ),
+        ],
+    )
+
+
+def the_strokes(file: ByteSource) -> PutRepresentationRequest:
+    return PutRepresentationRequest(
+        file=file, format="application/vnd.apple.drawing", rel="source", storage_uri="file://uploads/sketch.drawing"
+    )
+
+
+def test_an_upload_brings_a_resource_s_further_files_in_order_each_unchanged_and_says_what_each_is() -> None:
+    async def scenario() -> tuple[ResourceId, list[tuple[str, bytes, dict[str, str]]], int, int, list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_binary(a_sketch(byte_source_of(EVERY_BYTE), byte_source_of(STROKES)))
+            reports = [progress async for progress in upload]
+            created = await upload
+            [sent] = gateway.of("POST", "/resources")
+            return created.resource_id, sent.parts(), int(sent.headers["content-length"]), len(sent.body), reports
+
+    created, parts, stated_length, length, reports = run(scenario())
+    # What every upload states, then the display; then the rest it states, the further files' description among it, then those files.
+    names = ["name", "format", "storageUri", "file", "representationFields", "entityTypes", "representation", "representation"]
+    assert [name for name, _, _ in parts] == names
+    assert [data for name, data, _ in parts if name in {"file", "representation"}] == [EVERY_BYTE, STROKES, WORDS]
+    assert [headers for name, _, headers in parts if name == "representation"] == [
+        {
+            "content-disposition": 'form-data; name="representation"; filename="sketch.drawing"',
+            "content-type": "application/vnd.apple.drawing",
+        },
+        {"content-disposition": 'form-data; name="representation"; filename="sketch.txt"', "content-type": "text/plain"},
+    ]
+    [described] = [data.decode() for name, data, _ in parts if name == "representationFields"]
+    assert described == (
+        '[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing"},'
+        '{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","language":"es"}]'
+    )
+    assert stated_length == length
+    total = len(EVERY_BYTE) + len(STROKES) + len(WORDS)
+    progress = one_count(reports, total=total, sent=total, of=created)
+    # One count over them all: it goes on from one file to the next.
+    assert any(len(EVERY_BYTE) < report.bytes_uploaded < len(EVERY_BYTE) + len(STROKES) for report in progress)
+
+
+@pytest.mark.parametrize("further", [None, list[PutRepresentationRequest]()], ids=["none stated", "an empty list"])
+def test_an_upload_with_no_further_files_sends_no_part_of_them(further: list[PutRepresentationRequest] | None) -> None:
+    async def scenario() -> list[str]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            await transport.content.put_binary(replace(an_upload(), representations=further))
+            [sent] = gateway.of("POST", "/resources")
+            return [name for name, _, _ in sent.parts()]
+
+    assert run(scenario()) == ["name", "format", "storageUri", "file"]
+
+
+def test_an_upload_one_of_whose_files_states_no_length_states_none_and_counts_them_all() -> None:
+    counted = Counted(None)
+
+    async def scenario() -> tuple[ResourceId, dict[str, str], list[bytes], list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_binary(a_sketch(byte_source_of(STROKES), counted.source))
+            reports = [progress async for progress in upload]
+            created = await upload
+            [sent] = gateway.of("POST", "/resources")
+            files = [data for name, data, _ in sent.parts() if name in {"file", "representation"}]
+            return created.resource_id, sent.headers, files, reports
+
+    created, headers, files, reports = run(scenario())
+    assert "content-length" not in headers
+    assert files == [STROKES, EVERY_BYTE, WORDS]
+    one_count(reports, total=None, sent=len(STROKES) + len(EVERY_BYTE) + len(WORDS), of=created)
+    assert (counted.opened, counted.closed) == (1, 1)
+
+
+def test_an_upload_of_several_files_sent_again_opens_each_of_them_again_under_the_same_key() -> None:
+    picture, strokes = Counted(len(EVERY_BYTE)), Counted(len(EVERY_BYTE))
+
+    async def scenario() -> tuple[list[str], list[bytes], int]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            gateway.scripted[("POST", "/resources")] = [Answer(status=503, body=b'{"error":"The Archivist cannot be reached"}')]
+            upload = transport.content.put_binary(a_sketch(picture.source, strokes.source))
+            reports = [progress async for progress in upload]
+            total = 2 * len(EVERY_BYTE) + len(WORDS)
+            one_count(reports, total=total, sent=total, of=(await upload).resource_id)
+            sent = gateway.of("POST", "/resources")
+            return [asked.headers["idempotency-key"] for asked in sent], [asked.body for asked in sent], len(sent)
+
+    keys, bodies, sent = run(scenario())
+    assert sent == 2
+    assert keys[0] == keys[1]
+    assert bodies[0] == bodies[1]
+    assert (picture.opened, picture.closed, strokes.opened, strokes.closed) == (2, 2, 2, 2)
+
+
+@pytest.mark.parametrize(
+    "how",
+    ["cannot be opened", "a read fails", "a read fails as the network would", "gives more than it states", "gives fewer than it states"],
+)
+def test_an_upload_one_of_whose_further_files_fails_ends_as_an_error_caused_by_it_and_releases_every_file(how: str) -> None:
+    picture, failing = Counted(len(EVERY_BYTE)), Failing(how)
+
+    async def scenario() -> tuple[TransportError, list[XynologError]]:
+        async with GatewayServer() as gateway:
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError) as failed:
+                    await soon(transport.content.put_binary(a_sketch(picture.source, failing.source)))
+            return failed.value, [error async for error in failures]
+
+    failed, reported = run(scenario())
+    assert failed.code == "error"
+    assert failed.message.startswith("POST /resources was not sent: its source ")
+    assert failed.__cause__ is failing.error
+    assert reported == [failed]
+    # Not sent again: each was opened once, and each opening was released.
+    assert (picture.opened, picture.closed) == (1, 1)
+    assert failing.opened == 1
+    assert failing.closed == (0 if how == "cannot be opened" else 1)
+
+
+def test_each_file_of_an_upload_is_released_though_another_fails_to_close() -> None:
+    closes_badly, strokes = ClosesBadly(len(EVERY_BYTE) - 1), Counted(len(EVERY_BYTE))
+
+    async def scenario() -> list[XynologError]:
+        async with GatewayServer() as gateway:
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError):
+                    await soon(transport.content.put_binary(a_sketch(closes_badly.source, strokes.source)))
+            return [error async for error in failures]
+
+    reported = run(scenario())
+    [error] = closes_badly.errors
+    assert unclosed(reported[-1], error)
+    assert (strokes.opened, strokes.closed) == (1, 1)
+
+
+def test_a_held_file_of_an_upload_that_cannot_be_opened_ends_it_and_the_others_are_closed(tmp_path: Path, opened: Opened) -> None:
+    held, missing = tmp_path / "sketch.png", tmp_path / "missing.drawing"
+    held.write_bytes(EVERY_BYTE)
+
+    async def scenario() -> tuple[TransportError, list[UploadProgress], int]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_binary(a_sketch(held, missing))
+            reports = [progress async for progress in upload]
+            with pytest.raises(TransportError) as failed:
+                await soon(upload)
+            return failed.value, reports, len(gateway.of("POST", "/resources"))
+
+    failed, reports, sent = run(scenario())
+    # One file with no size leaves the upload none to state.
+    assert reports == [UploadProgressStarted(phase="started")]
+    assert isinstance(failed.__cause__, FileNotFoundError)
+    assert sent == 0
+    assert opened.asked == 2
+    assert len(opened.files) == 1
+    assert opened.all_closed()
+
+
+def test_an_upload_of_held_files_is_their_sizes_together(tmp_path: Path, opened: Opened) -> None:
+    held, drawn = tmp_path / "sketch.png", tmp_path / "sketch.drawing"
+    held.write_bytes(EVERY_BYTE)
+    drawn.write_bytes(STROKES)
+
+    async def scenario() -> tuple[ResourceId, list[bytes], list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_binary(a_sketch(held, drawn))
+            reports = [progress async for progress in upload]
+            created = await upload
+            [sent] = gateway.of("POST", "/resources")
+            return created.resource_id, [data for name, data, _ in sent.parts() if name in {"file", "representation"}], reports
+
+    created, files, reports = run(scenario())
+    assert files == [EVERY_BYTE, STROKES, WORDS]
+    total = len(EVERY_BYTE) + len(STROKES) + len(WORDS)
+    one_count(reports, total=total, sent=total, of=created)
+    assert len(opened.files) == 2
+    assert opened.all_closed()
+
+
+def test_an_upload_its_caller_cancels_releases_every_one_of_its_files() -> None:
+    picture, strokes = Counted(len(EVERY_BYTE)), Counted(len(EVERY_BYTE))
+
+    async def scenario() -> None:
+        reads = ReadsPart(holding=True)
+        async with GatewayServer() as gateway, httpx.AsyncClient(transport=reads) as http:
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                upload = transport.content.put_binary(a_sketch(picture.source, strokes.source))
+
+                async def created() -> ResourceId:
+                    return (await upload).resource_id
+
+                uploading = asyncio.ensure_future(created())
+                await soon(reads.held.wait())
+                uploading.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await soon(uploading)
+
+    run(scenario())
+    assert (picture.opened, picture.closed, strokes.opened, strokes.closed) == (1, 1, 1, 1)
+
+
+# ── One more file of a resource ─────────────────────────────────────────
+
+
+def test_a_file_added_to_a_resource_is_sent_to_it_with_what_it_is_and_gives_what_the_gateway_answers() -> None:
+    async def scenario() -> tuple[JsonValue, list[tuple[str, bytes, dict[str, str]]], dict[str, str], int, list[UploadProgress]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            upload = transport.content.put_representation(RESOURCE, the_strokes(byte_source_of(STROKES)))
+            reports = [progress async for progress in upload]
+            answered = await upload
+            [sent] = gateway.of("POST", REPRESENTATIONS)
+            return answered.model_dump(mode="json", exclude_unset=True), sent.parts(), sent.headers, len(sent.body), reports
+
+    answered, parts, headers, length, reports = run(scenario())
+    assert answered == {
+        "representation": {
+            "mediaType": "application/vnd.apple.drawing",
+            "rel": "source",
+            "storageUri": "file://uploads/sketch.drawing",
+            "checksum": hashlib.sha256(STROKES).hexdigest(),
+            "byteSize": len(STROKES),
+        }
+    }
+    assert [(name, data) for name, data, _ in parts] == [
+        ("format", b"application/vnd.apple.drawing"),
+        ("rel", b"source"),
+        ("storageUri", b"file://uploads/sketch.drawing"),
+        ("file", STROKES),
+    ]
+    assert parts[-1][2] == {
+        "content-disposition": 'form-data; name="file"; filename="sketch.drawing"',
+        "content-type": "application/vnd.apple.drawing",
+    }
+    assert int(headers["content-length"]) == length
+    assert headers["idempotency-key"]
+    # It ends with the resource the file was added to, which its answer does not name.
+    one_count(reports, total=len(STROKES), sent=len(STROKES), of=RESOURCE)
+
+
+def test_a_resource_s_id_is_one_segment_of_the_path_a_file_is_added_at() -> None:
+    # An id admits nothing a path reads as its own, so there is nothing of one to encode.
+    for text in ("res/1", "res 1", "res?1", "res%2F1", "..", "é"):
+        assert ResourceId.parse(text) is None
+    every_kind = ResourceId("Az09_-")
+
+    async def scenario() -> list[str]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            await transport.content.put_representation(every_kind, the_strokes(byte_source_of(STROKES)))
+            return [asked.path for asked in gateway.asked if asked.method == "POST" and asked.path.startswith("/resources")]
+
+    assert run(scenario()) == ["/resources/Az09_-/representations"]
+
+
+@pytest.mark.parametrize(
+    "first",
+    [Answer(hang_up=True), Answer(status=503, body=b'{"error":"The Archivist cannot be reached"}')],
+    ids=["no answer", "a status that promises recovery"],
+)
+def test_a_file_added_to_a_resource_is_sent_once_more_under_the_same_key(first: Answer) -> None:
+    counted = Counted(len(EVERY_BYTE))
+
+    async def scenario() -> tuple[int | None, list[str], list[bytes], list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("POST", REPRESENTATIONS)] = [first]
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                answered = await soon(transport.content.put_representation(RESOURCE, the_strokes(counted.source)))
+            sent = gateway.of("POST", REPRESENTATIONS)
+            return (
+                answered.representation.byte_size,
+                [asked.headers["idempotency-key"] for asked in sent],
+                [asked.body for asked in sent],
+                [error async for error in failures],
+            )
+
+    size, keys, bodies, reported = run(scenario())
+    assert size == len(EVERY_BYTE)
+    assert len(keys) == 2
+    assert keys[0] == keys[1]
+    assert bodies[0] == bodies[1]
+    # The first failure was no outcome: nothing is reported.
+    assert reported == []
+    assert (counted.opened, counted.closed) == (2, 2)
+
+
+def test_a_file_added_to_a_resource_that_is_refused_or_cannot_be_read_fails_naming_where_it_was_sent() -> None:
+    failing = Failing("a read fails")
+
+    async def scenario() -> tuple[TransportError, TransportError, list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("POST", REPRESENTATIONS)] = [Answer(status=409, body=b'{"error":"Another file is there"}')]
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError) as refused:
+                    await soon(transport.content.put_representation(RESOURCE, the_strokes(byte_source_of(STROKES))))
+                with pytest.raises(TransportError) as unread:
+                    await soon(transport.content.put_representation(RESOURCE, the_strokes(failing.source)))
+            return refused.value, unread.value, [error async for error in failures]
+
+    refused, unread, reported = run(scenario())
+    assert (refused.status, refused.message) == (409, "Another file is there")
+    assert unread.code == "error"
+    assert unread.message.startswith(f"POST {REPRESENTATIONS} was not sent: its source ")
+    assert unread.__cause__ is failing.error
+    assert reported == [refused, unread]
+    assert (failing.opened, failing.closed) == (1, 1)
+
+
+# ── Reads ───────────────────────────────────────────────────────────────
+
+
 def test_a_read_gives_the_bytes_unchanged_whole_or_as_they_arrive_and_one_that_is_not_there_fails_as_not_found() -> None:
     async def scenario() -> tuple[bytes, str, bytes, str, TransportError, list[XynologError]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
@@ -1086,6 +1550,34 @@ def test_a_read_gives_the_bytes_unchanged_whole_or_as_they_arrive_and_one_that_i
     assert whole_type == arrived_type == "image/png"
     assert (missing.code, missing.status, missing.message) == ("not-found", 404, "The gateway has no such thing")
     assert reported == [missing]
+
+
+def test_a_read_by_checksum_asks_for_it_encoded_and_a_read_without_one_asks_for_none() -> None:
+    checksum = hashlib.sha256(STROKES).hexdigest()
+
+    async def scenario() -> tuple[list[ResourceRepresentation], list[bytes], list[str]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            gateway.stored[RESOURCE] = ("image/png", EVERY_BYTE)
+            gateway.stored[f"{RESOURCE}?checksum={checksum}"] = ("application/vnd.apple.drawing", STROKES)
+            gateway.stored[f"{RESOURCE}?checksum=a%20%26%2F%25b"] = ("text/plain", WORDS)
+            whole: list[ResourceRepresentation] = []
+            streamed: list[bytes] = []
+            for asked in (None, checksum, "a &/%b"):
+                whole.append(await transport.content.get_binary(RESOURCE, asked))
+                async with aclosing((await transport.content.get_binary_stream(RESOURCE, asked)).stream) as pieces:
+                    streamed.append(b"".join([piece async for piece in pieces]))
+            return whole, streamed, [asked.path for asked in gateway.asked if asked.method == "GET"]
+
+    whole, streamed, paths = run(scenario())
+    assert whole == [
+        ResourceRepresentation(data=EVERY_BYTE, content_type="image/png"),
+        ResourceRepresentation(data=STROKES, content_type="application/vnd.apple.drawing"),
+        ResourceRepresentation(data=WORDS, content_type="text/plain"),
+    ]
+    assert streamed == [EVERY_BYTE, STROKES, WORDS]
+    # Each asked whole, and then as a stream.
+    asked_for = ["/resources/res-1", f"/resources/res-1?checksum={checksum}", "/resources/res-1?checksum=a%20%26%2F%25b"]
+    assert paths == [path for path in asked_for for _ in range(2)]
 
 
 def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_ends() -> None:

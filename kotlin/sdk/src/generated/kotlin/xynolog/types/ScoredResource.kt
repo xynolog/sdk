@@ -52,7 +52,7 @@ public data class ScoredResource(
     public val conformsTo: OneOrMoreUris? = null,
     /** Convenience set summarizing media types across representations. */
     public val availableFormats: kotlin.collections.List<String>? = null,
-    /** Managed or referenced byte-level renditions of this resource. */
+    /** Managed or referenced byte-level renditions of this resource, each with its `rel`. The one whose `rel` is `display` is the resource's content. */
     public val representations: ResourceDescriptorRepresentations,
     /** Application-specific: Whether this resource is archived */
     public val archived: Boolean? = null,

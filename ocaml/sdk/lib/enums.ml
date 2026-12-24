@@ -1,6 +1,25 @@
 (* Generated from the string enums among the schemas protocol/specs/src roots, its client types and its tables; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/enums.ml) *)
 
+module Added_representation_role = struct
+  type t = Source | Thumbnail | Preview | Optimized | Other
+
+  let to_string = function
+    | Source -> "source"
+    | Thumbnail -> "thumbnail"
+    | Preview -> "preview"
+    | Optimized -> "optimized"
+    | Other -> "other"
+
+  let of_string = function
+    | "source" -> Some Source
+    | "thumbnail" -> Some Thumbnail
+    | "preview" -> Some Preview
+    | "optimized" -> Some Optimized
+    | "other" -> Some Other
+    | _ -> None
+end
+
 module Api_version = struct
   type t = Control_xynolog_org_v1alpha1
 
@@ -495,6 +514,7 @@ module Supported_media_type = struct
     | Image_bmp
     | Image_tiff
     | Image_x_icon
+    | Application_vnd_apple_drawing
     | Video_mp4
     | Video_mpeg
     | Video_webm
@@ -564,6 +584,7 @@ module Supported_media_type = struct
     | Image_bmp -> "image/bmp"
     | Image_tiff -> "image/tiff"
     | Image_x_icon -> "image/x-icon"
+    | Application_vnd_apple_drawing -> "application/vnd.apple.drawing"
     | Video_mp4 -> "video/mp4"
     | Video_mpeg -> "video/mpeg"
     | Video_webm -> "video/webm"
@@ -636,6 +657,7 @@ module Supported_media_type = struct
     | "image/bmp" -> Some Image_bmp
     | "image/tiff" -> Some Image_tiff
     | "image/x-icon" -> Some Image_x_icon
+    | "application/vnd.apple.drawing" -> Some Application_vnd_apple_drawing
     | "video/mp4" -> Some Video_mp4
     | "video/mpeg" -> Some Video_mpeg
     | "video/webm" -> Some Video_webm

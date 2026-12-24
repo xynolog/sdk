@@ -8,9 +8,15 @@ struct YieldNamespace: YieldNamespaceProtocol {
   let clock: any Clock<Duration>
   let content: (any ContentTransport)?
 
-  func resource(_ data: PutBinaryRequest) throws -> Upload {
+  func resource(_ data: PutBinaryRequest) throws -> Upload<CreateResourceResponse> {
     guard let content else { throw TransportError(.error, "No content transport is configured") }
     return content.putBinary(data)
+  }
+  func representation(resourceId: ResourceId, data: PutRepresentationRequest) throws
+    -> Upload<AddRepresentationResponse>
+  {
+    guard let content else { throw TransportError(.error, "No content transport is configured") }
+    return content.putRepresentation(resource: resourceId, request: data)
   }
   func createFromToken(_ options: CreateFromTokenOptions) async throws
     -> CreateResourceResponse

@@ -15,6 +15,8 @@ val name : 'schema descriptor -> string
 val about_params : [ `AboutParams ] descriptor
 val about_result : [ `AboutResult ] descriptor
 val access_token : [ `AccessToken ] descriptor
+val add_representation_response : [ `AddRepresentationResponse ] descriptor
+val added_representation_role : [ `AddedRepresentationRole ] descriptor
 val agent : [ `Agent ] descriptor
 val agent_organization : [ `AgentOrganization ] descriptor
 val agent_person : [ `AgentPerson ] descriptor
@@ -418,6 +420,7 @@ val media_token_request : [ `MediaTokenRequest ] descriptor
 val media_token_response : [ `MediaTokenResponse ] descriptor
 val media_types_registry : [ `MediaTypesRegistry ] descriptor
 val memory_graph_config : [ `MemoryGraphConfig ] descriptor
+val memory_limit : [ `MemoryLimit ] descriptor
 val memory_vectors_config : [ `MemoryVectorsConfig ] descriptor
 val metadata : [ `Metadata ] descriptor
 val motivation : [ `Motivation ] descriptor
@@ -456,11 +459,13 @@ val referenced_by_filters : [ `ReferencedByFilters ] descriptor
 val reply_event_id : [ `ReplyEventId ] descriptor
 val representation : [ `Representation ] descriptor
 val representation_added_payload : [ `RepresentationAddedPayload ] descriptor
+val representation_fields : [ `RepresentationFields ] descriptor
 val representation_not_found : [ `RepresentationNotFound ] descriptor
 
 val representation_removed_payload :
   [ `RepresentationRemovedPayload ] descriptor
 
+val representation_upload : [ `RepresentationUpload ] descriptor
 val request_failure_code : [ `RequestFailureCode ] descriptor
 val request_id : [ `RequestId ] descriptor
 val resource_annotations : [ `ResourceAnnotations ] descriptor
@@ -505,6 +510,7 @@ val secret_ref : [ `SecretRef ] descriptor
 val selector : [ `Selector ] descriptor
 val semantic_match : [ `SemanticMatch ] descriptor
 val service_address : [ `ServiceAddress ] descriptor
+val service_container : [ `ServiceContainer ] descriptor
 val service_group : [ `ServiceGroup ] descriptor
 val service_host_params : [ `ServiceHostParams ] descriptor
 val service_host_result : [ `ServiceHostResult ] descriptor

@@ -1,10 +1,10 @@
 module B = Bus_registry
 module R = Records
 
-let resource_representation client id =
+let resource_representation client ?checksum id =
   Client_core.content (fun () ->
-      Http_wire.with_content (Client_core.http client) ~streaming:false id
-        (fun ~content_type body ->
+      Http_wire.with_content (Client_core.http client) ~streaming:false
+        ?checksum id (fun ~content_type body ->
           {
             R.Resource_representation.data =
               R.Binary.Binary
@@ -24,10 +24,10 @@ let resource_content client id =
       | Error (Unsupported_charset charset) ->
           Request_outcome.unreadable ("text: its charset " ^ charset))
 
-let resource_representation_stream client id read =
+let resource_representation_stream client ?checksum id read =
   Client_core.content (fun () ->
-      Http_wire.with_content (Client_core.http client) ~streaming:true id
-        (fun ~content_type stream ->
+      Http_wire.with_content (Client_core.http client) ~streaming:true ?checksum
+        id (fun ~content_type stream ->
           read { R.Resource_representation_stream.stream; content_type }))
 
 let resource_graph client id =

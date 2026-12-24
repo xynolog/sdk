@@ -35,8 +35,45 @@ let param name =
              rest)
   | [] -> name
 
-let upload_constant (f : Model.upload_field) =
-  "uploadField" ^ Text.pascal f.field
+let upload_name (u : Model.upload) = String.uncapitalize_ascii u.schema
+
+let upload_constant u (f : Model.upload_field) =
+  upload_name u ^ "Field" ^ Text.pascal f.field
+
+let upload_fields (u : Model.upload) =
+  [
+    G.Consts
+      {
+        doc =
+          G.prose
+            (Printf.sprintf "The name each member of a %s is sent under."
+               u.schema);
+        specs =
+          List.map
+            (fun (f : Model.upload_field) ->
+              G.spec (upload_constant u f) (G.Quoted f.field))
+            u.fields;
+        spacing = Packed;
+      };
+    G.Var
+      (G.spec
+         ~doc:
+           (G.prose
+              (Printf.sprintf
+                 "%sFields is every member of a %s, in the schema's order."
+                 (upload_name u) u.schema))
+         (upload_name u ^ "Fields")
+         (G.lines ~of_:(G.Slice (G.Named "uploadField"))
+            (List.map
+               (fun (f : Model.upload_field) ->
+                 G.item
+                   (G.inline
+                      [
+                        G.keyed "name" (G.Name (upload_constant u f));
+                        G.keyed "required" (G.Name (string_of_bool f.required));
+                      ]))
+               u.fields)));
+  ]
 
 let route (r : Model.route) =
   G.Var
@@ -179,6 +216,17 @@ let file (m : Model.t) =
                   "Each header the gateway's operations answer with." m.answered;
                 G.Consts
                   {
+                    doc =
+                      G.prose
+                        "Each query parameter the gateway's operations take.";
+                    specs =
+                      List.map
+                        (fun p -> G.spec ("query" ^ Text.pascal p) (G.Quoted p))
+                        m.queried;
+                    spacing = Packed;
+                  };
+                G.Consts
+                  {
                     doc = [];
                     specs = List.map api_key m.api_keys;
                     spacing = Packed;
@@ -188,8 +236,8 @@ let file (m : Model.t) =
                     params = [];
                     doc =
                       G.prose
-                        "uploadField is a member of an upload \
-                         (ResourceUpload), and whether every upload sends it.";
+                        "uploadField is a member of the multipart form an \
+                         upload sends, and whether every upload sends it.";
                     name = "uploadField";
                     def =
                       G.Struct
@@ -212,35 +260,9 @@ let file (m : Model.t) =
                           spacing = Packed;
                         };
                   };
-                G.Consts
-                  {
-                    doc =
-                      G.prose "The name each member of an upload is sent under.";
-                    specs =
-                      List.map
-                        (fun (f : Model.upload_field) ->
-                          G.spec (upload_constant f) (G.Quoted f.field))
-                        m.upload_fields;
-                    spacing = Packed;
-                  };
-                G.Var
-                  (G.spec
-                     ~doc:
-                       (G.prose
-                          "uploadFields is every member of an upload, in the \
-                           schema's order.")
-                     "uploadFields"
-                     (G.lines ~of_:(G.Slice (G.Named "uploadField"))
-                        (List.map
-                           (fun (f : Model.upload_field) ->
-                             G.item
-                               (G.inline
-                                  [
-                                    G.keyed "name" (G.Name (upload_constant f));
-                                    G.keyed "required"
-                                      (G.Name (string_of_bool f.required));
-                                  ]))
-                           m.upload_fields)));
+              ]
+            @ List.concat_map upload_fields m.uploads
+            @ [
                 G.Consts
                   {
                     doc =

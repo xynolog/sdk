@@ -180,7 +180,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -196,10 +196,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -231,8 +237,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -369,7 +376,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -385,10 +392,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -420,8 +433,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -563,7 +577,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -579,10 +593,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -614,8 +634,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -1158,7 +1179,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -1174,10 +1195,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1209,8 +1236,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -1598,7 +1626,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -1614,10 +1642,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1649,8 +1683,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -1937,7 +1972,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -1953,10 +1988,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1988,8 +2029,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -2530,7 +2572,7 @@ let tools : tool list =
            URI identifying where this rendition's bytes live. Only file:// is \
            supported (e.g. file://docs/overview.md). The single home of the \
            storage location: maintained across moves (yield:moved relocates \
-           it), absent when the resource has no stored \
+           it), absent when the rendition has no stored \
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
@@ -2546,10 +2588,16 @@ let tools : tool list =
            (images/video).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"duration\":{\"description\":\"Seconds \
            (audio/video).\",\"type\":\"number\",\"minimum\":0},\"created\":{\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            the bytes conform to (e.g., a JSON profile or SVG \
-           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"Semantics \
-           of this rendition relative to the resource (e.g., original, \
-           thumbnail, preview, \
-           derived).\",\"type\":\"string\",\"enum\":[\"original\",\"thumbnail\",\"preview\",\"optimized\",\"derived\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           profile).\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"rel\":{\"description\":\"What \
+           this rendition is for. `display`: what a reader shows and \
+           annotations attach to, the resource's content; a resource has one. \
+           `source`: what the display was made from, in the form it is edited \
+           in (a drawing beside its picture, Markdown beside its PDF). \
+           `thumbnail`, `preview`, `optimized`: the display made smaller or \
+           quicker to show. `anchored-text`: the content's words and where \
+           each is. `other`: none of these. Where a rendition came from is not \
+           said \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -2581,8 +2629,9 @@ let tools : tool list =
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
            representations.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"representations\":{\"description\":\"Managed \
-           or referenced byte-level renditions of this \
-           resource.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
+           or referenced byte-level renditions of this resource, each with its \
+           `rel`. The one whose `rel` is `display` is the resource's \
+           content.\",\"oneOf\":[{\"$ref\":\"#/$defs/Representation\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Representation\"}}]},\"archived\":{\"description\":\"Application-specific: \
            Whether this resource is \
            archived\",\"type\":\"boolean\"},\"entityTypes\":{\"description\":\"Application-specific: \
            Entity types for this \
@@ -2735,8 +2784,8 @@ let tools : tool list =
          in.\",\"type\":\"string\"},\"name\":{\"description\":\"Human-readable \
          resource \
          name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/$defs/Binary\",\"description\":\"The \
-         bytes, as the part carries \
-         them.\"},\"format\":{\"description\":\"Media type of the content \
+         bytes, as the part carries them: the resource's \
+         display.\"},\"format\":{\"description\":\"Media type of the content \
          (e.g. text/plain, text/markdown, \
          image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
          the content lives (file://... for local). Required \226\128\148 the \
@@ -2868,7 +2917,7 @@ let tools : tool list =
          and uploadable. What more the system can do with a type (render, \
          annotate, extract text, author) is curated per type in \
          @xynolog/core's media-type registry, which is keyed by this \
-         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
+         enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]}}}";
       output =
         Some
           "{\"description\":\"A `yield` job's worker says the job is complete, \

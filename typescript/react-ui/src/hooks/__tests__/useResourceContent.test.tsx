@@ -27,7 +27,7 @@ const client = {
 } as unknown as XynologClient;
 
 const resource = {
-  representations: [{ mediaType: 'text/plain', byteSize: 11 }],
+  representations: [{ mediaType: 'text/plain', byteSize: 11, rel: 'display' }],
 } as unknown as ResourceDescriptor;
 
 const RID = resourceId('res-1');
@@ -103,6 +103,23 @@ describe('useResourceContent — bring-your-own-client, no providers', () => {
 
     expect(mockResourceRepresentation).not.toHaveBeenCalled();
     expect(result.current.loading).toBe(false);
+  });
+
+  it('a resource with no display has no content to read: idle, and nothing is fetched', () => {
+    const noDisplay = {
+      representations: [{ mediaType: 'text/markdown', rel: 'source' }],
+    } as unknown as ResourceDescriptor;
+
+    const { result } = renderHook(() =>
+      useResourceContent(client, RID, noDisplay),
+    );
+
+    expect(mockResourceRepresentation).not.toHaveBeenCalled();
+    expect(result.current).toEqual({
+      content: undefined,
+      loading: false,
+      error: null,
+    });
   });
 
   it('a failing fetch RETURNS the error — nothing is toasted (no provider to toast with)', async () => {

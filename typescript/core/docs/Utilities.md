@@ -319,13 +319,14 @@ const resource: ResourceDescriptor = /* ... */;
 const id = getResourceId(resource);
 // "5bcd259ab1464cf68a556bbad21f513f" — the bare id, never a URI
 
-// Get primary representation: the only one, or the first of the list;
-// undefined for an empty list. A resource whose `representations` is neither
-// one representation nor a list of them is no ResourceDescriptor, and is
-// refused with a TransportError whose code is 'error'.
+// Get primary representation: the display, the one whose `rel` is 'display',
+// wherever it is in the list; undefined when the resource has none. A resource
+// whose `representations` is neither one representation nor a list of them is
+// no ResourceDescriptor, and is refused with a TransportError whose code is
+// 'error'.
 const rep = getPrimaryRepresentation(resource);
 console.log(rep?.mediaType); // "text/plain"
-console.log(rep?.checksum); // "sha256:..."
+console.log(rep?.checksum); // "9f86d081884c7d65..." — SHA-256, 64 lower-case hex digits
 
 // Get metadata
 const mediaType = getPrimaryMediaType(resource);
@@ -351,9 +352,11 @@ const resource: ResourceDescriptor = /* ... */;
 const buffer: Buffer = /* raw bytes from storage */;
 
 // Get media type with charset
-const mediaType = getPrimaryMediaType(resource) || 'text/plain';
+const mediaType = getPrimaryMediaType(resource);
 
 // Throws a TransportError whose code is 'error' for a media type whose bytes
-// are not its text (a PDF, an image), and for a charset that is not decoded
-const content = decodeRepresentation(buffer, mediaType);
+// are not its text (a PDF, an image), and for a charset that is not decoded.
+// A resource with no display has no content to decode.
+const content =
+  mediaType === undefined ? undefined : decodeRepresentation(buffer, mediaType);
 ```

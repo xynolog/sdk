@@ -39,8 +39,7 @@ let principal kind (row : Xynolog.Protocol_data.Principals_cases.people_item) =
 
 (* Shared media-types/cases.json. *)
 let clone (row : Xynolog.Protocol_data.Media_types_cases.clone_format_item) =
-  check row.why row.format
-    (Media_types.clone_format (Option.value row.source ~default:""))
+  check row.why row.format (Media_types.clone_format row.source)
 
 let filename
     (row : Xynolog.Protocol_data.Media_types_cases.storage_file_name_item) =

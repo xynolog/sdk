@@ -21,6 +21,12 @@ let field name input =
 let string name input = J.to_string (field name input)
 let optional read name input = J.to_option read (field name input)
 
+(* The bytes an operation's arguments, or one of its files, give as base64. *)
+let given_bytes input =
+  match Base64.decode (string "bytes" input) with
+  | Ok bytes -> bytes
+  | Error (`Msg message) -> raise (Misuse ("invalid bytes: " ^ message))
+
 (* The record [of_json] reads of an operation's arguments. *)
 let record of_json input =
   match of_json input with
@@ -369,13 +375,13 @@ let run mode env =
     (* cohttp-eio sends a body with the Content-Length its headers carry,
        and chunked when they carry none. It copies the body into its write
        buffer without waiting for the socket. *)
-    let call ~sw ~meth ~path ~headers ~body =
+    let call ~sw ~meth ~path ~query ~headers ~body =
       let headers = Cohttp.Header.of_list headers in
       let response, body =
         try
           Cohttp_eio.Client.call http ~sw ~headers ~body
             (Cohttp.Code.method_of_string meth)
-            (Uri.with_path base path)
+            (Uri.with_query' (Uri.with_path base path) query)
         with Failure message when message = "connection closed by peer" ->
           raise End_of_file
       in
@@ -1043,7 +1049,7 @@ let run mode env =
                    ("bytes", text (Base64.encode_exn (body_text stream)));
                  ]))
     | ("put" | "upload" | "upload-unsized" | "upload-held") as op ->
-        let bytes = Base64.decode_exn (string "bytes" input) in
+        let bytes = given_bytes input in
         let file : Xynolog.Records.Byte_source.t =
           match op with
           | "upload-unsized" ->
@@ -1055,7 +1061,10 @@ let run mode env =
           | "upload-held" -> Held (hold (string "file" input) bytes)
           | _ -> Xynolog.Byte_source.byte_source_of bytes
         in
-        let request = Upload_request.of_json input ~file in
+        let request =
+          Upload_request.of_json input ~file ~further:(fun added ->
+              Xynolog.Byte_source.byte_source_of (given_bytes added))
+        in
         (* The driver protocol reports the bytes sent: the upload's start and
            its end are its answer's. *)
         let on_progress : Xynolog.Records.Upload_progress.t -> unit = function
@@ -1069,8 +1078,7 @@ let run mode env =
     | "resize-held" ->
         let name = string "file" input in
         (match Hashtbl.find_opt held_files name with
-        | Some path ->
-            write_held path (Base64.decode_exn (string "bytes" input))
+        | Some path -> write_held path (given_bytes input)
         | None -> raise (Misuse ("no held file is named " ^ name)));
         done_
     | "abandon" ->

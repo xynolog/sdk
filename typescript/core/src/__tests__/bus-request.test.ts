@@ -1067,7 +1067,7 @@ describe('Bus.request holds a result to what its schema requires', () => {
     '@context': 'https://schema.org/',
     '@id': 'res-1',
     name: 'A resource',
-    representations: [{ mediaType: 'text/plain' }],
+    representations: [{ mediaType: 'text/plain', rel: 'display' }],
   };
 
   for (const [why, response, said] of [
@@ -1096,7 +1096,7 @@ describe('Bus.request holds a result to what its schema requires', () => {
         resource: {
           ...resource,
           representations: [
-            { mediaType: 'text/plain' },
+            { mediaType: 'text/plain', rel: 'display' },
             { storageUri: 'file://a.txt' },
           ],
         },

@@ -607,7 +607,7 @@ let real_delivery () =
         Eio.Stream.add events id
     | _ -> ()
   in
-  let content ~meth:_ ~path ~headers:_ ~body:_ =
+  let content ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     if path <> "/api/users/me" then (404, [], Eio.Flow.string_source "{}")
     else
       ( 200,
@@ -832,7 +832,7 @@ let replay_persistence () =
   let annotations = ref [] in
   let asks = ref 0 in
   let answered, answer = Promise.create () in
-  let content ~meth:_ ~path ~headers:_ ~body:_ =
+  let content ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     match path with
     | "/resources/res-1/annotations" ->
         incr asks;
@@ -913,7 +913,7 @@ let place_after_handlers () =
     `Assoc
       (J.to_assoc annotation @ [ ("modified", `String "2026-01-02T00:00:00Z") ])
   in
-  let content ~meth:_ ~path ~headers:_ ~body:_ =
+  let content ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     check (path = "/resources/res-1/annotations") "fetches annotation list";
     (200, [], annotations_body [ annotation ])
   in

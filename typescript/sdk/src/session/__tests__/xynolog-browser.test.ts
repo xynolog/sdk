@@ -684,7 +684,11 @@ describe('XynologBrowser — open resources (KB-scoped)', () => {
       '@id': 'r1',
       name: 'Current Title',
       representations: [
-        { mediaType: 'application/pdf', storageUri: 'file://r1.pdf' },
+        {
+          mediaType: 'application/pdf',
+          storageUri: 'file://r1.pdf',
+          rel: 'display',
+        },
       ],
     }));
 

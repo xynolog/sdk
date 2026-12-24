@@ -1,3 +1,4 @@
+import Crypto
 import Foundation
 import Synchronization
 import Testing
@@ -171,19 +172,23 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
   }
 }
 extension ProbeTransport: ContentTransport {
-  private func recordContent(_ name: String, resource: ResourceId) {
-    storage.withLock {
-      $0.calls.append(
-        Call(via: "content", name: name, payload: ["resourceId": .string(resource.value)]))
-    }
+  private func recordContent(_ name: String, _ payload: [String: JSONValue]) {
+    storage.withLock { $0.calls.append(Call(via: "content", name: name, payload: payload)) }
   }
-  func getBinary(_ resource: ResourceId) async throws -> ResourceRepresentation {
-    recordContent("getBinary", resource: resource)
+  private func recordContent(_ name: String, resource: ResourceId, checksum: String? = nil) {
+    var payload: [String: JSONValue] = ["resourceId": .string(resource.value)]
+    if let checksum { payload["checksum"] = .string(checksum) }
+    recordContent(name, payload)
+  }
+  func getBinary(_ resource: ResourceId, checksum: String?) async throws -> ResourceRepresentation {
+    recordContent("getBinary", resource: resource, checksum: checksum)
     return ResourceRepresentation(
       data: Binary(Data([0, 255])), contentType: "text/plain; charset=windows-1252")
   }
-  func getBinaryStream(_ resource: ResourceId) async throws -> ResourceRepresentationStream {
-    recordContent("getBinaryStream", resource: resource)
+  func getBinaryStream(_ resource: ResourceId, checksum: String?) async throws
+    -> ResourceRepresentationStream
+  {
+    recordContent("getBinaryStream", resource: resource, checksum: checksum)
     let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
     continuation.yield(Data([0, 255]))
     continuation.finish()
@@ -209,27 +214,69 @@ extension ProbeTransport: ContentTransport {
     recordContent("getAnchoredText", resource: resource)
     return .anchoredTextAbsent(AnchoredTextAbsent(kind: .notYet))
   }
-  func putBinary(_ request: PutBinaryRequest) -> Upload {
+  /// An upload that reports nothing and answers what `answer` gives.
+  private func upload<Answer: Sendable>(
+    _ answer: @escaping @Sendable () async throws -> Answer
+  ) -> Upload<Answer> {
     let (progress, continuation) = AsyncThrowingStream<UploadProgress, any Error>.makeStream()
     continuation.finish()
-    return Upload(
-      task: Task { [self] in
-        var payload: [String: JSONValue] = [
-          "name": .string(request.name),
-          "content": .string(
-            String(decoding: try await everyByte(of: request.file), as: UTF8.self)),
-          "format": .string(request.format),
-          "storageUri": .string(request.storageUri),
-        ]
-        if let token = request.cloneToken { payload["cloneToken"] = .string(token) }
-        if let archive = request.archiveOriginal { payload["archiveOriginal"] = .bool(archive) }
-        storage.withLock {
-          $0.calls.append(Call(via: "content", name: "putBinary", payload: payload))
-        }
-        return try CreateResourceResponse(resourceId: ResourceId("uploaded"))
-      },
-      progress: Events(progress, stop: {}))
+    return Upload(task: Task { try await answer() }, progress: Events(progress, stop: {}))
   }
+  func putBinary(_ request: PutBinaryRequest) -> Upload<CreateResourceResponse> {
+    upload { [self] in
+      var payload: [String: JSONValue] = [
+        "name": .string(request.name),
+        "content": .string(String(decoding: try await everyByte(of: request.file), as: UTF8.self)),
+        "format": .string(request.format),
+        "storageUri": .string(request.storageUri),
+      ]
+      if let further = request.representations {
+        var sent: [JSONValue] = []
+        for file in further {
+          sent.append(.object(payloadOf(file, bytes: try await everyByte(of: file.file))))
+        }
+        payload["representations"] = .array(sent)
+      }
+      if let token = request.cloneToken { payload["cloneToken"] = .string(token) }
+      if let archive = request.archiveOriginal { payload["archiveOriginal"] = .bool(archive) }
+      recordContent("putBinary", payload)
+      return try CreateResourceResponse(resourceId: ResourceId("uploaded"))
+    }
+  }
+  func putRepresentation(resource: ResourceId, request: PutRepresentationRequest) -> Upload<
+    AddRepresentationResponse
+  > {
+    upload { [self] in
+      let bytes = try await everyByte(of: request.file)
+      var payload = payloadOf(request, bytes: bytes)
+      payload["resourceId"] = .string(resource.value)
+      recordContent("putRepresentation", payload)
+      return AddRepresentationResponse(
+        representation: Representation(
+          mediaType: request.format, storageUri: request.storageUri, byteSize: bytes.count,
+          checksum: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
+          language: request.language,
+          rel: try decoded(RepresentationRel.self, encoded(request.rel))))
+    }
+  }
+  /// What a call records of a file added beside a display, whose bytes are `bytes`.
+  private func payloadOf(_ request: PutRepresentationRequest, bytes: Data) -> [String: JSONValue] {
+    var payload: [String: JSONValue] = [
+      "content": .string(String(decoding: bytes, as: UTF8.self)),
+      "format": .string(request.format), "rel": .string(request.rel.rawValue),
+      "storageUri": .string(request.storageUri),
+    ]
+    if let language = request.language { payload["language"] = .string(language) }
+    return payload
+  }
+}
+/// The file a surface case's `data` states, its bytes the text of its `file`.
+private func addedFile(_ data: [String: JSONValue]) throws -> PutRepresentationRequest {
+  try PutRepresentationRequest(
+    file: byteSourceOf(Data(required(data, "file").text.utf8)),
+    format: required(data, "format").text,
+    rel: decoded(AddedRepresentationRole.self, required(data, "rel")),
+    storageUri: required(data, "storageUri").text, language: data["language"]?.text)
 }
 private let callsByName:
   [String: @Sendable (XynologClient, [String: JSONValue]) async throws -> JSONValue?] = [
@@ -297,14 +344,14 @@ private let callsByName:
     },
     "browse.resourceRepresentation": { client, args in
       let reply = try await client.browse.resourceRepresentation(
-        decoded(ResourceId.self, required(args, "resourceId")))
+        decoded(ResourceId.self, required(args, "resourceId")), checksum: args["checksum"]?.text)
       #expect(reply.contentType == "text/plain; charset=windows-1252")
       #expect(reply.data == Binary(Data([0, 255])))
       return nil
     },
     "browse.resourceRepresentationStream": { client, args in
       let stream = try await client.browse.resourceRepresentationStream(
-        decoded(ResourceId.self, required(args, "resourceId")))
+        decoded(ResourceId.self, required(args, "resourceId")), checksum: args["checksum"]?.text)
       defer { stream.stream.dispose() }
       var bytes = Data()
       for try await chunk in stream.stream { bytes.append(chunk) }
@@ -318,8 +365,18 @@ private let callsByName:
         PutBinaryRequest(
           name: required(data, "name").text,
           file: byteSourceOf(Data(required(data, "file").text.utf8)),
-          format: required(data, "format").text, storageUri: required(data, "storageUri").text))
+          format: required(data, "format").text, storageUri: required(data, "storageUri").text,
+          representations: data["representations"]?.array.map { try addedFile($0.object) }))
       return try await encoded(upload.completed())
+    },
+    "yield.representation": { client, args in
+      let data = try required(args, "data").object
+      let upload = try client.yield.representation(
+        resourceId: decoded(ResourceId.self, required(args, "resourceId")), data: addedFile(data))
+      let added = try await upload.completed().representation
+      #expect(try added.mediaType == required(data, "format").text)
+      #expect(try added.byteSize == required(data, "file").text.utf8.count)
+      return try encoded(added)
     },
     "yield.createFromToken": { client, args in
       try await encoded(

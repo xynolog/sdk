@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"sync"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/embedded"
 )
@@ -25,11 +26,12 @@ type Tracer struct {
 }
 
 // Span is a span a Tracer began: its name, its parent, which is no span
-// context for a root, and its own.
+// context for a root, its own, and the attributes it was begun with.
 type Span struct {
-	Name   string
-	Parent trace.SpanContext
-	Begun  trace.SpanContext
+	Name       string
+	Parent     trace.SpanContext
+	Begun      trace.SpanContext
+	Attributes attribute.Set
 }
 
 // Provider is the provider whose every tracer is s, as a process installs it.
@@ -64,7 +66,7 @@ func (s *Tracer) Start(ctx context.Context, name string, options ...trace.SpanSt
 	}
 	begun := trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID, TraceFlags: flags})
 	s.mu.Lock()
-	s.begun = append(s.begun, Span{Name: name, Parent: parent, Begun: begun})
+	s.begun = append(s.begun, Span{Name: name, Parent: parent, Begun: begun, Attributes: attribute.NewSet(config.Attributes()...)})
 	s.mu.Unlock()
 	span := sampledSpan{trace.SpanFromContext(trace.ContextWithSpanContext(ctx, begun))}
 	return trace.ContextWithSpan(ctx, span), span

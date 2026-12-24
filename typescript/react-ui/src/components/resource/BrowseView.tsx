@@ -10,12 +10,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { annotationId as toAnnotationId } from '@xynolog/core';
-import {
-  capabilitiesOf,
-  getBodySource,
-  isResolvedReference,
-  textOffsets,
-} from '@xynolog/core';
+import { getBodySource, isResolvedReference, textOffsets } from '@xynolog/core';
 import type { Annotation, ResourceDescriptor } from '@xynolog/core';
 import { HOVER_DELAY_MS, createHoverDwell } from '@xynolog/sdk';
 import { ANNOTATORS } from '../../lib/annotation-registry';
@@ -45,11 +40,13 @@ import {
   TranslationProvider,
   type TranslationSource,
 } from '../../contexts/TranslationContext';
+import { renderModeOf } from '../../lib/render-mode';
 import { translationSourceOf } from '../../lib/translation-source';
 
 interface Props {
   content: string;
-  mimeType: string;
+  /** The media type of the resource's display; `undefined` when it has none, and then nothing is previewed. */
+  mimeType: string | undefined;
   resourceUri: ResourceId;
   annotations: AnnotationsCollection;
   /** Zoom the rendered resource content, leaving the browse toolbar at its normal size. */
@@ -137,7 +134,7 @@ function BrowseViewBody({
   const containerRef = useRef<HTMLDivElement>(null);
   const inlineMod = inline ? ' xynolog-browse-view--inline' : '';
 
-  const render = capabilitiesOf(mimeType)?.render ?? 'none';
+  const render = renderModeOf(mimeType);
 
   const { highlights, references, assessments, comments, tags } = annotations;
 
@@ -377,15 +374,16 @@ function BrowseViewBody({
 
   // Route to the media renderer for this render mode. `text`/`image`/`pdf` share
   // the shell (toolbar + annotation-overlay container); `none` (no preview, or an
-  // unknown type) has its own metadata+download structure. Callers can override
-  // any renderer via `renderers`.
+  // unknown type) has its own metadata+download structure, and a resource with no
+  // display the same with nothing to download. Callers can override any renderer
+  // via `renderers`.
   const mediaRenderers: BrowseMediaRenderers = {
     ...defaultBrowseRenderers,
     ...renderers,
   };
   const Renderer = render === 'none' ? undefined : mediaRenderers[render];
 
-  if (!Renderer) {
+  if (mimeType === undefined || !Renderer) {
     return (
       <div
         ref={containerRef}
@@ -394,9 +392,13 @@ function BrowseViewBody({
       >
         <div className="xynolog-browse-view__empty">
           <p className="xynolog-browse-view__empty-message">
-            Preview not available for {mimeType}
+            {mimeType === undefined
+              ? 'Preview not available: the resource has no display'
+              : `Preview not available for ${mimeType}`}
           </p>
-          <DownloadFileLink resourceUri={resourceUri} session={session} />
+          {mimeType !== undefined && (
+            <DownloadFileLink resourceUri={resourceUri} session={session} />
+          )}
         </div>
       </div>
     );

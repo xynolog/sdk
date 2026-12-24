@@ -1,6 +1,9 @@
+@file:JvmName("Resources")
+
 package xynolog.resources
 
 import xynolog.types.Representation
+import xynolog.types.RepresentationRel
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceDescriptorRepresentations
 
@@ -11,14 +14,14 @@ import xynolog.types.ResourceDescriptorRepresentations
  * reads a resource narrows those shapes by hand.
  */
 
-/** A resource's primary representation: its one, or the first of its list. Nothing for a resource with none. */
-internal fun primaryRepresentation(resource: ResourceDescriptor): Representation? = when (val stated = resource.representations) {
-    is Representation -> stated
-    is ResourceDescriptorRepresentations.List -> stated.value.firstOrNull()
-}
+/** A resource's primary representation: its display, the one whose `rel` says it is. Nothing for a resource with none: no other stands in for it. */
+public fun primaryRepresentation(resource: ResourceDescriptor): Representation? = when (val stated = resource.representations) {
+    is Representation -> listOf(stated)
+    is ResourceDescriptorRepresentations.List -> stated.value
+}.firstOrNull { it.rel == RepresentationRel.Display }
 
 /** The media type of a resource's primary representation, as it is stated. Nothing for a resource with none. */
-internal fun primaryMediaType(resource: ResourceDescriptor): String? = primaryRepresentation(resource)?.mediaType
+public fun primaryMediaType(resource: ResourceDescriptor): String? = primaryRepresentation(resource)?.mediaType
 
 /** The entity types a resource states, in the order it states them: none for a resource that states none. */
 internal fun resourceEntityTypes(resource: ResourceDescriptor): List<String> = resource.entityTypes.orEmpty()

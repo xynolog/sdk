@@ -22,6 +22,7 @@ __all__ = [
     "PUT_ANCHORED_TEXT_STAMP",
     "PUT_RESOURCE_ANCHORED_TEXT",
     "READ_SECONDS",
+    "STORE_REPRESENTATION",
     "STORE_RESOURCE",
 ]
 
@@ -49,6 +50,9 @@ STORE_RESOURCE: Final = ArchivistRoute(method="POST", path="/resources")
 
 # `getResourceContent`.
 GET_RESOURCE_CONTENT: Final = ArchivistRoute(method="GET", path="/resources/{id}/content")
+
+# `storeRepresentation`.
+STORE_REPRESENTATION: Final = ArchivistRoute(method="POST", path="/resources/{id}/representations")
 
 # `getResourceJsonLd`.
 GET_RESOURCE_JSON_LD: Final = ArchivistRoute(method="GET", path="/resources/{id}/jsonld")

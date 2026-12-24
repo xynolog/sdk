@@ -500,6 +500,16 @@ export const MEDIA_TYPE_ROWS = {
     uploadable: true,
     generatable: false,
   },
+  'application/vnd.apple.drawing': {
+    extension: '.drawing',
+    label: 'Apple Pencil drawing',
+    render: 'none',
+    anchoring: 'none',
+    textSource: 'none',
+    authorable: false,
+    uploadable: true,
+    generatable: false,
+  },
   'video/mp4': {
     extension: '.mp4',
     label: 'MP4 video',

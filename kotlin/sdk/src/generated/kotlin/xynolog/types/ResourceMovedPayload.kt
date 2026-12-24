@@ -13,7 +13,7 @@ import xynolog.Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ResourceMovedPayload(
-    /** Previous file:// URI */
+    /** Previous file:// URI: the `storageUri` of the representation that moved. */
     public val fromUri: String,
     /** New file:// URI */
     public val toUri: String,

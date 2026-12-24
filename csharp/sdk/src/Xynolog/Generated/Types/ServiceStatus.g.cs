@@ -13,6 +13,7 @@ public sealed record ServiceStatus
     [global::Xynolog.Serialization.Wire("runsOn")] public string? RunsOn { get; init; }
     [global::Xynolog.Serialization.Wire("state")] public required global::Xynolog.Types.ServiceStatusState State { get; init; }
     [global::Xynolog.Serialization.Wire("containerState")] public string? ContainerState { get; init; }
+    [global::Xynolog.Serialization.Wire("container")] public global::Xynolog.Types.ServiceContainer? Container { get; init; }
     [global::Xynolog.Serialization.Wire("healthy")] public required bool Healthy { get; init; }
     [global::Xynolog.Serialization.Wire("counted")] public required bool Counted { get; init; }
     [global::Xynolog.Serialization.Wire("probe")] public string? Probe { get; init; }

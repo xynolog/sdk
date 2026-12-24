@@ -16,7 +16,6 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString qualified as Bytes
 import Data.ByteString.Base64 qualified as Base64
 import Data.ByteString.Char8 qualified as Char8
-import Data.ByteString.Lazy qualified as Lazy
 import Data.HashMap.Strict qualified as HashMap
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe)
@@ -53,7 +52,7 @@ import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Timing.Settings qualified as Timing
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
-import Xynolog.WireJson (readJson, wireJson)
+import Xynolog.WireJson (readJson)
 import Xynolog.Worker qualified as Worker
 
 data ActiveJob = ActiveJob Worker.SomeHeldJob Context.Context
@@ -217,27 +216,46 @@ heldFile driver args = do
 writeHeld :: FilePath -> Bytes.ByteString -> IO ()
 writeHeld path bytes = Bytes.writeFile (path <.> "next") bytes >> renameFile (path <.> "next") path
 
+-- | The upload its operation's arguments ask for. Its further files each state their length.
+uploadRequest :: (Bytes.ByteString -> IO ByteSource) -> Object -> IO PutBinaryRequest
+uploadRequest sourceOf args =
+  PutBinaryRequest
+    <$> need args "name"
+    <*> (bytesArgument args >>= sourceOf)
+    <*> need args "format"
+    <*> need args "storageUri"
+    <*> optional args "language"
+    <*> (optional args "representations" >>= traverse (traverse furtherFile))
+    <*> optional args "entityTypes"
+    <*> optional args "sourceAnnotationId"
+    <*> optional args "sourceResourceId"
+    <*> optional args "generationPrompt"
+    <*> optional args "originatedFrom"
+    <*> optional args "generator"
+    <*> optional args "jobId"
+    <*> optional args "isDraft"
+    <*> optional args "cloneToken"
+    <*> optional args "archiveOriginal"
+  where
+    furtherFile file =
+      PutRepresentationRequest
+        <$> (Content.byteSourceOf <$> bytesArgument file)
+        <*> need file "format"
+        <*> need file "rel"
+        <*> need file "storageUri"
+        <*> optional file "language"
+
 upload :: Driver -> Integer -> Bool -> (Bytes.ByteString -> IO ByteSource) -> Object -> IO Value
 upload driver identifier progress sourceOf args = do
   http <- opened driver
-  bytes <- bytesArgument args
-  let fields = foldr KM.delete args ["id", "op", "bytes"]
-      jsonText :: (ToJSON value) => value -> IO Value
-      jsonText = either (throwIO . Misuse . Text.unpack) (pure . String . decodeUtf8 . Lazy.toStrict) . wireJson
-      formValue key value
-        | key `elem` ["entityTypes", "isDraft"] = jsonText value
-        | key == "originatedFrom" = (decode value :: IO ResourceOrigin) >>= jsonText
-        | otherwise = pure value
-  metadata <- decode . Object =<< KM.traverseWithKey formValue fields
   -- The driver protocol reports the bytes sent: the upload's start and its end are its answer's.
   let notice (UploadProgressProgress sent) =
         when progress
           $ say driver
           $ ConformanceDriverLineProgress (MkConformanceDriverLineProgress (ConformanceDriverLineProgressProgress {conformanceDriverLineProgressProgressBytesUploaded = uploadProgressProgressBytesUploaded sent, conformanceDriverLineProgressProgressTotalBytes = uploadProgressProgressTotalBytes sent, conformanceDriverLineProgressProgressUpload = identifier}))
       notice _ = pure ()
-  source <- sourceOf bytes
-  created <- Content.putBinary (Http.content http) metadata source notice
-  pure (toJSON created)
+  asked <- uploadRequest sourceOf args
+  toJSON <$> Content.putBinary (Http.content http) asked notice
 
 -- The same opening, with no length stated.
 unsized :: ByteSource -> ByteSource
@@ -302,7 +320,7 @@ perform driver identifier operation args = case operation of
   "upload-unsized" -> Just $ upload driver identifier True (pure . unsized . Content.byteSourceOf) args
   "upload-held" -> Just $ do
     path <- heldFile driver args
-    upload driver identifier True (\bytes -> writeHeld path bytes >> pure (Held path)) (KM.delete "file" args)
+    upload driver identifier True (\bytes -> writeHeld path bytes >> pure (Held path)) args
   "resize-held" -> Just $ do
     path <- heldFile driver args
     bytesArgument args >>= writeHeld path
@@ -310,12 +328,12 @@ perform driver identifier operation args = case operation of
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    binary <- Content.getBinary contents resource
+    binary <- Content.getBinary contents resource Nothing
     pure (bytesAnswer (resourceRepresentationContentType binary) (binaryValue (resourceRepresentationData binary)))
   "get-stream" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    Content.getBinaryStream contents resource $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
+    Content.getBinaryStream contents resource Nothing $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
   "anchored-text" -> Just $ contentRead Content.getAnchoredText

@@ -58,7 +58,7 @@ import Data.UUID.Types (UUID)
 import Data.UUID.Types qualified as UUID
 import Network.HTTP.Client
 import Network.HTTP.Client.Internal (Connection (..), ManagerSettings (managerTlsProxyConnection))
-import Network.HTTP.Types (RequestHeaders, hAuthorization, hContentType, hRetryAfter, statusCode, statusMessage)
+import Network.HTTP.Types (Query, RequestHeaders, hAuthorization, hContentType, hRetryAfter, renderQuery, statusCode, statusMessage)
 import Network.URI (parseURI, uriAuthority, uriFragment, uriQuery, uriScheme, uriUserInfo)
 import OpenTelemetry.Context.ThreadLocal.Propagation (propagateContext, tracedWithAsync)
 import Xynolog.ErrorCodes qualified as Code
@@ -229,13 +229,13 @@ renew http refused = withMVar (renewing http) $ \() -> do
       currentToken http
 
 -- | A request carrying @trace@, the headers of the trace it is sent in.
-request :: Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> RequestHeaders -> RequestBody -> IO Request
-request http route resource token trace body =
+request :: Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Query -> Maybe Text -> RequestHeaders -> RequestBody -> IO Request
+request http route resource query token trace body =
   pure $
     (template http)
       { method = routeMethod route,
         path = Char8.dropWhileEnd (== '/') (path (template http)) <> encodeUtf8 rendered,
-        queryString = "",
+        queryString = renderQuery True query,
         requestHeaders = [(hContentType, media) | media <- maybe [] pure (routeRequestMediaType route)] ++ [("Accept", routeMediaType route)] ++ [(hAuthorization, "Bearer " <> encodeUtf8 value) | value <- maybe [] pure token] ++ trace,
         requestBody = body,
         responseTimeout = responseTimeoutNone,
@@ -293,6 +293,7 @@ exchange ::
   Http ->
   HttpRoute requestBodyType answer ->
   Maybe ResourceId ->
+  Query ->
   IO RequestBody ->
   Maybe Text ->
   Maybe Text ->
@@ -301,7 +302,7 @@ exchange ::
   RequestHeaders ->
   (Response BodyReader -> IO value) ->
   IO value
-exchange http route resource body key override resend trace headers consume = do
+exchange http route resource query body key override resend trace headers consume = do
   requiredHeaders <- case (routeRequiredHeaders route, key) of
     ([], Nothing) -> pure []
     ([name], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
@@ -313,7 +314,7 @@ exchange http route resource body key override resend trace headers consume = do
           (routeAuthenticated route && sent == Nothing)
           (throwIO (HttpFailure (TransportError Code.TransportUnauthorized "No usable credential" (Just 401) Nothing) False))
         fresh <- body
-        base <- request http route resource sent trace fresh
+        base <- request http route resource query sent trace fresh
         let asked =
               base
                 { requestHeaders =
@@ -331,6 +332,7 @@ exchange http route resource body key override resend trace headers consume = do
               _ -> bracket (open http asked) responseClose consumeAnswer
         let bounded = case route of
               UploadResource -> one
+              UploadRepresentation -> one
               GetResourceRepresentation -> one
               EmitOnBus -> one
               _ -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) one
@@ -428,7 +430,7 @@ jsonBody route payload = case routeRequestMediaType route of
 json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> Resend -> requestBodyType -> IO answer
 json http route resource override resend payload = report http $ do
   trace <- Telemetry.outgoingHeaders
-  exchange http route resource (jsonBody route payload) Nothing override resend trace [] (readJson route)
+  exchange http route resource [] (jsonBody route payload) Nothing override resend trace [] (readJson route)
 
 -- | A JSON answer, read whole and checked against its route's schema.
 readJson :: (FromJSON answer) => HttpRoute requestBodyType answer -> Response BodyReader -> IO answer
@@ -440,7 +442,7 @@ readJson route response = Bytes.concat <$> brConsume (responseBody response) >>=
 jsonOnce :: (FromJSON answer) => Http -> HttpRoute () answer -> Text -> IO answer
 jsonOnce http route token = report http $ do
   trace <- Telemetry.outgoingHeaders
-  asked <- request http route Nothing (Just token) trace (RequestBodyBS Bytes.empty)
+  asked <- request http route Nothing [] (Just token) trace (RequestBodyBS Bytes.empty)
   deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) $
     bracket (open http asked) responseClose $ \response ->
       if statusCode (responseStatus response) == routeStatus route
@@ -476,7 +478,7 @@ emit http frame = Telemetry.sending frame $ do
   key <- UUID.toText <$> httpNewId (options http)
   let body =
         BusEmitRequest {busEmitRequestChannel = (busFrameChannel frame), busEmitRequestClientId = (Just (clientId http)), busEmitRequestCorrelationId = (busFrameCorrelationId frame), busEmitRequestPayload = (BusEmitRequestPayload (busFramePayloadAdditionalProperties (busFramePayload frame))), busEmitRequestScope = (busFrameScope frame)}
-      sending = exchange http EmitOnBus Nothing (jsonBody EmitOnBus body) (Just key) Nothing AsTheRuleSays trace [] $ \response -> do
+      sending = exchange http EmitOnBus Nothing [] (jsonBody EmitOnBus body) (Just key) Nothing AsTheRuleSays trace [] $ \response -> do
         let count = do
               bytes <- deadline http Timing.emitTimeoutMs (Bytes.concat <$> brConsume (responseBody response))
               pure $ either (const Nothing) busEmitAcceptedSubscribers (Json.readJson bytes)

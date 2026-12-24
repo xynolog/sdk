@@ -211,7 +211,7 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
                 "@context": "https://schema.org",
                 "@id": "test-content-1",
                 "name": "Attention Is All You Need",
-                "representations": [{"mediaType": "application/pdf"}],
+                "representations": [{"mediaType": "application/pdf", "rel": "display"}],
             },
         },
         "graph": {"nodes": [], "edges": []},

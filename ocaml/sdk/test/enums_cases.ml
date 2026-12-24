@@ -2,6 +2,30 @@
    Regenerate: make generate (codegen/lib/ocaml_sdk/enums.ml) *)
 
 let () =
+  let module Model = Xynolog.Enums.Added_representation_role in
+  Alcotest.check Alcotest.string "Added_representation_role encode" "source"
+    (Model.to_string Model.Source);
+  Alcotest.check Alcotest.bool "Added_representation_role decode" true
+    (Model.of_string "source" = Some Model.Source);
+  Alcotest.check Alcotest.string "Added_representation_role encode" "thumbnail"
+    (Model.to_string Model.Thumbnail);
+  Alcotest.check Alcotest.bool "Added_representation_role decode" true
+    (Model.of_string "thumbnail" = Some Model.Thumbnail);
+  Alcotest.check Alcotest.string "Added_representation_role encode" "preview"
+    (Model.to_string Model.Preview);
+  Alcotest.check Alcotest.bool "Added_representation_role decode" true
+    (Model.of_string "preview" = Some Model.Preview);
+  Alcotest.check Alcotest.string "Added_representation_role encode" "optimized"
+    (Model.to_string Model.Optimized);
+  Alcotest.check Alcotest.bool "Added_representation_role decode" true
+    (Model.of_string "optimized" = Some Model.Optimized);
+  Alcotest.check Alcotest.string "Added_representation_role encode" "other"
+    (Model.to_string Model.Other);
+  Alcotest.check Alcotest.bool "Added_representation_role decode" true
+    (Model.of_string "other" = Some Model.Other);
+  Alcotest.check Alcotest.bool
+    "Added_representation_role rejects unknown values" true
+    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Api_version in
   Alcotest.check Alcotest.string "Api_version encode"
     "control.xynolog.org/v1alpha1"
@@ -684,6 +708,12 @@ let () =
     (Model.to_string Model.Image_x_icon);
   Alcotest.check Alcotest.bool "Supported_media_type decode" true
     (Model.of_string "image/x-icon" = Some Model.Image_x_icon);
+  Alcotest.check Alcotest.string "Supported_media_type encode"
+    "application/vnd.apple.drawing"
+    (Model.to_string Model.Application_vnd_apple_drawing);
+  Alcotest.check Alcotest.bool "Supported_media_type decode" true
+    (Model.of_string "application/vnd.apple.drawing"
+    = Some Model.Application_vnd_apple_drawing);
   Alcotest.check Alcotest.string "Supported_media_type encode" "video/mp4"
     (Model.to_string Model.Video_mp4);
   Alcotest.check Alcotest.bool "Supported_media_type decode" true

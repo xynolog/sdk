@@ -35,6 +35,39 @@ the coming release's, and gathers its changes as they land.
 - `service_tables::worker_generation_choices`: the tasks and the structures a
   generation can be asked for, each with the label a client offers it by
   (protocol#272).
+- A resource can hold several files, and a representation's `rel` says what each
+  is for (protocol#277). `PutBinaryRequest` has `representations`, a new
+  resource's further files, each a `types::PutRepresentationRequest`: its
+  source, `format`, `rel` (a `types::AddedRepresentationRole`), `storage_uri`
+  and `language`. They are sent in the upload's one request, and its size and
+  its progress are of all its files together, with a total only when the source
+  of each states its length.
+- `yield_.representation(resource_id, data)`, and
+  `ContentTransport::put_representation`: one more file of a resource that is
+  there. It is an upload as `yield_.resource` is, and awaited it gives a
+  `types::AddRepresentationResponse`, the representation as the resource holds
+  it.
+- `browse.resource_representation`, `browse.resource_representation_stream`, and
+  `get_binary` and `get_binary_stream` of a `ContentTransport` take a
+  `checksum`, and read the representation of the resource that has it. `None`
+  reads the display. A gateway from before protocol#277 answers a read by
+  checksum with the display's bytes.
+- `gateway_http::representation_target`: the path and query a read of a
+  resource's bytes asks for, with a checksum or without.
+- The media type `application/vnd.apple.drawing`, which a knowledge base
+  stores, in `media_types`.
+- `testing::InMemoryContent` keeps a resource's further files, reads each by
+  its checksum, and records a `ContentCall::PutRepresentation`.
+- The sdk conformance driver's `put` and its uploads take `representations`, a
+  resource's further files, for Protocol's
+  `sdk/wire/content-upload-representations`.
+- `types::ServiceStatus` has a `container`, a `types::ServiceContainer`: the
+  container a service runs in, by its name, the image it was started from, the
+  most memory it may use and when it was started (protocol#281).
+- `service_texts` gains a function for each answer the Archivist gives a file
+  added to a resource, such as
+  `archivist_messages_http_representation_place_taken`, and for its refusal of
+  new content sent to another place than the display's (protocol#277).
 
 ### Changed
 
@@ -65,6 +98,42 @@ the coming release's, and gathers its changes as they land.
   implements it states both. `types::ChannelName`, `ScopedChannelName`,
   `UnscopedChannelName` and `OperationName` name the new channels, so a match
   that lists every one of them states those too.
+- **Breaking:** the `rel` of a `types::Representation` says only what it is for
+  (protocol#277): `types::RepresentationRel` is `Display`, `Source`,
+  `Thumbnail`, `Preview`, `Optimized`, `AnchoredText` or `Other`, and `Original`
+  and `Derived` are gone. `resources::primary_representation` gives the display,
+  wherever it is among a resource's representations, and `None` for a resource
+  with none: no other stands in for it, where it gave the first.
+  `primary_media_type` reads the same one. An SDK at this version refuses a
+  resource whose representation a service still calls `original`, and an SDK of
+  0.8.4 or earlier refuses every resource whose display says `display`: services
+  and clients move together.
+- **Breaking:** the `memory` of a stack document's `types::ResourcesLimits` is a
+  `types::MemoryLimit`, where it was a `String`, and a struct literal of a
+  `types::ServiceStatus` states its `container` (protocol#281).
+- **Breaking:** `transport::ContentTransport` has `put_representation`, and its
+  `get_binary` and `get_binary_stream` take a `checksum`, so what implements it
+  states each. `prelude::YieldNamespace` has `representation`, and
+  `prelude::BrowseNamespace`'s `resource_representation` and
+  `resource_representation_stream` take a `checksum`. A caller that reads the
+  display passes `None`.
+- **Breaking:** `transport::Upload` is `Upload<T>`, of what it gives when
+  awaited: `yield_.resource` and `put_binary` give an
+  `Upload<CreateResourceResponse>`. What `Upload::new` is given to perform the
+  upload answers with the id of the resource it is of, which `finished`
+  reports, and that `T`.
+- **Breaking:** a struct literal of a `types::PutBinaryRequest` states
+  `representations`, and one of a `types::ResourceUpload` its `representation`
+  and `representation_fields`. `new` makes each without them. A match that
+  lists every `types::SupportedMediaType` states `ApplicationVndAppleDrawing`.
+- **Breaking:** `gateway_http::UploadField` is `ResourceUploadField`, beside the
+  new `RepresentationUploadField`: the members of each upload's form.
+- **Breaking:** a `testing::ContentCall::PutBinary` has the bytes of its
+  `representations`, and `GetBinary` and `GetBinaryStream` are of a
+  `resource_id` and the `checksum` the read was given.
+- `browse.resource`, `browse.resources` and `match_.resources` ask again when a
+  representation is added to a resource or removed from it. A match that lists
+  every `refresh::RefreshTrigger` states the two.
 - `mark.delegate` and `yield_.delegate` follow `job:conclude` (protocol#273). A
   cancellation ends the delegation with `job.cancelled` when it is announced,
   not at the next ask for the job's status. The conclusion of a job whose
@@ -80,6 +149,11 @@ the coming release's, and gathers its changes as they land.
   code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
   `ProbeUnreachable`, as `peer-unavailable` still is: it says that no service
   is connected to answer.
+- A line break in the name of a file an upload sends is written in its part's
+  header as `%0D` and `%0A`. It ended the header, so what followed it in the
+  name was read as another.
+- An upload of a file whose `format` holds a line break fails as `error` before
+  it begins. The rest of the format was sent as a header of the file's part.
 
 ### Fixed
 

@@ -399,21 +399,23 @@ let resource (row : Resource_cases.cases_item) =
   | Read
       { resource; primary_representation; primary_media_type; entity_types; _ }
     -> (
-      match decode resource with
-      | Ok model ->
+      match
+        Result.map Records.Resource_descriptor.of_model (decode resource)
+      with
+      | Ok descriptor ->
           check "primary representation"
             (nullable Fun.id primary_representation)
             (nullable
                (fun value ->
                  Yojson.Safe.from_string
                    (Yojson.Raw.to_string (Records.Representation.to_json value)))
-               (Resources.primary_representation model));
+               (Resources.primary_representation descriptor));
           Alcotest.(check (option string))
             "primary media type" primary_media_type
-            (Resources.primary_media_type model);
+            (Resources.primary_media_type descriptor);
           Alcotest.(check (list string))
             "entity types" entity_types
-            (Resources.entity_types model)
+            (Resources.entity_types descriptor)
       | Error _ -> Alcotest.fail "the resource was refused")
 
 let parse schema value =

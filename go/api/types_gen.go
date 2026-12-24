@@ -49,6 +49,37 @@ func (v AboutResult) MarshalJSON() ([]byte, error) {
 // reads nothing in it but its expiry.
 type AccessToken string
 
+// AddRepresentationResponse The representation an upload added, as the
+// resource now holds it. Bytes the resource held already add nothing, and the
+// answer is the representation that holds them: its `rel` and `storageUri`
+// are its own, and may not be the upload's.
+type AddRepresentationResponse struct {
+	Representation Representation `json:"representation"`
+}
+
+// AddedRepresentationRole What a file added to a resource is for, as
+// Representation's `rel` says it. Never `display`: a resource has one, the
+// file it was created with. Never `anchored-text`: no upload adds one.
+type AddedRepresentationRole string
+
+// The values of AddedRepresentationRole.
+const (
+	AddedRepresentationRoleSource    AddedRepresentationRole = "source"
+	AddedRepresentationRoleThumbnail AddedRepresentationRole = "thumbnail"
+	AddedRepresentationRolePreview   AddedRepresentationRole = "preview"
+	AddedRepresentationRoleOptimized AddedRepresentationRole = "optimized"
+	AddedRepresentationRoleOther     AddedRepresentationRole = "other"
+)
+
+// Valid is whether e is one of AddedRepresentationRole's values.
+func (e AddedRepresentationRole) Valid() bool {
+	switch e {
+	case AddedRepresentationRoleSource, AddedRepresentationRoleThumbnail, AddedRepresentationRolePreview, AddedRepresentationRoleOptimized, AddedRepresentationRoleOther:
+		return true
+	}
+	return false
+}
+
 // Agent Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
 // Organization, or Software (named member schemas: AgentPerson,
 // AgentOrganization, AgentSoftware). Software peers are first-class
@@ -314,8 +345,7 @@ type AnchoredTextAbsent struct {
 	// has no derived text, so no entry exists and none will until the type is
 	// given a reader. Decided by the media type alone, and answered at once.
 	// TERMINAL. `unknown` — no content identity to look up: the resource is not
-	// in the view store, or its primary representation carries no checksum.
-	// TERMINAL.
+	// in the view store, or its display carries no checksum. TERMINAL.
 	Kind AnchoredTextAbsentKind `json:"kind"`
 }
 
@@ -330,7 +360,7 @@ func (AnchoredTextAbsent) memberOfAnchoredTextAnswer() {}
 // no derived text, so no entry exists and none will until the type is given a
 // reader. Decided by the media type alone, and answered at once. TERMINAL.
 // `unknown` — no content identity to look up: the resource is not in the view
-// store, or its primary representation carries no checksum. TERMINAL.
+// store, or its display carries no checksum. TERMINAL.
 type AnchoredTextAbsentKind string
 
 // The values of AnchoredTextAbsentKind.
@@ -547,8 +577,8 @@ type AnchoredTextStamp struct {
 // AnchoredTextWrite A write of an anchored-text entry for the bytes of one
 // resource: what the Smelter derived from them, and their checksum. The
 // Archivist files the entry under the checksum, so every resource whose bytes
-// those are has it, and refuses the write when the resource's first
-// representation has other bytes.
+// those are has it, and refuses the write when the resource's display has
+// other bytes.
 type AnchoredTextWrite struct {
 	// ContentChecksum The SHA-256 of the bytes the text was derived from, as 64
 	// lower-case hexadecimal digits: the key the entry is filed under.
@@ -1031,7 +1061,8 @@ type ArchivistLayout struct {
 	// to, in the state directory.
 	SystemProjections ArchivistLayoutSystemProjections `json:"systemProjections"`
 	// StorageUriIndex An entry of the storage-uri index, which names the
-	// resource whose content is at a storage URI.
+	// resource that holds the file at a storage URI, as its display or as
+	// another of its representations.
 	StorageUriIndex ArchivistLayoutStorageUriIndex `json:"storageUriIndex"`
 	// AnchoredTextEntry An entry of the anchored-text store, keyed by the
 	// checksum of the content it was extracted from.
@@ -1110,7 +1141,8 @@ func (e ArchivistLayoutEventStreamTree) Valid() bool {
 }
 
 // ArchivistLayoutStorageUriIndex An entry of the storage-uri index, which
-// names the resource whose content is at a storage URI.
+// names the resource that holds the file at a storage URI, as its display or
+// as another of its representations.
 type ArchivistLayoutStorageUriIndex struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
@@ -4423,7 +4455,7 @@ func (u ConformanceHeldJobDescription) Member() (any, error) {
 // ConformanceHeldJobDescription admits, and how a value of it is read.
 var conformanceHeldJobDescriptionMembers = []unionMember{
 	{"MarkJobParams", readAs[MarkJobParams], []signature{{kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "density", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"highlighting"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"commenting"}}, {"tone", []any{"scholarly", "explanatory", "conversational", "technical"}}}}, {kind: objectKind, required: []string{"motivation"}, allowed: []string{"motivation", "instructions", "tone", "density", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"assessing"}}, {"tone", []any{"analytical", "critical", "balanced", "constructive"}}}}, {kind: objectKind, required: []string{"motivation", "entityTypes"}, allowed: []string{"motivation", "entityTypes", "includeDescriptiveReferences", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"linking"}}}}, {kind: objectKind, required: []string{"motivation", "schemaId", "categories"}, allowed: []string{"motivation", "schemaId", "categories", "language", "sourceLanguage"}, fixed: []fixedValues{{"motivation", []any{"tagging"}}}}}},
-	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
+	{"GenerationJobParams", readAs[GenerationJobParams], []signature{{kind: objectKind, required: []string{"title", "storageUri", "context"}, fixed: []fixedValues{{"outputMediaType", []any{"text/plain", "text/markdown", "text/html", "text/css", "text/csv", "text/xml", "application/json", "application/xml", "application/yaml", "application/x-yaml", "application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip", "application/gzip", "application/x-tar", "application/x-7z-compressed", "application/octet-stream", "application/wasm", "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/bmp", "image/tiff", "image/x-icon", "application/vnd.apple.drawing", "video/mp4", "video/mpeg", "video/webm", "video/ogg", "video/quicktime", "video/x-msvideo", "audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/aac", "audio/flac", "text/javascript", "application/javascript", "text/x-typescript", "application/typescript", "text/x-python", "text/x-java", "text/x-c", "text/x-c++", "text/x-csharp", "text/x-go", "text/x-rust", "text/x-ruby", "text/x-php", "text/x-swift", "text/x-kotlin", "text/x-shell", "font/woff", "font/woff2", "font/ttf", "font/otf"}}}}}},
 }
 
 // ConformanceHttpFetch A read over HTTP a live case expects the client to
@@ -11746,7 +11778,7 @@ func (v LogsFollowResult) MarshalJSON() ([]byte, error) {
 }
 
 // MarkArchiveCommand Bus command to archive a resource and optionally remove
-// its file.
+// the file it names.
 type MarkArchiveCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
@@ -11754,8 +11786,8 @@ type MarkArchiveCommand struct {
 	ResourceId ResourceId `json:"resourceId"`
 	// StorageUri Optional: where the resource's bytes live, so the archive can
 	// act on the file. An instruction to this handler, not a copy of the stored
-	// fact (that lives on the primary Representation). Working-tree URI, only
-	// file:// is supported.
+	// fact (that lives on the display). Working-tree URI, only file:// is
+	// supported.
 	StorageUri *string `json:"storageUri,omitempty"`
 	KeepFile   *bool   `json:"keepFile,omitempty"`
 }
@@ -12131,8 +12163,8 @@ type MarkUnarchiveCommand struct {
 	// StorageUri Optional: where the resource's bytes are expected to be. When
 	// present the handler VERIFIES the file exists and fails loudly if it does
 	// not, rather than succeeding as a no-op. An instruction, not a copy of the
-	// stored fact (that lives on the primary Representation). Working-tree URI,
-	// only file:// is supported.
+	// stored fact (that lives on the display). Working-tree URI, only file:// is
+	// supported.
 	StorageUri *string `json:"storageUri,omitempty"`
 }
 
@@ -12821,6 +12853,10 @@ func (e MemoryGraphConfigType) Valid() bool {
 	}
 	return false
 }
+
+// MemoryLimit The memory ceiling: a whole number of gigabytes or megabytes,
+// `8G` or `512M`.
+type MemoryLimit string
 
 // MemoryVectorsConfig A vector index held in the memory of the one process
 // that is given it: for a test. It cannot be shared between processes, so a
@@ -13581,8 +13617,8 @@ type Provider struct {
 type PutBinaryRequest struct {
 	// Name Human-readable resource name
 	Name string
-	// File The bytes, opened for each sending of the upload: the multipart
-	// body's `file` part each time.
+	// File The bytes of the resource's display, opened for each sending of the
+	// upload: the multipart body's `file` part each time.
 	File ByteSource
 	// Format Media type of the content (e.g. text/plain, text/markdown,
 	// image/png)
@@ -13591,7 +13627,10 @@ type PutBinaryRequest struct {
 	// client names the location; the server does not derive one.
 	StorageUri string
 	// Language ISO 639-1 language code
-	Language           *string
+	Language *string
+	// Representations Further files of the resource, beside the display: the
+	// multipart body's `representation` parts and its `representationFields`.
+	Representations    *[]PutRepresentationRequest
 	EntityTypes        *[]string
 	SourceAnnotationId *AnnotationId
 	SourceResourceId   *ResourceId
@@ -13613,6 +13652,24 @@ type PutBinaryRequest struct {
 	// generation fields are then not read.
 	CloneToken      *string
 	ArchiveOriginal *bool
+}
+
+// PutRepresentationRequest What uploading one more file of a resource is
+// handed: its bytes, and what the upload states of them. RepresentationUpload
+// is the multipart body the content transport sends of it.
+type PutRepresentationRequest struct {
+	// File The bytes, opened for each sending of the upload.
+	File ByteSource
+	// Format Media type of the file (e.g. application/pdf, image/png): one the
+	// media-type registry has.
+	Format string
+	Rel    AddedRepresentationRole
+	// StorageUri Where the file goes in the working tree (file://...). No part
+	// of its path begins with a `.`, and no other file is there, whether a
+	// resource holds it or not.
+	StorageUri string
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
+	Language *string
 }
 
 // QdrantVectorsConfig A vector index kept in a Qdrant server, asked over its
@@ -13877,7 +13934,7 @@ type Representation struct {
 	// StorageUri Working-tree URI identifying where this rendition's bytes live.
 	// Only file:// is supported (e.g. file://docs/overview.md). The single home
 	// of the storage location: maintained across moves (yield:moved relocates
-	// it), absent when the resource has no stored bytes.
+	// it), absent when the rendition has no stored bytes.
 	StorageUri *string `json:"storageUri,omitempty"`
 	Filename   *string `json:"filename,omitempty"`
 	// ByteSize Size of the payload in bytes.
@@ -13902,8 +13959,13 @@ type Representation struct {
 	// profile).
 	ConformsTo *OneOrMoreUris `json:"conformsTo,omitempty"`
 	Tags       *[]string      `json:"tags,omitempty"`
-	// Rel Semantics of this rendition relative to the resource (e.g., original,
-	// thumbnail, preview, derived).
+	// Rel What this rendition is for. `display`: what a reader shows and
+	// annotations attach to, the resource's content; a resource has one.
+	// `source`: what the display was made from, in the form it is edited in (a
+	// drawing beside its picture, Markdown beside its PDF). `thumbnail`,
+	// `preview`, `optimized`: the display made smaller or quicker to show.
+	// `anchored-text`: the content's words and where each is. `other`: none of
+	// these. Where a rendition came from is not said here.
 	Rel *RepresentationRel `json:"rel,omitempty"`
 	// AdditionalProperties is every member the schema does not name, as it came.
 	AdditionalProperties map[string]any `json:"-"`
@@ -13931,11 +13993,26 @@ type RepresentationAddedPayload struct {
 	Representation Representation `json:"representation"`
 }
 
+// RepresentationFields What an upload states of a file it adds to a resource
+// beside its display.
+type RepresentationFields struct {
+	// Format Media type of the file (e.g. application/pdf, image/png): one the
+	// media-type registry has.
+	Format string                  `json:"format"`
+	Rel    AddedRepresentationRole `json:"rel"`
+	// StorageUri Where the file goes in the working tree (file://...). No part
+	// of its path begins with a `.`, and no other file is there, whether a
+	// resource holds it or not.
+	StorageUri string `json:"storageUri"`
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
+	Language *string `json:"language,omitempty"`
+}
+
 // RepresentationNotFound The Archivist's 404 for a resource's bytes: an
 // ErrorResponse whose `code` says which half of the lookup failed —
 // `resource` when the record holds no such resource, `representation` when it
-// holds the resource but not its bytes. Each reader answers the two
-// differently.
+// holds the resource but not its bytes, or no representation with the
+// checksum asked for. Each reader answers the two differently.
 type RepresentationNotFound struct {
 	// Error What went wrong, in a sentence.
 	Error string `json:"error"`
@@ -13965,24 +14042,30 @@ func (e RepresentationNotFoundCode) Valid() bool {
 	return false
 }
 
-// RepresentationRel Semantics of this rendition relative to the resource
-// (e.g., original, thumbnail, preview, derived).
+// RepresentationRel What this rendition is for. `display`: what a reader
+// shows and annotations attach to, the resource's content; a resource has
+// one. `source`: what the display was made from, in the form it is edited in
+// (a drawing beside its picture, Markdown beside its PDF). `thumbnail`,
+// `preview`, `optimized`: the display made smaller or quicker to show.
+// `anchored-text`: the content's words and where each is. `other`: none of
+// these. Where a rendition came from is not said here.
 type RepresentationRel string
 
 // The values of RepresentationRel.
 const (
-	RepresentationRelOriginal  RepresentationRel = "original"
-	RepresentationRelThumbnail RepresentationRel = "thumbnail"
-	RepresentationRelPreview   RepresentationRel = "preview"
-	RepresentationRelOptimized RepresentationRel = "optimized"
-	RepresentationRelDerived   RepresentationRel = "derived"
-	RepresentationRelOther     RepresentationRel = "other"
+	RepresentationRelDisplay      RepresentationRel = "display"
+	RepresentationRelSource       RepresentationRel = "source"
+	RepresentationRelThumbnail    RepresentationRel = "thumbnail"
+	RepresentationRelPreview      RepresentationRel = "preview"
+	RepresentationRelOptimized    RepresentationRel = "optimized"
+	RepresentationRelAnchoredText RepresentationRel = "anchored-text"
+	RepresentationRelOther        RepresentationRel = "other"
 )
 
 // Valid is whether e is one of RepresentationRel's values.
 func (e RepresentationRel) Valid() bool {
 	switch e {
-	case RepresentationRelOriginal, RepresentationRelThumbnail, RepresentationRelPreview, RepresentationRelOptimized, RepresentationRelDerived, RepresentationRelOther:
+	case RepresentationRelDisplay, RepresentationRelSource, RepresentationRelThumbnail, RepresentationRelPreview, RepresentationRelOptimized, RepresentationRelAnchoredText, RepresentationRelOther:
 		return true
 	}
 	return false
@@ -13993,6 +14076,26 @@ func (e RepresentationRel) Valid() bool {
 type RepresentationRemovedPayload struct {
 	// Checksum Checksum of the representation to remove
 	Checksum string `json:"checksum"`
+}
+
+// RepresentationUpload The multipart upload that adds a representation to a
+// resource: the file, and its RepresentationFields. A client sends it to the
+// gateway's `POST /resources/{id}/representations`; the gateway forwards it
+// untouched to the Archivist's, which stores the bytes and records the
+// representation.
+type RepresentationUpload struct {
+	// Format Media type of the file (e.g. application/pdf, image/png): one the
+	// media-type registry has.
+	Format string                  `json:"format"`
+	Rel    AddedRepresentationRole `json:"rel"`
+	// StorageUri Where the file goes in the working tree (file://...). No part
+	// of its path begins with a `.`, and no other file is there, whether a
+	// resource holds it or not.
+	StorageUri string `json:"storageUri"`
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
+	Language *string `json:"language,omitempty"`
+	// File The bytes, as the part carries them.
+	File Binary `json:"file"`
 }
 
 // RequestFailureCode Why a request of a client failed: a live query, a
@@ -14079,7 +14182,7 @@ type ResourceClonedPayload struct {
 	Format          ContentFormat `json:"format"`
 	ContentChecksum string        `json:"contentChecksum"`
 	ContentByteSize *int          `json:"contentByteSize,omitempty"`
-	// StorageUri Where the clone's bytes are, on the resource's primary
+	// StorageUri Where the clone's bytes are, on the resource's display
 	// Representation — the same single home `yield:created` writes to.
 	StorageUri       *string    `json:"storageUri,omitempty"`
 	ParentResourceId ResourceId `json:"parentResourceId"`
@@ -14104,9 +14207,9 @@ type ResourceCreatedPayload struct {
 	EntityTypes     *[]string `json:"entityTypes,omitempty"`
 	// StorageUri The creating instruction's URI, recorded on the event.
 	// Append-only, so this value never changes — the LOCATION the projection
-	// serves is maintained across moves and lives on the resource's primary
-	// Representation, relocated by yield:moved. Optional: a resource may have no
-	// bytes. Working-tree URI, only file:// is supported (e.g.
+	// serves is maintained across moves and lives on the resource's display,
+	// relocated by yield:moved. Optional: a resource may have no bytes.
+	// Working-tree URI, only file:// is supported (e.g.
 	// file://docs/overview.md).
 	StorageUri *string `json:"storageUri,omitempty"`
 	Language   *string `json:"language,omitempty"`
@@ -14187,7 +14290,8 @@ type ResourceDescriptor struct {
 	// representations.
 	AvailableFormats *[]string `json:"availableFormats,omitempty"`
 	// Representations Managed or referenced byte-level renditions of this
-	// resource.
+	// resource, each with its `rel`. The one whose `rel` is `display` is the
+	// resource's content.
 	Representations ResourceDescriptorRepresentations `json:"representations"`
 	// Archived Application-specific: Whether this resource is archived
 	Archived *bool `json:"archived,omitempty"`
@@ -14365,7 +14469,8 @@ type ResourceDescriptorIdentifierText string
 func (ResourceDescriptorIdentifierText) memberOfResourceDescriptorIdentifier() {}
 
 // ResourceDescriptorRepresentations Managed or referenced byte-level
-// renditions of this resource.
+// renditions of this resource, each with its `rel`. The one whose `rel` is
+// `display` is the resource's content.
 type ResourceDescriptorRepresentations struct {
 	union[ResourceDescriptorRepresentationsMember]
 }
@@ -14385,7 +14490,7 @@ func (u ResourceDescriptorRepresentations) Member() (any, error) {
 // resourceDescriptorRepresentationsMembers is what each member of
 // ResourceDescriptorRepresentations admits, and how a value of it is read.
 var resourceDescriptorRepresentationsMembers = []unionMember{
-	{"Representation", readAs[Representation], []signature{{kind: objectKind, required: []string{"mediaType"}, fixed: []fixedValues{{"rel", []any{"original", "thumbnail", "preview", "optimized", "derived", "other"}}}}}},
+	{"Representation", readAs[Representation], []signature{{kind: objectKind, required: []string{"mediaType"}, fixed: []fixedValues{{"rel", []any{"display", "source", "thumbnail", "preview", "optimized", "anchored-text", "other"}}}}}},
 	{"ResourceDescriptorRepresentationsList", readAs[ResourceDescriptorRepresentationsList], []signature{{kind: listKind}}},
 }
 
@@ -14443,7 +14548,8 @@ func (ResourceId) memberOfResourceDescriptorWasDerivedFrom() {}
 
 // ResourceMovedPayload Payload for yield:moved domain event
 type ResourceMovedPayload struct {
-	// FromUri Previous file:// URI
+	// FromUri Previous file:// URI: the `storageUri` of the representation that
+	// moved.
 	FromUri string `json:"fromUri"`
 	// ToUri New file:// URI
 	ToUri string `json:"toUri"`
@@ -14511,8 +14617,16 @@ type ResourceUpdatedPayload struct {
 type ResourceUpload struct {
 	// Name Human-readable resource name
 	Name string `json:"name"`
-	// File The bytes, as the part carries them.
+	// File The bytes, as the part carries them: the resource's display.
 	File Binary `json:"file"`
+	// Representation Further files of the resource, a part each: its
+	// representations beside the display. Each is stored and recorded as `POST
+	// /resources/{id}/representations` does.
+	Representation *[]Binary `json:"representation,omitempty"`
+	// RepresentationFields What the `representation` parts are: a
+	// JSON-stringified array of RepresentationFields, one for each part, in the
+	// parts' order. Absent when there is none.
+	RepresentationFields *string `json:"representationFields,omitempty"`
 	// Format Media type of the content (e.g. text/plain, text/markdown,
 	// image/png)
 	Format string `json:"format"`
@@ -14582,9 +14696,7 @@ type Resources struct {
 
 // ResourcesLimits The most a container may use.
 type ResourcesLimits struct {
-	// Memory The memory ceiling: a whole number of gigabytes or megabytes, `8G`
-	// or `512M`.
-	Memory string `json:"memory"`
+	Memory MemoryLimit `json:"memory"`
 }
 
 // RetryBudget A retry budget: how many `attempts` are allowed, with a backoff
@@ -15054,7 +15166,8 @@ type ScoredResource struct {
 	// representations.
 	AvailableFormats *[]string `json:"availableFormats,omitempty"`
 	// Representations Managed or referenced byte-level renditions of this
-	// resource.
+	// resource, each with its `rel`. The one whose `rel` is `display` is the
+	// resource's content.
 	Representations ResourceDescriptorRepresentations `json:"representations"`
 	// Archived Application-specific: Whether this resource is archived
 	Archived *bool `json:"archived,omitempty"`
@@ -15370,6 +15483,23 @@ type SemanticMatch struct {
 type ServiceAddress struct {
 	Host string `json:"host"`
 	Port int    `json:"port"`
+}
+
+// ServiceContainer The container a service runs in, as the launcher recorded
+// it when it started it: not as the stack's documents describe it now, which
+// may have changed since. These four members are all that is said of it. The
+// launcher passes secrets in a container's environment, so no answer holds
+// its environment, its mounts or its arguments.
+type ServiceContainer struct {
+	// Name The container's name, as its runtime lists it.
+	Name string `json:"name"`
+	// Image The image it was started from, with its digest when the launcher was
+	// given one or verified one.
+	Image Image `json:"image"`
+	// Memory The most memory it may use.
+	Memory MemoryLimit `json:"memory"`
+	// StartedAt When the launcher recorded its start.
+	StartedAt string `json:"startedAt"`
 }
 
 // ServiceEnvironmentBootRefusals
@@ -15743,6 +15873,12 @@ type ServiceStatus struct {
 	// ContainerState The runtime's own word for a container that is not running
 	// (exited, created).
 	ContainerState *string `json:"containerState,omitempty"`
+	// Container The container it runs in, when state is running or stopped and
+	// the launcher recorded all of this when it started it. Absent where there
+	// is no container to describe: somebody else runs the service, a process on
+	// this machine does, its container is gone or was never asked for, or the
+	// runtime did not answer.
+	Container *ServiceContainer `json:"container,omitempty"`
 	// Healthy Whether its health endpoint answers.
 	Healthy bool `json:"healthy"`
 	// Counted Whether its health counts toward its knowledge base's: a service
@@ -15752,9 +15888,11 @@ type ServiceStatus struct {
 	// Probe The endpoint the launcher asks its health of: an http URL, or
 	// tcp://host:port.
 	Probe *string `json:"probe,omitempty"`
-	// Page The page a person opens: the Browser, Jaeger's and Prometheus's
-	// interfaces, the collector's metrics readout. Present only when the service
-	// answers. The collector's OTLP receiver is never one.
+	// Page The page a person opens: the Browser, the interfaces of Neo4j,
+	// Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present
+	// only when the service answers. The collector's OTLP receiver is never one.
+	// It carries no secret: a page that asks for a password or a key asks the
+	// person.
 	Page *string `json:"page,omitempty"`
 	// Realm For the issuer the knowledge base signs in at, when it is the
 	// machine's: its realm there.
@@ -17396,11 +17534,13 @@ func (v StatusSnapshotResult) MarshalJSON() ([]byte, error) {
 
 // StorageUriEntry One entry of the storage-uri index: the file
 // `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the
-// state directory. It answers which resource's content is at a place in the
-// working tree. Written as JSON indented by two spaces, `uri` first.
+// state directory. It answers which resource holds the file at a place in the
+// working tree, as its display or as another of its representations. Written
+// as JSON indented by two spaces, `uri` first.
 type StorageUriEntry struct {
-	// Uri The `file://` URI of a place in the working tree, relative to the
-	// knowledge base's root.
+	// Uri The one URI of a place in the working tree: `file://` and its path
+	// from the knowledge base's root, with no `/` before it and no empty or `.`
+	// part, however the record spells it.
 	Uri        string     `json:"uri"`
 	ResourceId ResourceId `json:"resourceId"`
 }
@@ -17496,6 +17636,7 @@ const (
 	SupportedMediaTypeImageBmp                                                             SupportedMediaType = "image/bmp"
 	SupportedMediaTypeImageTiff                                                            SupportedMediaType = "image/tiff"
 	SupportedMediaTypeImageXIcon                                                           SupportedMediaType = "image/x-icon"
+	SupportedMediaTypeApplicationVndAppleDrawing                                           SupportedMediaType = "application/vnd.apple.drawing"
 	SupportedMediaTypeVideoMp4                                                             SupportedMediaType = "video/mp4"
 	SupportedMediaTypeVideoMpeg                                                            SupportedMediaType = "video/mpeg"
 	SupportedMediaTypeVideoWebm                                                            SupportedMediaType = "video/webm"
@@ -17533,7 +17674,7 @@ const (
 // Valid is whether e is one of SupportedMediaType's values.
 func (e SupportedMediaType) Valid() bool {
 	switch e {
-	case SupportedMediaTypeTextPlain, SupportedMediaTypeTextMarkdown, SupportedMediaTypeTextHtml, SupportedMediaTypeTextCss, SupportedMediaTypeTextCsv, SupportedMediaTypeTextXml, SupportedMediaTypeApplicationJson, SupportedMediaTypeApplicationXml, SupportedMediaTypeApplicationYaml, SupportedMediaTypeApplicationXYaml, SupportedMediaTypeApplicationPdf, SupportedMediaTypeApplicationMsword, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentWordprocessingmlDocument, SupportedMediaTypeApplicationVndMsExcel, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet, SupportedMediaTypeApplicationVndMsPowerpoint, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentPresentationmlPresentation, SupportedMediaTypeApplicationZip, SupportedMediaTypeApplicationGzip, SupportedMediaTypeApplicationXTar, SupportedMediaTypeApplicationX7zCompressed, SupportedMediaTypeApplicationOctetStream, SupportedMediaTypeApplicationWasm, SupportedMediaTypeImagePng, SupportedMediaTypeImageJpeg, SupportedMediaTypeImageGif, SupportedMediaTypeImageWebp, SupportedMediaTypeImageSvgPlusXml, SupportedMediaTypeImageBmp, SupportedMediaTypeImageTiff, SupportedMediaTypeImageXIcon, SupportedMediaTypeVideoMp4, SupportedMediaTypeVideoMpeg, SupportedMediaTypeVideoWebm, SupportedMediaTypeVideoOgg, SupportedMediaTypeVideoQuicktime, SupportedMediaTypeVideoXMsvideo, SupportedMediaTypeAudioMpeg, SupportedMediaTypeAudioWav, SupportedMediaTypeAudioOgg, SupportedMediaTypeAudioWebm, SupportedMediaTypeAudioAac, SupportedMediaTypeAudioFlac, SupportedMediaTypeTextJavascript, SupportedMediaTypeApplicationJavascript, SupportedMediaTypeTextXTypescript, SupportedMediaTypeApplicationTypescript, SupportedMediaTypeTextXPython, SupportedMediaTypeTextXJava, SupportedMediaTypeTextXC, SupportedMediaTypeTextXCPlusPlus, SupportedMediaTypeTextXCsharp, SupportedMediaTypeTextXGo, SupportedMediaTypeTextXRust, SupportedMediaTypeTextXRuby, SupportedMediaTypeTextXPhp, SupportedMediaTypeTextXSwift, SupportedMediaTypeTextXKotlin, SupportedMediaTypeTextXShell, SupportedMediaTypeFontWoff, SupportedMediaTypeFontWoff2, SupportedMediaTypeFontTtf, SupportedMediaTypeFontOtf:
+	case SupportedMediaTypeTextPlain, SupportedMediaTypeTextMarkdown, SupportedMediaTypeTextHtml, SupportedMediaTypeTextCss, SupportedMediaTypeTextCsv, SupportedMediaTypeTextXml, SupportedMediaTypeApplicationJson, SupportedMediaTypeApplicationXml, SupportedMediaTypeApplicationYaml, SupportedMediaTypeApplicationXYaml, SupportedMediaTypeApplicationPdf, SupportedMediaTypeApplicationMsword, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentWordprocessingmlDocument, SupportedMediaTypeApplicationVndMsExcel, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet, SupportedMediaTypeApplicationVndMsPowerpoint, SupportedMediaTypeApplicationVndOpenxmlformatsOfficedocumentPresentationmlPresentation, SupportedMediaTypeApplicationZip, SupportedMediaTypeApplicationGzip, SupportedMediaTypeApplicationXTar, SupportedMediaTypeApplicationX7zCompressed, SupportedMediaTypeApplicationOctetStream, SupportedMediaTypeApplicationWasm, SupportedMediaTypeImagePng, SupportedMediaTypeImageJpeg, SupportedMediaTypeImageGif, SupportedMediaTypeImageWebp, SupportedMediaTypeImageSvgPlusXml, SupportedMediaTypeImageBmp, SupportedMediaTypeImageTiff, SupportedMediaTypeImageXIcon, SupportedMediaTypeApplicationVndAppleDrawing, SupportedMediaTypeVideoMp4, SupportedMediaTypeVideoMpeg, SupportedMediaTypeVideoWebm, SupportedMediaTypeVideoOgg, SupportedMediaTypeVideoQuicktime, SupportedMediaTypeVideoXMsvideo, SupportedMediaTypeAudioMpeg, SupportedMediaTypeAudioWav, SupportedMediaTypeAudioOgg, SupportedMediaTypeAudioWebm, SupportedMediaTypeAudioAac, SupportedMediaTypeAudioFlac, SupportedMediaTypeTextJavascript, SupportedMediaTypeApplicationJavascript, SupportedMediaTypeTextXTypescript, SupportedMediaTypeApplicationTypescript, SupportedMediaTypeTextXPython, SupportedMediaTypeTextXJava, SupportedMediaTypeTextXC, SupportedMediaTypeTextXCPlusPlus, SupportedMediaTypeTextXCsharp, SupportedMediaTypeTextXGo, SupportedMediaTypeTextXRust, SupportedMediaTypeTextXRuby, SupportedMediaTypeTextXPhp, SupportedMediaTypeTextXSwift, SupportedMediaTypeTextXKotlin, SupportedMediaTypeTextXShell, SupportedMediaTypeFontWoff, SupportedMediaTypeFontWoff2, SupportedMediaTypeFontTtf, SupportedMediaTypeFontOtf:
 		return true
 	}
 	return false
@@ -17650,8 +17791,7 @@ type TabCheckReady struct {
 	Verdict TabCheckReadyVerdict `json:"verdict"`
 	// Name The name the knowledge base gave the resource.
 	Name string `json:"name"`
-	// MediaType The media type of its primary representation. Absent when it
-	// said none.
+	// MediaType The media type of its display. Absent when it said none.
 	MediaType *string `json:"mediaType,omitempty"`
 }
 
@@ -18226,9 +18366,11 @@ func (v UpdateAnnotationBodyRequest) MarshalJSON() ([]byte, error) {
 
 // UploadProgress What an upload reports as it goes, told apart by `phase`:
 // that it began, with its size when its ByteSource states one, then the bytes
-// sent so far, then the resource made. An upload whose source states no
-// length reports none: a size it made up would be a size the caller could not
-// tell from a true one.
+// sent so far, then the resource they are of. An upload of several files
+// reports them as one: its size is all of theirs, stated when every
+// ByteSource states its own. An upload with a source that states no length
+// reports none: a size it made up would be a size the caller could not tell
+// from a true one.
 type UploadProgress struct {
 	union[UploadProgressMember]
 }
@@ -18255,7 +18397,8 @@ var uploadProgressMembers = []unionMember{
 	{"UploadProgressFinished", readAs[UploadProgressFinished], []signature{{kind: objectKind, required: []string{"phase", "resourceId"}, allowed: []string{"phase", "resourceId"}, fixed: []fixedValues{{"phase", []any{"finished"}}}}}},
 }
 
-// UploadProgressFinished The upload ended, and the resource is made.
+// UploadProgressFinished The upload ended: the resource it made, or added a
+// representation to.
 type UploadProgressFinished struct {
 	Phase      UploadProgressFinishedPhase `json:"phase"`
 	ResourceId ResourceId                  `json:"resourceId"`
@@ -18285,8 +18428,8 @@ type UploadProgressProgress struct {
 	Phase UploadProgressProgressPhase `json:"phase"`
 	// BytesUploaded How many bytes are sent so far.
 	BytesUploaded int `json:"bytesUploaded"`
-	// TotalBytes How many bytes the upload is: its ByteSource's length. Absent
-	// when the source states none.
+	// TotalBytes How many bytes the upload is: the length of its ByteSource, or
+	// of all of them together. Absent when one states none.
 	TotalBytes *int `json:"totalBytes,omitempty"`
 }
 
@@ -18312,8 +18455,8 @@ func (e UploadProgressProgressPhase) Valid() bool {
 // UploadProgressStarted The upload began.
 type UploadProgressStarted struct {
 	Phase UploadProgressStartedPhase `json:"phase"`
-	// TotalBytes How many bytes the upload is: its ByteSource's length. Absent
-	// when the source states none.
+	// TotalBytes How many bytes the upload is: the length of its ByteSource, or
+	// of all of them together. Absent when one states none.
 	TotalBytes *int `json:"totalBytes,omitempty"`
 }
 
@@ -19217,10 +19360,10 @@ type YieldCloneCreateCommand struct {
 	Token  string  `json:"token"`
 	Name   string  `json:"name"`
 	// StorageUri Where the caller already wrote the clone's bytes — an
-	// instruction, not a copy of the stored fact (that lives on the primary
-	// Representation). Bytes are stored through the byte door BEFORE this
-	// command is sent, so this names an existing file. Working-tree URI, only
-	// file:// is supported.
+	// instruction, not a copy of the stored fact (that lives on the clone's
+	// display). Bytes are stored through the byte door BEFORE this command is
+	// sent, so this names an existing file. Working-tree URI, only file:// is
+	// supported.
 	StorageUri      string        `json:"storageUri"`
 	ContentChecksum string        `json:"contentChecksum"`
 	ByteSize        int           `json:"byteSize"`
@@ -19252,7 +19395,7 @@ type YieldClonePersistCommand struct {
 	Name   string  `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are — the uploader
 	// wrote them before emitting this. The stored location lives on the clone's
-	// primary Representation, the one home of a storage URI.
+	// display, the one home of a storage URI.
 	StorageUri      string        `json:"storageUri"`
 	ContentChecksum string        `json:"contentChecksum"`
 	ByteSize        int           `json:"byteSize"`
@@ -19302,10 +19445,10 @@ type YieldCreateCommand struct {
 	JobId *JobId `json:"jobId,omitempty"`
 	Name  string `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are — not a copy
-	// of the stored fact. The stored location lives on the resource's primary
-	// Representation (`Representation.storageUri`), which is its single home;
-	// this field is the message that puts it there. Working-tree URI, only
-	// file:// is supported (e.g. file://docs/overview.md).
+	// of the stored fact. The stored location lives on the resource's display
+	// (`Representation.storageUri`), which is its single home; this field is the
+	// message that puts it there. Working-tree URI, only file:// is supported
+	// (e.g. file://docs/overview.md).
 	StorageUri       string                           `json:"storageUri"`
 	ContentChecksum  string                           `json:"contentChecksum"`
 	ByteSize         int                              `json:"byteSize"`
@@ -19523,18 +19666,15 @@ var yieldJobResultMembers = []unionMember{
 	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }
 
-// YieldUpdateCommand Bus command to update a yielded resource's storage
-// content.
+// YieldUpdateCommand Bus command to record new bytes of a resource's display.
 type YieldUpdateCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId     *UserId    `json:"_userId,omitempty"`
 	ResourceId ResourceId `json:"resourceId"`
-	// StorageUri The caller's instruction for WHERE the bytes are — not a copy
-	// of the stored fact. The stored location lives on the resource's primary
-	// Representation (`Representation.storageUri`), which is its single home;
-	// this field is the message that puts it there. Working-tree URI, only
-	// file:// is supported (e.g. file://docs/overview.md).
+	// StorageUri Where the new bytes are: the place of the resource's display,
+	// which an update leaves where it is. Any other is refused. Working-tree
+	// URI, only file:// is supported (e.g. file://docs/overview.md).
 	StorageUri      string `json:"storageUri"`
 	ContentChecksum string `json:"contentChecksum"`
 	ByteSize        int    `json:"byteSize"`

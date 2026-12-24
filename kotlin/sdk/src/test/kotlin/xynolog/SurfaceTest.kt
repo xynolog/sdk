@@ -37,6 +37,7 @@ import xynolog.protocoldata.ClientSurfaceThenItem
 import xynolog.protocoldata.ProtocolData
 import xynolog.transport.Heard
 import xynolog.transport.Refused
+import xynolog.types.AddedRepresentationRole
 import xynolog.types.AnchorRect
 import xynolog.types.AnnotationSelector
 import xynolog.types.BindBodyOperation
@@ -58,6 +59,7 @@ import xynolog.types.MatchSearchOptions
 import xynolog.types.MatchSearchRequest
 import xynolog.types.Motivation
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceErrorEvent
 import xynolog.types.ResourceSearchFilters
@@ -94,6 +96,16 @@ private class Args(private val stated: JsonObject, private val fixtures: JsonObj
     fun job(): JobId = JobId(text("jobId"))
 }
 
+private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
+
+/** A file a case adds to a resource beside its display. */
+private fun added(data: JsonObject): PutRepresentationRequest = PutRepresentationRequest(
+    file = byteSourceOf(data.text("file").toByteArray()),
+    format = data.text("format"),
+    rel = wireJson.decodeFromJsonElement(AddedRepresentationRole.serializer(), data.getValue("rel")),
+    storageUri = data.text("storageUri"),
+)
+
 /** A method as a case calls it. */
 private typealias Call = suspend (XynologClient, Args) -> Any?
 
@@ -115,8 +127,8 @@ private val calls: Map<String, Call> = mapOf(
     "browse.resourceGraph" to { c, a -> c.browse.resourceGraph(a.resource()) },
     "browse.resourceAnchoredText" to { c, a -> c.browse.resourceAnchoredText(a.resource()) },
     "browse.resourceContent" to { c, a -> c.browse.resourceContent(a.resource()) },
-    "browse.resourceRepresentation" to { c, a -> c.browse.resourceRepresentation(a.resource()) },
-    "browse.resourceRepresentationStream" to { c, a -> c.browse.resourceRepresentationStream(a.resource()) },
+    "browse.resourceRepresentation" to { c, a -> c.browse.resourceRepresentation(a.resource(), a.stated("checksum", String.serializer())) },
+    "browse.resourceRepresentationStream" to { c, a -> c.browse.resourceRepresentationStream(a.resource(), a.stated("checksum", String.serializer())) },
     "browse.resourceEvents" to { c, a -> c.browse.resourceEvents(a.resource()) },
     "browse.annotationHistory" to { c, a -> c.browse.annotationHistory(a.resource(), a.annotation()) },
     "browse.files" to { c, a -> c.browse.files(a.stated("dirPath", String.serializer()), a.stated("sort", BrowseDirectoryRequestSort.serializer())) },
@@ -153,9 +165,17 @@ private val calls: Map<String, Call> = mapOf(
     "match.requestSearch" to { c, a -> c.match.requestSearch(a.read("input", MatchSearchRequest.serializer()), a.text("correlationId")) },
     "yield.resource" to { c, a ->
         val data = a.getValue("data").jsonObject
-        fun text(name: String) = data.getValue(name).jsonPrimitive.content
-        c.yield.resource(PutBinaryRequest(name = text("name"), file = byteSourceOf(text("file").toByteArray()), format = text("format"), storageUri = text("storageUri")))
+        c.yield.resource(
+            PutBinaryRequest(
+                name = data.text("name"),
+                file = byteSourceOf(data.text("file").toByteArray()),
+                format = data.text("format"),
+                storageUri = data.text("storageUri"),
+                representations = data["representations"]?.jsonArray?.map { added(it.jsonObject) },
+            ),
+        )
     },
+    "yield.representation" to { c, a -> c.yield.representation(a.resource(), added(a.getValue("data").jsonObject)) },
     "yield.delegate" to { c, a -> c.yield.delegate(a.read("params", GenerationJobParams.serializer()), a["stallDeadlineMs"]?.jsonPrimitive?.long).await() },
     "yield.createFromToken" to { c, a -> c.yield.createFromToken(a.read("options", CreateFromTokenOptions.serializer())) },
     "yield.cloneToken" to { c, a -> c.yield.cloneToken(a.resource()) },

@@ -46,6 +46,12 @@ pub const GET_RESOURCE_CONTENT: ArchivistRoute = ArchivistRoute {
     path: "/resources/{id}/content",
 };
 
+/// `storeRepresentation`.
+pub const STORE_REPRESENTATION: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Post,
+    path: "/resources/{id}/representations",
+};
+
 /// `getResourceJsonLd`.
 pub const GET_RESOURCE_JSON_LD: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Get,

@@ -3,8 +3,8 @@
    internal to the SDK: each operation as a GatewayRoute named for its
    operationId, with its method and path; the media types each sends and
    answers with, stated only where it has a body; each header it is asked
-   with and each it answers with; an upload's
-   members, an entry each, with the name each is sent under and whether
+   with and each it answers with; each query parameter; the members of each
+   upload, an entry each, with the name each is sent under and whether
    every upload sends it, in the schema's order; a bus frame's members, by
    name; and the client secret form, its fixed members as they are and the
    others the account's. *)
@@ -54,10 +54,11 @@ let media (m : Model.t) =
 
 let bound = K.Bound { visibility = K.Default; mutable_ = false }
 
-let upload_fields (m : Model.t) =
+let upload_fields (u : Model.upload) =
   K.class_
     ?about:
-      (doc "A member of an upload (`ResourceUpload`), in the schema's order.")
+      (doc
+         (Printf.sprintf "A member of a `%s`, in the schema's order." u.schema))
     ~visibility:K.Internal
     ~constructor:
       (K.constructor ~layout:K.Inline
@@ -71,8 +72,8 @@ let upload_fields (m : Model.t) =
            K.entry
              ~args:[ K.Str f.field; K.Bool f.required ]
              (Kotlin_sdk.Names.variant_of f.field))
-         m.upload_fields)
-    K.Enum_class "UploadField"
+         u.fields)
+    K.Enum_class (u.schema ^ "Field")
 
 let client_secret_form (m : Model.t) =
   let param name = String.uncapitalize_ascii (Text.pascal name) in
@@ -142,7 +143,13 @@ let file (m : Model.t) =
           @ List.map
               (fun h -> constant (header_name "RESPONSE" h) (K.Str h))
               m.answered);
-        upload_fields m;
+        K.Packed
+          (List.map
+             (fun p -> constant ("QUERY_" ^ Text.upper_snake p) (K.Str p))
+             m.queried);
+      ]
+    @ List.map upload_fields m.uploads
+    @ [
         K.Packed
           (List.map
              (fun member ->

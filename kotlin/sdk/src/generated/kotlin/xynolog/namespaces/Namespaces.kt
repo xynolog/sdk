@@ -12,6 +12,7 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.jobs.Claims
 import xynolog.transport.Upload
+import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchorRect
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Annotation
@@ -60,6 +61,7 @@ import xynolog.types.MediaTokenResponse
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutRepresentationRequest
 import xynolog.types.ReferencedByFilters
 import xynolog.types.ResourceDescriptor
 import xynolog.types.ResourceErrorEvent
@@ -124,15 +126,15 @@ public interface BrowseNamespace {
     /** `resourceAnchoredText`, for Java. */
     public fun resourceAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer>
 
-    public suspend fun resourceRepresentation(resourceId: ResourceId): ResourceRepresentation
+    public suspend fun resourceRepresentation(resourceId: ResourceId, checksum: String? = null): ResourceRepresentation
 
     /** `resourceRepresentation`, for Java. */
-    public fun resourceRepresentationFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentation>
+    public fun resourceRepresentationFuture(resourceId: ResourceId, checksum: String? = null): CompletableFuture<ResourceRepresentation>
 
-    public suspend fun resourceRepresentationStream(resourceId: ResourceId): ResourceRepresentationStream
+    public suspend fun resourceRepresentationStream(resourceId: ResourceId, checksum: String? = null): ResourceRepresentationStream
 
     /** `resourceRepresentationStream`, for Java. */
-    public fun resourceRepresentationStreamFuture(resourceId: ResourceId): CompletableFuture<ResourceRepresentationStream>
+    public fun resourceRepresentationStreamFuture(resourceId: ResourceId, checksum: String? = null): CompletableFuture<ResourceRepresentationStream>
 
     public suspend fun resourceEvents(resourceId: ResourceId): kotlin.collections.List<AttributedEvent>
 
@@ -232,7 +234,9 @@ public interface MatchNamespace {
 
 /** Creating resources: by upload, by a generation delegated as a job, by cloning. */
 public interface YieldNamespace {
-    public fun resource(data: PutBinaryRequest): Upload
+    public fun resource(data: PutBinaryRequest): Upload<CreateResourceResponse>
+
+    public fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse>
 
     public fun delegate(params: GenerationJobParams, stallDeadlineMs: Long? = null): Delegation<YieldJobCompleteCommand>
 

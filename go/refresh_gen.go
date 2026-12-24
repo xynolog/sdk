@@ -75,28 +75,30 @@ type (
 
 // The triggers of the table.
 const (
-	CacheRefreshReopened             CacheRefreshTrigger = "reopened"
-	CacheRefreshUnreadable           CacheRefreshTrigger = "unreadable"
-	CacheRefreshBusResumeGap         CacheRefreshTrigger = "bus:resume-gap"
-	CacheRefreshMarkAdded            CacheRefreshTrigger = "mark:added"
-	CacheRefreshMarkRemoved          CacheRefreshTrigger = "mark:removed"
-	CacheRefreshMarkDeleteOk         CacheRefreshTrigger = "mark:delete-ok"
-	CacheRefreshMarkBodyUpdated      CacheRefreshTrigger = "mark:body-updated"
-	CacheRefreshMarkEntityTagAdded   CacheRefreshTrigger = "mark:entity-tag-added"
-	CacheRefreshMarkEntityTagRemoved CacheRefreshTrigger = "mark:entity-tag-removed"
-	CacheRefreshMarkArchived         CacheRefreshTrigger = "mark:archived"
-	CacheRefreshMarkUnarchived       CacheRefreshTrigger = "mark:unarchived"
-	CacheRefreshYieldCreated         CacheRefreshTrigger = "yield:created"
-	CacheRefreshYieldUpdated         CacheRefreshTrigger = "yield:updated"
-	CacheRefreshYieldCloned          CacheRefreshTrigger = "yield:cloned"
-	CacheRefreshYieldMoved           CacheRefreshTrigger = "yield:moved"
-	CacheRefreshFrameEntityTypeAdded CacheRefreshTrigger = "frame:entity-type-added"
-	CacheRefreshFrameTagSchemaAdded  CacheRefreshTrigger = "frame:tag-schema-added"
+	CacheRefreshReopened                   CacheRefreshTrigger = "reopened"
+	CacheRefreshUnreadable                 CacheRefreshTrigger = "unreadable"
+	CacheRefreshBusResumeGap               CacheRefreshTrigger = "bus:resume-gap"
+	CacheRefreshMarkAdded                  CacheRefreshTrigger = "mark:added"
+	CacheRefreshMarkRemoved                CacheRefreshTrigger = "mark:removed"
+	CacheRefreshMarkDeleteOk               CacheRefreshTrigger = "mark:delete-ok"
+	CacheRefreshMarkBodyUpdated            CacheRefreshTrigger = "mark:body-updated"
+	CacheRefreshMarkEntityTagAdded         CacheRefreshTrigger = "mark:entity-tag-added"
+	CacheRefreshMarkEntityTagRemoved       CacheRefreshTrigger = "mark:entity-tag-removed"
+	CacheRefreshMarkArchived               CacheRefreshTrigger = "mark:archived"
+	CacheRefreshMarkUnarchived             CacheRefreshTrigger = "mark:unarchived"
+	CacheRefreshYieldCreated               CacheRefreshTrigger = "yield:created"
+	CacheRefreshYieldUpdated               CacheRefreshTrigger = "yield:updated"
+	CacheRefreshYieldCloned                CacheRefreshTrigger = "yield:cloned"
+	CacheRefreshYieldMoved                 CacheRefreshTrigger = "yield:moved"
+	CacheRefreshYieldRepresentationAdded   CacheRefreshTrigger = "yield:representation-added"
+	CacheRefreshYieldRepresentationRemoved CacheRefreshTrigger = "yield:representation-removed"
+	CacheRefreshFrameEntityTypeAdded       CacheRefreshTrigger = "frame:entity-type-added"
+	CacheRefreshFrameTagSchemaAdded        CacheRefreshTrigger = "frame:tag-schema-added"
 )
 
 // CacheRefreshChannels is each trigger of the table that is a channel of the
 // bus, in the table's order.
-var CacheRefreshChannels = []CacheRefreshTrigger{CacheRefreshBusResumeGap, CacheRefreshMarkAdded, CacheRefreshMarkRemoved, CacheRefreshMarkDeleteOk, CacheRefreshMarkBodyUpdated, CacheRefreshMarkEntityTagAdded, CacheRefreshMarkEntityTagRemoved, CacheRefreshMarkArchived, CacheRefreshMarkUnarchived, CacheRefreshYieldCreated, CacheRefreshYieldUpdated, CacheRefreshYieldCloned, CacheRefreshYieldMoved, CacheRefreshFrameEntityTypeAdded, CacheRefreshFrameTagSchemaAdded}
+var CacheRefreshChannels = []CacheRefreshTrigger{CacheRefreshBusResumeGap, CacheRefreshMarkAdded, CacheRefreshMarkRemoved, CacheRefreshMarkDeleteOk, CacheRefreshMarkBodyUpdated, CacheRefreshMarkEntityTagAdded, CacheRefreshMarkEntityTagRemoved, CacheRefreshMarkArchived, CacheRefreshMarkUnarchived, CacheRefreshYieldCreated, CacheRefreshYieldUpdated, CacheRefreshYieldCloned, CacheRefreshYieldMoved, CacheRefreshYieldRepresentationAdded, CacheRefreshYieldRepresentationRemoved, CacheRefreshFrameEntityTypeAdded, CacheRefreshFrameTagSchemaAdded}
 
 // CacheRefreshTable is each trigger's rows.
 var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
@@ -188,6 +190,16 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Resource: CacheRefreshWay{"resourceId"}}, Refetches: []CacheQuery{CacheQueryResource, CacheQueryResources, CacheQueryMatchedResources}},
 	},
 
+	// A representation was added to the resource, which its description lists.
+	CacheRefreshYieldRepresentationAdded: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Resource: CacheRefreshWay{"resourceId"}}, Refetches: []CacheQuery{CacheQueryResource, CacheQueryResources, CacheQueryMatchedResources}},
+	},
+
+	// A representation was removed from the resource.
+	CacheRefreshYieldRepresentationRemoved: {
+		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Resource: CacheRefreshWay{"resourceId"}}, Refetches: []CacheQuery{CacheQueryResource, CacheQueryResources, CacheQueryMatchedResources}},
+	},
+
 	// An entity type was added to the knowledge base.
 	CacheRefreshFrameEntityTypeAdded: {
 		{Reach: CacheRefreshReachSubject, Refetches: []CacheQuery{CacheQueryEntityTypes}},
@@ -202,21 +214,23 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 // cacheRefreshReadings is how each channel of the table reads a frame:
 // whether its payload is one of the channel's.
 var cacheRefreshReadings = map[CacheRefreshTrigger]func(Frame) bool{
-	CacheRefreshBusResumeGap:         readingOf(bus.BusResumeGap),
-	CacheRefreshMarkAdded:            scopedReadingOf(bus.MarkAdded),
-	CacheRefreshMarkRemoved:          scopedReadingOf(bus.MarkRemoved),
-	CacheRefreshMarkDeleteOk:         readingOf(bus.MarkDeleteOk),
-	CacheRefreshMarkBodyUpdated:      scopedReadingOf(bus.MarkBodyUpdated),
-	CacheRefreshMarkEntityTagAdded:   scopedReadingOf(bus.MarkEntityTagAdded),
-	CacheRefreshMarkEntityTagRemoved: scopedReadingOf(bus.MarkEntityTagRemoved),
-	CacheRefreshMarkArchived:         scopedReadingOf(bus.MarkArchived),
-	CacheRefreshMarkUnarchived:       scopedReadingOf(bus.MarkUnarchived),
-	CacheRefreshYieldCreated:         readingOf(bus.YieldCreated),
-	CacheRefreshYieldUpdated:         readingOf(bus.YieldUpdated),
-	CacheRefreshYieldCloned:          readingOf(bus.YieldCloned),
-	CacheRefreshYieldMoved:           readingOf(bus.YieldMoved),
-	CacheRefreshFrameEntityTypeAdded: readingOf(bus.FrameEntityTypeAdded),
-	CacheRefreshFrameTagSchemaAdded:  readingOf(bus.FrameTagSchemaAdded),
+	CacheRefreshBusResumeGap:               readingOf(bus.BusResumeGap),
+	CacheRefreshMarkAdded:                  scopedReadingOf(bus.MarkAdded),
+	CacheRefreshMarkRemoved:                scopedReadingOf(bus.MarkRemoved),
+	CacheRefreshMarkDeleteOk:               readingOf(bus.MarkDeleteOk),
+	CacheRefreshMarkBodyUpdated:            scopedReadingOf(bus.MarkBodyUpdated),
+	CacheRefreshMarkEntityTagAdded:         scopedReadingOf(bus.MarkEntityTagAdded),
+	CacheRefreshMarkEntityTagRemoved:       scopedReadingOf(bus.MarkEntityTagRemoved),
+	CacheRefreshMarkArchived:               scopedReadingOf(bus.MarkArchived),
+	CacheRefreshMarkUnarchived:             scopedReadingOf(bus.MarkUnarchived),
+	CacheRefreshYieldCreated:               readingOf(bus.YieldCreated),
+	CacheRefreshYieldUpdated:               readingOf(bus.YieldUpdated),
+	CacheRefreshYieldCloned:                readingOf(bus.YieldCloned),
+	CacheRefreshYieldMoved:                 readingOf(bus.YieldMoved),
+	CacheRefreshYieldRepresentationAdded:   scopedReadingOf(bus.YieldRepresentationAdded),
+	CacheRefreshYieldRepresentationRemoved: scopedReadingOf(bus.YieldRepresentationRemoved),
+	CacheRefreshFrameEntityTypeAdded:       readingOf(bus.FrameEntityTypeAdded),
+	CacheRefreshFrameTagSchemaAdded:        readingOf(bus.FrameTagSchemaAdded),
 }
 
 // cacheActs is what the client's refresher does to each live query a row acts

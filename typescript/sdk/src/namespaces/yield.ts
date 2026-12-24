@@ -11,6 +11,7 @@ import {
   deriveStorageUri,
   getPrimaryRepresentation,
   lengthOf,
+  sourcesOf,
 } from '@xynolog/core';
 
 import type { Bus, IContentTransport } from '@xynolog/core';
@@ -22,8 +23,12 @@ import { signal } from './signal';
 import type { YieldNamespace } from './surface';
 
 import type {
+  AddRepresentationResponse,
   CreateFromTokenOptions,
+  CreateResourceResponse,
+  PutBinaryOptions,
   PutBinaryRequest,
+  PutRepresentationRequest,
   ResourceDescriptor,
 } from '@xynolog/core';
 
@@ -45,6 +50,57 @@ const YIELD: DelegatedVerb<YieldJobCompleteCommand> = {
   },
 };
 
+/**
+ * An upload that `send` sends, of `totalBytes` where its sources state how
+ * many. Its last event names the resource its answer is about, which
+ * `resourceOf` says; the answer itself goes to whoever awaits the upload.
+ */
+function uploading<T>(
+  totalBytes: number | undefined,
+  send: (options: PutBinaryOptions) => Promise<T>,
+  resourceOf: (answer: T) => ResourceId,
+): UploadObservable<T> {
+  return new UploadObservable((subscriber, answered) => {
+    // `started` fires synchronously so subscribers can render an upload-
+    // in-progress indicator before any I/O begins.
+    subscriber.next(
+      totalBytes === undefined
+        ? { phase: 'started' }
+        : { phase: 'started', totalBytes },
+    );
+    let cancelled = false;
+    const abortController = new AbortController();
+    send({
+      // Byte-progress hook: the transport calls it as the files' bytes are
+      // sent.
+      onProgress: (progress) => {
+        if (cancelled) return;
+        subscriber.next({ phase: 'progress', ...progress });
+      },
+      signal: abortController.signal,
+    })
+      .then((answer) => {
+        if (cancelled) return;
+        answered(answer);
+        subscriber.next({
+          phase: 'finished',
+          resourceId: resourceOf(answer),
+        });
+        subscriber.complete();
+      })
+      .catch((err) => {
+        if (!cancelled) subscriber.error(err);
+      });
+    return () => {
+      cancelled = true;
+      // Cancel the upload when the subscriber unsubscribes: over HTTP its
+      // connection is closed. The transport's rejection is the signal's
+      // reason, which `cancelled` keeps from the subscriber.
+      abortController.abort();
+    };
+  });
+}
+
 export class Yield implements YieldNamespace {
   constructor(
     private readonly wire: Bus,
@@ -54,47 +110,29 @@ export class Yield implements YieldNamespace {
     private readonly timing: ClientTiming,
   ) {}
 
-  resource(data: PutBinaryRequest): UploadObservable {
-    const totalBytes = lengthOf(data.file);
-    return new UploadObservable((subscriber) => {
-      // `started` fires synchronously so subscribers can render an upload-
-      // in-progress indicator before any I/O begins.
-      subscriber.next(
-        totalBytes === undefined
-          ? { phase: 'started' }
-          : { phase: 'started', totalBytes },
-      );
-      let cancelled = false;
-      const abortController = new AbortController();
-      this.content
-        .putBinary(data, {
-          // Byte-progress hook: the transport calls it as the source's
-          // bytes are sent.
-          onProgress: (progress) => {
-            if (cancelled) return;
-            subscriber.next({ phase: 'progress', ...progress });
-          },
-          signal: abortController.signal,
-        })
-        .then((result) => {
-          if (cancelled) return;
-          subscriber.next({
-            phase: 'finished',
-            resourceId: result.resourceId,
-          });
-          subscriber.complete();
-        })
-        .catch((err) => {
-          if (!cancelled) subscriber.error(err);
-        });
-      return () => {
-        cancelled = true;
-        // Cancel the upload when the subscriber unsubscribes: over HTTP its
-        // connection is closed. The transport's rejection is the signal's
-        // reason, which `cancelled` keeps from the subscriber.
-        abortController.abort();
-      };
-    });
+  resource(data: PutBinaryRequest): UploadObservable<CreateResourceResponse> {
+    return uploading(
+      lengthOf(...sourcesOf(data)),
+      (options) => this.content.putBinary(data, options),
+      (answer) => answer.resourceId,
+    );
+  }
+
+  /**
+   * Add one more file to a resource, beside its display: the drawing a
+   * picture was made from, say. Awaited, it gives the representation as the
+   * resource holds it. Of bytes the resource held already that is the
+   * representation that holds them, whose `rel` and `storageUri` are its own.
+   */
+  representation(
+    resourceId: ResourceId,
+    data: PutRepresentationRequest,
+  ): UploadObservable<AddRepresentationResponse> {
+    return uploading(
+      lengthOf(data.file),
+      (options) => this.content.putRepresentation(resourceId, data, options),
+      () => resourceId,
+    );
   }
 
   /**

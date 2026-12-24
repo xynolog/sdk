@@ -205,9 +205,10 @@ clientCases fixtures = do
       options = configuration identifier
       contents =
         Content.ContentTransport
+          (\_ _ -> ioError (userError "Unexpected upload"))
           (\_ _ _ -> ioError (userError "Unexpected upload"))
-          (\_ -> ioError (userError "Unexpected binary read"))
-          (\_ _ -> ioError (userError "Unexpected streamed read"))
+          (\_ _ -> ioError (userError "Unexpected binary read"))
+          (\_ _ _ -> ioError (userError "Unexpected streamed read"))
           (\_ -> fixture fixtures "GetResourceResponse")
           (\_ -> fixture fixtures "GetAnnotationsResponse")
           (\_ -> fixture fixtures "AnchoredTextAnswer")

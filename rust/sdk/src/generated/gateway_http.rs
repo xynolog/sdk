@@ -106,6 +106,14 @@ pub const GET_RESOURCE_REPRESENTATION: Route = Route {
     answers: Some("*/*"),
 };
 
+/// `uploadRepresentation`.
+pub const UPLOAD_REPRESENTATION: Route = Route {
+    method: Method::Post,
+    path: "/resources/{id}/representations",
+    sends: Some("multipart/form-data"),
+    answers: Some("application/json"),
+};
+
 /// `getResourceJsonLd`.
 pub const GET_RESOURCE_JSON_LD: Route = Route {
     method: Method::Get,
@@ -145,12 +153,15 @@ pub const RESPONSE_HEADER_CACHE_CONTROL: &str = "Cache-Control";
 pub const RESPONSE_HEADER_LINK: &str = "Link";
 pub const RESPONSE_HEADER_RETRY_AFTER: &str = "Retry-After";
 pub const RESPONSE_HEADER_WWW_AUTHENTICATE: &str = "WWW-Authenticate";
+pub const QUERY_CHECKSUM: &str = "checksum";
 
-/// A member of an upload (`ResourceUpload`).
+/// A member of a `ResourceUpload`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UploadField {
+pub enum ResourceUploadField {
     Name,
     File,
+    Representation,
+    RepresentationFields,
     Format,
     StorageUri,
     Language,
@@ -166,65 +177,114 @@ pub enum UploadField {
     ArchiveOriginal,
 }
 
-impl UploadField {
+impl ResourceUploadField {
     /// Every member, in the schema's order.
-    pub const ALL: [UploadField; 15] = [
-        UploadField::Name,
-        UploadField::File,
-        UploadField::Format,
-        UploadField::StorageUri,
-        UploadField::Language,
-        UploadField::EntityTypes,
-        UploadField::SourceAnnotationId,
-        UploadField::SourceResourceId,
-        UploadField::GenerationPrompt,
-        UploadField::OriginatedFrom,
-        UploadField::Generator,
-        UploadField::JobId,
-        UploadField::IsDraft,
-        UploadField::CloneToken,
-        UploadField::ArchiveOriginal,
+    pub const ALL: [ResourceUploadField; 17] = [
+        ResourceUploadField::Name,
+        ResourceUploadField::File,
+        ResourceUploadField::Representation,
+        ResourceUploadField::RepresentationFields,
+        ResourceUploadField::Format,
+        ResourceUploadField::StorageUri,
+        ResourceUploadField::Language,
+        ResourceUploadField::EntityTypes,
+        ResourceUploadField::SourceAnnotationId,
+        ResourceUploadField::SourceResourceId,
+        ResourceUploadField::GenerationPrompt,
+        ResourceUploadField::OriginatedFrom,
+        ResourceUploadField::Generator,
+        ResourceUploadField::JobId,
+        ResourceUploadField::IsDraft,
+        ResourceUploadField::CloneToken,
+        ResourceUploadField::ArchiveOriginal,
     ];
 
     /// The name the member is sent under.
     pub const fn name(self) -> &'static str {
         match self {
-            UploadField::Name => "name",
-            UploadField::File => "file",
-            UploadField::Format => "format",
-            UploadField::StorageUri => "storageUri",
-            UploadField::Language => "language",
-            UploadField::EntityTypes => "entityTypes",
-            UploadField::SourceAnnotationId => "sourceAnnotationId",
-            UploadField::SourceResourceId => "sourceResourceId",
-            UploadField::GenerationPrompt => "generationPrompt",
-            UploadField::OriginatedFrom => "originatedFrom",
-            UploadField::Generator => "generator",
-            UploadField::JobId => "jobId",
-            UploadField::IsDraft => "isDraft",
-            UploadField::CloneToken => "cloneToken",
-            UploadField::ArchiveOriginal => "archiveOriginal",
+            ResourceUploadField::Name => "name",
+            ResourceUploadField::File => "file",
+            ResourceUploadField::Representation => "representation",
+            ResourceUploadField::RepresentationFields => "representationFields",
+            ResourceUploadField::Format => "format",
+            ResourceUploadField::StorageUri => "storageUri",
+            ResourceUploadField::Language => "language",
+            ResourceUploadField::EntityTypes => "entityTypes",
+            ResourceUploadField::SourceAnnotationId => "sourceAnnotationId",
+            ResourceUploadField::SourceResourceId => "sourceResourceId",
+            ResourceUploadField::GenerationPrompt => "generationPrompt",
+            ResourceUploadField::OriginatedFrom => "originatedFrom",
+            ResourceUploadField::Generator => "generator",
+            ResourceUploadField::JobId => "jobId",
+            ResourceUploadField::IsDraft => "isDraft",
+            ResourceUploadField::CloneToken => "cloneToken",
+            ResourceUploadField::ArchiveOriginal => "archiveOriginal",
         }
     }
 
     /// Whether every upload sends it.
     pub const fn required(self) -> bool {
         match self {
-            UploadField::Name => true,
-            UploadField::File => true,
-            UploadField::Format => true,
-            UploadField::StorageUri => true,
-            UploadField::Language => false,
-            UploadField::EntityTypes => false,
-            UploadField::SourceAnnotationId => false,
-            UploadField::SourceResourceId => false,
-            UploadField::GenerationPrompt => false,
-            UploadField::OriginatedFrom => false,
-            UploadField::Generator => false,
-            UploadField::JobId => false,
-            UploadField::IsDraft => false,
-            UploadField::CloneToken => false,
-            UploadField::ArchiveOriginal => false,
+            ResourceUploadField::Name => true,
+            ResourceUploadField::File => true,
+            ResourceUploadField::Representation => false,
+            ResourceUploadField::RepresentationFields => false,
+            ResourceUploadField::Format => true,
+            ResourceUploadField::StorageUri => true,
+            ResourceUploadField::Language => false,
+            ResourceUploadField::EntityTypes => false,
+            ResourceUploadField::SourceAnnotationId => false,
+            ResourceUploadField::SourceResourceId => false,
+            ResourceUploadField::GenerationPrompt => false,
+            ResourceUploadField::OriginatedFrom => false,
+            ResourceUploadField::Generator => false,
+            ResourceUploadField::JobId => false,
+            ResourceUploadField::IsDraft => false,
+            ResourceUploadField::CloneToken => false,
+            ResourceUploadField::ArchiveOriginal => false,
+        }
+    }
+}
+
+/// A member of a `RepresentationUpload`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RepresentationUploadField {
+    Format,
+    Rel,
+    StorageUri,
+    Language,
+    File,
+}
+
+impl RepresentationUploadField {
+    /// Every member, in the schema's order.
+    pub const ALL: [RepresentationUploadField; 5] = [
+        RepresentationUploadField::Format,
+        RepresentationUploadField::Rel,
+        RepresentationUploadField::StorageUri,
+        RepresentationUploadField::Language,
+        RepresentationUploadField::File,
+    ];
+
+    /// The name the member is sent under.
+    pub const fn name(self) -> &'static str {
+        match self {
+            RepresentationUploadField::Format => "format",
+            RepresentationUploadField::Rel => "rel",
+            RepresentationUploadField::StorageUri => "storageUri",
+            RepresentationUploadField::Language => "language",
+            RepresentationUploadField::File => "file",
+        }
+    }
+
+    /// Whether every upload sends it.
+    pub const fn required(self) -> bool {
+        match self {
+            RepresentationUploadField::Format => true,
+            RepresentationUploadField::Rel => true,
+            RepresentationUploadField::StorageUri => true,
+            RepresentationUploadField::Language => false,
+            RepresentationUploadField::File => true,
         }
     }
 }

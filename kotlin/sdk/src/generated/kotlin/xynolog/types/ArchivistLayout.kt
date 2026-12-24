@@ -27,7 +27,7 @@ public data class ArchivistLayout(
     public val view: ArchivistLayoutView,
     /** The projections of what the `__system__` stream adds up to, in the state directory. */
     public val systemProjections: ArchivistLayoutSystemProjections,
-    /** An entry of the storage-uri index, which names the resource whose content is at a storage URI. */
+    /** An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. */
     public val storageUriIndex: ArchivistLayoutStorageUriIndex,
     /** An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. */
     public val anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,

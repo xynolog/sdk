@@ -177,7 +177,7 @@ events namespace = Cache.query (eventsCache namespace)
 
 resourceContent :: BrowseNamespace -> BrowseNamespaceResourceContent
 resourceContent namespace identity = do
-  binary <- Content.getBinary (content namespace) identity
+  binary <- Content.getBinary (content namespace) identity Nothing
   Resources.decodeRepresentation (binaryValue (resourceRepresentationData binary)) (resourceRepresentationContentType binary)
 
 resourceGraph :: BrowseNamespace -> BrowseNamespaceResourceGraph
@@ -187,10 +187,10 @@ resourceAnchoredText :: BrowseNamespace -> BrowseNamespaceResourceAnchoredText
 resourceAnchoredText namespace identity = Content.getAnchoredText (content namespace) identity
 
 resourceRepresentation :: BrowseNamespace -> BrowseNamespaceResourceRepresentation
-resourceRepresentation namespace identity = Content.getBinary (content namespace) identity
+resourceRepresentation namespace = Content.getBinary (content namespace)
 
 resourceRepresentationStream :: BrowseNamespace -> BrowseNamespaceResourceRepresentationStream result
-resourceRepresentationStream namespace identity consume = Content.getBinaryStream (content namespace) identity consume
+resourceRepresentationStream namespace = Content.getBinaryStream (content namespace)
 
 resourceEvents :: BrowseNamespace -> BrowseNamespaceResourceEvents
 resourceEvents namespace identity =

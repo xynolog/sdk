@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  * A gateway of one stream, for a Java test: it answers a subscribe with an
  * event stream it holds open and writes there what a test gives it, accepts
  * every emit and answers it with the frame the test makes of it, takes an
- * upload, and serves a resource's bytes as plain text.
+ * upload of a resource or of a further file, and serves a resource's bytes as
+ * plain text.
  */
 final class Gateway implements AutoCloseable {
     private static final Pattern CORRELATION = Pattern.compile("\"correlationId\":\"([^\"]+)\"");
@@ -69,7 +70,10 @@ final class Gateway implements AutoCloseable {
         server.createContext("/resources", exchange -> {
             if (exchange.getRequestMethod().equals("POST")) {
                 uploaded.complete(exchange.getRequestBody().readAllBytes());
-                answer(exchange, 202, "application/json", "{\"resourceId\":\"res-2\"}".getBytes(UTF_8));
+                String made = exchange.getRequestURI().getPath().endsWith("/representations")
+                        ? "{\"representation\":{\"mediaType\":\"image/png\",\"rel\":\"thumbnail\"}}"
+                        : "{\"resourceId\":\"res-2\"}";
+                answer(exchange, 202, "application/json", made.getBytes(UTF_8));
             } else {
                 answer(exchange, 200, "text/plain", "the bytes".getBytes(UTF_8));
             }

@@ -135,6 +135,7 @@ export function contentTransportSpies(
 ): IContentTransport {
   return {
     putBinary: vi.fn<IContentTransport['putBinary']>(),
+    putRepresentation: vi.fn<IContentTransport['putRepresentation']>(),
     getBinary: vi.fn<IContentTransport['getBinary']>(),
     getBinaryStream: vi.fn<IContentTransport['getBinaryStream']>(),
     getResourceGraph: vi.fn<IContentTransport['getResourceGraph']>(),

@@ -180,11 +180,13 @@ export type {
   ITransport,
   IGatewayOperations,
   IContentTransport,
+  GetBinaryOptions,
   PutBinaryOptions,
   PutBinaryProgress,
 } from './transport';
-// An upload's bytes made from whole bytes, how long a source states it is,
-// an opening of any source, a source read whole, and what its failures are.
+// An upload's bytes made from whole bytes, the sources of an upload's files,
+// how long sources state they are, an opening of any source, a source read
+// whole, and what its failures are.
 export {
   byteSourceOf,
   heldOf,
@@ -192,6 +194,7 @@ export {
   openSource,
   releaseFailure,
   sourceFailure,
+  sourcesOf,
 } from './byte-source';
 
 // Channel set every concrete transport bridges into the client's bus.

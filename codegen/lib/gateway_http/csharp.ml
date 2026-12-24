@@ -3,7 +3,7 @@
    to the SDK: each operation as a GatewayRoute named for its operationId,
    with its method and path; the media types each sends and answers with,
    stated only where it has a body; each header it is asked with and each it
-   answers with; an upload's members and a
+   answers with; each query parameter; the members of each upload and a
    bus frame's, by the name each is sent under; and the client secret form,
    its fixed members as they are and the others the account's. *)
 
@@ -167,16 +167,23 @@ let file (m : Model.t) =
                 (List.map (fun h -> constant (header_name h) h) m.asked);
               static_class "GatewayResponseHeader"
                 (List.map (fun h -> constant (header_name h) h) m.answered);
-              static_class "UploadField"
-                (List.map
-                   (fun (f : Model.upload_field) ->
-                     constant (Text.pascal f.field) f.field)
-                   m.upload_fields);
-              static_class "BusFrameMember"
-                (List.map
-                   (fun member -> constant (Text.pascal member) member)
-                   m.bus_frame);
-              client_secret_form m;
-            ];
+              static_class "GatewayQueryParameter"
+                (List.map (fun p -> constant (Text.pascal p) p) m.queried);
+            ]
+            @ List.map
+                (fun (u : Model.upload) ->
+                  static_class (u.schema ^ "Field")
+                    (List.map
+                       (fun (f : Model.upload_field) ->
+                         constant (Text.pascal f.field) f.field)
+                       u.fields))
+                m.uploads
+            @ [
+                static_class "BusFrameMember"
+                  (List.map
+                     (fun member -> constant (Text.pascal member) member)
+                     m.bus_frame);
+                client_secret_form m;
+              ];
         };
   }

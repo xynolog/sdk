@@ -2,7 +2,7 @@
    component schemas, each carried table's own ([Carried_tables]), and the
    schemas the SDK derives beside them. A component is named by its file.
    Beside them are the form a resource's upload states its metadata in
-   (ResourceUpload without its file), the client types, the records of the
+   (ResourceUpload without its files), the client types, the records of the
    client registry and of how a session ends, the stored sign-in, session and
    resources, what an HTTP operation states in place, and each bus envelope. None may take a
    component's name. *)
@@ -52,11 +52,6 @@ let referenced (r : Decode.reference) = stem r.target
 let layer name = function
   | Schema.Schema s -> Ok s
   | Boolean_schema _ -> Error (name ^ " is no schema object")
-
-let property name key (s : Schema.schema) =
-  match Option.bind s.properties (List.assoc_opt key) with
-  | Some p -> Ok p
-  | None -> Error (name ^ " has no property " ^ key)
 
 let without_properties keys (s : Schema.schema) =
   {
@@ -113,6 +108,27 @@ let titled ids records (r : Decode.reference) =
     | None ->
         raise (Unresolved ("reference into a table not read: " ^ r.target))
 
+(* The members of an upload that are files: bytes, or a list of them. *)
+let files_of components (upload : Schema.schema) =
+  let named = function
+    | Schema.Schema { ref_ = Some r; _ } as s ->
+        Option.value (List.assoc_opt (referenced r) components) ~default:s
+    | s -> s
+  in
+  let bytes = function
+    | Schema.Schema { format = Some Binary; _ } -> true
+    | _ -> false
+  in
+  List.filter_map
+    (fun (name, member) ->
+      let held =
+        match named member with
+        | Schema.Schema { items = Some item; _ } -> named item
+        | s -> s
+      in
+      if bytes held then Some name else None)
+    (Option.value upload.properties ~default:[])
+
 let derive (spec : Spec.t) ~client_types ~http ~envelopes =
   let* components = components spec in
   let component name =
@@ -123,15 +139,20 @@ let derive (spec : Spec.t) ~client_types ~http ~envelopes =
   let* upload =
     Result.bind (component "ResourceUpload") (layer "ResourceUpload")
   in
-  let* _ = property "ResourceUpload" "file" upload in
+  let* files =
+    match files_of components upload with
+    | [] -> Error "ResourceUpload has no member that is a file"
+    | files -> Ok files
+  in
   let* required =
     Option.to_result ~none:"ResourceUpload has no required list" upload.required
   in
   let metadata =
     Schema.Schema
       {
-        (without_properties [ "file" ] upload) with
-        required = Some (List.filter (( <> ) "file") required);
+        (without_properties files upload) with
+        required =
+          Some (List.filter (fun name -> not (List.mem name files)) required);
       }
   in
   let* table_records = Table_records.all spec in

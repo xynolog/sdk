@@ -18,7 +18,7 @@ internal object TelemetryTable {
     val BUS_RECV: SpanRow = SpanRow("bus.recv:{channel}", SpanKind.CONSUMER)
 
     /**
-     * An upload.
+     * An upload: of a resource, with its further files if it has any, or of one more representation of a resource.
      */
     val CONTENT_PUT: SpanRow = SpanRow("content.put", SpanKind.CLIENT)
 

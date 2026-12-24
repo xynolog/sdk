@@ -97,6 +97,8 @@ type CacheRefreshTrigger = Literal[
     "yield:updated",
     "yield:cloned",
     "yield:moved",
+    "yield:representation-added",
+    "yield:representation-removed",
     "frame:entity-type-added",
     "frame:tag-schema-added",
 ]
@@ -116,6 +118,8 @@ type CacheRefreshChannel = Literal[
     "yield:updated",
     "yield:cloned",
     "yield:moved",
+    "yield:representation-added",
+    "yield:representation-removed",
     "frame:entity-type-added",
     "frame:tag-schema-added",
 ]
@@ -134,6 +138,8 @@ CACHE_REFRESH_CHANNELS: Final[tuple[CacheRefreshChannel, ...]] = (
     "yield:updated",
     "yield:cloned",
     "yield:moved",
+    "yield:representation-added",
+    "yield:representation-removed",
     "frame:entity-type-added",
     "frame:tag-schema-added",
 )
@@ -267,6 +273,14 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
         ),
         # A resource was renamed or moved.
         "yield:moved": (
+            CacheRefresh(reach="subject", names_resource=("resourceId",), refetches=("resource", "resources", "matchedResources")),
+        ),
+        # A representation was added to the resource, which its description lists.
+        "yield:representation-added": (
+            CacheRefresh(reach="subject", names_resource=("resourceId",), refetches=("resource", "resources", "matchedResources")),
+        ),
+        # A representation was removed from the resource.
+        "yield:representation-removed": (
             CacheRefresh(reach="subject", names_resource=("resourceId",), refetches=("resource", "resources", "matchedResources")),
         ),
         # An entity type was added to the knowledge base.

@@ -5,27 +5,6 @@ open Record_reader
 
 let unions =
   [
-    ( "Resource_descriptor_context_item",
-      [
-        [
-          {
-            kind = Text_kind;
-            required = [];
-            allowed = None;
-            fixed = [];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [];
-            allowed = None;
-            fixed = [];
-            values = None;
-          };
-        ];
-      ] );
     ( "One_or_more_strings",
       [
         [
@@ -47,7 +26,7 @@ let unions =
           };
         ];
       ] );
-    ( "Resource_descriptor_was_derived_from",
+    ( "One_or_more_uris",
       [
         [
           {
@@ -68,7 +47,28 @@ let unions =
           };
         ];
       ] );
-    ( "One_or_more_uris",
+    ( "Resource_descriptor_context_item",
+      [
+        [
+          {
+            kind = Text_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Object_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Resource_descriptor_was_derived_from",
       [
         [
           {
@@ -1160,11 +1160,12 @@ let unions =
               [
                 ( "rel",
                   [
-                    Text_value "original";
+                    Text_value "display";
+                    Text_value "source";
                     Text_value "thumbnail";
                     Text_value "preview";
                     Text_value "optimized";
-                    Text_value "derived";
+                    Text_value "anchored-text";
                     Text_value "other";
                   ] );
               ];
@@ -2634,6 +2635,7 @@ let unions =
                     Text_value "image/bmp";
                     Text_value "image/tiff";
                     Text_value "image/x-icon";
+                    Text_value "application/vnd.apple.drawing";
                     Text_value "video/mp4";
                     Text_value "video/mpeg";
                     Text_value "video/webm";

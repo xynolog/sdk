@@ -39,10 +39,19 @@ public protocol GatewayOperations: Sendable {
 }
 
 public protocol ContentTransport: Sendable {
-  func getBinary(_ resource: ResourceId) async throws -> ResourceRepresentation
-  func getBinaryStream(_ resource: ResourceId) async throws -> ResourceRepresentationStream
+  /// The bytes of the resource's display, or, given a `checksum`, those of its representation that
+  /// has it.
+  func getBinary(_ resource: ResourceId, checksum: String?) async throws -> ResourceRepresentation
+  /// As `getBinary`, the bytes as they arrive.
+  func getBinaryStream(_ resource: ResourceId, checksum: String?) async throws
+    -> ResourceRepresentationStream
   func getAnnotations(_ resource: ResourceId) async throws -> GetAnnotationsResponse
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse
   func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer
-  func putBinary(_ request: PutBinaryRequest) -> Upload
+  /// Creates a resource, with its further files when the request has any.
+  func putBinary(_ request: PutBinaryRequest) -> Upload<CreateResourceResponse>
+  /// Adds one more file to a resource, beside its display.
+  func putRepresentation(resource: ResourceId, request: PutRepresentationRequest) -> Upload<
+    AddRepresentationResponse
+  >
 }

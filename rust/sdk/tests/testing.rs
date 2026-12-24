@@ -3,6 +3,8 @@
 //! registry. A double answers what a test told it to and refuses the rest by
 //! name. It never answers with a value of its own making.
 
+mod protocol;
+
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use futures_core::Stream;
@@ -16,6 +18,7 @@ use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::errors::{SessionError, SessionErrorCode, SessionSaid, TransportError, XynologError};
 use xynolog::prelude::*;
+use xynolog::protocol_data;
 use xynolog::session::{SessionFactory, SessionFactoryOptions, SessionSignals, store_session};
 use xynolog::state_unit::StateUnit;
 use xynolog::storage::InMemorySessionStorage;
@@ -29,8 +32,9 @@ use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AnchoredTextAnswer, ByteSource, HttpEndpoint, HttpEndpointProtocol, KbEndpoint, KbTarget,
-    KnowledgeBase, PutBinaryRequest, ResourceId, UploadProgress, UploadProgressFinished,
+    AddedRepresentationRole, AnchoredTextAnswer, ByteSource, HttpEndpoint, HttpEndpointProtocol,
+    KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, PutRepresentationRequest,
+    Representation, RepresentationRel, ResourceId, UploadProgress, UploadProgressFinished,
     UploadProgressProgress, UploadProgressStarted, UserResponse, byte_source_of,
 };
 
@@ -625,20 +629,298 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
     let created = upload.await.expect("it was stored");
 
     assert_eq!(created.resource_id, "test-content-1");
-    assert_eq!(
-        reports,
-        [
-            UploadProgress::Started(UploadProgressStarted {
-                total_bytes: Some(10),
-                ..UploadProgressStarted::new()
-            }),
-            UploadProgress::Progress(UploadProgressProgress {
-                total_bytes: Some(10),
-                ..UploadProgressProgress::new(10)
-            }),
-            UploadProgress::Finished(UploadProgressFinished::new(created.resource_id)),
-        ]
+    assert_eq!(reports, reports_of(10, &created.resource_id));
+}
+
+/// The SHA-256 of `test`, as a representation states it.
+const CHECKSUM_OF_TEST: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+/// A drawing whose bytes are `test`.
+fn a_drawing() -> PutRepresentationRequest {
+    PutRepresentationRequest {
+        language: Some("es".to_owned()),
+        ..PutRepresentationRequest::new(
+            byte_source_of("test"),
+            "application/vnd.apple.drawing",
+            AddedRepresentationRole::Source,
+            "file://sketch.drawing",
+        )
+    }
+}
+
+/// What an upload reports of `size` bytes, of the resource `resource_id`.
+fn reports_of(size: u64, resource_id: &ResourceId) -> [UploadProgress; 3] {
+    [
+        UploadProgress::Started(UploadProgressStarted {
+            total_bytes: Some(size),
+            ..UploadProgressStarted::new()
+        }),
+        UploadProgress::Progress(UploadProgressProgress {
+            total_bytes: Some(size),
+            ..UploadProgressProgress::new(size)
+        }),
+        UploadProgress::Finished(UploadProgressFinished::new(resource_id.clone())),
+    ]
+}
+
+/// A resource's further files are kept beside its display and counted with
+/// it, and each is read by its checksum; without one, the display is.
+#[tokio::test]
+async fn a_resource_uploaded_with_further_files_is_read_by_its_checksums() {
+    use tokio_stream::StreamExt;
+
+    let client = create_test_client(TestClientOptions::new(ClientTiming::default())).client;
+    let mut upload = client.yield_.resource(PutBinaryRequest {
+        representations: Some(vec![a_drawing()]),
+        ..PutBinaryRequest::new(
+            "Sketch",
+            byte_source_of("picture"),
+            "image/png",
+            "file://sketch.png",
+        )
+    });
+    let mut reports = Vec::new();
+    while let Some(report) = upload.next().await {
+        reports.push(report);
+    }
+    let resource_id = upload.await.expect("it was stored").resource_id;
+    assert_eq!(reports, reports_of(11, &resource_id));
+
+    let browse = &client.browse;
+    for (checksum, bytes, content_type) in [
+        (None, "picture", "image/png"),
+        (
+            Some(CHECKSUM_OF_TEST),
+            "test",
+            "application/vnd.apple.drawing",
+        ),
+    ] {
+        let whole = browse
+            .resource_representation(&resource_id, checksum)
+            .await
+            .expect("it is read whole");
+        assert_eq!(whole.data.0, bytes);
+        assert_eq!(whole.content_type, content_type);
+        let mut streamed = browse
+            .resource_representation_stream(&resource_id, checksum)
+            .await
+            .expect("it is read as a stream");
+        assert_eq!(streamed.content_type, content_type);
+        let first = streamed.stream.next().await.expect("its bytes");
+        assert_eq!(first.expect("they are read"), bytes);
+    }
+    let unheld = browse
+        .resource_representation(&resource_id, Some("9f86"))
+        .await
+        .expect_err("no file of it has that checksum");
+    assert_eq!(unheld.status(), Some(404));
+}
+
+/// A file added to a resource reports its progress and that resource, gives
+/// the representation the resource now holds, and leaves its display as it
+/// was. A resource nobody stored takes none.
+#[tokio::test]
+async fn a_file_added_to_a_resource_reports_its_progress_then_gives_its_representation() {
+    use tokio_stream::StreamExt;
+
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
+    let resource_id: ResourceId = as_id("res-1");
+    test.content.seed(
+        &resource_id,
+        ResourceRepresentation {
+            data: Binary("picture".into()),
+            content_type: "image/png".to_owned(),
+        },
     );
+
+    let mut upload = test.client.yield_.representation(&resource_id, a_drawing());
+    let mut reports = Vec::new();
+    while let Some(report) = upload.next().await {
+        reports.push(report);
+    }
+    let added = upload.await.expect("it was stored");
+
+    assert_eq!(reports, reports_of(4, &resource_id));
+    assert_eq!(
+        added.representation,
+        Representation {
+            rel: Some(RepresentationRel::Source),
+            storage_uri: Some("file://sketch.drawing".to_owned()),
+            language: Some("es".to_owned()),
+            checksum: Some(CHECKSUM_OF_TEST.to_owned()),
+            byte_size: Some(4),
+            ..Representation::new("application/vnd.apple.drawing")
+        }
+    );
+    let browse = &test.client.browse;
+    for (checksum, bytes) in [(None, "picture"), (Some(CHECKSUM_OF_TEST), "test")] {
+        let read = browse
+            .resource_representation(&resource_id, checksum)
+            .await
+            .expect("it is read");
+        assert_eq!(read.data.0, bytes);
+    }
+
+    let nowhere = test
+        .client
+        .yield_
+        .representation(&as_id("res-2"), a_drawing())
+        .await
+        .expect_err("nobody stored it");
+    assert_eq!(nowhere.status, Some(404));
+}
+
+/// A resource holds the same bytes once. A file added of bytes it holds
+/// already, its display's or another's, stores nothing, and is answered with
+/// the representation that holds them, whatever the upload stated.
+#[tokio::test]
+async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_not_stored() {
+    let content = InMemoryContent::new();
+    let seeded: ResourceId = as_id("res-1");
+    content.seed(
+        &seeded,
+        ResourceRepresentation {
+            data: Binary("test".into()),
+            content_type: "image/png".to_owned(),
+        },
+    );
+    let held = content
+        .put_representation(&seeded, a_drawing())
+        .await
+        .expect("it holds them")
+        .representation;
+    // Nobody said where the display is stored, so nothing says it.
+    assert_eq!(
+        held,
+        Representation {
+            rel: Some(RepresentationRel::Display),
+            checksum: Some(CHECKSUM_OF_TEST.to_owned()),
+            byte_size: Some(4),
+            ..Representation::new("image/png")
+        }
+    );
+    let read = content
+        .get_binary(&seeded, Some(CHECKSUM_OF_TEST))
+        .await
+        .expect("it is read");
+    assert_eq!(read.content_type, "image/png");
+
+    let again = |bytes: &'static str| {
+        PutRepresentationRequest::new(
+            byte_source_of(bytes),
+            "text/plain",
+            AddedRepresentationRole::Other,
+            "file://again.txt",
+        )
+    };
+    let made = content
+        .put_binary(PutBinaryRequest {
+            representations: Some(vec![a_drawing(), again("test")]),
+            ..PutBinaryRequest::new(
+                "Sketch",
+                byte_source_of("picture"),
+                "image/png",
+                "file://sketch.png",
+            )
+        })
+        .await
+        .expect("it was stored")
+        .resource_id;
+    for (bytes, rel, storage_uri, media_type) in [
+        (
+            "test",
+            RepresentationRel::Source,
+            "file://sketch.drawing",
+            "application/vnd.apple.drawing",
+        ),
+        (
+            "picture",
+            RepresentationRel::Display,
+            "file://sketch.png",
+            "image/png",
+        ),
+    ] {
+        let held = content
+            .put_representation(&made, again(bytes))
+            .await
+            .expect("it holds them")
+            .representation;
+        assert_eq!(held.rel, Some(rel));
+        assert_eq!(held.storage_uri.as_deref(), Some(storage_uri));
+        assert_eq!(held.media_type, media_type);
+        let read = content
+            .get_binary(&made, held.checksum.as_deref())
+            .await
+            .expect("it is read");
+        assert_eq!(read.content_type, media_type);
+        assert_eq!(read.data.0, bytes);
+    }
+}
+
+/// A file is added for one of the roles the protocol states, and its
+/// representation says the same one.
+#[tokio::test]
+async fn a_file_added_for_any_role_is_a_representation_for_that_role() {
+    let content = InMemoryContent::new();
+    let resource_id: ResourceId = as_id("res-1");
+    content.seed(
+        &resource_id,
+        ResourceRepresentation {
+            data: Binary("picture".into()),
+            content_type: "image/png".to_owned(),
+        },
+    );
+    let stated = protocol_data::schema(
+        &protocol::root(),
+        "https://xynolog.org/protocol/AddedRepresentationRole.json",
+    )
+    .expect("the schema is read");
+    let roles: Vec<AddedRepresentationRole> =
+        serde_json::from_value(stated["enum"].clone()).expect("each is a role");
+    assert!(!roles.is_empty());
+    for role in roles {
+        let added = content
+            .put_representation(
+                &resource_id,
+                PutRepresentationRequest::new(
+                    byte_source_of(role.as_str()),
+                    "text/plain",
+                    role,
+                    "file://a.txt",
+                ),
+            )
+            .await
+            .expect("it was stored");
+        assert_eq!(
+            added.representation.rel.map(|rel| rel.as_str()),
+            Some(role.as_str())
+        );
+    }
+}
+
+/// An upload sends no empty language, so a file added with one has none.
+#[tokio::test]
+async fn a_file_added_with_an_empty_language_has_none() {
+    let content = InMemoryContent::new();
+    let resource_id: ResourceId = as_id("res-1");
+    content.seed(
+        &resource_id,
+        ResourceRepresentation {
+            data: Binary("picture".into()),
+            content_type: "image/png".to_owned(),
+        },
+    );
+    let added = content
+        .put_representation(
+            &resource_id,
+            PutRepresentationRequest {
+                language: Some(String::new()),
+                ..a_drawing()
+            },
+        )
+        .await
+        .expect("it was stored");
+    assert_eq!(added.representation.language, None);
 }
 
 /// An opening of a source given `pieces`, counted released when it is

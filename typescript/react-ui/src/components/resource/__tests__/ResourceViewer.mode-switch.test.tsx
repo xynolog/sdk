@@ -60,6 +60,7 @@ const mockResource: ResourceDescriptor & { content: string } = {
     {
       mediaType: 'text/plain',
       byteSize: 100,
+      rel: 'display',
     },
   ],
   content: 'This is test content for mode switching.',

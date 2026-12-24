@@ -34,14 +34,19 @@ import xynolog.identifiers.ResourceId;
 import xynolog.transport.Heard;
 import xynolog.transport.Refused;
 import xynolog.transport.Upload;
+import xynolog.types.AddRepresentationResponse;
+import xynolog.types.AddedRepresentationRole;
 import xynolog.types.BeckonFocusEvent;
 import xynolog.types.ByteSource;
 import xynolog.types.ByteSources;
+import xynolog.types.CreateResourceResponse;
 import xynolog.types.EmptyObject;
 import xynolog.types.FrameAddEntityTypeCommand;
 import xynolog.types.FrameRefusal;
 import xynolog.types.FrameRefusalReason;
 import xynolog.types.PutBinaryRequest;
+import xynolog.types.PutRepresentationRequest;
+import xynolog.types.RepresentationRel;
 import xynolog.types.ResourceRepresentation;
 import xynolog.types.ResourceRepresentationStream;
 import xynolog.types.StatusResponse;
@@ -144,18 +149,23 @@ final class WireTest {
                 HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
                 HttpContentTransport content = new HttpContentTransport(transport)) {
             ByteSource file = ByteSources.byteSourceOf("the bytes".getBytes(UTF_8));
+            PutRepresentationRequest thumbnail = PutRepresentationRequest.builder(ByteSources.byteSourceOf("small".getBytes(UTF_8)), "image/png", AddedRepresentationRole.Thumbnail, "file://notes.png").build();
             PutBinaryRequest request = PutBinaryRequest.builder("Notes", file, "text/plain", "file://notes.txt")
+                    .representations(List.of(thumbnail))
                     .language("en")
                     .entityTypes(List.of("Concept"))
                     .sourceResourceId(new ResourceId("res-1"))
                     .build();
             assertEquals(request, PutBinaryRequest.builder("Notes", file, "text/plain", "file://notes.txt")
-                    .language("en").entityTypes(List.of("Concept")).sourceResourceId(new ResourceId("res-1")).build());
-            try (Upload upload = content.putBinary(request)) {
+                    .representations(List.of(thumbnail)).language("en").entityTypes(List.of("Concept")).sourceResourceId(new ResourceId("res-1")).build());
+            try (Upload<CreateResourceResponse> upload = content.putBinary(request)) {
                 assertEquals(new ResourceId("res-2"), upload.awaitFuture().get(10, SECONDS).getResourceId());
             }
             String sent = new String(gateway.uploaded.get(10, SECONDS), UTF_8);
-            assertTrue(sent.contains("the bytes") && sent.contains("Concept") && sent.contains("res-1"), sent);
+            assertTrue(sent.contains("the bytes") && sent.contains("Concept") && sent.contains("res-1") && sent.contains("small"), sent);
+            try (Upload<AddRepresentationResponse> upload = content.putRepresentation(new ResourceId("res-1"), thumbnail)) {
+                assertEquals(RepresentationRel.Thumbnail, upload.awaitFuture().get(10, SECONDS).getRepresentation().getRel());
+            }
         }
     }
 
@@ -164,11 +174,11 @@ final class WireTest {
         try (Gateway gateway = new Gateway();
                 HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow(null), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming());
                 HttpContentTransport content = new HttpContentTransport(transport)) {
-            ResourceRepresentation whole = content.getBinaryFuture(new ResourceId("res-1")).get(10, SECONDS);
+            ResourceRepresentation whole = content.getBinaryFuture(new ResourceId("res-1"), null).get(10, SECONDS);
             assertEquals("text/plain", whole.getContentType());
             assertEquals("the bytes", new String(whole.getData().getValue(), UTF_8));
 
-            ResourceRepresentationStream stream = content.getBinaryStreamFuture(new ResourceId("res-1")).get(10, SECONDS);
+            ResourceRepresentationStream stream = content.getBinaryStreamFuture(new ResourceId("res-1"), null).get(10, SECONDS);
             ByteArrayOutputStream read = new ByteArrayOutputStream();
             CompletableFuture<Void> ended = new CompletableFuture<>();
             stream.getStream().asPublisher().subscribe(new Flow.Subscriber<>() {

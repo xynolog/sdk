@@ -16,6 +16,7 @@ internal sealed record GatewayRoute(global::System.Net.Http.HttpMethod Method, s
     internal static readonly GatewayRoute EmitOnBus = new(global::System.Net.Http.HttpMethod.Post, "/bus/emit");
     internal static readonly GatewayRoute UploadResource = new(global::System.Net.Http.HttpMethod.Post, "/resources");
     internal static readonly GatewayRoute GetResourceRepresentation = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}");
+    internal static readonly GatewayRoute UploadRepresentation = new(global::System.Net.Http.HttpMethod.Post, "/resources/{id}/representations");
     internal static readonly GatewayRoute GetResourceJsonLd = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/jsonld");
     internal static readonly GatewayRoute GetResourceAnnotations = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/annotations");
     internal static readonly GatewayRoute GetResourceAnchoredText = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/anchored-text");
@@ -39,6 +40,8 @@ internal static class GatewayMedia
     internal const string UploadResourceSends = "multipart/form-data";
     internal const string UploadResourceAnswers = "application/json";
     internal const string GetResourceRepresentationAnswers = "*/*";
+    internal const string UploadRepresentationSends = "multipart/form-data";
+    internal const string UploadRepresentationAnswers = "application/json";
     internal const string GetResourceJsonLdAnswers = "application/ld+json";
     internal const string GetResourceAnnotationsAnswers = "application/json";
     internal const string GetResourceAnchoredTextAnswers = "application/json";
@@ -60,10 +63,17 @@ internal static class GatewayResponseHeader
     internal const string WwwAuthenticate = "WWW-Authenticate";
 }
 
-internal static class UploadField
+internal static class GatewayQueryParameter
+{
+    internal const string Checksum = "checksum";
+}
+
+internal static class ResourceUploadField
 {
     internal const string Name = "name";
     internal const string File = "file";
+    internal const string Representation = "representation";
+    internal const string RepresentationFields = "representationFields";
     internal const string Format = "format";
     internal const string StorageUri = "storageUri";
     internal const string Language = "language";
@@ -77,6 +87,15 @@ internal static class UploadField
     internal const string IsDraft = "isDraft";
     internal const string CloneToken = "cloneToken";
     internal const string ArchiveOriginal = "archiveOriginal";
+}
+
+internal static class RepresentationUploadField
+{
+    internal const string Format = "format";
+    internal const string Rel = "rel";
+    internal const string StorageUri = "storageUri";
+    internal const string Language = "language";
+    internal const string File = "file";
 }
 
 internal static class BusFrameMember

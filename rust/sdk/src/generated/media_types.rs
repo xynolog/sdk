@@ -579,6 +579,17 @@ pub const MEDIA_TYPES: &[MediaTypeCapabilities] = &[
         generatable: false,
     },
     MediaTypeCapabilities {
+        media_type: "application/vnd.apple.drawing",
+        extension: ".drawing",
+        label: "Apple Pencil drawing",
+        render: RenderMode::None,
+        anchoring: AnchoringModel::None,
+        text_source: TextSource::None,
+        authorable: false,
+        uploadable: true,
+        generatable: false,
+    },
+    MediaTypeCapabilities {
         media_type: "video/mp4",
         extension: ".mp4",
         label: "MP4 video",

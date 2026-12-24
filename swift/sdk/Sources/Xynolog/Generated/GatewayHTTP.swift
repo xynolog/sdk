@@ -30,6 +30,9 @@ public struct GatewayRoute: Sendable {
   public static let uploadResource = GatewayRoute(method: "POST", path: "/resources")
   /// `getResourceRepresentation`.
   public static let getResourceRepresentation = GatewayRoute(method: "GET", path: "/resources/{id}")
+  /// `uploadRepresentation`.
+  public static let uploadRepresentation = GatewayRoute(
+    method: "POST", path: "/resources/{id}/representations")
   /// `getResourceJsonLd`.
   public static let getResourceJsonLd = GatewayRoute(method: "GET", path: "/resources/{id}/jsonld")
   /// `getResourceAnnotations`.
@@ -59,6 +62,9 @@ public struct ArchivistRoute: Sendable {
   /// `getResourceContent`.
   public static let getResourceContent = ArchivistRoute(
     method: "GET", path: "/resources/{id}/content")
+  /// `storeRepresentation`.
+  public static let storeRepresentation = ArchivistRoute(
+    method: "POST", path: "/resources/{id}/representations")
   /// `getResourceJsonLd`.
   public static let getResourceJsonLd = ArchivistRoute(
     method: "GET", path: "/resources/{id}/jsonld")
@@ -105,6 +111,8 @@ public enum GatewayMedia {
   public static let uploadResourceSends = "multipart/form-data"
   public static let uploadResourceAnswers = "application/json"
   public static let getResourceRepresentationAnswers = "*/*"
+  public static let uploadRepresentationSends = "multipart/form-data"
+  public static let uploadRepresentationAnswers = "application/json"
   public static let getResourceJsonLdAnswers = "application/ld+json"
   public static let getResourceAnnotationsAnswers = "application/json"
   public static let getResourceAnchoredTextAnswers = "application/json"
@@ -126,10 +134,17 @@ public enum GatewayResponseHeader {
   public static let wwwAuthenticate = "WWW-Authenticate"
 }
 
-/// A member of an upload (`ResourceUpload`), by the name it is sent under.
-public enum UploadField: String, Sendable, CaseIterable {
+/// Each query parameter the gateway's operations take.
+public enum GatewayQueryParameter {
+  public static let checksum = "checksum"
+}
+
+/// A member of a `ResourceUpload`, by the name it is sent under.
+public enum ResourceUploadField: String, Sendable, CaseIterable {
   case name
   case file
+  case representation
+  case representationFields
   case format
   case storageUri
   case language
@@ -143,6 +158,15 @@ public enum UploadField: String, Sendable, CaseIterable {
   case isDraft
   case cloneToken
   case archiveOriginal
+}
+
+/// A member of a `RepresentationUpload`, by the name it is sent under.
+public enum RepresentationUploadField: String, Sendable, CaseIterable {
+  case format
+  case rel
+  case storageUri
+  case language
+  case file
 }
 
 /// The form a service account posts with a client secret, each member by its name, in the schema's

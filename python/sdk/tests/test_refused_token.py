@@ -23,7 +23,14 @@ from xynolog.http import HttpTransport, TransportTiming
 from xynolog.http.exchange import refusal
 from xynolog.identifiers import ResourceId
 from xynolog.transport import UploadProgress, byte_source_of
-from xynolog.types import PutBinaryRequest, RetryBudget, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted
+from xynolog.types import (
+    PutBinaryRequest,
+    PutRepresentationRequest,
+    RetryBudget,
+    UploadProgressFinished,
+    UploadProgressProgress,
+    UploadProgressStarted,
+)
 from xynolog.watched import Variable, reached
 
 QUICK = TransportTiming(
@@ -422,6 +429,36 @@ def test_an_upload_refused_is_sent_again_whole_and_its_progress_is_reported_once
                 assert len(progress) >= 4
             finally:
                 await transport.close()
+
+    run(scenario())
+
+
+def test_a_file_added_to_a_resource_is_sent_again_whole_with_the_token_its_refusal_was_answered_with() -> None:
+    source = Source("stale", "fresh")
+    path = "/resources/res-1/representations"
+
+    async def scenario() -> None:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("POST", path)] = [REFUSED]
+            async with HttpTransport(
+                gateway.origin, token=source.token, refresher=source.refresh, channels=(), timing=TransportTiming()
+            ) as transport:
+                failures = transport.failures()
+                added = await soon(
+                    transport.content.put_representation(
+                        ResourceId("res-1"),
+                        PutRepresentationRequest(
+                            file=byte_source_of(b"# A page"), format="text/markdown", rel="source", storage_uri="file://a.md"
+                        ),
+                    )
+                )
+                assert added.representation.storage_uri == "file://a.md"
+                assert sent_with(gateway, "POST", path) == ["Bearer stale", "Bearer fresh"]
+                assert source.asked == ["stale"]
+                refused, accepted = gateway.of("POST", path)
+                assert refused.headers["idempotency-key"] == accepted.headers["idempotency-key"]
+                assert refused.body == accepted.body
+                assert await nothing_reported(failures)
 
     run(scenario())
 

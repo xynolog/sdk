@@ -38,9 +38,6 @@ let wrappers =
     ("Typed", "xynolog.bus");
   ]
 
-(* What an [Upload] gives once awaited (xynolog/transport.py). *)
-let upload_gives = "CreateResourceResponse"
-
 let rec read_only = function
   | P.Subscript (P.Name "list", items) ->
       P.Subscript (P.Name "Sequence", read_only_items items)
@@ -75,13 +72,7 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> P.sub "Cached" [ P.item (returned m) ]
     | Stream, _ -> P.sub "Running" [ P.item (returned m) ]
     | Delegation, _ -> P.sub "Delegation" [ P.item (returned m) ]
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as transport.py types it. *)
-        if returned m <> P.Name upload_gives then
-          refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
-            m.namespace m.name upload_gives;
-        P.Name "Upload"
+    | Upload, _ -> P.sub "Upload" [ P.item (returned m) ]
     | Claims, _ -> P.Name "Claims"
     | Events, _ -> P.sub "Typed" [ P.item (returned m) ]
   in

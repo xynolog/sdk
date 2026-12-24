@@ -13,7 +13,7 @@ internal enum class TextSource(
     None("none"),
 }
 
-/** The registry, in its own order: 63 media types. */
+/** The registry, in its own order: 64 media types. */
 internal val MEDIA_TYPES: List<MediaType> = listOf(
     MediaType("text/markdown", ".md", TextSource.Decode, true, true),
     MediaType("text/plain", ".txt", TextSource.Decode, true, true),
@@ -62,6 +62,7 @@ internal val MEDIA_TYPES: List<MediaType> = listOf(
     MediaType("image/bmp", ".bmp", TextSource.None, false, false),
     MediaType("image/tiff", ".tiff", TextSource.None, false, false),
     MediaType("image/x-icon", ".ico", TextSource.None, false, false),
+    MediaType("application/vnd.apple.drawing", ".drawing", TextSource.None, false, false),
     MediaType("video/mp4", ".mp4", TextSource.None, false, false),
     MediaType("video/mpeg", ".mpeg", TextSource.None, false, false),
     MediaType("video/webm", ".webm", TextSource.None, false, false),

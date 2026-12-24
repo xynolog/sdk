@@ -56,7 +56,12 @@ let await_open client =
 
 type observation =
   | Bus of string * string option * Yojson.Safe.t
-  | Http of string * string * string
+  | Http of {
+      meth : string;
+      path : string;
+      query : (string * string) list;
+      body : string;
+    }
 
 module Surface = Xynolog.Protocol_data.Client_surface
 
@@ -75,6 +80,41 @@ let seen : Surface.item_via -> seen = function
       On_bus channel
   | Content { content = operation } | Gateway { gateway = operation } ->
       Over_http operation
+
+(* The form [body] carries what an upload [sends]: each text under its own
+   name, the bytes of its file, and those of each further one, with what the
+   upload states of them. *)
+let check_form body sends =
+  let part name head value =
+    let part = "name=\"" ^ name ^ "\"" ^ head ^ "\r\n\r\n" ^ value ^ "\r\n" in
+    let rec contains i =
+      i + String.length part <= String.length body
+      && (String.sub body i (String.length part) = part || contains (i + 1))
+    in
+    if not (contains 0) then Alcotest.fail ("missing multipart field " ^ name)
+  in
+  let file name value =
+    part name "; filename=\"upload\"\r\nContent-Type: application/octet-stream"
+      value
+  in
+  List.iter
+    (function
+      | "resourceId", _ -> ()
+      | "content", value -> file "file" (J.to_string value)
+      | "representations", further ->
+          let further = J.to_list further in
+          List.iter
+            (fun added -> file "representation" (string "content" added))
+            further;
+          part "representationFields" ""
+            (json
+               (`List
+                  (List.map
+                     (fun added ->
+                       `Assoc (List.remove_assoc "content" (fields added)))
+                     further)))
+      | name, value -> part name "" (J.to_string value))
+    (fields sends)
 
 let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   Switch.run @@ fun sw ->
@@ -115,7 +155,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   let correlation = row.correlation_id in
   let sends = resolved row.sends in
   let remaining = ref (Option.to_list (Option.map resolved row.answers)) in
-  let call ~sw:_ ~meth ~path ~headers:_ ~body =
+  let call ~sw:_ ~meth ~path ~query ~headers:_ ~body =
     let body = Served_body.text body in
     let response status body =
       (status, [ ("content-type", "text/plain") ], Eio.Flow.string_source body)
@@ -147,9 +187,14 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         | _ -> ());
         response 202 {|{"subscribers":3}|}
     | _ ->
-        Eio.Stream.add stream (Http (meth, path, body));
+        Eio.Stream.add stream (Http { meth; path; query; body });
         if meth = "POST" && path = "/resources" then
           response 202 {|{"resourceId":"uploaded"}|}
+        else if
+          meth = "POST" && String.ends_with ~suffix:"/representations" path
+        then
+          response 202
+            {|{"representation":{"mediaType":"text/plain","rel":"other"}}|}
         else response 200 {|{"annotations":[]}|}
   in
   let on_event = function
@@ -192,13 +237,11 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   let notify channel to_json event =
     Eio.Stream.add stream (Bus (channel, None, written to_json event))
   in
-  let send_upload data =
-    ignore
-      (Upload.await
-         (C.Yield.resource client
-            (Upload_request.of_json data
-               ~file:(Byte_source.byte_source_of (string "file" data)))
-            ~on_progress:ignore))
+  let file data = Byte_source.byte_source_of (string "file" data) in
+  let uploaded upload =
+    match Upload.await (upload ~on_progress:ignore) with
+    | Ok _ -> ()
+    | Error (failure : Request_failure.t) -> Alcotest.fail failure.message
   in
   let invoke () =
     match name with
@@ -238,11 +281,15 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "browse.resourceAnchoredText" ->
         ignore (C.Browse.resource_anchored_text client (resource ()))
     | "browse.resourceRepresentation" ->
-        ignore (C.Browse.resource_representation client (resource ()))
+        ignore
+          (C.Browse.resource_representation client
+             ?checksum:(given "checksum" J.to_string)
+             (resource ()))
     | "browse.resourceRepresentationStream" ->
         ignore
-          (C.Browse.resource_representation_stream client (resource ())
-             (fun _ -> ()))
+          (C.Browse.resource_representation_stream client
+             ?checksum:(given "checksum" J.to_string) (resource ()) (fun _ ->
+               ()))
     | "browse.resourceEvents" ->
         ignore (C.Browse.resource_events client (resource ()))
     | "browse.annotationHistory" ->
@@ -357,7 +404,16 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
                   (given "filters" (fun v ->
                        get (Records.Resource_search_filters.of_json v)))
                 (string "search" args)))
-    | "yield.resource" -> send_upload (field "data" args)
+    | "yield.resource" ->
+        let data = field "data" args in
+        uploaded
+          (C.Yield.resource client
+             (Upload_request.of_json data ~file:(file data) ~further:file))
+    | "yield.representation" ->
+        let data = field "data" args in
+        uploaded
+          (C.Yield.representation client (resource ())
+             (Upload_request.representation_of_json data ~file:(file data)))
     | "yield.delegate" ->
         let _release =
           C.Yield.delegate client
@@ -472,6 +528,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           | "getAnchoredText" -> ("GET", "/resources/" ^ id ^ "/anchored-text")
           | "getBinary" | "getBinaryStream" -> ("GET", "/resources/" ^ id)
           | "putBinary" -> ("POST", "/resources")
+          | "putRepresentation" ->
+              ("POST", "/resources/" ^ id ^ "/representations")
           | "getCurrentUser" -> ("GET", "/api/users/me")
           | "getMediaToken" -> ("POST", "/api/tokens/media")
           | "getProtectedResourceMetadata" ->
@@ -481,27 +539,21 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           | _ -> failwith "unknown HTTP surface operation"
         in
         match next () with
-        | Http (meth, path, body) ->
+        | Http { meth; path; query; body } -> (
             Alcotest.(check (pair string string))
               "HTTP request" expected (meth, path);
-            if path = "/api/tokens/media" then
-              check "HTTP payload" sends (Yojson.Safe.from_string body);
-            if path = "/resources" then
-              List.iter
-                (fun (name, value) ->
-                  let value = J.to_string value in
-                  let substring =
-                    if name = "content" then "\r\n\r\n" ^ value ^ "\r\n"
-                    else "name=\"" ^ name ^ "\"\r\n\r\n" ^ value ^ "\r\n"
-                  in
-                  let rec contains i =
-                    i + String.length substring <= String.length body
-                    && (String.sub body i (String.length substring) = substring
-                       || contains (i + 1))
-                  in
-                  if not (contains 0) then
-                    Alcotest.fail ("missing multipart field " ^ name))
-                (fields sends)
+            Alcotest.(check (list (pair string string)))
+              "HTTP query"
+              (Option.to_list
+                 (Option.map
+                    (fun checksum -> ("checksum", checksum))
+                    (option_text "checksum" sends)))
+              query;
+            match operation with
+            | "getMediaToken" ->
+                check "HTTP payload" sends (Yojson.Safe.from_string body)
+            | "putBinary" | "putRepresentation" -> check_form body sends
+            | _ -> ())
         | _ -> failwith "expected an HTTP request")
   in
   let expected () =

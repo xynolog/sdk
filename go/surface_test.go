@@ -218,6 +218,45 @@ func optional[T any](a args, name string) *T {
 	return &value
 }
 
+// statedFile is a file beside a resource's display as a case states it, its
+// bytes as text.
+type statedFile struct {
+	File       string                      `json:"file"`
+	Format     string                      `json:"format"`
+	Rel        api.AddedRepresentationRole `json:"rel"`
+	StorageURI string                      `json:"storageUri"`
+}
+
+func (f statedFile) request() api.PutRepresentationRequest {
+	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte(f.File)), Format: f.Format, Rel: f.Rel, StorageUri: f.StorageURI}
+}
+
+// contentOf is the text an upload was given as source.
+func contentOf(t *testing.T, why string, source api.ByteSource) string {
+	t.Helper()
+	produced, ok := source.(api.ProducedBytes)
+	if !ok {
+		t.Fatalf("%s: the upload's source is a %T, not the produced bytes it was given", why, source)
+	}
+	opened, err := produced.Open()
+	if err != nil {
+		t.Fatalf("%s: the upload's source does not open: %v", why, err)
+	}
+	defer opened.Close()
+	content, err := io.ReadAll(opened)
+	if err != nil {
+		t.Fatalf("%s: the upload's source does not read: %v", why, err)
+	}
+	return string(content)
+}
+
+// givenFile is what an upload was given of a file beside a display, as a case
+// states what is sent.
+func givenFile(t *testing.T, why string, file api.PutRepresentationRequest) map[string]any {
+	t.Helper()
+	return map[string]any{"content": contentOf(t, why, file.File), "format": file.Format, "rel": file.Rel, "storageUri": file.StorageUri}
+}
+
 // call is one method called as a case states: what it does is the test's
 // to hold; what it returns, nobody's.
 type call func(ctx context.Context, c *xynolog.Client, a args)
@@ -262,10 +301,10 @@ var calls = map[string]call{
 		_, _ = c.Browse.ResourceAnchoredText(ctx, a.rid("resourceId"))
 	},
 	"browse.resourceRepresentation": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Browse.ResourceRepresentation(ctx, a.rid("resourceId"))
+		_, _ = c.Browse.ResourceRepresentation(ctx, a.rid("resourceId"), optional[string](a, "checksum"))
 	},
 	"browse.resourceRepresentationStream": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Browse.ResourceRepresentationStream(ctx, a.rid("resourceId"))
+		_, _ = c.Browse.ResourceRepresentationStream(ctx, a.rid("resourceId"), optional[string](a, "checksum"))
 	},
 	"browse.resourceEvents": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Browse.ResourceEvents(ctx, a.rid("resourceId"))
@@ -335,13 +374,27 @@ var calls = map[string]call{
 	},
 	"yield.resource": func(ctx context.Context, c *xynolog.Client, a args) {
 		var data struct {
-			Name       string `json:"name"`
-			File       string `json:"file"`
-			Format     string `json:"format"`
-			StorageURI string `json:"storageUri"`
+			Name            string        `json:"name"`
+			File            string        `json:"file"`
+			Format          string        `json:"format"`
+			StorageURI      string        `json:"storageUri"`
+			Representations *[]statedFile `json:"representations"`
 		}
 		a.into("data", &data)
-		_, _ = c.Yield.Resource(ctx, api.PutBinaryRequest{Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}).Wait(ctx)
+		request := api.PutBinaryRequest{Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}
+		if data.Representations != nil {
+			further := []api.PutRepresentationRequest{}
+			for _, stated := range *data.Representations {
+				further = append(further, stated.request())
+			}
+			request.Representations = &further
+		}
+		_, _ = c.Yield.Resource(ctx, request).Wait(ctx)
+	},
+	"yield.representation": func(ctx context.Context, c *xynolog.Client, a args) {
+		var data statedFile
+		a.into("data", &data)
+		_, _ = c.Yield.Representation(ctx, a.rid("resourceId"), data.request()).Wait(ctx)
 	},
 	"yield.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Yield.Delegate(decodeInto[api.GenerationJobParams](a, a.given["params"]), optional[int](a, "stallDeadlineMs")).Wait(ctx)
@@ -605,24 +658,27 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 			}
 			return xynologtest.ContentCall{}, false
 		})
-		given := map[string]any{"resourceId": made.Resource.String()}
-		if made.Put != nil {
-			produced, ok := made.Put.File.(api.ProducedBytes)
-			if !ok {
-				t.Fatalf("%s: the upload's source is a %T, not the produced bytes it was given", why, made.Put.File)
-			}
-			opened, err := produced.Open()
-			if err != nil {
-				t.Fatalf("%s: the upload's source does not open: %v", why, err)
-			}
-			content, err := io.ReadAll(opened)
-			opened.Close()
-			if err != nil {
-				t.Fatalf("%s: the upload's source does not read: %v", why, err)
-			}
-			given = map[string]any{"name": made.Put.Name, "content": string(content), "format": made.Put.Format, "storageUri": made.Put.StorageUri}
+		var given map[string]any
+		switch {
+		case made.Put != nil:
+			given = map[string]any{"name": made.Put.Name, "content": contentOf(t, why, made.Put.File), "format": made.Put.Format, "storageUri": made.Put.StorageUri}
 			if made.Put.CloneToken != nil {
 				given["cloneToken"] = *made.Put.CloneToken
+			}
+			if made.Put.Representations != nil {
+				var further []any
+				for _, file := range *made.Put.Representations {
+					further = append(further, givenFile(t, why, file))
+				}
+				given["representations"] = further
+			}
+		case made.Added != nil:
+			given = givenFile(t, why, *made.Added)
+			given["resourceId"] = made.Resource.String()
+		default:
+			given = map[string]any{"resourceId": made.Resource.String()}
+			if made.Checksum != nil {
+				given["checksum"] = *made.Checksum
 			}
 		}
 		if made.Operation != named {

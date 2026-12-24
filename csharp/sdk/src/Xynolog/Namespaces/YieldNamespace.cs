@@ -8,7 +8,7 @@ using static Xynolog.Resources.ResourceReaders;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Creating resources: by upload, by a generation delegated as a job, by cloning.</summary>
+/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them.</summary>
 internal sealed class YieldNamespace : IYieldNamespace
 {
     private readonly JobFollower follower;
@@ -25,8 +25,15 @@ internal sealed class YieldNamespace : IYieldNamespace
         this.content = content;
     }
 
-    /// <summary>Uploads a new resource, reporting its progress and then the id of the resource created.</summary>
-    public Upload Resource(PutBinaryRequest data, CancellationToken cancellation = default) => new(content, data, cancellation);
+    /// <summary>Uploads a new resource, with the further files it states, reporting its progress and then the id of the
+    /// resource created.</summary>
+    public Upload<CreateResourceResponse> Resource(PutBinaryRequest data, CancellationToken cancellation = default) =>
+        new((progress, stopping) => content.UploadAsync(data, progress, stopping), cancellation);
+
+    /// <summary>Uploads one more file of a resource, beside its display, reporting its progress and then the resource's
+    /// id. Awaited, it gives the representation as the resource holds it.</summary>
+    public Upload<AddRepresentationResponse> Representation(ResourceId resourceId, PutRepresentationRequest data, CancellationToken cancellation = default) =>
+        new((progress, stopping) => content.PutRepresentationAsync(resourceId, data, progress, stopping), cancellation);
 
     /// <summary>Asks for a token, good until it expires, from which the resource can be cloned.</summary>
     public async Task<CloneResourceWithTokenResponse> CloneTokenAsync(ResourceId resourceId, CancellationToken cancellation = default) =>

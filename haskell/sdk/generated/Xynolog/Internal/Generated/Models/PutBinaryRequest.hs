@@ -9,6 +9,7 @@ import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ByteSource
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.OneOrMoreAgents
+import Xynolog.Internal.Generated.Models.PutRepresentationRequest
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.ResourceOrigin
 
@@ -18,6 +19,7 @@ data PutBinaryRequest = PutBinaryRequest
     putBinaryRequestFormat :: Text,
     putBinaryRequestStorageUri :: Text,
     putBinaryRequestLanguage :: Maybe Text,
+    putBinaryRequestRepresentations :: Maybe [PutRepresentationRequest],
     putBinaryRequestEntityTypes :: Maybe [Text],
     putBinaryRequestSourceAnnotationId :: Maybe AnnotationId,
     putBinaryRequestSourceResourceId :: Maybe ResourceId,

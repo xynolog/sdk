@@ -22,7 +22,8 @@ spanBusEmit = "bus.emit:{channel}"
 spanBusRecv :: Text
 spanBusRecv = "bus.recv:{channel}"
 
--- | An upload.
+-- | An upload: of a resource, with its further files if it has any, or of one
+-- more representation of a resource.
 spanContentPut :: Text
 spanContentPut = "content.put"
 

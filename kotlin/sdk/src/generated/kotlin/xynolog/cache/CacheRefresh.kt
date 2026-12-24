@@ -125,6 +125,8 @@ internal enum class CacheRefreshTrigger(
     YieldUpdated("yield:updated"),
     YieldCloned("yield:cloned"),
     YieldMoved("yield:moved"),
+    YieldRepresentationAdded("yield:representation-added"),
+    YieldRepresentationRemoved("yield:representation-removed"),
     FrameEntityTypeAdded("frame:entity-type-added"),
     FrameTagSchemaAdded("frame:tag-schema-added"),
 }
@@ -177,6 +179,12 @@ internal val CACHE_REFRESH: Map<CacheRefreshTrigger, List<CacheRefresh>> = mapOf
     CacheRefreshTrigger.YieldMoved to listOf(
         CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
     ),
+    CacheRefreshTrigger.YieldRepresentationAdded to listOf(
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+    ),
+    CacheRefreshTrigger.YieldRepresentationRemoved to listOf(
+        CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(listOf("resourceId"), null), null, listOf(CacheQuery.Resource, CacheQuery.Resources, CacheQuery.MatchedResources), listOf(), listOf(), null),
+    ),
     CacheRefreshTrigger.FrameEntityTypeAdded to listOf(
         CacheRefresh(CacheRefreshReach.Subject, CacheRefreshNames(null, null), null, listOf(CacheQuery.EntityTypes), listOf(), listOf(), null),
     ),
@@ -200,6 +208,8 @@ internal val CACHE_REFRESH_CHANNELS: Map<String, CacheRefreshChannel> = mapOf(
     "yield:updated" to CacheRefreshChannel(CacheRefreshTrigger.YieldUpdated) { decoded(Channels.YIELD_UPDATED, it) },
     "yield:cloned" to CacheRefreshChannel(CacheRefreshTrigger.YieldCloned) { decoded(Channels.YIELD_CLONED, it) },
     "yield:moved" to CacheRefreshChannel(CacheRefreshTrigger.YieldMoved) { decoded(Channels.YIELD_MOVED, it) },
+    "yield:representation-added" to CacheRefreshChannel(CacheRefreshTrigger.YieldRepresentationAdded) { decoded(Channels.YIELD_REPRESENTATION_ADDED, it) },
+    "yield:representation-removed" to CacheRefreshChannel(CacheRefreshTrigger.YieldRepresentationRemoved) { decoded(Channels.YIELD_REPRESENTATION_REMOVED, it) },
     "frame:entity-type-added" to CacheRefreshChannel(CacheRefreshTrigger.FrameEntityTypeAdded) { decoded(Channels.FRAME_ENTITY_TYPE_ADDED, it) },
     "frame:tag-schema-added" to CacheRefreshChannel(CacheRefreshTrigger.FrameTagSchemaAdded) { decoded(Channels.FRAME_TAG_SCHEMA_ADDED, it) },
 )

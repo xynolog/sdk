@@ -9,7 +9,8 @@ import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, catch, displayException, try)
 import Control.Monad (forM_, unless, void)
-import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', toJSON, withObject, (.:))
+import Crypto.Hash (Digest, SHA256, hash)
+import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', object, toJSON, withObject, (.:), (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither, parseJSON)
@@ -19,7 +20,7 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
-import Streaming (Of, Stream)
+import Streaming (Of (..), Stream)
 import Streaming.Prelude qualified as Stream
 import System.FilePath ((</>))
 import System.Timeout (timeout)
@@ -80,32 +81,62 @@ withAnswers fixtures answerOverride action = do
   ids <- newTVarIO (0 :: Integer)
   inputCell <- newEmptyTMVarIO
   let clock = Bus.BusOptions (pure 0) (\_ -> atomically retry) (atomically $ do modifyTVar' ids (+ 1); T.pack . show <$> readTVar ids)
-      recordContent name identity = atomically (writeTQueue calls (Called ("content:" <> name) (Object (KM.singleton "resourceId" (toJSON identity)))))
+      record name sent = atomically (writeTQueue calls (Called ("content:" <> name) (object sent)))
+      stating name = maybe [] (\value -> [name .= value])
+      bytesOf source = case source of
+        Held path -> Bytes.readFile path
+        Produced {byteSourceOpen = opening} -> do
+          captured <- newEmptyTMVarIO
+          opening $ \popper -> do
+            let readAll = do chunk <- popper; if Bytes.null chunk then pure Bytes.empty else (chunk <>) <$> readAll
+            readAll >>= atomically . putTMVar captured
+          atomically (takeTMVar captured)
+      -- A file beside the display: its bytes, and what is stated of it.
+      added (PutRepresentationRequest file format rel storageUri language) = do
+        bytes <- bytesOf file
+        pure (bytes, ["format" .= format, "rel" .= rel, "storageUri" .= storageUri] <> stating "language" language)
+      uploading :: (UploadProgress -> IO ()) -> Integer -> ResourceId -> answer -> IO answer
+      uploading progress size identity answer = do
+        progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted (Just size)))
+        progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress size (Just size)))
+        progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished identity))
+        pure answer
+      sizeOf = toInteger . Bytes.length
       contents =
         Content.ContentTransport
-          ( \metadata source progress -> do
-              bytes <- case source of
-                Held path -> Bytes.readFile path
-                Produced {byteSourceOpen = opening} -> do
-                  captured <- newEmptyTMVarIO
-                  opening $ \popper -> do
-                    let readAll = do chunk <- popper; if Bytes.null chunk then pure Bytes.empty else (chunk <>) <$> readAll
-                    readAll >>= atomically . putTMVar captured
-                  atomically (takeTMVar captured)
-              let sent = case toJSON metadata of Object fields -> Object (KM.insert "content" (String (decodeUtf8 bytes)) fields); _ -> error "upload metadata is not an object"
-              atomically (writeTQueue calls (Called "content:putBinary" sent))
-              let size = fromIntegral (Bytes.length bytes)
-              progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted (Just size)))
-              progress (UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress size (Just size)))
+          ( \(PutBinaryRequest name file format storageUri language representations entityTypes sourceAnnotation sourceResource generationPrompt originatedFrom generator job isDraft token archiveOriginal) progress -> do
+              bytes <- bytesOf file
+              further <- traverse (traverse added) representations
+              record
+                "putBinary"
+                ( ["name" .= name, "content" .= decodeUtf8 bytes, "format" .= format, "storageUri" .= storageUri]
+                    <> stating "language" language
+                    <> stating "representations" (map (\(held, stated) -> object ("content" .= decodeUtf8 held : stated)) <$> further)
+                    <> stating "entityTypes" entityTypes
+                    <> stating "sourceAnnotationId" sourceAnnotation
+                    <> stating "sourceResourceId" sourceResource
+                    <> stating "generationPrompt" generationPrompt
+                    <> stating "originatedFrom" originatedFrom
+                    <> stating "generator" generator
+                    <> stating "jobId" job
+                    <> stating "isDraft" isDraft
+                    <> stating "cloneToken" token
+                    <> stating "archiveOriginal" archiveOriginal
+                )
               created <- fixture fixtures "CreateResourceResponse"
-              progress (UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished (createResourceResponseResourceId created)))
-              pure created
+              uploading progress (sum (map sizeOf (bytes : foldMap (map fst) further))) (createResourceResponseResourceId created) created
           )
-          (\identity -> recordContent "getBinary" identity >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
-          (\identity consume -> recordContent "getBinaryStream" identity >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
-          (\identity -> recordContent "getResourceGraph" identity >> fixture fixtures "GetResourceResponse")
-          (\identity -> recordContent "getAnnotations" identity >> fixture fixtures "GetAnnotationsResponse")
-          (\identity -> recordContent "getAnchoredText" identity >> fixture fixtures "AnchoredTextAnswer")
+          ( \identity asked progress -> do
+              (bytes, stated) <- added asked
+              record "putRepresentation" ("resourceId" .= identity : "content" .= decodeUtf8 bytes : stated)
+              representation <- decode (object ("mediaType" .= putRepresentationRequestFormat asked : "checksum" .= show (hash bytes :: Digest SHA256) : "byteSize" .= sizeOf bytes : filter ((/= "format") . fst) stated))
+              uploading progress (sizeOf bytes) identity (AddRepresentationResponse representation)
+          )
+          (\identity checksum -> record "getBinary" ("resourceId" .= identity : stating "checksum" checksum) >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
+          (\identity checksum consume -> record "getBinaryStream" ("resourceId" .= identity : stating "checksum" checksum) >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
+          (\identity -> record "getResourceGraph" ["resourceId" .= identity] >> fixture fixtures "GetResourceResponse")
+          (\identity -> record "getAnnotations" ["resourceId" .= identity] >> fixture fixtures "GetAnnotationsResponse")
+          (\identity -> record "getAnchoredText" ["resourceId" .= identity] >> fixture fixtures "AnchoredTextAnswer")
           (pure ())
       gatewayCall :: (FromJSON result) => Text -> Value -> Text -> IO result
       gatewayCall name input schema = atomically (writeTQueue calls (Called ("gateway:" <> name) input)) >> fixture fixtures schema
@@ -157,7 +188,7 @@ withAnswers fixtures answerOverride action = do
 surfaceCases :: FilePath -> FilePath -> Map.Map Text Value -> IO ()
 surfaceCases root protocol fixtures = do
   searchFailureCase fixtures
-  uploadFormCase fixtures
+  addedFileCase fixtures
   result <- timeout 15000000 $ do
     surface <- ProtocolData.clientSurface protocol
     examples <- decode (toJSON (ProtocolData.clientSurfaceTableFixtures surface)) :: IO (Map.Map Text Value)
@@ -292,10 +323,14 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("browse", "resourceContent") -> field "resourceId" args >>= void . Browse.resourceContent (Client.browse client)
   ("browse", "resourceGraph") -> field "resourceId" args >>= void . Browse.resourceGraph (Client.browse client)
   ("browse", "resourceAnchoredText") -> field "resourceId" args >>= void . Browse.resourceAnchoredText (Client.browse client)
-  ("browse", "resourceRepresentation") -> field "resourceId" args >>= void . Browse.resourceRepresentation (Client.browse client)
+  ("browse", "resourceRepresentation") -> do
+    identity <- field "resourceId" args
+    checksum <- optional "checksum" args
+    void (Browse.resourceRepresentation (Client.browse client) identity checksum)
   ("browse", "resourceRepresentationStream") -> do
     identity <- field "resourceId" args
-    Browse.resourceRepresentationStream (Client.browse client) identity (Stream.mapM_ (const (pure ())) . resourceRepresentationStreamStream)
+    checksum <- optional "checksum" args
+    Browse.resourceRepresentationStream (Client.browse client) identity checksum (Stream.mapM_ (const (pure ())) . resourceRepresentationStreamStream)
   ("browse", "resourceEvents") -> field "resourceId" args >>= void . Browse.resourceEvents (Client.browse client)
   ("browse", "annotationHistory") -> do
     identity <- field "resourceId" args
@@ -372,6 +407,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
         <*> field "format" input
         <*> field "storageUri" input
         <*> optional "language" input
+        <*> (optional "representations" input >>= traverse (traverse addedFile))
         <*> optional "entityTypes" input
         <*> optional "sourceAnnotationId" input
         <*> optional "sourceResourceId" input
@@ -383,6 +419,10 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
         <*> optional "cloneToken" input
         <*> optional "archiveOriginal" input
     Yield.resource (Client.yield client) upload >>= void . Running.await
+  ("yield", "representation") -> do
+    identity <- field "resourceId" args
+    upload <- field "data" args >>= addedFile
+    Yield.representation (Client.yield client) identity upload >>= void . Running.await
   ("yield", "delegate") -> do
     params <- field "params" args
     stall <- optional "stallDeadlineMs" args
@@ -414,6 +454,13 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     counted result = require "wire subscriber count was lost" (result == Just 37)
     auth = maybe (ioError (userError "missing auth namespace")) pure (Client.auth client)
     system = maybe (ioError (userError "missing system namespace")) pure (Client.system client)
+    addedFile input =
+      PutRepresentationRequest
+        <$> (Content.byteSourceOf . encodeUtf8 <$> field "file" input)
+        <*> field "format" input
+        <*> field "rel" input
+        <*> field "storageUri" input
+        <*> optional "language" input
 
 readEvent :: Client.Client -> Text -> IO () -> IO Value
 readEvent client member ready = case member of
@@ -457,49 +504,42 @@ searchFailureCase fixtures = do
         Left problem -> require "search failure lost its channel's words" (busRequestErrorMessage problem == "the search was refused")
         Right _ -> ioError (userError "refused search returned a result")
 
--- An upload's form states each member the upload has beside its bytes, each as
--- text: a text as it is, any other value as its JSON.
-uploadFormCase :: Map.Map Text Value -> IO ()
-uploadFormCase fixtures = do
-  annotation <- either (ioError . userError) pure (mkAnnotationId "a1")
-  source <- either (ioError . userError) pure (mkResourceId "r1")
-  job <- either (ioError . userError) pure (mkJobId "j1")
-  let every =
-        PutBinaryRequest
-          { putBinaryRequestName = "A name",
-            putBinaryRequestFile = Content.byteSourceOf "its bytes",
-            putBinaryRequestFormat = "text/plain",
-            putBinaryRequestStorageUri = "file://a.txt",
-            putBinaryRequestLanguage = Just "en",
-            putBinaryRequestEntityTypes = Just ["Person"],
-            putBinaryRequestSourceAnnotationId = Just annotation,
-            putBinaryRequestSourceResourceId = Just source,
-            putBinaryRequestGenerationPrompt = Just "Write it.",
-            putBinaryRequestOriginatedFrom = Just (ResourceOrigin {resourceOriginAddress = "https://example.org/a.txt", resourceOriginLearned = OriginLearnedRead}),
-            putBinaryRequestGenerator = Just (OneOrMoreAgentsList []),
-            putBinaryRequestJobId = Just job,
-            putBinaryRequestIsDraft = Just True,
-            putBinaryRequestCloneToken = Just "t1",
-            putBinaryRequestArchiveOriginal = Just False
-          }
-      form =
-        [ ("name", "A name"),
-          ("content", "its bytes"),
-          ("format", "text/plain"),
-          ("storageUri", "file://a.txt"),
-          ("language", "en"),
-          ("entityTypes", "[\"Person\"]"),
-          ("sourceAnnotationId", "a1"),
-          ("sourceResourceId", "r1"),
-          ("generationPrompt", "Write it."),
-          ("originatedFrom", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}"),
-          ("generator", "[]"),
-          ("jobId", "j1"),
-          ("isDraft", "true"),
-          ("cloneToken", "t1"),
-          ("archiveOriginal", "false")
-        ]
-  withAnswers fixtures Nothing $ \(Rig client _ _ calls) -> do
-    Yield.resource (Client.yield client) every >>= void . Running.await
-    sent <- atomically (readTQueue calls)
-    require ("an upload's form is not its members as text: " ++ show sent) (sent == Called "content:putBinary" (Object (KM.fromList (map (fmap String) form))))
+-- An added file's upload reports its start, its bytes and the resource it is of, and then gives the whole answer.
+addedFileCase :: Map.Map Text Value -> IO ()
+addedFileCase fixtures = withAnswers fixtures Nothing $ \(Rig client _ _ _) -> do
+  identity <- either (ioError . userError) pure (mkResourceId "r1")
+  adding <-
+    Yield.representation
+      (Client.yield client)
+      identity
+      PutRepresentationRequest
+        { putRepresentationRequestFile = Content.byteSourceOf "test",
+          putRepresentationRequestFormat = "text/plain",
+          putRepresentationRequestRel = AddedRepresentationRoleOther,
+          putRepresentationRequestStorageUri = "file://a.txt",
+          putRepresentationRequestLanguage = Just "en"
+        }
+  reports :> answer <- Running.withReports adding Stream.toList
+  require
+    ("an added file's upload did not report its start, its bytes and its resource: " ++ show reports)
+    ( reports
+        == [ UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted (Just 4)),
+             UploadProgressProgress (MkUploadProgressProgress UploadProgressProgressPhaseProgress 4 (Just 4)),
+             UploadProgressFinished (MkUploadProgressFinished UploadProgressFinishedPhaseFinished identity)
+           ]
+    )
+  expected <-
+    decode
+      ( object
+          [ "representation"
+              .= object
+                [ "mediaType" .= String "text/plain",
+                  "rel" .= String "other",
+                  "storageUri" .= String "file://a.txt",
+                  "language" .= String "en",
+                  "checksum" .= String "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                  "byteSize" .= Number 4
+                ]
+          ]
+      )
+  require ("an added file's upload gave another answer than the content transport's: " ++ show answer) (answer == expected)

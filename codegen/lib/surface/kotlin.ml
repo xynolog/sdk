@@ -46,9 +46,6 @@ let wrappers =
 (* Kotlin's own types, and the first part of a name written in full. *)
 let unimported = [ "String"; "Boolean"; "Long"; "Unit"; "kotlin"; "xynolog" ]
 
-(* What an [Upload] gives once awaited (transport/Content.kt). *)
-let upload_gives = "CreateResourceResponse"
-
 let written (spec : Spec.t) (methods : M.method_ list) =
   let types_spec =
     match Kotlin_sdk.spec_of spec with
@@ -94,13 +91,7 @@ let written (spec : Spec.t) (methods : M.method_ list) =
     | Cache, _ -> (Some (wrapped "Cached"), false)
     | Stream, _ -> (Some (wrapped "Running"), false)
     | Delegation, _ -> (Some (wrapped "Delegation"), false)
-    | Upload, _ ->
-        (* An upload's wrapper is no generic: it gives what the Archivist
-           answers, as Content.kt types it. *)
-        if returned m <> K.Type upload_gives then
-          refuse "%s: %s.%s is an upload, and an Upload gives %s" Methods.file
-            m.namespace m.name upload_gives;
-        (Some (K.Type "Upload"), false)
+    | Upload, _ -> (Some (wrapped "Upload"), false)
     | Claims, _ -> (Some (K.Type "Claims"), false)
     | Events, _ -> (Some (wrapped "Typed"), false)
   in

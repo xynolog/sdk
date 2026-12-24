@@ -1,12 +1,12 @@
 /**
- * What an upload's bytes are made from by hand: a source of whole bytes, how
- * long any source says it is, and an opening of any source. And how a source
- * the SDK opens is read whole, held to the length it states, and what its
- * failures are.
+ * What an upload's bytes are made from by hand: a source of whole bytes, the
+ * sources of an upload's files, how long sources say they are, and an opening
+ * of any source. And how a source the SDK opens is read whole, held to the
+ * length it states, and what its failures are.
  */
 
 import { TransportError } from './errors';
-import type { ByteSource } from './types';
+import type { ByteSource, PutBinaryRequest } from './types';
 
 /**
  * A source of `bytes`, held whole, of their length: each opening reads them
@@ -26,11 +26,30 @@ export function byteSourceOf(bytes: Uint8Array): Exclude<ByteSource, Blob> {
 }
 
 /**
- * How many bytes `source` states it is: a `Blob`'s size, or the length a
- * source the SDK opens states, which may be none.
+ * The source of each file `request` brings, in the order they are sent: the
+ * display's, then each further file's.
  */
-export function lengthOf(source: ByteSource): number | undefined {
-  return source instanceof Blob ? source.size : source.length;
+export function sourcesOf(request: PutBinaryRequest): ByteSource[] {
+  return [
+    request.file,
+    ...(request.representations ?? []).map(({ file }) => file),
+  ];
+}
+
+/**
+ * How many bytes `sources` state they are together: a `Blob`'s size, or the
+ * length a source the SDK opens states. None as soon as one states none.
+ */
+export function lengthOf(
+  ...sources: readonly ByteSource[]
+): number | undefined {
+  let together = 0;
+  for (const source of sources) {
+    const length = source instanceof Blob ? source.size : source.length;
+    if (length === undefined) return undefined;
+    together += length;
+  }
+  return together;
 }
 
 /**

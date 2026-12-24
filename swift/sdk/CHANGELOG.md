@@ -32,6 +32,35 @@ the coming release's, and gathers its changes as they land.
   generation's citation states it (protocol#271).
 - `workerGenerationChoices`: the tasks and the structures a generation can be
   asked for, each with the label a client offers it by (protocol#272).
+- A resource can hold several files, and each one's `rel` says what it is for.
+  An upload brings further files as `PutBinaryRequest.representations`, each a
+  `PutRepresentationRequest`: its `file`, `format`, `rel`, `storageUri` and
+  `language`. Its progress is one count over all its files, whose total is
+  their sum, and is absent when a source states no length.
+- `yield.representation(resourceId:data:)`, and `putRepresentation` of a
+  `ContentTransport`, add a file to a resource that exists. The `rel` of one
+  is an `AddedRepresentationRole`, which has no `.display`. The upload reports
+  its progress as a resource's does, and answers an
+  `AddRepresentationResponse`, the representation as it is stored.
+- `browse.resourceRepresentation` and `browse.resourceRepresentationStream`,
+  and `getBinary` and `getBinaryStream` of a `ContentTransport`, take a
+  `checksum`: the representation to read. Without one they read the display. The
+  bus log's line of a read by checksum states the checksum.
+- `primaryRepresentation(_:)`, `primaryMediaType(_:)` and
+  `resourceEntityTypes(_:)` read a `ResourceDescriptor`: its display, the
+  display's media type, and the entity types it states. They were internal, so
+  an app that shows a resource wrote the rule of its display itself.
+- The media type `application/vnd.apple.drawing`.
+- The sdk conformance driver's `put` and `upload` take `representations`, a
+  list of further files, each with its `bytes`, `format`, `rel`, `storageUri`
+  and `language`.
+- `ServiceStatus` has a `container`, a `ServiceContainer`: the container a
+  service runs in, by its name, the image it was started from, the most memory
+  it may use and when it was started (protocol#281).
+- The service texts gain a function for each answer the Archivist gives a file
+  added to a resource, such as `archivistMessagesHttpRepresentationPlaceTaken`,
+  and for its refusal of new content sent to another place than the display's
+  (protocol#277).
 
 ### Changed
 
@@ -52,6 +81,28 @@ the coming release's, and gathers its changes as they land.
   `citationsDropped`, those the model wrote that were not (protocol#271), and
   its initializer takes both. A worker that completes a `yield` job states
   both, and a completion without them is refused.
+- **Breaking:** the `rel` of a `Representation` says only what it is for:
+  `.original` and `.derived` are gone, and `.display`, `.source` and
+  `.anchoredText` are new. A resource's primary representation is its display,
+  wherever the list holds it, where it was the first; a resource with no
+  display has none, and nothing stands in for it. `yield.createFromToken`
+  takes its format from it, and a tab check its `mediaType`. An SDK of this
+  version refuses a resource with a representation that a service still calls
+  `original`, and an SDK of 0.8.4 or earlier refuses every resource whose
+  display says `display`.
+- **Breaking:** the `memory` of a stack document's `ResourcesLimits` is a
+  `MemoryLimit`, where it was a `String` (protocol#281).
+- The live queries that show a resource, `browse.resource`, `browse.resources`
+  and `match.resources`, ask again on `yield:representation-added` and
+  `yield:representation-removed`: when a file is added to it or removed.
+- **Breaking:** a type of your own that conforms to `ContentTransport` must
+  have `putRepresentation(resource:request:)`, and its `getBinary` and
+  `getBinaryStream` take a `checksum`, nil for the display.
+- **Breaking:** `Upload` is generic over what it answers: `putBinary` and
+  `yield.resource` give an `Upload<CreateResourceResponse>`.
+- **Breaking:** `UploadField` is gone. `ResourceUploadField` names the fields
+  of a resource's form, and `RepresentationUploadField` those of an added
+  file's.
 - **Breaking:** a type of your own that conforms to `JobNamespaceProtocol` must
   have `conclude` and `list`, and a `switch` that names every case of
   `ChannelName`, `ScopedChannelName`, `UnscopedChannelName` or `OperationName`
@@ -72,6 +123,12 @@ the coming release's, and gathers its changes as they land.
   answer `nil` for a media type the registry has no row for, where they
   answered `.dat`, which no row states, or a name that ended in it. A caller
   that must name content of any type gives the extension itself.
+
+### Fixed
+
+- An upload whose `format` holds a carriage return and a line feed together is
+  refused, as one with either alone was. Before, what followed them was sent as
+  a header of the file's part.
 
 ## 0.8.4
 

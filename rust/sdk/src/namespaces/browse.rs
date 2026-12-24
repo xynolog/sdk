@@ -898,7 +898,7 @@ impl BrowseNamespace for Browse {
 
     // ── One-shot reads ──────────────────────────────────────────────────
 
-    /// A resource's bytes as the text they are
+    /// A resource's bytes, its display's, as the text they are
     /// (`resources::decode_representation`): in the charset their content
     /// type states, UTF-8 when it states none, and in the encoding of a
     /// byte-order mark where they begin with one. Without the `charsets`
@@ -906,7 +906,7 @@ impl BrowseNamespace for Browse {
     /// bytes is refused: a PDF, whose text is `resource_anchored_text`'s, and
     /// an image, which has none.
     async fn resource_content(&self, resource_id: &ResourceId) -> Result<String, XynologError> {
-        let content = self.content.get_binary(resource_id).await?;
+        let content = self.content.get_binary(resource_id, None).await?;
         Ok(decode_representation(
             &content.data.0,
             &content.content_type,
@@ -931,20 +931,26 @@ impl BrowseNamespace for Browse {
         Ok(self.content.get_anchored_text(resource_id).await?)
     }
 
-    /// A resource's bytes, unchanged, with their media type.
+    /// A resource's bytes, unchanged, with their media type: its display's,
+    /// or, given a `checksum`, those of the representation that has it.
     async fn resource_representation(
         &self,
         resource_id: &ResourceId,
+        checksum: Option<&str>,
     ) -> Result<ResourceRepresentation, XynologError> {
-        Ok(self.content.get_binary(resource_id).await?)
+        Ok(self.content.get_binary(resource_id, checksum).await?)
     }
 
     /// The same, as a stream.
     async fn resource_representation_stream(
         &self,
         resource_id: &ResourceId,
+        checksum: Option<&str>,
     ) -> Result<ResourceRepresentationStream, XynologError> {
-        Ok(self.content.get_binary_stream(resource_id).await?)
+        Ok(self
+            .content
+            .get_binary_stream(resource_id, checksum)
+            .await?)
     }
 
     async fn resource_events(

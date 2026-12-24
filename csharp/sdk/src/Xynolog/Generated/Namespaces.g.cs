@@ -24,8 +24,8 @@ public interface IBrowseNamespace
     public global::System.Threading.Tasks.Task<string> ResourceContentAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.GetResourceResponse> ResourceGraphAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.AnchoredTextAnswer> ResourceAnchoredTextAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task<global::Xynolog.Types.ResourceRepresentation> ResourceRepresentationAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task<global::Xynolog.Types.ResourceRepresentationStream> ResourceRepresentationStreamAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<global::Xynolog.Types.ResourceRepresentation> ResourceRepresentationAsync(global::Xynolog.Identifiers.ResourceId resourceId, string? checksum = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<global::Xynolog.Types.ResourceRepresentationStream> ResourceRepresentationStreamAsync(global::Xynolog.Identifiers.ResourceId resourceId, string? checksum = null, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.AttributedEvent>> ResourceEventsAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.GetAnnotationHistoryResponse> AnnotationHistoryAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.BrowseDirectoryResultResponse> FilesAsync(string? dirPath = null, global::Xynolog.Types.BrowseDirectoryRequestSort? sort = null, global::System.Threading.CancellationToken cancellation = default);
@@ -71,7 +71,8 @@ public interface IMatchNamespace
 
 public interface IYieldNamespace
 {
-    public global::Xynolog.Upload Resource(global::Xynolog.Types.PutBinaryRequest data, global::System.Threading.CancellationToken cancellation = default);
+    public global::Xynolog.Upload<global::Xynolog.Types.CreateResourceResponse> Resource(global::Xynolog.Types.PutBinaryRequest data, global::System.Threading.CancellationToken cancellation = default);
+    public global::Xynolog.Upload<global::Xynolog.Types.AddRepresentationResponse> Representation(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Types.PutRepresentationRequest data, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Delegation<global::Xynolog.Types.YieldJobCompleteCommand> Delegate(global::Xynolog.Types.GenerationJobParams params_, long? stallDeadlineMs = null);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.CloneResourceWithTokenResponse> CloneTokenAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.ResourceDescriptor> FromTokenAsync(string token, global::System.Threading.CancellationToken cancellation = default);

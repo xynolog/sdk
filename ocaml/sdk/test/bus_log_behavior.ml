@@ -126,7 +126,7 @@ let linger () =
       ()
   in
   let streams = ref [] in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     assert (path = "/bus/subscribe");
     let queue = Served_body.create () in
     streams := queue :: !streams;
@@ -206,7 +206,7 @@ let received_traced () =
       ()
   in
   let streams = ref [] in
-  let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+  let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
     assert (path = "/bus/subscribe");
     let queue = Served_body.create () in
     streams := queue :: !streams;
@@ -285,11 +285,15 @@ let requests ?(around = fun made -> made ()) () =
       ()
   in
   let sent_with = ref [] in
-  let call ~sw:_ ~meth ~path:_ ~headers ~body =
+  let call ~sw:_ ~meth ~path:_ ~query:_ ~headers ~body =
     sent_with := !sent_with @ [ List.assoc_opt "traceparent" headers ];
     ignore (Served_body.text body);
     if meth = "POST" then
-      (202, [], Eio.Flow.string_source {|{"resourceId":"uploaded"}|})
+      ( 202,
+        [],
+        Eio.Flow.string_source
+          {|{"resourceId":"uploaded","representation":{"mediaType":"text/plain"}}|}
+      )
     else
       ( 200,
         [ ("content-type", "application/json") ],
@@ -307,6 +311,7 @@ let requests ?(around = fun made -> made ()) () =
       format = "text/plain";
       storage_uri = "file://uploads/a-name.txt";
       language = None;
+      representations = None;
       entity_types = None;
       source_annotation_id = None;
       source_resource_id = None;
@@ -326,11 +331,40 @@ let requests ?(around = fun made -> made ()) () =
     ignore
       (Http_wire.emit http ~client_id:"requests-test"
          Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
-    ignore (Http_wire.put http request ~on_progress:ignore);
-    Http_wire.with_content http ~streaming:false resource
-      (fun ~content_type:_ _ -> ());
-    Http_wire.with_content http ~streaming:true resource
-      (fun ~content_type:_ _ -> ());
+    let outline file : Records.Put_representation_request.t =
+      {
+        file;
+        format = "text/plain";
+        rel = Source;
+        storage_uri = "file://uploads/a-name.md";
+        language = None;
+      }
+    in
+    let sized = Byte_source.byte_source_of "its outline" in
+    let unsized =
+      Records.Byte_source.Produced
+        {
+          open_ = (fun () -> Eio.Flow.string_source "its outline");
+          length = None;
+        }
+    in
+    List.iter
+      (fun source ->
+        ignore
+          (Http_wire.put http
+             { request with representations = Some [ outline source ] }
+             ~on_progress:ignore);
+        ignore
+          (Http_wire.put_representation http resource (outline source)
+             ~on_progress:ignore))
+      [ sized; unsized ];
+    List.iter
+      (fun checksum ->
+        Http_wire.with_content http ~streaming:false ?checksum resource
+          (fun ~content_type:_ _ -> ());
+        Http_wire.with_content http ~streaming:true ?checksum resource
+          (fun ~content_type:_ _ -> ()))
+      [ None; Some "9f86d081" ];
     ignore (Http_wire.graph http resource);
     ignore (Http_wire.annotations http resource);
     ignore (Http_wire.anchored_text http resource)
@@ -338,34 +372,53 @@ let requests ?(around = fun made -> made ()) () =
   Session.close session;
   (!sent_with, lines)
 
-(* What each request's line says, on its channel: an emit's payload, an
-   upload's name, where it is stored and the size its source states, and a
-   read's resource and which read it is. *)
+(* What each request's line says, on its channel: an emit's payload; an upload's
+   name, or, for a file added to a resource, the resource and the file's rel,
+   then its format, where it is stored and the size of its files together, when
+   the source of each states its own; and a read's resource, which read it is,
+   and the checksum it names. *)
 let said =
   let read asked =
-    ( Lines.Get,
-      "content",
-      `Assoc
-        (("resourceId", `String "res-1")
-        :: Option.to_list (Option.map (fun asked -> (asked, `Bool true)) asked)
-        ) )
+    (Lines.Get, "content", `Assoc (("resourceId", `String "res-1") :: asked))
   in
-  [
-    (Lines.Emit, "beckon:sparkle", `Assoc [ ("annotationId", `String "ann-1") ]);
+  let kind asked = read [ (asked, `Bool true) ] in
+  let checksum = ("checksum", `String "9f86d081") in
+  let put size =
     ( Lines.Put,
       "content",
       `Assoc
-        [
-          ("name", `String "A name");
-          ("format", `String "text/plain");
-          ("storageUri", `String "file://uploads/a-name.txt");
-          ("sizeBytes", `Int 16);
-        ] );
-    read None;
-    read (Some "stream");
-    read (Some "graph");
-    read (Some "annotations");
-    read (Some "anchoredText");
+        ([
+           ("name", `String "A name");
+           ("format", `String "text/plain");
+           ("storageUri", `String "file://uploads/a-name.txt");
+         ]
+        @ size) )
+  in
+  let added size =
+    ( Lines.Put,
+      "content",
+      `Assoc
+        ([
+           ("resourceId", `String "res-1");
+           ("format", `String "text/plain");
+           ("rel", `String "source");
+           ("storageUri", `String "file://uploads/a-name.md");
+         ]
+        @ size) )
+  in
+  [
+    (Lines.Emit, "beckon:sparkle", `Assoc [ ("annotationId", `String "ann-1") ]);
+    put [ ("sizeBytes", `Int 27) ];
+    added [ ("sizeBytes", `Int 11) ];
+    put [];
+    added [];
+    read [];
+    kind "stream";
+    read [ checksum ];
+    read [ ("stream", `Bool true); checksum ];
+    kind "graph";
+    kind "annotations";
+    kind "anchoredText";
   ]
 
 (* Each request is written once, on its channel, in the trace it is sent with,

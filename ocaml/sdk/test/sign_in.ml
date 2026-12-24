@@ -758,7 +758,7 @@ let agent () =
     | 2 -> (503, {|{"error":"unavailable"}|})
     | _ -> (200, {|{"access_token":"replacement"}|})
   in
-  let call ~sw:_ ~meth ~path ~headers ~body:_ =
+  let call ~sw:_ ~meth ~path ~query:_ ~headers ~body:_ =
     assert (meth = "GET" && path = "/api/users/me");
     assert (List.assoc "authorization" headers = "Bearer initial");
     let identity =
@@ -803,7 +803,7 @@ let agent_named_once () =
       incr grants;
       (200, {|{"access_token":"initial"}|})
     in
-    let call ~sw:_ ~meth:_ ~path ~headers:_ ~body:_ =
+    let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body:_ =
       assert (path = "/api/users/me");
       incr asks;
       answer ()
@@ -852,7 +852,7 @@ let agent_reads_past () =
   in
   let did = "did:web:kb.example:agents:worker" in
   let http (_ : O.request) = (200, {|{"access_token":"initial"}|}) in
-  let call ~sw:_ ~meth:_ ~path:_ ~headers:_ ~body:_ =
+  let call ~sw:_ ~meth:_ ~path:_ ~query:_ ~headers:_ ~body:_ =
     let identity =
       json
         [

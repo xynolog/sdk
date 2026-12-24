@@ -1,0 +1,146 @@
+(* What the gateway's HTTP model reads of an operation's upload, each form it
+   refuses, the names it takes as one, and which of an upload's members the
+   Haskell SDK's models take for files. *)
+
+open Xynolog_codegen
+module M = Gateway_http.Model
+module H = Haskell_sdk.Definitions
+
+let case name test = Alcotest.test_case name `Quick test
+
+let or_fail = function
+  | Ok x -> x
+  | Error errors ->
+      Alcotest.fail
+        (String.concat "\n" (List.map Decode.error_to_string errors))
+
+let { Protocol.spec; _ } = or_fail Pinned.protocol
+
+(* Protocol's upload of a resource, its form's schema given as [form] says of
+   the one it states. *)
+let with_form form =
+  let file, path, method_, (operation : Openapi.operation) =
+    List.find
+      (fun (_, path, method_, _) -> method_ = "POST" && path = "/resources")
+      (or_fail (M.operations spec))
+  in
+  let sent (body : Openapi.request_body) =
+    {
+      body with
+      content =
+        List.map
+          (fun (media, (m : Openapi.media_type)) ->
+            (media, { Openapi.schema = form m.schema }))
+          body.content;
+    }
+  in
+  ( file,
+    path,
+    method_,
+    { operation with request_body = Option.map sent operation.request_body } )
+
+let stated = function
+  | Schema.Schema s -> s
+  | Boolean_schema _ -> Alcotest.fail "the form is no schema object"
+
+let refused form why () =
+  match M.upload spec (with_form form) with
+  | Ok _ -> Alcotest.fail "read a form it should refuse"
+  | Error errors ->
+      Alcotest.(check (list string))
+        "why" [ why ]
+        (List.map (fun (e : Decode.error) -> e.message) errors)
+
+let in_place =
+  "states its form in place, or states more of it than its schema's name, \
+   which is an upload's"
+
+let uploads =
+  [
+    case "an upload is its schema's name and members" (fun () ->
+        match or_fail (M.upload spec (with_form Fun.id)) with
+        | None -> Alcotest.fail "the operation is sent no upload"
+        | Some { schema; fields } ->
+            Alcotest.(check string) "schema" "ResourceUpload" schema;
+            Alcotest.(check (list string))
+              "required"
+              [ "name"; "file"; "format"; "storageUri" ]
+              (List.filter_map
+                 (fun (f : M.upload_field) ->
+                   if f.required then Some f.field else None)
+                 fields));
+    case "a form stated in place is refused"
+      (refused
+         (fun _ ->
+           Author.schema ~type_:[ Object ]
+             ~properties:[ ("file", Author.schema ~type_:[ String ] ()) ]
+             ())
+         in_place);
+    case "a form that states more than its schema's name is refused"
+      (refused
+         (fun form ->
+           Schema.Schema { (stated form) with required = Some [ "language" ] })
+         in_place);
+    case "a form that is no record is refused"
+      (refused
+         (fun form ->
+           let s = stated form in
+           let other (r : Decode.reference) =
+             {
+               r with
+               target =
+                 Filename.concat (Filename.dirname r.target) "ResourceId.json";
+             }
+           in
+           Schema.Schema { s with ref_ = Option.map other s.ref_ })
+         "is an upload's form, and no record");
+  ]
+
+let names =
+  let named what in_ names given =
+    case what (fun () ->
+        Alcotest.(check (list string)) "names" names (M.named in_ given))
+  in
+  [
+    named "a header is one in any case" Header [ "ETag"; "Range" ]
+      [ "Range"; "ETag"; "range"; "Range" ];
+    named "a query parameter is one only as it is written" Query
+      [ "Checksum"; "checksum" ]
+      [ "checksum"; "Checksum"; "checksum" ];
+  ]
+
+let files =
+  [
+    case "bytes and a list of bytes are files, and nothing else is" (fun () ->
+        let binary = Author.schema ~type_:[ String ] ~format:Binary () in
+        let refers =
+          Schema.Schema
+            {
+              (stated (Author.schema ())) with
+              ref_ =
+                Some { Decode.target = "Binary.json"; file = ""; pointer = "" };
+            }
+        in
+        let text = Author.schema ~type_:[ String ] () in
+        let upload =
+          Author.schema ~type_:[ Object ]
+            ~properties:
+              [
+                ("file", refers);
+                ("name", text);
+                ( "representation",
+                  Author.schema ~type_:[ Array ] ~items:refers () );
+                ("stated", binary);
+                ("words", Author.schema ~type_:[ Array ] ~items:text ());
+              ]
+            ()
+        in
+        Alcotest.(check (list string))
+          "files"
+          [ "file"; "representation"; "stated" ]
+          (H.files_of [ ("Binary", binary) ] (stated upload)));
+  ]
+
+let () =
+  Alcotest.run "uploads"
+    [ ("uploads", uploads); ("names", names); ("files", files) ]

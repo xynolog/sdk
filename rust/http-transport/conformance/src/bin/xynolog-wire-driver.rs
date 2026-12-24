@@ -25,7 +25,7 @@ use xynolog::types::{
     ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
     ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
-    ResourceId, ResourceOrigin, UploadProgress, byte_source_of,
+    PutRepresentationRequest, ResourceId, ResourceOrigin, UploadProgress, byte_source_of,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
@@ -353,6 +353,10 @@ impl Wire {
                 Some(_) => Some(texts(args, "entityTypes")?),
             },
             language: optional_text(args, "language")?,
+            representations: match args.get("representations") {
+                None => None,
+                Some(_) => Some(representations(args)?),
+            },
             source_annotation_id: optional_identifier(args, "sourceAnnotationId")?,
             source_resource_id: optional_identifier(args, "sourceResourceId")?,
             generation_prompt: optional_text(args, "generationPrompt")?,
@@ -392,14 +396,14 @@ impl Wire {
         let client = self.client()?;
         let resource: ResourceId = identifier(args, "resource")?;
         let (content_type, bytes) = if as_stream {
-            let mut stream = client.content.get_binary_stream(&resource).await?;
+            let mut stream = client.content.get_binary_stream(&resource, None).await?;
             let mut bytes = Vec::new();
             while let Some(read) = stream.stream.next().await {
                 bytes.extend_from_slice(&read?);
             }
             (stream.content_type, bytes)
         } else {
-            let content = client.content.get_binary(&resource).await?;
+            let content = client.content.get_binary(&resource, None).await?;
             (content.content_type, content.data.0.to_vec())
         };
         Ok(json!({ "contentType": content_type, "bytes": STANDARD.encode(bytes) }))
@@ -465,6 +469,29 @@ fn decoded(args: &Arguments) -> Result<Vec<u8>, Ended> {
     STANDARD
         .decode(text(args, "bytes")?)
         .map_err(|e| Ended::Misuse(format!("bytes is not base64: {e}")))
+}
+
+/// The operation's `representations`: a resource's further files, each given
+/// as a source that states its length.
+fn representations(args: &Arguments) -> Result<Vec<PutRepresentationRequest>, Ended> {
+    args.get("representations")
+        .and_then(Value::as_array)
+        .ok_or_else(|| Ended::Misuse("representations must be a list".to_owned()))?
+        .iter()
+        .map(|stated| {
+            let stated = stated
+                .as_object()
+                .ok_or_else(|| Ended::Misuse("a representation must be an object".to_owned()))?;
+            Ok(PutRepresentationRequest {
+                file: byte_source_of(decoded(stated)?),
+                format: text(stated, "format")?.to_owned(),
+                rel: serde_json::from_value(Value::from(text(stated, "rel")?))
+                    .map_err(|e| Ended::Misuse(format!("rel: {e}")))?,
+                storage_uri: text(stated, "storageUri")?.to_owned(),
+                language: optional_text(stated, "language")?,
+            })
+        })
+        .collect()
 }
 
 /// The operation's `originatedFrom`.

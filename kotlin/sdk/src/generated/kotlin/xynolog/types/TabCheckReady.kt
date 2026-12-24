@@ -17,7 +17,7 @@ public data class TabCheckReady(
     public val verdict: TabCheckReadyVerdict = TabCheckReadyVerdict.Ready,
     /** The name the knowledge base gave the resource. */
     public val name: String,
-    /** The media type of its primary representation. Absent when it said none. */
+    /** The media type of its display. Absent when it said none. */
     public val mediaType: String? = null,
 ) : TabCheck {
     /** How Java makes a `TabCheckReady`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

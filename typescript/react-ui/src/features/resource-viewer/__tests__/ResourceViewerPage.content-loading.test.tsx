@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, screen, waitFor } from '@testing-library/react';
-import type { ResourceDescriptor } from '@xynolog/core';
+import type { RepresentationRel, ResourceDescriptor } from '@xynolog/core';
 import { XynologBrowser, createSessionSignals } from '@xynolog/sdk';
 import {
   createTestSession,
@@ -82,10 +82,15 @@ afterEach(async () => {
 
 /**
  * Mount the page for a resource whose bytes are really stored in the content
- * double. Returns the counters: representation fetches (`getBinary`),
+ * double, and whose one representation is described as `rel`. Returns the
+ * counters: representation fetches (`getBinary`),
  * media-token mints (`getMediaToken`) and arrival reports (`resourceViewed`).
  */
-async function mountPageFor(mediaType: string, bytes: string) {
+async function mountPageFor(
+  mediaType: string,
+  bytes: string,
+  rel: RepresentationRel = 'display',
+) {
   const content = inMemoryContent();
   const { resourceId } = await content.putBinary({
     name: 'Fixture',
@@ -122,7 +127,12 @@ async function mountPageFor(mediaType: string, bytes: string) {
     name: 'Fixture',
     archived: false,
     representations: [
-      { '@type': 'schema:MediaObject', mediaType, byteSize: bytes.length },
+      {
+        '@type': 'schema:MediaObject',
+        mediaType,
+        byteSize: bytes.length,
+        rel,
+      },
     ],
   };
 
@@ -207,6 +217,24 @@ describe('ResourceViewerPage — a type with no preview loads nothing', () => {
     expect(getMediaToken).toHaveBeenCalledTimes(0);
     expect(viewerContent()).toBe('');
   });
+
+  it.each(['text/plain', 'image/png', 'application/pdf'])(
+    'a resource with no display, whose source is %s: no representation fetch, no media token',
+    async (mediaType) => {
+      const { getBinary, getMediaToken } = await mountPageFor(
+        mediaType,
+        'fixture bytes',
+        'source',
+      );
+
+      await screen.findByTestId('resource-viewer');
+      await settle();
+
+      expect(getBinary).toHaveBeenCalledTimes(0);
+      expect(getMediaToken).toHaveBeenCalledTimes(0);
+      expect(viewerContent()).toBe('');
+    },
+  );
 
   // Nothing to wait for is not the same as never loaded: the fallback is on
   // screen at once, so the arrival is announced and reported like any other.

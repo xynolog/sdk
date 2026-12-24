@@ -19,11 +19,13 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import type { KyInstance } from 'ky';
 import {
+  AccessToken,
   BRIDGED_CHANNELS,
   annotationId,
   baseUrl,
   resourceId,
   DEFAULT_TRANSPORT_TIMING,
+  type GetBinaryOptions,
 } from '@xynolog/core';
 
 vi.mock('ky', () => ({
@@ -280,6 +282,41 @@ describe('HttpTransport — HTTP wire shape', () => {
       const { value } = await reader.read();
       expect(value).toEqual(data);
     });
+
+    const READS: [string, (options?: GetBinaryOptions) => Promise<unknown>][] =
+      [
+        ['getBinary', (options) => content.getBinary(testResourceId, options)],
+        [
+          'getBinaryStream',
+          (options) => content.getBinaryStream(testResourceId, options),
+        ],
+      ];
+    for (const [read, reading] of READS) {
+      test(`${read} asks for the display with no query, and for the representation of a checksum by it`, async () => {
+        vi.mocked(mockKy.get).mockReturnValue({
+          headers: { get: vi.fn(() => 'image/png') },
+          body: new ReadableStream<Uint8Array>(),
+          arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(0)),
+        } as never);
+
+        await reading();
+        await reading({ auth: AccessToken('tok-123') });
+        await reading({ checksum: 'c0ffee' });
+        // No checksum: a caller with no type checker hands over any text.
+        await reading({ checksum: 'sha256:a&b=c d', auth: AccessToken('tok') });
+
+        const path = `${testBaseUrl}/resources/${testResourceId}`;
+        expect(vi.mocked(mockKy.get).mock.calls).toEqual([
+          [path, { headers: {} }],
+          [path, { headers: { Authorization: 'Bearer tok-123' } }],
+          [`${path}?checksum=c0ffee`, { headers: {} }],
+          [
+            `${path}?checksum=sha256%3Aa%26b%3Dc%20d`,
+            { headers: { Authorization: 'Bearer tok' } },
+          ],
+        ]);
+      });
+    }
 
     test('getBinaryStream throws when body is null', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
@@ -582,6 +619,49 @@ describe('HttpTransport — HTTP wire shape', () => {
       expect(JSON.parse(generatorRaw as string)).toEqual(agent);
       expect(form.get('isDraft')).toBe('true');
       expect(form.get('language')).toBe('en');
+    });
+
+    for (const [how, representations] of [
+      ['states no further file', undefined],
+      ['states an empty list of them', []],
+    ] as const) {
+      test(`an upload that ${how} has no part for them, and none of what is stated of them`, async () => {
+        await content.putBinary({
+          name: 'Alone',
+          file: new Blob(['x']),
+          format: 'text/plain',
+          storageUri: 'file://docs/alone.txt',
+          representations: representations && [...representations],
+        });
+        expect([...getPostedForm().keys()].sort()).toEqual([
+          'file',
+          'format',
+          'name',
+          'storageUri',
+        ]);
+      });
+    }
+
+    test("a further file that is a File keeps its own name and type, as the display's does", async () => {
+      await content.putBinary({
+        name: 'With a File',
+        file: new Blob(['x']),
+        format: 'text/plain',
+        storageUri: 'file://docs/with.txt',
+        representations: [
+          {
+            file: new File(['y'], 'chosen.md', { type: 'text/x-markdown' }),
+            format: 'text/markdown',
+            rel: 'source',
+            storageUri: 'file://docs/with.md',
+          },
+        ],
+      });
+      const part = getPostedForm().get('representation') as File;
+      expect({ name: part.name, type: part.type }).toEqual({
+        name: 'chosen.md',
+        type: 'text/x-markdown',
+      });
     });
 
     test('sends Authorization header when auth option is provided', async () => {

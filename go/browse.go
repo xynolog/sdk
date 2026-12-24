@@ -92,10 +92,10 @@ func (n *browseNamespace) Events(resourceID api.ResourceId) *Cached[[]api.Attrib
 	return keyed(n.links, n.live.events, resourceID, itself[[]api.AttributedEvent], resourceID)
 }
 
-// ResourceContent is a resource's text, read out of its bytes by the rule
+// ResourceContent is a resource's text, read out of its display by the rule
 // every reader of a resource's text keeps (DecodeRepresentation).
 func (n *browseNamespace) ResourceContent(ctx context.Context, resourceID api.ResourceId) (string, error) {
-	content, err := n.content.GetBinary(ctx, resourceID)
+	content, err := n.content.GetBinary(ctx, resourceID, nil)
 	if err != nil {
 		return "", err
 	}
@@ -113,15 +113,17 @@ func (n *browseNamespace) ResourceAnchoredText(ctx context.Context, resourceID a
 	return n.content.GetAnchoredText(ctx, resourceID)
 }
 
-// ResourceRepresentation is a resource's bytes, with their media type.
-func (n *browseNamespace) ResourceRepresentation(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentation, error) {
-	return n.content.GetBinary(ctx, resourceID)
+// ResourceRepresentation is a resource's bytes, with their media type: its
+// display's, or, where checksum is not nil, those of its representation that
+// has it.
+func (n *browseNamespace) ResourceRepresentation(ctx context.Context, resourceID api.ResourceId, checksum *string) (api.ResourceRepresentation, error) {
+	return n.content.GetBinary(ctx, resourceID, checksum)
 }
 
-// ResourceRepresentationStream is a resource's bytes as they arrive, with
-// their media type.
-func (n *browseNamespace) ResourceRepresentationStream(ctx context.Context, resourceID api.ResourceId) (api.ResourceRepresentationStream, error) {
-	return n.content.GetBinaryStream(ctx, resourceID)
+// ResourceRepresentationStream is the bytes ResourceRepresentation gives, as
+// they arrive, with their media type.
+func (n *browseNamespace) ResourceRepresentationStream(ctx context.Context, resourceID api.ResourceId, checksum *string) (api.ResourceRepresentationStream, error) {
+	return n.content.GetBinaryStream(ctx, resourceID, checksum)
 }
 
 // ResourceEvents is a resource's events, each with who it is attributed to,

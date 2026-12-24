@@ -9,6 +9,8 @@ public sealed record ResourceUpload
 {
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
     [global::Xynolog.Serialization.Wire("file")] public required global::Xynolog.Types.Binary File { get; init; }
+    [global::Xynolog.Serialization.Wire("representation")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Binary>? Representation { get; init; }
+    [global::Xynolog.Serialization.Wire("representationFields")] public string? RepresentationFields { get; init; }
     [global::Xynolog.Serialization.Wire("format")] public required string Format { get; init; }
     [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }

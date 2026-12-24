@@ -130,10 +130,21 @@ private func retryCase(_ row: ProtocolData.RetryCasesRulesItem) -> RetryCase {
   #expect(!RetryContext.job.retryable(status: nil, method: nil, keyed: false, code: nil))
 }
 @Test func uploadMembersFollowTheMultipartSchema() throws {
-  let request = PutBinaryRequest(
-    name: "name", file: byteSourceOf(Data()), format: "text/plain", storageUri: "file:///text")
-  let members = Set(Mirror(reflecting: request).children.compactMap(\.label))
+  func members(of request: Any) -> Set<String> {
+    Set(Mirror(reflecting: request).children.compactMap(\.label))
+  }
+  let resource = members(
+    of: PutBinaryRequest(
+      name: "name", file: byteSourceOf(Data()), format: "text/plain", storageUri: "file:///text"))
   let schema = try ProtocolData.schema(
     Checkout.tree, "https://xynolog.org/protocol/ResourceUpload.json")
-  #expect(members == Set(try required(schema.object, "properties").object.keys))
+  let form = Set(try required(schema.object, "properties").object.keys)
+  // The one member that holds a resource's further files is two of the form's.
+  let further: Set = ["representation", "representationFields"]
+  #expect(further.isSubset(of: form))
+  #expect(resource == form.subtracting(further).union(["representations"]))
+  let representation = members(
+    of: PutRepresentationRequest(
+      file: byteSourceOf(Data()), format: "text/plain", rel: .source, storageUri: "file:///text"))
+  #expect(representation == Set(RepresentationUploadField.allCases.map(\.rawValue)))
 }

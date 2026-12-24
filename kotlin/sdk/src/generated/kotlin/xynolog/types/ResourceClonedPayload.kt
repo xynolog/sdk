@@ -19,7 +19,7 @@ public data class ResourceClonedPayload(
     public val format: ContentFormat,
     public val contentChecksum: String,
     public val contentByteSize: Long? = null,
-    /** Where the clone's bytes are, on the resource's primary Representation — the same single home `yield:created` writes to. */
+    /** Where the clone's bytes are, on the resource's display Representation — the same single home `yield:created` writes to. */
     public val storageUri: String? = null,
     @get:JvmExposeBoxed
     public val parentResourceId: ResourceId,

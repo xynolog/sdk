@@ -9,6 +9,7 @@ import asyncio
 import gc
 import logging
 from collections.abc import Collection, Mapping
+from contextlib import aclosing
 from typing import final, override
 
 import pytest
@@ -33,6 +34,7 @@ from xynolog.transport import (
     PendingReply,
     ResourceHold,
     Transport,
+    byte_source_of,
 )
 from xynolog.types import (
     AnchoredTextAbsent,
@@ -46,7 +48,11 @@ from xynolog.types import (
     JobPending,
     JobRunning,
     MatchSearchResult,
+    PutRepresentationRequest,
     ResourceRepresentation,
+    UploadProgressFinished,
+    UploadProgressProgress,
+    UploadProgressStarted,
 )
 from xynolog.watched import Watched
 
@@ -397,6 +403,34 @@ def test_a_resources_representation_is_its_bytes_as_stored_whatever_text_they_ar
             assert await client.browse.resource_content(RESOURCE) == "hi"
         finally:
             await client.close()
+
+    run(scenario())
+
+
+def test_a_file_added_to_a_resource_reports_its_progress_gives_its_representation_and_is_read_by_its_checksum() -> None:
+    drawing = PutRepresentationRequest(
+        file=byte_source_of(b"strokes"), format="application/vnd.apple.drawing", rel="source", storage_uri="file://sketch.drawing"
+    )
+
+    async def scenario() -> None:
+        made = create_test_client(timing=ClientTiming())
+        made.content.seed(RESOURCE, ResourceRepresentation(data=b"picture", content_type="image/png"))
+        async with made.client as client:
+            upload = client.yield_.representation(RESOURCE, drawing)
+            assert [progress async for progress in upload] == [
+                UploadProgressStarted(phase="started", total_bytes=7),
+                UploadProgressProgress(phase="progress", bytes_uploaded=7, total_bytes=7),
+                UploadProgressFinished(phase="finished", resource_id=RESOURCE),
+            ]
+            added = (await upload).representation
+            assert (added.rel, added.media_type, added.storage_uri) == (drawing.rel, drawing.format, drawing.storage_uri)
+
+            strokes = await client.browse.resource_representation(RESOURCE, added.checksum)
+            assert (strokes.data, strokes.content_type) == (b"strokes", "application/vnd.apple.drawing")
+            streamed = await client.browse.resource_representation_stream(RESOURCE, added.checksum)
+            async with aclosing(streamed.stream) as pieces:
+                assert [piece async for piece in pieces] == [b"strokes"]
+            assert (await client.browse.resource_representation(RESOURCE)).data == b"picture"
 
     run(scenario())
 

@@ -32,6 +32,8 @@ import {
   type ContentFormat,
   type EventMap,
   type PutBinaryRequest,
+  type PutRepresentationRequest,
+  type RepresentationFields,
   type ResourceId,
   type ResourceOrigin,
   type RetryBudget,
@@ -127,6 +129,32 @@ function origin(args: Arguments, name: string): ResourceOrigin {
   return value;
 }
 
+const isRepresentationFields = (
+  value: unknown,
+): value is RepresentationFields =>
+  faultOf('RepresentationFields', value) === undefined;
+
+/** A resource's further files, each its `bytes` and what the upload states of them. */
+function furtherFiles(
+  args: Arguments,
+  name: string,
+): PutRepresentationRequest[] {
+  const value = args[name];
+  if (!Array.isArray(value)) throw new Misuse(`${name} must be a list`);
+  return value.map((stated: unknown) => {
+    if (!isRepresentationFields(stated))
+      throw new Misuse(`${name} must each be a RepresentationFields`);
+    const { format, rel, storageUri, language } = stated;
+    return {
+      file: byteSourceOf(bytesOf(stated)),
+      format,
+      rel,
+      storageUri,
+      ...(language === undefined ? {} : { language }),
+    };
+  });
+}
+
 /** A failure as the protocol carries it: the SDK's code, and the status when a server stated one. */
 function failure(error: unknown): {
   code?: string;
@@ -176,7 +204,7 @@ function heldFile(args: Arguments): string {
   return file;
 }
 
-/** The bytes an upload is asked for with. */
+/** The bytes an upload, or one of its further files, is asked for with. */
 const bytesOf = (args: Arguments): Uint8Array =>
   new Uint8Array(Buffer.from(text(args, 'bytes'), 'base64'));
 
@@ -244,6 +272,9 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
     ...(args['isDraft'] === undefined
       ? {}
       : { isDraft: args['isDraft'] === true }),
+    ...(args['representations'] === undefined
+      ? {}
+      : { representations: furtherFiles(args, 'representations') }),
   };
 }
 

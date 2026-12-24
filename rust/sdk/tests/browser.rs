@@ -112,7 +112,7 @@ impl Factory {
                         let representations: Vec<Value> = behind
                             .media_types
                             .get(id)
-                            .map(|media_type| json!({ "mediaType": media_type }))
+                            .map(|media_type| json!({ "mediaType": media_type, "rel": "display" }))
                             .into_iter()
                             .collect();
                         Ok(Some(json!({

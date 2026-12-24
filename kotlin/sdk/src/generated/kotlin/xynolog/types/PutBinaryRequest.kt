@@ -14,7 +14,7 @@ import xynolog.identifiers.ResourceId
 public data class PutBinaryRequest(
     /** Human-readable resource name */
     public val name: String,
-    /** The bytes, opened for each sending of the upload: the multipart body's `file` part each time. */
+    /** The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time. */
     public val file: ByteSource,
     /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
     public val format: String,
@@ -22,6 +22,8 @@ public data class PutBinaryRequest(
     public val storageUri: String,
     /** ISO 639-1 language code */
     public val language: String? = null,
+    /** Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`. */
+    public val representations: kotlin.collections.List<PutRepresentationRequest>? = null,
     public val entityTypes: kotlin.collections.List<String>? = null,
     @get:JvmExposeBoxed
     public val sourceAnnotationId: AnnotationId? = null,
@@ -47,6 +49,7 @@ public data class PutBinaryRequest(
         private val storageUri: String,
     ) {
         private var language: String? = null
+        private var representations: kotlin.collections.List<PutRepresentationRequest>? = null
         private var entityTypes: kotlin.collections.List<String>? = null
         private var sourceAnnotationId: AnnotationId? = null
         private var sourceResourceId: ResourceId? = null
@@ -59,6 +62,7 @@ public data class PutBinaryRequest(
         private var archiveOriginal: Boolean? = null
 
         public fun language(language: String?): Builder = apply { this.language = language }
+        public fun representations(representations: kotlin.collections.List<PutRepresentationRequest>?): Builder = apply { this.representations = representations }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
 
         @JvmExposeBoxed
@@ -78,7 +82,7 @@ public data class PutBinaryRequest(
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: Boolean?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

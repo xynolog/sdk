@@ -61,6 +61,7 @@ describe('browse content reads — pure pipe', () => {
     });
     const content = {
       putBinary: vi.fn(),
+      putRepresentation: vi.fn(),
       getBinary,
       getBinaryStream: vi.fn(),
       getResourceGraph: vi.fn(),
@@ -83,6 +84,7 @@ describe('browse content reads — pure pipe', () => {
     });
     const content = {
       putBinary: vi.fn(),
+      putRepresentation: vi.fn(),
       getBinary,
       getBinaryStream: vi.fn(),
       getResourceGraph: vi.fn(),
@@ -102,6 +104,7 @@ describe('browse content reads — pure pipe', () => {
     const getResourceGraph = vi.fn().mockResolvedValue(graph);
     const content = {
       putBinary: vi.fn(),
+      putRepresentation: vi.fn(),
       getBinary: vi.fn(),
       getBinaryStream: vi.fn(),
       getResourceGraph,
@@ -134,6 +137,7 @@ describe('browse content reads — pure pipe', () => {
       .mockResolvedValueOnce(text);
     const content = {
       putBinary: vi.fn(),
+      putRepresentation: vi.fn(),
       getBinary: vi.fn(),
       getBinaryStream: vi.fn(),
       getResourceGraph: vi.fn(),

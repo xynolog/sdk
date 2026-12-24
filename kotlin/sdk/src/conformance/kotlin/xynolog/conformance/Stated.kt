@@ -16,6 +16,7 @@ import xynolog.types.ClaimOptions
 import xynolog.types.FailureClass
 import xynolog.types.JobProgress
 import xynolog.types.MarkJobResult
+import xynolog.types.RepresentationFields
 import xynolog.types.ResourceOrigin
 import xynolog.types.UnitCursor
 import xynolog.types.WorkerVitals
@@ -33,9 +34,10 @@ public class WorkerTiming(public val claimWaits: JsonObject, public val transpor
 
 /**
  * What a case states, read as the SDK's types, and what the SDK holds,
- * written as the wire writes it: the drivers' timing, an upload's origin, and
- * the worker driver's JSON, which it reads here so that every call it makes of
- * the SDK is Java's. A value the type refuses is the suite's mistake.
+ * written as the wire writes it: the drivers' timing, an upload's origin and
+ * its further files, and the worker driver's JSON, which it reads here so that
+ * every call it makes of the SDK is Java's. A value the type refuses is the
+ * suite's mistake.
  */
 public object Stated {
     private fun <T> read(name: String, serializer: KSerializer<T>, value: JsonElement): T = try {
@@ -61,6 +63,9 @@ public object Stated {
 
     /** Where an upload's content came from. */
     public fun origin(value: JsonElement): ResourceOrigin = read("originatedFrom", ResourceOrigin.serializer(), value)
+
+    /** What an upload states of a further file of its resource, beside the file's bytes. */
+    public fun representation(value: JsonElement): RepresentationFields = read("representations", RepresentationFields.serializer(), value)
 
     /** The rows of `stated` that `serializer`'s type holds, each by its name, read as one; and the rows it does not hold. */
     private fun <T> taking(stated: JsonObject, serializer: KSerializer<T>): Pair<T, JsonObject> {

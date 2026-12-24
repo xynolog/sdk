@@ -1,10 +1,12 @@
 using Xynolog.Errors;
 using System.Diagnostics;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Net.Http.Headers;
 using Xynolog.Identifiers;
+using Xynolog.Serialization;
 using Xynolog.Types;
 
 namespace Xynolog.Http;
@@ -50,108 +52,199 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         }
     }
 
-    /// <summary>Uploads a resource, reporting its progress, and returns the new resource's id.</summary>
+    /// <summary>Uploads a resource, with the further files its request states, reporting its progress, and returns the
+    /// new resource's id.</summary>
     public async Task<ResourceId> PutBinaryAsync(PutBinaryRequest request, IProgress<UploadProgress>? progress = null, CancellationToken cancellation = default) =>
         (await UploadAsync(request, progress, cancellation).ConfigureAwait(Spawning.Captures)).ResourceId;
 
-    internal async Task<CreateResourceResponse> UploadAsync(PutBinaryRequest request, IProgress<UploadProgress>? progress, CancellationToken cancellation)
+    internal Task<CreateResourceResponse> UploadAsync(PutBinaryRequest request, IProgress<UploadProgress>? progress, CancellationToken cancellation) =>
+        UploadAsync<CreateResourceResponse>(
+            new UploadForm(
+                GatewayRoute.UploadResource,
+                [.. Fields(request)],
+                [
+                    new FilePart(ResourceUploadField.File, request.File, request.Name, request.Format),
+                    .. (request.Representations ?? []).Select(further => PartOf(ResourceUploadField.Representation, further)),
+                ],
+                new JsonObject { ["name"] = request.Name, ["format"] = request.Format, ["storageUri"] = request.StorageUri }),
+            created => created.ResourceId, progress, cancellation);
+
+    /// <summary>Adds a file to a resource, beside its display, reporting its progress, and returns the representation as
+    /// the resource holds it: the one it held before, when it held the same bytes.</summary>
+    public Task<AddRepresentationResponse> PutRepresentationAsync(ResourceId resource, PutRepresentationRequest request, IProgress<UploadProgress>? progress = null, CancellationToken cancellation = default) =>
+        UploadAsync<AddRepresentationResponse>(
+            new UploadForm(
+                GatewayRoute.UploadRepresentation with { Path = PathOf(GatewayRoute.UploadRepresentation, resource) },
+                [.. Fields(request)],
+                [PartOf(RepresentationUploadField.File, request)],
+                new JsonObject { ["resourceId"] = resource.Value, ["format"] = request.Format, ["rel"] = WireEnumConverter<AddedRepresentationRole>.Wire(request.Rel), ["storageUri"] = request.StorageUri }),
+            _ => resource, progress, cancellation);
+
+    private async Task<T> UploadAsync<T>(UploadForm form, Func<T, ResourceId> resourceOf, IProgress<UploadProgress>? progress, CancellationToken cancellation) where T : class
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
-        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, new ActivityTagsCollection { { TelemetryKeys.ContentFormat, request.Format } });
-        using var stated = Begin(request.File, progress);
-        var put = new JsonObject { ["name"] = request.Name, ["format"] = request.Format, ["storageUri"] = request.StorageUri };
-        if (stated.Length is long size)
+        foreach (var file in form.Files)
         {
-            put["sizeBytes"] = size;
-            activity?.SetTag(TelemetryKeys.ContentSizeBytes, size);
+            // A line break is refused whatever a .NET's parser takes in a quoted parameter: it would head the file's part as a line of its own.
+            if (file.Format.AsSpan().ContainsAny('\r', '\n') || !MediaTypeHeaderValue.TryParse(file.Format, out _))
+                throw transport.Report(new TransportError(TransportErrorCode.Error, $"{form.Route.Path}: the format {JsonSerializer.Serialize(file.Format)} is no media type"));
         }
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.PUT, Channel, null, null, JsonSerializer.SerializeToElement(put), Activity.Current?.Context ?? default);
-        progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = stated.Length }));
-        // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
-        long? most = null;
-        void Sent(long sent)
+        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentPut, new ActivityTagsCollection { { TelemetryKeys.ContentFormat, form.Files[0].Format } });
+        var sources = new List<Sending>();
+        try
         {
-            if (sent <= most) return;
-            most = sent;
-            progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = sent, TotalBytes = stated.Length }));
+            foreach (var file in form.Files) sources.Add(Begin(file.Bytes, form.Route.Path, progress));
+            // None when any one source states none.
+            var total = sources.Aggregate((long?)0, (sum, source) => sum + source.Length);
+            if (total is long size)
+            {
+                form.Logged["sizeBytes"] = size;
+                activity?.SetTag(TelemetryKeys.ContentSizeBytes, size);
+            }
+            BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.PUT, Channel, null, null, JsonSerializer.SerializeToElement(form.Logged), Activity.Current?.Context ?? default);
+            progress?.Report(new UploadProgress.Started(new UploadProgressStarted { TotalBytes = total }));
+            // A sending sends its files in turn, so what it has sent is each file before the one it is at, and what of that
+            // one has gone.
+            var gone = new long[sources.Count];
+            // An upload sent again reports nothing less than it has: its progress is the most any sending of it has sent.
+            long? most = null;
+            void Sent(int file, long count)
+            {
+                gone[file] = count;
+                var sent = gone.Take(file + 1).Sum();
+                if (sent <= most) return;
+                most = sent;
+                progress?.Report(new UploadProgress.Progress(new UploadProgressProgress { BytesUploaded = sent, TotalBytes = total }));
+            }
+            using var response = await transport.ExchangeAsync(form.Route.Method, form.Route.Path, () => Opened(form, sources, Sent), upload: true, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+            var answer = await transport.ReplyAsync<T>(response, form.Route.Path, cancellation).ConfigureAwait(Spawning.Captures);
+            progress?.Report(new UploadProgress.Finished(new UploadProgressFinished { ResourceId = resourceOf(answer) }));
+            return answer;
         }
-        using var response = await transport.ExchangeAsync(GatewayRoute.UploadResource.Method, GatewayRoute.UploadResource.Path, () =>
+        finally
         {
-            var form = new MultipartFormDataContent();
-            foreach (var (field, value) in Fields(request)) form.Add(new StringContent(value), field);
-            var file = new SourceContent(stated, stated.Open(), Sent);
-            file.Headers.ContentType = new MediaTypeHeaderValue(request.Format);
-            form.Add(file, UploadField.File, request.Name);
-            return form;
-        }, upload: true, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
-        var created = await transport.ReplyAsync<CreateResourceResponse>(response, GatewayRoute.UploadResource.Path, cancellation).ConfigureAwait(Spawning.Captures);
-        progress?.Report(new UploadProgress.Finished(new UploadProgressFinished { ResourceId = created.ResourceId }));
-        return created;
+            foreach (var source in sources) source.Dispose();
+        }
     }
 
-    /// <summary>The upload's bytes, as its sendings read them. A held file that cannot be opened has no size: the upload
-    /// begins stating none, and ends with its source's failure.</summary>
-    private Sending Begin(ByteSource source, IProgress<UploadProgress>? progress)
+    /// <summary>One file's bytes, as the upload's sendings read them. A held file that cannot be opened has no size: the
+    /// upload begins stating none, and ends with its source's failure.</summary>
+    private Sending Begin(ByteSource source, string path, IProgress<UploadProgress>? progress)
     {
         try
         {
             return Sending.Of(source, failure => transport.Report(new TransportError(TransportErrorCode.Error,
-                GatewayRoute.UploadResource.Path + ": the upload's source could not be released", inner: failure)));
+                path + ": the upload's source could not be released", inner: failure)));
         }
         catch (SourceFailure unopened)
         {
             progress?.Report(new UploadProgress.Started(new UploadProgressStarted()));
-            throw transport.Report(new TransportError(TransportErrorCode.Error, GatewayRoute.UploadResource.Path + ": " + unopened.Message, inner: unopened.InnerException));
+            throw transport.Report(new TransportError(TransportErrorCode.Error, path + ": " + unopened.Message, inner: unopened.InnerException));
         }
     }
 
-    /// <summary>Each member of <paramref name="request"/> but its bytes, under its own name, in the order the form states
-    /// them: text as it is, any other value as its JSON. A member the request has no value for is not sent.</summary>
-    internal static IEnumerable<(string Field, string Value)> Fields(PutBinaryRequest request)
+    /// <summary>The form as one sending sends it, each file opened for it. A file that cannot be opened fails the
+    /// sending before any of it goes, and those opened before it are released.</summary>
+    private static MultipartFormDataContent Opened(UploadForm upload, List<Sending> sources, Action<int, long> sent)
+    {
+        var form = new MultipartFormDataContent { HeaderEncodingSelector = (_, _) => Encoding.UTF8 };
+        try
+        {
+            foreach (var (field, value) in upload.Fields) form.Add(new StringContent(value), field);
+            foreach (var (index, (file, source)) in upload.Files.Zip(sources).Index())
+            {
+                var content = new SourceContent(source, count => sent(index, count));
+                content.Headers.ContentType = MediaTypeHeaderValue.Parse(file.Format);
+                content.Headers.ContentDisposition = Named(file);
+                form.Add(content);
+                content.Open();
+            }
+            return form;
+        }
+        catch { form.Dispose(); throw; }
+    }
+
+    /// <summary>An upload: its route, its form's text members and its files, each in the order they are sent, the
+    /// upload's own file first, and what its bus log line shows beside its size.</summary>
+    private sealed record UploadForm(GatewayRoute Route, (string Field, string Value)[] Fields, FilePart[] Files, JsonObject Logged);
+
+    /// <summary>A file of an upload: the form's member it is sent as, its bytes, and the name and media type its part
+    /// states.</summary>
+    private sealed record FilePart(string Field, ByteSource Bytes, string Name, string Format);
+
+    /// <summary>The header that names a file's part: what would end the name, or the line, is escaped. .NET's own way to
+    /// state a file's name refuses a blank one and one that holds a quote, and writes one beyond ASCII as a mail
+    /// does.</summary>
+    private static ContentDispositionHeaderValue Named(FilePart file)
+    {
+        var name = file.Name.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)
+            .Replace("\r", "%0D", StringComparison.Ordinal).Replace("\n", "%0A", StringComparison.Ordinal).Replace("\0", "%00", StringComparison.Ordinal);
+        return new("form-data") { Name = file.Field, Parameters = { new("filename", $"\"{name}\"") } };
+    }
+
+    /// <summary>The part of a file beside the display, named by the last segment of where it goes.</summary>
+    private static FilePart PartOf(string field, PutRepresentationRequest request) =>
+        new(field, request.File, request.StorageUri[(request.StorageUri.LastIndexOf('/') + 1)..], request.Format);
+
+    /// <summary>Each member of <paramref name="request"/> but its files' bytes, under its own name, in the order the form
+    /// states them: text as it is, any other value as its JSON. A member the request has no value for is not sent.</summary>
+    private static IEnumerable<(string Field, string Value)> Fields(PutBinaryRequest request)
     {
         (string Field, string? Value)[] stated =
         [
-            (UploadField.Name, request.Name),
-            (UploadField.Format, request.Format),
-            (UploadField.StorageUri, request.StorageUri),
-            (UploadField.Language, request.Language),
-            (UploadField.EntityTypes, Json(request.EntityTypes)),
-            (UploadField.SourceAnnotationId, request.SourceAnnotationId?.Value),
-            (UploadField.SourceResourceId, request.SourceResourceId?.Value),
-            (UploadField.GenerationPrompt, request.GenerationPrompt),
-            (UploadField.OriginatedFrom, Json(request.OriginatedFrom)),
-            (UploadField.Generator, Json(request.Generator)),
-            (UploadField.JobId, request.JobId?.Value),
-            (UploadField.IsDraft, Json(request.IsDraft)),
-            (UploadField.CloneToken, request.CloneToken),
-            (UploadField.ArchiveOriginal, Json(request.ArchiveOriginal)),
+            (ResourceUploadField.Name, request.Name),
+            (ResourceUploadField.RepresentationFields, request.Representations is { Count: > 0 } further ? Json(further.Select(Described)) : null),
+            (ResourceUploadField.Format, request.Format),
+            (ResourceUploadField.StorageUri, request.StorageUri),
+            (ResourceUploadField.Language, request.Language),
+            (ResourceUploadField.EntityTypes, Json(request.EntityTypes)),
+            (ResourceUploadField.SourceAnnotationId, request.SourceAnnotationId?.Value),
+            (ResourceUploadField.SourceResourceId, request.SourceResourceId?.Value),
+            (ResourceUploadField.GenerationPrompt, request.GenerationPrompt),
+            (ResourceUploadField.OriginatedFrom, Json(request.OriginatedFrom)),
+            (ResourceUploadField.Generator, Json(request.Generator)),
+            (ResourceUploadField.JobId, request.JobId?.Value),
+            (ResourceUploadField.IsDraft, Json(request.IsDraft)),
+            (ResourceUploadField.CloneToken, request.CloneToken),
+            (ResourceUploadField.ArchiveOriginal, Json(request.ArchiveOriginal)),
         ];
         foreach (var (field, value) in stated)
             if (value is not null) yield return (field, value);
     }
 
+    /// <summary>Each member of an added file's form but its bytes, which are those of its
+    /// <see cref="RepresentationFields"/>: text as it is, any other value as its JSON.</summary>
+    private static IEnumerable<(string Field, string Value)> Fields(PutRepresentationRequest request) =>
+        JsonSerializer.SerializeToElement(Described(request)).EnumerateObject().Select(member => (member.Name, member.Value.ToString()));
+
+    /// <summary>What an upload states of a file beside the display. An empty language is none.</summary>
+    private static RepresentationFields Described(PutRepresentationRequest request) =>
+        new() { Format = request.Format, Rel = request.Rel, StorageUri = request.StorageUri, Language = request.Language is "" ? null : request.Language };
+
     private static string? Json<T>(T value) => value is null ? null : JsonSerializer.Serialize(value);
 
-    /// <summary>Reads a resource's representation whole.</summary>
-    public async Task<ResourceRepresentation> GetBinaryAsync(ResourceId resource, CancellationToken cancellation = default)
+    /// <summary>Reads one of a resource's representations whole: its display, or, given a
+    /// <paramref name="checksum"/>, the one that has it.</summary>
+    public async Task<ResourceRepresentation> GetBinaryAsync(ResourceId resource, string? checksum = null, CancellationToken cancellation = default)
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, null), Activity.Current?.Context ?? default);
-        using var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, null, checksum), Activity.Current?.Context ?? default);
+        using var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, BytesPath(resource, checksum), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         return new ResourceRepresentation { Data = new Binary(await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures)), ContentType = ContentType(response.Content) };
     }
 
-    /// <summary>Opens a resource's representation as a stream, which the caller disposes, closing the response it reads.</summary>
-    public async Task<ResourceRepresentationStream> GetBinaryStreamAsync(ResourceId resource, CancellationToken cancellation = default)
+    /// <summary>Opens one of a resource's representations as a stream, which the caller disposes, closing the response it
+    /// reads: its display, or, given a <paramref name="checksum"/>, the one that has it.</summary>
+    public async Task<ResourceRepresentationStream> GetBinaryStreamAsync(ResourceId resource, string? checksum = null, CancellationToken cancellation = default)
     {
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value }, { TelemetryKeys.ContentStream, true } });
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "stream"), Activity.Current?.Context ?? default);
-        var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, PathOf(GatewayRoute.GetResourceRepresentation, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "stream", checksum), Activity.Current?.Context ?? default);
+        var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, BytesPath(resource, checksum), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
         try
         {
             var mediaType = ContentType(response.Content);
@@ -172,7 +265,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetGraph, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "graph"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "graph", null), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<GetResourceResponse>(GatewayRoute.GetResourceJsonLd.Method, PathOf(GatewayRoute.GetResourceJsonLd, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>Reads the annotations on a resource.</summary>
@@ -181,7 +274,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnnotations, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "annotations"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "annotations", null), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<GetAnnotationsResponse>(GatewayRoute.GetResourceAnnotations.Method, PathOf(GatewayRoute.GetResourceAnnotations, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>Reads a resource's text with the page locations of its items.</summary>
@@ -190,14 +283,15 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         using var linked = Link(cancellation);
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetAnchoredText, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
-        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "anchoredText"), Activity.Current?.Context ?? default);
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "anchoredText", null), Activity.Current?.Context ?? default);
         return await transport.AnswerAsync<AnchoredTextAnswer>(GatewayRoute.GetResourceAnchoredText.Method, PathOf(GatewayRoute.GetResourceAnchoredText, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
-    /// <summary>What a bus log line of a read of <paramref name="resource"/> shows: the resource, and which of its reads
-    /// it is, when it is not of its bytes whole.</summary>
-    private static JsonElement Asked(ResourceId resource, string? read)
+    /// <summary>What a bus log line of a read of <paramref name="resource"/> shows: the resource, the checksum its
+    /// representation is asked for by, when it is, and which of its reads it is, when it is not of its bytes whole.</summary>
+    private static JsonElement Asked(ResourceId resource, string? read, string? checksum)
     {
         var asked = new JsonObject { ["resourceId"] = resource.Value };
+        if (checksum is not null) asked["checksum"] = checksum;
         if (read is not null) asked[read] = true;
         return JsonSerializer.SerializeToElement(asked);
     }
@@ -208,12 +302,20 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
     private static string PathOf(GatewayRoute route, ResourceId resource) => route.Path.Replace("{id}", Uri.EscapeDataString(resource.Value), StringComparison.Ordinal);
 
-    /// <summary>What every sending of an upload reads: how it opens the bytes, and the one length the upload states of
-    /// them. A held file is opened as the upload begins, and states the size of that opening, which the first sending
-    /// reads; each later sending opens it afresh, and one that finds it another size fails before it is sent. It is
-    /// opened for reading alone, leaving it to others to write: one written to as it is sent gives other than that
-    /// length. What a sending opened it releases; a release that fails is told to <c>unreleased</c>, and the sending
-    /// ends as it would have: after a 2xx the upload has its resource, and on a failure that failure stands.</summary>
+    /// <summary>Where a resource's bytes are read: its display's, or those of the representation that has
+    /// <paramref name="checksum"/>.</summary>
+    private static string BytesPath(ResourceId resource, string? checksum)
+    {
+        var path = PathOf(GatewayRoute.GetResourceRepresentation, resource);
+        return checksum is null ? path : path + "?" + GatewayQueryParameter.Checksum + "=" + Uri.EscapeDataString(checksum);
+    }
+
+    /// <summary>What every sending of an upload reads of one of its files: how it opens the bytes, and the one length the
+    /// upload states of them. A held file is opened as the upload begins, and states the size of that opening, which the
+    /// first sending reads; each later sending opens it afresh, and one that finds it another size fails before it is
+    /// sent. It is opened for reading alone, leaving it to others to write: one written to as it is sent gives other than
+    /// that length. What a sending opened it releases; a release that fails is told to <c>unreleased</c>, and the sending
+    /// ends as it would have: after a 2xx the upload has its answer, and on a failure that failure stands.</summary>
     private sealed class Sending(Func<Stream> open, long? length, Stream? first, Action<Exception> unreleased) : IDisposable
     {
         private Stream? unread = first;
@@ -292,14 +394,15 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         }
     }
 
-    /// <summary>An upload's bytes, for one sending: <paramref name="opened"/>, the opening it was made with, and an
-    /// opening afresh for each time it is sent again. It states their length only where the sending does, and releases
-    /// each opening however its sending ends, and the one it was made with when it is disposed unsent. A source that
-    /// cannot be opened or read, or that gives other than the length it states, fails the sending as a
-    /// <see cref="SourceFailure"/>.</summary>
-    private sealed class SourceContent(Sending source, Stream opened, Action<long> sent) : HttpContent
+    /// <summary>One file's bytes, for one sending: the opening <see cref="Open"/> makes, and an opening afresh for each
+    /// time it is sent again. It states their length only where the sending does, and releases each opening however its
+    /// sending ends, and the first when it is disposed unsent. A source that cannot be opened or read, or that gives
+    /// other than the length it states, fails the sending as a <see cref="SourceFailure"/>.</summary>
+    private sealed class SourceContent(Sending source, Action<long> sent) : HttpContent
     {
-        private Stream? unread = opened;
+        private Stream? unread;
+
+        internal void Open() => unread = source.Open();
 
         protected override bool TryComputeLength(out long length)
         {
