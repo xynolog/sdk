@@ -20,50 +20,59 @@ impl Frame {
 }
 
 impl FrameNamespace for Frame {
-    /// Add one entity type. Adding one that is there already changes nothing.
+    /// Add one entity type: whether the vocabulary changed, which one that was
+    /// there does not do.
     async fn add_entity_type(
         &self,
         r#type: &str,
         instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        self.links
+    ) -> Result<bool, XynologError> {
+        let added = self
+            .links
             .request::<FrameAddEntityType>(&FrameAddEntityTypeCommand {
                 tag: r#type.to_owned(),
                 _user_id: None,
                 instrument,
             })
             .await?;
-        Ok(())
+        Ok(added.response.changed)
     }
 
     /// Add several, one request each, in order, each saying the same
-    /// `instrument`; the first that fails ends it.
+    /// `instrument`: those that were new, in that order. The first that fails
+    /// ends it.
     async fn add_entity_types(
         &self,
         types: Vec<String>,
         instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        for entity_type in &types {
-            self.add_entity_type(entity_type, instrument.clone())
-                .await?;
+    ) -> Result<Vec<String>, XynologError> {
+        let mut added = Vec::new();
+        for entity_type in types {
+            if self
+                .add_entity_type(&entity_type, instrument.clone())
+                .await?
+            {
+                added.push(entity_type);
+            }
         }
-        Ok(())
+        Ok(added)
     }
 
-    /// Register a tag schema. The last registration under an id is the one
-    /// that stands.
+    /// Add a tag schema: whether the vocabulary changed, which one equal to
+    /// the one under its id does not do. One that differs replaces it.
     async fn add_tag_schema(
         &self,
         schema: TagSchema,
         instrument: Option<Vec<Instrument>>,
-    ) -> Result<(), XynologError> {
-        self.links
+    ) -> Result<bool, XynologError> {
+        let added = self
+            .links
             .request::<FrameAddTagSchema>(&FrameAddTagSchemaCommand {
                 schema,
                 _user_id: None,
                 instrument,
             })
             .await?;
-        Ok(())
+        Ok(added.response.changed)
     }
 }

@@ -547,19 +547,19 @@ private let callsByName:
       return nil
     },
     "frame.addEntityType": { client, args in
-      try await client.frame.addEntityType(
-        required(args, "type").text, instrument: instrument(in: args))
-      return nil
+      try await encoded(
+        client.frame.addEntityType(
+          required(args, "type").text, instrument: instrument(in: args)))
     },
     "frame.addEntityTypes": { client, args in
-      try await client.frame.addEntityTypes(
-        decoded([String].self, required(args, "types")), instrument: instrument(in: args))
-      return nil
+      try await encoded(
+        client.frame.addEntityTypes(
+          decoded([String].self, required(args, "types")), instrument: instrument(in: args)))
     },
     "frame.addTagSchema": { client, args in
-      try await client.frame.addTagSchema(
-        decoded(TagSchema.self, required(args, "schema")), instrument: instrument(in: args))
-      return nil
+      try await encoded(
+        client.frame.addTagSchema(
+          decoded(TagSchema.self, required(args, "schema")), instrument: instrument(in: args)))
     },
     "bind.body": { client, args in
       try await client.bind.body(
@@ -848,13 +848,39 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
     try bus.emit(Channels.beckonSparkle, BeckonSparkleEvent(annotationId: AnnotationId("ann-3")))
   }
 }
+/// What each method sends is held by the surface's cases.
+@Test func addingToTheVocabularyGivesWhatTheKnowledgeBaseSaysItChanged() async throws {
+  let probe = ProbeTransport(channels: bridgedChannels)
+  let vocabulary = Mutex<Set<String>>([])
+  probe.handle { operation, payload in
+    let named =
+      try operation == Operations.frameAddEntityType.request.name
+      ? payload["tag"] : payload["schema"]?.object["id"]
+    let name = try #require(named).text
+    let isNew = vocabulary.withLock { $0.insert(name).inserted }
+    return try wirePayload(FrameAddOk(response: FrameAddOkResponse(changed: isNew)))
+  }
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  #expect(try await client.frame.addEntityType("Person"))
+  #expect(try await !client.frame.addEntityType("Person"))
+  #expect(
+    try await client.frame.addEntityTypes(["Place", "Person", "Event", "Place"])
+      == ["Place", "Event"])
+  #expect(try await client.frame.addEntityTypes(["Person"]) == [])
+  let schema = TagSchema(
+    id: "toulmin", name: "Toulmin", description: "The parts of an argument", domain: "general",
+    tags: [])
+  #expect(try await client.frame.addTagSchema(schema))
+  #expect(try await !client.frame.addTagSchema(schema))
+}
 @Test func namespaceRequestsPropagateFailuresAndStopSequentialWrites() async throws {
   let probe = ProbeTransport(channels: bridgedChannels)
   let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   probe.setFailure(BusRequestError(.busRejected, "refused"))
   do {
-    try await client.frame.addEntityTypes(["first", "second"])
+    _ = try await client.frame.addEntityTypes(["first", "second"])
     Issue.record("Refusal succeeded")
   } catch let error as BusRequestError { #expect(error.reason == .busRejected) }
   #expect(probe.calls.count == 1)

@@ -39,18 +39,21 @@ public data class FollowerFollowCasesFold(
     public val fails: List<FollowerFollowCasesFailsItem>,
 )
 
-/** `follows_item` of the model of FollowerFollowCases. */
+/** `bus_registry_kind` of the model of FollowerFollowCases. */
 @Generated
 @Serializable
-public enum class FollowerFollowCasesFollowsItem(
+public enum class FollowerFollowCasesBusRegistryKind(
     /** The value as the wire spells it. */
     public val value: String,
 ) {
-    @SerialName("resources")
-    Resources("resources"),
+    @SerialName("resource")
+    Resource("resource"),
 
-    @SerialName("__system__")
-    System("__system__"),
+    @SerialName("vocabulary")
+    Vocabulary("vocabulary"),
+
+    @SerialName("principal")
+    Principal("principal"),
 }
 
 /** `with_no_cursor` of the model of FollowerFollowCases. */
@@ -249,7 +252,7 @@ public data class FollowerFollowCasesCasesItem(
     public val why: String,
     public val record: Map<String, List<String>>,
     public val fold: FollowerFollowCasesFold,
-    public val follows: List<FollowerFollowCasesFollowsItem>,
+    public val follows: List<FollowerFollowCasesBusRegistryKind>,
     public val cursors: Map<String, Long>,
     public val withNoCursor: FollowerFollowCasesWithNoCursor,
     public val steps: List<FollowerFollowCasesStepsItem>,

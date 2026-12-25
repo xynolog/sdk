@@ -9,7 +9,7 @@ mod rows;
 use serde_json::Value;
 use xynolog::service_tables::service_table;
 use xynolog::service_texts::{
-    archivist_layout_event_file_name, archivist_layout_event_stream_path,
+    archivist_layout_event_file_name, archivist_layout_streams_resource_path,
     archivist_messages_refusals_unassigned_job, gateway_messages_messages_not_found,
 };
 
@@ -30,7 +30,7 @@ fn a_text_with_no_placeholder_is_its_text() {
 #[test]
 fn a_path_is_filled_and_an_event_files_number_is_written_in_its_digits() {
     assert_eq!(
-        archivist_layout_event_stream_path("2b/bb", "res-1"),
+        archivist_layout_streams_resource_path("2b/bb", "res-1"),
         ".xynolog/events/2b/bb/res-1"
     );
     assert_eq!(archivist_layout_event_file_name(7), "events-000007.jsonl");

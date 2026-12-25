@@ -5,7 +5,7 @@
 namespace Xynolog.Types;
 
 [global::Xynolog.Serialization.WireEnum]
-public enum ArchivistLayoutEventStreamTree
+public enum ArchivistLayoutStreamsResourceTree
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("root")] Root,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("stateHome")] StateHome,

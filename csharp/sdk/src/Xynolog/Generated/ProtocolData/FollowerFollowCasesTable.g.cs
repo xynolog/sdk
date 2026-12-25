@@ -28,10 +28,11 @@ public sealed record FollowerFollowCasesFold
 }
 
 [global::Xynolog.Serialization.WireEnum]
-public enum FollowerFollowCasesFollowsItem
+public enum FollowerFollowCasesBusRegistryKind
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resources")] Resources,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("__system__")] System,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource")] Resource,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("vocabulary")] Vocabulary,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("principal")] Principal,
 }
 
 [global::Xynolog.Serialization.WireEnum]
@@ -110,7 +111,7 @@ public sealed record FollowerFollowCasesCasesItem
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("record")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>> Record { get; init; }
     [global::Xynolog.Serialization.Wire("fold")] public required global::Xynolog.Protocol.FollowerFollowCasesFold Fold { get; init; }
-    [global::Xynolog.Serialization.Wire("follows")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.FollowerFollowCasesFollowsItem> Follows { get; init; }
+    [global::Xynolog.Serialization.Wire("follows")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.FollowerFollowCasesBusRegistryKind> Follows { get; init; }
     [global::Xynolog.Serialization.Wire("cursors")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, long> Cursors { get; init; }
     [global::Xynolog.Serialization.Wire("withNoCursor")] public required global::Xynolog.Protocol.FollowerFollowCasesWithNoCursor WithNoCursor { get; init; }
     [global::Xynolog.Serialization.Wire("steps")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.FollowerFollowCasesStepsItem> Steps { get; init; }

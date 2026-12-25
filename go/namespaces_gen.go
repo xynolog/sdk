@@ -14,9 +14,9 @@ import (
 // FrameNamespace: The knowledge base's vocabulary: what kinds of things
 // exist.
 type FrameNamespace interface {
-	AddEntityType(ctx context.Context, type_ string, instrument *[]api.Instrument) error
-	AddEntityTypes(ctx context.Context, types []string, instrument *[]api.Instrument) error
-	AddTagSchema(ctx context.Context, schema api.TagSchema, instrument *[]api.Instrument) error
+	AddEntityType(ctx context.Context, type_ string, instrument *[]api.Instrument) (bool, error)
+	AddEntityTypes(ctx context.Context, types []string, instrument *[]api.Instrument) ([]string, error)
+	AddTagSchema(ctx context.Context, schema api.TagSchema, instrument *[]api.Instrument) (bool, error)
 }
 
 // BrowseNamespace: Reads: live queries, one-shot reads, and this viewer's own

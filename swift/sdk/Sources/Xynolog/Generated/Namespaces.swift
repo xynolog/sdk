@@ -4,19 +4,19 @@ import Foundation
 
 /// The knowledge base's vocabulary: what kinds of things exist.
 public protocol FrameNamespaceProtocol: Sendable {
-  func addEntityType(_ type: String, instrument: [Instrument]?) async throws
-  func addEntityTypes(_ types: [String], instrument: [Instrument]?) async throws
-  func addTagSchema(_ schema: TagSchema, instrument: [Instrument]?) async throws
+  func addEntityType(_ type: String, instrument: [Instrument]?) async throws -> Bool
+  func addEntityTypes(_ types: [String], instrument: [Instrument]?) async throws -> [String]
+  func addTagSchema(_ schema: TagSchema, instrument: [Instrument]?) async throws -> Bool
 }
 
 extension FrameNamespaceProtocol {
-  public func addEntityType(_ type: String) async throws {
+  public func addEntityType(_ type: String) async throws -> Bool {
     try await addEntityType(type, instrument: nil)
   }
-  public func addEntityTypes(_ types: [String]) async throws {
+  public func addEntityTypes(_ types: [String]) async throws -> [String] {
     try await addEntityTypes(types, instrument: nil)
   }
-  public func addTagSchema(_ schema: TagSchema) async throws {
+  public func addTagSchema(_ schema: TagSchema) async throws -> Bool {
     try await addTagSchema(schema, instrument: nil)
   }
 }

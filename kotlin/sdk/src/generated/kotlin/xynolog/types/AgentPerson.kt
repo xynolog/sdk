@@ -19,7 +19,7 @@ public data class AgentPerson(
     /** DID-shaped identifier (e.g. did:web:host:users:email%40host) */
     @SerialName("@id")
     public val id: String,
-    /** Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change on the knowledge base's own log and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for. */
+    /** Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change, in a log of their own, and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for. */
     public val name: String? = null,
 ) : Agent {
     /** How Java makes a `AgentPerson`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

@@ -32,7 +32,7 @@ class ServiceTextsTest {
 
     @Test
     fun aPathIsFilledAndAnEventFilesNumberIsWrittenInItsDigits() {
-        assertEquals(".xynolog/events/2b/bb/res-1", ServiceTexts.archivistLayoutEventStreamPath(shard = "2b/bb", resourceId = "res-1"))
+        assertEquals(".xynolog/events/2b/bb/res-1", ServiceTexts.archivistLayoutStreamsResourcePath(shard = "2b/bb", resourceId = "res-1"))
         assertEquals("events-000007.jsonl", ServiceTexts.archivistLayoutEventFileName(number = 7u))
         assertEquals("events-1234567.jsonl", ServiceTexts.archivistLayoutEventFileName(number = 1234567u))
     }

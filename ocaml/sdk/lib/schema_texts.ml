@@ -514,11 +514,11 @@ let gateway_openapi =
    identifier (e.g. \
    did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
    name. ABSENT until resolved: a Person is identified by `@id` and nothing \
-   else, and what they are called is recorded once per change on the knowledge \
-   base's own log and filled in when a record is read. An artifact therefore \
-   never freezes a name, which is what lets a correction reach every artifact \
-   its subject ever wrote. Absent also means genuinely unknown \226\128\148 a \
-   DID this knowledge base has no profile \
+   else, and what they are called is recorded once per change, in a log of \
+   their own, and filled in when a record is read. An artifact therefore never \
+   freezes a name, which is what lets a correction reach every artifact its \
+   subject ever wrote. Absent also means genuinely unknown \226\128\148 a DID \
+   this knowledge base has no profile \
    for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
    software peer, the Software branch of Agent: an agent, which is an account \
    as a person is. It is who it is, and nothing else: the model it ran, and \
@@ -1182,13 +1182,12 @@ let gateway_openapi =
    annotations.\"}}}]},\"EntityTagChangedPayload\":{\"description\":\"Payload \
    for mark:entity-tag-added and mark:entity-tag-removed domain \
    events\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypeAddedPayload\":{\"description\":\"Payload \
-   for frame:entity-type-added domain event (system-level, no resourceId \
-   \226\128\148 fan-out is \
-   global)\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypesProjection\":{\"description\":\"The \
+   for frame:entity-type-added domain event, in the vocabulary's stream: no \
+   resourceId, and its fan-out is global to the \
+   KB.\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypesProjection\":{\"description\":\"The \
    knowledge base's entity-type vocabulary: the file \
-   `projections/__system__/entitytypes.json` under the state directory, the \
-   sum of the `frame:entity-type-added` events. Written as JSON indented by \
-   two \
+   `projections/entitytypes.json` under the state directory, the sum of the \
+   `frame:entity-type-added` events. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"entityTypes\":{\"description\":\"Every \
    entity type added, each once, \
    sorted.\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"uniqueItems\":true}},\"required\":[\"entityTypes\"],\"additionalProperties\":false},\"EphemeralEventId\":{\"description\":\"`e-<publishId>` \
@@ -1315,7 +1314,15 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddOk\":{\"description\":\"Success \
+   reply to a command that adds to the KB's vocabulary, matched to the \
+   originating command by \
+   correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/FrameAddOkResponse\"}},\"required\":[\"response\"]},\"FrameAddOkResponse\":{\"description\":\"What \
+   the command did to the KB's \
+   vocabulary.\",\"type\":\"object\",\"properties\":{\"changed\":{\"description\":\"Whether \
+   the vocabulary changed. False when it had the entity type, or an equal tag \
+   schema under the same id: nothing was recorded, and no event \
+   follows.\",\"type\":\"boolean\"}},\"required\":[\"changed\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
    command to register a tag schema with the KB's runtime registry. Carried on \
    the `frame:add-tag-schema` channel \226\128\148 Frame is the schema-layer \
    flow that owns vocabulary writes. Most-recent registration of a given \
@@ -2690,7 +2697,15 @@ let gateway_openapi =
    \226\128\148 the id of a persisted event delivered on a scoped \
    subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
-   it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalProfileCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalDid\":{\"description\":\"A \
+   principal's DID, a person's or an agent's: `did:web:`, the domain of the \
+   knowledge base that named them, `:users:` or `:agents:`, and their subject, \
+   percent-encoded. It is as the gateway writes it \
+   (definitions/tables/principals/cases.ml), so it has one spelling, and a \
+   link that ends in one has one too. A `UserId` is any DID that did \
+   something, and a knowledge base's own is one of those; this is the DID of \
+   somebody it has a log \
+   of.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$\"},\"PrincipalProfileCommand\":{\"description\":\"Bus \
    command saying what a principal is called. The gateway publishes it when a \
    principal ACTS, carrying the display name it just verified on its token, a \
    person's or an agent's. Nobody else may emit it, so a profile is its \
@@ -2709,13 +2724,13 @@ let gateway_openapi =
    name is set, and the name last recorded \
    stays.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"PrincipalProfiledPayload\":{\"description\":\"Payload \
    for principal:profiled \226\128\148 what this principal is called, as the \
-   issuer's verified `name` claim said, recorded once per change \
-   (system-level, no resourceId). The event's `userId` is the principal's DID; \
-   this payload is the fact about it. Provenance never reads it: every \
-   artifact joins on the DID alone, and this is projected into profiles.json \
-   for readers to resolve against. Two lines for one DID mean the name \
-   changed, and the timestamps say when \226\128\148 which is why no artifact \
-   ever had to freeze a \
+   issuer's verified `name` claim said, recorded once per change in that \
+   principal's own stream. The event's `userId` is the principal's DID; this \
+   payload is the fact about it. Provenance never reads it: every artifact \
+   joins on the DID alone, and this is projected into profiles.json for \
+   readers to resolve against. Two lines for one DID mean the name changed, \
+   and the timestamps say when \226\128\148 which is why no artifact ever had \
+   to freeze a \
    copy.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    display name as of this event: the issuer's verified `name` \
    claim.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
@@ -2727,13 +2742,13 @@ let gateway_openapi =
    the event that gave \
    it.\",\"type\":\"string\"}},\"required\":[\"name\",\"since\"],\"additionalProperties\":false},\"ProfilesProjection\":{\"description\":\"What \
    the principals of a knowledge base are called: the file \
-   `projections/__system__/profiles.json` under the state directory, the sum \
-   of the `principal:profiled` events. The Archivist writes it; the Archivist \
-   and the Librarian read it to name the principals a reply mentions. Written \
-   as JSON indented by two \
+   `projections/profiles.json` under the state directory, the sum of the \
+   `principal:profiled` events. The Archivist writes it, and reads it to name \
+   the principals a reply mentions. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
-   principal's current profile, keyed by its \
-   DID.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
+   principal's current profile, keyed by its DID, in the order of the DIDs' \
+   bytes, whatever order their streams were read \
+   in.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
    2.0 Protected Resource Metadata (RFC 9728): which authorization server this \
    knowledge base trusts, served at /.well-known/oauth-protected-resource so a \
    client \226\128\148 the Browser, an MCP client \226\128\148 learns where to \
@@ -2957,10 +2972,8 @@ let gateway_openapi =
    letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
-   else. How one is made is no part of the rule. `__system__` is the one that \
-   names no resource: the scope events about the knowledge base itself are \
-   logged \
-   under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
+   else. How one is made is no part of the \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
    file:// URI: the `storageUri` of the representation that \
@@ -3170,9 +3183,9 @@ let gateway_openapi =
    states it: their own word, which nothing checks. Who they are, `userId`, is \
    verified. Absent when they stated nothing, and on an event no emitter's \
    command \
-   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
-   this event affects (absent for system \
-   events)\"},\"version\":{\"description\":\"Event schema \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource whose stream the event is in. Absent from an event of any other \
+   stream.\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
    payload\",\"type\":\"object\",\"additionalProperties\":true},\"metadata\":{\"$ref\":\"#/components/schemas/EventMetadata\"}},\"required\":[\"id\",\"type\",\"timestamp\",\"userId\",\"version\",\"payload\",\"metadata\"]},\"SupportedMediaType\":{\"description\":\"Base \
    MIME types (no parameters) admitted by Xynolog. Membership is the \
@@ -3196,12 +3209,12 @@ let gateway_openapi =
    domain hint (e.g. 'legal', 'scientific', 'general'). Used in the LLM prompt \
    to tune the model's analysis voice. KB authors \
    choose.\",\"type\":\"string\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]},\"TagSchemaAddedPayload\":{\"description\":\"Payload \
-   for frame:tag-schema-added domain event (system-level, no resourceId \
-   \226\128\148 fan-out is global to the \
-   KB).\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\"}},\"required\":[\"schema\"]},\"TagSchemasProjection\":{\"description\":\"The \
-   knowledge base's tag schemas: the file \
-   `projections/__system__/tagschemas.json` under the state directory, the sum \
-   of the `frame:tag-schema-added` events. Written as JSON indented by two \
+   for frame:tag-schema-added domain event, in the vocabulary's stream: no \
+   resourceId, and its fan-out is global to the \
+   KB.\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\"}},\"required\":[\"schema\"]},\"TagSchemasProjection\":{\"description\":\"The \
+   knowledge base's tag schemas: the file `projections/tagschemas.json` under \
+   the state directory, the sum of the `frame:tag-schema-added` events. \
+   Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"description\":\"Every \
    tag schema added, sorted by `id`. A schema added again under an `id` \
    replaces the one \
@@ -3587,33 +3600,73 @@ let archivist_openapi =
    Archivist \
    serves.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistHealth\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/events\":{\"get\":{\"operationId\":\"listStreams\",\"summary\":\"Every \
    stream of the event log, and where each stands\",\"description\":\"Every \
-   stream the event log holds, each resource's and `__system__`, with the \
-   sequence number of its last event. A service that follows the record reads \
-   it as it starts and each time its stream opens again, and reads on only the \
-   streams that \
+   stream the event log holds, of whatever kind, by its name, with the \
+   sequence number of its last event. One with no event is not listed. A \
+   service that follows the record reads it as it starts and each time its \
+   stream opens again, and reads on only the streams that \
    moved.\",\"security\":[{\"serviceAccount\":[]}],\"responses\":{\"200\":{\"description\":\"The \
    streams.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistStreamsResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"description\":\"The \
    event log could not be \
-   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/events/{resourceId}\":{\"get\":{\"operationId\":\"getResourceEvents\",\"summary\":\"One \
-   stream's events from one sequence number, a page at a \
-   time\",\"description\":\"The events of one stream whose sequence number is \
-   at least `fromSequence`, in log order: at most `x-xynolog-limits.maxEvents` \
-   of them, with the sequence number of the stream's last event. A reader that \
-   wants every event from there asks again from the sequence after the last \
-   one it was given, until it has the last. A stream is a resource's, or \
-   `__system__`, the knowledge base's own. The one read of the event log by \
-   position this surface serves: the gateway reads it to replay a scope a \
-   subscriber resumes, and a service that follows the record reads it to take \
-   what its stream did not \
-   deliver.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"resourceId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
-   resource whose stream is read, or `__system__` for the knowledge base's \
-   own; \
+   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/events/resources/{resourceId}\":{\"get\":{\"operationId\":\"getResourceEvents\",\"summary\":\"The \
+   events of a resource from one sequence number, a page at a \
+   time\",\"description\":\"The events of the stream of a resource whose \
+   sequence number is at least `fromSequence`, in log order: at most \
+   `x-xynolog-limits.maxEvents` of them, with the sequence number of the \
+   stream's last event. A reader that wants every event from there asks again \
+   from the sequence after the last one it was given, until it has the last. A \
+   stream of any kind is read so, at `/events/` and its name. These are the \
+   reads of the event log by position this surface serves: the gateway reads a \
+   resource's to replay a scope a subscriber resumes, and a service that \
+   follows the record reads a stream to take what was not delivered to \
+   it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"resourceId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   resource whose stream is read; \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
    first sequence number wanted, \
    inclusive.\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}],\"responses\":{\"200\":{\"description\":\"The \
    events, possibly none, and the stream's last sequence \
-   number.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistEventsResponse\"}}}},\"400\":{\"description\":\"No \
-   resource, or `fromSequence` is not an integer of at least \
+   number.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistEventsResponse\"}}}},\"400\":{\"description\":\"`resourceId` \
+   is not one, or `fromSequence` is not an integer of at least \
+   1.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"description\":\"The \
+   stream could not be \
+   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/events/vocabulary\":{\"get\":{\"operationId\":\"getVocabularyEvents\",\"summary\":\"The \
+   events of the vocabulary from one sequence number, a page at a \
+   time\",\"description\":\"The events of the stream of the vocabulary whose \
+   sequence number is at least `fromSequence`, in log order: at most \
+   `x-xynolog-limits.maxEvents` of them, with the sequence number of the \
+   stream's last event. A reader that wants every event from there asks again \
+   from the sequence after the last one it was given, until it has the last. A \
+   stream of any kind is read so, at `/events/` and its name. These are the \
+   reads of the event log by position this surface serves: the gateway reads a \
+   resource's to replay a scope a subscriber resumes, and a service that \
+   follows the record reads a stream to take what was not delivered to \
+   it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
+   first sequence number wanted, \
+   inclusive.\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}],\"responses\":{\"200\":{\"description\":\"The \
+   events, possibly none, and the stream's last sequence \
+   number.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistEventsResponse\"}}}},\"400\":{\"description\":\"`fromSequence` \
+   is not an integer of at least \
+   1.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"description\":\"The \
+   stream could not be \
+   read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/events/principals/{principalDid}\":{\"get\":{\"operationId\":\"getPrincipalEvents\",\"summary\":\"The \
+   events of a principal from one sequence number, a page at a \
+   time\",\"description\":\"The events of the stream of a principal whose \
+   sequence number is at least `fromSequence`, in log order: at most \
+   `x-xynolog-limits.maxEvents` of them, with the sequence number of the \
+   stream's last event. A reader that wants every event from there asks again \
+   from the sequence after the last one it was given, until it has the last. A \
+   stream of any kind is read so, at `/events/` and its name. These are the \
+   reads of the event log by position this surface serves: the gateway reads a \
+   resource's to replay a scope a subscriber resumes, and a service that \
+   follows the record reads a stream to take what was not delivered to \
+   it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"principalDid\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   DID of the person or the agent whose stream is read; percent-encoded, so \
+   the `%` of its own escapes is written \
+   `%25`.\",\"schema\":{\"$ref\":\"#/components/schemas/PrincipalDid\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
+   first sequence number wanted, \
+   inclusive.\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}],\"responses\":{\"200\":{\"description\":\"The \
+   events, possibly none, and the stream's last sequence \
+   number.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ArchivistEventsResponse\"}}}},\"400\":{\"description\":\"`principalDid` \
+   is not one, or `fromSequence` is not an integer of at least \
    1.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"description\":\"The \
    stream could not be \
    read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/resources\":{\"post\":{\"operationId\":\"storeResource\",\"summary\":\"Store \
@@ -3882,11 +3935,11 @@ let archivist_openapi =
    identifier (e.g. \
    did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
    name. ABSENT until resolved: a Person is identified by `@id` and nothing \
-   else, and what they are called is recorded once per change on the knowledge \
-   base's own log and filled in when a record is read. An artifact therefore \
-   never freezes a name, which is what lets a correction reach every artifact \
-   its subject ever wrote. Absent also means genuinely unknown \226\128\148 a \
-   DID this knowledge base has no profile \
+   else, and what they are called is recorded once per change, in a log of \
+   their own, and filled in when a record is read. An artifact therefore never \
+   freezes a name, which is what lets a correction reach every artifact its \
+   subject ever wrote. Absent also means genuinely unknown \226\128\148 a DID \
+   this knowledge base has no profile \
    for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
    software peer, the Software branch of Agent: an agent, which is an account \
    as a person is. It is who it is, and nothing else: the model it ran, and \
@@ -4076,26 +4129,32 @@ let archivist_openapi =
    resource\"}},\"required\":[\"source\"]},\"ArchivistEventsResponse\":{\"description\":\"A \
    page of one stream's events from one sequence number, inclusive, in log \
    order, and the sequence number of the stream's last event: the Archivist's \
-   answer to `GET \
-   /events/{resourceId}`.\",\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/StoredEventResponse\"}},\"lastSequence\":{\"description\":\"The \
+   answer to `GET /events/` and a stream's \
+   name.\",\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/StoredEventResponse\"}},\"lastSequence\":{\"description\":\"The \
    sequence number of the stream's last event when it was read: 0 for a stream \
-   with none. More events follow the page while its last event's number is \
-   below \
+   with none, and for one that is not there. More events follow the page while \
+   its last event's number is below \
    it.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"events\",\"lastSequence\"]},\"ArchivistHealth\":{\"description\":\"The \
    Archivist's liveness answer: it serves, and the actors it \
    hosts.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"actors\":{\"description\":\"The \
    record actors this process hosts: each of the enum's, once, in the order \
    the enum lists \
    them.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"stower\",\"browser\",\"cloneTokenManager\"]},\"minItems\":3,\"maxItems\":3,\"uniqueItems\":true}},\"required\":[\"status\",\"actors\"]},\"ArchivistStream\":{\"description\":\"One \
-   stream of the event log, and where it stands: the resource it is of, or \
-   `__system__` for the knowledge base's own, and the sequence number of its \
-   last \
-   event.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"lastSequence\":{\"description\":\"The \
-   sequence number of the stream's last event when it was read: 0 for a stream \
-   with \
-   none.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"lastSequence\"],\"additionalProperties\":false},\"ArchivistStreamsResponse\":{\"description\":\"Every \
-   stream of the event log, `__system__` among them, each with the sequence \
-   number of its last event, in no order: the Archivist's answer to `GET \
+   stream of the record, by its name, and where it stands: the sequence number \
+   of its last \
+   event.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"#/components/schemas/ArchivistStreamName\"},\"lastSequence\":{\"description\":\"The \
+   sequence number of the stream's last event when it was \
+   read.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"name\",\"lastSequence\"],\"additionalProperties\":false},\"ArchivistStreamName\":{\"description\":\"What \
+   a stream of the record is called, by what it is of: `resources/` and a \
+   resource's id, `vocabulary`, or `principals/` and the DID of a person or an \
+   agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this \
+   name are the link to what the stream is of. Its pattern is `streams` in \
+   definitions/tables/archivist/layout.ml: each kind's `name`, its id's own \
+   pattern in place of the \
+   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*)$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
+   stream of the event log that holds an event, of whatever kind, each by its \
+   name with the sequence number of its last event, in no order: the \
+   Archivist's answer to `GET \
    /events`.\",\"type\":\"object\",\"properties\":{\"streams\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ArchivistStream\"}}},\"required\":[\"streams\"],\"additionalProperties\":false},\"Binary\":{\"description\":\"Bytes \
    held whole: all of them at once, read as often as wanted. In JSON, the \
    standard base64 of the bytes, padded (RFC 4648 section 4), as \
@@ -4228,7 +4287,15 @@ let archivist_openapi =
    into AnchoredText.text, in Unicode code points from its start, \
    exclusive.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"page\":{\"description\":\"1-indexed \
    page \
-   number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"Representation\":{\"description\":\"A \
+   number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"PrincipalDid\":{\"description\":\"A \
+   principal's DID, a person's or an agent's: `did:web:`, the domain of the \
+   knowledge base that named them, `:users:` or `:agents:`, and their subject, \
+   percent-encoded. It is as the gateway writes it \
+   (definitions/tables/principals/cases.ml), so it has one spelling, and a \
+   link that ends in one has one too. A `UserId` is any DID that did \
+   something, and a knowledge base's own is one of those; this is the DID of \
+   somebody it has a log \
+   of.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$\"},\"Representation\":{\"description\":\"A \
    specific, byte-addressable rendition of a resource \
    (file/asset/variant).\",\"type\":\"object\",\"properties\":{\"@id\":{\"description\":\"Stable \
    ID for this \
@@ -4359,10 +4426,8 @@ let archivist_openapi =
    letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
-   else. How one is made is no part of the rule. `__system__` is the one that \
-   names no resource: the scope events about the knowledge base itself are \
-   logged \
-   under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+   else. How one is made is no part of the \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
    address a resource came from, and how that address was learned. A whole \
    page and a passage of it have the same one: nothing here says which the \
    resource is. It is the word of whoever yielded the resource: the knowledge \
@@ -4455,9 +4520,9 @@ let archivist_openapi =
    states it: their own word, which nothing checks. Who they are, `userId`, is \
    verified. Absent when they stated nothing, and on an event no emitter's \
    command \
-   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
-   this event affects (absent for system \
-   events)\"},\"version\":{\"description\":\"Event schema \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource whose stream the event is in. Absent from an event of any other \
+   stream.\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
    payload\",\"type\":\"object\",\"additionalProperties\":true},\"metadata\":{\"$ref\":\"#/components/schemas/EventMetadata\"}},\"required\":[\"id\",\"type\",\"timestamp\",\"userId\",\"version\",\"payload\",\"metadata\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
@@ -4511,11 +4576,11 @@ let service_schemas =
    identifier (e.g. \
    did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
    name. ABSENT until resolved: a Person is identified by `@id` and nothing \
-   else, and what they are called is recorded once per change on the knowledge \
-   base's own log and filled in when a record is read. An artifact therefore \
-   never freezes a name, which is what lets a correction reach every artifact \
-   its subject ever wrote. Absent also means genuinely unknown \226\128\148 a \
-   DID this knowledge base has no profile \
+   else, and what they are called is recorded once per change, in a log of \
+   their own, and filled in when a record is read. An artifact therefore never \
+   freezes a name, which is what lets a correction reach every artifact its \
+   subject ever wrote. Absent also means genuinely unknown \226\128\148 a DID \
+   this knowledge base has no profile \
    for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
    software peer, the Software branch of Agent: an agent, which is an account \
    as a person is. It is who it is, and nothing else: the model it ran, and \
@@ -4783,26 +4848,32 @@ let service_schemas =
    asks.\",\"type\":\"object\",\"properties\":{\"gatherer\":{\"$ref\":\"#/definitions/Engine\"},\"matcher\":{\"$ref\":\"#/definitions/Engine\"}},\"additionalProperties\":false}},\"required\":[\"jobs\",\"actors\"],\"additionalProperties\":false},\"ArchivistEventsResponse\":{\"description\":\"A \
    page of one stream's events from one sequence number, inclusive, in log \
    order, and the sequence number of the stream's last event: the Archivist's \
-   answer to `GET \
-   /events/{resourceId}`.\",\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/StoredEventResponse\"}},\"lastSequence\":{\"description\":\"The \
+   answer to `GET /events/` and a stream's \
+   name.\",\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/StoredEventResponse\"}},\"lastSequence\":{\"description\":\"The \
    sequence number of the stream's last event when it was read: 0 for a stream \
-   with none. More events follow the page while its last event's number is \
-   below \
+   with none, and for one that is not there. More events follow the page while \
+   its last event's number is below \
    it.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"events\",\"lastSequence\"]},\"ArchivistHealth\":{\"description\":\"The \
    Archivist's liveness answer: it serves, and the actors it \
    hosts.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"actors\":{\"description\":\"The \
    record actors this process hosts: each of the enum's, once, in the order \
    the enum lists \
    them.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"stower\",\"browser\",\"cloneTokenManager\"]},\"minItems\":3,\"maxItems\":3,\"uniqueItems\":true}},\"required\":[\"status\",\"actors\"]},\"ArchivistStream\":{\"description\":\"One \
-   stream of the event log, and where it stands: the resource it is of, or \
-   `__system__` for the knowledge base's own, and the sequence number of its \
-   last \
-   event.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"lastSequence\":{\"description\":\"The \
-   sequence number of the stream's last event when it was read: 0 for a stream \
-   with \
-   none.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"lastSequence\"],\"additionalProperties\":false},\"ArchivistStreamsResponse\":{\"description\":\"Every \
-   stream of the event log, `__system__` among them, each with the sequence \
-   number of its last event, in no order: the Archivist's answer to `GET \
+   stream of the record, by its name, and where it stands: the sequence number \
+   of its last \
+   event.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"#/definitions/ArchivistStreamName\"},\"lastSequence\":{\"description\":\"The \
+   sequence number of the stream's last event when it was \
+   read.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"name\",\"lastSequence\"],\"additionalProperties\":false},\"ArchivistStreamName\":{\"description\":\"What \
+   a stream of the record is called, by what it is of: `resources/` and a \
+   resource's id, `vocabulary`, or `principals/` and the DID of a person or an \
+   agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this \
+   name are the link to what the stream is of. Its pattern is `streams` in \
+   definitions/tables/archivist/layout.ml: each kind's `name`, its id's own \
+   pattern in place of the \
+   id.\",\"type\":\"string\",\"pattern\":\"^(resources/[A-Za-z0-9_-]{1,128}|vocabulary|principals/did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*)$\"},\"ArchivistStreamsResponse\":{\"description\":\"Every \
+   stream of the event log that holds an event, of whatever kind, each by its \
+   name with the sequence number of its last event, in no order: the \
+   Archivist's answer to `GET \
    /events`.\",\"type\":\"object\",\"properties\":{\"streams\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ArchivistStream\"}}},\"required\":[\"streams\"],\"additionalProperties\":false},\"AssessingJobParams\":{\"description\":\"What \
    an assessing job takes: passages of the resource are marked, each with an \
    assessment of \
@@ -5379,13 +5450,12 @@ let service_schemas =
    annotations.\"}}}]},\"EntityTagChangedPayload\":{\"description\":\"Payload \
    for mark:entity-tag-added and mark:entity-tag-removed domain \
    events\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypeAddedPayload\":{\"description\":\"Payload \
-   for frame:entity-type-added domain event (system-level, no resourceId \
-   \226\128\148 fan-out is \
-   global)\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypesProjection\":{\"description\":\"The \
+   for frame:entity-type-added domain event, in the vocabulary's stream: no \
+   resourceId, and its fan-out is global to the \
+   KB.\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"EntityTypesProjection\":{\"description\":\"The \
    knowledge base's entity-type vocabulary: the file \
-   `projections/__system__/entitytypes.json` under the state directory, the \
-   sum of the `frame:entity-type-added` events. Written as JSON indented by \
-   two \
+   `projections/entitytypes.json` under the state directory, the sum of the \
+   `frame:entity-type-added` events. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"entityTypes\":{\"description\":\"Every \
    entity type added, each once, \
    sorted.\",\"type\":\"array\",\"items\":{\"type\":\"string\"},\"uniqueItems\":true}},\"required\":[\"entityTypes\"],\"additionalProperties\":false},\"EphemeralEventId\":{\"description\":\"`e-<publishId>` \
@@ -5525,7 +5595,15 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddOk\":{\"description\":\"Success \
+   reply to a command that adds to the KB's vocabulary, matched to the \
+   originating command by \
+   correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/FrameAddOkResponse\"}},\"required\":[\"response\"]},\"FrameAddOkResponse\":{\"description\":\"What \
+   the command did to the KB's \
+   vocabulary.\",\"type\":\"object\",\"properties\":{\"changed\":{\"description\":\"Whether \
+   the vocabulary changed. False when it had the entity type, or an equal tag \
+   schema under the same id: nothing was recorded, and no event \
+   follows.\",\"type\":\"boolean\"}},\"required\":[\"changed\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
    command to register a tag schema with the KB's runtime registry. Carried on \
    the `frame:add-tag-schema` channel \226\128\148 Frame is the schema-layer \
    flow that owns vocabulary writes. Most-recent registration of a given \
@@ -7069,7 +7147,15 @@ let service_schemas =
    \226\128\148 the id of a persisted event delivered on a scoped \
    subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
-   it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalProfileCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalDid\":{\"description\":\"A \
+   principal's DID, a person's or an agent's: `did:web:`, the domain of the \
+   knowledge base that named them, `:users:` or `:agents:`, and their subject, \
+   percent-encoded. It is as the gateway writes it \
+   (definitions/tables/principals/cases.ml), so it has one spelling, and a \
+   link that ends in one has one too. A `UserId` is any DID that did \
+   something, and a knowledge base's own is one of those; this is the DID of \
+   somebody it has a log \
+   of.\",\"type\":\"string\",\"pattern\":\"^did:web(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$\"},\"PrincipalProfileCommand\":{\"description\":\"Bus \
    command saying what a principal is called. The gateway publishes it when a \
    principal ACTS, carrying the display name it just verified on its token, a \
    person's or an agent's. Nobody else may emit it, so a profile is its \
@@ -7088,13 +7174,13 @@ let service_schemas =
    name is set, and the name last recorded \
    stays.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"PrincipalProfiledPayload\":{\"description\":\"Payload \
    for principal:profiled \226\128\148 what this principal is called, as the \
-   issuer's verified `name` claim said, recorded once per change \
-   (system-level, no resourceId). The event's `userId` is the principal's DID; \
-   this payload is the fact about it. Provenance never reads it: every \
-   artifact joins on the DID alone, and this is projected into profiles.json \
-   for readers to resolve against. Two lines for one DID mean the name \
-   changed, and the timestamps say when \226\128\148 which is why no artifact \
-   ever had to freeze a \
+   issuer's verified `name` claim said, recorded once per change in that \
+   principal's own stream. The event's `userId` is the principal's DID; this \
+   payload is the fact about it. Provenance never reads it: every artifact \
+   joins on the DID alone, and this is projected into profiles.json for \
+   readers to resolve against. Two lines for one DID mean the name changed, \
+   and the timestamps say when \226\128\148 which is why no artifact ever had \
+   to freeze a \
    copy.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    display name as of this event: the issuer's verified `name` \
    claim.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
@@ -7106,13 +7192,13 @@ let service_schemas =
    the event that gave \
    it.\",\"type\":\"string\"}},\"required\":[\"name\",\"since\"],\"additionalProperties\":false},\"ProfilesProjection\":{\"description\":\"What \
    the principals of a knowledge base are called: the file \
-   `projections/__system__/profiles.json` under the state directory, the sum \
-   of the `principal:profiled` events. The Archivist writes it; the Archivist \
-   and the Librarian read it to name the principals a reply mentions. Written \
-   as JSON indented by two \
+   `projections/profiles.json` under the state directory, the sum of the \
+   `principal:profiled` events. The Archivist writes it, and reads it to name \
+   the principals a reply mentions. Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
-   principal's current profile, keyed by its \
-   DID.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
+   principal's current profile, keyed by its DID, in the order of the DIDs' \
+   bytes, whatever order their streams were read \
+   in.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
    2.0 Protected Resource Metadata (RFC 9728): which authorization server this \
    knowledge base trusts, served at /.well-known/oauth-protected-resource so a \
    client \226\128\148 the Browser, an MCP client \226\128\148 learns where to \
@@ -7352,10 +7438,8 @@ let service_schemas =
    letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. \
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
-   else. How one is made is no part of the rule. `__system__` is the one that \
-   names no resource: the scope events about the knowledge base itself are \
-   logged \
-   under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
+   else. How one is made is no part of the \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
    file:// URI: the `storageUri` of the representation that \
@@ -7660,9 +7744,9 @@ let service_schemas =
    states it: their own word, which nothing checks. Who they are, `userId`, is \
    verified. Absent when they stated nothing, and on an event no emitter's \
    command \
-   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Resource \
-   this event affects (absent for system \
-   events)\"},\"version\":{\"description\":\"Event schema \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource whose stream the event is in. Absent from an event of any other \
+   stream.\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
    payload\",\"type\":\"object\",\"additionalProperties\":true},\"metadata\":{\"$ref\":\"#/definitions/EventMetadata\"}},\"required\":[\"id\",\"type\",\"timestamp\",\"userId\",\"version\",\"payload\",\"metadata\"]},\"SupportedMediaType\":{\"description\":\"Base \
    MIME types (no parameters) admitted by Xynolog. Membership is the \
@@ -7686,12 +7770,12 @@ let service_schemas =
    domain hint (e.g. 'legal', 'scientific', 'general'). Used in the LLM prompt \
    to tune the model's analysis voice. KB authors \
    choose.\",\"type\":\"string\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]},\"TagSchemaAddedPayload\":{\"description\":\"Payload \
-   for frame:tag-schema-added domain event (system-level, no resourceId \
-   \226\128\148 fan-out is global to the \
-   KB).\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/definitions/TagSchema\"}},\"required\":[\"schema\"]},\"TagSchemasProjection\":{\"description\":\"The \
-   knowledge base's tag schemas: the file \
-   `projections/__system__/tagschemas.json` under the state directory, the sum \
-   of the `frame:tag-schema-added` events. Written as JSON indented by two \
+   for frame:tag-schema-added domain event, in the vocabulary's stream: no \
+   resourceId, and its fan-out is global to the \
+   KB.\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/definitions/TagSchema\"}},\"required\":[\"schema\"]},\"TagSchemasProjection\":{\"description\":\"The \
+   knowledge base's tag schemas: the file `projections/tagschemas.json` under \
+   the state directory, the sum of the `frame:tag-schema-added` events. \
+   Written as JSON indented by two \
    spaces.\",\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"description\":\"Every \
    tag schema added, sorted by `id`. A schema added again under an `id` \
    replaces the one \

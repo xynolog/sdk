@@ -10,7 +10,7 @@ import xynolog.Generated
 /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */
 @Generated
 @Serializable
-public enum class ArchivistLayoutEventStreamTree(
+public enum class ArchivistLayoutStreamsResourceTree(
     /** The value as the wire spells it. */
     public val value: String,
 ) {

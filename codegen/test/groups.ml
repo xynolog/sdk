@@ -229,7 +229,7 @@ let payloads =
                 event = "demo:extra";
                 payload = "DemoPayload";
                 validate = None;
-                system = Some ();
+                stream = { kind = Vocabulary; named_by = None };
                 enriched = Some ();
                 docs;
                 schema_docs;
@@ -370,7 +370,7 @@ let derivations =
                      event = "demo:limits-result";
                      payload = "DemoPayload";
                      enriched = None;
-                     system = None;
+                     stream = { kind = Resource; named_by = Some "/resourceId" };
                      validate = None;
                      docs;
                      schema_docs = docs;
@@ -615,7 +615,7 @@ module Census = struct
           event;
           payload;
           enriched;
-          system;
+          stream;
           validate;
           docs;
           schema_docs;
@@ -626,7 +626,7 @@ module Census = struct
              {
                payload;
                enriched = Option.is_some enriched;
-               system = Option.is_some system;
+               stream = stream.kind;
              })
           validate docs schema_docs
     | Void { channel; validate; docs; schema_docs } ->
@@ -792,7 +792,7 @@ let every =
               event = "demo:recorded";
               payload = "DemoPayload";
               enriched = Some ();
-              system = Some ();
+              stream = { kind = Principal; named_by = Some "/userId" };
               validate = None;
               docs;
               schema_docs;

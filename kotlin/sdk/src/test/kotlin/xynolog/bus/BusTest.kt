@@ -66,6 +66,8 @@ import xynolog.types.Delivered
 import xynolog.types.EmptyObject
 import xynolog.types.Fault
 import xynolog.types.FrameAddEntityTypeCommand
+import xynolog.types.FrameAddOk
+import xynolog.types.FrameAddOkResponse
 import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
 import xynolog.types.GatherAnnotationOptions
@@ -147,6 +149,10 @@ private class Wire(private val subscribed: Set<String>) : Transport {
 }
 
 private val ADD = Operations.FRAME_ADD_ENTITY_TYPE
+
+private val CHANGED = FrameAddOk(FrameAddOkResponse(changed = true))
+
+private const val CHANGED_TEXT = """{"response":{"changed":true}}"""
 
 private fun added(tag: String): FrameAddEntityTypeCommand = decoded(Channels.FRAME_ADD_ENTITY_TYPE, json("""{"tag":"$tag"}"""))
 
@@ -423,7 +429,7 @@ class BusTest {
         val wire = Wire(emptySet())
         wire.answer = { throw TransportError(TransportErrorCode.Unavailable, "the gateway went away") }
         val request = heard(Channels.FRAME_ADD_ENTITY_TYPE, Frame("frame:add-entity-type", json("""{"tag":"Person"}"""), "c-1"))
-        val unsent = assertThrows(TransportError::class.java) { runBlocking { Bus(wire, ClientTiming()).answer(ADD, request) { EmptyObject } } }
+        val unsent = assertThrows(TransportError::class.java) { runBlocking { Bus(wire, ClientTiming()).answer(ADD, request) { CHANGED } } }
         assertEquals("the gateway went away", unsent.message)
         // The send failed once, and was not answered again as the handler's failure.
         assertEquals(listOf("frame:entity-type-add-ok"), wire.emitted.map { it.channel })
@@ -434,11 +440,11 @@ class BusTest {
         val wire = Wire(emptySet())
         val bus = Bus(wire, ClientTiming())
         val request = heard(Channels.FRAME_ADD_ENTITY_TYPE, Frame("frame:add-entity-type", json("""{"tag":"Person"}"""), "c-1"))
-        bus.answerFuture(ADD, request) { CompletableFuture.completedFuture(EmptyObject) }.get(5, TimeUnit.SECONDS)
-        bus.answerFuture(ADD, request) { CompletableFuture.failedFuture<EmptyObject>(CommandFailure(CommandError(code = CommandErrorCode.NotFound, message = "no such type"))) }.get(5, TimeUnit.SECONDS)
+        bus.answerFuture(ADD, request) { CompletableFuture.completedFuture(CHANGED) }.get(5, TimeUnit.SECONDS)
+        bus.answerFuture(ADD, request) { CompletableFuture.failedFuture<FrameAddOk>(CommandFailure(CommandError(code = CommandErrorCode.NotFound, message = "no such type"))) }.get(5, TimeUnit.SECONDS)
         assertEquals(
             listOf(
-                Emitted("frame:entity-type-add-ok", json("{}"), null, "c-1"),
+                Emitted("frame:entity-type-add-ok", json(CHANGED_TEXT), null, "c-1"),
                 Emitted("frame:entity-type-add-failed", json("""{"code":"not-found","message":"no such type"}"""), null, "c-1"),
             ),
             wire.emitted,
@@ -456,8 +462,8 @@ class BusTest {
     @Test
     fun aTypedRequestGivesItsOperationsResult() = runBlocking {
         val wire = Wire(replyChannelsFor(ADD).toSet())
-        wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-ok", json("{}"), sent.correlationId)) }
-        assertEquals(EmptyObject, Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000))
+        wire.answer = { sent -> wire.deliver(Frame("frame:entity-type-add-ok", json(CHANGED_TEXT), sent.correlationId)) }
+        assertEquals(CHANGED, Bus(wire, ClientTiming()).request(ADD, added("Person"), timeoutMs = 5_000))
         assertEquals("frame:add-entity-type", wire.emitted.single().channel)
         assertEquals(json("""{"tag":"Person"}"""), wire.emitted.single().payload)
     }

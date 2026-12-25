@@ -11,9 +11,7 @@ import "regexp"
 // the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment
 // of a URL and one name in a file system, and it is held to that wherever it
 // enters: a gateway refuses a payload that carries anything else. How one is
-// made is no part of the rule. `__system__` is the one that names no
-// resource: the scope events about the knowledge base itself are logged
-// under.
+// made is no part of the rule.
 //
 // It is made only by ParseResourceId, which holds text to the kind's rule, and
 // by decoding, which goes through the same rule. Its zero value is no id: it
@@ -198,6 +196,57 @@ func (id UserId) MarshalText() ([]byte, error) {
 // UnmarshalText holds decoded text to the kind's rule.
 func (id *UserId) UnmarshalText(text []byte) error {
 	parsed, err := ParseUserId(string(text))
+	if err != nil {
+		return err
+	}
+	*id = parsed
+	return nil
+}
+
+// A principal's DID, a person's or an agent's: `did:web:`, the domain of the
+// knowledge base that named them, `:users:` or `:agents:`, and their subject,
+// percent-encoded. It is as the gateway writes it
+// (definitions/tables/principals/cases.ml), so it has one spelling, and a
+// link that ends in one has one too. A `UserId` is any DID that did
+// something, and a knowledge base's own is one of those; this is the DID of
+// somebody it has a log of.
+//
+// It is made only by ParsePrincipalDid, which holds text to the kind's rule, and
+// by decoding, which goes through the same rule. Its zero value is no id: it
+// is refused wherever an id is written, and IsZero names it.
+type PrincipalDid struct{ text string }
+
+const principalDidPattern = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$"
+
+var principalDidRule = regexp.MustCompile("^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$")
+
+// ParsePrincipalDid is text as a PrincipalDid, or an *InvalidIdentifierError when the
+// kind's rule refuses it.
+func ParsePrincipalDid(text string) (PrincipalDid, error) {
+	if !principalDidRule.MatchString(text) {
+		return PrincipalDid{}, &InvalidIdentifierError{Kind: "PrincipalDid", Pattern: principalDidPattern, Value: text}
+	}
+	return PrincipalDid{text: text}, nil
+}
+
+// String is the id's text.
+func (id PrincipalDid) String() string { return id.text }
+
+// IsZero reports whether id is the zero value, which is no id.
+func (id PrincipalDid) IsZero() bool { return id.text == "" }
+
+// MarshalText is the id's text. The zero value is refused, as the rule refuses
+// empty text.
+func (id PrincipalDid) MarshalText() ([]byte, error) {
+	if id.text == "" {
+		return nil, &InvalidIdentifierError{Kind: "PrincipalDid", Pattern: principalDidPattern, Value: ""}
+	}
+	return []byte(id.text), nil
+}
+
+// UnmarshalText holds decoded text to the kind's rule.
+func (id *PrincipalDid) UnmarshalText(text []byte) error {
+	parsed, err := ParsePrincipalDid(string(text))
 	if err != nil {
 		return err
 	}

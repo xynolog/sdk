@@ -26,6 +26,7 @@ import {
   type RetryBudget,
   type TransportTiming,
   type HttpStatus,
+  type TagSchema,
   type components,
 } from '@xynolog/core';
 import type { Observable } from 'rxjs';
@@ -52,6 +53,16 @@ const say = (line: components['schemas']['ConformanceDriverLine']): void => {
 function text(args: Arguments, name: string): string {
   const value = args[name];
   if (typeof value !== 'string') throw new Misuse(`${name} must be a string`);
+  return value;
+}
+
+function texts(args: Arguments, name: string): string[] {
+  const value = args[name];
+  if (
+    !Array.isArray(value) ||
+    !value.every((item): item is string => typeof item === 'string')
+  )
+    throw new Misuse(`${name} must be a list of strings`);
   return value;
 }
 
@@ -298,6 +309,19 @@ const operations: Record<
       resourceId(text(args, 'resource')),
       annotationId(text(args, 'annotation')),
     );
+  },
+
+  async addEntityType(args) {
+    return { value: await opened().frame.addEntityType(text(args, 'type')) };
+  },
+
+  async addEntityTypes(args) {
+    return { value: await opened().frame.addEntityTypes(texts(args, 'types')) };
+  },
+
+  async addTagSchema(args) {
+    const schema = object(args, 'schema') as unknown as TagSchema;
+    return { value: await opened().frame.addTagSchema(schema) };
   },
 
   async fresh(args) {

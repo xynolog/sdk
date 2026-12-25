@@ -1490,6 +1490,19 @@ module Worker_vitals = struct
         ]
 end
 
+module Archivist_stream_name = struct
+  type t = Archivist_stream_name of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json ->
+      Result.map (fun value -> Archivist_stream_name value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Archivist_stream_name value) -> json_string value
+end
+
 module Binary = struct
   type t = Binary of string
 
@@ -3261,6 +3274,24 @@ module Fragment_selector = struct
 
   let to_model value =
     Models.decode Models.fragment_selector
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Frame_add_ok_response = struct
+  type t = { changed : bool }
+
+  let project fields =
+    let reader = start fields in
+    { changed = required reader bool "changed" }
+
+  let of_model (model : [ `FrameAddOkResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("changed", Some (json_bool value.changed)) ]
+
+  let to_model value =
+    Models.decode Models.frame_add_ok_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -6707,12 +6738,12 @@ module Archivist_health = struct
 end
 
 module Archivist_stream = struct
-  type t = { resource_id : string; last_sequence : int }
+  type t = { name : Archivist_stream_name.t; last_sequence : int }
 
   let project fields =
     let reader = start fields in
     {
-      resource_id = required reader string "resourceId";
+      name = required reader (tabled Archivist_stream_name.of_json) "name";
       last_sequence = required reader int "lastSequence";
     }
 
@@ -6722,7 +6753,7 @@ module Archivist_stream = struct
   let to_json (value : t) =
     write
       [
-        ("resourceId", Some (json_string value.resource_id));
+        ("name", Some ((json_tabled Archivist_stream_name.to_json) value.name));
         ("lastSequence", Some (json_int value.last_sequence));
       ]
 
@@ -11865,6 +11896,26 @@ module Extracted_text = struct
 
   let to_model value =
     Models.decode Models.extracted_text (Yojson.Raw.to_string (to_json value))
+end
+
+module Frame_add_ok = struct
+  type t = { response : Frame_add_ok_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record Frame_add_ok_response.project) "response";
+    }
+
+  let of_model (model : [ `FrameAddOk ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Frame_add_ok_response.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.frame_add_ok (Yojson.Raw.to_string (to_json value))
 end
 
 module Gather_annotation_request = struct

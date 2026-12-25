@@ -31,8 +31,8 @@ from xynolog.identifiers import AnnotationId, JobId, ResourceId
 from xynolog.model import Empty, stated, written
 from xynolog.operations import (
     BROWSE_KB_REQUESTED,
-    FRAME_ADD_ENTITY_TYPE,
     JOB_STATUS_REQUESTED,
+    MARK_ARCHIVE,
     MARK_CREATE_REQUEST,
     MATCH_SEARCH_REQUESTED,
     OPERATIONS,
@@ -50,12 +50,12 @@ from xynolog.types import (
     CreateAnnotationRequest,
     Delivered,
     Fault,
-    FrameAddEntityTypeCommand,
     FrameRefusal,
     GatheredContext,
     GenerationJobParams,
     JobParams,
     JobStatusRequest,
+    MarkArchiveCommand,
     MarkCreateRequest,
     MarkDeleteCommand,
     MarkJobCreateCommand,
@@ -347,7 +347,7 @@ def test_a_read_that_names_the_wrong_thing_is_refused_when_it_is_called_and_hold
 
 def test_a_request_by_type_gives_its_operations_result_as_that_results_type() -> None:
     async def scenario() -> None:
-        transport = FaultyTransport(channels=reply_channels_for(MARK_CREATE_REQUEST, BROWSE_KB_REQUESTED, FRAME_ADD_ENTITY_TYPE))
+        transport = FaultyTransport(channels=reply_channels_for(MARK_CREATE_REQUEST, BROWSE_KB_REQUESTED, MARK_ARCHIVE))
         bus = Bus(transport, ClientTiming())
 
         transport.queue_reply("mark:create-request", [{"annotationId": "ann-9"}])
@@ -361,8 +361,8 @@ def test_a_request_by_type_gives_its_operations_result_as_that_results_type() ->
         )
 
         # A reply that carries no response is its channel's empty payload.
-        transport.queue_reply("frame:add-entity-type", [None])
-        await soon(bus.request(FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand(tag="Person")))
+        transport.queue_reply("mark:archive", [None])
+        await soon(bus.request(MARK_ARCHIVE, MarkArchiveCommand(resource_id=RESOURCE)))
 
         # A result that is not the operation's is said, and is not handed on as if it were.
         transport.queue_reply("browse:kb-requested", [{"name": 7}])

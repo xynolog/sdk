@@ -6,9 +6,9 @@ namespace Xynolog.Namespaces;
 
 public interface IFrameNamespace
 {
-    public global::System.Threading.Tasks.Task AddEntityTypeAsync(string type, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task AddEntityTypesAsync(global::System.Collections.Generic.IReadOnlyList<string> types, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task AddTagSchemaAsync(global::Xynolog.Types.TagSchema schema, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<bool> AddEntityTypeAsync(string type, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<string>> AddEntityTypesAsync(global::System.Collections.Generic.IReadOnlyList<string> types, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<bool> AddTagSchemaAsync(global::Xynolog.Types.TagSchema schema, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
 }
 
 public interface IBrowseNamespace

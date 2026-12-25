@@ -60,7 +60,7 @@ public sealed class SerializationTests
     [Fact]
     public void AnUnsetJsonMemberIsRefusedWhenWritten()
     {
-        var unset = new Xynolog.Types.ArchivistLayoutStorageUriIndex { Tree = Xynolog.Types.ArchivistLayoutEventStreamTree.Root, Path = "index", Schema = default };
+        var unset = new Xynolog.Types.ArchivistLayoutStorageUriIndex { Tree = Xynolog.Types.ArchivistLayoutStreamsResourceTree.Root, Path = "index", Schema = default };
         var refused = Assert.Throws<JsonException>(() => JsonSerializer.Serialize(unset));
         Assert.Equal("ArchivistLayoutStorageUriIndex.schema is unset.", refused.Message);
     }

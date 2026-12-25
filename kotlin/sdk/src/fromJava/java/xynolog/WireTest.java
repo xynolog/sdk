@@ -21,7 +21,6 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import xynolog.bus.Bus;
 import xynolog.bus.Operations;
@@ -40,8 +39,8 @@ import xynolog.types.BeckonFocusEvent;
 import xynolog.types.ByteSource;
 import xynolog.types.ByteSources;
 import xynolog.types.CreateResourceResponse;
-import xynolog.types.EmptyObject;
 import xynolog.types.FrameAddEntityTypeCommand;
+import xynolog.types.FrameAddOk;
 import xynolog.types.FrameRefusal;
 import xynolog.types.FrameRefusalReason;
 import xynolog.types.PutBinaryRequest;
@@ -57,9 +56,9 @@ final class WireTest {
     @Test
     void aRequestRoundTripsThroughItsFuture() throws Exception {
         try (Gateway gateway = new Gateway(); HttpTransport transport = new HttpTransport(gateway.origin(), StateFlowKt.MutableStateFlow("token"), ChannelsKt.getBRIDGED_CHANNELS(), new TransportTiming())) {
-            gateway.answer = body -> "{\"channel\":\"frame:entity-type-add-ok\",\"payload\":{},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
-            EmptyObject added = new Bus(transport, new ClientTiming()).requestFuture(Operations.FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand.builder("Person").build(), 5_000).get(10, SECONDS);
-            assertSame(EmptyObject.INSTANCE, added);
+            gateway.answer = body -> "{\"channel\":\"frame:entity-type-add-ok\",\"payload\":{\"response\":{\"changed\":true}},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
+            FrameAddOk added = new Bus(transport, new ClientTiming()).requestFuture(Operations.FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand.builder("Person").build(), 5_000).get(10, SECONDS);
+            assertTrue(added.getResponse().getChanged());
             assertTrue(gateway.next().contains("\"payload\":{\"tag\":\"Person\"}"));
         }
     }

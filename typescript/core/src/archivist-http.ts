@@ -5,7 +5,12 @@
 export const archivistRoutes = {
   getHealth: { method: 'GET', path: '/health' },
   listStreams: { method: 'GET', path: '/events' },
-  getResourceEvents: { method: 'GET', path: '/events/{resourceId}' },
+  getResourceEvents: { method: 'GET', path: '/events/resources/{resourceId}' },
+  getVocabularyEvents: { method: 'GET', path: '/events/vocabulary' },
+  getPrincipalEvents: {
+    method: 'GET',
+    path: '/events/principals/{principalDid}',
+  },
   storeResource: { method: 'POST', path: '/resources' },
   getResourceContent: { method: 'GET', path: '/resources/{id}/content' },
   storeRepresentation: {

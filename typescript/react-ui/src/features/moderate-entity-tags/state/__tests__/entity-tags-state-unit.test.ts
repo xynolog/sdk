@@ -32,8 +32,7 @@ function mockClient(
       entityTypes: () => asStates(entityTypes$.asObservable()),
     },
     frame: {
-      addEntityType:
-        overrides.addEntityType ?? vi.fn().mockResolvedValue(undefined),
+      addEntityType: overrides.addEntityType ?? vi.fn().mockResolvedValue(true),
     },
   } as unknown as XynologClient;
 }
@@ -84,7 +83,7 @@ describe('createEntityTagsStateUnit', () => {
   });
 
   it('addTag calls client and clears newTag$', async () => {
-    const addEntityType = vi.fn().mockResolvedValue(undefined);
+    const addEntityType = vi.fn().mockResolvedValue(true);
     const stateUnit = createEntityTagsStateUnit(
       sessionOf(mockClient({ addEntityType })),
       mockBrowse(),

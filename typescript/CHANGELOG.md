@@ -99,6 +99,19 @@ the coming release's, and gathers its changes as they land.
   `ReferenceEntry` in the line that names the maker, `HistoryEvent` beside the
   one who acted, as `Ann, with gemma3:27b`, and `ResourceInfoPanel`, which takes
   the resource's `instrument`, in a row of its own.
+- `PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind of
+  id of its own, with `principalDid` to make one and `isPrincipalDid` to ask.
+- `ArchivistStreamName` (protocol#296): what a log of a knowledge base's record
+  is called: `resources/` and a resource's id, `vocabulary`, or `principals/`
+  and the DID of a person or an agent. The Archivist's routes gain those that
+  read the last two, `GET /events/vocabulary` and
+  `GET /events/principals/{principalDid}`.
+- `service-texts` gains a function for the Archivist's refusal to start over an
+  event file that is in no log, `archivistMessagesBootMisplacedEvents`, and
+  those for what its two new routes refuse (protocol#296).
+- The sdk conformance driver adds to a vocabulary through a running gateway, as
+  `addEntityType`, `addEntityTypes` and `addTagSchema`, for Protocol's
+  `sdk/live/vocabulary-added`.
 
 ### Changed
 
@@ -259,6 +272,35 @@ the coming release's, and gathers its changes as they land.
   and `ComposePageStateUnit`'s `save` fails for a place where there is a file or
   a folder already. `CloneData` has `sourceFolderNames`, the names in the
   source's folder, which a program that makes a `CloneData` gives.
+- **Breaking:** the calls that add to a vocabulary say whether they changed it
+  (protocol#296); they gave nothing. `frame.addEntityType` gives `true` for a
+  type the knowledge base did not have, and `frame.addTagSchema` for a schema
+  that is new or differs from the one under its id; each gives `false` where
+  there was nothing to change. `frame.addEntityTypes` gives the types that were
+  new, in the order they were given. The interface `FrameNamespace` says so
+  too, for a class of a caller's own that implements it. An Archivist that does
+  not say is refused.
+- **Breaking:** an add that changes nothing is not recorded, and
+  `frame:entity-type-added` or `frame:tag-schema-added` does not follow it
+  (protocol#296). Go by what the call gives, and do not wait for the event.
+- **Breaking:** the record has a log for each resource, one for the vocabulary,
+  and one for each person and agent, where the last two shared one under
+  `__system__` (protocol#296). `ArchivistLayoutStreams` takes the place of
+  `ArchivistLayoutEventStream` and `ArchivistLayoutSystemStream`,
+  `ArchivistLayoutProjections` that of `ArchivistLayoutSystemProjections`, and
+  `ArchivistLayoutStreamsResourceTree` that of
+  `ArchivistLayoutEventStreamTree`. An `ArchivistStream` has the `name` of its
+  log, where it had a `resourceId`. `SmelterApplied` and `WeaverFolded` state
+  which kinds of log each service follows, as `follows`.
+- **Breaking:** the Archivist's `getResourceEvents` is at
+  `GET /events/resources/{resourceId}`, where it was at
+  `GET /events/{resourceId}` (protocol#296).
+- Of the functions of `service-texts`, `archivistLayoutStreamsResourcePath`
+  takes the place of `archivistLayoutEventStreamPath`,
+  `archivistMessagesHttpResourceEventsBadRequest` that of
+  `archivistMessagesHttpEventsBadRequest`, and
+  `archivistMessagesHttpResourceEventsReadFailed` that of
+  `archivistMessagesHttpEventReadFailed`.
 
 ### Fixed
 

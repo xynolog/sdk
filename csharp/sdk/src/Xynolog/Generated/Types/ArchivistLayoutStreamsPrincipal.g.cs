@@ -5,8 +5,9 @@
 namespace Xynolog.Types;
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record ArchivistLayoutSystemProjectionsFilesItem
+public sealed record ArchivistLayoutStreamsPrincipal
 {
     [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
-    [global::Xynolog.Serialization.Wire("schema")] public required global::System.Text.Json.JsonElement Schema { get; init; }
+    [global::Xynolog.Serialization.Wire("tree")] public required global::Xynolog.Types.ArchivistLayoutStreamsResourceTree Tree { get; init; }
+    [global::Xynolog.Serialization.Wire("path")] public required string Path { get; init; }
 }

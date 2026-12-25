@@ -399,7 +399,7 @@ httpCases root protocol samples = do
                 bracket_ (Trace.setGlobalTracerProvider recordingTracer) (Trace.setGlobalTracerProvider ambientTracer) $
                   bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
                     Propagator.setGlobalTextMapPropagator installedPropagator
-                    Telemetry.inTrace (Just carried) (Frame.addEntityType (Client.frame client) emitTag Nothing)
+                    Telemetry.inTrace (Just carried) (void (Frame.addEntityType (Client.frame client) emitTag Nothing))
                 emitted <- timeout 5000000 (atomically (readTVar emitSpans >>= \held -> let named = [(emitContext, parentContext) | (name, emitContext, parentContext) <- held, name == emitName] in check (not (null named)) >> pure named))
                 emitContext <- case emitted of
                   Just [(emitContext, Just parentContext)]
@@ -537,7 +537,7 @@ httpCases root protocol samples = do
                 Local.events (Client.bus client) (channelName FrameEntityTypeAddOk) $ \bridged ->
                   Bus.frames (Client.wire client) FrameEntityTypeAddOk NoScope $
                     \heard -> do
-                      Frame.addEntityType (Client.frame client) "Received" Nothing
+                      void (Frame.addEntityType (Client.frame client) "Received" Nothing)
                       next <- Stream.next heard
                       onBus <- Stream.next bridged
                       case (next, onBus) of

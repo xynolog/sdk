@@ -141,6 +141,7 @@ __all__ = [
     "BusLogCasesTable",
     "BusRegistryAudience",
     "BusRegistryBusRegistryDocs",
+    "BusRegistryBusRegistryKind",
     "BusRegistryChannelOrder",
     "BusRegistryChannelsItem",
     "BusRegistryComment",
@@ -163,6 +164,7 @@ __all__ = [
     "BusRegistryServiceTelemetryTelemetryServicesItem",
     "BusRegistryStamps",
     "BusRegistryStoredEvent",
+    "BusRegistryStream",
     "BusRegistryTable",
     "BusRegistryTakesNoneItem",
     "BusRegistryTrace",
@@ -292,12 +294,12 @@ __all__ = [
     "ControlRequestCasesErrorError",
     "ControlRequestCasesResult",
     "ControlRequestCasesTable",
+    "FollowerFollowCasesBusRegistryKind",
     "FollowerFollowCasesCasesItem",
     "FollowerFollowCasesDeliver",
     "FollowerFollowCasesDrop",
     "FollowerFollowCasesFailsItem",
     "FollowerFollowCasesFold",
-    "FollowerFollowCasesFollowsItem",
     "FollowerFollowCasesHow",
     "FollowerFollowCasesRecord",
     "FollowerFollowCasesRecordRecord",
@@ -357,10 +359,16 @@ __all__ = [
     "GraphStoreCasesResourcesListed",
     "GraphStoreCasesTable",
     "GraphStoreCasesWritesItem",
+    "IdentifiersLinkCasesAnnotation",
+    "IdentifiersLinkCasesKnowledgeBase",
     "IdentifiersLinkCasesLinksItem",
+    "IdentifiersLinkCasesNames",
+    "IdentifiersLinkCasesPrincipal",
     "IdentifiersLinkCasesRefusedItem",
+    "IdentifiersLinkCasesResource",
     "IdentifiersLinkCasesSpellingsItem",
     "IdentifiersLinkCasesTable",
+    "IdentifiersLinkCasesVocabulary",
     "InferenceDriverCasesAnswersItem",
     "InferenceDriverCasesAskingsItem",
     "InferenceDriverCasesCountedItem",
@@ -1500,13 +1508,21 @@ class BusRegistryEnvelope(WireModel, frozen=True, extra="forbid"):
     schema_docs: Annotated[BusRegistryDocs, Field(alias="schemaDocs")]
 
 
+type BusRegistryKind = Literal["resource", "vocabulary", "principal"]
+
+
+class BusRegistryStream(WireModel, frozen=True, extra="forbid"):
+    kind: BusRegistryKind
+    named_by: Annotated[str | None, Field(alias="namedBy")] = None
+
+
 class BusRegistryStoredEvent(WireModel, frozen=True, extra="forbid"):
     channel: str
     shape: Literal["storedEvent"]
     event: str
     payload: str
     enriched: Literal[True] | None = None
-    system: Literal[True] | None = None
+    stream: BusRegistryStream
     validate_: Annotated[str | None, Field(alias="validate")]
     docs: BusRegistryDocs
     schema_docs: Annotated[BusRegistryDocs, Field(alias="schemaDocs")]
@@ -1557,7 +1573,7 @@ class BusRegistryInProcess(WireModel, frozen=True, extra="forbid"):
     channels: list[str]
 
 
-class BusRegistryKind(WireModel, frozen=True, extra="forbid"):
+class BusRegistryBusRegistryKind(WireModel, frozen=True, extra="forbid"):
     doc: list[BusRegistryEventNameItem]
     command: list[str]
     event: list[str]
@@ -1619,7 +1635,7 @@ class BusRegistryTable(WireModel, frozen=True, extra="forbid"):
     operations: list[BusRegistryOperationsItem]
     docs: BusRegistryBusRegistryDocs
     in_process: Annotated[BusRegistryInProcess, Field(alias="inProcess")]
-    kind: BusRegistryKind
+    kind: BusRegistryBusRegistryKind
     audience: BusRegistryAudience
     effect: BusRegistryEffect
     may_emit: Annotated[BusRegistryMayEmit, Field(alias="mayEmit")]
@@ -2358,7 +2374,7 @@ class FollowerFollowCasesFold(WireModel, frozen=True, extra="forbid"):
     fails: list[FollowerFollowCasesFailsItem]
 
 
-type FollowerFollowCasesFollowsItem = Literal["resources", "__system__"]
+type FollowerFollowCasesBusRegistryKind = Literal["resource", "vocabulary", "principal"]
 
 type FollowerFollowCasesWithNoCursor = Literal["from-the-first", "own-start"]
 
@@ -2404,7 +2420,7 @@ class FollowerFollowCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     why: str
     record: dict[str, list[str]]
     fold: FollowerFollowCasesFold
-    follows: list[FollowerFollowCasesFollowsItem]
+    follows: list[FollowerFollowCasesBusRegistryKind]
     cursors: dict[str, int]
     with_no_cursor: Annotated[FollowerFollowCasesWithNoCursor, Field(alias="withNoCursor")]
     steps: list[FollowerFollowCasesStepsItem]
@@ -2735,20 +2751,52 @@ class GraphStoreCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[GraphStoreCasesCasesItem]
 
 
+class IdentifiersLinkCasesKnowledgeBase(WireModel, frozen=True, extra="forbid"):
+    kind: Literal["knowledge-base"]
+
+
+class IdentifiersLinkCasesResource(WireModel, frozen=True, extra="forbid"):
+    kind: Literal["resource"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+
+
+class IdentifiersLinkCasesAnnotation(WireModel, frozen=True, extra="forbid"):
+    kind: Literal["annotation"]
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    annotation_id: Annotated[str, Field(alias="annotationId")]
+
+
+class IdentifiersLinkCasesVocabulary(WireModel, frozen=True, extra="forbid"):
+    kind: Literal["vocabulary"]
+
+
+class IdentifiersLinkCasesPrincipal(WireModel, frozen=True, extra="forbid"):
+    kind: Literal["principal"]
+    principal_did: Annotated[str, Field(alias="principalDid")]
+
+
+type IdentifiersLinkCasesNames = Annotated[
+    IdentifiersLinkCasesKnowledgeBase
+    | IdentifiersLinkCasesResource
+    | IdentifiersLinkCasesAnnotation
+    | IdentifiersLinkCasesVocabulary
+    | IdentifiersLinkCasesPrincipal,
+    Field(discriminator="kind"),
+]
+
+
 class IdentifiersLinkCasesLinksItem(WireModel, frozen=True, extra="forbid"):
     why: str
     link: str
     knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
-    resource_id: Annotated[str | None, Field(alias="resourceId")]
-    annotation_id: Annotated[str | None, Field(alias="annotationId")]
+    names: IdentifiersLinkCasesNames
 
 
 class IdentifiersLinkCasesSpellingsItem(WireModel, frozen=True, extra="forbid"):
     why: str
     spelling: str
     knowledge_base: Annotated[str, Field(alias="knowledgeBase")]
-    resource_id: Annotated[str | None, Field(alias="resourceId")]
-    annotation_id: Annotated[str | None, Field(alias="annotationId")]
+    names: IdentifiersLinkCasesNames
 
 
 class IdentifiersLinkCasesRefusedItem(WireModel, frozen=True, extra="forbid"):
@@ -5792,6 +5840,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ArchivistMessages.json": "specs/src/archivist/ArchivistMessages.json",
         "https://xynolog.org/protocol/ArchivistShardCases.json": "specs/src/archivist/ArchivistShardCases.json",
         "https://xynolog.org/protocol/ArchivistStream.json": "specs/src/archivist/ArchivistStream.json",
+        "https://xynolog.org/protocol/ArchivistStreamName.json": "specs/src/archivist/ArchivistStreamName.json",
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json": "specs/src/archivist/ArchivistStreamsResponse.json",
         "https://xynolog.org/protocol/RepresentationNotFound.json": "specs/src/archivist/RepresentationNotFound.json",
         "https://xynolog.org/protocol/BusAnswerCases.json": "specs/src/bus/BusAnswerCases.json",
@@ -5988,6 +6037,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/FileEntry.json": "specs/src/components/schemas/FileEntry.json",
         "https://xynolog.org/protocol/FragmentSelector.json": "specs/src/components/schemas/FragmentSelector.json",
         "https://xynolog.org/protocol/FrameAddEntityTypeCommand.json": "specs/src/components/schemas/FrameAddEntityTypeCommand.json",
+        "https://xynolog.org/protocol/FrameAddOk.json": "specs/src/components/schemas/FrameAddOk.json",
+        "https://xynolog.org/protocol/FrameAddOkResponse.json": "specs/src/components/schemas/FrameAddOkResponse.json",
         "https://xynolog.org/protocol/FrameAddTagSchemaCommand.json": "specs/src/components/schemas/FrameAddTagSchemaCommand.json",
         "https://xynolog.org/protocol/GatherAnnotationComplete.json": "specs/src/components/schemas/GatherAnnotationComplete.json",
         "https://xynolog.org/protocol/GatherAnnotationOptions.json": "specs/src/components/schemas/GatherAnnotationOptions.json",
@@ -6135,6 +6186,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/PdfClass.json": "specs/src/components/schemas/PdfClass.json",
         "https://xynolog.org/protocol/PdfTextItem.json": "specs/src/components/schemas/PdfTextItem.json",
         "https://xynolog.org/protocol/PersistedEventId.json": "specs/src/components/schemas/PersistedEventId.json",
+        "https://xynolog.org/protocol/PrincipalDid.json": "specs/src/components/schemas/PrincipalDid.json",
         "https://xynolog.org/protocol/PrincipalProfileCommand.json": "specs/src/components/schemas/PrincipalProfileCommand.json",
         "https://xynolog.org/protocol/PrincipalProfiledPayload.json": "specs/src/components/schemas/PrincipalProfiledPayload.json",
         "https://xynolog.org/protocol/Profile.json": "specs/src/components/schemas/Profile.json",
@@ -6542,6 +6594,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "retry-once": "conformance/sdk/live/retry-once.json",
         "scope-by-observation": "conformance/sdk/live/scope-by-observation.json",
         "second-observation": "conformance/sdk/live/second-observation.json",
+        "vocabulary-added": "conformance/sdk/live/vocabulary-added.json",
         "write-while-fetching": "conformance/sdk/live/write-while-fetching.json",
     }
 )

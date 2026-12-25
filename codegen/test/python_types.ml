@@ -351,6 +351,9 @@ What an A is.
         has code "    k: K\n";
         lacks code "class K(";
         lacks code "type K =");
+    case "a kind of id no type names is not imported" (fun () ->
+        let code = one (Author.schema ~type_:[ String ] ()) in
+        lacks code "xynolog.identifiers");
     case
       "a source of bytes is a frozen dataclass of what opens it and its \
        length, and a model that holds one is a dataclass too" (fun () ->

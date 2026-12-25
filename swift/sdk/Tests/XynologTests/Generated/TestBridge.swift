@@ -50,6 +50,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "ArchivistLayout": return try roundTrip(ArchivistLayout.self, value)
   case "ArchivistMessages": return try roundTrip(ArchivistMessages.self, value)
   case "ArchivistStream": return try roundTrip(ArchivistStream.self, value)
+  case "ArchivistStreamName": return try roundTrip(ArchivistStreamName.self, value)
   case "ArchivistStreamsResponse": return try roundTrip(ArchivistStreamsResponse.self, value)
   case "AssessingJobParams": return try roundTrip(AssessingJobParams.self, value)
   case "AttributedEvent": return try roundTrip(AttributedEvent.self, value)
@@ -206,6 +207,8 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "FollowerFollowing": return try roundTrip(FollowerFollowing.self, value)
   case "FragmentSelector": return try roundTrip(FragmentSelector.self, value)
   case "FrameAddEntityTypeCommand": return try roundTrip(FrameAddEntityTypeCommand.self, value)
+  case "FrameAddOk": return try roundTrip(FrameAddOk.self, value)
+  case "FrameAddOkResponse": return try roundTrip(FrameAddOkResponse.self, value)
   case "FrameAddTagSchemaCommand": return try roundTrip(FrameAddTagSchemaCommand.self, value)
   case "FrameRefusal": return try roundTrip(FrameRefusal.self, value)
   case "FrameRefusalReason": return try roundTrip(FrameRefusalReason.self, value)
@@ -437,6 +440,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "PendingAuthorization": return try roundTrip(PendingAuthorization.self, value)
   case "PermissionDenied": return try roundTrip(PermissionDenied.self, value)
   case "PersistedEventId": return try roundTrip(PersistedEventId.self, value)
+  case "PrincipalDid": return try roundTrip(PrincipalDid.self, value)
   case "PrincipalProfileCommand": return try roundTrip(PrincipalProfileCommand.self, value)
   case "PrincipalProfiledPayload": return try roundTrip(PrincipalProfiledPayload.self, value)
   case "PrincipalsRoles": return try roundTrip(PrincipalsRoles.self, value)
@@ -638,6 +642,7 @@ let identifierKinds:
     "AnnotationId": ({ try AnnotationId($0).value }, { AnnotationId.parse($0)?.value }),
     "JobId": ({ try JobId($0).value }, { JobId.parse($0)?.value }),
     "KbDid": ({ try KbDid($0).value }, { KbDid.parse($0)?.value }),
+    "PrincipalDid": ({ try PrincipalDid($0).value }, { PrincipalDid.parse($0)?.value }),
     "ResourceId": ({ try ResourceId($0).value }, { ResourceId.parse($0)?.value }),
     "UserId": ({ try UserId($0).value }, { UserId.parse($0)?.value }),
   ]

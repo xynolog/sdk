@@ -56,7 +56,8 @@ type channel = {
       (* A recorded event's payload component, which its envelope leaves
          open. *)
   enriched : bool;
-  system : bool; (* Its events are the knowledge base's, of no resource. *)
+  stream : Tables.Bus_registry.kind option;
+      (* What the stream a recorded event is in is of. *)
   scoped : bool; (* A resource's scope carries it. *)
   passing : bool; (* Nothing replays a frame of it that a client missed. *)
 }
@@ -423,11 +424,11 @@ let derive context (table : T.t) =
                 refuse (at ^ "/names")
                   "names a subject, on a row that reaches what is held";
               (match (names.resource, channel) with
-              | Some _, Some c when c.system ->
+              | Some _, Some { stream = Some (Vocabulary | Principal); _ } ->
                   refuse (at ^ "/names/resource")
                     (Printf.sprintf
-                       "names a resource, and the registry says %s's events \
-                        are the knowledge base's, of no resource"
+                       "names a resource, and the registry says %s is in no \
+                        resource's stream"
                        name)
               | _ -> ());
               ( named "resource" names.resource ~ends:"ResourceId",

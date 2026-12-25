@@ -34,18 +34,18 @@ let channels ~known (bus : Bus.Registry.t) =
        (fun (c : Bus.Registry.channel) ->
          Result.map
            (fun event ->
-             let payload, enriched, system =
+             let payload, enriched, stream =
                match c.shape with
-               | Stored_event { payload; enriched; system } ->
-                   (Some payload, enriched, system)
-               | Schema _ | Envelope _ | Void | Empty -> (None, false, false)
+               | Stored_event { payload; enriched; stream } ->
+                   (Some payload, enriched, Some stream)
+               | Schema _ | Envelope _ | Void | Empty -> (None, false, None)
              in
              ( c.name,
                {
                  Table.event;
                  payload;
                  enriched;
-                 system;
+                 stream;
                  scoped = c.audience = Some Bus.Registry.Scoped;
                  passing = c.delivery = Some Bus.Registry.Passing;
                } ))

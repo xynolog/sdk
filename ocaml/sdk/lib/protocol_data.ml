@@ -3096,13 +3096,48 @@ module Bus_registry = struct
             : envelope)
     | _ -> malformed ""
 
+  type kind = Resource | Vocabulary | Principal
+
+  let kind_value = function
+    | (Resource : kind) -> "resource"
+    | (Vocabulary : kind) -> "vocabulary"
+    | (Principal : kind) -> "principal"
+
+  let kind_json v = `String (kind_value v)
+
+  let kind_of_value = function
+    | "resource" -> Some (Resource : kind)
+    | "vocabulary" -> Some (Vocabulary : kind)
+    | "principal" -> Some (Principal : kind)
+    | _ -> None
+
+  type stream = { kind : kind; named_by : string option }
+
+  let stream_json (r : stream) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("kind", kind_json r.kind);
+           Option.map (fun v -> ("namedBy", (fun s -> `String s) v)) r.named_by;
+         ])
+
+  let stream_of_json : Yojson.Safe.t -> (stream, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "kind"; "namedBy" ] members in
+        let* v_kind = required (enum kind_of_value) "kind" members in
+        let* v_named_by = optional string "namedBy" members in
+        Ok ({ kind = v_kind; named_by = v_named_by } : stream)
+    | _ -> malformed ""
+
   type stored_event = {
     channel : string;
     shape : string;
     event : string;
     payload : string;
     enriched : bool option;
-    system : bool option;
+    stream : stream;
     validate : string option;
     docs : docs;
     schema_docs : docs;
@@ -3117,7 +3152,7 @@ module Bus_registry = struct
            Option.Some ("event", (fun s -> `String s) r.event);
            Option.Some ("payload", (fun s -> `String s) r.payload);
            Option.map (fun v -> ("enriched", (fun b -> `Bool b) v)) r.enriched;
-           Option.map (fun v -> ("system", (fun b -> `Bool b) v)) r.system;
+           Option.Some ("stream", stream_json r.stream);
            Option.Some
              ( "validate",
                (function
@@ -3141,7 +3176,7 @@ module Bus_registry = struct
               "event";
               "payload";
               "enriched";
-              "system";
+              "stream";
               "validate";
               "docs";
               "schemaDocs";
@@ -3157,9 +3192,7 @@ module Bus_registry = struct
         let* v_enriched =
           optional (constant (`Bool true) bool) "enriched" members
         in
-        let* v_system =
-          optional (constant (`Bool true) bool) "system" members
-        in
+        let* v_stream = required (record stream_of_json) "stream" members in
         let* v_validate = required (nullable string) "validate" members in
         let* v_docs = required (record docs_of_json) "docs" members in
         let* v_schema_docs =
@@ -3172,7 +3205,7 @@ module Bus_registry = struct
              event = v_event;
              payload = v_payload;
              enriched = v_enriched;
-             system = v_system;
+             stream = v_stream;
              validate = v_validate;
              docs = v_docs;
              schema_docs = v_schema_docs;
@@ -3335,6 +3368,7 @@ module Bus_registry = struct
                 "shape";
                 "event";
                 "payload";
+                "stream";
                 "validate";
                 "docs";
                 "schemaDocs";
@@ -3346,17 +3380,13 @@ module Bus_registry = struct
                 "event";
                 "payload";
                 "enriched";
-                "system";
+                "stream";
                 "validate";
                 "docs";
                 "schemaDocs";
               ];
             fixed =
-              [
-                ("shape", `String "storedEvent");
-                ("enriched", `Bool true);
-                ("system", `Bool true);
-              ];
+              [ ("shape", `String "storedEvent"); ("enriched", `Bool true) ];
             read =
               (fun json ->
                 Result.map
@@ -3569,13 +3599,13 @@ module Bus_registry = struct
         Ok ({ doc = v_doc; channels = v_channels } : in_process)
     | _ -> malformed ""
 
-  type kind = {
+  type bus_registry_kind = {
     doc : event_name_item list;
     command : string list;
     event : string list;
   }
 
-  let kind_json (r : kind) =
+  let bus_registry_kind_json (r : bus_registry_kind) =
     `Assoc
       (List.filter_map Fun.id
          [
@@ -3589,7 +3619,8 @@ module Bus_registry = struct
                (fun l -> `List (List.map (fun s -> `String s) l)) r.event );
          ])
 
-  let kind_of_json : Yojson.Safe.t -> (kind, Fault.t) Stdlib.result =
+  let bus_registry_kind_of_json :
+      Yojson.Safe.t -> (bus_registry_kind, Fault.t) Stdlib.result =
     let open Table_codec in
     function
     | `Assoc members ->
@@ -3599,7 +3630,9 @@ module Bus_registry = struct
         in
         let* v_command = required (list string) "command" members in
         let* v_event = required (list string) "event" members in
-        Ok ({ doc = v_doc; command = v_command; event = v_event } : kind)
+        Ok
+          ({ doc = v_doc; command = v_command; event = v_event }
+            : bus_registry_kind)
     | _ -> malformed ""
 
   type audience = {
@@ -3876,7 +3909,7 @@ module Bus_registry = struct
     operations : operations_item list;
     docs : bus_registry_docs;
     in_process : in_process;
-    kind : kind;
+    kind : bus_registry_kind;
     audience : audience;
     effect_ : effect_;
     may_emit : may_emit;
@@ -3900,7 +3933,7 @@ module Bus_registry = struct
              );
            Option.Some ("docs", bus_registry_docs_json r.docs);
            Option.Some ("inProcess", in_process_json r.in_process);
-           Option.Some ("kind", kind_json r.kind);
+           Option.Some ("kind", bus_registry_kind_json r.kind);
            Option.Some ("audience", audience_json r.audience);
            Option.Some ("effect", effect__json r.effect_);
            Option.Some ("mayEmit", may_emit_json r.may_emit);
@@ -3948,7 +3981,9 @@ module Bus_registry = struct
         let* v_in_process =
           required (record in_process_of_json) "inProcess" members
         in
-        let* v_kind = required (record kind_of_json) "kind" members in
+        let* v_kind =
+          required (record bus_registry_kind_of_json) "kind" members
+        in
         let* v_audience =
           required (record audience_of_json) "audience" members
         in
@@ -8406,17 +8441,19 @@ module Follower_follow_cases = struct
         Ok ({ uses = v_uses; refuses = v_refuses; fails = v_fails } : fold)
     | _ -> malformed ""
 
-  type follows_item = Resources | System
+  type bus_registry_kind = Resource | Vocabulary | Principal
 
-  let follows_item_value = function
-    | (Resources : follows_item) -> "resources"
-    | (System : follows_item) -> "__system__"
+  let bus_registry_kind_value = function
+    | (Resource : bus_registry_kind) -> "resource"
+    | (Vocabulary : bus_registry_kind) -> "vocabulary"
+    | (Principal : bus_registry_kind) -> "principal"
 
-  let follows_item_json v = `String (follows_item_value v)
+  let bus_registry_kind_json v = `String (bus_registry_kind_value v)
 
-  let follows_item_of_value = function
-    | "resources" -> Some (Resources : follows_item)
-    | "__system__" -> Some (System : follows_item)
+  let bus_registry_kind_of_value = function
+    | "resource" -> Some (Resource : bus_registry_kind)
+    | "vocabulary" -> Some (Vocabulary : bus_registry_kind)
+    | "principal" -> Some (Principal : bus_registry_kind)
     | _ -> None
 
   type with_no_cursor = From_the_first | Own_start
@@ -8656,7 +8693,7 @@ module Follower_follow_cases = struct
     why : string;
     record : (string * string list) list;
     fold : fold;
-    follows : follows_item list;
+    follows : bus_registry_kind list;
     cursors : (string * int) list;
     with_no_cursor : with_no_cursor;
     steps : steps_item list;
@@ -8683,7 +8720,7 @@ module Follower_follow_cases = struct
            Option.Some ("fold", fold_json r.fold);
            Option.Some
              ( "follows",
-               (fun l -> `List (List.map follows_item_json l)) r.follows );
+               (fun l -> `List (List.map bus_registry_kind_json l)) r.follows );
            Option.Some
              ( "cursors",
                (fun l ->
@@ -8741,7 +8778,7 @@ module Follower_follow_cases = struct
         let* v_record = required (assoc (list string)) "record" members in
         let* v_fold = required (record fold_of_json) "fold" members in
         let* v_follows =
-          required (list (enum follows_item_of_value)) "follows" members
+          required (list (enum bus_registry_kind_of_value)) "follows" members
         in
         let* v_cursors = required (assoc int) "cursors" members in
         let* v_with_no_cursor =
@@ -10777,12 +10814,204 @@ module Graph_store_cases = struct
 end
 
 module Identifiers_link_cases = struct
+  type knowledge_base = { kind : string }
+
+  let knowledge_base_json (r : knowledge_base) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("kind", (fun s -> `String s) r.kind) ])
+
+  let knowledge_base_of_json :
+      Yojson.Safe.t -> (knowledge_base, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "kind" ] members in
+        let* v_kind =
+          required (constant (`String "knowledge-base") string) "kind" members
+        in
+        Ok ({ kind = v_kind } : knowledge_base)
+    | _ -> malformed ""
+
+  type resource = { kind : string; resource_id : string }
+
+  let resource_json (r : resource) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("kind", (fun s -> `String s) r.kind);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+         ])
+
+  let resource_of_json : Yojson.Safe.t -> (resource, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "kind"; "resourceId" ] members in
+        let* v_kind =
+          required (constant (`String "resource") string) "kind" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        Ok ({ kind = v_kind; resource_id = v_resource_id } : resource)
+    | _ -> malformed ""
+
+  type annotation = {
+    kind : string;
+    resource_id : string;
+    annotation_id : string;
+  }
+
+  let annotation_json (r : annotation) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("kind", (fun s -> `String s) r.kind);
+           Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
+           Option.Some ("annotationId", (fun s -> `String s) r.annotation_id);
+         ])
+
+  let annotation_of_json : Yojson.Safe.t -> (annotation, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "kind"; "resourceId"; "annotationId" ] members in
+        let* v_kind =
+          required (constant (`String "annotation") string) "kind" members
+        in
+        let* v_resource_id = required string "resourceId" members in
+        let* v_annotation_id = required string "annotationId" members in
+        Ok
+          ({
+             kind = v_kind;
+             resource_id = v_resource_id;
+             annotation_id = v_annotation_id;
+           }
+            : annotation)
+    | _ -> malformed ""
+
+  type vocabulary = { kind : string }
+
+  let vocabulary_json (r : vocabulary) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("kind", (fun s -> `String s) r.kind) ])
+
+  let vocabulary_of_json : Yojson.Safe.t -> (vocabulary, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "kind" ] members in
+        let* v_kind =
+          required (constant (`String "vocabulary") string) "kind" members
+        in
+        Ok ({ kind = v_kind } : vocabulary)
+    | _ -> malformed ""
+
+  type principal = { kind : string; principal_did : string }
+
+  let principal_json (r : principal) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("kind", (fun s -> `String s) r.kind);
+           Option.Some ("principalDid", (fun s -> `String s) r.principal_did);
+         ])
+
+  let principal_of_json : Yojson.Safe.t -> (principal, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "kind"; "principalDid" ] members in
+        let* v_kind =
+          required (constant (`String "principal") string) "kind" members
+        in
+        let* v_principal_did = required string "principalDid" members in
+        Ok ({ kind = v_kind; principal_did = v_principal_did } : principal)
+    | _ -> malformed ""
+
+  type names =
+    | Knowledge_base of knowledge_base
+    | Resource of resource
+    | Annotation of annotation
+    | Vocabulary of vocabulary
+    | Principal of principal
+
+  let names_json = function
+    | (Knowledge_base v : names) -> knowledge_base_json v
+    | (Resource v : names) -> resource_json v
+    | (Annotation v : names) -> annotation_json v
+    | (Vocabulary v : names) -> vocabulary_json v
+    | (Principal v : names) -> principal_json v
+
+  let names_of_json : Yojson.Safe.t -> (names, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "kind" ];
+            stated = [ "kind" ];
+            fixed = [ ("kind", `String "knowledge-base") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Knowledge_base v : names))
+                  ((record knowledge_base_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "kind"; "resourceId" ];
+            stated = [ "kind"; "resourceId" ];
+            fixed = [ ("kind", `String "resource") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Resource v : names))
+                  ((record resource_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "kind"; "resourceId"; "annotationId" ];
+            stated = [ "kind"; "resourceId"; "annotationId" ];
+            fixed = [ ("kind", `String "annotation") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Annotation v : names))
+                  ((record annotation_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "kind" ];
+            stated = [ "kind" ];
+            fixed = [ ("kind", `String "vocabulary") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Vocabulary v : names))
+                  ((record vocabulary_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "kind"; "principalDid" ];
+            stated = [ "kind"; "principalDid" ];
+            fixed = [ ("kind", `String "principal") ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Principal v : names))
+                  ((record principal_of_json) "" json));
+          };
+      ]
+      ""
+
   type links_item = {
     why : string;
     link : string;
     knowledge_base : string;
-    resource_id : string option;
-    annotation_id : string option;
+    names : names;
   }
 
   let links_item_json (r : links_item) =
@@ -10792,18 +11021,7 @@ module Identifiers_link_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("link", (fun s -> `String s) r.link);
            Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
-           Option.Some
-             ( "resourceId",
-               (function
-                 | Option.None -> `Null
-                 | Option.Some v -> (fun s -> `String s) v)
-                 r.resource_id );
-           Option.Some
-             ( "annotationId",
-               (function
-                 | Option.None -> `Null
-                 | Option.Some v -> (fun s -> `String s) v)
-                 r.annotation_id );
+           Option.Some ("names", names_json r.names);
          ])
 
   let links_item_of_json : Yojson.Safe.t -> (links_item, Fault.t) Stdlib.result
@@ -10811,25 +11029,17 @@ module Identifiers_link_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () =
-          only
-            [ "why"; "link"; "knowledgeBase"; "resourceId"; "annotationId" ]
-            members
-        in
+        let* () = only [ "why"; "link"; "knowledgeBase"; "names" ] members in
         let* v_why = required string "why" members in
         let* v_link = required string "link" members in
         let* v_knowledge_base = required string "knowledgeBase" members in
-        let* v_resource_id = required (nullable string) "resourceId" members in
-        let* v_annotation_id =
-          required (nullable string) "annotationId" members
-        in
+        let* v_names = required (record names_of_json) "names" members in
         Ok
           ({
              why = v_why;
              link = v_link;
              knowledge_base = v_knowledge_base;
-             resource_id = v_resource_id;
-             annotation_id = v_annotation_id;
+             names = v_names;
            }
             : links_item)
     | _ -> malformed ""
@@ -10838,8 +11048,7 @@ module Identifiers_link_cases = struct
     why : string;
     spelling : string;
     knowledge_base : string;
-    resource_id : string option;
-    annotation_id : string option;
+    names : names;
   }
 
   let spellings_item_json (r : spellings_item) =
@@ -10849,18 +11058,7 @@ module Identifiers_link_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("spelling", (fun s -> `String s) r.spelling);
            Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
-           Option.Some
-             ( "resourceId",
-               (function
-                 | Option.None -> `Null
-                 | Option.Some v -> (fun s -> `String s) v)
-                 r.resource_id );
-           Option.Some
-             ( "annotationId",
-               (function
-                 | Option.None -> `Null
-                 | Option.Some v -> (fun s -> `String s) v)
-                 r.annotation_id );
+           Option.Some ("names", names_json r.names);
          ])
 
   let spellings_item_of_json :
@@ -10869,24 +11067,18 @@ module Identifiers_link_cases = struct
     function
     | `Assoc members ->
         let* () =
-          only
-            [ "why"; "spelling"; "knowledgeBase"; "resourceId"; "annotationId" ]
-            members
+          only [ "why"; "spelling"; "knowledgeBase"; "names" ] members
         in
         let* v_why = required string "why" members in
         let* v_spelling = required string "spelling" members in
         let* v_knowledge_base = required string "knowledgeBase" members in
-        let* v_resource_id = required (nullable string) "resourceId" members in
-        let* v_annotation_id =
-          required (nullable string) "annotationId" members
-        in
+        let* v_names = required (record names_of_json) "names" members in
         Ok
           ({
              why = v_why;
              spelling = v_spelling;
              knowledge_base = v_knowledge_base;
-             resource_id = v_resource_id;
-             annotation_id = v_annotation_id;
+             names = v_names;
            }
             : spellings_item)
     | _ -> malformed ""
@@ -31768,6 +31960,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ArchivistMessages.json";
     "https://xynolog.org/protocol/ArchivistShardCases.json";
     "https://xynolog.org/protocol/ArchivistStream.json";
+    "https://xynolog.org/protocol/ArchivistStreamName.json";
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json";
     "https://xynolog.org/protocol/RepresentationNotFound.json";
     "https://xynolog.org/protocol/BusAnswerCases.json";
@@ -31964,6 +32157,8 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/FileEntry.json";
     "https://xynolog.org/protocol/FragmentSelector.json";
     "https://xynolog.org/protocol/FrameAddEntityTypeCommand.json";
+    "https://xynolog.org/protocol/FrameAddOk.json";
+    "https://xynolog.org/protocol/FrameAddOkResponse.json";
     "https://xynolog.org/protocol/FrameAddTagSchemaCommand.json";
     "https://xynolog.org/protocol/GatherAnnotationComplete.json";
     "https://xynolog.org/protocol/GatherAnnotationOptions.json";
@@ -32111,6 +32306,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/PdfClass.json";
     "https://xynolog.org/protocol/PdfTextItem.json";
     "https://xynolog.org/protocol/PersistedEventId.json";
+    "https://xynolog.org/protocol/PrincipalDid.json";
     "https://xynolog.org/protocol/PrincipalProfileCommand.json";
     "https://xynolog.org/protocol/PrincipalProfiledPayload.json";
     "https://xynolog.org/protocol/Profile.json";
@@ -32471,6 +32667,8 @@ let schema root id =
         "specs/src/archivist/ArchivistShardCases.json"
     | "https://xynolog.org/protocol/ArchivistStream.json" ->
         "specs/src/archivist/ArchivistStream.json"
+    | "https://xynolog.org/protocol/ArchivistStreamName.json" ->
+        "specs/src/archivist/ArchivistStreamName.json"
     | "https://xynolog.org/protocol/ArchivistStreamsResponse.json" ->
         "specs/src/archivist/ArchivistStreamsResponse.json"
     | "https://xynolog.org/protocol/RepresentationNotFound.json" ->
@@ -32863,6 +33061,10 @@ let schema root id =
         "specs/src/components/schemas/FragmentSelector.json"
     | "https://xynolog.org/protocol/FrameAddEntityTypeCommand.json" ->
         "specs/src/components/schemas/FrameAddEntityTypeCommand.json"
+    | "https://xynolog.org/protocol/FrameAddOk.json" ->
+        "specs/src/components/schemas/FrameAddOk.json"
+    | "https://xynolog.org/protocol/FrameAddOkResponse.json" ->
+        "specs/src/components/schemas/FrameAddOkResponse.json"
     | "https://xynolog.org/protocol/FrameAddTagSchemaCommand.json" ->
         "specs/src/components/schemas/FrameAddTagSchemaCommand.json"
     | "https://xynolog.org/protocol/GatherAnnotationComplete.json" ->
@@ -33158,6 +33360,8 @@ let schema root id =
         "specs/src/components/schemas/PdfTextItem.json"
     | "https://xynolog.org/protocol/PersistedEventId.json" ->
         "specs/src/components/schemas/PersistedEventId.json"
+    | "https://xynolog.org/protocol/PrincipalDid.json" ->
+        "specs/src/components/schemas/PrincipalDid.json"
     | "https://xynolog.org/protocol/PrincipalProfileCommand.json" ->
         "specs/src/components/schemas/PrincipalProfileCommand.json"
     | "https://xynolog.org/protocol/PrincipalProfiledPayload.json" ->
@@ -34221,6 +34425,10 @@ let sdk_suite : string -> corpus_case list =
       name = "second-observation";
       json =
         Printed_tree.json root "conformance/sdk/live/second-observation.json";
+    };
+    {
+      name = "vocabulary-added";
+      json = Printed_tree.json root "conformance/sdk/live/vocabulary-added.json";
     };
     {
       name = "write-while-fetching";

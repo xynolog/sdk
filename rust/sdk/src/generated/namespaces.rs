@@ -80,17 +80,17 @@ pub trait FrameNamespace {
         &self,
         r#type: &str,
         instrument: Option<Vec<Instrument>>,
-    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    ) -> impl Future<Output = Result<bool, XynologError>> + Send;
     fn add_entity_types(
         &self,
         types: Vec<String>,
         instrument: Option<Vec<Instrument>>,
-    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    ) -> impl Future<Output = Result<Vec<String>, XynologError>> + Send;
     fn add_tag_schema(
         &self,
         schema: TagSchema,
         instrument: Option<Vec<Instrument>>,
-    ) -> impl Future<Output = Result<(), XynologError>> + Send;
+    ) -> impl Future<Output = Result<bool, XynologError>> + Send;
 }
 
 /// Reads: live queries, one-shot reads, and this viewer's own signals.

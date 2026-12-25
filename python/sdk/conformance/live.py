@@ -23,6 +23,7 @@ from protocol import (
     say,
     serve,
     text,
+    texts,
     timing_of,
     transport_timing,
 )
@@ -60,6 +61,7 @@ from xynolog.types import (
     MarkJobParams,
     ReferencedByFilters,
     ResourceSearchFilters,
+    TagSchema,
 )
 from xynolog.watched import Variable
 
@@ -335,6 +337,19 @@ class Live:
         await self._opened().mark.delete(_resource(args, "resource"), _annotation(args, "annotation"))
         return None
 
+    async def add_entity_type(self, _: int, args: Arguments) -> JsonValue:
+        return {"value": await self._opened().frame.add_entity_type(text(args, "type"))}
+
+    async def add_entity_types(self, _: int, args: Arguments) -> JsonValue:
+        return {"value": [*await self._opened().frame.add_entity_types(texts(args, "types"))]}
+
+    async def add_tag_schema(self, _: int, args: Arguments) -> JsonValue:
+        try:
+            schema = TagSchema.model_validate(object_of(args, "schema"))
+        except ValidationError as error:
+            raise Misuse(f"schema: {error}") from error
+        return {"value": await self._opened().frame.add_tag_schema(schema)}
+
     async def sync(self, _: int, __: Arguments) -> JsonValue:
         # Answers after everything the client reported before it: the suite's
         # way to know it has read every state an observer was in.
@@ -357,6 +372,9 @@ class Live:
             "markDelegate": Operation(self.mark_delegate, in_turn=True),
             "yieldDelegate": Operation(self.yield_delegate, in_turn=True),
             "delete": Operation(self.delete),
+            "addEntityType": Operation(self.add_entity_type),
+            "addEntityTypes": Operation(self.add_entity_types),
+            "addTagSchema": Operation(self.add_tag_schema),
             "sync": Operation(self.sync, in_turn=True),
         }
 

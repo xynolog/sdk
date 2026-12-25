@@ -815,9 +815,9 @@ module ProtocolCalls (addEntityType) where
 
 import qualified Xynolog.Bus as Bus
 import qualified Xynolog.Channels as Channels
-import Xynolog.Types (EmptyBusPayload, FrameAddEntityTypeCommand)
+import Xynolog.Types (FrameAddEntityTypeCommand, FrameAddOk)
 
-addEntityType :: Bus.Bus -> FrameAddEntityTypeCommand -> IO EmptyBusPayload
+addEntityType :: Bus.Bus -> FrameAddEntityTypeCommand -> IO FrameAddOk
 addEntityType wire command =
   Bus.request wire Channels.FrameAddEntityTypeOperation command Nothing
 ```

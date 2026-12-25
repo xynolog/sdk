@@ -8,9 +8,10 @@
  * Writes are **confirmed**: each method goes through `Bus.request`, emitting the
  * command (with a generated `correlationId`) and awaiting the gateway's
  * correlation-keyed `*-add-ok` / `*-add-failed` reply. These tests pin the wire
- * shape of each write, the sequential batch behavior of `addEntityTypes`, and —
- * the reason the writes are confirmed — that a gateway failure **rejects**
- * rather than being silently dropped.
+ * shape of each write, the sequential batch behavior of `addEntityTypes`, that
+ * each gives what the knowledge base says it changed, and — the reason the
+ * writes are confirmed — that a gateway failure **rejects** rather than being
+ * silently dropped.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -31,16 +32,21 @@ const REPLY_FOR: Record<string, { ok: string; failed: string }> = {
   },
 };
 
+/** What one request is answered: whether it changed the vocabulary, or a failure. */
+type Answer = boolean | 'fails';
+
 /**
  * Mock transport that auto-replies to each command on its reply channel,
  * echoing the `correlationId` Bus.request generated — so a `Bus.request` write
- * resolves (or, with `{ fail: true }`, rejects) deterministically.
+ * resolves (or, answered `'fails'`, rejects) deterministically. The requests
+ * are answered with `answers`, one each, in order.
  */
-function createMockTransport(opts: { fail?: boolean } = {}): {
+function createMockTransport(answers: Answer[]): {
   transport: ITransport;
   emitSpy: ReturnType<typeof vi.fn>;
 } {
   const bus = new EventBus();
+  const unsaid = [...answers];
 
   const emitSpy = vi.fn(
     async (
@@ -51,14 +57,19 @@ function createMockTransport(opts: { fail?: boolean } = {}): {
       const correlationId = envelope?.correlationId;
       const reply = REPLY_FOR[channel];
       if (reply) {
-        const target = (opts.fail ? reply.failed : reply.ok) as keyof EventMap;
+        const answer = unsaid.shift();
+        if (answer === undefined)
+          throw new Error(`${channel} is asked more than it is answered`);
+        const target = (
+          answer === 'fails' ? reply.failed : reply.ok
+        ) as keyof EventMap;
         // The subscription is already live (Bus.request subscribes before emitting),
         // so a synchronous push is delivered to the awaiting take(1).
         bus.emit(
           target,
-          (opts.fail
+          (answer === 'fails'
             ? { message: 'gateway add failed' }
-            : {}) as EventMap[typeof target],
+            : { response: { changed: answer } }) as EventMap[typeof target],
           { correlationId },
         );
       }
@@ -79,14 +90,21 @@ function createMockTransport(opts: { fail?: boolean } = {}): {
   return { transport, emitSpy };
 }
 
+/** A Frame whose requests are answered with `answers`, and what it emits. */
+function answered(...answers: Answer[]) {
+  const { transport, emitSpy } = createMockTransport(answers);
+  return {
+    frame: new Frame(new Bus(transport, DEFAULT_CLIENT_TIMING)),
+    emitSpy,
+  };
+}
+
 describe('Frame', () => {
   let frame: Frame;
   let emitSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    const mock = createMockTransport();
-    emitSpy = mock.emitSpy;
-    frame = new Frame(new Bus(mock.transport, DEFAULT_CLIENT_TIMING));
+    ({ frame, emitSpy } = answered(true, true, true));
   });
 
   it('addEntityType() emits frame:add-entity-type with the tag (+ a correlationId) and resolves on the ok reply', async () => {
@@ -123,16 +141,39 @@ describe('Frame', () => {
   });
 
   it('addEntityTypes([]) is a no-op', async () => {
-    await frame.addEntityTypes([]);
+    expect(await frame.addEntityTypes([])).toEqual([]);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
   it('REJECTS when the gateway replies *-add-failed — a remote add-failure is not silently dropped', async () => {
-    const { transport } = createMockTransport({ fail: true });
-    const failing = new Frame(new Bus(transport, DEFAULT_CLIENT_TIMING));
+    const failing = answered('fails').frame;
     await expect(failing.addEntityType('Person')).rejects.toThrow(
       /gateway add failed/,
     );
+  });
+
+  it.each([true, false])(
+    'addEntityType() gives whether the vocabulary changed: %s',
+    async (changed) => {
+      expect(await answered(changed).frame.addEntityType('Person')).toBe(
+        changed,
+      );
+    },
+  );
+
+  it('addEntityTypes() gives the types that were new, in the order they were given', async () => {
+    const added = await answered(true, false, true, false).frame.addEntityTypes(
+      ['Place', 'Person', 'Event', 'Place'],
+    );
+    expect(added).toEqual(['Place', 'Event']);
+  });
+
+  it('addEntityTypes() asks for none after the first that fails', async () => {
+    const failing = answered(true, 'fails', true);
+    await expect(
+      failing.frame.addEntityTypes(['Place', 'Person', 'Event']),
+    ).rejects.toThrow(/gateway add failed/);
+    expect(failing.emitSpy).toHaveBeenCalledTimes(2);
   });
 
   describe('addTagSchema()', () => {
@@ -158,6 +199,15 @@ describe('Frame', () => {
         expect.objectContaining({ correlationId: expect.any(String) }),
       );
     });
+
+    it.each([true, false])(
+      'gives whether the vocabulary changed: %s',
+      async (changed) => {
+        expect(await answered(changed).frame.addTagSchema(TEST_SCHEMA)).toBe(
+          changed,
+        );
+      },
+    );
 
     it('does not deep-copy or mutate the schema before emission', async () => {
       const before = JSON.stringify(TEST_SCHEMA);

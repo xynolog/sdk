@@ -56,7 +56,13 @@ public struct ArchivistRoute: Sendable {
   /// `listStreams`.
   public static let listStreams = ArchivistRoute(method: "GET", path: "/events")
   /// `getResourceEvents`.
-  public static let getResourceEvents = ArchivistRoute(method: "GET", path: "/events/{resourceId}")
+  public static let getResourceEvents = ArchivistRoute(
+    method: "GET", path: "/events/resources/{resourceId}")
+  /// `getVocabularyEvents`.
+  public static let getVocabularyEvents = ArchivistRoute(method: "GET", path: "/events/vocabulary")
+  /// `getPrincipalEvents`.
+  public static let getPrincipalEvents = ArchivistRoute(
+    method: "GET", path: "/events/principals/{principalDid}")
   /// `storeResource`.
   public static let storeResource = ArchivistRoute(method: "POST", path: "/resources")
   /// `getResourceContent`.

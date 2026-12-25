@@ -235,7 +235,7 @@ type live struct {
 }
 
 func (l *live) Operations() []string {
-	return []string{"open", "close", "observe", "unobserve", "fresh", "invalidate", "markDelegate", "yieldDelegate", "delete", "sync"}
+	return []string{"open", "close", "observe", "unobserve", "fresh", "invalidate", "markDelegate", "yieldDelegate", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "sync"}
 }
 
 func (l *live) opened() (*xynolog.Client, error) {
@@ -311,6 +311,18 @@ func (l *live) Run(ctx context.Context, _ uint64, op string, args protocol.Argum
 			return nil, err
 		}
 		return nil, c.Mark.Delete(ctx, resource, annotation, nil)
+	case "addEntityType":
+		return added(l, args, "type", func(c *xynolog.Client, entityType string) (bool, error) {
+			return c.Frame.AddEntityType(ctx, entityType, nil)
+		})
+	case "addEntityTypes":
+		return added(l, args, "types", func(c *xynolog.Client, entityTypes []string) ([]string, error) {
+			return c.Frame.AddEntityTypes(ctx, entityTypes, nil)
+		})
+	case "addTagSchema":
+		return added(l, args, "schema", func(c *xynolog.Client, schema api.TagSchema) (bool, error) {
+			return c.Frame.AddTagSchema(ctx, schema, nil)
+		})
 	case "sync":
 		// Answers after everything the client reported before it: the
 		// suite's way to know it has read every state an observer was in.
@@ -504,6 +516,23 @@ func following[C api.JobCompleteCommandMember](observer string, job *xynolog.Del
 		emission(observer, ready(event))
 	}
 	protocol.Say(api.ConformanceDriverLineCompleted{Completed: observer})
+}
+
+// added is what adding the argument called name to the vocabulary gives.
+func added[A, G any](l *live, args protocol.Arguments, name string, add func(*xynolog.Client, A) (G, error)) (any, error) {
+	c, err := l.opened()
+	if err != nil {
+		return nil, err
+	}
+	var given A
+	if raw, stated := args[name]; !stated || json.Unmarshal(raw, &given) != nil {
+		return nil, protocol.Misused("%s must be what the client adds", name)
+	}
+	value, err := add(c, given)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"value": value}, nil
 }
 
 func (l *live) markDelegate(args protocol.Arguments) error {

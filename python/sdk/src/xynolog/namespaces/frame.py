@@ -23,15 +23,22 @@ class FrameNamespace:
     def __init__(self, links: Links) -> None:
         self._links: Final = links
 
-    async def add_entity_type(self, type: str, instrument: Sequence[Instrument] | None = None) -> None:
-        """Add one entity type. Adding one that is there already changes nothing."""
-        await self._links.request(FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand(tag=type, instrument=carried(instrument)))
+    async def add_entity_type(self, type: str, instrument: Sequence[Instrument] | None = None) -> bool:
+        """Add one entity type, and say whether the vocabulary changed: not by one that was there."""
+        added = await self._links.request(FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand(tag=type, instrument=carried(instrument)))
+        return added.response.changed
 
-    async def add_entity_types(self, types: Sequence[str], instrument: Sequence[Instrument] | None = None) -> None:
-        """Add several, one request each, in order, each with the same `instrument`. The first that fails ends it."""
-        for entity_type in types:
-            await self.add_entity_type(entity_type, instrument)
+    async def add_entity_types(self, types: Sequence[str], instrument: Sequence[Instrument] | None = None) -> list[str]:
+        """Add several, one request each, in order, each with the same `instrument`, and give those that were new.
 
-    async def add_tag_schema(self, schema: TagSchema, instrument: Sequence[Instrument] | None = None) -> None:
-        """Register a tag schema. The last registration under an id is the one that stands."""
-        await self._links.request(FRAME_ADD_TAG_SCHEMA, FrameAddTagSchemaCommand(schema_=schema, instrument=carried(instrument)))
+        The first that fails ends it.
+        """
+        return [entity_type for entity_type in types if await self.add_entity_type(entity_type, instrument)]
+
+    async def add_tag_schema(self, schema: TagSchema, instrument: Sequence[Instrument] | None = None) -> bool:
+        """Add a tag schema, and say whether the vocabulary changed: not by one equal to the one under its id.
+
+        One that differs replaces it.
+        """
+        added = await self._links.request(FRAME_ADD_TAG_SCHEMA, FrameAddTagSchemaCommand(schema_=schema, instrument=carried(instrument)))
+        return added.response.changed

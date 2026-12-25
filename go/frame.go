@@ -17,27 +17,33 @@ type frameNamespace struct {
 	links *links
 }
 
-// AddEntityType adds one entity type. Adding one that is there already
-// changes nothing.
-func (n *frameNamespace) AddEntityType(ctx context.Context, entityType string, instrument *[]api.Instrument) error {
-	_, err := Request(ctx, n.links.wire, bus.FrameAddEntityType, api.FrameAddEntityTypeCommand{Tag: entityType, Instrument: instrument})
-	return err
+// AddEntityType adds one entity type, and says whether the vocabulary changed:
+// not by one that was there.
+func (n *frameNamespace) AddEntityType(ctx context.Context, entityType string, instrument *[]api.Instrument) (bool, error) {
+	added, err := Request(ctx, n.links.wire, bus.FrameAddEntityType, api.FrameAddEntityTypeCommand{Tag: entityType, Instrument: instrument})
+	return added.Response.Changed, err
 }
 
 // AddEntityTypes adds several, one request each, in order, each with the same
-// instrument. The first that fails ends it.
-func (n *frameNamespace) AddEntityTypes(ctx context.Context, entityTypes []string, instrument *[]api.Instrument) error {
+// instrument, and gives those that were new. The first that fails ends it, and
+// those that were new until then are given with its error.
+func (n *frameNamespace) AddEntityTypes(ctx context.Context, entityTypes []string, instrument *[]api.Instrument) ([]string, error) {
+	added := []string{}
 	for _, entityType := range entityTypes {
-		if err := n.AddEntityType(ctx, entityType, instrument); err != nil {
-			return err
+		changed, err := n.AddEntityType(ctx, entityType, instrument)
+		if err != nil {
+			return added, err
+		}
+		if changed {
+			added = append(added, entityType)
 		}
 	}
-	return nil
+	return added, nil
 }
 
-// AddTagSchema registers a tag schema. The last registration under an id is
-// the one that stands.
-func (n *frameNamespace) AddTagSchema(ctx context.Context, schema api.TagSchema, instrument *[]api.Instrument) error {
-	_, err := Request(ctx, n.links.wire, bus.FrameAddTagSchema, api.FrameAddTagSchemaCommand{Schema: schema, Instrument: instrument})
-	return err
+// AddTagSchema adds a tag schema, and says whether the vocabulary changed: not
+// by one equal to the one under its id. One that differs replaces it.
+func (n *frameNamespace) AddTagSchema(ctx context.Context, schema api.TagSchema, instrument *[]api.Instrument) (bool, error) {
+	added, err := Request(ctx, n.links.wire, bus.FrameAddTagSchema, api.FrameAddTagSchemaCommand{Schema: schema, Instrument: instrument})
+	return added.Response.Changed, err
 }

@@ -79,7 +79,7 @@ __all__ = [
 
 ARCHIVIST_DEFAULT_ENTITY_TYPES: Final = ArchivistDefaultEntityTypes.model_validate_json(
     '{"$comment":"The vocabulary an Archivist seeds at boot (ARCHIVIST.md \\u00a7 Boot'
-    " and shutdown, step 8): each of `entityTypes` that the `__system__` stream has n"
+    " and shutdown, step 8): each of `entityTypes` that the vocabulary's stream has n"
     "ot recorded is added, in this order, as a `frame:entity-type-added` sent by the "
     "knowledge base itself (`did:web:<domain>`), before the Archivist subscribes to i"
     'ts channels; its facts are the first it publishes.","entityTypes":["Person","Org'
@@ -92,37 +92,42 @@ ARCHIVIST_LAYOUT: Final = ArchivistLayout.model_validate_json(
     "he record on disk), as far as a reader of its files needs it: each file's tree, "
     "`root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir"
     "` (the anchored-text store), and its path in that tree. A path's `{resourceId}` "
-    "is the resource's id, `{uriHash}` the SHA-256 of a storage-uri entry's `uri`, it"
-    "s UTF-8 bytes, in lowercase hex, `{contentChecksum}` a content checksum, and its"
-    " `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (th"
-    "e resource id, the entry's `uri`, or the checksum), as definitions/tables/archiv"
-    "ist/shard_cases.ml states the arithmetic. A stream is a directory of event files"
-    ", named by `eventFile`, numbered from `first` in `digits` decimal digits, each h"
-    "olding at most `maxEvents` events, the next event opening the next file; each li"
-    "ne of one is a stored event, compact JSON ended by a single newline, as `storedE"
-    "vent` names it. A resource's view is JSON indented by two spaces, as `view.schem"
-    "a` names it, and so is each projection of what the `__system__` stream adds up t"
-    "o, as its `schema` names it, and each entry of the storage-uri index, as `storag"
-    "eUriIndex.schema` names it; a projection file that is absent reads as empty. An "
-    "anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The"
-    " stamp its entries are taken under is the file `anchoredTextStamp`: the stamp al"
-    'one, as AnchoredTextStamp\'s `stamp` is, followed by a newline.","eventStream":{"'
-    'tree":"root","path":".xynolog/events/{shard}/{resourceId}"},"systemStream":{"tre'
-    'e":"root","path":".xynolog/events/__system__"},"eventFile":{"name":"events-{numb'
-    'er}.jsonl","digits":6,"first":1,"maxEvents":10000},"storedEvent":{"$ref":"https:'
-    '//xynolog.org/protocol/StoredEventResponse.json"},"view":{"tree":"stateHome","pa'
-    'th":"resources/{shard}/{resourceId}.json","schema":{"$ref":"https://xynolog.org/'
-    'protocol/ResourceView.json"}},"systemProjections":{"tree":"stateHome","path":"pr'
-    'ojections/__system__","files":[{"name":"entitytypes.json","schema":{"$ref":"http'
-    's://xynolog.org/protocol/EntityTypesProjection.json"}},{"name":"tagschemas.json"'
-    ',"schema":{"$ref":"https://xynolog.org/protocol/TagSchemasProjection.json"}},{"n'
-    'ame":"profiles.json","schema":{"$ref":"https://xynolog.org/protocol/ProfilesProj'
-    'ection.json"}}]},"storageUriIndex":{"tree":"stateHome","path":"projections/stora'
-    'ge-uri/{shard}/{uriHash}.json","schema":{"$ref":"https://xynolog.org/protocol/St'
-    'orageUriEntry.json"}},"anchoredTextEntry":{"tree":"anchoredTextDir","path":"{sha'
-    'rd}/{contentChecksum}.json","schema":{"$ref":"https://xynolog.org/protocol/Ancho'
-    'redTextEntry.json"}},"anchoredTextStamp":{"tree":"anchoredTextDir","path":"STAMP'
-    '"}}'
+    "is the resource's id, `{didHash}` the SHA-256 of a principal's DID, and `{uriHas"
+    "h}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex"
+    ", `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard,"
+    " `<ab>/<cd>`, of the key the file is filed by (the resource id, the DID, the ent"
+    "ry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml sta"
+    "tes the arithmetic. `streams` is each kind of stream: its `name`, whose `{resour"
+    "ceId}` is the resource's id and whose `{principalDid}` is the principal's DID, a"
+    "s it is spelled, and its directory, at `path`. A stream is a directory of event "
+    "files, named by `eventFile`, numbered from `first` in `digits` decimal digits, e"
+    "ach holding at most `maxEvents` events, the next event opening the next file; ea"
+    "ch line of one is a stored event, compact JSON ended by a single newline, as `st"
+    "oredEvent` names it. A resource's view is JSON indented by two spaces, as `view."
+    "schema` names it, and so is each of `projections`, what the vocabulary's stream "
+    "and the principals' add up to, as its `schema` names it, and each entry of the s"
+    "torage-uri index, as `storageUriIndex.schema` names it; a projection file that i"
+    "s absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTex"
+    "tEntry.schema` names it. The stamp its entries are taken under is the file `anch"
+    "oredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by "
+    'a newline.","streams":{"resource":{"name":"resources/{resourceId}","tree":"root"'
+    ',"path":".xynolog/events/{shard}/{resourceId}"},"vocabulary":{"name":"vocabulary'
+    '","tree":"root","path":".xynolog/vocabulary"},"principal":{"name":"principals/{p'
+    'rincipalDid}","tree":"root","path":".xynolog/principals/{shard}/{didHash}"}},"ev'
+    'entFile":{"name":"events-{number}.jsonl","digits":6,"first":1,"maxEvents":10000}'
+    ',"storedEvent":{"$ref":"https://xynolog.org/protocol/StoredEventResponse.json"},'
+    '"view":{"tree":"stateHome","path":"resources/{shard}/{resourceId}.json","schema"'
+    ':{"$ref":"https://xynolog.org/protocol/ResourceView.json"}},"projections":{"tree'
+    '":"stateHome","path":"projections","files":[{"name":"entitytypes.json","schema":'
+    '{"$ref":"https://xynolog.org/protocol/EntityTypesProjection.json"}},{"name":"tag'
+    'schemas.json","schema":{"$ref":"https://xynolog.org/protocol/TagSchemasProjectio'
+    'n.json"}},{"name":"profiles.json","schema":{"$ref":"https://xynolog.org/protocol'
+    '/ProfilesProjection.json"}}]},"storageUriIndex":{"tree":"stateHome","path":"proj'
+    'ections/storage-uri/{shard}/{uriHash}.json","schema":{"$ref":"https://xynolog.or'
+    'g/protocol/StorageUriEntry.json"}},"anchoredTextEntry":{"tree":"anchoredTextDir"'
+    ',"path":"{shard}/{contentChecksum}.json","schema":{"$ref":"https://xynolog.org/p'
+    'rotocol/AnchoredTextEntry.json"}},"anchoredTextStamp":{"tree":"anchoredTextDir",'
+    '"path":"STAMP"}}'
 )
 """protocol/specs/src/archivist/layout.json, read as `ArchivistLayout`."""
 
@@ -146,216 +151,233 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     '.yaml`, so it declares no `site.domain` (step 3).","refusal":"The knowledge base'
     " commits no .xynolog/config.yaml, so declares no site.domain: it is the identity"
     ' this knowledge base acts under, and the audience it accepts tokens for"},{"name'
-    '":"not-a-checkout","situation":"The project file says `git.sync` is true, and gi'
-    "t cannot be run in the root or says it is not inside a work tree (step 6): `{roo"
-    "t}` is the document's `root`, and `{why}` git's or the system's reason, which va"
-    'ries.","refusal":"The knowledge base\'s project file says git.sync is true, and {'
-    "root} is not a git checkout ({why}). Make it one (git init), or set git.sync to "
-    'false."},{"name":"gateway-silent","situation":"The gateway does not answer its p'
-    "rotected-resource metadata (step 5): `{gateway}` is the document's `gatewayUrl`,"
-    ' and `{reason}` why, which varies.","refusal":"The gateway at {gateway} did not '
-    "say which knowledge base it serves (/.well-known/oauth-protected-resource): {rea"
-    'son}"},{"name":"gateway-elsewhere","situation":"The gateway serves another knowl'
-    "edge base than the tree (step 5): `{gateway}` is the document's `gatewayUrl`, `{"
-    "served}` the `resource` its metadata names, `{root}` the document's `root`, `{tr"
-    "ee}` the tree's audience (`https://<domain>`, each `:` written `/`), and `{did}`"
-    ' the tree\'s DID.","refusal":"The gateway at {gateway} serves {served}, and the t'
-    'ree at {root} is {tree} ({did})"}],"unsent":[{"name":"too-large","situation":"A '
-    "reply whose JSON is larger than a bus message may be: `{bytes}` is its size in b"
-    "ytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in"
-    ' the gateway\'s API.","message":"The answer could not be sent: it is {bytes} byte'
-    's, and a bus message may be {maxBodyBytes}"},{"name":"not-sent","situation":"Any'
-    " other reply that cannot be sent, once the transport gives up: `{why}` is why, w"
-    'hich varies.","message":"The answer could not be sent: {why}"}],"refusals":[{"na'
-    'me":"uncited-worker","operations":["yield:create","mark:commit"],"situation":"A '
-    'sender holding the worker role whose command cites no `jobId`.","message":"{chan'
-    'nel} refused: a worker-role emitter must cite the job it fulfils in `jobId`"},{"'
-    'name":"unassigned-job","operations":["yield:create","mark:commit"],"situation":"'
-    "A command citing a job that the log of the resource it is checked against holds "
-    "no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited"
-    ' job, and `{resourceId}` that resource.","message":"{channel} refused: cites job'
-    " {jobId}, but the log of {resourceId} holds no assignment of it, and the job did"
-    ' not make it"},{"name":"not-the-holder","operations":["yield:create","mark:commi'
-    't"],"situation":"A command citing a job whose recorded holder is not its sender:'
-    " `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender "
-    'of the `yield:created` the job made, and `{writer}` the command\'s sender.","mess'
-    'age":"{channel} refused: job {jobId}\'s recorded holder is {holder}, not the writ'
-    'er {writer}"},{"name":"sourceless-create","operations":["yield:create"],"situati'
-    'on":"A `yield:create` that cites a job and names no `generatedFrom.resourceId`."'
-    ',"message":"yield:create refused: a create citing a job must name the source res'
-    'ource its job was assigned on (generatedFrom.resourceId)"},{"name":"annotation-w'
-    'ith-provenance","operations":["mark:commit"],"situation":"An annotation that arr'
-    "ives with a member the knowledge base sets: `{member}` is the first it has of `c"
-    "reator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{anno"
-    "tationId}` is its `id`. What it was made with is said beside it, in the command'"
-    's own `instrument`.","message":"{channel} refused: `{member}` on annotation {ann'
-    'otationId} is set by the knowledge base, never sent on an annotation"},{"name":"'
-    'not-annotatable","operations":["mark:create-request"],"situation":"A target whos'
-    'e resource\'s content cannot be annotated: `{mediaType}` is its media type.","mes'
-    'sage":"\\"{mediaType}\\" cannot be annotated"},{"name":"update-not-the-display","o'
-    'perations":["yield:update"],"situation":"New content at a place the resource\'s d'
-    "isplay is not at, or for a resource the record holds no display of: `{uri}` is t"
-    'he URI.","message":"The resource\'s display is not at this storage URI: {uri}"},{'
-    '"name":"storage-uri-scheme","operations":["yield:create","yield:clone-persist","'
-    'yield:update","yield:clone-create"],"situation":"A storage URI that does not beg'
-    'in `file://`: `{uri}` is the URI.","message":"Invalid storage URI (must start wi'
-    'th file://): {uri}"},{"name":"storage-uri-outside","operations":["yield:create",'
-    '"yield:clone-persist","yield:update","yield:clone-create"],"situation":"A storag'
-    "e URI that begins `file://` and either names the working tree's root or has a `."
-    '.` part: `{uri}` is the URI.","message":"Invalid storage URI (must name a file i'
-    'nside the working tree): {uri}"},{"name":"storage-uri-hidden","operations":["yie'
+    '":"misplaced-events","situation":"The tree holds an event file, one named as `ev'
+    "entFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynol"
+    "og/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}"
+    '` the file\'s path from it, `/`-separated. Of several, any one is named.","refusa'
+    'l":"The knowledge base at {root} holds events where no log is kept, in {file}. N'
+    'othing was changed. Move that log to its place, or delete it, and start again."}'
+    ',{"name":"not-a-checkout","situation":"The project file says `git.sync` is true,'
+    " and git cannot be run in the root or says it is not inside a work tree (step 6)"
+    ": `{root}` is the document's `root`, and `{why}` git's or the system's reason, w"
+    'hich varies.","refusal":"The knowledge base\'s project file says git.sync is true'
+    ", and {root} is not a git checkout ({why}). Make it one (git init), or set git.s"
+    'ync to false."},{"name":"gateway-silent","situation":"The gateway does not answe'
+    "r its protected-resource metadata (step 5): `{gateway}` is the document's `gatew"
+    'ayUrl`, and `{reason}` why, which varies.","refusal":"The gateway at {gateway} d'
+    "id not say which knowledge base it serves (/.well-known/oauth-protected-resource"
+    '): {reason}"},{"name":"gateway-elsewhere","situation":"The gateway serves anothe'
+    "r knowledge base than the tree (step 5): `{gateway}` is the document's `gatewayU"
+    "rl`, `{served}` the `resource` its metadata names, `{root}` the document's `root"
+    "`, `{tree}` the tree's audience (`https://<domain>`, each `:` written `/`), and "
+    '`{did}` the tree\'s DID.","refusal":"The gateway at {gateway} serves {served}, an'
+    'd the tree at {root} is {tree} ({did})"}],"unsent":[{"name":"too-large","situati'
+    'on":"A reply whose JSON is larger than a bus message may be: `{bytes}` is its si'
+    "ze in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBy"
+    'tes` in the gateway\'s API.","message":"The answer could not be sent: it is {byte'
+    's} bytes, and a bus message may be {maxBodyBytes}"},{"name":"not-sent","situatio'
+    'n":"Any other reply that cannot be sent, once the transport gives up: `{why}` is'
+    ' why, which varies.","message":"The answer could not be sent: {why}"}],"refusals'
+    '":[{"name":"uncited-worker","operations":["yield:create","mark:commit"],"situati'
+    'on":"A sender holding the worker role whose command cites no `jobId`.","message"'
+    ':"{channel} refused: a worker-role emitter must cite the job it fulfils in `jobI'
+    'd`"},{"name":"unassigned-job","operations":["yield:create","mark:commit"],"situa'
+    'tion":"A command citing a job that the log of the resource it is checked against'
+    " holds no `job:assigned` of, and that did not make the resource: `{jobId}` is th"
+    'e cited job, and `{resourceId}` that resource.","message":"{channel} refused: ci'
+    "tes job {jobId}, but the log of {resourceId} holds no assignment of it, and the "
+    'job did not make it"},{"name":"not-the-holder","operations":["yield:create","mar'
+    'k:commit"],"situation":"A command citing a job whose recorded holder is not its '
+    "sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the "
+    "sender of the `yield:created` the job made, and `{writer}` the command's sender."
+    '","message":"{channel} refused: job {jobId}\'s recorded holder is {holder}, not t'
+    'he writer {writer}"},{"name":"sourceless-create","operations":["yield:create"],"'
+    'situation":"A `yield:create` that cites a job and names no `generatedFrom.resour'
+    'ceId`.","message":"yield:create refused: a create citing a job must name the sou'
+    'rce resource its job was assigned on (generatedFrom.resourceId)"},{"name":"annot'
+    'ation-with-provenance","operations":["mark:commit"],"situation":"An annotation t'
+    "hat arrives with a member the knowledge base sets: `{member}` is the first it ha"
+    "s of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and"
+    " `{annotationId}` is its `id`. What it was made with is said beside it, in the c"
+    'ommand\'s own `instrument`.","message":"{channel} refused: `{member}` on annotati'
+    'on {annotationId} is set by the knowledge base, never sent on an annotation"},{"'
+    'name":"not-annotatable","operations":["mark:create-request"],"situation":"A targ'
+    "et whose resource's content cannot be annotated: `{mediaType}` is its media type"
+    '.","message":"\\"{mediaType}\\" cannot be annotated"},{"name":"update-not-the-disp'
+    'lay","operations":["yield:update"],"situation":"New content at a place the resou'
+    "rce's display is not at, or for a resource the record holds no display of: `{uri"
+    '}` is the URI.","message":"The resource\'s display is not at this storage URI: {u'
+    'ri}"},{"name":"storage-uri-scheme","operations":["yield:create","yield:clone-per'
+    'sist","yield:update","yield:clone-create"],"situation":"A storage URI that does '
+    'not begin `file://`: `{uri}` is the URI.","message":"Invalid storage URI (must s'
+    'tart with file://): {uri}"},{"name":"storage-uri-outside","operations":["yield:c'
+    'reate","yield:clone-persist","yield:update","yield:clone-create"],"situation":"A'
+    " storage URI that begins `file://` and either names the working tree's root or h"
+    'as a `..` part: `{uri}` is the URI.","message":"Invalid storage URI (must name a'
+    ' file inside the working tree): {uri}"},{"name":"storage-uri-hidden","operations'
+    '":["yield:create","yield:clone-persist","yield:update","yield:clone-create"],"si'
+    'tuation":"A storage URI that is neither `storage-uri-scheme`\'s nor `storage-uri-'
+    "outside`'s and has a part that begins `.`, what prints nothing passed over, and "
+    "is not `.` alone: the event log, the project file and git's own files are in suc"
+    'h places. `{uri}` is the URI.","message":"Invalid storage URI (must not name a h'
+    'idden file or directory): {uri}"},{"name":"checksum-mismatch","operations":["yie'
     'ld:create","yield:clone-persist","yield:update","yield:clone-create"],"situation'
-    '":"A storage URI that is neither `storage-uri-scheme`\'s nor `storage-uri-outside'
-    "`'s and has a part that begins `.`, what prints nothing passed over, and is not "
-    "`.` alone: the event log, the project file and git's own files are in such place"
-    's. `{uri}` is the URI.","message":"Invalid storage URI (must not name a hidden f'
-    'ile or directory): {uri}"},{"name":"checksum-mismatch","operations":["yield:crea'
-    'te","yield:clone-persist","yield:update","yield:clone-create"],"situation":"Cont'
-    "ent registered whose file is not the checksum expected: `{uri}` is the URI, `{ex"
-    "pected}` the first 8 characters of the checksum expected, and `{actual}` the fir"
-    'st 8 of the file\'s.","message":"Checksum mismatch for {uri}: expected {expected}'
-    "... but got {actual}...\\nThe file on disk differs from the recorded checksum. Ha"
-    's it been modified since staging?"},{"name":"entity-type-not-registered","operat'
-    'ions":["mark:update-entity-types"],"situation":"Types to add that are not in the'
-    " vocabulary: `{types}` is each that is not, in the order the command names them,"
-    ' joined by `, `.","message":"Entity type not registered: {types}"},{"name":"reso'
-    'urce-not-found","operations":["browse:resource-requested","browse:events-request'
-    'ed","mark:create-request"],"code":"not-found","situation":"A resource with no ev'
-    "ents, and `__system__`, which names no resource; and, for `mark:create-request`,"
-    " a target whose resource the Archivist holds no view of, or whose view holds no "
-    'display, so names no media type to annotate.","message":"Resource not found"},{"'
-    'name":"annotated-resource-not-found","operations":["browse:annotation-requested"'
-    ',"browse:annotation-history-requested"],"code":"not-found","situation":"An annot'
-    "ation asked for on a resource the Archivist holds no view of: `{resourceId}` is "
-    'the resource\'s id.","message":"Resource {resourceId} not found in view storage"}'
-    ',{"name":"annotation-not-found","operations":["browse:annotation-requested","bro'
-    'wse:annotation-history-requested"],"code":"not-found","situation":"An annotation'
-    ' the resource\'s view does not hold.","message":"Annotation not found"},{"name":"'
-    'path-escapes","operations":["browse:directory-requested"],"situation":"A path ou'
-    'tside the working tree.","message":"path escapes project root"},{"name":"path-no'
-    't-found","operations":["browse:directory-requested"],"situation":"A path of the '
-    'working tree that is not there.","message":"path not found"},{"name":"clone-sour'
-    'ce-not-found","operations":["yield:clone-token-requested"],"situation":"A token '
-    'asked for a resource with no view.","message":"Resource not found"},{"name":"clo'
-    'ne-content-not-found","operations":["yield:clone-token-requested"],"situation":"'
-    'A token asked for a resource whose content is not in the working tree.","message'
-    '":"Resource content not found"},{"name":"invalid-token","operations":["yield:clo'
-    'ne-resource-requested","yield:clone-create"],"situation":"A token the Archivist '
-    'did not issue, or has forgotten or spent.","message":"Invalid or expired token"}'
-    ',{"name":"token-expired","operations":["yield:clone-resource-requested","yield:c'
-    'lone-create"],"situation":"A token issued more than fifteen minutes before.","me'
-    'ssage":"Token expired"},{"name":"token-source-not-found","operations":["yield:cl'
-    'one-resource-requested","yield:clone-create"],"situation":"A token whose resourc'
-    'e is no longer held.","message":"Source resource not found"}],"unauthorized":{"s'
-    'tatus":401,"error":"unauthorized","presented":"Bearer error=\\"invalid_token\\"","'
-    'absent":"Bearer"},"http":[{"name":"stream-listing-failed","method":"GET","route"'
-    ':"/events","status":500,"situation":"A listing of the log\'s streams that failed.'
-    '","error":"stream listing failed"},{"name":"events-bad-request","method":"GET","'
-    'route":"/events/{resourceId}","status":400,"situation":"A `fromSequence` that is'
-    ' not an integer of at least 1 in decimal digits, or an id that is not one.","err'
-    'or":"resourceId path segment and integer fromSequence >= 1 are required"},{"name'
-    '":"event-read-failed","method":"GET","route":"/events/{resourceId}","status":500'
-    ',"situation":"A read of the stream that failed.","error":"event read failed"},{"'
-    'name":"content-read-failed","method":"GET","route":"/resources/{id}/content","st'
-    'atus":500,"situation":"A file missing from the working tree.","error":"content r'
-    'ead failed"},{"name":"content-no-resource","method":"GET","route":"/resources/{i'
-    'd}/content","status":404,"code":"resource","situation":"No view of the resource:'
-    ' `{id}` is the path\'s id.","error":"Resource not found: {id}"},{"name":"content-'
-    'no-representation","method":"GET","route":"/resources/{id}/content","status":404'
-    ',"code":"representation","situation":"A view with no display, or one with no sto'
-    'rage URI: `{id}` is the path\'s id.","error":"Resource representation not found: '
-    'no storageUri for {id}"},{"name":"content-no-checksum","method":"GET","route":"/'
-    'resources/{id}/content","status":404,"code":"representation","situation":"A `che'
-    "cksum` that none of the resource's representations has: `{id}` is the path's id,"
-    ' and `{checksum}` the checksum as it was asked.","error":"Resource representatio'
-    'n not found: {id} holds none with checksum {checksum}"},{"name":"content-range-n'
-    'ot-satisfiable","method":"GET","route":"/resources/{id}/content","status":416,"s'
-    'ituation":"A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \\u00a7 A'
-    " range of a resource's bytes: `{length}` is how many bytes the representation ho"
-    'lds.","error":"Range not satisfiable: the representation holds {length} bytes"},'
-    '{"name":"jsonld-not-found","method":"GET","route":"/resources/{id}/jsonld","stat'
-    'us":404,"situation":"A resource with no events, and `__system__`, which names no'
-    ' resource.","error":"Resource not found"},{"name":"annotations-not-found","metho'
-    'd":"GET","route":"/resources/{id}/annotations","status":404,"situation":"No view'
-    ' of the resource, or an id that is not one.","error":"Resource not found"},{"nam'
-    'e":"anchored-text-read-failed","method":"GET","route":"/resources/{id}/anchored-'
-    'text","status":500,"situation":"A read of the store that failed.","error":"ancho'
-    'red-text read failed"},{"name":"anchored-text-not-a-write","method":"PUT","route'
-    '":"/resources/{id}/anchored-text","status":400,"situation":"A body that is not a'
-    'n AnchoredTextWrite: `{why}` is why, which varies.","error":"The body is no Anch'
-    'oredTextWrite: {why}"},{"name":"anchored-text-write-not-found","method":"PUT","r'
-    'oute":"/resources/{id}/anchored-text","status":404,"situation":"No view of the r'
-    'esource, or an id that is not one.","error":"Resource not found"},{"name":"ancho'
-    'red-text-stored-not-found","method":"GET","route":"/resources/{id}/anchored-text'
-    '/stored","status":404,"situation":"No view of the resource, or an id that is not'
-    ' one.","error":"Resource not found"},{"name":"anchored-text-no-entry","method":"'
-    'GET","route":"/resources/{id}/anchored-text/stored","status":404,"situation":"No'
-    ' entry stored for the resource\'s content under the stamp stated.","error":"No en'
-    'try is stored for this content"},{"name":"upload-unattributed","method":"POST","'
-    'route":"/resources","status":400,"situation":"An upload without `Xynolog-Princip'
-    'al`.","error":"Xynolog-Principal is required: the record attributes every resour'
-    'ce to someone"},{"name":"upload-not-multipart","method":"POST","route":"/resourc'
-    'es","status":400,"situation":"A body that is not `multipart/form-data`.","error"'
-    ':"The body is not multipart/form-data"},{"name":"upload-unsupported-media","meth'
-    'od":"POST","route":"/resources","status":400,"situation":"A `format`, the displa'
-    "y's or a further file's, whose media type is not one Xynolog knows: `{type}` is "
-    'the media type.","error":"Unsupported media type: {type}"},{"name":"upload-key-r'
-    'eused","method":"POST","route":"/resources","status":422,"situation":"An `Idempo'
-    "tency-Key` whose resource was recorded from other fields or other bytes of the d"
-    "isplay, a copy's key sent with no clone token, or a new resource's sent with one"
-    '.","error":"This Idempotency-Key names a resource recorded from other fields or '
-    'other bytes"},{"name":"upload-refused","method":"POST","route":"/resources","sta'
-    'tus":500,"situation":"Bytes that could not be stored, the display\'s or a further'
-    " file's, or a record that is refused: `{refusal}` says why. For a file that coul"
-    "d not be stored it has the file's `storageUri`, and for a refused resource it is"
-    " as `refusals` states it for `yield:create`, or `yield:clone-create` with a clon"
-    'e token.","error":"{refusal}"},{"name":"representation-unattributed","method":"P'
-    'OST","route":"/resources/{id}/representations","status":400,"situation":"A file '
-    'added without `Xynolog-Principal`.","error":"Xynolog-Principal is required: the '
-    'record attributes every resource to someone"},{"name":"representation-not-multip'
-    'art","method":"POST","route":"/resources/{id}/representations","status":400,"sit'
+    '":"Content registered whose file is not the checksum expected: `{uri}` is the UR'
+    "I, `{expected}` the first 8 characters of the checksum expected, and `{actual}` "
+    'the first 8 of the file\'s.","message":"Checksum mismatch for {uri}: expected {ex'
+    "pected}... but got {actual}...\\nThe file on disk differs from the recorded check"
+    'sum. Has it been modified since staging?"},{"name":"entity-type-not-registered",'
+    '"operations":["mark:update-entity-types"],"situation":"Types to add that are not'
+    " in the vocabulary: `{types}` is each that is not, in the order the command name"
+    's them, joined by `, `.","message":"Entity type not registered: {types}"},{"name'
+    '":"resource-not-found","operations":["browse:resource-requested","browse:events-'
+    'requested","mark:create-request"],"code":"not-found","situation":"A resource wit'
+    "h no events; and, for `mark:create-request`, a target whose resource the Archivi"
+    "st holds no view of, or whose view holds no display, so names no media type to a"
+    'nnotate.","message":"Resource not found"},{"name":"annotated-resource-not-found"'
+    ',"operations":["browse:annotation-requested","browse:annotation-history-requeste'
+    'd"],"code":"not-found","situation":"An annotation asked for on a resource the Ar'
+    'chivist holds no view of: `{resourceId}` is the resource\'s id.","message":"Resou'
+    'rce {resourceId} not found in view storage"},{"name":"annotation-not-found","ope'
+    'rations":["browse:annotation-requested","browse:annotation-history-requested"],"'
+    'code":"not-found","situation":"An annotation the resource\'s view does not hold."'
+    ',"message":"Annotation not found"},{"name":"path-escapes","operations":["browse:'
+    'directory-requested"],"situation":"A path outside the working tree.","message":"'
+    'path escapes project root"},{"name":"path-not-found","operations":["browse:direc'
+    'tory-requested"],"situation":"A path of the working tree that is not there.","me'
+    'ssage":"path not found"},{"name":"clone-source-not-found","operations":["yield:c'
+    'lone-token-requested"],"situation":"A token asked for a resource with no view.",'
+    '"message":"Resource not found"},{"name":"clone-content-not-found","operations":['
+    '"yield:clone-token-requested"],"situation":"A token asked for a resource whose c'
+    'ontent is not in the working tree.","message":"Resource content not found"},{"na'
+    'me":"invalid-token","operations":["yield:clone-resource-requested","yield:clone-'
+    'create"],"situation":"A token the Archivist did not issue, or has forgotten or s'
+    'pent.","message":"Invalid or expired token"},{"name":"token-expired","operations'
+    '":["yield:clone-resource-requested","yield:clone-create"],"situation":"A token i'
+    'ssued more than fifteen minutes before.","message":"Token expired"},{"name":"tok'
+    'en-source-not-found","operations":["yield:clone-resource-requested","yield:clone'
+    '-create"],"situation":"A token whose resource is no longer held.","message":"Sou'
+    'rce resource not found"}],"unauthorized":{"status":401,"error":"unauthorized","p'
+    'resented":"Bearer error=\\"invalid_token\\"","absent":"Bearer"},"http":[{"name":"s'
+    'tream-listing-failed","method":"GET","route":"/events","status":500,"situation":'
+    '"A listing of the log\'s streams that failed.","error":"stream listing failed"},{'
+    '"name":"resource-events-bad-request","method":"GET","route":"/events/resources/{'
+    'resourceId}","status":400,"situation":"A `fromSequence` that is not an integer o'
+    'f at least 1 in decimal digits, or an id that is not one.","error":"resourceId p'
+    'ath segment and integer fromSequence >= 1 are required"},{"name":"resource-event'
+    's-read-failed","method":"GET","route":"/events/resources/{resourceId}","status":'
+    '500,"situation":"A read of the stream that failed.","error":"event read failed"}'
+    ',{"name":"vocabulary-events-bad-request","method":"GET","route":"/events/vocabul'
+    'ary","status":400,"situation":"A `fromSequence` that is not an integer of at lea'
+    'st 1 in decimal digits.","error":"integer fromSequence >= 1 is required"},{"name'
+    '":"vocabulary-events-read-failed","method":"GET","route":"/events/vocabulary","s'
+    'tatus":500,"situation":"A read of the stream that failed.","error":"event read f'
+    'ailed"},{"name":"principal-events-bad-request","method":"GET","route":"/events/p'
+    'rincipals/{principalDid}","status":400,"situation":"A `fromSequence` that is not'
+    ' an integer of at least 1 in decimal digits, or an id that is not one.","error":'
+    '"principalDid path segment and integer fromSequence >= 1 are required"},{"name":'
+    '"principal-events-read-failed","method":"GET","route":"/events/principals/{princ'
+    'ipalDid}","status":500,"situation":"A read of the stream that failed.","error":"'
+    'event read failed"},{"name":"content-read-failed","method":"GET","route":"/resou'
+    'rces/{id}/content","status":500,"situation":"A file missing from the working tre'
+    'e.","error":"content read failed"},{"name":"content-no-resource","method":"GET",'
+    '"route":"/resources/{id}/content","status":404,"code":"resource","situation":"No'
+    ' view of the resource: `{id}` is the path\'s id.","error":"Resource not found: {i'
+    'd}"},{"name":"content-no-representation","method":"GET","route":"/resources/{id}'
+    '/content","status":404,"code":"representation","situation":"A view with no displ'
+    'ay, or one with no storage URI: `{id}` is the path\'s id.","error":"Resource repr'
+    'esentation not found: no storageUri for {id}"},{"name":"content-no-checksum","me'
+    'thod":"GET","route":"/resources/{id}/content","status":404,"code":"representatio'
+    'n","situation":"A `checksum` that none of the resource\'s representations has: `{'
+    'id}` is the path\'s id, and `{checksum}` the checksum as it was asked.","error":"'
+    'Resource representation not found: {id} holds none with checksum {checksum}"},{"'
+    'name":"content-range-not-satisfiable","method":"GET","route":"/resources/{id}/co'
+    'ntent","status":416,"situation":"A `Range` that is answered 416 by contract/TRAN'
+    "SPORT-HTTP.md \\u00a7 A range of a resource's bytes: `{length}` is how many bytes"
+    ' the representation holds.","error":"Range not satisfiable: the representation h'
+    'olds {length} bytes"},{"name":"jsonld-not-found","method":"GET","route":"/resour'
+    'ces/{id}/jsonld","status":404,"situation":"A resource with no events.","error":"'
+    'Resource not found"},{"name":"annotations-not-found","method":"GET","route":"/re'
+    'sources/{id}/annotations","status":404,"situation":"No view of the resource, or '
+    'an id that is not one.","error":"Resource not found"},{"name":"anchored-text-rea'
+    'd-failed","method":"GET","route":"/resources/{id}/anchored-text","status":500,"s'
+    'ituation":"A read of the store that failed.","error":"anchored-text read failed"'
+    '},{"name":"anchored-text-not-a-write","method":"PUT","route":"/resources/{id}/an'
+    'chored-text","status":400,"situation":"A body that is not an AnchoredTextWrite: '
+    '`{why}` is why, which varies.","error":"The body is no AnchoredTextWrite: {why}"'
+    '},{"name":"anchored-text-write-not-found","method":"PUT","route":"/resources/{id'
+    '}/anchored-text","status":404,"situation":"No view of the resource, or an id tha'
+    't is not one.","error":"Resource not found"},{"name":"anchored-text-stored-not-f'
+    'ound","method":"GET","route":"/resources/{id}/anchored-text/stored","status":404'
+    ',"situation":"No view of the resource, or an id that is not one.","error":"Resou'
+    'rce not found"},{"name":"anchored-text-no-entry","method":"GET","route":"/resour'
+    'ces/{id}/anchored-text/stored","status":404,"situation":"No entry stored for the'
+    ' resource\'s content under the stamp stated.","error":"No entry is stored for thi'
+    's content"},{"name":"upload-unattributed","method":"POST","route":"/resources","'
+    'status":400,"situation":"An upload without `Xynolog-Principal`.","error":"Xynolo'
+    'g-Principal is required: the record attributes every resource to someone"},{"nam'
+    'e":"upload-not-multipart","method":"POST","route":"/resources","status":400,"sit'
     'uation":"A body that is not `multipart/form-data`.","error":"The body is not mul'
-    'tipart/form-data"},{"name":"representation-unsupported-media","method":"POST","r'
-    'oute":"/resources/{id}/representations","status":400,"situation":"A `format` who'
-    'se media type is not one Xynolog knows: `{type}` is the media type.","error":"Un'
-    'supported media type: {type}"},{"name":"representation-no-resource","method":"PO'
-    'ST","route":"/resources/{id}/representations","status":404,"situation":"No view '
-    'of the resource, or an id that is not one.","error":"Resource not found"},{"name'
-    '":"representation-refused","method":"POST","route":"/resources/{id}/representati'
-    'ons","status":500,"situation":"Bytes that could not be stored, or a record that '
-    "is refused: `{refusal}` says why, and has the `storageUri` of a file that could "
-    'not be stored.","error":"{refusal}"},{"name":"upload-place-invalid","method":"PO'
-    'ST","route":"/resources","status":400,"situation":"The display\'s, or a `represen'
-    "tation` part's, `storageUri` that names no place an upload may: `{refusal}` is t"
-    "he refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage"
-    '-uri-outside` or `storage-uri-hidden`.","error":"{refusal}"},{"name":"upload-pla'
-    'ce-taken","method":"POST","route":"/resources","status":409,"situation":"A `repr'
-    "esentation` part's `storageUri` where another file is, by whatever name of the p"
-    "lace: the storage-uri index has an entry for it, or the working tree has somethi"
-    "ng there that is not a file of these bytes, or a file or a link to nothing where"
-    " one of its directories would be. Another file of the same upload that is to be "
-    'there, inside it or around it, is such a file too. `{uri}` is the URI.","error":'
-    '"Another file is at this storage URI: {uri}"},{"name":"representation-place-inva'
-    'lid","method":"POST","route":"/resources/{id}/representations","status":400,"sit'
-    'uation":"A `storageUri` that names no place an upload may: `{refusal}` is the re'
-    "fusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-"
-    'outside` or `storage-uri-hidden`.","error":"{refusal}"},{"name":"representation-'
-    'place-taken","method":"POST","route":"/resources/{id}/representations","status":'
-    '409,"situation":"A `storageUri` where another file is, by whatever name of the p'
-    "lace: the storage-uri index has an entry for it, or the working tree has somethi"
-    "ng there that is not a file of these bytes, or a file or a link to nothing where"
-    ' one of its directories would be. `{uri}` is the URI.","error":"Another file is '
-    'at this storage URI: {uri}"}],"logged":[{"name":"not-an-event","level":"warn","s'
-    'ituation":"A line of the log that is not an event, found when the views are rebu'
-    "ilt: `{path}` is its event file's path, and `{line}` its line number, counted fr"
-    'om 1.","message":"The event log holds something that is not an event","fields":{'
-    '"what":"{path} line {line} is not an event"}},{"name":"generated-not-linked","le'
-    'vel":"warn","situation":"A generated resource recorded, whose link from the anno'
-    'tation it was generated for could not be recorded.","message":"A generated resou'
-    'rce was not linked from its annotation","fields":{}},{"name":"completion-of-anot'
-    'her-verb","level":"warn","situation":"A `job:complete` whose `jobType` is not th'
-    'e one the stream records for the job, which is not recorded.","message":"job:com'
-    'plete of another verb than the job\'s","fields":{}}]}'
+    'tipart/form-data"},{"name":"upload-unsupported-media","method":"POST","route":"/'
+    'resources","status":400,"situation":"A `format`, the display\'s or a further file'
+    '\'s, whose media type is not one Xynolog knows: `{type}` is the media type.","err'
+    'or":"Unsupported media type: {type}"},{"name":"upload-key-reused","method":"POST'
+    '","route":"/resources","status":422,"situation":"An `Idempotency-Key` whose reso'
+    "urce was recorded from other fields or other bytes of the display, a copy's key "
+    'sent with no clone token, or a new resource\'s sent with one.","error":"This Idem'
+    'potency-Key names a resource recorded from other fields or other bytes"},{"name"'
+    ':"upload-refused","method":"POST","route":"/resources","status":500,"situation":'
+    "\"Bytes that could not be stored, the display's or a further file's, or a record "
+    "that is refused: `{refusal}` says why. For a file that could not be stored it ha"
+    "s the file's `storageUri`, and for a refused resource it is as `refusals` states"
+    ' it for `yield:create`, or `yield:clone-create` with a clone token.","error":"{r'
+    'efusal}"},{"name":"representation-unattributed","method":"POST","route":"/resour'
+    'ces/{id}/representations","status":400,"situation":"A file added without `Xynolo'
+    'g-Principal`.","error":"Xynolog-Principal is required: the record attributes eve'
+    'ry resource to someone"},{"name":"representation-not-multipart","method":"POST",'
+    '"route":"/resources/{id}/representations","status":400,"situation":"A body that '
+    'is not `multipart/form-data`.","error":"The body is not multipart/form-data"},{"'
+    'name":"representation-unsupported-media","method":"POST","route":"/resources/{id'
+    '}/representations","status":400,"situation":"A `format` whose media type is not '
+    'one Xynolog knows: `{type}` is the media type.","error":"Unsupported media type:'
+    ' {type}"},{"name":"representation-no-resource","method":"POST","route":"/resourc'
+    'es/{id}/representations","status":404,"situation":"No view of the resource, or a'
+    'n id that is not one.","error":"Resource not found"},{"name":"representation-ref'
+    'used","method":"POST","route":"/resources/{id}/representations","status":500,"si'
+    'tuation":"Bytes that could not be stored, or a record that is refused: `{refusal'
+    '}` says why, and has the `storageUri` of a file that could not be stored.","erro'
+    'r":"{refusal}"},{"name":"upload-place-invalid","method":"POST","route":"/resourc'
+    'es","status":400,"situation":"The display\'s, or a `representation` part\'s, `stor'
+    "ageUri` that names no place an upload may: `{refusal}` is the refusal's message,"
+    " as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `sto"
+    'rage-uri-hidden`.","error":"{refusal}"},{"name":"upload-place-taken","method":"P'
+    'OST","route":"/resources","status":409,"situation":"A `representation` part\'s `s'
+    "torageUri` where another file is, by whatever name of the place: the storage-uri"
+    " index has an entry for it, or the working tree has something there that is not "
+    "a file of these bytes, or a file or a link to nothing where one of its directori"
+    "es would be. Another file of the same upload that is to be there, inside it or a"
+    'round it, is such a file too. `{uri}` is the URI.","error":"Another file is at t'
+    'his storage URI: {uri}"},{"name":"representation-place-invalid","method":"POST",'
+    '"route":"/resources/{id}/representations","status":400,"situation":"A `storageUr'
+    "i` that names no place an upload may: `{refusal}` is the refusal's message, as `"
+    "refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-"
+    'uri-hidden`.","error":"{refusal}"},{"name":"representation-place-taken","method"'
+    ':"POST","route":"/resources/{id}/representations","status":409,"situation":"A `s'
+    "torageUri` where another file is, by whatever name of the place: the storage-uri"
+    " index has an entry for it, or the working tree has something there that is not "
+    "a file of these bytes, or a file or a link to nothing where one of its directori"
+    'es would be. `{uri}` is the URI.","error":"Another file is at this storage URI: '
+    '{uri}"}],"logged":[{"name":"not-an-event","level":"warn","situation":"A line of '
+    "the log that is not an event, found when the views are rebuilt: `{path}` is its "
+    'event file\'s path, and `{line}` its line number, counted from 1.","message":"The'
+    ' event log holds something that is not an event","fields":{"what":"{path} line {'
+    'line} is not an event"}},{"name":"generated-not-linked","level":"warn","situatio'
+    'n":"A generated resource recorded, whose link from the annotation it was generat'
+    'ed for could not be recorded.","message":"A generated resource was not linked fr'
+    'om its annotation","fields":{}},{"name":"completion-of-another-verb","level":"wa'
+    'rn","situation":"A `job:complete` whose `jobType` is not the one the stream reco'
+    'rds for the job, which is not recorded.","message":"job:complete of another verb'
+    ' than the job\'s","fields":{}}]}'
 )
 """protocol/specs/src/archivist/messages.json, read as `ArchivistMessages`."""
 
@@ -1292,13 +1314,15 @@ SMELTER_APPLIED: Final = SmelterApplied.model_validate_json(
     '{"$comment":"The events of the record a Smelter applies (SMELTER.md \\u00a7 What '
     "it follows, \\u00a7 What each event does). Applying an event is doing to the inde"
     "x, and to the anchored-text store, what SMELTER.md \\u00a7 What each event does s"
-    "ays that event does, as the Smelter takes its resource's log in order. `events` "
-    "is each event it applies, a recorded event of definitions/tables/bus/registry.ml"
-    " (a `storedEvent` channel). Every other event of the record is taken as nothing:"
-    " it changes nothing, is not counted among the events processed, and its cursor p"
-    'asses it.","events":["yield:created","yield:cloned","yield:updated","yield:repre'
-    'sentation-added","mark:archived","mark:unarchived","mark:added","mark:body-updat'
-    'ed","mark:removed","mark:entity-tag-added","mark:entity-tag-removed"]}'
+    "ays that event does, as the Smelter takes its resource's log in order. `follows`"
+    " is the logs it follows, by what they are of, and `events` each event it applies"
+    ", a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channe"
+    "l) in a log of a kind it follows. Every other event of a log it follows is taken"
+    " as nothing: it changes nothing, is not counted among the events processed, and "
+    'its cursor passes it.","follows":["resource"],"events":["yield:created","yield:c'
+    'loned","yield:updated","yield:representation-added","mark:archived","mark:unarch'
+    'ived","mark:added","mark:body-updated","mark:removed","mark:entity-tag-added","m'
+    'ark:entity-tag-removed"]}'
 )
 """protocol/specs/src/smelter/applied.json, read as `SmelterApplied`."""
 
@@ -1339,12 +1363,13 @@ WEAVER_FOLDED: Final = WeaverFolded.model_validate_json(
     '{"$comment":"The events of the record a Weaver\'s fold applies (WEAVER.md \\u00a7 '
     "The fold). Applying an event is changing the graph as WEAVER.md \\u00a7 The fold "
     "says that event changes it, and as definitions/tables/weaver/fold_cases.ml state"
-    "s it. `events` is each event the fold applies, a recorded event of definitions/t"
-    "ables/bus/registry.ml (a `storedEvent` channel). Every other event of a resource"
-    "'s log is taken as nothing: it changes nothing in the graph, and its cursor pass"
-    'es it.","events":["yield:created","mark:archived","mark:unarchived","mark:added"'
-    ',"mark:removed","mark:body-updated","mark:entity-tag-added","mark:entity-tag-rem'
-    'oved"]}'
+    "s it. `follows` is the logs it follows, by what they are of, and `events` each e"
+    "vent the fold applies, a recorded event of definitions/tables/bus/registry.ml (a"
+    " `storedEvent` channel) in a log of a kind it follows. Every other event of a lo"
+    "g it follows is taken as nothing: it changes nothing in the graph, and its curso"
+    'r passes it.","follows":["resource"],"events":["yield:created","mark:archived","'
+    'mark:unarchived","mark:added","mark:removed","mark:body-updated","mark:entity-ta'
+    'g-added","mark:entity-tag-removed"]}'
 )
 """protocol/specs/src/weaver/folded.json, read as `WeaverFolded`."""
 

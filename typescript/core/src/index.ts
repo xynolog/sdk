@@ -31,10 +31,12 @@ export {
   annotationId,
   jobId,
   userId,
+  principalDid,
   isResourceId,
   isAnnotationId,
   isJobId,
   isUserId,
+  isPrincipalDid,
   isKbDid,
 } from './identifiers';
 

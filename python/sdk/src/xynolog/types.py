@@ -64,12 +64,14 @@ __all__ = [
     "ArchivistLayoutAnchoredTextEntry",
     "ArchivistLayoutAnchoredTextStamp",
     "ArchivistLayoutEventFile",
-    "ArchivistLayoutEventStream",
-    "ArchivistLayoutEventStreamTree",
+    "ArchivistLayoutProjections",
+    "ArchivistLayoutProjectionsFilesItem",
     "ArchivistLayoutStorageUriIndex",
-    "ArchivistLayoutSystemProjections",
-    "ArchivistLayoutSystemProjectionsFilesItem",
-    "ArchivistLayoutSystemStream",
+    "ArchivistLayoutStreams",
+    "ArchivistLayoutStreamsPrincipal",
+    "ArchivistLayoutStreamsResource",
+    "ArchivistLayoutStreamsResourceTree",
+    "ArchivistLayoutStreamsVocabulary",
     "ArchivistLayoutView",
     "ArchivistMessages",
     "ArchivistMessagesBootItem",
@@ -80,6 +82,7 @@ __all__ = [
     "ArchivistMessagesUnauthorized",
     "ArchivistMessagesUnsentItem",
     "ArchivistStream",
+    "ArchivistStreamName",
     "ArchivistStreamsResponse",
     "AssessingJobParams",
     "AssessingJobParamsTone",
@@ -390,6 +393,8 @@ __all__ = [
     "FollowerFollowingSweep",
     "FragmentSelector",
     "FrameAddEntityTypeCommand",
+    "FrameAddOk",
+    "FrameAddOkResponse",
     "FrameAddTagSchemaCommand",
     "FrameRefusal",
     "FrameRefusalReason",
@@ -906,6 +911,7 @@ __all__ = [
     "SmeltSettledOutcome",
     "SmeltSettledReason",
     "SmelterApplied",
+    "SmelterAppliedFollowsItem",
     "SmelterChunking",
     "SmelterConfig",
     "SmelterHealth",
@@ -983,6 +989,7 @@ __all__ = [
     "WeaveRebuildCommand",
     "WeaverConfig",
     "WeaverFolded",
+    "WeaverFoldedFollowsItem",
     "WeaverHealth",
     "WeaverHealthReconcile",
     "WeaverHealthReconcilePhase",
@@ -1189,7 +1196,7 @@ class AgentPerson(WireModel, frozen=True, extra="forbid"):
     name: Annotated[
         str | None,
         Field(
-            description="Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change on the knowledge base's own log and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for."
+            description="Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change, in a log of their own, and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for."
         ),
     ] = None
 
@@ -1892,7 +1899,8 @@ class StoredEventResponse(WireModel, frozen=True):
         ),
     ] = None
     resource_id: Annotated[
-        ResourceId | None, Field(alias="resourceId", description="Resource this event affects (absent for system events)")
+        ResourceId | None,
+        Field(alias="resourceId", description="The resource whose stream the event is in. Absent from an event of any other stream."),
     ] = None
     version: Annotated[int, Field(description="Event schema version")]
     payload: Annotated[dict[str, JsonValue], Field(description="Event-type-specific payload")]
@@ -1901,7 +1909,7 @@ class StoredEventResponse(WireModel, frozen=True):
 
 class ArchivistEventsResponse(WireModel, frozen=True):
     """
-    A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/{resourceId}`.
+    A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/` and a stream's name.
     """
 
     events: list[StoredEventResponse]
@@ -1909,7 +1917,7 @@ class ArchivistEventsResponse(WireModel, frozen=True):
         int,
         Field(
             alias="lastSequence",
-            description="The sequence number of the stream's last event when it was read: 0 for a stream with none. More events follow the page while its last event's number is below it.",
+            description="The sequence number of the stream's last event when it was read: 0 for a stream with none, and for one that is not there. More events follow the page while its last event's number is below it.",
         ),
     ]
 
@@ -1931,7 +1939,7 @@ class ArchivistHealth(WireModel, frozen=True):
     ]
 
 
-type ArchivistLayoutEventStreamTree = Annotated[
+type ArchivistLayoutStreamsResourceTree = Annotated[
     Literal["root", "stateHome", "anchoredTextDir"],
     Field(
         description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
@@ -1939,27 +1947,56 @@ type ArchivistLayoutEventStreamTree = Annotated[
 ]
 
 
-class ArchivistLayoutEventStream(WireModel, frozen=True, extra="forbid"):
+class ArchivistLayoutStreamsResource(WireModel, frozen=True, extra="forbid"):
     """
-    A resource's event stream: a directory of event files.
+    A resource's stream.
     """
 
-    tree: ArchivistLayoutEventStreamTree
+    name: Annotated[
+        str, Field(description="The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.")
+    ]
+    tree: ArchivistLayoutStreamsResourceTree
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
 
 
-class ArchivistLayoutSystemStream(WireModel, frozen=True, extra="forbid"):
+class ArchivistLayoutStreamsVocabulary(WireModel, frozen=True, extra="forbid"):
     """
-    The knowledge base's own stream, of the events that name no resource. It is not sharded.
+    The vocabulary's stream. There is one, so it is not sharded.
     """
 
+    name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
     tree: Annotated[
-        ArchivistLayoutEventStreamTree,
+        ArchivistLayoutStreamsResourceTree,
         Field(
             description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
         ),
     ]
     path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+
+
+class ArchivistLayoutStreamsPrincipal(WireModel, frozen=True, extra="forbid"):
+    """
+    A person's stream, or an agent's.
+    """
+
+    name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
+    tree: Annotated[
+        ArchivistLayoutStreamsResourceTree,
+        Field(
+            description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
+        ),
+    ]
+    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+
+
+class ArchivistLayoutStreams(WireModel, frozen=True, extra="forbid"):
+    """
+    Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
+    """
+
+    resource: ArchivistLayoutStreamsResource
+    vocabulary: ArchivistLayoutStreamsVocabulary
+    principal: ArchivistLayoutStreamsPrincipal
 
 
 class ArchivistLayoutEventFile(WireModel, frozen=True, extra="forbid"):
@@ -1979,7 +2016,7 @@ class ArchivistLayoutView(WireModel, frozen=True, extra="forbid"):
     """
 
     tree: Annotated[
-        ArchivistLayoutEventStreamTree,
+        ArchivistLayoutStreamsResourceTree,
         Field(
             description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
         ),
@@ -1988,24 +2025,24 @@ class ArchivistLayoutView(WireModel, frozen=True, extra="forbid"):
     schema_: Annotated[JsonValue, Field(alias="schema", description="The schema a view is.")]
 
 
-class ArchivistLayoutSystemProjectionsFilesItem(WireModel, frozen=True, extra="forbid"):
+class ArchivistLayoutProjectionsFilesItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The file's name.")]
     schema_: Annotated[JsonValue, Field(alias="schema", description="The schema the projection is.")]
 
 
-class ArchivistLayoutSystemProjections(WireModel, frozen=True, extra="forbid"):
+class ArchivistLayoutProjections(WireModel, frozen=True, extra="forbid"):
     """
-    The projections of what the `__system__` stream adds up to, in the state directory.
+    The projections of what the vocabulary's stream and the principals' add up to, in the state directory.
     """
 
     tree: Annotated[
-        ArchivistLayoutEventStreamTree,
+        ArchivistLayoutStreamsResourceTree,
         Field(
             description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
         ),
     ]
     path: Annotated[str, Field(description="The directory that holds them, in its tree, `/`-separated.")]
-    files: Annotated[list[ArchivistLayoutSystemProjectionsFilesItem], Field(description="Each projection's file.")]
+    files: Annotated[list[ArchivistLayoutProjectionsFilesItem], Field(description="Each projection's file.")]
 
 
 class ArchivistLayoutStorageUriIndex(WireModel, frozen=True, extra="forbid"):
@@ -2014,7 +2051,7 @@ class ArchivistLayoutStorageUriIndex(WireModel, frozen=True, extra="forbid"):
     """
 
     tree: Annotated[
-        ArchivistLayoutEventStreamTree,
+        ArchivistLayoutStreamsResourceTree,
         Field(
             description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
         ),
@@ -2029,7 +2066,7 @@ class ArchivistLayoutAnchoredTextEntry(WireModel, frozen=True, extra="forbid"):
     """
 
     tree: Annotated[
-        ArchivistLayoutEventStreamTree,
+        ArchivistLayoutStreamsResourceTree,
         Field(
             description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
         ),
@@ -2044,7 +2081,7 @@ class ArchivistLayoutAnchoredTextStamp(WireModel, frozen=True, extra="forbid"):
     """
 
     tree: Annotated[
-        ArchivistLayoutEventStreamTree,
+        ArchivistLayoutStreamsResourceTree,
         Field(
             description="The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store."
         ),
@@ -2058,12 +2095,11 @@ class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
-    event_stream: Annotated[ArchivistLayoutEventStream, Field(alias="eventStream")]
-    system_stream: Annotated[ArchivistLayoutSystemStream, Field(alias="systemStream")]
+    streams: ArchivistLayoutStreams
     event_file: Annotated[ArchivistLayoutEventFile, Field(alias="eventFile")]
     stored_event: Annotated[JsonValue, Field(alias="storedEvent", description="The schema a stored event, one line of an event file, is.")]
     view: ArchivistLayoutView
-    system_projections: Annotated[ArchivistLayoutSystemProjections, Field(alias="systemProjections")]
+    projections: ArchivistLayoutProjections
     storage_uri_index: Annotated[ArchivistLayoutStorageUriIndex, Field(alias="storageUriIndex")]
     anchored_text_entry: Annotated[ArchivistLayoutAnchoredTextEntry, Field(alias="anchoredTextEntry")]
     anchored_text_stamp: Annotated[ArchivistLayoutAnchoredTextStamp, Field(alias="anchoredTextStamp")]
@@ -2191,23 +2227,26 @@ class ArchivistMessages(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+ArchivistStreamName = NewType("ArchivistStreamName", str)
+"""
+What a stream of the record is called, by what it is of: `resources/` and a resource's id, `vocabulary`, or `principals/` and the DID of a person or an agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this name are the link to what the stream is of. Its pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's `name`, its id's own pattern in place of the id.
+"""
+
+
 class ArchivistStream(WireModel, frozen=True, extra="forbid"):
     """
-    One stream of the event log, and where it stands: the resource it is of, or `__system__` for the knowledge base's own, and the sequence number of its last event.
+    One stream of the record, by its name, and where it stands: the sequence number of its last event.
     """
 
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    name: ArchivistStreamName
     last_sequence: Annotated[
-        int,
-        Field(
-            alias="lastSequence", description="The sequence number of the stream's last event when it was read: 0 for a stream with none."
-        ),
+        int, Field(alias="lastSequence", description="The sequence number of the stream's last event when it was read.")
     ]
 
 
 class ArchivistStreamsResponse(WireModel, frozen=True, extra="forbid"):
     """
-    Every stream of the event log, `__system__` among them, each with the sequence number of its last event, in no order: the Archivist's answer to `GET /events`.
+    Every stream of the event log that holds an event, of whatever kind, each by its name with the sequence number of its last event, in no order: the Archivist's answer to `GET /events`.
     """
 
     streams: list[ArchivistStream]
@@ -6292,7 +6331,7 @@ class EntityTagChangedPayload(WireModel, frozen=True):
 
 class EntityTypeAddedPayload(WireModel, frozen=True):
     """
-    Payload for frame:entity-type-added domain event (system-level, no resourceId — fan-out is global)
+    Payload for frame:entity-type-added domain event, in the vocabulary's stream: no resourceId, and its fan-out is global to the KB.
     """
 
     entity_type: Annotated[str, Field(alias="entityType")]
@@ -6300,7 +6339,7 @@ class EntityTypeAddedPayload(WireModel, frozen=True):
 
 class EntityTypesProjection(WireModel, frozen=True, extra="forbid"):
     """
-    The knowledge base's entity-type vocabulary: the file `projections/__system__/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
+    The knowledge base's entity-type vocabulary: the file `projections/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
     """
 
     entity_types: Annotated[list[str], Field(alias="entityTypes", description="Every entity type added, each once, sorted.")]
@@ -6594,6 +6633,27 @@ class FrameAddEntityTypeCommand(WireModel, frozen=True):
             description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
+
+
+class FrameAddOkResponse(WireModel, frozen=True):
+    """
+    What the command did to the KB's vocabulary.
+    """
+
+    changed: Annotated[
+        bool,
+        Field(
+            description="Whether the vocabulary changed. False when it had the entity type, or an equal tag schema under the same id: nothing was recorded, and no event follows."
+        ),
+    ]
+
+
+class FrameAddOk(WireModel, frozen=True):
+    """
+    Success reply to a command that adds to the KB's vocabulary, matched to the originating command by correlationId.
+    """
+
+    response: FrameAddOkResponse
 
 
 class FrameAddTagSchemaCommand(WireModel, frozen=True):
@@ -10616,7 +10676,7 @@ class PrincipalProfileCommand(WireModel, frozen=True):
 
 class PrincipalProfiledPayload(WireModel, frozen=True):
     """
-    Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
+    Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change in that principal's own stream. The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
     """
 
     name: Annotated[str, Field(description="The display name as of this event: the issuer's verified `name` claim.")]
@@ -10647,10 +10707,15 @@ class PrincipalsRoles(WireModel, frozen=True, extra="forbid"):
 
 class ProfilesProjection(WireModel, frozen=True, extra="forbid"):
     """
-    What the principals of a knowledge base are called: the file `projections/__system__/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it; the Archivist and the Librarian read it to name the principals a reply mentions. Written as JSON indented by two spaces.
+    What the principals of a knowledge base are called: the file `projections/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
     """
 
-    profiles: Annotated[dict[str, Profile], Field(description="Each principal's current profile, keyed by its DID.")]
+    profiles: Annotated[
+        dict[str, Profile],
+        Field(
+            description="Each principal's current profile, keyed by its DID, in the order of the DIDs' bytes, whatever order their streams were read in."
+        ),
+    ]
 
 
 type ProgressKind = Annotated[
@@ -12418,12 +12483,24 @@ class SmeltSettled(WireModel, frozen=True):
     reason: SmeltSettledReason | None = None
 
 
+type SmelterAppliedFollowsItem = Annotated[
+    Literal["resource", "vocabulary", "principal"],
+    Field(
+        description="What the stream is of. `streams` in definitions/tables/archivist/layout.ml says what a stream of each kind is called and where it is kept."
+    ),
+]
+
+
 class SmelterApplied(WireModel, frozen=True, extra="forbid"):
     """
     definitions/tables/smelter/applied.ml: the events of the record a Smelter applies.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    follows: Annotated[
+        list[SmelterAppliedFollowsItem],
+        Field(description="The streams of the record a Smelter follows, by what they are of: every stream of each kind named."),
+    ]
     events: Annotated[list[str], Field(description="Each event the Smelter applies.")]
 
 
@@ -13016,7 +13093,7 @@ type TabVerdict = Annotated[
 
 class TagSchemaAddedPayload(WireModel, frozen=True):
     """
-    Payload for frame:tag-schema-added domain event (system-level, no resourceId — fan-out is global to the KB).
+    Payload for frame:tag-schema-added domain event, in the vocabulary's stream: no resourceId, and its fan-out is global to the KB.
     """
 
     schema_: Annotated[TagSchema, Field(alias="schema")]
@@ -13024,7 +13101,7 @@ class TagSchemaAddedPayload(WireModel, frozen=True):
 
 class TagSchemasProjection(WireModel, frozen=True, extra="forbid"):
     """
-    The knowledge base's tag schemas: the file `projections/__system__/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
+    The knowledge base's tag schemas: the file `projections/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
     """
 
     tag_schemas: Annotated[
@@ -13406,12 +13483,24 @@ class WeaverConfig(WireModel, frozen=True, extra="forbid"):
     log_format: Annotated[LogFormat, Field(alias="logFormat")]
 
 
+type WeaverFoldedFollowsItem = Annotated[
+    Literal["resource", "vocabulary", "principal"],
+    Field(
+        description="What the stream is of. `streams` in definitions/tables/archivist/layout.ml says what a stream of each kind is called and where it is kept."
+    ),
+]
+
+
 class WeaverFolded(WireModel, frozen=True, extra="forbid"):
     """
     definitions/tables/weaver/folded.ml: the events of the record a Weaver's fold applies.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    follows: Annotated[
+        list[WeaverFoldedFollowsItem],
+        Field(description="The streams of the record a Weaver follows, by what they are of: every stream of each kind named."),
+    ]
     events: Annotated[list[str], Field(description="Each event the Weaver's fold applies.")]
 
 

@@ -57,9 +57,9 @@ var (
 	BindBodyError                 = Of[api.ResourceErrorEvent]{"bind:body-error"}
 	FrameEntityTypeAdded          = Recorded[api.StoredEventResponse, api.EntityTypeAddedPayload]{"frame:entity-type-added"}
 	FrameTagSchemaAdded           = Recorded[api.StoredEventResponse, api.TagSchemaAddedPayload]{"frame:tag-schema-added"}
-	FrameEntityTypeAddOk          = Of[Empty]{"frame:entity-type-add-ok"}
+	FrameEntityTypeAddOk          = Emittable[api.FrameAddOk]{"frame:entity-type-add-ok"}
 	FrameEntityTypeAddFailed      = Emittable[api.CommandError]{"frame:entity-type-add-failed"}
-	FrameTagSchemaAddOk           = Of[Empty]{"frame:tag-schema-add-ok"}
+	FrameTagSchemaAddOk           = Emittable[api.FrameAddOk]{"frame:tag-schema-add-ok"}
 	FrameTagSchemaAddFailed       = Emittable[api.CommandError]{"frame:tag-schema-add-failed"}
 	PrincipalProfiled             = Recorded[api.StoredEventResponse, api.PrincipalProfiledPayload]{"principal:profiled"}
 	PrincipalProfile              = Of[api.PrincipalProfileCommand]{"principal:profile"}
@@ -222,9 +222,9 @@ var ChannelSchemas = map[Channel]*string{
 	"mark:update-entity-types-ok":         nil,
 	"mark:update-entity-types-failed":     new("CommandError"),
 	"mark:body-update-failed":             new("CommandError"),
-	"frame:entity-type-add-ok":            nil,
+	"frame:entity-type-add-ok":            new("FrameAddOk"),
 	"frame:entity-type-add-failed":        new("CommandError"),
-	"frame:tag-schema-add-ok":             nil,
+	"frame:tag-schema-add-ok":             new("FrameAddOk"),
 	"frame:tag-schema-add-failed":         new("CommandError"),
 	"principal:profiled":                  nil,
 	"principal:profile":                   nil,

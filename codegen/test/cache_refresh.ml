@@ -79,9 +79,9 @@ let shapes =
         } );
   ]
 
-let channel ?payload ?(enriched = false) ?(system = false) ?(scoped = false)
+let channel ?payload ?(enriched = false) ?stream ?(scoped = false)
     ?(passing = false) ?(event = "Event") () =
-  { Table.event = Shape.Ref event; payload; enriched; system; scoped; passing }
+  { Table.event = Shape.Ref event; payload; enriched; stream; scoped; passing }
 
 (* The references here name schemas by path, so they need no index of [$id]s. *)
 let ids = Result.get_ok (Decode.ids [])
@@ -93,9 +93,12 @@ let context =
     channels =
       [
         ( "demo:changed",
-          channel ~payload:"Payload" ~enriched:true ~scoped:true () );
+          channel ~payload:"Payload" ~enriched:true ~stream:Resource
+            ~scoped:true () );
         ("demo:said", channel ~passing:true ());
-        ("demo:system", channel ~payload:"Payload" ~system:true ~scoped:true ());
+        ( "demo:added",
+          channel ~payload:"Payload" ~stream:Vocabulary ~scoped:true () );
+        ("demo:named", channel ~payload:"Payload" ~stream:Principal ());
         ("demo:wrapped", channel ~event:"Wrapped" ());
         ("demo:restated", channel ~event:"Restated" ());
         ("bus:resume-gap", channel ~passing:true ());
@@ -612,7 +615,7 @@ let the_rows =
          (table
             (rows
             @ [
-                row "demo:system"
+                row "demo:added"
                   ~names:(names ~annotation:"plain.payload.annotationId" ())
                   ~refetches:[ "thing" ];
               ]))
@@ -638,13 +641,18 @@ let the_rows =
          (table
             (rows
             @ [
-                row "demo:system"
+                row "demo:added"
+                  ~names:(names ~resource:"resourceId" ())
+                  ~refetches:[ "thing" ];
+                row "demo:named"
                   ~names:(names ~resource:"resourceId" ())
                   ~refetches:[ "thing" ];
               ]))
          [
            "/refresh/5/names/resource: names a resource, and the registry says \
-            demo:system's events are the knowledge base's, of no resource";
+            demo:added is in no resource's stream";
+           "/refresh/6/names/resource: names a resource, and the registry says \
+            demo:named is in no resource's stream";
          ]);
     case "a carried value that is no Annotation is refused"
       (refuses

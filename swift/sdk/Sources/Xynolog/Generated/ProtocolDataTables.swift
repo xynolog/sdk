@@ -1849,13 +1849,35 @@ extension ProtocolData {
       try c.encode(self.schemaDocs, as: "schemaDocs")
     }
   }
+  /// `kind` of the model `bus_registry`.
+  public enum BusRegistryKind: String, Codable, Sendable, CaseIterable {
+    case resource = "resource"
+    case vocabulary = "vocabulary"
+    case principal = "principal"
+  }
+  /// `stream` of the model `bus_registry`.
+  public struct BusRegistryStream: Codable, Sendable, Hashable {
+    public let kind: BusRegistryKind
+    public let namedBy: String?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["kind", "namedBy"], in: "ProtocolData.BusRegistryStream")
+      self.kind = try c.value("kind")
+      self.namedBy = try c.ifPresent("namedBy")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.kind, as: "kind")
+      try c.encodeIfPresent(self.namedBy, as: "namedBy")
+    }
+  }
   /// `stored_event` of the model `bus_registry`.
   public struct BusRegistryStoredEvent: Codable, Sendable, Hashable {
     public let channel: String
     public let event: String
     public let payload: String
     public let enriched: Bool
-    public let system: Bool
+    public let stream: BusRegistryStream
     public let validate: String?
     public let docs: BusRegistryDocs
     public let schemaDocs: BusRegistryDocs
@@ -1863,7 +1885,7 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "channel", "shape", "event", "payload", "enriched", "system", "validate", "docs",
+          "channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs",
           "schemaDocs",
         ], in: "ProtocolData.BusRegistryStoredEvent")
       self.channel = try c.value("channel")
@@ -1871,7 +1893,7 @@ extension ProtocolData {
       self.event = try c.value("event")
       self.payload = try c.value("payload")
       self.enriched = try c.statesFixed("enriched", true)
-      self.system = try c.statesFixed("system", true)
+      self.stream = try c.value("stream")
       self.validate = try c.value("validate")
       self.docs = try c.value("docs")
       self.schemaDocs = try c.value("schemaDocs")
@@ -1883,7 +1905,7 @@ extension ProtocolData {
       try c.encode(self.event, as: "event")
       try c.encode(self.payload, as: "payload")
       if self.enriched { try c.encode(true, as: "enriched") }
-      if self.system { try c.encode(true, as: "system") }
+      try c.encode(self.stream, as: "stream")
       try c.encode(self.validate, as: "validate")
       try c.encode(self.docs, as: "docs")
       try c.encode(self.schemaDocs, as: "schemaDocs")
@@ -1964,15 +1986,16 @@ extension ProtocolData {
       [
         UnionSignature(
           kind: .object,
-          required: ["channel", "shape", "event", "payload", "validate", "docs", "schemaDocs"],
+          required: [
+            "channel", "shape", "event", "payload", "stream", "validate", "docs", "schemaDocs",
+          ],
           allowed: [
-            "channel", "shape", "event", "payload", "enriched", "system", "validate", "docs",
+            "channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs",
             "schemaDocs",
           ],
           fixed: [
             .init(property: "shape", values: [.text("storedEvent")]),
             .init(property: "enriched", values: [.boolean(true)]),
-            .init(property: "system", values: [.boolean(true)]),
           ], values: nil)
       ],
       [
@@ -2091,14 +2114,15 @@ extension ProtocolData {
       try c.encode(self.channels, as: "channels")
     }
   }
-  /// `kind` of the model `bus_registry`.
-  public struct BusRegistryKind: Codable, Sendable, Hashable {
+  /// `bus_registry_kind` of the model `bus_registry`.
+  public struct BusRegistryBusRegistryKind: Codable, Sendable, Hashable {
     public let doc: [BusRegistryEventNameItem]
     public let command: [String]
     public let event: [String]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["doc", "command", "event"], in: "ProtocolData.BusRegistryKind")
+      try c.refuseUnknown(
+        ["doc", "command", "event"], in: "ProtocolData.BusRegistryBusRegistryKind")
       self.doc = try c.value("doc")
       self.command = try c.value("command")
       self.event = try c.value("event")
@@ -2276,7 +2300,7 @@ extension ProtocolData {
     public let operations: [BusRegistryOperationsItem]
     public let docs: BusRegistryBusRegistryDocs
     public let inProcess: BusRegistryInProcess
-    public let kind: BusRegistryKind
+    public let kind: BusRegistryBusRegistryKind
     public let audience: BusRegistryAudience
     public let effect: BusRegistryEffect
     public let mayEmit: BusRegistryMayEmit
@@ -5141,10 +5165,11 @@ extension ProtocolData {
       try c.encode(self.fails, as: "fails")
     }
   }
-  /// `follows_item` of the model `follower_follow_cases`.
-  public enum FollowerFollowCasesFollowsItem: String, Codable, Sendable, CaseIterable {
-    case resources = "resources"
-    case _system = "__system__"
+  /// `bus_registry_kind` of the model `follower_follow_cases`.
+  public enum FollowerFollowCasesBusRegistryKind: String, Codable, Sendable, CaseIterable {
+    case resource = "resource"
+    case vocabulary = "vocabulary"
+    case principal = "principal"
   }
   /// `with_no_cursor` of the model `follower_follow_cases`.
   public enum FollowerFollowCasesWithNoCursor: String, Codable, Sendable, CaseIterable {
@@ -5309,7 +5334,7 @@ extension ProtocolData {
     public let why: String
     public let record: [String: [String]]
     public let fold: FollowerFollowCasesFold
-    public let follows: [FollowerFollowCasesFollowsItem]
+    public let follows: [FollowerFollowCasesBusRegistryKind]
     public let cursors: [String: Int]
     public let withNoCursor: FollowerFollowCasesWithNoCursor
     public let steps: [FollowerFollowCasesStepsItem]
@@ -6616,31 +6641,172 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `knowledge_base` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesKnowledgeBase: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["kind"], in: "ProtocolData.IdentifiersLinkCasesKnowledgeBase")
+      try c.fixed("kind", "knowledge-base")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("knowledge-base", as: "kind")
+    }
+  }
+  /// `resource` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesResource: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["kind", "resourceId"], in: "ProtocolData.IdentifiersLinkCasesResource")
+      try c.fixed("kind", "resource")
+      self.resourceId = try c.value("resourceId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("resource", as: "kind")
+      try c.encode(self.resourceId, as: "resourceId")
+    }
+  }
+  /// `annotation` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesAnnotation: Codable, Sendable, Hashable {
+    public let resourceId: String
+    public let annotationId: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["kind", "resourceId", "annotationId"], in: "ProtocolData.IdentifiersLinkCasesAnnotation")
+      try c.fixed("kind", "annotation")
+      self.resourceId = try c.value("resourceId")
+      self.annotationId = try c.value("annotationId")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("annotation", as: "kind")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.annotationId, as: "annotationId")
+    }
+  }
+  /// `vocabulary` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesVocabulary: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["kind"], in: "ProtocolData.IdentifiersLinkCasesVocabulary")
+      try c.fixed("kind", "vocabulary")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("vocabulary", as: "kind")
+    }
+  }
+  /// `principal` of the model `identifiers_link_cases`.
+  public struct IdentifiersLinkCasesPrincipal: Codable, Sendable, Hashable {
+    public let principalDid: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["kind", "principalDid"], in: "ProtocolData.IdentifiersLinkCasesPrincipal")
+      try c.fixed("kind", "principal")
+      self.principalDid = try c.value("principalDid")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode("principal", as: "kind")
+      try c.encode(self.principalDid, as: "principalDid")
+    }
+  }
+  /// `names` of the model `identifiers_link_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum IdentifiersLinkCasesNames: Codable, Sendable, Hashable {
+    case knowledgeBase(IdentifiersLinkCasesKnowledgeBase)
+    case resource(IdentifiersLinkCasesResource)
+    case annotation(IdentifiersLinkCasesAnnotation)
+    case vocabulary(IdentifiersLinkCasesVocabulary)
+    case principal(IdentifiersLinkCasesPrincipal)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["kind"], allowed: ["kind"],
+          fixed: [.init(property: "kind", values: [.text("knowledge-base")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["kind", "resourceId"], allowed: ["kind", "resourceId"],
+          fixed: [.init(property: "kind", values: [.text("resource")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["kind", "resourceId", "annotationId"],
+          allowed: ["kind", "resourceId", "annotationId"],
+          fixed: [.init(property: "kind", values: [.text("annotation")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["kind"], allowed: ["kind"],
+          fixed: [.init(property: "kind", values: [.text("vocabulary")])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["kind", "principalDid"], allowed: ["kind", "principalDid"],
+          fixed: [.init(property: "kind", values: [.text("principal")])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.IdentifiersLinkCasesNames", members: Self.members,
+        variants: [
+          (
+            "knowledgeBase",
+            { decoder in try Self.knowledgeBase(IdentifiersLinkCasesKnowledgeBase(from: decoder)) }
+          ),
+          (
+            "resource",
+            { decoder in try Self.resource(IdentifiersLinkCasesResource(from: decoder)) }
+          ),
+          (
+            "annotation",
+            { decoder in try Self.annotation(IdentifiersLinkCasesAnnotation(from: decoder)) }
+          ),
+          (
+            "vocabulary",
+            { decoder in try Self.vocabulary(IdentifiersLinkCasesVocabulary(from: decoder)) }
+          ),
+          (
+            "principal",
+            { decoder in try Self.principal(IdentifiersLinkCasesPrincipal(from: decoder)) }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .knowledgeBase(let value): try value.encode(to: encoder)
+      case .resource(let value): try value.encode(to: encoder)
+      case .annotation(let value): try value.encode(to: encoder)
+      case .vocabulary(let value): try value.encode(to: encoder)
+      case .principal(let value): try value.encode(to: encoder)
+      }
+    }
+  }
   /// `links_item` of the model `identifiers_link_cases`.
   public struct IdentifiersLinkCasesLinksItem: Codable, Sendable, Hashable {
     public let why: String
     public let link: String
     public let knowledgeBase: String
-    public let resourceId: String?
-    public let annotationId: String?
+    public let names: IdentifiersLinkCasesNames
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "link", "knowledgeBase", "resourceId", "annotationId"],
-        in: "ProtocolData.IdentifiersLinkCasesLinksItem")
+        ["why", "link", "knowledgeBase", "names"], in: "ProtocolData.IdentifiersLinkCasesLinksItem")
       self.why = try c.value("why")
       self.link = try c.value("link")
       self.knowledgeBase = try c.value("knowledgeBase")
-      self.resourceId = try c.value("resourceId")
-      self.annotationId = try c.value("annotationId")
+      self.names = try c.value("names")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.why, as: "why")
       try c.encode(self.link, as: "link")
       try c.encode(self.knowledgeBase, as: "knowledgeBase")
-      try c.encode(self.resourceId, as: "resourceId")
-      try c.encode(self.annotationId, as: "annotationId")
+      try c.encode(self.names, as: "names")
     }
   }
   /// `spellings_item` of the model `identifiers_link_cases`.
@@ -6648,26 +6814,23 @@ extension ProtocolData {
     public let why: String
     public let spelling: String
     public let knowledgeBase: String
-    public let resourceId: String?
-    public let annotationId: String?
+    public let names: IdentifiersLinkCasesNames
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "spelling", "knowledgeBase", "resourceId", "annotationId"],
+        ["why", "spelling", "knowledgeBase", "names"],
         in: "ProtocolData.IdentifiersLinkCasesSpellingsItem")
       self.why = try c.value("why")
       self.spelling = try c.value("spelling")
       self.knowledgeBase = try c.value("knowledgeBase")
-      self.resourceId = try c.value("resourceId")
-      self.annotationId = try c.value("annotationId")
+      self.names = try c.value("names")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.why, as: "why")
       try c.encode(self.spelling, as: "spelling")
       try c.encode(self.knowledgeBase, as: "knowledgeBase")
-      try c.encode(self.resourceId, as: "resourceId")
-      try c.encode(self.annotationId, as: "annotationId")
+      try c.encode(self.names, as: "names")
     }
   }
   /// `refused_item` of the model `identifiers_link_cases`.

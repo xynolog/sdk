@@ -116,11 +116,11 @@ type AgentPerson struct {
 	// Id DID-shaped identifier (e.g. did:web:host:users:email%40host)
 	Id string `json:"@id"`
 	// Name Display name. ABSENT until resolved: a Person is identified by `@id`
-	// and nothing else, and what they are called is recorded once per change on
-	// the knowledge base's own log and filled in when a record is read. An
-	// artifact therefore never freezes a name, which is what lets a correction
-	// reach every artifact its subject ever wrote. Absent also means genuinely
-	// unknown — a DID this knowledge base has no profile for.
+	// and nothing else, and what they are called is recorded once per change, in
+	// a log of their own, and filled in when a record is read. An artifact
+	// therefore never freezes a name, which is what lets a correction reach
+	// every artifact its subject ever wrote. Absent also means genuinely unknown
+	// — a DID this knowledge base has no profile for.
 	Name *string `json:"name,omitempty"`
 }
 
@@ -892,12 +892,12 @@ type ArchivistEnginesJobsMark struct {
 
 // ArchivistEventsResponse A page of one stream's events from one sequence
 // number, inclusive, in log order, and the sequence number of the stream's
-// last event: the Archivist's answer to `GET /events/{resourceId}`.
+// last event: the Archivist's answer to `GET /events/` and a stream's name.
 type ArchivistEventsResponse struct {
 	Events []StoredEventResponse `json:"events"`
 	// LastSequence The sequence number of the stream's last event when it was
-	// read: 0 for a stream with none. More events follow the page while its last
-	// event's number is below it.
+	// read: 0 for a stream with none, and for one that is not there. More events
+	// follow the page while its last event's number is below it.
 	LastSequence int `json:"lastSequence"`
 }
 
@@ -965,20 +965,19 @@ func (e ArchivistHealthStatus) Valid() bool {
 type ArchivistLayout struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
-	// EventStream A resource's event stream: a directory of event files.
-	EventStream ArchivistLayoutEventStream `json:"eventStream"`
-	// SystemStream The knowledge base's own stream, of the events that name no
-	// resource. It is not sharded.
-	SystemStream ArchivistLayoutSystemStream `json:"systemStream"`
+	// Streams Each kind of stream the record has, as
+	// definitions/tables/bus/registry.ml says which kind an event is in: what a
+	// stream of it is called, and its directory.
+	Streams ArchivistLayoutStreams `json:"streams"`
 	// EventFile The files of a stream.
 	EventFile ArchivistLayoutEventFile `json:"eventFile"`
 	// StoredEvent The schema a stored event, one line of an event file, is.
 	StoredEvent any `json:"storedEvent"`
 	// View A resource's view, in the state directory.
 	View ArchivistLayoutView `json:"view"`
-	// SystemProjections The projections of what the `__system__` stream adds up
-	// to, in the state directory.
-	SystemProjections ArchivistLayoutSystemProjections `json:"systemProjections"`
+	// Projections The projections of what the vocabulary's stream and the
+	// principals' add up to, in the state directory.
+	Projections ArchivistLayoutProjections `json:"projections"`
 	// StorageUriIndex An entry of the storage-uri index, which names the
 	// resource that holds the file at a storage URI, as its display or as
 	// another of its representations.
@@ -996,7 +995,7 @@ type ArchivistLayout struct {
 type ArchivistLayoutAnchoredTextEntry struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
 	// Schema The schema an entry is.
@@ -1009,7 +1008,7 @@ type ArchivistLayoutAnchoredTextEntry struct {
 type ArchivistLayoutAnchoredTextStamp struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
 }
@@ -1028,35 +1027,31 @@ type ArchivistLayoutEventFile struct {
 	MaxEvents int `json:"maxEvents"`
 }
 
-// ArchivistLayoutEventStream A resource's event stream: a directory of event
-// files.
-type ArchivistLayoutEventStream struct {
+// ArchivistLayoutProjections The projections of what the vocabulary's stream
+// and the principals' add up to, in the state directory.
+type ArchivistLayoutProjections struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
-	// Path Its path in its tree, `/`-separated.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path The directory that holds them, in its tree, `/`-separated.
 	Path string `json:"path"`
+	// Files Each projection's file.
+	Files []ArchivistLayoutProjectionsFilesItem `json:"files"`
 }
 
-// ArchivistLayoutEventStreamTree The tree the file is in: `root`, the working
-// tree, `stateHome`, the state directory, or `anchoredTextDir`, the
-// anchored-text store.
-type ArchivistLayoutEventStreamTree string
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v ArchivistLayoutProjections) MarshalJSON() ([]byte, error) {
+	type written ArchivistLayoutProjections
+	v.Files = listOf(v.Files)
+	return json.Marshal(written(v))
+}
 
-// The values of ArchivistLayoutEventStreamTree.
-const (
-	ArchivistLayoutEventStreamTreeRoot            ArchivistLayoutEventStreamTree = "root"
-	ArchivistLayoutEventStreamTreeStateHome       ArchivistLayoutEventStreamTree = "stateHome"
-	ArchivistLayoutEventStreamTreeAnchoredTextDir ArchivistLayoutEventStreamTree = "anchoredTextDir"
-)
-
-// Valid is whether e is one of ArchivistLayoutEventStreamTree's values.
-func (e ArchivistLayoutEventStreamTree) Valid() bool {
-	switch e {
-	case ArchivistLayoutEventStreamTreeRoot, ArchivistLayoutEventStreamTreeStateHome, ArchivistLayoutEventStreamTreeAnchoredTextDir:
-		return true
-	}
-	return false
+type ArchivistLayoutProjectionsFilesItem struct {
+	// Name The file's name.
+	Name string `json:"name"`
+	// Schema The schema the projection is.
+	Schema any `json:"schema"`
 }
 
 // ArchivistLayoutStorageUriIndex An entry of the storage-uri index, which
@@ -1065,46 +1060,77 @@ func (e ArchivistLayoutEventStreamTree) Valid() bool {
 type ArchivistLayoutStorageUriIndex struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
 	// Schema The schema an entry is.
 	Schema any `json:"schema"`
 }
 
-// ArchivistLayoutSystemProjections The projections of what the `__system__`
-// stream adds up to, in the state directory.
-type ArchivistLayoutSystemProjections struct {
-	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
-	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
-	// Path The directory that holds them, in its tree, `/`-separated.
-	Path string `json:"path"`
-	// Files Each projection's file.
-	Files []ArchivistLayoutSystemProjectionsFilesItem `json:"files"`
+// ArchivistLayoutStreams Each kind of stream the record has, as
+// definitions/tables/bus/registry.ml says which kind an event is in: what a
+// stream of it is called, and its directory.
+type ArchivistLayoutStreams struct {
+	// Resource A resource's stream.
+	Resource ArchivistLayoutStreamsResource `json:"resource"`
+	// Vocabulary The vocabulary's stream. There is one, so it is not sharded.
+	Vocabulary ArchivistLayoutStreamsVocabulary `json:"vocabulary"`
+	// Principal A person's stream, or an agent's.
+	Principal ArchivistLayoutStreamsPrincipal `json:"principal"`
 }
 
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v ArchivistLayoutSystemProjections) MarshalJSON() ([]byte, error) {
-	type written ArchivistLayoutSystemProjections
-	v.Files = listOf(v.Files)
-	return json.Marshal(written(v))
-}
-
-type ArchivistLayoutSystemProjectionsFilesItem struct {
-	// Name The file's name.
+// ArchivistLayoutStreamsPrincipal A person's stream, or an agent's.
+type ArchivistLayoutStreamsPrincipal struct {
+	// Name The stream's name, as a resource's is.
 	Name string `json:"name"`
-	// Schema The schema the projection is.
-	Schema any `json:"schema"`
-}
-
-// ArchivistLayoutSystemStream The knowledge base's own stream, of the events
-// that name no resource. It is not sharded.
-type ArchivistLayoutSystemStream struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path Its path in its tree, `/`-separated.
+	Path string `json:"path"`
+}
+
+// ArchivistLayoutStreamsResource A resource's stream.
+type ArchivistLayoutStreamsResource struct {
+	// Name The stream's name: what follows the knowledge base's DID and a `/` in
+	// a link to what it is of.
+	Name string `json:"name"`
+	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
+	// state directory, or `anchoredTextDir`, the anchored-text store.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
+	// Path Its path in its tree, `/`-separated.
+	Path string `json:"path"`
+}
+
+// ArchivistLayoutStreamsResourceTree The tree the file is in: `root`, the
+// working tree, `stateHome`, the state directory, or `anchoredTextDir`, the
+// anchored-text store.
+type ArchivistLayoutStreamsResourceTree string
+
+// The values of ArchivistLayoutStreamsResourceTree.
+const (
+	ArchivistLayoutStreamsResourceTreeRoot            ArchivistLayoutStreamsResourceTree = "root"
+	ArchivistLayoutStreamsResourceTreeStateHome       ArchivistLayoutStreamsResourceTree = "stateHome"
+	ArchivistLayoutStreamsResourceTreeAnchoredTextDir ArchivistLayoutStreamsResourceTree = "anchoredTextDir"
+)
+
+// Valid is whether e is one of ArchivistLayoutStreamsResourceTree's values.
+func (e ArchivistLayoutStreamsResourceTree) Valid() bool {
+	switch e {
+	case ArchivistLayoutStreamsResourceTreeRoot, ArchivistLayoutStreamsResourceTreeStateHome, ArchivistLayoutStreamsResourceTreeAnchoredTextDir:
+		return true
+	}
+	return false
+}
+
+// ArchivistLayoutStreamsVocabulary The vocabulary's stream. There is one, so
+// it is not sharded.
+type ArchivistLayoutStreamsVocabulary struct {
+	// Name The stream's name, as a resource's is.
+	Name string `json:"name"`
+	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
+	// state directory, or `anchoredTextDir`, the anchored-text store.
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
 }
@@ -1113,7 +1139,7 @@ type ArchivistLayoutSystemStream struct {
 type ArchivistLayoutView struct {
 	// Tree The tree the file is in: `root`, the working tree, `stateHome`, the
 	// state directory, or `anchoredTextDir`, the anchored-text store.
-	Tree ArchivistLayoutEventStreamTree `json:"tree"`
+	Tree ArchivistLayoutStreamsResourceTree `json:"tree"`
 	// Path Its path in its tree, `/`-separated.
 	Path string `json:"path"`
 	// Schema The schema a view is.
@@ -1292,19 +1318,26 @@ type ArchivistMessagesUnsentItem struct {
 	Message string `json:"message"`
 }
 
-// ArchivistStream One stream of the event log, and where it stands: the
-// resource it is of, or `__system__` for the knowledge base's own, and the
-// sequence number of its last event.
+// ArchivistStream One stream of the record, by its name, and where it stands:
+// the sequence number of its last event.
 type ArchivistStream struct {
-	ResourceId ResourceId `json:"resourceId"`
+	Name ArchivistStreamName `json:"name"`
 	// LastSequence The sequence number of the stream's last event when it was
-	// read: 0 for a stream with none.
+	// read.
 	LastSequence int `json:"lastSequence"`
 }
 
-// ArchivistStreamsResponse Every stream of the event log, `__system__` among
-// them, each with the sequence number of its last event, in no order: the
-// Archivist's answer to `GET /events`.
+// ArchivistStreamName What a stream of the record is called, by what it is
+// of: `resources/` and a resource's id, `vocabulary`, or `principals/` and
+// the DID of a person or an agent, as it is spelled. `xyno:`, the knowledge
+// base's DID, `/` and this name are the link to what the stream is of. Its
+// pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's
+// `name`, its id's own pattern in place of the id.
+type ArchivistStreamName string
+
+// ArchivistStreamsResponse Every stream of the event log that holds an event,
+// of whatever kind, each by its name with the sequence number of its last
+// event, in no order: the Archivist's answer to `GET /events`.
 type ArchivistStreamsResponse struct {
 	Streams []ArchivistStream `json:"streams"`
 }
@@ -1391,7 +1424,8 @@ type AttributedEvent struct {
 	// which nothing checks. Who they are, `userId`, is verified. Absent when
 	// they stated nothing, and on an event no emitter's command appended.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	// ResourceId Resource this event affects (absent for system events)
+	// ResourceId The resource whose stream the event is in. Absent from an event
+	// of any other stream.
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 	// Version Event schema version
 	Version int `json:"version"`
@@ -6137,7 +6171,8 @@ type EnrichedResourceEvent struct {
 	// which nothing checks. Who they are, `userId`, is verified. Absent when
 	// they stated nothing, and on an event no emitter's command appended.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	// ResourceId Resource this event affects (absent for system events)
+	// ResourceId The resource whose stream the event is in. Absent from an event
+	// of any other stream.
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 	// Version Event schema version
 	Version int `json:"version"`
@@ -6158,16 +6193,16 @@ type EntityTagChangedPayload struct {
 	EntityType string `json:"entityType"`
 }
 
-// EntityTypeAddedPayload Payload for frame:entity-type-added domain event
-// (system-level, no resourceId — fan-out is global)
+// EntityTypeAddedPayload Payload for frame:entity-type-added domain event, in
+// the vocabulary's stream: no resourceId, and its fan-out is global to the
+// KB.
 type EntityTypeAddedPayload struct {
 	EntityType string `json:"entityType"`
 }
 
 // EntityTypesProjection The knowledge base's entity-type vocabulary: the file
-// `projections/__system__/entitytypes.json` under the state directory, the
-// sum of the `frame:entity-type-added` events. Written as JSON indented by
-// two spaces.
+// `projections/entitytypes.json` under the state directory, the sum of the
+// `frame:entity-type-added` events. Written as JSON indented by two spaces.
 type EntityTypesProjection struct {
 	// EntityTypes Every entity type added, each once, sorted.
 	EntityTypes []string `json:"entityTypes"`
@@ -6886,6 +6921,20 @@ type FrameAddEntityTypeCommand struct {
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
+}
+
+// FrameAddOk Success reply to a command that adds to the KB's vocabulary,
+// matched to the originating command by correlationId.
+type FrameAddOk struct {
+	Response FrameAddOkResponse `json:"response"`
+}
+
+// FrameAddOkResponse What the command did to the KB's vocabulary.
+type FrameAddOkResponse struct {
+	// Changed Whether the vocabulary changed. False when it had the entity type,
+	// or an equal tag schema under the same id: nothing was recorded, and no
+	// event follows.
+	Changed bool `json:"changed"`
 }
 
 // FrameAddTagSchemaCommand Bus command to register a tag schema with the KB's
@@ -13516,7 +13565,7 @@ type PrincipalProfileCommand struct {
 
 // PrincipalProfiledPayload Payload for principal:profiled — what this
 // principal is called, as the issuer's verified `name` claim said, recorded
-// once per change (system-level, no resourceId). The event's `userId` is the
+// once per change in that principal's own stream. The event's `userId` is the
 // principal's DID; this payload is the fact about it. Provenance never reads
 // it: every artifact joins on the DID alone, and this is projected into
 // profiles.json for readers to resolve against. Two lines for one DID mean
@@ -13582,12 +13631,12 @@ type Profile struct {
 }
 
 // ProfilesProjection What the principals of a knowledge base are called: the
-// file `projections/__system__/profiles.json` under the state directory, the
-// sum of the `principal:profiled` events. The Archivist writes it; the
-// Archivist and the Librarian read it to name the principals a reply
-// mentions. Written as JSON indented by two spaces.
+// file `projections/profiles.json` under the state directory, the sum of the
+// `principal:profiled` events. The Archivist writes it, and reads it to name
+// the principals a reply mentions. Written as JSON indented by two spaces.
 type ProfilesProjection struct {
-	// Profiles Each principal's current profile, keyed by its DID.
+	// Profiles Each principal's current profile, keyed by its DID, in the order
+	// of the DIDs' bytes, whatever order their streams were read in.
 	Profiles map[string]Profile `json:"profiles"`
 }
 
@@ -17087,6 +17136,9 @@ func (e SmeltSettledReason) Valid() bool {
 type SmelterApplied struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
+	// Follows The streams of the record a Smelter follows, by what they are of:
+	// every stream of each kind named.
+	Follows []SmelterAppliedFollowsItem `json:"follows"`
 	// Events Each event the Smelter applies.
 	Events []string `json:"events"`
 }
@@ -17095,8 +17147,30 @@ type SmelterApplied struct {
 // written as the empty list.
 func (v SmelterApplied) MarshalJSON() ([]byte, error) {
 	type written SmelterApplied
+	v.Follows = listOf(v.Follows)
 	v.Events = listOf(v.Events)
 	return json.Marshal(written(v))
+}
+
+// SmelterAppliedFollowsItem What the stream is of. `streams` in
+// definitions/tables/archivist/layout.ml says what a stream of each kind is
+// called and where it is kept.
+type SmelterAppliedFollowsItem string
+
+// The values of SmelterAppliedFollowsItem.
+const (
+	SmelterAppliedFollowsItemResource   SmelterAppliedFollowsItem = "resource"
+	SmelterAppliedFollowsItemVocabulary SmelterAppliedFollowsItem = "vocabulary"
+	SmelterAppliedFollowsItemPrincipal  SmelterAppliedFollowsItem = "principal"
+)
+
+// Valid is whether e is one of SmelterAppliedFollowsItem's values.
+func (e SmelterAppliedFollowsItem) Valid() bool {
+	switch e {
+	case SmelterAppliedFollowsItemResource, SmelterAppliedFollowsItemVocabulary, SmelterAppliedFollowsItemPrincipal:
+		return true
+	}
+	return false
 }
 
 // SmelterChunking The two numbers a text is cut by before it is embedded,
@@ -17738,7 +17812,8 @@ type StoredEventResponse struct {
 	// which nothing checks. Who they are, `userId`, is verified. Absent when
 	// they stated nothing, and on an event no emitter's command appended.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	// ResourceId Resource this event affects (absent for system events)
+	// ResourceId The resource whose stream the event is in. Absent from an event
+	// of any other stream.
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 	// Version Event schema version
 	Version int `json:"version"`
@@ -18087,16 +18162,16 @@ func (v TagSchema) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// TagSchemaAddedPayload Payload for frame:tag-schema-added domain event
-// (system-level, no resourceId — fan-out is global to the KB).
+// TagSchemaAddedPayload Payload for frame:tag-schema-added domain event, in
+// the vocabulary's stream: no resourceId, and its fan-out is global to the
+// KB.
 type TagSchemaAddedPayload struct {
 	Schema TagSchema `json:"schema"`
 }
 
 // TagSchemasProjection The knowledge base's tag schemas: the file
-// `projections/__system__/tagschemas.json` under the state directory, the sum
-// of the `frame:tag-schema-added` events. Written as JSON indented by two
-// spaces.
+// `projections/tagschemas.json` under the state directory, the sum of the
+// `frame:tag-schema-added` events. Written as JSON indented by two spaces.
 type TagSchemasProjection struct {
 	// TagSchemas Every tag schema added, sorted by `id`. A schema added again
 	// under an `id` replaces the one held.
@@ -18860,6 +18935,9 @@ type WeaverConfig struct {
 type WeaverFolded struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
+	// Follows The streams of the record a Weaver follows, by what they are of:
+	// every stream of each kind named.
+	Follows []WeaverFoldedFollowsItem `json:"follows"`
 	// Events Each event the Weaver's fold applies.
 	Events []string `json:"events"`
 }
@@ -18868,8 +18946,30 @@ type WeaverFolded struct {
 // written as the empty list.
 func (v WeaverFolded) MarshalJSON() ([]byte, error) {
 	type written WeaverFolded
+	v.Follows = listOf(v.Follows)
 	v.Events = listOf(v.Events)
 	return json.Marshal(written(v))
+}
+
+// WeaverFoldedFollowsItem What the stream is of. `streams` in
+// definitions/tables/archivist/layout.ml says what a stream of each kind is
+// called and where it is kept.
+type WeaverFoldedFollowsItem string
+
+// The values of WeaverFoldedFollowsItem.
+const (
+	WeaverFoldedFollowsItemResource   WeaverFoldedFollowsItem = "resource"
+	WeaverFoldedFollowsItemVocabulary WeaverFoldedFollowsItem = "vocabulary"
+	WeaverFoldedFollowsItemPrincipal  WeaverFoldedFollowsItem = "principal"
+)
+
+// Valid is whether e is one of WeaverFoldedFollowsItem's values.
+func (e WeaverFoldedFollowsItem) Valid() bool {
+	switch e {
+	case WeaverFoldedFollowsItemResource, WeaverFoldedFollowsItemVocabulary, WeaverFoldedFollowsItemPrincipal:
+		return true
+	}
+	return false
 }
 
 // WeaverHealth The Weaver's health answer (WEAVER.md § Health). `status` is

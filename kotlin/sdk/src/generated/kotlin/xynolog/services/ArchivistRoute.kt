@@ -17,8 +17,14 @@ public enum class ArchivistRoute(
     /** Every stream of the event log, and where each stands */
     ListStreams("GET", "/events"),
 
-    /** One stream's events from one sequence number, a page at a time */
-    GetResourceEvents("GET", "/events/{resourceId}"),
+    /** The events of a resource from one sequence number, a page at a time */
+    GetResourceEvents("GET", "/events/resources/{resourceId}"),
+
+    /** The events of the vocabulary from one sequence number, a page at a time */
+    GetVocabularyEvents("GET", "/events/vocabulary"),
+
+    /** The events of a principal from one sequence number, a page at a time */
+    GetPrincipalEvents("GET", "/events/principals/{principalDid}"),
 
     /** Store an upload and record the resource */
     StoreResource("POST", "/resources"),
