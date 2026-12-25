@@ -69,8 +69,9 @@
    - [allOf]: the value is what each of these is;
    - [notAll]: sets of members an object does not carry all of: one that
      carries every member of a set, whatever each holds, is malformed. It is
-     what a schema's [not] states of a [required] or an [anyOf] of them, the
-     one [not] the table states;
+     what a schema's [not] states of a [required] or an [anyOf] of them, and
+     what its [propertyNames] states by a [not] of an [enum], each name a set
+     of its own: the two uses of [not] the table states;
    - [minMembers], [maxMembers]: the fewest and most members an object carries;
    - [names]: what each of an object's members' names must be, a name that is
      not being a fault of that member.
@@ -455,6 +456,21 @@ let member_sets file at (negated : Schema.t) =
         (fun i part -> only_required (Printf.sprintf "%s/anyOf/%d" at i) part)
         parts
   | s -> [ only_required at s ]
+
+(* The names a [propertyNames] refuses, where all it states is a [not] of an
+   [enum] of them. *)
+let refused_names : Schema.t -> string list option = function
+  | Schema
+      ({ not_ = Some (Schema ({ enum = Some names; _ } as refused)); _ } as l)
+    when Schema.keywords l = [ "not" ] && Schema.keywords refused = [ "enum" ]
+    ->
+      let texts =
+        List.filter_map
+          (function Schema.String_literal name -> Some name | _ -> None)
+          names
+      in
+      if List.length texts = List.length names then Some texts else None
+  | _ -> None
 
 (* [components] are each component's name, its file and its schema.
    [unrecognized] is the failure codes.json reads an unrecognized code as,
@@ -1040,6 +1056,9 @@ let derive ~ids ~unrecognized
                     if opens then unheld shape else shape)
                   parts
           in
+          let refused_names =
+            Option.bind property_names (fun (schema, _) -> refused_names schema)
+          in
           Shape
             {
               kinds = (if any_kind kinds then None else Some (ordered kinds));
@@ -1067,14 +1086,19 @@ let derive ~ids ~unrecognized
               all_of;
               not_all =
                 (match not_ with
-                | None -> []
-                | Some (negated, _) -> member_sets file (at ^ "/not") negated);
+                  | None -> []
+                  | Some (negated, _) -> member_sets file (at ^ "/not") negated)
+                @ List.map
+                    (fun name -> [ name ])
+                    (Option.value refused_names ~default:[]);
               min_members = count "minProperties" min_properties;
               max_members;
               names =
-                Option.map
-                  (fun (_, n) -> n.shape_of file (at ^ "/propertyNames"))
-                  property_names;
+                (if Option.is_some refused_names then None
+                 else
+                   Option.map
+                     (fun (_, n) -> n.shape_of file (at ^ "/propertyNames"))
+                     property_names);
             }
     in
     let unpruned =

@@ -380,6 +380,52 @@ let objects =
          "S"
          {|{"kinds":["object"],"values":{"kinds":["string"]},"minMembers":1,
             "names":{"kinds":["string"],"pattern":[{"of":[[97,122]],"min":1}]}}|});
+    case "a map no member of which goes by some names"
+      (derives
+         [
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~additional_properties:(Author.schema ~type_:[ String ] ())
+               ~property_names:
+                 (Author.schema
+                    ~not_:
+                      (Author.schema
+                         ~enum:[ String_literal "b"; String_literal "a" ]
+                         ())
+                    ())
+               () );
+         ]
+         "S"
+         {|{"kinds":["object"],"values":{"kinds":["string"]},
+            "notAll":[["b"],["a"]]}|});
+    case "any value, with no member at any depth of some name"
+      (derives
+         [
+           ( "S",
+             Author.schema
+               ~type_:[ Object; Array; String; Number; Boolean; Null ]
+               ~items:(Author.schema ~ref_:(Fixture.r "./S.json") ())
+               ~additional_properties:
+                 (Author.schema ~ref_:(Fixture.r "./S.json") ())
+               ~property_names:
+                 (Author.schema
+                    ~not_:(Author.schema ~enum:[ String_literal "a" ] ())
+                    ())
+               () );
+         ]
+         "S" {|{"items":{"ref":"S"},"values":{"ref":"S"},"notAll":[["a"]]}|});
+    case "members' names refused by more than a list of them"
+      (refuses
+         [
+           ( "S",
+             Author.schema ~type_:[ Object ]
+               ~property_names:
+                 (Author.schema ~not_:(Author.schema ~pattern:"^x" ()) ())
+               () );
+         ]
+         (s
+        ^ ": /propertyNames/not: is a not of what is no list of required \
+           members, which the table does not know how to state"));
     case "the most members of a map"
       (derives
          [
