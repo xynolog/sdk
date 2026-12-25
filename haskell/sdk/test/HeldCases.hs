@@ -6,12 +6,12 @@
 module HeldCases (heldCases, heldClockCases) where
 
 import ClockCases (Scenario (..), clockCasesFor)
-import Control.Concurrent (ThreadId, yield)
+import Control.Concurrent (ThreadId, myThreadId, yield)
 import Control.Concurrent.Async (Async, AsyncCancelled (..), async, cancel, concurrently, poll, wait, waitCatch, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, finally, fromException, try)
-import Control.Monad (filterM, foldM, forM, forM_, unless, void, when)
+import Control.Monad (foldM, forM, forM_, unless, void, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -472,9 +472,17 @@ endedCommit fixtures = do
     require (label ++ ": the settled job commits") (after == Left Worker.JobAlreadySettled)
     nothingMore label rigValue
 
--- | The threads yet to end, once each has come to a wait.
+-- | The other threads yet to end, once each has come to a wait. One that still runs as they are listed may be about to
+-- end, so they are listed again until none does.
 unfinishedThreads :: IO [ThreadId]
-unfinishedThreads = Time.settle >> listThreads >>= filterM (fmap (`notElem` [ThreadFinished, ThreadDied]) . threadStatus)
+unfinishedThreads = do
+  Time.settle
+  caller <- myThreadId
+  others <- filter (/= caller) <$> listThreads
+  states <- traverse threadStatus others
+  if ThreadRunning `elem` states
+    then unfinishedThreads
+    else pure [thread | (thread, state) <- zip others states, state `notElem` [ThreadFinished, ThreadDied]]
 
 -- | A commit whose thread is cancelled ends as cancelled and is not sent again. It leaves no thread and no reply
 -- awaited, and its job held.
