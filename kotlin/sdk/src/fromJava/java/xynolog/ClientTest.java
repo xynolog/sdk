@@ -26,6 +26,7 @@ import xynolog.http.HttpTransport;
 import xynolog.identifiers.AnnotationId;
 import xynolog.identifiers.JobId;
 import xynolog.identifiers.ResourceId;
+import xynolog.mediatypes.MediaTypes;
 import xynolog.transport.Heard;
 import xynolog.transport.Upload;
 import xynolog.types.Annotation;
@@ -224,9 +225,10 @@ final class ClientTest {
         try (Opened opened = new Opened()) {
             String source = "{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\",\"representations\":[{\"mediaType\":\"text/markdown\",\"rel\":\"display\"}]}";
             opened.gateway.answer = body -> reply("yield:clone-resource-result", "{\"response\":{\"sourceResource\":" + source + ",\"expiresAt\":\"2030-01-01T00:00:00.000Z\"}}", body);
-            assertEquals(new ResourceId("res-2"), opened.client.getYield().createFromTokenFuture(CreateFromTokenOptions.builder("tok-1", "A Copy", "hello").build()).get(10, SECONDS).getResourceId());
+            String place = "file://drafts/" + MediaTypes.storageFileName("Second", MediaTypes.cloneFormat("text/markdown"));
+            assertEquals(new ResourceId("res-2"), opened.client.getYield().createFromTokenFuture(CreateFromTokenOptions.builder("tok-1", "A Copy", "hello", place).build()).get(10, SECONDS).getResourceId());
             String sent = new String(opened.gateway.uploaded.get(10, SECONDS), UTF_8);
-            assertTrue(sent.contains("file://a-copy.md") && sent.contains("text/markdown") && sent.contains("tok-1"), sent);
+            assertTrue(sent.contains("file://drafts/second.md") && sent.contains("text/markdown") && sent.contains("tok-1"), sent);
         }
     }
 

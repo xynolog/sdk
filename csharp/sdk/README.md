@@ -439,8 +439,11 @@ count, with a length only where every source states one.
 What a file was made with is the `Instrument` of its own request: `PutBinaryRequest`'s is the display's, and each
 `PutRepresentationRequest`'s is that file's alone. `CreateFromTokenOptions`' is what a clone was made with.
 
-`Yield.CreateFromTokenAsync` reads the source first and uploads the copy in a
-format that can be authored, using plain text for other formats.
+`Yield.CreateFromTokenAsync` reads the source first and uploads the copy to the
+`StorageUri` its options name, in a format that can be authored, using plain text
+for other formats. `MediaTypes.CloneFormat` is that rule, and
+`MediaTypes.StorageFileName` makes a file name of a title in a format, for a
+program that proposes a place.
 
 ## Several knowledge bases
 

@@ -7741,7 +7741,7 @@ impl CreateAnnotationRequest {
 schema!(CreateAnnotationRequest);
 held!(CreateAnnotationRequest);
 
-/// What creating a resource from a clone token is told: the token, the clone's name and text, what it was made with, and whether the source is archived once the clone exists.
+/// What creating a resource from a clone token is told: the token, the clone's name and text, where its text goes, what it was made with, and whether the source is archived once the clone exists.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateFromTokenOptions {
@@ -7749,6 +7749,9 @@ pub struct CreateFromTokenOptions {
     pub name: String,
     /// The clone's text, uploaded as its content.
     pub content: String,
+    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.
+    #[serde(rename = "storageUri")]
+    pub storage_uri: String,
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
@@ -7763,11 +7766,13 @@ impl CreateFromTokenOptions {
         token: impl Into<String>,
         name: impl Into<String>,
         content: impl Into<String>,
+        storage_uri: impl Into<String>,
     ) -> Self {
         Self {
             token: token.into(),
             name: name.into(),
             content: content.into(),
+            storage_uri: storage_uri.into(),
             instrument: None,
             archive_original: None,
         }

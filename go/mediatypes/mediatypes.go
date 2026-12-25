@@ -89,9 +89,11 @@ func CloneFormat(source string) Row {
 	return plainText
 }
 
-// StorageFileName is the name a resource's content is stored under: its
-// title in lower case, every run of characters that are not a to z or 0 to 9
-// made one hyphen, none at either end, and then the format's extension.
+// StorageFileName is a file name made from a resource's title, for whoever
+// proposes where its content goes: the title in lower case, every run of
+// characters that are not a to z or 0 to 9 made one hyphen, none at either
+// end, and then the format's extension. A title with nothing to keep gives
+// the extension alone, a hidden file's name, which a knowledge base refuses.
 func StorageFileName(name string, format Row) string {
 	var kept []rune
 	for _, character := range lowered(name) {
@@ -118,12 +120,6 @@ func lowered(text string) string {
 		out.WriteRune(unicode.ToLower(character))
 	}
 	return out.String()
-}
-
-// StorageURI is the file:// URI of StorageFileName: where the content is
-// stored, at the root of the working tree.
-func StorageURI(name string, format Row) string {
-	return "file://" + StorageFileName(name, format)
 }
 
 // TextSourceOf is where the text of a resource of format comes from; the

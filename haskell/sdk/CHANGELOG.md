@@ -180,10 +180,9 @@ the coming release's, and gathers its changes as they land.
   gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `Yield.resource` fails for such a place, and a generation that names one fails
-  once its content is made. `Yield.createFromToken` fails for a title with no
-  letter a to z and no digit, whose clone would be stored under the extension
-  alone, such as `.md`. `Xynolog.ServiceTexts` gains the words of the refusal,
+  `Yield.resource` and `Yield.createFromToken` fail for such a place, and a
+  generation that names one fails once its content is made.
+  `Xynolog.ServiceTexts` gains the words of the refusal,
   `archivistMessagesRefusalsStorageUriHidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
@@ -225,6 +224,14 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsGeneratorNotExecutor`,
   `archivistMessagesRefusalsMultiAgentAnnotation` and
   `archivistMessagesRefusalsMultiAgentCreate`.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `CreateFromTokenOptions` has a
+  `createFromTokenOptionsStorageUri`, after its content, and
+  `Yield.createFromToken` sends it as it is given. The SDK made the place from
+  the clone's title, at the root of the working tree, so two clones with one
+  title shared a file, and a title with no letter a to z and no digit failed.
+  `storageFileName` of `Xynolog.MediaTypes` makes a file name from a title, for
+  a program that proposes a place.
 
 ## 0.8.4
 

@@ -5,7 +5,7 @@ use super::follow::{Delegation, Following, follow};
 use crate::channels::{Empty, YieldClone, YieldCloneResourceRequested, YieldCloneTokenRequested};
 use crate::client::Links;
 use crate::errors::XynologError;
-use crate::media_types::{clone_format, derive_storage_uri};
+use crate::media_types::clone_format;
 use crate::prelude::YieldNamespace;
 use crate::resources::primary_media_type;
 use crate::timing::{
@@ -110,15 +110,14 @@ impl YieldNamespace for Yield {
 
     /// Create a resource as a clone of the one `options.token` was made
     /// from. The source is read first; the clone's content then goes by the
-    /// upload path, in the format its source's allows
-    /// (`media_types::clone_format`) and under a name made from its own.
+    /// upload path to `options.storage_uri`, in the format its source's allows
+    /// (`media_types::clone_format`).
     async fn create_from_token(
         &self,
         options: CreateFromTokenOptions,
     ) -> Result<CreateResourceResponse, XynologError> {
         let source = self.from_token(&options.token).await?;
         let format = clone_format(primary_media_type(&source));
-        let storage_uri = derive_storage_uri(&options.name, format);
         let created = self
             .content
             .put_binary(PutBinaryRequest {
@@ -129,7 +128,7 @@ impl YieldNamespace for Yield {
                     options.name,
                     byte_source_of(options.content),
                     format.media_type,
-                    storage_uri,
+                    options.storage_uri,
                 )
             })
             .await?;

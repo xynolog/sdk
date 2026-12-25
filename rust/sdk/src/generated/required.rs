@@ -6451,7 +6451,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "CreateFromTokenOptions",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["token", "name", "content"],
+            required: &["token", "name", "content", "storageUri"],
             members: &[
                 ("archiveOriginal", of(&[Kind::Boolean])),
                 ("content", of(&[Kind::String])),
@@ -6465,9 +6465,17 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("name", of(&[Kind::String])),
+                ("storageUri", of(&[Kind::String])),
                 ("token", of(&[Kind::String])),
             ],
-            closed: Some(&["archiveOriginal", "content", "instrument", "name", "token"]),
+            closed: Some(&[
+                "archiveOriginal",
+                "content",
+                "instrument",
+                "name",
+                "storageUri",
+                "token",
+            ]),
             ..NONE
         },
     ),

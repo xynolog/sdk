@@ -137,6 +137,7 @@ module Create_from_token_options : sig
     token : string;
     name : string;
     content : string;
+    storage_uri : string;
     instrument : [ `Instrument ] Models.t list option;
     archive_original : bool option;
   }

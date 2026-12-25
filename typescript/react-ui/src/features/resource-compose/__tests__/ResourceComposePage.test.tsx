@@ -167,6 +167,7 @@ describe('ResourceComposePage', () => {
         cloneData: {
           sourceResource: originalResource,
           sourceContent: 'Original content',
+          sourceFolderNames: ['original-resource.txt'],
         },
       });
       renderWithProviders(<ResourceComposePage {...props} />);
@@ -181,6 +182,7 @@ describe('ResourceComposePage', () => {
         cloneData: {
           sourceResource: originalResource,
           sourceContent: 'Original content',
+          sourceFolderNames: ['original-resource.txt'],
         },
       });
       renderWithProviders(<ResourceComposePage {...props} />);
@@ -194,12 +196,41 @@ describe('ResourceComposePage', () => {
       expect(editor.value).toBe('Original content');
     });
 
+    it('starts at a free place beside the source, and saves there', async () => {
+      const onSaveResource = vi.fn().mockResolvedValue(undefined);
+      const props = createMockProps({
+        mode: 'clone',
+        cloneData: {
+          sourceResource: originalResource,
+          sourceContent: 'Original content',
+          sourceFolderNames: ['original-resource.txt'],
+        },
+        onSaveResource,
+      });
+      renderWithProviders(<ResourceComposePage {...props} />);
+
+      expect(screen.getByLabelText('Save location')).toHaveValue(
+        'original-resource-2.txt',
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Save Cloned Resource' }),
+      );
+      await waitFor(() =>
+        expect(onSaveResource).toHaveBeenCalledWith(
+          expect.objectContaining({
+            storageUri: 'file://original-resource-2.txt',
+          }),
+        ),
+      );
+    });
+
     it('shows archive original checkbox', () => {
       const props = createMockProps({
         mode: 'clone',
         cloneData: {
           sourceResource: originalResource,
           sourceContent: 'Original content',
+          sourceFolderNames: ['original-resource.txt'],
         },
       });
       renderWithProviders(<ResourceComposePage {...props} />);
@@ -215,6 +246,7 @@ describe('ResourceComposePage', () => {
         cloneData: {
           sourceResource: originalResource,
           sourceContent: 'Original content',
+          sourceFolderNames: ['original-resource.txt'],
         },
       });
       renderWithProviders(<ResourceComposePage {...props} />);

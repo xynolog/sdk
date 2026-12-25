@@ -21,7 +21,7 @@ public func mediaTypeForExtension(_ ext: String) -> String? {
   let stated = extensionAliases[dotted] ?? dotted
   return mediaTypes.first { $0.extension == stated }?.mediaType
 }
-/// The name content is stored under, or nil for a format the registry has no row for.
+/// A file name made from a resource's title, for whoever proposes where its content goes, or nil for a format the registry has no row for. A title with no letter a to z and no digit gives the extension alone, a hidden file's name, which a knowledge base refuses.
 public func storageFileName(_ name: String, format: String) -> String? {
   guard let fileExtension = extensionForMediaType(format) else { return nil }
   var slug = ""
@@ -37,10 +37,6 @@ public func storageFileName(_ name: String, format: String) -> String? {
   }
   if slug.hasSuffix("-") { slug.removeLast() }
   return slug + fileExtension
-}
-/// Where content is stored, at the root of the working tree, or nil for a format the registry has no row for.
-public func storageURI(_ name: String, format: String) -> String? {
-  storageFileName(name, format: format).map { "file://" + $0 }
 }
 public func textSourceOf(_ format: String) -> TextSource {
   let base = baseMediaType(format)

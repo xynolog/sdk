@@ -9,8 +9,14 @@ import type { StateUnit } from '@xynolog/core';
 import type { ShellStateUnit } from '../../../state/shell-state-unit';
 import { trackList, type ListState } from '../../../state/list-state';
 import type { XynologSession } from '@xynolog/sdk';
-import { decodeWithCharset, extensionForMediaType } from '@xynolog/core';
+import {
+  decodeWithCharset,
+  extensionForMediaType,
+  folderOf,
+  getStorageUri,
+} from '@xynolog/core';
 import type { UploadProgress } from '@xynolog/sdk';
+import { entryAt } from './clone-place';
 
 export type ComposeMode = 'new' | 'clone';
 
@@ -22,6 +28,8 @@ export interface ComposeParams {
 export interface CloneData {
   sourceResource: ResourceDescriptor;
   sourceContent: string;
+  /** The names in the source's folder, its own file's among them. */
+  sourceFolderNames: string[];
 }
 
 export interface SaveResourceParams {
@@ -89,9 +97,13 @@ export function createComposePageStateUnit(
           const { data, contentType } =
             await client.browse.resourceRepresentation(rId);
           const content = decodeWithCharset(data, contentType);
+          const { entries } = await client.browse.files(
+            folderOf(getStorageUri(tokenResult)) || undefined,
+          );
           cloneData$.next({
             sourceResource: tokenResult,
             sourceContent: content,
+            sourceFolderNames: entries.map((entry) => entry.name),
           });
         }
       } catch {
@@ -105,10 +117,19 @@ export function createComposePageStateUnit(
 
   const save = async (saveParams: SaveResourceParams): Promise<string> => {
     if (saveParams.mode === 'clone') {
+      const { storageUri } = saveParams;
+      // An upload replaces the file at its place, which may be the source's.
+      const held = await entryAt(client, storageUri.replace('file://', ''));
+      if (held !== undefined) {
+        throw new Error(
+          `There is already a ${held.type === 'dir' ? 'folder' : 'file'} at file://${held.path}. Choose another save location.`,
+        );
+      }
       const response = await client.yield.createFromToken({
         token: params.token!,
         name: saveParams.name,
         content: saveParams.content!,
+        storageUri,
         archiveOriginal: saveParams.archiveOriginal ?? true,
       });
       return response.resourceId;

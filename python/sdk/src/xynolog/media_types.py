@@ -3,8 +3,8 @@
 The table is `protocol/specs/src/media-types/registry.json`
 (`xynolog.media_types_table`), and the rules are the ones
 `protocol/specs/src/media-types/cases.json` holds in every SDK: the format a clone
-takes, the name content is stored under, and where a type's text comes from,
-with what follows from that.
+takes, the file name a title makes, and where a type's text comes from, with
+what follows from that.
 """
 
 from typing import Final, assert_never
@@ -17,7 +17,6 @@ __all__ = [
     "clone_format",
     "derives_text_of",
     "storage_file_name",
-    "storage_uri",
     "text_source_of",
     "yields_geometry_of",
 ]
@@ -50,11 +49,12 @@ def clone_format(source: str | None) -> MediaType:
 
 
 def storage_file_name(name: str, format: MediaType) -> str:
-    """The name a resource's content is stored under.
+    """A file name made from a resource's title, for whoever proposes where its content goes.
 
-    Its title in lower case, every run of characters that are not a to z or 0
+    The title in lower case, every run of characters that are not a to z or 0
     to 9 made one hyphen, none at either end, and then the format's
-    extension.
+    extension. A title with nothing to keep gives the extension alone, a
+    hidden file's name, which a knowledge base refuses.
     """
     kept: list[str] = []
     for character in name.lower():
@@ -63,11 +63,6 @@ def storage_file_name(name: str, format: MediaType) -> str:
         elif not kept or kept[-1] != "-":
             kept.append("-")
     return "".join(kept).strip("-") + format.extension
-
-
-def storage_uri(name: str, format: MediaType) -> str:
-    """The `file://` URI of `storage_file_name`: where the content is stored, at the root of the working tree."""
-    return f"file://{storage_file_name(name, format)}"
 
 
 def text_source_of(format: str) -> TextSource:

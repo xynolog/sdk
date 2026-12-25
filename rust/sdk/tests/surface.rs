@@ -461,6 +461,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                     options.text("token"),
                     options.text("name"),
                     options.text("content"),
+                    options.text("storageUri"),
                 )
             };
             go!(client.yield_.create_from_token(options))

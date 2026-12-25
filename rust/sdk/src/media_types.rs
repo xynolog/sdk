@@ -104,9 +104,11 @@ pub fn clone_format(source: Option<&str>) -> &'static MediaTypeCapabilities {
         .unwrap_or(&PLAIN_TEXT)
 }
 
-/// The name a resource's content is stored under: its title in lower case,
-/// every run of characters that are not a to z or 0 to 9 made one hyphen,
-/// none at either end, and then the format's extension.
+/// A file name made from a resource's title, for whoever proposes where its
+/// content goes: the title in lower case, every run of characters that are not
+/// a to z or 0 to 9 made one hyphen, none at either end, and then the format's
+/// extension. A title with nothing to keep gives the extension alone, a hidden
+/// file's name, which a knowledge base refuses.
 pub fn storage_file_name(name: &str, format: &MediaTypeCapabilities) -> String {
     let mut slug = String::new();
     for c in name.to_lowercase().chars() {
@@ -119,10 +121,4 @@ pub fn storage_file_name(name: &str, format: &MediaTypeCapabilities) -> String {
     let slug = slug.strip_prefix('-').unwrap_or(&slug);
     let slug = slug.strip_suffix('-').unwrap_or(slug);
     format!("{slug}{}", format.extension)
-}
-
-/// The `file://` URI of `storage_file_name`: where the content is stored, at
-/// the root of the working tree.
-pub fn derive_storage_uri(name: &str, format: &MediaTypeCapabilities) -> String {
-    format!("file://{}", storage_file_name(name, format))
 }

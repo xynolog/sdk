@@ -153,10 +153,10 @@ the coming release's, and gathers its changes as they land.
   with no code the SDK knows were. `unauthorized` and `none-pending` were
   `probeUnreachable`, as `peer-unavailable` still is: it says that no service is
   connected to answer.
-- **Breaking:** `extensionForMediaType`, `storageFileName` and `storageURI`
-  answer `nil` for a media type the registry has no row for, where they
-  answered `.dat`, which no row states, or a name that ended in it. A caller
-  that must name content of any type gives the extension itself.
+- **Breaking:** `extensionForMediaType` and `storageFileName` answer `nil` for a
+  media type the registry has no row for, where they answered `.dat`, which no
+  row states, or a name that ended in it. A caller that must name content of any
+  type gives the extension itself.
 - GIF, WebP, SVG, BMP, TIFF and ICO are viewed and annotated as PNG and JPEG are
   (Protocol 9068158, protocol#282): in `mediaTypes` the `render` of each is
   `image` and its `anchoring` `spatial`, where both were `none`.
@@ -171,11 +171,9 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsUnarchiveWithoutFile` is gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `yield.resource` fails for such a place, and a generation that names one fails
-  once its content is made. `yield.createFromToken` fails for a title with no
-  letter a to z and no digit, whose clone would be stored under the extension
-  alone, such as `.md`. The service texts gain the words of the refusal,
-  `archivistMessagesRefusalsStorageUriHidden`.
+  `yield.resource` and `yield.createFromToken` fail for such a place, and a
+  generation that names one fails once its content is made. The service texts
+  gain the words of the refusal, `archivistMessagesRefusalsStorageUriHidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `GatewayRequestHeader` names its headers `range` and `ifRange`,
@@ -215,6 +213,13 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsGeneratorNotExecutor`,
   `archivistMessagesRefusalsMultiAgentAnnotation` and
   `archivistMessagesRefusalsMultiAgentCreate`.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `CreateFromTokenOptions` requires a `storageUri`, after
+  `content`, and `yield.createFromToken` sends it as it is given. The SDK made
+  the place from the clone's title, at the root of the working tree, so two
+  clones with one title shared a file, and a title with no letter a to z and no
+  digit failed. `storageURI`, which made it, is gone. `storageFileName` still
+  makes a file name from a title, for a program that proposes a place.
 
 ### Fixed
 

@@ -203,11 +203,9 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsUnarchiveWithoutFile` is gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `yield.resource` fails for such a place, and a generation that names one fails
-  once its content is made. `yield.createFromToken` fails for a title with no
-  letter a to z and no digit, whose clone would be stored under the extension
-  alone, such as `.md`. `service-texts` gains the words of the refusal,
-  `archivistMessagesRefusalsStorageUriHidden`.
+  `yield.resource` and `yield.createFromToken` fail for such a place, and a
+  generation that names one fails once its content is made. `service-texts`
+  gains the words of the refusal, `archivistMessagesRefusalsStorageUriHidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `gatewayRequestHeaders` names its headers `range` and `ifRange`,
@@ -248,6 +246,19 @@ the coming release's, and gathers its changes as they land.
   attributes a resource to those its `wasAttributedTo` names alone. The entry of
   an annotation, a tag's and a reference's too, names its author, and its maker
   only where that is another.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `CreateFromTokenOptions` requires a `storageUri`, and
+  `yield.createFromToken` sends it as it is given. The SDK made the place from
+  the clone's title, at the root of the working tree, so two clones with one
+  title shared a file, and a title with no letter a to z and no digit failed.
+  `deriveStorageUri`, which made it, is gone. `storageFileName` still makes a
+  file name from a title, for a program that proposes a place.
+- **Breaking:** the compose page saves a clone at its save location, which it
+  dropped. It proposes a free name beside the source, such as
+  `my-document-2.md`, with the extension of the format the clone is stored in,
+  and `ComposePageStateUnit`'s `save` fails for a place where there is a file or
+  a folder already. `CloneData` has `sourceFolderNames`, the names in the
+  source's folder, which a program that makes a `CloneData` gives.
 
 ### Fixed
 

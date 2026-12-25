@@ -222,7 +222,7 @@
     "lib/mcp_tools.ml": "b6cb891a300252e79ba40b1f854d5bbf9daae0254f640c907d8f1cf73847ef47",
     "lib/media_facts.ml": "6a711323b0446fcec1e794435208d90161e96871e769bd3a3fb445e81bd75d75",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
-    "lib/media_types.mli": "90accb26e8fc2de4216f2cc8b1345cde8c33810503853d84850c30f4129d93da",
+    "lib/media_types.mli": "7be8e0b1bb37da703176f1b865b55ae67849a7325cb9187cbdf8a23f1e269ce4",
     "lib/models.ml": "639c861c86b605af70440968c8a0a6d0a53fcee53831e9e3235fb22177e85f28",
     "lib/models.mli": "acecd280139fa80b42a76d54b1537657ef8b3e2ad001d6563bd764c6bc086a08",
     "lib/namespace_types.ml": "72a705f62d72419e6c0e4561a850357406a3c1747cf8a2fbb2389dfdf96e66c1",
@@ -237,8 +237,8 @@
     "lib/queued_job.ml": "5d046d147e63729114abc4567dc2ee15c2b0bd2e3648014ae56c52a90e7f9bb8",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "b1f8ba3c34814fd40fa607ff85355e51f7ae863f213bd160248c9e230692fb28",
-    "lib/records.mli": "672f116f92c0f9141e49945c27018026b66ef6f9463356b27b72f25d68ab5561",
+    "lib/records.ml": "40bb1a2c2f87aa529143d0519cf0c9821a042e4cf1a0c889aba1918a0b16037d",
+    "lib/records.mli": "6ef49d6be7a830d614582de9b6e7b37a9b7d97d0cf048b0bd7501a79fa5eb142",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -257,7 +257,7 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "115cb526ee24ce5464ae0652d194ad343389f7fab97d8e2c195f9fb539ef3a32",
+    "lib/schema_shapes.ml": "08f8d0a2280c27f6499df185fd8c6af432d1c23180e4ce552839bc8ea075cda6",
     "lib/schema_texts.ml": "98dcc9f30b77cc543c2cd54bc3351f9e4fb99cbd35f7bc0763ee66af90b12699",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
@@ -333,7 +333,7 @@
     "lib/worker_messages.ml": "07f30401b2b62ff93fad760ad071f3418e1812bfa9db14239fcc7a53896d54f3",
     "lib/xynolog.ml": "ea1c0c57ceffafa9f66340092cf5e400140eb315c3a28495e2935c9c6cb71147",
     "lib/xynolog.mli": "b2b0882be6797bd156c59bf2e0555e1db9fa55d42b5622a303883f2a9a9e67b7",
-    "lib/yield.ml": "eb8423de365fa0d1c47c50e442e517a2df438f7135b4227990dc01e8d1ca4513",
+    "lib/yield.ml": "b2b10f5af36344636af49c1955f2828e4ced9f165ea2b28b26893ae05362de69",
     "lib/yield.mli": "b5975c6ad32d98d2ef4164a90fa690f17894ce3ec922c1600976cd4d2634bf0f",
     "lib/yield_state.ml": "522167aacfe71d082def2868fba07d08acaa61dd66f8ff9e55e61f799974156b",
     "lib/yield_state.mli": "e907af950156dadbd822c89f9a93004978c9023b1490df6f172ec32ed844324d",
@@ -10422,17 +10422,18 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Create_from_token_options",
-      "declaration": "module Create_from_token_options :\n  sig\n    type t = {\n      token : string;\n      name : string;\n      content : string;\n      instrument : [ `Instrument ] Xynolog__.Models.t list option;\n      archive_original : bool option;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+      "declaration": "module Create_from_token_options :\n  sig\n    type t = {\n      token : string;\n      name : string;\n      content : string;\n      storage_uri : string;\n      instrument : [ `Instrument ] Xynolog__.Models.t list option;\n      archive_original : bool option;\n    }\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Create_from_token_options.t",
-      "declaration": "type t = {\n  token : string;\n  name : string;\n  content : string;\n  instrument : [ `Instrument ] Xynolog__.Models.t list option;\n  archive_original : bool option;\n}",
+      "declaration": "type t = {\n  token : string;\n  name : string;\n  content : string;\n  storage_uri : string;\n  instrument : [ `Instrument ] Xynolog__.Models.t list option;\n  archive_original : bool option;\n}",
       "representation": "record",
       "fields": [
         "token",
         "name",
         "content",
+        "storage_uri",
         "instrument",
         "archive_original"
       ]

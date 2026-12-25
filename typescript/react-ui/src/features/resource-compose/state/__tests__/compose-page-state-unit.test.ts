@@ -4,6 +4,7 @@ import { sessionOf } from '../../../../__tests__/test-client';
 import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import type { XynologClient } from '@xynolog/sdk';
+import { AccessToken } from '@xynolog/core';
 import type { ShellStateUnit } from '../../../../state/shell-state-unit';
 import {
   createComposePageStateUnit,
@@ -33,7 +34,7 @@ function mockClient(
   overrides: {
     entityTypes$?: BehaviorSubject<string[] | undefined>;
     fromToken?: ReturnType<typeof vi.fn>;
-    getResourceRepresentation?: ReturnType<typeof vi.fn>;
+    files?: ReturnType<typeof vi.fn>;
     createFromToken?: ReturnType<typeof vi.fn>;
     resource?: ReturnType<typeof vi.fn>;
     body?: ReturnType<typeof vi.fn>;
@@ -45,6 +46,13 @@ function mockClient(
   return {
     browse: {
       entityTypes: () => asStates(entityTypes$.asObservable()),
+      files:
+        overrides.files ??
+        vi.fn().mockResolvedValue({ path: '.', entries: [] }),
+      resourceRepresentation: vi.fn().mockResolvedValue({
+        data: new TextEncoder().encode('source content'),
+        contentType: 'text/plain',
+      }),
     },
     yield: {
       fromToken:
@@ -61,12 +69,6 @@ function mockClient(
     bind: {
       body: overrides.body ?? vi.fn().mockResolvedValue(undefined),
     },
-    getResourceRepresentation:
-      overrides.getResourceRepresentation ??
-      vi.fn().mockResolvedValue({
-        data: new TextEncoder().encode('source content'),
-        contentType: 'text/plain',
-      }),
   } as unknown as XynologClient;
 }
 
@@ -167,7 +169,7 @@ describe('createComposePageStateUnit', () => {
     stateUnit.dispose();
   });
 
-  it('save in clone mode calls yield.createFromToken', async () => {
+  it('a clone goes to the save location, as it is given', async () => {
     const createFromToken = vi
       .fn()
       .mockResolvedValue({ resourceId: 'cloned-1' });
@@ -183,13 +185,89 @@ describe('createComposePageStateUnit', () => {
     const id = await stateUnit.save({
       mode: 'clone',
       name: 'Cloned',
-      storageUri: '/docs/cloned.md',
+      storageUri: 'file://drafts/second.md',
       content: 'cloned content',
       language: 'en',
     });
 
     expect(id).toBe('cloned-1');
-    expect(createFromToken).toHaveBeenCalledOnce();
+    expect(createFromToken).toHaveBeenCalledExactlyOnceWith({
+      token: 'tok-abc',
+      name: 'Cloned',
+      content: 'cloned content',
+      storageUri: 'file://drafts/second.md',
+      archiveOriginal: true,
+    });
+
+    stateUnit.dispose();
+  });
+
+  it('a clone is not sent to a place that is taken, whose file it would replace', async () => {
+    const createFromToken = vi.fn();
+    const stateUnit = createComposePageStateUnit(
+      sessionOf(
+        mockClient({
+          createFromToken,
+          files: vi.fn().mockResolvedValue({
+            path: '.',
+            entries: [{ type: 'file', name: 'taken.md', path: 'taken.md' }],
+          }),
+        }),
+      ),
+      mockBrowse(),
+      { mode: 'clone', token: 'tok-abc' },
+    );
+
+    await expect(
+      stateUnit.save({
+        mode: 'clone',
+        name: 'Taken',
+        storageUri: 'file://taken.md',
+        content: 'cloned content',
+        language: 'en',
+      }),
+    ).rejects.toThrow('file://taken.md');
+    expect(createFromToken).not.toHaveBeenCalled();
+
+    stateUnit.dispose();
+  });
+
+  it('a clone comes with the names its source’s folder holds', async () => {
+    const files = vi.fn().mockResolvedValue({
+      path: 'notes',
+      entries: [
+        { type: 'file', name: 'plan.md', path: 'notes/plan.md' },
+        { type: 'dir', name: 'q3', path: 'notes/q3' },
+      ],
+    });
+    const stateUnit = createComposePageStateUnit(
+      sessionOf(
+        mockClient({
+          files,
+          fromToken: vi.fn().mockResolvedValue({
+            '@id': 'src-1',
+            name: 'Plan',
+            representations: [
+              {
+                mediaType: 'text/markdown',
+                rel: 'display',
+                storageUri: 'file://notes/plan.md',
+              },
+            ],
+          }),
+        }),
+      ),
+      mockBrowse(),
+      { mode: 'clone', token: 'tok-abc' },
+      AccessToken('access'),
+    );
+
+    const clone = await firstValueFrom(
+      stateUnit.cloneData$.pipe(filter((data) => data !== null)),
+    );
+    expect(clone.sourceContent).toBe('source content');
+    expect(clone.sourceFolderNames).toEqual(['plan.md', 'q3']);
+    expect(files).toHaveBeenCalledWith('notes');
 
     stateUnit.dispose();
   });

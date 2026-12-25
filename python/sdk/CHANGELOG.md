@@ -173,11 +173,10 @@ the coming release's, and gathers its changes as they land.
   `archivist_messages_refusals_unarchive_without_file` is gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `yield_.resource` fails for such a place, and a generation that names one
-  fails once its content is made. `yield_.create_from_token` fails for a title
-  with no letter a to z and no digit, whose clone would be stored under the
-  extension alone, such as `.md`. `xynolog.service_texts` gains the words of the
-  refusal, `archivist_messages_refusals_storage_uri_hidden`.
+  `yield_.resource` and `yield_.create_from_token` fail for such a place, and a
+  generation that names one fails once its content is made.
+  `xynolog.service_texts` gains the words of the refusal,
+  `archivist_messages_refusals_storage_uri_hidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `xynolog.http.gateway_http` names its headers: `REQUEST_HEADER_RANGE`,
@@ -214,6 +213,14 @@ the coming release's, and gathers its changes as they land.
   `archivist_messages_refusals_generator_not_executor`,
   `archivist_messages_refusals_multi_agent_annotation` and
   `archivist_messages_refusals_multi_agent_create`.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `CreateFromTokenOptions` requires a `storage_uri`, and
+  `yield_.create_from_token` sends it as it is given. The SDK made the place
+  from the clone's title, at the root of the working tree, so two clones with
+  one title shared a file, and a title with no letter a to z and no digit
+  failed. `xynolog.media_types.storage_uri`, which made it, is gone.
+  `storage_file_name` still makes a file name from a title, for a program that
+  proposes a place.
 
 ## 0.8.4
 

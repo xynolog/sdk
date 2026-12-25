@@ -5748,12 +5748,19 @@ class CreateAnnotationRequest(WireModel, frozen=True):
 
 class CreateFromTokenOptions(WireModel, frozen=True, extra="forbid"):
     """
-    What creating a resource from a clone token is told: the token, the clone's name and text, what it was made with, and whether the source is archived once the clone exists.
+    What creating a resource from a clone token is told: the token, the clone's name and text, where its text goes, what it was made with, and whether the source is archived once the clone exists.
     """
 
     token: str
     name: str
     content: Annotated[str, Field(description="The clone's text, uploaded as its content.")]
+    storage_uri: Annotated[
+        str,
+        Field(
+            alias="storageUri",
+            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.",
+        ),
+    ]
     instrument: Annotated[
         list[Instrument] | None,
         Field(

@@ -8,7 +8,6 @@ import type {
 } from '@xynolog/core';
 import {
   cloneFormat,
-  deriveStorageUri,
   getPrimaryRepresentation,
   lengthOf,
   sourcesOf,
@@ -212,15 +211,15 @@ export class Yield implements YieldNamespace {
     // The clone's bytes ride the upload path, never the bus: fetch the
     // source, apply the clone-format gate (authorable sources keep their base
     // type, everything else falls back to text/plain), and put the bytes with
-    // the token — the Archivist stores them and routes creation through
-    // `yield:clone-create`.
+    // the token at the place the caller names — the Archivist stores them and
+    // routes creation through `yield:clone-create`.
     const source = await this.fromToken(options.token);
     const format = cloneFormat(getPrimaryRepresentation(source)?.mediaType);
     return this.content.putBinary({
       name: options.name,
       file: new Blob([options.content], { type: format }),
       format,
-      storageUri: deriveStorageUri(options.name, format),
+      storageUri: options.storageUri,
       cloneToken: options.token,
       ...doneWith(options.instrument),
       ...(options.archiveOriginal !== undefined

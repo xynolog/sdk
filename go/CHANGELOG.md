@@ -171,11 +171,9 @@ the coming release's, and gathers its changes as they land.
   `ArchivistMessagesRefusalsUnarchiveWithoutFile` is gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `Yield.Resource` fails for such a place, and a generation that names one fails
-  once its content is made. `Yield.CreateFromToken` fails for a title with no
-  letter a to z and no digit, whose clone would be stored under the extension
-  alone, such as `.md`. `servicetexts` gains the words of the refusal,
-  `ArchivistMessagesRefusalsStorageUriHidden`.
+  `Yield.Resource` and `Yield.CreateFromToken` fail for such a place, and a
+  generation that names one fails once its content is made. `servicetexts` gains
+  the words of the refusal, `ArchivistMessagesRefusalsStorageUriHidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `RequestHeaderRange`, `RequestHeaderIfRange`, `ResponseHeaderAcceptRanges`,
@@ -217,6 +215,14 @@ the coming release's, and gathers its changes as they land.
   `ArchivistMessagesRefusalsGeneratorNotExecutor`,
   `ArchivistMessagesRefusalsMultiAgentAnnotation` and
   `ArchivistMessagesRefusalsMultiAgentCreate`.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `api.CreateFromTokenOptions` has a `StorageUri`, which
+  `Yield.CreateFromToken` sends as it is given, and a call that gives none is
+  refused. The SDK made the place from the clone's title, at the root of the
+  working tree, so two clones with one title shared a file, and a title with no
+  letter a to z and no digit failed. `mediatypes.StorageURI`, which made it, is
+  gone. `mediatypes.StorageFileName` still makes a file name from a title, for a
+  program that proposes a place.
 
 ## 0.8.4
 

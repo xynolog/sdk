@@ -12,5 +12,7 @@ val yields_geometry : string -> bool
 val derives_text : string -> bool
 
 val storage_file_name : name:string -> format:string -> string option
-(** The name content is stored under, or none for a format the registry has no
-    row for. *)
+(** A file name made from a resource's title, for whoever proposes where its
+    content goes, or none for a format the registry has no row for. A title with
+    no letter a to z and no digit gives the extension alone, a hidden file's
+    name, which a knowledge base refuses. *)

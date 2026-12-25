@@ -8169,25 +8169,29 @@ public struct CreateFromTokenOptions: Codable, Sendable, Hashable {
   public var token: String
   public var name: String
   public var content: String
+  public var storageUri: String
   public var instrument: [Instrument]?
   public var archiveOriginal: Bool?
   public init(
-    token: String, name: String, content: String, instrument: [Instrument]? = nil,
-    archiveOriginal: Bool? = nil
+    token: String, name: String, content: String, storageUri: String,
+    instrument: [Instrument]? = nil, archiveOriginal: Bool? = nil
   ) {
     self.token = token
     self.name = name
     self.content = content
+    self.storageUri = storageUri
     self.instrument = instrument
     self.archiveOriginal = archiveOriginal
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["token", "name", "content", "instrument", "archiveOriginal"], in: "CreateFromTokenOptions")
+      ["token", "name", "content", "storageUri", "instrument", "archiveOriginal"],
+      in: "CreateFromTokenOptions")
     self.token = try c.value("token")
     self.name = try c.value("name")
     self.content = try c.value("content")
+    self.storageUri = try c.value("storageUri")
     self.instrument = try c.ifPresent("instrument")
     self.archiveOriginal = try c.ifPresent("archiveOriginal")
   }
@@ -8196,6 +8200,7 @@ public struct CreateFromTokenOptions: Codable, Sendable, Hashable {
     try c.encode(self.token, as: "token")
     try c.encode(self.name, as: "name")
     try c.encode(self.content, as: "content")
+    try c.encode(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.archiveOriginal, as: "archiveOriginal")
   }
@@ -34444,12 +34449,13 @@ internal let requiredSchemas: [String: Shape] = {
       "target": Shape(ref: "AnnotationTarget"),
     ])
   shapes["CreateFromTokenOptions"] = Shape(
-    kinds: [.object], required: ["token", "name", "content"],
+    kinds: [.object], required: ["token", "name", "content", "storageUri"],
     members: [
       "archiveOriginal": Shape(kinds: [.boolean]), "content": Shape(kinds: [.string]),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "name": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
-    ], closed: ["archiveOriginal", "content", "instrument", "name", "token"])
+      "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
+      "token": Shape(kinds: [.string]),
+    ], closed: ["archiveOriginal", "content", "instrument", "name", "storageUri", "token"])
   shapes["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["CursorsPath"] = Shape(kinds: [.string], minLength: 1)

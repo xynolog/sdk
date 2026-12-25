@@ -16,17 +16,20 @@ class MediaTypesTest {
     @TestFactory
     fun aCloneTakesTheFormatTheTableSays(): List<DynamicTest> = table.cloneFormat.map { row ->
         DynamicTest.dynamicTest(row.why) {
-            assertEquals(row.format, cloneFormat(row.source).mediaType)
+            assertEquals(row.format, cloneFormat(row.source))
         }
     }
 
     @TestFactory
-    fun contentIsStoredUnderTheNameTheTableSays(): List<DynamicTest> = table.storageFileName.map { row ->
+    fun aTitleMakesTheFileNameTheTableSays(): List<DynamicTest> = table.storageFileName.map { row ->
         DynamicTest.dynamicTest(row.why) {
-            val kind = checkNotNull(capabilitiesOf(row.format))
-            assertEquals(row.fileName, storageFileName(row.name, kind))
-            assertEquals("file://${row.fileName}", storageUri(row.name, kind))
+            assertEquals(row.fileName, storageFileName(row.name, row.format))
         }
+    }
+
+    @Test
+    fun aTypeTheRegistryHasNoRowForNamesNoFile() {
+        assertNull(storageFileName("Notes", "application/x-unheard-of"))
     }
 
     @TestFactory
