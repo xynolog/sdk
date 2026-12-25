@@ -1,6 +1,7 @@
 (* The gateway's HTTP surface as the OCaml SDK reads it
    (ocaml/sdk/lib/gateway_http.ml): each operation as its method and path,
-   named for its operationId in snake case; the media types each sends and
+   named for its operationId in snake case, and [keyed], each that is asked
+   with an [Idempotency-Key]; the media types each sends and
    answers with, in [Media], stated only where it has a body; each header it
    is asked with, in [Request_header], and each it answers with, in
    [Response_header]; each query parameter, in [Query_parameter]; the members
@@ -93,6 +94,12 @@ let file (m : Model.t) =
          __FILE__)
     (List.map route m.routes
     @ [
+        O.let_ "keyed"
+          (O.list
+             (List.filter_map
+                (fun (r : Model.route) ->
+                  if r.keyed then Some (O.ident (route_name r)) else None)
+                m.routes));
         media m;
         O.module_ "Request_header"
           (List.map (fun h -> O.let_ (header_name h) (O.string h)) m.asked);

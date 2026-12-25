@@ -37,7 +37,9 @@ let route (r : Model.route) =
     ~value:
       (P.call "GatewayRoute"
          [
-           P.keyword "method" (P.Str r.method_); P.keyword "path" (P.Str r.path);
+           P.keyword "method" (P.Str r.method_);
+           P.keyword "path" (P.Str r.path);
+           P.keyword "keyed" (P.Name (if r.keyed then "True" else "False"));
          ])
     (route_name r)
 
@@ -169,11 +171,15 @@ let file (m : Model.t) =
               P.frozen_dataclass "GatewayRoute"
                 ~doc:
                   (P.As_is
-                     "An operation of the gateway: its method, and its path, a \
+                     "An operation of the gateway: its method, its path, a \
                       `{name}` for each\n\
-                      parameter, which the caller fills.")
+                      parameter, which the caller fills, and whether it is \
+                      asked with an\n\
+                      `Idempotency-Key`.")
                 [
-                  P.field "method" (P.Name "str"); P.field "path" (P.Name "str");
+                  P.field "method" (P.Name "str");
+                  P.field "path" (P.Name "str");
+                  P.field "keyed" (P.Name "bool");
                 ];
             ]
             @ List.map route m.routes

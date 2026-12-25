@@ -27,24 +27,27 @@ let constant ?(doc = []) name value =
   decl ~doc [ "public"; "static" ]
     (S.Property { var = false; name; type_ = None; value = Some value })
 
-let route ~type_ ~operation_id ~method_ ~path =
+let property name type_ =
+  decl [ "public" ]
+    (S.Property
+       { var = false; name; type_ = Some (S.Named type_); value = None })
+
+let route ~type_ ~operation_id ~method_ ~path beside =
   constant
     ~doc:(member_docs ("`" ^ operation_id ^ "`."))
     (operation_name operation_id)
     (S.Call
        ( S.Name type_,
-         [
-           { label = Some "method"; value = S.String method_ };
-           { label = Some "path"; value = S.String path };
-         ] ))
+         { label = Some "method"; value = S.String method_ }
+         :: { label = Some "path"; value = S.String path }
+         :: beside ))
 
-let route_table ?(beside = []) ~name ~of_ routes =
+(* The operations [of_] answers, a constant each of the type [name]: its
+   method, its path, and each of [members], what else it states, by its type.
+   *)
+let route_table ?(beside = []) ?(members = []) ~name ~of_ ~doc routes =
   decl
-    ~doc:
-      (docs
-         ("An operation of " ^ of_
-        ^ ": its method, and its path, a `{name}` for each parameter, which \
-           the caller fills."))
+    ~doc:(docs ("An operation of " ^ of_ ^ ": " ^ doc))
     [ "public" ]
     (S.Struct
        {
@@ -53,35 +56,27 @@ let route_table ?(beside = []) ~name ~of_ routes =
          inherits = [ S.Named "Sendable" ];
          layout = S.Lines;
          members =
-           [
-             decl [ "public" ]
-               (S.Property
-                  {
-                    var = false;
-                    name = "method";
-                    type_ = Some (S.Named "String");
-                    value = None;
-                  });
-             decl [ "public" ]
-               (S.Property
-                  {
-                    var = false;
-                    name = "path";
-                    type_ = Some (S.Named "String");
-                    value = None;
-                  });
-           ]
+           property "method" "String" :: property "path" "String"
+           :: List.map (fun (name, type_) -> property name type_) members
            @ List.map
-               (fun (operation_id, method_, path) ->
-                 route ~type_:name ~operation_id ~method_ ~path)
+               (fun (operation_id, method_, path, stated) ->
+                 route ~type_:name ~operation_id ~method_ ~path stated)
                routes
            @ beside;
        })
 
 let routes (m : Model.t) =
   route_table ~name:"GatewayRoute" ~of_:"the gateway"
+    ~doc:
+      "its method, its path, a `{name}` for each parameter, which the caller \
+       fills, and whether it is asked with an `Idempotency-Key`."
+    ~members:[ ("keyed", "Bool") ]
     (List.map
-       (fun (r : Model.route) -> (r.operation_id, r.method_, r.path))
+       (fun (r : Model.route) ->
+         ( r.operation_id,
+           r.method_,
+           r.path,
+           [ { S.label = Some "keyed"; value = S.Bool r.keyed } ] ))
        m.routes)
 
 (* The archivist's operations (archivist/openapi.json), by their
@@ -89,6 +84,9 @@ let routes (m : Model.t) =
    waits. *)
 let archivist_routes (spec : Spec.t) =
   route_table ~name:"ArchivistRoute" ~of_:"the archivist"
+    ~doc:
+      "its method, and its path, a `{name}` for each parameter, which the \
+       caller fills."
     ~beside:
       (List.map
          (fun (w : Archivist_routes.wait) ->
@@ -99,7 +97,7 @@ let archivist_routes (spec : Spec.t) =
          (Archivist_routes.waits spec))
     (List.map
        (fun { Archivist_routes.method_; path; operation } ->
-         (operation.operation_id, method_, path))
+         (operation.operation_id, method_, path, []))
        (Archivist_routes.all spec))
 
 let namespace ~doc name members =

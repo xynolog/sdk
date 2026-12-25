@@ -47,6 +47,7 @@ let route (r : Model.route) =
             [
               ("method", R.Path [ "Method"; method_variant r.method_ ]);
               ("path", R.Str r.path);
+              ("keyed", R.Bool r.keyed);
               ("sends", some_str r.sends);
               ("answers", some_str r.answers);
             ],
@@ -204,9 +205,11 @@ let file (m : Model.t) =
                  [
                    "An operation of the gateway: its method, its path (a \
                     `{name}` for each";
-                   "parameter, which the caller fills), and the media types it \
-                    sends and";
-                   "answers with, if it has a body.";
+                   "parameter, which the caller fills), whether it is asked \
+                    with an";
+                   "`Idempotency-Key`, and the media types it sends and \
+                    answers with, if it";
+                   "has a body.";
                  ];
                attrs = [ derive [ "Clone"; "Copy"; "Debug" ] ];
                vis = Pub;
@@ -217,6 +220,7 @@ let file (m : Model.t) =
                    [
                      R.field "method" (R.named "Method");
                      R.field "path" R.static_str;
+                     R.field "keyed" (R.named "bool");
                      R.field "sends" (R.named ~args:[ R.static_str ] "Option");
                      R.field "answers" (R.named ~args:[ R.static_str ] "Option");
                    ];

@@ -55,7 +55,12 @@ let route (r : Model.route) =
              {
                type_ = None;
                args =
-                 Some [ C.Arg (http_method r.method_); C.Arg (C.Str r.path) ];
+                 Some
+                   [
+                     C.Arg (http_method r.method_);
+                     C.Arg (C.Str r.path);
+                     C.Arg (C.Bool r.keyed);
+                   ];
                init = None;
              });
     }
@@ -77,6 +82,7 @@ let routes (m : Model.t) =
               name = "Method";
             };
             { by = `Value; type_ = string; name = "Path" };
+            { by = `Value; type_ = C.T "bool"; name = "Keyed" };
           ];
       base = None;
       body = Some (C.Packed, List.map route m.routes);

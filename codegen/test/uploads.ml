@@ -162,8 +162,27 @@ let paths =
               (List.map (fun (e : Decode.error) -> e.message) errors));
   ]
 
+(* Which operations a client asks with an [Idempotency-Key]: an emit, and
+   each upload whose path does not name it already. *)
+let keyed =
+  [
+    case "an operation is keyed where it takes an Idempotency-Key" (fun () ->
+        let model = or_fail (M.derive spec) in
+        Alcotest.(check (list string))
+          "keyed"
+          [ "emitOnBus"; "uploadResource"; "uploadRepresentation" ]
+          (List.filter_map
+             (fun (r : M.route) ->
+               if r.keyed then Some r.operation_id else None)
+             model.routes));
+  ]
+
 let () =
   Alcotest.run "uploads"
     [
-      ("uploads", uploads); ("names", names); ("files", files); ("paths", paths);
+      ("uploads", uploads);
+      ("names", names);
+      ("files", files);
+      ("paths", paths);
+      ("keyed", keyed);
     ]

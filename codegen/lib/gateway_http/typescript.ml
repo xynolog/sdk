@@ -27,6 +27,7 @@ let route (r : Model.route) =
            [
              S.entry (Ident "method") (Str r.method_);
              S.entry (Ident "path") (Str r.path);
+             S.entry (Ident "keyed") (Bool r.keyed);
            ]
            @ List.filter_map Fun.id
                [ media "sends" r.sends; media "answers" r.answers ];
@@ -67,7 +68,8 @@ let file (m : Model.t) =
                     Doc
                       "Each operation of the gateway, by its operationId: its \
                        method, its path (a `{name}` for each parameter, which \
-                       the caller fills), and the media types it sends and \
+                       the caller fills), whether it is asked with an \
+                       `Idempotency-Key`, and the media types it sends and \
                        answers with.";
                   ]
                 ~as_const:true "gatewayRoutes"

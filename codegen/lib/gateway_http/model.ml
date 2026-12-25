@@ -1,7 +1,8 @@
 (* What the gateway's HTTP surface states that an SDK's transport says:
    each operation of openapi.json's paths, by its operationId, with its
-   method, its path (a parameter left as [{name}], for the SDK to fill), the
-   media type it sends and the one it answers with; every header the
+   method, its path (a parameter left as [{name}], for the SDK to fill),
+   whether it is asked with an [Idempotency-Key], the media type it sends and
+   the one it answers with; every header the
    gateway's operations name, those they are asked with apart from those they
    answer with, a header of both in both; every query parameter they take; the
    members of each upload, the multipart form an operation is sent; the form a service account posts with a client secret
@@ -16,6 +17,7 @@ type route = {
   operation_id : string;
   method_ : string;  (** Upper case, as it goes on the wire. *)
   path : string;
+  keyed : bool;  (** Whether it is asked with an [Idempotency-Key]. *)
   sends : string option;  (** The request body's media type, if it has one. *)
   answers : string option;  (** The success's media type, if it has a body. *)
 }
@@ -116,6 +118,12 @@ let filled_by_hand file path =
         ]
 
 let route spec file path method_ (operation : Openapi.operation) =
+  let keyed =
+    List.exists
+      (fun (p : Openapi.parameter) ->
+        p.in_ = Header && String.lowercase_ascii p.name = "idempotency-key")
+      (Operation_parameters.of_operation spec operation)
+  in
   let at = "/" ^ String.lowercase_ascii method_ in
   let* () = filled_by_hand file path in
   let* sends =
@@ -132,7 +140,15 @@ let route spec file path method_ (operation : Openapi.operation) =
         one_media file pointer "its success" r.content
     | None -> Error [ refusal file at "states other than one success" ]
   in
-  Ok { operation_id = operation.operation_id; method_; path; sends; answers }
+  Ok
+    {
+      operation_id = operation.operation_id;
+      method_;
+      path;
+      keyed;
+      sends;
+      answers;
+    }
 
 let operations (spec : Spec.t) =
   each
