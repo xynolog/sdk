@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 367] {
+pub fn rows() -> [Row; 368] {
     [
         Row {
             function: "archivist_layout_streams_resource_name",
@@ -493,6 +493,12 @@ pub fn rows() -> [Row; 367] {
             table: "archivist/messages.json",
             place: &["logged", "0", "fields", "what"],
             filled: archivist_messages_logged_not_an_event_fields_what("{path}", "{line}"),
+        },
+        Row {
+            function: "archivist_messages_logged_directory_not_flushed_fields_directory",
+            table: "archivist/messages.json",
+            place: &["logged", "2", "fields", "directory"],
+            filled: archivist_messages_logged_directory_not_flushed_fields_directory("{directory}"),
         },
         Row {
             function: "dispatcher_messages_refusals_create_without_user",

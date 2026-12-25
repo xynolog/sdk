@@ -813,6 +813,19 @@ let rows : row list =
           ~path:"{path}" ~line:"{line}";
     };
     {
+      function_ =
+        "archivist_messages_logged_directory_not_flushed_fields_directory";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "logged"; "2"; "fields"; "directory" ];
+      filled =
+        Xynolog.Service_texts
+        .archivist_messages_logged_directory_not_flushed_fields_directory
+          ~directory:"{directory}";
+    };
+    {
       function_ = "dispatcher_messages_refusals_create_without_user";
       table = "dispatcher/messages.json";
       json =

@@ -599,6 +599,16 @@ func ArchivistMessagesLoggedNotAnEventFieldsWhat(path string, line string) strin
 	return path + " line " + line + " is not an event"
 }
 
+// ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory fills
+// protocol/specs/src/archivist/messages.json, /logged/2/fields/directory. The
+// first directory in the life of the process that the storage under it cannot
+// flush, as the system says with `EINVAL`: `{directory}` is its path. The
+// Archivist flushes the root when it starts, so each start on such storage
+// logs this.
+func ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory string) string {
+	return directory
+}
+
 // DispatcherMessagesRefusalsCreateWithoutUser fills
 // protocol/specs/src/dispatcher/messages.json, /refusals/0/message. A
 // `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on

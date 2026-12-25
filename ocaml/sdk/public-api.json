@@ -118,7 +118,7 @@
     "lib/archivist_default_entity_types.ml": "1d65b05109e8c22cf5047474f8385a42dc1485a1545e6637d331defc54df6400",
     "lib/archivist_http.ml": "af40ea74526ca9872dd9c66d660ef5699f48c685b48ba1256714b67f6cf32657",
     "lib/archivist_layout.ml": "50a170e99767eec93cb9728f7db11db0cb0148d6c12b85ffa9bed5a7337fa7eb",
-    "lib/archivist_messages.ml": "f174a77b26e50d7a53e86ce314efc9ddc352de3f59c45a709a4b062af5c2191e",
+    "lib/archivist_messages.ml": "09284ba74cd253103d90206d94ec2a9eed56ad5417dec8740114ffa4012cf83b",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -271,7 +271,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "adbf96e1063f99064c44f1677818cb3931f9ee7efd4cc94a8e563a689c6767c9",
-    "lib/service_texts.ml": "2bcdc02f7a49d1e4685975ab6d299f67e4608907033a8a07cb7ff86c650ff3ba",
+    "lib/service_texts.ml": "d4cca7e21e441658cafda616904d915e35176049d62c862c7e8bb69e92f38854",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -70249,6 +70249,11 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_logged_not_an_event_fields_what",
       "declaration": "val archivist_messages_logged_not_an_event_fields_what :\n  path:string -> line:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_logged_directory_not_flushed_fields_directory",
+      "declaration": "val archivist_messages_logged_directory_not_flushed_fields_directory :\n  directory:string -> string"
     },
     {
       "kind": "value",

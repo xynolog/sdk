@@ -694,6 +694,17 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       fields: {},
     },
     {
+      name: 'directory-not-flushed',
+      level: 'warn',
+      situation:
+        'The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this.',
+      message:
+        'This storage cannot flush a directory: a power cut may take files made shortly before it, new resources and their history among them',
+      fields: {
+        directory: '{directory}',
+      },
+    },
+    {
       name: 'completion-of-another-verb',
       level: 'warn',
       situation:
