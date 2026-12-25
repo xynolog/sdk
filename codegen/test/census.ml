@@ -107,9 +107,18 @@ let () =
         | "message", _ -> ("message", `Bool false)
         | member -> member))
   in
+  (* The cases that state a failure state one of the changed schema: those of
+     how an answer is handled, and the state units' whose request fails. *)
   swift_refused spec ~why:"makes a failure's message no string"
     (fun spec ->
       let answers = spec.tables.bus_answer_cases in
+      let units = spec.tables.client_state_units in
+      let is_failure channel =
+        List.exists
+          (fun (operation : Tables.Bus_registry.operations_item) ->
+            operation.failure = channel)
+          spec.tables.bus_registry.operations
+      in
       let spec =
         {
           spec with
@@ -131,6 +140,30 @@ let () =
                             }
                         | Some (Answers _ | Raises _) | None -> case)
                       answers.cases;
+                };
+              client_state_units =
+                {
+                  units with
+                  cases =
+                    List.map
+                      (fun (case : Tables.Client_state_units.cases_item) ->
+                        {
+                          case with
+                          steps =
+                            List.map
+                              (function
+                                | Tables.Client_state_units.Answer answer
+                                  when is_failure answer.reply ->
+                                    Tables.Client_state_units.Answer
+                                      {
+                                        answer with
+                                        payload =
+                                          no_string_message answer.payload;
+                                      }
+                                | step -> step)
+                              case.steps;
+                        })
+                      units.cases;
                 };
             };
         }
