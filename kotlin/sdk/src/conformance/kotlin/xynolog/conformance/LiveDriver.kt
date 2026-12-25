@@ -16,6 +16,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -117,10 +118,10 @@ private fun event(event: JobEvent<JobCompleteCommand>): JsonObject = JsonObject(
 private class Opened(val client: XynologClient, val transport: HttpTransport, val content: HttpContentTransport)
 
 private class LiveDriver : Driver {
-    override val operations = setOf("open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "markDelegate", "yieldDelegate", "sync")
+    override val operations = setOf("open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "markDelegate", "yieldDelegate", "sync")
 
-    // `fresh` and `delete` wait on the knowledge base, and run beside what follows them; every other operation settles before the next is read.
-    override val inTurn = operations - setOf("fresh", "delete")
+    // These wait on the knowledge base, and run beside what follows them; every other operation settles before the next is read.
+    override val inTurn = operations - setOf("fresh", "delete", "addEntityType", "addEntityTypes", "addTagSchema")
 
     /** What a client given `persist` keeps, across the `close` and the `open` that follows, as storage keeps it across a reload. */
     private val storage = MemoryStorage()
@@ -159,6 +160,9 @@ private class LiveDriver : Driver {
         "fresh" -> fresh(query(args.obj("query")))
         "invalidate" -> JsonNull.also { query(args.obj("query")).cached.invalidate() }
         "delete" -> JsonNull.also { client().mark.delete(resource(args.text("resource")), annotation(args.text("annotation"))) }
+        "addEntityType" -> value(JsonPrimitive(client().frame.addEntityType(args.text("type"))))
+        "addEntityTypes" -> value(JsonArray(client().frame.addEntityTypes(args.texts("types")).map(::JsonPrimitive)))
+        "addTagSchema" -> value(JsonPrimitive(client().frame.addTagSchema(wire.decodeFromJsonElement(TagSchema.serializer(), args.obj("schema")))))
         "markDelegate" -> follow(args.text("observer"), client().mark.delegate(resource(args.text("resource")), wire.decodeFromJsonElement(MarkJobParams.serializer(), args.obj("params"))))
         "yieldDelegate" -> {
             val params = wire.decodeFromJsonElement(GenerationJobParams.serializer(), args.obj("params"))
@@ -233,7 +237,9 @@ private class LiveDriver : Driver {
         }
     }
 
-    private suspend fun fresh(query: Query<*>): JsonElement = JsonObject(mapOf("value" to written(query)))
+    private suspend fun fresh(query: Query<*>): JsonElement = value(written(query))
+
+    private fun value(given: JsonElement): JsonElement = JsonObject(mapOf("value" to given))
 
     private suspend fun <T : Any> written(query: Query<T>): JsonElement = query.written(query.cached.fresh())
 

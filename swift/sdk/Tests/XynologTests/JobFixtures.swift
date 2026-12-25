@@ -208,8 +208,9 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
         ResponseEnvelope(
           response: GetResourceByTokenResponse(
             sourceResource: focus.resource, expiresAt: "2030-01-01T00:00:00Z")))
-    case Operations.frameAddEntityType.request.name, Operations.frameAddTagSchema.request.name,
-      Operations.markArchive.request.name, Operations.markUnarchive.request.name,
+    case Operations.frameAddEntityType.request.name, Operations.frameAddTagSchema.request.name:
+      return try wirePayload(FrameAddOk(response: FrameAddOkResponse(changed: true)))
+    case Operations.markArchive.request.name, Operations.markUnarchive.request.name,
       Operations.markUpdateEntityTypes.request.name:
       return try wirePayload(BusEmptyPayload())
     case Operations.bindUpdateBody.request.name:

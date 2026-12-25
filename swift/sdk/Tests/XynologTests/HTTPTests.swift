@@ -2159,8 +2159,11 @@ private final class DropsTheFirstClaimedRecvSpan: Sampler {
     try await transport.deliverForTest(
       BusFrame(
         channel: Channels.frameEntityTypeAddOk.name, correlationId: correlation,
-        payload: ["_userId": .string("did:web:kb.test:users:person")]), id: "e-write")
-    _ = try await withinTestDeadline { try await write.value }
+        payload: [
+          "response": .object(["changed": .bool(true)]),
+          "_userId": .string("did:web:kb.test:users:person"),
+        ]), id: "e-write")
+    #expect(try await withinTestDeadline { try await write.value }.response.changed)
     let read = Task {
       try await Bus(transport, timing: ClientTiming()).request(
         Operations.browseResourceRequested,

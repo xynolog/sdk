@@ -9,7 +9,7 @@ from service_text_rows import NUMBERED, ROWS
 from xynolog.service_tables import SERVICE_TABLES
 from xynolog.service_texts import (
     archivist_layout_event_file_name,
-    archivist_layout_event_stream_path,
+    archivist_layout_streams_resource_path,
     archivist_messages_refusals_unassigned_job,
     gateway_messages_messages_not_found,
 )
@@ -27,7 +27,7 @@ def test_a_text_with_no_placeholder_is_its_text() -> None:
 
 
 def test_a_path_is_filled_and_an_event_files_number_is_written_in_its_digits() -> None:
-    assert archivist_layout_event_stream_path(shard="2b/bb", resource_id="res-1") == ".xynolog/events/2b/bb/res-1"
+    assert archivist_layout_streams_resource_path(shard="2b/bb", resource_id="res-1") == ".xynolog/events/2b/bb/res-1"
     assert archivist_layout_event_file_name(number=7) == "events-000007.jsonl"
     assert archivist_layout_event_file_name(number=1234567) == "events-1234567.jsonl"
 

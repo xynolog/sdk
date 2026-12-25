@@ -821,6 +821,10 @@ let run mode env =
     let ok value = Line.Ok { id; ok = raw value } in
     let failed error = Line.Failed { id; error } in
     let done_ = ok `Null in
+    let added write = function
+      | Ok value -> ok (`Assoc [ ("value", write value) ])
+      | Error failure -> failed (request_failed failure)
+    in
     match string "op" input with
     | "open" ->
         open_client input;
@@ -910,6 +914,28 @@ let run mode env =
         with
         | Ok _ -> done_
         | Error failure -> failed (request_failed failure))
+    | "addEntityType" when mode = Live ->
+        added
+          (fun changed -> `Bool changed)
+          (Xynolog.Client.Frame.add_entity_type (facade ())
+             (string "type" input))
+    | "addEntityTypes" when mode = Live ->
+        added
+          (fun types -> `List (List.map (fun tag -> `String tag) types))
+          (Xynolog.Client.Frame.add_entity_types (facade ())
+             (List.map J.to_string (J.to_list (field "types" input))))
+    | "addTagSchema" when mode = Live ->
+        let schema =
+          match
+            Xynolog.Models.decode Xynolog.Models.tag_schema
+              (Yojson.Safe.to_string (field "schema" input))
+          with
+          | Ok schema -> Xynolog.Records.Tag_schema.of_model schema
+          | Error _ -> raise (Misuse "invalid tag schema")
+        in
+        added
+          (fun changed -> `Bool changed)
+          (Xynolog.Client.Frame.add_tag_schema (facade ()) schema)
     | "markDelegate" when mode = Live ->
         delegate ~verb:"mark" input;
         done_

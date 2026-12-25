@@ -95,6 +95,19 @@ the coming release's, and gathers its changes as they land.
 - The bus registry states which commands may say what they were done with
   (protocol#279): `Xynolog.ProtocolData`'s `BusRegistryTable` gains
   `busRegistryTableInstrument`.
+- `PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind of
+  id of its own, which `mkPrincipalDid` makes.
+- `ArchivistStreamName` (protocol#296): what a log of a knowledge base's record
+  is called: `resources/` and a resource's id, `vocabulary`, or `principals/`
+  and the DID of a person or an agent. The Archivist's routes gain those that
+  read the last two, `GET /events/vocabulary` and
+  `GET /events/principals/{principalDid}`.
+- `Xynolog.ServiceTexts` gains a function for the Archivist's refusal to start
+  over an event file that is in no log, `archivistMessagesBootMisplacedEvents`,
+  and those for what its two new routes refuse (protocol#296).
+- The sdk conformance driver adds to a vocabulary through a running gateway, as
+  `addEntityType`, `addEntityTypes` and `addTagSchema`, for Protocol's
+  `sdk/live/vocabulary-added`.
 
 ### Changed
 
@@ -232,6 +245,35 @@ the coming release's, and gathers its changes as they land.
   title shared a file, and a title with no letter a to z and no digit failed.
   `storageFileName` of `Xynolog.MediaTypes` makes a file name from a title, for
   a program that proposes a place.
+- **Breaking:** the calls that add to a vocabulary say whether they changed it
+  (protocol#296); they gave `()`. `addEntityType` gives `True` for a type the
+  knowledge base did not have, and `addTagSchema` for a schema that is new or
+  differs from the one under its id; each gives `False` where there was nothing
+  to change. `addEntityTypes` gives the types that were new, in the order they
+  were given. An Archivist that does not say is refused.
+- **Breaking:** an add that changes nothing is not recorded, and
+  `frame:entity-type-added` or `frame:tag-schema-added` does not follow it
+  (protocol#296). Go by what the call gives, and do not wait for the event.
+- **Breaking:** the record has a log for each resource, one for the vocabulary,
+  and one for each person and agent, where the last two shared one under
+  `__system__` (protocol#296). `ArchivistLayoutStreams` takes the place of
+  `ArchivistLayoutEventStream` and `ArchivistLayoutSystemStream`,
+  `ArchivistLayoutProjections` that of `ArchivistLayoutSystemProjections`, and
+  `ArchivistLayoutStreamsResourceTree` that of
+  `ArchivistLayoutEventStreamTree`. An `ArchivistStream` has the
+  `archivistStreamName` of its log, where it had an `archivistStreamResourceId`.
+  `SmelterApplied` and `WeaverFolded` state which kinds of log each service
+  follows, as `smelterAppliedFollows` and `weaverFoldedFollows`.
+- **Breaking:** the Archivist's `getResourceEvents` is at
+  `GET /events/resources/{resourceId}`, where it was at
+  `GET /events/{resourceId}` (protocol#296).
+- Of the functions of `Xynolog.ServiceTexts`,
+  `archivistLayoutStreamsResourcePath` takes the place of
+  `archivistLayoutEventStreamPath`,
+  `archivistMessagesHttpResourceEventsBadRequest` that of
+  `archivistMessagesHttpEventsBadRequest`, and
+  `archivistMessagesHttpResourceEventsReadFailed` that of
+  `archivistMessagesHttpEventReadFailed`.
 
 ## 0.8.4
 

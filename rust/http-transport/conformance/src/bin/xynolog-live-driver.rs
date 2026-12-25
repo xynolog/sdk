@@ -30,11 +30,11 @@ use xynolog::types::{
     ConformanceDriverLineEmission, ConformanceDriverLineEmissionEmission,
     ConformanceDriverLineEmissionEmissionState, ConformanceDriverLineEmissionEmissionStateFailed,
     ConformanceDriverLineEmissionEmissionStateReady, ConformanceDriverLineErrorStream,
-    ConformanceDriverLineState, GenerationJobParams, MarkJobParams, ResourceId,
+    ConformanceDriverLineState, GenerationJobParams, MarkJobParams, ResourceId, TagSchema,
 };
 use xynolog_conformance_drivers::{
     Arguments, Driver, Ended, Running, client_row, count, failed, failure, identifier, locked,
-    object, read_timing, say, serve, text, transport_row,
+    object, read_timing, say, serve, text, texts, transport_row,
 };
 use xynolog_http_transport::client::client;
 use xynolog_http_transport::transport::{HttpTransportConfig, TransportTiming};
@@ -449,6 +449,25 @@ impl Live {
                     .await?;
                 Ok(Value::Null)
             }
+            "addEntityType" => {
+                let client = self.client()?;
+                let changed = client.frame.add_entity_type(text(&args, "type")?, None);
+                Ok(json!({ "value": changed.await? }))
+            }
+            "addEntityTypes" => {
+                let client = self.client()?;
+                let types = texts(&args, "types")?;
+                let added = client.frame.add_entity_types(types, None);
+                Ok(json!({ "value": added.await? }))
+            }
+            "addTagSchema" => {
+                let client = self.client()?;
+                let schema: TagSchema =
+                    serde_json::from_value(Value::Object(object(&args, "schema")?.clone()))
+                        .map_err(|e| Ended::Misuse(format!("schema: {e}")))?;
+                let changed = client.frame.add_tag_schema(schema, None);
+                Ok(json!({ "value": changed.await? }))
+            }
             // Answers after everything the client reported before it: the
             // suite's way to know it has read every state an observer was in.
             "sync" => Ok(Value::Null),
@@ -470,6 +489,9 @@ impl Driver for Live {
         "markDelegate",
         "yieldDelegate",
         "delete",
+        "addEntityType",
+        "addEntityTypes",
+        "addTagSchema",
         "sync",
     ];
 

@@ -260,13 +260,13 @@ func fresh[T any](ctx context.Context, q *xynolog.Cached[T]) { _, _ = q.Fresh(ct
 
 var calls = map[string]call{
 	"frame.addEntityType": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Frame.AddEntityType(ctx, a.text("type"), a.instrument())
+		_, _ = c.Frame.AddEntityType(ctx, a.text("type"), a.instrument())
 	},
 	"frame.addEntityTypes": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Frame.AddEntityTypes(ctx, a.texts("types"), a.instrument())
+		_, _ = c.Frame.AddEntityTypes(ctx, a.texts("types"), a.instrument())
 	},
 	"frame.addTagSchema": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Frame.AddTagSchema(ctx, decodeInto[api.TagSchema](a, a.given["schema"]), a.instrument())
+		_, _ = c.Frame.AddTagSchema(ctx, decodeInto[api.TagSchema](a, a.given["schema"]), a.instrument())
 	},
 	"browse.resource": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Browse.Resource(a.rid("resourceId")))

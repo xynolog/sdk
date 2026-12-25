@@ -29,29 +29,46 @@ export class Frame implements FrameNamespace {
   // `*-add-ok`/`*-add-failed` reply (bridged) via Bus.request and REJECTS on
   // failure — a remote add-failure is surfaced to the caller, never silently
   // dropped.
-  async addEntityType(type: string, instrument?: Instrument[]): Promise<void> {
-    await this.wire.request('frame:add-entity-type', {
+
+  /** Whether the vocabulary changed: false for a type that was there. */
+  async addEntityType(
+    type: string,
+    instrument?: Instrument[],
+  ): Promise<boolean> {
+    const added = await this.wire.request('frame:add-entity-type', {
       tag: type,
       ...doneWith(instrument),
     });
+    return added.response.changed;
   }
 
+  /**
+   * One request each, in order; the first that fails ends it. Gives the types
+   * that were new, in that order.
+   */
   async addEntityTypes(
     types: string[],
     instrument?: Instrument[],
-  ): Promise<void> {
+  ): Promise<string[]> {
+    const added: string[] = [];
     for (const type of types) {
-      await this.addEntityType(type, instrument);
+      if (await this.addEntityType(type, instrument)) added.push(type);
     }
+    return added;
   }
 
+  /**
+   * Whether the vocabulary changed: false for a schema equal to the one under
+   * its id. One that differs replaces it.
+   */
   async addTagSchema(
     schema: TagSchema,
     instrument?: Instrument[],
-  ): Promise<void> {
-    await this.wire.request('frame:add-tag-schema', {
+  ): Promise<boolean> {
+    const added = await this.wire.request('frame:add-tag-schema', {
       schema,
       ...doneWith(instrument),
     });
+    return added.response.changed;
   }
 }

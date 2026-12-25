@@ -13,9 +13,9 @@ from checkout import PROTOCOL
 from pydantic import TypeAdapter, ValidationError
 
 from xynolog import protocol_data
-from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, KbDid, ResourceId, UserId
+from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, KbDid, PrincipalDid, ResourceId, UserId
 
-type Kind = type[ResourceId] | type[AnnotationId] | type[JobId] | type[UserId] | type[KbDid]
+type Kind = type[ResourceId] | type[AnnotationId] | type[JobId] | type[UserId] | type[PrincipalDid] | type[KbDid]
 
 # Each kind's type. A kind the table names and this does not is a kind no test holds.
 KINDS: dict[str, Kind] = {
@@ -23,6 +23,7 @@ KINDS: dict[str, Kind] = {
     "AnnotationId": AnnotationId,
     "JobId": JobId,
     "UserId": UserId,
+    "PrincipalDid": PrincipalDid,
     "KbDid": KbDid,
 }
 

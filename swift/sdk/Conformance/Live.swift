@@ -95,8 +95,8 @@ private func namedQuery(_ client: XynologClient, _ query: [String: JSONValue]) t
 
 actor LiveDriver {
   static let operations: Set<String> = [
-    "open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "markDelegate",
-    "yieldDelegate", "sync",
+    "open", "close", "observe", "unobserve", "fresh", "invalidate", "delete", "addEntityType",
+    "addEntityTypes", "addTagSchema", "markDelegate", "yieldDelegate", "sync",
   ]
   static let immediate: Set<String> = [
     "observe", "unobserve", "invalidate", "markDelegate", "yieldDelegate",
@@ -243,6 +243,20 @@ actor LiveDriver {
       try await current().mark.delete(
         resourceId: ResourceId(args.text("resource")),
         annotationId: AnnotationId(args.text("annotation")))
+    case "addEntityType":
+      return try await .object([
+        "value": .bool(current().frame.addEntityType(args.text("type")))
+      ])
+    case "addEntityTypes":
+      return try await .object([
+        "value": .array(
+          current().frame.addEntityTypes(args.texts("types")).map { .string($0) })
+      ])
+    case "addTagSchema":
+      return try await .object([
+        "value": .bool(
+          current().frame.addTagSchema(decode(TagSchema.self, args.object("schema"))))
+      ])
     case "markDelegate":
       let observer = try free(args)
       let job = try current().mark.delegate(
