@@ -6,8 +6,8 @@ using Xynolog.Types;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for
-/// a worker, the claiming of them.</summary>
+/// <summary>Jobs: their lifecycle as it is announced, their status, the list of those the queue has, their cancellation,
+/// and, for a worker, the claiming of them.</summary>
 internal sealed class JobNamespace : IJobNamespace
 {
     private readonly Bus wire;
@@ -50,13 +50,19 @@ internal sealed class JobNamespace : IJobNamespace
     public IAsyncEnumerable<Heard<JobConclusion>> Conclude(CancellationToken cancellation = default) =>
         bus.Frames(BusChannels.JobConclude, cancellation: cancellation);
 
+    /// <summary>Observes the dispatcher's announcements of jobs on this client's own bus, from now on: each a job as the
+    /// queue has it after a change, or the id of one the queue has let go of.</summary>
+    public IAsyncEnumerable<Heard<JobAnnouncement>> Announce(CancellationToken cancellation = default) =>
+        bus.Frames(BusChannels.JobAnnounce, cancellation: cancellation);
+
     /// <summary>Asks the queue for the job as it holds it, in the state it is in.</summary>
     public async Task<Job> StatusAsync(JobId jobId, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.JobStatusRequested, new JobStatusRequest { JobId = jobId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
-    /// <summary>Asks the queue for one page of the knowledge base's open jobs, those pending or running, or of one
-    /// resource's, oldest first.</summary>
+    /// <summary>Asks the queue for one page of the jobs it has, or of one resource's, oldest first, the ended among them. A
+    /// page begins <see cref="JobListRequest.After"/> the <see cref="JobListResponse.Next"/> of the one before, and one
+    /// with no <see cref="JobListResponse.Next"/> is the last.</summary>
     public async Task<JobListResponse> ListAsync(JobListRequest page, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.JobListRequested, page, cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 

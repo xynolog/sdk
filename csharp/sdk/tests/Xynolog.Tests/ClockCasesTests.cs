@@ -37,7 +37,7 @@ public sealed class ClockCasesTests
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
 
     /// <summary>A running job as the queue holds it: what a claim is answered with, and an ask for its status.</summary>
-    private const string RunningJob = """{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""";
+    private const string RunningJob = """{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""";
 
     private static readonly IReadOnlyDictionary<ClientClockCasesSubject, Build> Subjects = new Dictionary<ClientClockCasesSubject, Build>
     {
