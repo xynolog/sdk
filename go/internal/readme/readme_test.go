@@ -283,7 +283,7 @@ func testClient(t *testing.T, timing xynolog.ClientTiming) xynologtest.TestClien
 
 // completed is a job:status-requested response: the job, of type of, complete with result.
 func completed(jobID, of, result string) json.RawMessage {
-	return json.RawMessage(fmt.Sprintf(`{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-26T00:00:01.000Z","completedAt":"2026-10-26T00:00:05.000Z","result":%s}`, jobID, of, result))
+	return json.RawMessage(fmt.Sprintf(`{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":3,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-26T00:00:01.000Z","completedAt":"2026-10-26T00:00:05.000Z","result":%s}`, jobID, of, result))
 }
 
 var (

@@ -489,6 +489,10 @@ var events = map[string]func(c *xynolog.Client) func() (any, error){
 		e := c.Job.Conclude(context.Background())
 		return func() (any, error) { return firstPayload(e) }
 	},
+	"job.announce": func(c *xynolog.Client) func() (any, error) {
+		e := c.Job.Announce(context.Background())
+		return func() (any, error) { return firstPayload(e) }
+	},
 }
 
 // surfaceWorld is a client over doubles nothing is scripted to answer but what a

@@ -142,7 +142,7 @@ func statusOfA(t *testing.T, verb, of string, more map[string]any) json.RawMessa
 	t.Helper()
 	response := map[string]any{
 		"status":   of,
-		"metadata": map[string]any{"id": "job-1", "type": verb, "userId": "did:web:example.org:users:alice", "created": "2026-10-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1},
+		"metadata": map[string]any{"id": "job-1", "type": verb, "userId": "did:web:example.org:users:alice", "created": "2026-10-01T00:00:00.000Z", "revision": 2, "retryCount": 0, "maxRetries": 1},
 		"params":   map[string]any{"resourceId": "res-1"},
 	}
 	switch of {

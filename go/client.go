@@ -7,10 +7,18 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
+	"github.com/xynolog/sdk/go/internal/clienttiming"
 )
+
+func init() {
+	clienttiming.JobStatusPoll = func(client any) time.Duration {
+		return client.(*Client).links.timing.JobStatusPoll
+	}
+}
 
 // ClientConfig is what a client is made over. Every field is required.
 type ClientConfig struct {
@@ -71,8 +79,8 @@ type Client struct {
 	Yield YieldNamespace
 	// Beckon is attention: driving the other participants' viewers.
 	Beckon BeckonNamespace
-	// Job is jobs: their lifecycle, their status, the list of the open ones,
-	// their cancellation, and a worker's claiming of them.
+	// Job is jobs: their lifecycle, their status, the list of those the queue
+	// has, their cancellation, and a worker's claiming of them.
 	Job JobNamespace
 	// Auth is the gateway's view of who is signed in.
 	Auth AuthNamespace

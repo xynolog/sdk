@@ -3,6 +3,8 @@ package state_test
 // What the units' cases in protocol/specs/src/client/state-units.json cannot state:
 // the state-unit axioms, each unit's; how often a state wakes a reader,
 // which differs by language; that a search the pipeline abandons is let go;
+// when the unit of every job lists them, beyond what a stream always open
+// shows, and that it waits as long as its client's timing says;
 // that mark parameters stating no motivation their union maps, which the
 // spec's cases cannot write, are no job's; and that what a unit's method
 // takes is what the namespace it calls takes.
@@ -166,6 +168,20 @@ func TestBeckonKeepsTheStateUnitAxioms(t *testing.T) {
 	})
 }
 
+func TestTheJobsKeepTheStateUnitAxioms(t *testing.T) {
+	xynologtest.AssertStateUnitAxioms(t, xynologtest.AxiomSubject[*state.JobsStateUnit]{
+		Setup: func(t *testing.T) xynologtest.Fresh[*state.JobsStateUnit] {
+			// Nothing answers: a listing is under way as the unit is closed.
+			client := clientOf(t, xynologtest.FaultyConfig{Schedule: []xynologtest.FaultAction{xynologtest.DropReply{}}, MakeResponse: never})
+			unit := state.NewJobsStateUnit(client, nil)
+			return xynologtest.Fresh[*state.JobsStateUnit]{Unit: unit}.With(xynologtest.TheClient(client))
+		},
+		Surfaces: func(unit *state.JobsStateUnit) []xynologtest.Surface {
+			return []xynologtest.Surface{xynologtest.Watching(unit.State())}
+		},
+	})
+}
+
 func TestTheDwellKeepsTheStateUnitAxioms(t *testing.T) {
 	annotation := idOf[api.AnnotationId](t, "ann-1")
 	xynologtest.AssertStateUnitAxioms(t, xynologtest.AxiomSubject[*state.HoverDwell]{
@@ -274,6 +290,94 @@ func TestASearchThatIsAbandonedIsLetGo(t *testing.T) {
 		pipeline.Close()
 		if got := released(); !slices.Equal(got, []string{"paris", "rome"}) {
 			t.Fatalf("the search under way at the end was not let go: %v", got)
+		}
+	})
+}
+
+// everyJob is a unit of every job over transport, whose client waits poll
+// before it lists again, and how many listings it has begun.
+func everyJob(t *testing.T, transport *xynologtest.FaultyTransport, poll time.Duration) (unit *state.JobsStateUnit, listings func() int) {
+	timing := xynolog.DefaultClientTiming()
+	timing.JobStatusPoll = poll
+	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: timing})
+	unit = state.NewJobsStateUnit(made.Client, nil)
+	t.Cleanup(func() {
+		unit.Close()
+		made.Client.Close()
+		transport.Close()
+	})
+	return unit, func() int {
+		synctest.Wait()
+		return len(transport.RequestLog())
+	}
+}
+
+// noJobs is a whole listing of no job.
+var noJobs = json.RawMessage(`{"jobs":[],"limit":200,"total":0}`)
+
+// nobodyThere refuses every request with a failure that may pass.
+func nobodyThere(bus.Channel, json.RawMessage) json.RawMessage {
+	return json.RawMessage(`{"code":"peer-unavailable","message":"nobody is there"}`)
+}
+
+func TestTheJobsAreListedOnceTheStreamOpens(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels})
+		transport.SetState(api.ConnectionStateReconnecting)
+		transport.QueueReply("job:list-requested", noJobs)
+		unit, listings := everyJob(t, transport, time.Second)
+		if got := listings(); got != 0 {
+			t.Fatalf("%d listings were begun while the stream was down", got)
+		}
+		transport.SetState(api.ConnectionStateOpen)
+		if got := listings(); got != 1 {
+			t.Fatalf("the stream's opening began %d listings", got)
+		}
+		if !unit.State().Value().IsListed {
+			t.Fatal("the jobs are not listed")
+		}
+	})
+}
+
+func TestTheJobsAreListedAgainAfterTheClientsOwnPoll(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels})
+		transport.RefuseWhen(nobodyThere)
+		_, listings := everyJob(t, transport, 17*time.Second)
+		if got := listings(); got != 1 {
+			t.Fatalf("%d listings were begun at first", got)
+		}
+		time.Sleep(17*time.Second - time.Millisecond)
+		if got := listings(); got != 1 {
+			t.Fatalf("%d listings were begun before the poll was over", got)
+		}
+		time.Sleep(time.Millisecond)
+		if got := listings(); got != 2 {
+			t.Fatalf("%d listings were begun by the end of the poll", got)
+		}
+	})
+}
+
+func TestAStreamThatOpensAgainEndsTheWaitToListTheJobs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels})
+		transport.RefuseWhen(nobodyThere)
+		unit, listings := everyJob(t, transport, 5*time.Second)
+		if got := listings(); got != 1 || unit.State().Value().Failure == nil {
+			t.Fatalf("%d listings were begun, and the unit holds %v", got, unit.State().Value().Failure)
+		}
+		time.Sleep(time.Second)
+		transport.RefuseWhen(nil)
+		transport.QueueReply("job:list-requested", noJobs)
+		transport.SetState(api.ConnectionStateReconnecting)
+		synctest.Wait()
+		transport.SetState(api.ConnectionStateOpen)
+		if got := listings(); got != 2 || unit.State().Value().Failure != nil {
+			t.Fatalf("after the stream opened again %d listings were begun, and the unit holds %v", got, unit.State().Value().Failure)
+		}
+		time.Sleep(time.Minute)
+		if got := listings(); got != 2 {
+			t.Fatalf("the wait that was over began a listing: %d in all", got)
 		}
 	})
 }

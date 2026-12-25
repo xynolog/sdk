@@ -162,6 +162,13 @@ func goName(name string) string {
 	return string(runes)
 }
 
+// tableName is a name as Go spells it, as the table spells it.
+func tableName(name string) string {
+	runes := []rune(name)
+	runes[0] = unicode.ToLower(runes[0])
+	return string(runes)
+}
+
 // ── The transport ───────────────────────────────────────────────────────
 
 // never answers nothing: the reply it makes is dropped on its way, and a
@@ -175,7 +182,7 @@ func jobs(operation bus.Channel, payload json.RawMessage) (json.RawMessage, erro
 	case "job:create":
 		return json.RawMessage(`{"jobId":"job-1"}`), nil
 	case "job:status-requested":
-		return json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`), nil
+		return json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`), nil
 	default:
 		return xynologtest.RefuseUnscriptedOperation(operation, payload)
 	}
@@ -371,6 +378,16 @@ var makers = map[string]func(r *run, made protocoldata.ClientStateUnitsMadeValue
 		}
 		return state.NewMarkStateUnit(r.client, resource), nil
 	},
+	"jobs": func(r *run, made protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
+		if made.ResourceId == nil {
+			return state.NewJobsStateUnit(r.client, nil), nil
+		}
+		resource, err := madeResource(made)
+		if err != nil {
+			return nil, err
+		}
+		return state.NewJobsStateUnit(r.client, &resource), nil
+	},
 	"sessionSignals": func(*run, protocoldata.ClientStateUnitsMadeValue) (xynolog.StateUnit, error) {
 		return xynolog.NewSessionSignals(), nil
 	},
@@ -560,8 +577,10 @@ func none(held any) bool {
 }
 
 // writtenError is an error as a case states one: its code and its message.
-func writtenError(err error) map[string]any {
-	written := map[string]any{"message": err.Error()}
+type writtenError map[string]any
+
+func errorAsWritten(err error) writtenError {
+	written := writtenError{"message": err.Error()}
 	var coded xynolog.CodedError
 	if errors.As(err, &coded) {
 		written["code"] = coded.ErrorCode()
@@ -569,17 +588,33 @@ func writtenError(err error) map[string]any {
 	return written
 }
 
-// written is what a state holds, as the wire writes it. An error is its code
-// and its message.
+// written is what a state holds, as the wire writes it, an error in it as a
+// case states one.
 func written(held any) (any, error) {
 	if none(held) {
 		return nil, nil
 	}
-	if err, ok := held.(error); ok {
-		return writtenError(err), nil
-	}
-	if motivation, ok := held.(api.Motivation); ok {
-		return string(motivation), nil
+	switch held := held.(type) {
+	case error:
+		return errorAsWritten(held), nil
+	case api.Motivation:
+		return string(held), nil
+	case *api.JobsState:
+		// It has no wire form, holding an error: it is written by its fields, one that holds nothing left out.
+		members := map[string]any{}
+		fields := reflect.ValueOf(*held)
+		for i := range fields.NumField() {
+			field := fields.Field(i).Interface()
+			if none(field) {
+				continue
+			}
+			value, err := written(field)
+			if err != nil {
+				return nil, err
+			}
+			members[tableName(fields.Type().Field(i).Name)] = value
+		}
+		return members, nil
 	}
 	text, err := json.Marshal(held)
 	if err != nil {
@@ -591,10 +626,18 @@ func written(held any) (any, error) {
 }
 
 // matches reports whether actual is what expected states: exactly, but where
-// $has asks only for some members.
+// $has asks only for some members, and an error only on what is stated of it.
 func matches(expected, actual any) bool {
 	switch expected := expected.(type) {
 	case map[string]any:
+		if failure, ok := actual.(writtenError); ok {
+			for key, value := range expected {
+				if failure[key] != value {
+					return false
+				}
+			}
+			return true
+		}
 		object, ok := actual.(map[string]any)
 		if !ok {
 			return false
@@ -630,29 +673,6 @@ func matches(expected, actual any) bool {
 	default:
 		return expected == actual
 	}
-}
-
-// holds reports whether a state holds what expected states. An error is
-// compared on what the case states of it.
-func holds(expected, held any) (bool, error) {
-	if err, ok := held.(error); ok && !none(held) {
-		stated, ok := expected.(map[string]any)
-		if !ok {
-			return false, nil
-		}
-		got := writtenError(err)
-		for key, value := range stated {
-			if got[key] != value {
-				return false, nil
-			}
-		}
-		return true, nil
-	}
-	value, err := written(held)
-	if err != nil {
-		return false, err
-	}
-	return matches(expected, value), nil
 }
 
 // hasEnded reports whether a reader of watched is given what it holds and
@@ -856,6 +876,9 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 			return err
 		}
 		unit.Close()
+	case step.Reopen != nil:
+		r.transport.SetState(api.ConnectionStateReconnecting)
+		r.transport.SetState(api.ConnectionStateOpen)
 	case step.AnswerSearch != nil:
 		if step.AnswerSearch.Results == nil {
 			return r.searches.answer(step.AnswerSearch.AnswerSearch, searchAnswer{})
@@ -932,13 +955,11 @@ func (r *run) expect(expected map[string]map[string]json.RawMessage) error {
 			if err != nil {
 				return err
 			}
-			held := valueOf(watched)
-			ok, err := holds(want, held)
+			got, err := written(valueOf(watched))
 			if err != nil {
 				return err
 			}
-			if !ok {
-				got, _ := written(held)
+			if !matches(want, got) {
 				return fmt.Errorf("%s.%s holds %v, not %v", name, member, got, want)
 			}
 		}
