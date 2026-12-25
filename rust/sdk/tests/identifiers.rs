@@ -12,8 +12,8 @@ use std::fmt::Debug;
 use std::str::FromStr;
 use xynolog::protocol_data;
 use xynolog::types::{
-    AnnotationId, IdentifiersKindsKindsItem, InvalidIdentifier, JobId, KbDid, PrincipalDid, ResourceId,
-    UserId,
+    AnnotationId, IdentifiersKindsKindsItem, InvalidIdentifier, JobId, KbDid, PrincipalDid,
+    ResourceId, UserId,
 };
 
 /// What `made` does with `text`, as its own constructor and as decoding do.
