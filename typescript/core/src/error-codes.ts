@@ -7,7 +7,7 @@ export type BusRequestErrorCode =
   | 'bus.timeout'
   /** The peer answered with a failure that states no code, or one CommandError does not list, which is read as none. */
   | 'bus.rejected'
-  /** The bus stopped before a reply came: its client was disposed, or its transport closed. */
+  /** The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when the job is settled or its worker stops before the record has answered. */
   | 'bus.closed'
   /** The peer says that what it was asked for is not there: a resource, or an annotation, its knowledge base does not have, or a job the queue has no record of. */
   | 'bus.not-found'

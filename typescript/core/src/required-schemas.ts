@@ -1962,6 +1962,11 @@ export const REQUIRED_SCHEMAS: {
         minimum: 0,
         maximum: 9007199254740991,
       },
+      markCommitAgainMs: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
       markCommitTimeoutMs: {
         kinds: ['integer'],
         minimum: 0,
@@ -1973,6 +1978,7 @@ export const REQUIRED_SCHEMAS: {
       'heldJobStallCheckMs',
       'heldJobStallMs',
       'jobClaimTimeoutMs',
+      'markCommitAgainMs',
       'markCommitTimeoutMs',
     ],
   },
@@ -5000,15 +5006,6 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['queue', 'status'],
   },
-  DurabilityEvidence: {
-    kinds: ['string'],
-    enum: [
-      'acknowledged',
-      'probe-confirmed',
-      'probe-refused',
-      'probe-unreachable',
-    ],
-  },
   EmbeddingConfig: {
     kinds: ['object'],
     oneOf: [{ ref: 'OllamaEmbeddingConfig' }, { ref: 'VoyageEmbeddingConfig' }],
@@ -7667,7 +7664,6 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       annotationUri: { kinds: ['string'] },
       attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      durability: { ref: 'DurabilityEvidence' },
       foundCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
@@ -7679,7 +7675,6 @@ export const REQUIRED_SCHEMAS: {
       'annotationId',
       'annotationUri',
       'attempt',
-      'durability',
       'foundCount',
       'jobId',
       'jobType',
@@ -7834,7 +7829,6 @@ export const REQUIRED_SCHEMAS: {
       annotationId: { ref: 'AnnotationId' },
       attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
-      durability: { ref: 'DurabilityEvidence' },
       error: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
       instrument: {
@@ -7853,7 +7847,6 @@ export const REQUIRED_SCHEMAS: {
       'annotationId',
       'attempt',
       'completedUnits',
-      'durability',
       'error',
       'failureClass',
       'instrument',
@@ -7892,7 +7885,6 @@ export const REQUIRED_SCHEMAS: {
     members: {
       annotationId: { ref: 'AnnotationId' },
       attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      durability: { ref: 'DurabilityEvidence' },
       error: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
       jobId: { ref: 'JobId' },
@@ -7902,7 +7894,6 @@ export const REQUIRED_SCHEMAS: {
     held: [
       'annotationId',
       'attempt',
-      'durability',
       'error',
       'failureClass',
       'jobId',
@@ -9802,7 +9793,6 @@ export const REQUIRED_SCHEMAS: {
     members: {
       _userId: { ref: 'UserId' },
       attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      durability: { ref: 'DurabilityEvidence' },
       instrument: {
         kinds: ['array'],
         minItems: 1,
@@ -9816,7 +9806,6 @@ export const REQUIRED_SCHEMAS: {
     held: [
       '_userId',
       'attempt',
-      'durability',
       'instrument',
       'jobId',
       'jobType',
@@ -16453,7 +16442,6 @@ export const REQUIRED_SCHEMAS: {
       _userId: { ref: 'UserId' },
       annotationId: { ref: 'AnnotationId' },
       attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      durability: { ref: 'DurabilityEvidence' },
       instrument: {
         kinds: ['array'],
         minItems: 1,
@@ -16468,7 +16456,6 @@ export const REQUIRED_SCHEMAS: {
       '_userId',
       'annotationId',
       'attempt',
-      'durability',
       'instrument',
       'jobId',
       'jobType',

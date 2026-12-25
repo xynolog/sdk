@@ -17761,7 +17761,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/CursorsPath.json',
   'https://xynolog.org/protocol/DirEntry.json',
   'https://xynolog.org/protocol/DirectoryEntry.json',
-  'https://xynolog.org/protocol/DurabilityEvidence.json',
   'https://xynolog.org/protocol/Engine.json',
   'https://xynolog.org/protocol/EngineEntry.json',
   'https://xynolog.org/protocol/EngineLimits.json',
@@ -18640,8 +18639,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/DirEntry.json',
   'https://xynolog.org/protocol/DirectoryEntry.json':
     'specs/src/components/schemas/DirectoryEntry.json',
-  'https://xynolog.org/protocol/DurabilityEvidence.json':
-    'specs/src/components/schemas/DurabilityEvidence.json',
   'https://xynolog.org/protocol/Engine.json':
     'specs/src/components/schemas/Engine.json',
   'https://xynolog.org/protocol/EngineEntry.json':
@@ -19832,13 +19829,20 @@ export const WORKER_SUITE = [
   'claim-on-start',
   'claim-timeout',
   'commit-ack-lost',
+  'commit-ack-unreadable',
+  'commit-ack-unreadable-twice',
   'commit-acknowledged',
+  'commit-cancel-requested',
   'commit-empty',
-  'commit-probe-any-refusal',
-  'commit-probe-peer-unavailable',
-  'commit-probe-refused',
-  'commit-probe-unreachable',
+  'commit-forbidden',
+  'commit-gateway-unavailable',
+  'commit-given-up',
+  'commit-never-acknowledged',
+  'commit-peer-unavailable',
   'commit-refused',
+  'commit-refused-at-last',
+  'commit-stopped',
+  'commit-time-spent',
   'fail-final',
   'fail-will-retry',
   'handover',
@@ -19874,16 +19878,27 @@ const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
   'claim-on-start': 'conformance/worker/cases/claim-on-start.json',
   'claim-timeout': 'conformance/worker/cases/claim-timeout.json',
   'commit-ack-lost': 'conformance/worker/cases/commit-ack-lost.json',
+  'commit-ack-unreadable':
+    'conformance/worker/cases/commit-ack-unreadable.json',
+  'commit-ack-unreadable-twice':
+    'conformance/worker/cases/commit-ack-unreadable-twice.json',
   'commit-acknowledged': 'conformance/worker/cases/commit-acknowledged.json',
+  'commit-cancel-requested':
+    'conformance/worker/cases/commit-cancel-requested.json',
   'commit-empty': 'conformance/worker/cases/commit-empty.json',
-  'commit-probe-any-refusal':
-    'conformance/worker/cases/commit-probe-any-refusal.json',
-  'commit-probe-peer-unavailable':
-    'conformance/worker/cases/commit-probe-peer-unavailable.json',
-  'commit-probe-refused': 'conformance/worker/cases/commit-probe-refused.json',
-  'commit-probe-unreachable':
-    'conformance/worker/cases/commit-probe-unreachable.json',
+  'commit-forbidden': 'conformance/worker/cases/commit-forbidden.json',
+  'commit-gateway-unavailable':
+    'conformance/worker/cases/commit-gateway-unavailable.json',
+  'commit-given-up': 'conformance/worker/cases/commit-given-up.json',
+  'commit-never-acknowledged':
+    'conformance/worker/cases/commit-never-acknowledged.json',
+  'commit-peer-unavailable':
+    'conformance/worker/cases/commit-peer-unavailable.json',
   'commit-refused': 'conformance/worker/cases/commit-refused.json',
+  'commit-refused-at-last':
+    'conformance/worker/cases/commit-refused-at-last.json',
+  'commit-stopped': 'conformance/worker/cases/commit-stopped.json',
+  'commit-time-spent': 'conformance/worker/cases/commit-time-spent.json',
   'fail-final': 'conformance/worker/cases/fail-final.json',
   'fail-will-retry': 'conformance/worker/cases/fail-will-retry.json',
   handover: 'conformance/worker/cases/handover.json',

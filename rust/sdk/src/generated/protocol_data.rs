@@ -16344,10 +16344,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/DirectoryEntry.json",
     ),
     (
-        "https://xynolog.org/protocol/DurabilityEvidence.json",
-        "specs/src/components/schemas/DurabilityEvidence.json",
-    ),
-    (
         "https://xynolog.org/protocol/Engine.json",
         "specs/src/components/schemas/Engine.json",
     ),
@@ -18567,29 +18563,57 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "conformance/worker/cases/commit-ack-lost.json",
     ),
     (
+        "commit-ack-unreadable",
+        "conformance/worker/cases/commit-ack-unreadable.json",
+    ),
+    (
+        "commit-ack-unreadable-twice",
+        "conformance/worker/cases/commit-ack-unreadable-twice.json",
+    ),
+    (
         "commit-acknowledged",
         "conformance/worker/cases/commit-acknowledged.json",
     ),
+    (
+        "commit-cancel-requested",
+        "conformance/worker/cases/commit-cancel-requested.json",
+    ),
     ("commit-empty", "conformance/worker/cases/commit-empty.json"),
     (
-        "commit-probe-any-refusal",
-        "conformance/worker/cases/commit-probe-any-refusal.json",
+        "commit-forbidden",
+        "conformance/worker/cases/commit-forbidden.json",
     ),
     (
-        "commit-probe-peer-unavailable",
-        "conformance/worker/cases/commit-probe-peer-unavailable.json",
+        "commit-gateway-unavailable",
+        "conformance/worker/cases/commit-gateway-unavailable.json",
     ),
     (
-        "commit-probe-refused",
-        "conformance/worker/cases/commit-probe-refused.json",
+        "commit-given-up",
+        "conformance/worker/cases/commit-given-up.json",
     ),
     (
-        "commit-probe-unreachable",
-        "conformance/worker/cases/commit-probe-unreachable.json",
+        "commit-never-acknowledged",
+        "conformance/worker/cases/commit-never-acknowledged.json",
+    ),
+    (
+        "commit-peer-unavailable",
+        "conformance/worker/cases/commit-peer-unavailable.json",
     ),
     (
         "commit-refused",
         "conformance/worker/cases/commit-refused.json",
+    ),
+    (
+        "commit-refused-at-last",
+        "conformance/worker/cases/commit-refused-at-last.json",
+    ),
+    (
+        "commit-stopped",
+        "conformance/worker/cases/commit-stopped.json",
+    ),
+    (
+        "commit-time-spent",
+        "conformance/worker/cases/commit-time-spent.json",
     ),
     ("fail-final", "conformance/worker/cases/fail-final.json"),
     (

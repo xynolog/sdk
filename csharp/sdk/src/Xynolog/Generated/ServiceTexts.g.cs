@@ -47,7 +47,7 @@ public static class ServiceTexts
     /// <summary>A reply whose JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. protocol/specs/src/archivist/messages.json, /unsent/0/message.</summary>
     public static string ArchivistMessagesUnsentTooLarge(string bytes, string maxBodyBytes) => global::System.String.Concat("The answer could not be sent: it is ", bytes, " bytes, and a bus message may be ", maxBodyBytes);
 
-    /// <summary>Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.</summary>
+    /// <summary>Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.</summary>
     public static string ArchivistMessagesUnsentNotSent(string why) => global::System.String.Concat("The answer could not be sent: ", why);
 
     /// <summary>A sender holding the worker role whose command cites no `jobId`. protocol/specs/src/archivist/messages.json, /refusals/0/message.</summary>

@@ -16,5 +16,4 @@ public sealed record JobCompletedPayload
     [global::Xynolog.Serialization.Wire("resultResourceId")] public global::Xynolog.Identifiers.ResourceId? ResultResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("annotationUri")] public string? AnnotationUri { get; init; }
     [global::Xynolog.Serialization.Wire("result")] public global::System.Text.Json.JsonElement? Result { get; init; }
-    [global::Xynolog.Serialization.Wire("durability")] public global::Xynolog.Types.DurabilityEvidence? Durability { get; init; }
 }

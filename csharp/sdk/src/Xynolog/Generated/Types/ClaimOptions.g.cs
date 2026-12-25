@@ -12,4 +12,5 @@ public sealed record ClaimOptions
     [global::Xynolog.Serialization.Wire("heldJobStallMs")] public long? HeldJobStallMs { get; init; }
     [global::Xynolog.Serialization.Wire("heldJobStallCheckMs")] public long? HeldJobStallCheckMs { get; init; }
     [global::Xynolog.Serialization.Wire("markCommitTimeoutMs")] public long? MarkCommitTimeoutMs { get; init; }
+    [global::Xynolog.Serialization.Wire("markCommitAgainMs")] public long? MarkCommitAgainMs { get; init; }
 }

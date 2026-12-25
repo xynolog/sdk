@@ -10,10 +10,8 @@ public let jobClaimChannels: [String] = [
   "job:cancel-requested",
 ]
 
-/// The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit and browse:annotation-requested.
+/// The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit.
 public let jobCommitChannels: [String] = [
   "mark:commit-ok",
   "mark:commit-failed",
-  "browse:annotation-result",
-  "browse:annotation-failed",
 ]

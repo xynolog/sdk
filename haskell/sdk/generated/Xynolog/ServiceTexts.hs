@@ -93,7 +93,7 @@ archivistMessagesBootGatewayElsewhere gateway served root tree did = "The gatewa
 archivistMessagesUnsentTooLarge :: Text -> Text -> Text
 archivistMessagesUnsentTooLarge bytes maxBodyBytes = "The answer could not be sent: it is " <> bytes <> " bytes, and a bus message may be " <> maxBodyBytes
 
--- | Any other reply that cannot be sent, once the transport gives up: \`{why}\` is why, which varies.
+-- | Any other reply that cannot be sent, once the transport gives up, but a \`mark:commit-ok\`, which is logged and not answered (ARCHIVIST.md § Commands): \`{why}\` is why, which varies.
 --
 -- protocol\/specs\/src\/archivist\/messages.json, \/unsent\/1\/message.
 archivistMessagesUnsentNotSent :: Text -> Text

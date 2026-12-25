@@ -3147,6 +3147,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 (
+                    "markCommitAgainMs",
+                    Shape {
+                        kinds: Some(&[Kind::Integer]),
+                        minimum: Some(0.0),
+                        maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
                     "markCommitTimeoutMs",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
@@ -3161,6 +3170,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "heldJobStallCheckMs",
                 "heldJobStallMs",
                 "jobClaimTimeoutMs",
+                "markCommitAgainMs",
                 "markCommitTimeoutMs",
             ]),
             ..NONE
@@ -7830,19 +7840,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
-        "DurabilityEvidence",
-        Shape {
-            kinds: Some(&[Kind::String]),
-            enumeration: Some(&[
-                Listed::Text("acknowledged"),
-                Listed::Text("probe-confirmed"),
-                Listed::Text("probe-refused"),
-                Listed::Text("probe-unreachable"),
-            ]),
-            ..NONE
-        },
-    ),
-    (
         "EmbeddingConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -12442,7 +12439,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("durability", reference("DurabilityEvidence")),
                 (
                     "foundCount",
                     Shape {
@@ -12746,7 +12742,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("durability", reference("DurabilityEvidence")),
                 ("error", of(&[Kind::String])),
                 ("failureClass", reference("FailureClass")),
                 (
@@ -12823,7 +12818,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("durability", reference("DurabilityEvidence")),
                 ("error", of(&[Kind::String])),
                 ("failureClass", reference("FailureClass")),
                 ("jobId", reference("JobId")),
@@ -16064,7 +16058,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("durability", reference("DurabilityEvidence")),
                 (
                     "instrument",
                     Shape {
@@ -25847,7 +25840,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("durability", reference("DurabilityEvidence")),
                 (
                     "instrument",
                     Shape {

@@ -4166,10 +4166,14 @@ pub struct ClaimOptions {
     #[serde(rename = "heldJobStallCheckMs")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_job_stall_check_ms: Option<u64>,
-    /// How long it waits for the record to acknowledge a commit of annotations, in milliseconds.
+    /// How long it waits for the record to acknowledge a commit of annotations before it sends the batch again, in milliseconds. A commit has twice this in all.
     #[serde(rename = "markCommitTimeoutMs")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark_commit_timeout_ms: Option<u64>,
+    /// How long it waits before it sends a batch of annotations again, after a sending that failed otherwise than for want of time, in milliseconds.
+    #[serde(rename = "markCommitAgainMs")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark_commit_again_ms: Option<u64>,
 }
 
 impl ClaimOptions {
@@ -4181,6 +4185,7 @@ impl ClaimOptions {
             held_job_stall_ms: None,
             held_job_stall_check_ms: None,
             mark_commit_timeout_ms: None,
+            mark_commit_again_ms: None,
         }
     }
 }
@@ -8614,36 +8619,6 @@ impl DispatcherMessagesRefusalsItem {
     }
 }
 
-/// How a job's annotations were established as durable — the OBSERVATION, never a conclusion drawn from it. 'acknowledged': the event log confirmed the batch (mark:commit-ok). 'probe-confirmed': the acknowledgement was lost and a later read found the batch's last annotation present — true, but a weaker claim than an ack, since it rests on the log appending a batch in order and stopping at the first failure. 'probe-refused': the acknowledgement was lost, and the service that answers the read refused it, under any code or none. This does NOT assert the annotations are absent, since a read that failed for its own reasons is refused too. 'probe-unreachable': the acknowledgement was lost, and that service did not answer the read, so nothing was established either way: no reply came, or the reply was `peer-unavailable`, the gateway's word that no service is connected to answer. Every other code is the service's own answer, one added later included. ABSENT means the question never arose: a job that committed no annotations. Never defaulted: a manufactured value here is a claim nobody made, in a log nobody can rewrite.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DurabilityEvidence {
-    #[serde(rename = "acknowledged")]
-    Acknowledged,
-    #[serde(rename = "probe-confirmed")]
-    ProbeConfirmed,
-    #[serde(rename = "probe-refused")]
-    ProbeRefused,
-    #[serde(rename = "probe-unreachable")]
-    ProbeUnreachable,
-}
-
-impl DurabilityEvidence {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DurabilityEvidence::Acknowledged => "acknowledged",
-            DurabilityEvidence::ProbeConfirmed => "probe-confirmed",
-            DurabilityEvidence::ProbeRefused => "probe-refused",
-            DurabilityEvidence::ProbeUnreachable => "probe-unreachable",
-        }
-    }
-}
-
-schema!(DurabilityEvidence);
-held!(DurabilityEvidence);
-
 /// The embedding provider a service asks for vectors, and what that kind of provider needs to be asked: one of the providers `xynolog-vectors` has, told apart by `type`. Two services that share an index name the same provider and the same model: a vector is compared only with vectors of the model that made it. A secret is never a value here: a provider's key is named by the environment variable that holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
@@ -12720,36 +12695,14 @@ impl JobCompleteCommand {
             kind: Kind::Object,
             required: &["resourceId", "jobId", "jobType"],
             allowed: None,
-            fixed: &[
-                ("jobType", &[Literal::Text("mark")]),
-                (
-                    "durability",
-                    &[
-                        Literal::Text("acknowledged"),
-                        Literal::Text("probe-confirmed"),
-                        Literal::Text("probe-refused"),
-                        Literal::Text("probe-unreachable"),
-                    ],
-                ),
-            ],
+            fixed: &[("jobType", &[Literal::Text("mark")])],
             values: None,
         }],
         &[Signature {
             kind: Kind::Object,
             required: &["resourceId", "jobId", "jobType"],
             allowed: None,
-            fixed: &[
-                ("jobType", &[Literal::Text("yield")]),
-                (
-                    "durability",
-                    &[
-                        Literal::Text("acknowledged"),
-                        Literal::Text("probe-confirmed"),
-                        Literal::Text("probe-refused"),
-                        Literal::Text("probe-unreachable"),
-                    ],
-                ),
-            ],
+            fixed: &[("jobType", &[Literal::Text("yield")])],
             values: None,
         }],
     ];
@@ -12818,8 +12771,6 @@ pub struct JobCompletedPayload {
     /// Full result object for extensibility
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<serde_json::Map<String, serde_json::Value>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub durability: Option<DurabilityEvidence>,
 }
 
 impl JobCompletedPayload {
@@ -12835,7 +12786,6 @@ impl JobCompletedPayload {
             result_resource_id: None,
             annotation_uri: None,
             result: None,
-            durability: None,
         }
     }
 }
@@ -13137,8 +13087,6 @@ pub struct JobFailCommand {
     #[serde(rename = "willRetry")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub will_retry: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub durability: Option<DurabilityEvidence>,
 }
 
 impl JobFailCommand {
@@ -13162,7 +13110,6 @@ impl JobFailCommand {
             unit_cursors: None,
             failure_class: None,
             will_retry: None,
-            durability: None,
         }
     }
 }
@@ -13236,8 +13183,6 @@ pub struct JobFailedPayload {
     #[serde(rename = "willRetry")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub will_retry: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub durability: Option<DurabilityEvidence>,
 }
 
 impl JobFailedPayload {
@@ -13251,7 +13196,6 @@ impl JobFailedPayload {
             error: error.into(),
             failure_class: None,
             will_retry: None,
-            durability: None,
         }
     }
 }
@@ -13276,7 +13220,7 @@ impl JobFailedStatus {
     }
 }
 
-/// What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it. What its commits observed is the held job's own to state.
+/// What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobFailure {
@@ -16755,9 +16699,9 @@ held!(MarkCommitOk);
 /// What the commit persisted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MarkCommitOkResponse {
-    /// Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'.
+    /// Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold and, of a job's batch, what nobody has removed from it since the job was first assigned, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'.
     pub persisted: u64,
-    /// Ids the batch covers, whether appended now or already present.
+    /// Ids the batch covers, whether appended now, already present, or removed since the job was first assigned.
     #[serde(rename = "annotationIds")]
     pub annotation_ids: Vec<AnnotationId>,
 }
@@ -16888,8 +16832,6 @@ pub struct MarkJobCompleteCommand {
     pub attempt: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<MarkJobResult>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub durability: Option<DurabilityEvidence>,
 }
 
 impl MarkJobCompleteCommand {
@@ -16903,7 +16845,6 @@ impl MarkJobCompleteCommand {
             job_type: MarkJobCompleteCommandJobType::Mark,
             attempt: None,
             result: None,
-            durability: None,
         }
     }
 }
@@ -21049,7 +20990,7 @@ pub struct RetryRules {
     pub transport: RetryRulesTransport,
     /// Exchanging a refresh token at its issuer, asked about the issuer's answer.
     pub refresh: RetryRulesRefresh,
-    /// A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+    /// A request its sender sends again itself, asked about the code it failed with: a job's follower's ask for the job's status (`job:status-requested`, contract/JOBS.md § Following a job), and a held job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing annotations).
     pub follow: RetryRulesFollow,
 }
 
@@ -21063,11 +21004,11 @@ pub struct RetryRulesBoot {
     pub statuses: Vec<HttpStatus>,
 }
 
-/// A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+/// A request its sender sends again itself, asked about the code it failed with: a job's follower's ask for the job's status (`job:status-requested`, contract/JOBS.md § Following a job), and a held job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing annotations).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RetryRulesFollow {
-    /// The codes an ask is asked again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code.
+    /// The codes such a request is sent again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code. A commit is also sent again, once, after `error` (contract/WORKER-CONTRACT.md A5).
     pub codes: Vec<RequestFailureCode>,
 }
 
@@ -27851,8 +27792,6 @@ pub struct YieldJobCompleteCommand {
     pub annotation_id: Option<AnnotationId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<YieldJobResult>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub durability: Option<DurabilityEvidence>,
 }
 
 impl YieldJobCompleteCommand {
@@ -27867,7 +27806,6 @@ impl YieldJobCompleteCommand {
             attempt: None,
             annotation_id: None,
             result: None,
-            durability: None,
         }
     }
 }

@@ -23,14 +23,15 @@ RULES: Final[RetryRules] = RetryRules.model_validate_json(
     "a status, 503 among them (contract/TRANSPORT-CONTRACT.md \\u00a7 Failures; defini"
     "tions/tables/session/cases.ml, `startup`). `refresh` retries one of `statuses`, "
     "one at or above `statusFrom`, and, as `noResponse` says, an exchange the issuer "
-    "did not answer. `follow` is asked only about the code with which a client that f"
-    "ollows jobs failed to learn how they stand: a job's follower's ask for the job's"
-    " status, which it asks again at its next poll when the code is one of `codes`, a"
-    "nd a jobs unit's listing of them all, which has it list them again after `jobSta"
-    "tusPollMs`. No rule retries 401: a refused credential is renewed before any rule"
-    ' is asked.","boot":{"statuses":[429,503,504]},"job":{"statuses":[408,409,429],"s'
-    'tatusFrom":500},"transport":{"statuses":[408,413,429,500,502,503,504],"idempoten'
-    'tMethods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},"refresh":{"statuses"'
-    ':[408,429],"statusFrom":500,"noResponse":true},"follow":{"codes":["bus.timeout",'
-    '"bus.peer-unavailable","rate-limited","unavailable"]}}'
+    "did not answer. `follow` is asked only about the code a request failed with, by "
+    "whoever sends that request again itself. A job's follower asks for the job's sta"
+    "tus again at its next poll when the code is one of `codes`. A jobs unit lists th"
+    "e jobs again after `jobStatusPollMs`. A held job sends a batch of annotations ag"
+    "ain (contract/WORKER-CONTRACT.md A5, which also sends one again, once, after `er"
+    "ror`). No rule retries 401: a refused credential is renewed before any rule is a"
+    'sked.","boot":{"statuses":[429,503,504]},"job":{"statuses":[408,409,429],"status'
+    'From":500},"transport":{"statuses":[408,413,429,500,502,503,504],"idempotentMeth'
+    'ods":["GET","HEAD","PUT","DELETE","OPTIONS","TRACE"]},"refresh":{"statuses":[408'
+    ',429],"statusFrom":500,"noResponse":true},"follow":{"codes":["bus.timeout","bus.'
+    'peer-unavailable","rate-limited","unavailable"]}}'
 )

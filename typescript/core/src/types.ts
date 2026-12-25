@@ -1817,29 +1817,6 @@ export interface components {
       queue: 'jetstream';
     };
     /**
-     * How a job's annotations were established as durable — the OBSERVATION,
-     * never a conclusion drawn from it. 'acknowledged': the event log confirmed
-     * the batch (mark:commit-ok). 'probe-confirmed': the acknowledgement was
-     * lost and a later read found the batch's last annotation present — true,
-     * but a weaker claim than an ack, since it rests on the log appending a
-     * batch in order and stopping at the first failure. 'probe-refused': the
-     * acknowledgement was lost, and the service that answers the read refused
-     * it, under any code or none. This does NOT assert the annotations are
-     * absent, since a read that failed for its own reasons is refused too.
-     * 'probe-unreachable': the acknowledgement was lost, and that service did
-     * not answer the read, so nothing was established either way: no reply
-     * came, or the reply was `peer-unavailable`, the gateway's word that no
-     * service is connected to answer. Every other code is the service's own
-     * answer, one added later included. ABSENT means the question never arose:
-     * a job that committed no annotations. Never defaulted: a manufactured
-     * value here is a claim nobody made, in a log nobody can rewrite.
-     */
-    DurabilityEvidence:
-      | 'acknowledged'
-      | 'probe-confirmed'
-      | 'probe-refused'
-      | 'probe-unreachable';
-    /**
      * The embedding provider a service asks for vectors, and what that kind of
      * provider needs to be asked: one of the providers `xynolog-vectors` has,
      * told apart by `type`. Two services that share an index name the same
@@ -3273,7 +3250,6 @@ export interface components {
       annotationUri?: string;
       /** Full result object for extensibility */
       result?: { [key: string]: unknown };
-      durability?: components['schemas']['DurabilityEvidence'];
     };
     /**
      * What the dispatcher says when it concludes a job itself, where no
@@ -3388,7 +3364,6 @@ export interface components {
        * terminated on it would report a recovering run as a failed one.
        */
       willRetry?: boolean;
-      durability?: components['schemas']['DurabilityEvidence'];
     };
     /** A job that failed and will not be retried. */
     JobFailed: {
@@ -3436,7 +3411,6 @@ export interface components {
        * across several job:failed events from that many dead jobs.
        */
       willRetry?: boolean;
-      durability?: components['schemas']['DurabilityEvidence'];
     };
     /**
      * Some jobs, named by fields of the job description: a partial description,
@@ -4606,7 +4580,6 @@ export interface components {
        */
       attempt?: number;
       result?: components['schemas']['MarkJobResult'];
-      durability?: components['schemas']['DurabilityEvidence'];
     };
     /** Create a `mark` job: annotate one resource for one motivation. */
     MarkJobCreateCommand: {
@@ -7874,7 +7847,6 @@ export interface components {
        */
       annotationId?: components['schemas']['AnnotationId'];
       result?: components['schemas']['YieldJobResult'];
-      durability?: components['schemas']['DurabilityEvidence'];
     };
     /**
      * Create a `yield` job: make a resource from a gathered context. It names
@@ -8266,10 +8238,16 @@ export interface records {
      */
     heldJobStallCheckMs?: number;
     /**
-     * How long it waits for the record to acknowledge a commit of annotations,
-     * in milliseconds.
+     * How long it waits for the record to acknowledge a commit of annotations
+     * before it sends the batch again, in milliseconds. A commit has twice this
+     * in all.
      */
     markCommitTimeoutMs?: number;
+    /**
+     * How long it waits before it sends a batch of annotations again, after a
+     * sending that failed otherwise than for want of time, in milliseconds.
+     */
+    markCommitAgainMs?: number;
   };
   /**
    * A claim refused for a reason other than that nothing is pending, which is
@@ -8634,8 +8612,7 @@ export interface records {
   JobEventKind: 'created' | 'progress' | 'failed' | 'refused' | 'complete';
   /**
    * What a held job's failure states beside its error (`job:fail`): what it had
-   * reached, and the failure's class when the worker knows it. What its commits
-   * observed is the held job's own to state.
+   * reached, and the failure's class when the worker knows it.
    */
   JobFailure: {
     /**
@@ -9662,9 +9639,11 @@ export interface tables {
      */
     refresh: RetryRulesRefresh;
     /**
-     * A job's follower's ask for the job's status (`job:status-requested`),
-     * asked about the code the ask failed with (contract/JOBS.md § Following a
-     * job).
+     * A request its sender sends again itself, asked about the code it failed
+     * with: a job's follower's ask for the job's status
+     * (`job:status-requested`, contract/JOBS.md § Following a job), and a held
+     * job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing
+     * annotations).
      */
     follow: RetryRulesFollow;
   };
@@ -10709,25 +10688,6 @@ export type DispatcherConfig = components['schemas']['DispatcherConfig'];
  * connected and its bus pumps are attached, so a 200 means it can take work.
  */
 export type DispatcherHealth = components['schemas']['DispatcherHealth'];
-
-/**
- * How a job's annotations were established as durable — the OBSERVATION, never
- * a conclusion drawn from it. 'acknowledged': the event log confirmed the batch
- * (mark:commit-ok). 'probe-confirmed': the acknowledgement was lost and a later
- * read found the batch's last annotation present — true, but a weaker claim
- * than an ack, since it rests on the log appending a batch in order and
- * stopping at the first failure. 'probe-refused': the acknowledgement was lost,
- * and the service that answers the read refused it, under any code or none.
- * This does NOT assert the annotations are absent, since a read that failed for
- * its own reasons is refused too. 'probe-unreachable': the acknowledgement was
- * lost, and that service did not answer the read, so nothing was established
- * either way: no reply came, or the reply was `peer-unavailable`, the gateway's
- * word that no service is connected to answer. Every other code is the
- * service's own answer, one added later included. ABSENT means the question
- * never arose: a job that committed no annotations. Never defaulted: a
- * manufactured value here is a claim nobody made, in a log nobody can rewrite.
- */
-export type DurabilityEvidence = components['schemas']['DurabilityEvidence'];
 
 /**
  * The embedding provider a service asks for vectors, and what that kind of
@@ -13261,8 +13221,7 @@ export type JobEventKind = records['JobEventKind'];
 
 /**
  * What a held job's failure states beside its error (`job:fail`): what it had
- * reached, and the failure's class when the worker knows it. What its commits
- * observed is the held job's own to state.
+ * reached, and the failure's class when the worker knows it.
  */
 export type JobFailure = records['JobFailure'];
 
@@ -14580,14 +14539,17 @@ export type RetryRulesRefresh = {
 };
 
 /**
- * A job's follower's ask for the job's status (`job:status-requested`), asked
- * about the code the ask failed with (contract/JOBS.md § Following a job).
+ * A request its sender sends again itself, asked about the code it failed with:
+ * a job's follower's ask for the job's status (`job:status-requested`,
+ * contract/JOBS.md § Following a job), and a held job's commit (`mark:commit`,
+ * contract/WORKER-CONTRACT.md § Committing annotations).
  */
 export type RetryRulesFollow = {
   /**
-   * The codes an ask is asked again at, in the order
+   * The codes such a request is sent again at, in the order
    * definitions/tables/errors/codes.ml states them, its vocabularies in order.
-   * Any other ends the follower with that code.
+   * Any other ends the follower with that code. A commit is also sent again,
+   * once, after `error` (contract/WORKER-CONTRACT.md A5).
    */
   codes: records['RequestFailureCode'][];
 };
@@ -17309,12 +17271,16 @@ export type MarkCommitOkResponse = {
   /**
    * Annotations the command named that are durable in the event log. Equals the
    * batch size on success, on a first commit and on a retry alike — the commit
-   * appends only what the resource does not already hold, so a wholly-redundant
-   * retry has still succeeded and says so. Not an append tally: a caller must
-   * never have to read a 0 as 'all good'.
+   * appends only what the resource does not already hold and, of a job's batch,
+   * what nobody has removed from it since the job was first assigned, so a
+   * wholly-redundant retry has still succeeded and says so. Not an append
+   * tally: a caller must never have to read a 0 as 'all good'.
    */
   persisted: number;
-  /** Ids the batch covers, whether appended now or already present. */
+  /**
+   * Ids the batch covers, whether appended now, already present, or removed
+   * since the job was first assigned.
+   */
   annotationIds: components['schemas']['AnnotationId'][];
 };
 

@@ -18,8 +18,10 @@ public data class ClaimOptions(
     public val heldJobStallMs: Long? = null,
     /** How often it looks at how long a held job has shown no activity, in milliseconds. */
     public val heldJobStallCheckMs: Long? = null,
-    /** How long it waits for the record to acknowledge a commit of annotations, in milliseconds. */
+    /** How long it waits for the record to acknowledge a commit of annotations before it sends the batch again, in milliseconds. A commit has twice this in all. */
     public val markCommitTimeoutMs: Long? = null,
+    /** How long it waits before it sends a batch of annotations again, after a sending that failed otherwise than for want of time, in milliseconds. */
+    public val markCommitAgainMs: Long? = null,
 ) {
     /** How Java makes a `ClaimOptions`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -29,13 +31,15 @@ public data class ClaimOptions(
         private var heldJobStallMs: Long? = null
         private var heldJobStallCheckMs: Long? = null
         private var markCommitTimeoutMs: Long? = null
+        private var markCommitAgainMs: Long? = null
 
         public fun jobClaimTimeoutMs(jobClaimTimeoutMs: Long?): Builder = apply { this.jobClaimTimeoutMs = jobClaimTimeoutMs }
         public fun heldJobStallMs(heldJobStallMs: Long?): Builder = apply { this.heldJobStallMs = heldJobStallMs }
         public fun heldJobStallCheckMs(heldJobStallCheckMs: Long?): Builder = apply { this.heldJobStallCheckMs = heldJobStallCheckMs }
         public fun markCommitTimeoutMs(markCommitTimeoutMs: Long?): Builder = apply { this.markCommitTimeoutMs = markCommitTimeoutMs }
+        public fun markCommitAgainMs(markCommitAgainMs: Long?): Builder = apply { this.markCommitAgainMs = markCommitAgainMs }
 
-        public fun build(): ClaimOptions = ClaimOptions(accepts = accepts, jobClaimTimeoutMs = jobClaimTimeoutMs, heldJobStallMs = heldJobStallMs, heldJobStallCheckMs = heldJobStallCheckMs, markCommitTimeoutMs = markCommitTimeoutMs)
+        public fun build(): ClaimOptions = ClaimOptions(accepts = accepts, jobClaimTimeoutMs = jobClaimTimeoutMs, heldJobStallMs = heldJobStallMs, heldJobStallCheckMs = heldJobStallCheckMs, markCommitTimeoutMs = markCommitTimeoutMs, markCommitAgainMs = markCommitAgainMs)
     }
 
     public companion object {

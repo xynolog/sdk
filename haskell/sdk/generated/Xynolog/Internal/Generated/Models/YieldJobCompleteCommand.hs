@@ -9,7 +9,6 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.AnnotationId
-import Xynolog.Internal.Generated.Models.DurabilityEvidence
 import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.ResourceId
@@ -25,14 +24,13 @@ data YieldJobCompleteCommand = YieldJobCompleteCommand
     yieldJobCompleteCommandJobType :: YieldJobCompleteCommandJobType,
     yieldJobCompleteCommandAttempt :: Maybe Integer,
     yieldJobCompleteCommandAnnotationId :: Maybe AnnotationId,
-    yieldJobCompleteCommandResult :: Maybe YieldJobResult,
-    yieldJobCompleteCommandDurability :: Maybe DurabilityEvidence
+    yieldJobCompleteCommandResult :: Maybe YieldJobResult
   }
   deriving (Eq, Show)
 
-instance FromJSON YieldJobCompleteCommand where parseJSON = checked "YieldJobCompleteCommand" $ withObject "YieldJobCompleteCommand" (\fields -> YieldJobCompleteCommand <$> optional fields "_userId" <*> optional fields "instrument" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> optional fields "result" <*> optional fields "durability")
+instance FromJSON YieldJobCompleteCommand where parseJSON = checked "YieldJobCompleteCommand" $ withObject "YieldJobCompleteCommand" (\fields -> YieldJobCompleteCommand <$> optional fields "_userId" <*> optional fields "instrument" <*> (fields .: "resourceId") <*> (fields .: "jobId") <*> (fields .: "jobType") <*> optional fields "attempt" <*> optional fields "annotationId" <*> optional fields "result")
 
-instance ToJSON YieldJobCompleteCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldJobCompleteCommandUserId value), optionalPair "instrument" (yieldJobCompleteCommandInstrument value), [("resourceId", toJSON (yieldJobCompleteCommandResourceId value))], [("jobId", toJSON (yieldJobCompleteCommandJobId value))], [("jobType", toJSON (yieldJobCompleteCommandJobType value))], optionalPair "attempt" (yieldJobCompleteCommandAttempt value), optionalPair "annotationId" (yieldJobCompleteCommandAnnotationId value), optionalPair "result" (yieldJobCompleteCommandResult value), optionalPair "durability" (yieldJobCompleteCommandDurability value)]))
+instance ToJSON YieldJobCompleteCommand where toJSON value = Object (KM.fromList (concat [optionalPair "_userId" (yieldJobCompleteCommandUserId value), optionalPair "instrument" (yieldJobCompleteCommandInstrument value), [("resourceId", toJSON (yieldJobCompleteCommandResourceId value))], [("jobId", toJSON (yieldJobCompleteCommandJobId value))], [("jobType", toJSON (yieldJobCompleteCommandJobType value))], optionalPair "attempt" (yieldJobCompleteCommandAttempt value), optionalPair "annotationId" (yieldJobCompleteCommandAnnotationId value), optionalPair "result" (yieldJobCompleteCommandResult value)]))
 
 instance Held YieldJobCompleteCommand where heldAs _ = Component "YieldJobCompleteCommand"
 

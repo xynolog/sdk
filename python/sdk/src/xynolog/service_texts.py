@@ -505,8 +505,9 @@ def archivist_messages_unsent_too_large(*, bytes: str, max_body_bytes: str) -> s
 
 
 def archivist_messages_unsent_not_sent(*, why: str) -> str:
-    """Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which
-    varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.
+    """Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`,
+    which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies.
+    protocol/specs/src/archivist/messages.json, /unsent/1/message.
     """
     return "The answer could not be sent: " + why
 

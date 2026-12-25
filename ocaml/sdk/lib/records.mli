@@ -119,6 +119,7 @@ module Claim_options : sig
     held_job_stall_ms : int option;
     held_job_stall_check_ms : int option;
     mark_commit_timeout_ms : int option;
+    mark_commit_again_ms : int option;
   }
 
   val of_json : Yojson.Safe.t -> (t, Fault.t) result
@@ -1419,7 +1420,6 @@ module Job_completed_payload : sig
     result_resource_id : string option;
     annotation_uri : string option;
     result : (string * Yojson.Raw.t) list option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   val of_model : [ `JobCompletedPayload ] Models.t -> t
@@ -1471,7 +1471,6 @@ module Job_failed_payload : sig
     error : string;
     failure_class : Enums.Failure_class.t option;
     will_retry : bool option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   val of_model : [ `JobFailedPayload ] Models.t -> t
@@ -6475,7 +6474,6 @@ module Job_fail_command : sig
     unit_cursors : (string * Unit_cursor.t) list option;
     failure_class : Enums.Failure_class.t option;
     will_retry : bool option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   val of_model : [ `JobFailCommand ] Models.t -> t
@@ -6849,7 +6847,6 @@ module Mark_job_complete_command : sig
     job_type : Job_type.t;
     attempt : int option;
     result : Mark_job_result.t option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   val of_model : [ `MarkJobCompleteCommand ] Models.t -> t
@@ -6876,7 +6873,6 @@ module Yield_job_complete_command : sig
     attempt : int option;
     annotation_id : string option;
     result : Yield_job_result.t option;
-    durability : Enums.Durability_evidence.t option;
   }
 
   val of_model : [ `YieldJobCompleteCommand ] Models.t -> t

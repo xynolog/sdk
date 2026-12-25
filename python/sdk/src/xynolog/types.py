@@ -346,7 +346,6 @@ __all__ = [
     "DispatcherMessages",
     "DispatcherMessagesErrorsItem",
     "DispatcherMessagesRefusalsItem",
-    "DurabilityEvidence",
     "EmbeddingConfig",
     "EmbeddingRequests",
     "EmbeddingRequestsBusy",
@@ -3754,7 +3753,14 @@ class ClaimOptions(WireModel, frozen=True, extra="forbid"):
         int | None,
         Field(
             alias="markCommitTimeoutMs",
-            description="How long it waits for the record to acknowledge a commit of annotations, in milliseconds.",
+            description="How long it waits for the record to acknowledge a commit of annotations before it sends the batch again, in milliseconds. A commit has twice this in all.",
+        ),
+    ] = None
+    mark_commit_again_ms: Annotated[
+        int | None,
+        Field(
+            alias="markCommitAgainMs",
+            description="How long it waits before it sends a batch of annotations again, after a sending that failed otherwise than for want of time, in milliseconds.",
         ),
     ] = None
 
@@ -6160,14 +6166,6 @@ class DispatcherMessages(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type DurabilityEvidence = Annotated[
-    Literal["acknowledged", "probe-confirmed", "probe-refused", "probe-unreachable"],
-    Field(
-        description="How a job's annotations were established as durable — the OBSERVATION, never a conclusion drawn from it. 'acknowledged': the event log confirmed the batch (mark:commit-ok). 'probe-confirmed': the acknowledgement was lost and a later read found the batch's last annotation present — true, but a weaker claim than an ack, since it rests on the log appending a batch in order and stopping at the first failure. 'probe-refused': the acknowledgement was lost, and the service that answers the read refused it, under any code or none. This does NOT assert the annotations are absent, since a read that failed for its own reasons is refused too. 'probe-unreachable': the acknowledgement was lost, and that service did not answer the read, so nothing was established either way: no reply came, or the reply was `peer-unavailable`, the gateway's word that no service is connected to answer. Every other code is the service's own answer, one added later included. ABSENT means the question never arose: a job that committed no annotations. Never defaulted: a manufactured value here is a claim nobody made, in a log nobody can rewrite."
-    ),
-]
-
-
 class OllamaEmbeddingConfig(WireModel, frozen=True, extra="forbid"):
     """
     An embedding model served by an Ollama.
@@ -8386,7 +8384,6 @@ class MarkJobCompleteCommand(WireModel, frozen=True):
         ),
     ] = None
     result: MarkJobResult | None = None
-    durability: DurabilityEvidence | None = None
 
 
 type YieldJobResult = Annotated[
@@ -8429,7 +8426,6 @@ class YieldJobCompleteCommand(WireModel, frozen=True):
         ),
     ] = None
     result: YieldJobResult | None = None
-    durability: DurabilityEvidence | None = None
 
 
 type JobCompleteCommand = Annotated[
@@ -8466,7 +8462,6 @@ class JobCompletedPayload(WireModel, frozen=True):
         str | None, Field(alias="annotationUri", description="For generation: URI of annotation that triggered generation")
     ] = None
     result: Annotated[dict[str, JsonValue] | None, Field(description="Full result object for extensibility")] = None
-    durability: DurabilityEvidence | None = None
 
 
 type JobConclusion = Annotated[
@@ -8604,7 +8599,6 @@ class JobFailCommand(WireModel, frozen=True):
             description="Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.",
         ),
     ] = None
-    durability: DurabilityEvidence | None = None
 
 
 class JobEventFailed(WireModel, frozen=True, extra="forbid"):
@@ -8681,12 +8675,11 @@ class JobFailedPayload(WireModel, frozen=True):
             description="Whether the worker computed that the queue would re-queue this job (same predicate the queue applies, `willRetryAfter`), or, of the sweep, whether the dispatcher re-queued it. Absent means the worker stated nothing. Without it a reader of the log cannot tell a run recovering across several job:failed events from that many dead jobs.",
         ),
     ] = None
-    durability: DurabilityEvidence | None = None
 
 
 class JobFailure(WireModel, frozen=True, extra="forbid"):
     """
-    What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it. What its commits observed is the held job's own to state.
+    What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it.
     """
 
     completed_units: Annotated[
@@ -9997,11 +9990,15 @@ class MarkCommitOkResponse(WireModel, frozen=True):
     persisted: Annotated[
         int,
         Field(
-            description="Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'."
+            description="Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold and, of a job's batch, what nobody has removed from it since the job was first assigned, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'."
         ),
     ]
     annotation_ids: Annotated[
-        list[AnnotationId], Field(alias="annotationIds", description="Ids the batch covers, whether appended now or already present.")
+        list[AnnotationId],
+        Field(
+            alias="annotationIds",
+            description="Ids the batch covers, whether appended now, already present, or removed since the job was first assigned.",
+        ),
     ]
 
 
@@ -11373,13 +11370,13 @@ class RetryRulesRefresh(WireModel, frozen=True, extra="forbid"):
 
 class RetryRulesFollow(WireModel, frozen=True, extra="forbid"):
     """
-    A job's follower's ask for the job's status (`job:status-requested`), asked about the code the ask failed with (contract/JOBS.md § Following a job).
+    A request its sender sends again itself, asked about the code it failed with: a job's follower's ask for the job's status (`job:status-requested`, contract/JOBS.md § Following a job), and a held job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing annotations).
     """
 
     codes: Annotated[
         list[RequestFailureCode],
         Field(
-            description="The codes an ask is asked again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code."
+            description="The codes such a request is sent again at, in the order definitions/tables/errors/codes.ml states them, its vocabularies in order. Any other ends the follower with that code. A commit is also sent again, once, after `error` (contract/WORKER-CONTRACT.md A5)."
         ),
     ]
 

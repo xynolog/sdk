@@ -15,13 +15,10 @@ export const JOB_CLAIM_CHANNELS: readonly (keyof EventMap)[] = [
 ];
 
 /** Each operation whose replies JOB_COMMIT_CHANNELS names. */
-export type JobCommitChannelsOperation =
-  'mark:commit' | 'browse:annotation-requested';
+export type JobCommitChannelsOperation = 'mark:commit';
 
-/** The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit and browse:annotation-requested. */
+/** The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit. */
 export const JOB_COMMIT_CHANNELS: readonly (keyof EventMap)[] = [
   'mark:commit-ok',
   'mark:commit-failed',
-  'browse:annotation-result',
-  'browse:annotation-failed',
 ];

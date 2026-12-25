@@ -159,8 +159,9 @@ let archivist_messages_unsent_too_large ~bytes ~max_body_bytes =
 let archivist_messages_unsent_not_sent ~why =
   String.concat "" [ "The answer could not be sent: "; why ]
 [@@ocaml.doc
-  "Any other reply that cannot be sent, once the transport gives up: \
-   `\\{why\\}` is why, which varies. \
+  "Any other reply that cannot be sent, once the transport gives up, but a \
+   `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md \194\167 \
+   Commands): `\\{why\\}` is why, which varies. \
    protocol/specs/src/archivist/messages.json, /unsent/1/message."]
 
 let archivist_messages_refusals_uncited_worker ~channel =

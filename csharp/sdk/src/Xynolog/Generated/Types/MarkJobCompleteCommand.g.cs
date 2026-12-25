@@ -14,5 +14,4 @@ public sealed record MarkJobCompleteCommand
     [global::Xynolog.Serialization.Wire("jobType")] public global::Xynolog.Types.MarkJobCompleteCommandJobType JobType => global::Xynolog.Types.MarkJobCompleteCommandJobType.Mark;
     [global::Xynolog.Serialization.Wire("attempt")] public long? Attempt { get; init; }
     [global::Xynolog.Serialization.Wire("result")] public global::Xynolog.Types.MarkJobResult? Result { get; init; }
-    [global::Xynolog.Serialization.Wire("durability")] public global::Xynolog.Types.DurabilityEvidence? Durability { get; init; }
 }

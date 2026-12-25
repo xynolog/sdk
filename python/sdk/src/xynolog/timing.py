@@ -43,6 +43,7 @@ __all__ = [
     "JOB_CLAIM_TIMEOUT_MS",
     "JOB_POLL_MS",
     "JOB_POLL_TIMEOUT_MS",
+    "MARK_COMMIT_AGAIN_MS",
     "MARK_COMMIT_TIMEOUT_MS",
     "MAX_RECONNECT_MS",
     "MAX_STORED_BYTES_COUNT",
@@ -181,13 +182,21 @@ HELD_JOB_STALL_MS: Final = 900000
 # How often a party that holds a job looks at how long it has shown no activity.
 HELD_JOB_STALL_CHECK_MS: Final = 60000
 
-# How long a worker waits for the record to acknowledge a commit of annotations (`mark:commit`),
-# and then, when no acknowledgement came, for the answer to its question whether the batch's
-# last annotation is on the resource (`browse:annotation-requested`). Each wait is from its
-# request's call, its emit included, as `busRequestTimeoutMs` is for any request. Generous
-# beside an append, since a batch is a unit's annotations and the record may be catching up, and
-# finite, since a wait on an acknowledgement that never comes would hold the job forever.
+# How long a worker waits for the record to acknowledge a commit of annotations (`mark:commit`)
+# before it sends the batch again (WORKER-CONTRACT.md A5). The wait is from the request's call,
+# its emit included, as `busRequestTimeoutMs` is for any request. A commit has twice this in
+# all, from its call: two waits, when nothing answers. Generous beside an append, since a batch
+# is a unit's annotations and the record may be catching up, and finite, since a wait on an
+# acknowledgement that never comes would hold the job forever.
 MARK_COMMIT_TIMEOUT_MS: Final = 60000
+
+# How long a worker waits before it sends a batch of annotations again, after a sending that
+# failed otherwise than by `bus.timeout` and that another follows (WORKER-CONTRACT.md A5):
+# nobody who records annotations was connected, the gateway could not be reached or said not
+# now, or the reply could not be read. It is counted from that failure. An Archivist that is
+# started again is back in seconds, and asking it more often would say nothing sooner. After a
+# `bus.timeout` nothing more is waited.
+MARK_COMMIT_AGAIN_MS: Final = 5000
 
 # How many times a worker asks for the anchored text of a PDF it has just yielded (`GET
 # /resources/{id}/anchored-text`) before it gives up on anchoring that PDF's citations. The text
@@ -214,10 +223,11 @@ PDF_COMPILE_TIMEOUT_MS: Final = 30000
 # this (definitions/tables/worker/chunk_plan_cases.ml).
 INFERENCE_TIMEOUT_MS: Final = 600000
 
-# How often a worker says again where a detection stands while it awaits a generation
-# (`job:report-progress`). A text that is one piece crosses no boundary between pieces, so a job
-# on it would otherwise say nothing from its first asking to its last, and whoever follows it
-# would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`).
+# How often a worker says again where a job stands (`job:report-progress`) while a detection
+# awaits a generation (WORKER-SERVICE.md F9), and while a commit of a job's annotations awaits
+# the record's answer (F16). A text that is one piece crosses no boundary between pieces, so a
+# job on it would otherwise say nothing from its first asking to its last, and whoever follows
+# it would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`).
 INFERENCE_HEARTBEAT_MS: Final = 15000
 
 # How long a viewer waits before it asks again for a resource's anchored text (`GET
@@ -293,6 +303,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "heldJobStallMs",
     "heldJobStallCheckMs",
     "markCommitTimeoutMs",
+    "markCommitAgainMs",
     "generatedTextAsksCount",
     "pdfCompileTimeoutMs",
     "inferenceTimeoutMs",

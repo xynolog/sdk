@@ -118,7 +118,7 @@ public func archivistMessagesUnsentTooLarge(bytes: String, maxBodyBytes: String)
   ].joined()
 }
 
-/// Any other reply that cannot be sent, once the transport gives up: `{why}` is why, which varies.
+/// Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies.
 ///
 /// protocol/specs/src/archivist/messages.json, /unsent/1/message.
 public func archivistMessagesUnsentNotSent(why: String) -> String {

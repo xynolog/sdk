@@ -15,12 +15,13 @@ data ClaimOptions = ClaimOptions
     claimOptionsJobClaimTimeoutMs :: Maybe Integer,
     claimOptionsHeldJobStallMs :: Maybe Integer,
     claimOptionsHeldJobStallCheckMs :: Maybe Integer,
-    claimOptionsMarkCommitTimeoutMs :: Maybe Integer
+    claimOptionsMarkCommitTimeoutMs :: Maybe Integer,
+    claimOptionsMarkCommitAgainMs :: Maybe Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON ClaimOptions where parseJSON = checked "ClaimOptions" $ withObject "ClaimOptions" (\fields -> ClaimOptions <$> (fields .: "accepts") <*> optional fields "jobClaimTimeoutMs" <*> optional fields "heldJobStallMs" <*> optional fields "heldJobStallCheckMs" <*> optional fields "markCommitTimeoutMs")
+instance FromJSON ClaimOptions where parseJSON = checked "ClaimOptions" $ withObject "ClaimOptions" (\fields -> ClaimOptions <$> (fields .: "accepts") <*> optional fields "jobClaimTimeoutMs" <*> optional fields "heldJobStallMs" <*> optional fields "heldJobStallCheckMs" <*> optional fields "markCommitTimeoutMs" <*> optional fields "markCommitAgainMs")
 
-instance ToJSON ClaimOptions where toJSON value = Object (KM.fromList (concat [[("accepts", toJSON (claimOptionsAccepts value))], optionalPair "jobClaimTimeoutMs" (claimOptionsJobClaimTimeoutMs value), optionalPair "heldJobStallMs" (claimOptionsHeldJobStallMs value), optionalPair "heldJobStallCheckMs" (claimOptionsHeldJobStallCheckMs value), optionalPair "markCommitTimeoutMs" (claimOptionsMarkCommitTimeoutMs value)]))
+instance ToJSON ClaimOptions where toJSON value = Object (KM.fromList (concat [[("accepts", toJSON (claimOptionsAccepts value))], optionalPair "jobClaimTimeoutMs" (claimOptionsJobClaimTimeoutMs value), optionalPair "heldJobStallMs" (claimOptionsHeldJobStallMs value), optionalPair "heldJobStallCheckMs" (claimOptionsHeldJobStallCheckMs value), optionalPair "markCommitTimeoutMs" (claimOptionsMarkCommitTimeoutMs value), optionalPair "markCommitAgainMs" (claimOptionsMarkCommitAgainMs value)]))
 
 instance Held ClaimOptions where heldAs _ = Component "ClaimOptions"

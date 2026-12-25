@@ -133,8 +133,9 @@ func ArchivistMessagesUnsentTooLarge(bytes string, maxBodyBytes string) string {
 
 // ArchivistMessagesUnsentNotSent fills
 // protocol/specs/src/archivist/messages.json, /unsent/1/message. Any other
-// reply that cannot be sent, once the transport gives up: `{why}` is why,
-// which varies.
+// reply that cannot be sent, once the transport gives up, but a
+// `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md §
+// Commands): `{why}` is why, which varies.
 func ArchivistMessagesUnsentNotSent(why string) string {
 	return "The answer could not be sent: " + why
 }

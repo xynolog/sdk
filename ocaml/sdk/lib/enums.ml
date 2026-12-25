@@ -90,23 +90,6 @@ module Control_sender = struct
     | _ -> None
 end
 
-module Durability_evidence = struct
-  type t = Acknowledged | Probe_confirmed | Probe_refused | Probe_unreachable
-
-  let to_string = function
-    | Acknowledged -> "acknowledged"
-    | Probe_confirmed -> "probe-confirmed"
-    | Probe_refused -> "probe-refused"
-    | Probe_unreachable -> "probe-unreachable"
-
-  let of_string = function
-    | "acknowledged" -> Some Acknowledged
-    | "probe-confirmed" -> Some Probe_confirmed
-    | "probe-refused" -> Some Probe_refused
-    | "probe-unreachable" -> Some Probe_unreachable
-    | _ -> None
-end
-
 module Extraction_declined_reason = struct
   type t = No_text_layer | Encrypted | Corrupt | Too_large
 

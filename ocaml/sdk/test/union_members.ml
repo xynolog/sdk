@@ -2044,17 +2044,7 @@ let unions =
             kind = Object_kind;
             required = [ "resourceId"; "jobId"; "jobType" ];
             allowed = None;
-            fixed =
-              [
-                ("jobType", [ Text_value "mark" ]);
-                ( "durability",
-                  [
-                    Text_value "acknowledged";
-                    Text_value "probe-confirmed";
-                    Text_value "probe-refused";
-                    Text_value "probe-unreachable";
-                  ] );
-              ];
+            fixed = [ ("jobType", [ Text_value "mark" ]) ];
             values = None;
           };
         ];
@@ -2063,17 +2053,7 @@ let unions =
             kind = Object_kind;
             required = [ "resourceId"; "jobId"; "jobType" ];
             allowed = None;
-            fixed =
-              [
-                ("jobType", [ Text_value "yield" ]);
-                ( "durability",
-                  [
-                    Text_value "acknowledged";
-                    Text_value "probe-confirmed";
-                    Text_value "probe-refused";
-                    Text_value "probe-unreachable";
-                  ] );
-              ];
+            fixed = [ ("jobType", [ Text_value "yield" ]) ];
             values = None;
           };
         ];

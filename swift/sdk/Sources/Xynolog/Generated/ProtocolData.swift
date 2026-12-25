@@ -866,7 +866,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/CursorsPath.json",
     "https://xynolog.org/protocol/DirEntry.json",
     "https://xynolog.org/protocol/DirectoryEntry.json",
-    "https://xynolog.org/protocol/DurabilityEvidence.json",
     "https://xynolog.org/protocol/Engine.json",
     "https://xynolog.org/protocol/EngineEntry.json",
     "https://xynolog.org/protocol/EngineLimits.json",
@@ -1680,8 +1679,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/DirEntry.json": "specs/src/components/schemas/DirEntry.json",
     "https://xynolog.org/protocol/DirectoryEntry.json":
       "specs/src/components/schemas/DirectoryEntry.json",
-    "https://xynolog.org/protocol/DurabilityEvidence.json":
-      "specs/src/components/schemas/DurabilityEvidence.json",
     "https://xynolog.org/protocol/Engine.json": "specs/src/components/schemas/Engine.json",
     "https://xynolog.org/protocol/EngineEntry.json":
       "specs/src/components/schemas/EngineEntry.json",
@@ -2786,26 +2783,47 @@ public enum ProtocolData: Sendable {
         name: "commit-ack-lost",
         json: try readTable(root, "conformance/worker/cases/commit-ack-lost.json")),
       CorpusCase(
+        name: "commit-ack-unreadable",
+        json: try readTable(root, "conformance/worker/cases/commit-ack-unreadable.json")),
+      CorpusCase(
+        name: "commit-ack-unreadable-twice",
+        json: try readTable(root, "conformance/worker/cases/commit-ack-unreadable-twice.json")),
+      CorpusCase(
         name: "commit-acknowledged",
         json: try readTable(root, "conformance/worker/cases/commit-acknowledged.json")),
+      CorpusCase(
+        name: "commit-cancel-requested",
+        json: try readTable(root, "conformance/worker/cases/commit-cancel-requested.json")),
       CorpusCase(
         name: "commit-empty",
         json: try readTable(root, "conformance/worker/cases/commit-empty.json")),
       CorpusCase(
-        name: "commit-probe-any-refusal",
-        json: try readTable(root, "conformance/worker/cases/commit-probe-any-refusal.json")),
+        name: "commit-forbidden",
+        json: try readTable(root, "conformance/worker/cases/commit-forbidden.json")),
       CorpusCase(
-        name: "commit-probe-peer-unavailable",
-        json: try readTable(root, "conformance/worker/cases/commit-probe-peer-unavailable.json")),
+        name: "commit-gateway-unavailable",
+        json: try readTable(root, "conformance/worker/cases/commit-gateway-unavailable.json")),
       CorpusCase(
-        name: "commit-probe-refused",
-        json: try readTable(root, "conformance/worker/cases/commit-probe-refused.json")),
+        name: "commit-given-up",
+        json: try readTable(root, "conformance/worker/cases/commit-given-up.json")),
       CorpusCase(
-        name: "commit-probe-unreachable",
-        json: try readTable(root, "conformance/worker/cases/commit-probe-unreachable.json")),
+        name: "commit-never-acknowledged",
+        json: try readTable(root, "conformance/worker/cases/commit-never-acknowledged.json")),
+      CorpusCase(
+        name: "commit-peer-unavailable",
+        json: try readTable(root, "conformance/worker/cases/commit-peer-unavailable.json")),
       CorpusCase(
         name: "commit-refused",
         json: try readTable(root, "conformance/worker/cases/commit-refused.json")),
+      CorpusCase(
+        name: "commit-refused-at-last",
+        json: try readTable(root, "conformance/worker/cases/commit-refused-at-last.json")),
+      CorpusCase(
+        name: "commit-stopped",
+        json: try readTable(root, "conformance/worker/cases/commit-stopped.json")),
+      CorpusCase(
+        name: "commit-time-spent",
+        json: try readTable(root, "conformance/worker/cases/commit-time-spent.json")),
       CorpusCase(
         name: "fail-final", json: try readTable(root, "conformance/worker/cases/fail-final.json")),
       CorpusCase(

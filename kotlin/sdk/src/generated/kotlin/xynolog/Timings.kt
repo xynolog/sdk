@@ -32,6 +32,7 @@ internal object Timings {
     const val HELD_JOB_STALL_MS: Long = 900000
     const val HELD_JOB_STALL_CHECK_MS: Long = 60000
     const val MARK_COMMIT_TIMEOUT_MS: Long = 60000
+    const val MARK_COMMIT_AGAIN_MS: Long = 5000
     const val GENERATED_TEXT_ASKS_COUNT: Long = 8
     const val PDF_COMPILE_TIMEOUT_MS: Long = 30000
     const val INFERENCE_TIMEOUT_MS: Long = 600000
