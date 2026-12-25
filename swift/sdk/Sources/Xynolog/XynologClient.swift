@@ -12,6 +12,7 @@ public final class XynologClient: Sendable {
   public let yield: any YieldNamespaceProtocol
   public let mark: any MarkNamespaceProtocol
   public let job: any JobNamespaceProtocol
+  public let conversation: any ConversationNamespaceProtocol
   public let frame: any FrameNamespaceProtocol
   public let bind: any BindNamespaceProtocol
   public let beckon: any BeckonNamespaceProtocol
@@ -63,6 +64,7 @@ public final class XynologClient: Sendable {
       wire: wire, bus: bus, lifetime: lifetime, timing: timing, clock: clock)
     job = JobNamespace(
       wire: wire, bus: bus, transport: transport, lifetime: lifetime, clock: clock)
+    conversation = ConversationNamespace(wire: wire)
     frame = FrameNamespace(wire: wire)
     bind = BindNamespace(wire: wire, bus: bus)
     beckon = BeckonNamespace(wire: wire, bus: bus)

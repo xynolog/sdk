@@ -18,6 +18,26 @@ struct YieldNamespace: YieldNamespaceProtocol {
     guard let content else { throw TransportError(.error, "No content transport is configured") }
     return content.putRepresentation(resource: resourceId, request: data)
   }
+  func message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest) throws
+    -> Upload<CreateResourceResponse>
+  {
+    guard let content else { throw TransportError(.error, "No content transport is configured") }
+    return content.putMessage(conversation: conversationId, turn: turnId, request: data)
+  }
+  func turn(
+    conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId?,
+    runId: RunId?, instrument: [Instrument]?
+  ) async throws {
+    _ = try await wire.request(
+      Operations.yieldAddTurn,
+      YieldAddTurnCommand(
+        conversationId: conversationId, turnId: turnId, priorTurnId: priorTurnId,
+        resourceId: resourceId, runId: runId, instrument: instrument))
+  }
+  func givenText(_ data: PutGivenTextRequest) throws -> Upload<CreateResourceResponse> {
+    guard let content else { throw TransportError(.error, "No content transport is configured") }
+    return content.putGivenText(data)
+  }
   func createFromToken(_ options: CreateFromTokenOptions) async throws
     -> CreateResourceResponse
   {

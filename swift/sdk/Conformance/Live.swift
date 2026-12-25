@@ -79,6 +79,16 @@ private func namedQuery(_ client: XynologClient, _ query: [String: JSONValue]) t
     return try Query(
       client.gather.referencedBy(
         ResourceId(query.text("resource")), filters: filters(query, as: ReferencedByFilters.self)))
+  case "conversations":
+    return try Query(
+      client.browse.conversations(filters: filters(query, as: BrowseConversationsRequest.self)))
+  case "conversation":
+    return try Query(client.browse.conversation(ConversationId(query.text("conversation"))))
+  case "conversationRun":
+    return try Query(
+      client.browse.conversationRun(
+        conversationId: ConversationId(query.text("conversation")),
+        runId: RunId(query.text("run"))))
   case "resources":
     return try Query(
       client.browse.resources(filters: filters(query, as: BrowseResourcesRequest.self)))

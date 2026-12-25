@@ -260,6 +260,47 @@ extension ProbeTransport: ContentTransport {
           rel: try decoded(RepresentationRel.self, encoded(request.rel))))
     }
   }
+  func putMessage(conversation: ConversationId, turn: TurnId, request: PutMessageRequest)
+    -> Upload<CreateResourceResponse>
+  {
+    upload { [self] in
+      var payload: [String: JSONValue] = [
+        "conversationId": .string(conversation.value), "turnId": .string(turn.value),
+        "name": .string(request.name),
+        "content": .string(String(decoding: try await everyByte(of: request.file), as: UTF8.self)),
+        "format": .string(request.format),
+      ]
+      if let prior = request.priorTurnId { payload["priorTurnId"] = .string(prior.value) }
+      if let run = request.runId { payload["runId"] = .string(run.value) }
+      if let instrument = request.instrument { payload["instrument"] = try encoded(instrument) }
+      recordContent("putMessage", payload)
+      return try CreateResourceResponse(resourceId: ResourceId("uploaded"))
+    }
+  }
+  func putGivenText(_ request: PutGivenTextRequest) -> Upload<CreateResourceResponse> {
+    upload { [self] in
+      recordContent(
+        "putGivenText",
+        [
+          "madeAs": .string(request.madeAs.rawValue),
+          "content": .string(
+            String(decoding: try await everyByte(of: request.file), as: UTF8.self)),
+        ])
+      return try CreateResourceResponse(resourceId: ResourceId("uploaded"))
+    }
+  }
+  func getConversation(_ conversation: ConversationId) async throws -> Conversation {
+    recordContent("getConversation", ["conversationId": .string(conversation.value)])
+    return try conversationFixture(conversation)
+  }
+  func getConversationRun(conversation: ConversationId, run: RunId) async throws
+    -> ConversationRunDetail
+  {
+    recordContent(
+      "getConversationRun",
+      ["conversationId": .string(conversation.value), "runId": .string(run.value)])
+    return try conversationRunFixture(run, of: conversation)
+  }
   /// What a call records of a file added beside a display, whose bytes are `bytes`.
   private func payloadOf(_ request: PutRepresentationRequest, bytes: Data) throws
     -> [String: JSONValue]
@@ -324,6 +365,25 @@ private let callsByName:
       try await encoded(
         client.browse.events(decoded(ResourceId.self, required(args, "resourceId"))).fresh())
     },
+    "browse.conversations": { client, args in
+      try await encoded(
+        client.browse.conversations(
+          filters: args["filters"].map { try decoded(BrowseConversationsRequest.self, $0) }
+        ).fresh())
+    },
+    "browse.conversation": { client, args in
+      try await encoded(
+        client.browse.conversation(
+          decoded(ConversationId.self, required(args, "conversationId"))
+        ).fresh())
+    },
+    "browse.conversationRun": { client, args in
+      try await encoded(
+        client.browse.conversationRun(
+          conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+          runId: decoded(RunId.self, required(args, "runId"))
+        ).fresh())
+    },
     "gather.referencedBy": { client, args in
       try await encoded(
         client.gather.referencedBy(
@@ -387,6 +447,37 @@ private let callsByName:
       #expect(try added.mediaType == required(data, "format").text)
       #expect(try added.byteSize == required(data, "file").text.utf8.count)
       return try encoded(added)
+    },
+    "yield.message": { client, args in
+      let data = try required(args, "data").object
+      let upload = try client.yield.message(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        turnId: decoded(TurnId.self, required(args, "turnId")),
+        data: PutMessageRequest(
+          name: required(data, "name").text,
+          file: byteSourceOf(Data(required(data, "file").text.utf8)),
+          format: required(data, "format").text,
+          priorTurnId: data["priorTurnId"].map { try decoded(TurnId.self, $0) },
+          runId: data["runId"].map { try decoded(RunId.self, $0) },
+          instrument: instrument(in: data)))
+      return try await encoded(upload.completed())
+    },
+    "yield.turn": { client, args in
+      try await client.yield.turn(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        turnId: decoded(TurnId.self, required(args, "turnId")),
+        resourceId: decoded(ResourceId.self, required(args, "resourceId")),
+        priorTurnId: args["priorTurnId"].map { try decoded(TurnId.self, $0) },
+        runId: args["runId"].map { try decoded(RunId.self, $0) }, instrument: instrument(in: args))
+      return nil
+    },
+    "yield.givenText": { client, args in
+      let data = try required(args, "data").object
+      let upload = try client.yield.givenText(
+        PutGivenTextRequest(
+          madeAs: decoded(GivenTextKind.self, required(data, "madeAs")),
+          file: byteSourceOf(Data(required(data, "file").text.utf8))))
+      return try await encoded(upload.completed())
     },
     "yield.createFromToken": { client, args in
       try await encoded(
@@ -455,6 +546,12 @@ private let callsByName:
         instrument: instrument(in: args))
       return nil
     },
+    "mark.nameConversation": { client, args in
+      try await client.mark.nameConversation(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        name: required(args, "name").text, instrument: instrument(in: args))
+      return nil
+    },
     "mark.request": { client, args in
       try client.mark.request(
         source: decoded(ResourceId.self, required(args, "source")),
@@ -476,6 +573,42 @@ private let callsByName:
           resourceId: decoded(ResourceId.self, required(args, "resourceId")),
           params: decoded(MarkJobParams.self, required(args, "params"))
         ).completed())
+    },
+    "conversation.startRun": { client, args in
+      try await client.conversation.startRun(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        runId: decoded(RunId.self, required(args, "runId")),
+        answersTurnId: decoded(TurnId.self, required(args, "answersTurnId")),
+        shownFromTurnId: decoded(TurnId.self, required(args, "shownFromTurnId")),
+        givenResourceIds: decoded([ResourceId].self, required(args, "givenResourceIds")),
+        callsShownFromTurnId: args["callsShownFromTurnId"].map { try decoded(TurnId.self, $0) },
+        instrument: instrument(in: args))
+      return nil
+    },
+    "conversation.callTools": { client, args in
+      try await client.conversation.callTools(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        runId: decoded(RunId.self, required(args, "runId")),
+        calls: decoded([ToolCall].self, required(args, "calls")), said: args["said"]?.text,
+        instrument: instrument(in: args))
+      return nil
+    },
+    "conversation.returnTool": { client, args in
+      try await client.conversation.returnTool(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        runId: decoded(RunId.self, required(args, "runId")),
+        callId: decoded(CallId.self, required(args, "callId")),
+        outcome: decoded(ToolCallOutcome.self, required(args, "outcome")),
+        told: required(args, "told").text, instrument: instrument(in: args))
+      return nil
+    },
+    "conversation.endRun": { client, args in
+      try await client.conversation.endRun(
+        conversationId: decoded(ConversationId.self, required(args, "conversationId")),
+        runId: decoded(RunId.self, required(args, "runId")),
+        outcome: decoded(RunEnd.self, required(args, "outcome")), reason: args["reason"]?.text,
+        instrument: instrument(in: args))
+      return nil
     },
     "job.claim": { client, args in
       let claims = try client.job.claim(decoded(ClaimOptions.self, required(args, "options")))

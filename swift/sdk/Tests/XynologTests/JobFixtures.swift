@@ -125,6 +125,10 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
       return try wirePayload(
         GatherReferencedByResult(
           response: GetReferencedByResponse(referencedBy: [], total: 0, offset: 0, limit: 50)))
+    case Operations.browseConversationsRequested.request.name:
+      return try wirePayload(
+        BrowseConversationsResult(
+          response: ListConversationsResponse(conversations: [], total: 0, offset: 0, limit: 50)))
     case Operations.browseEventsRequested.request.name:
       let request = try decoded(BrowseEventsRequest.self, .object(payload))
       return try wirePayload(
@@ -211,7 +215,10 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
     case Operations.frameAddEntityType.request.name, Operations.frameAddTagSchema.request.name:
       return try wirePayload(FrameAddOk(response: FrameAddOkResponse(changed: true)))
     case Operations.markArchive.request.name, Operations.markUnarchive.request.name,
-      Operations.markUpdateEntityTypes.request.name:
+      Operations.markUpdateEntityTypes.request.name, Operations.markNameConversation.request.name,
+      Operations.yieldAddTurn.request.name, Operations.conversationStartRun.request.name,
+      Operations.conversationCallTools.request.name,
+      Operations.conversationReturnTool.request.name, Operations.conversationEndRun.request.name:
       return try wirePayload(BusEmptyPayload())
     case Operations.bindUpdateBody.request.name:
       return try wirePayload(BindBodyUpdated())

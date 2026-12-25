@@ -76,4 +76,21 @@ import XynologTesting
     return try await running.value
   }
   #expect(completed.jobId == job)
+
+  let probe = ProbeTransport(channels: bridgedChannels)
+  surfaceReplies(probe, cloneAnswer: nil)
+  let conversing = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { conversing.dispose() }
+  try await converse(
+    in: ConversationId("c-1"), asked: TurnId("t-1"), answered: TurnId("t-2"),
+    run: RunId("run-1"), question: byteSourceOf(Data("Where does the river begin?".utf8)),
+    instructions: byteSourceOf(Data("Answer in one sentence.".utf8)),
+    answer: byteSourceOf(Data("It begins in the hills.".utf8)), using: conversing)
+  #expect(
+    probe.calls.map(\.name) == [
+      "putMessage", "putGivenText", Operations.conversationStartRun.request.name, "putMessage",
+    ])
+  #expect(probe.calls.map { $0.payload["turnId"] } == [.string("t-1"), nil, nil, .string("t-2")])
+  let started = try #require(probe.calls.first { $0.via == "request" })
+  #expect(started.payload["givenResourceIds"] == .array([.string("uploaded")]))
 }

@@ -3,8 +3,9 @@ struct GatherNamespace: GatherNamespaceProtocol {
   let lifetime: Lifetime
   let live: LiveQueries
 
-  /// A page of the annotations elsewhere that refer to `resourceId`: the page `filters` state, and
-  /// the service's own when they state none. The answer's `total` counts them all.
+  /// A page of what elsewhere refers to `resourceId`, annotations and conversations: the page
+  /// `filters` state, and the service's own when they state none. The answer's `total` counts them
+  /// all.
   func referencedBy(_ resourceId: ResourceId, filters: ReferencedByFilters?) -> Cached<
     GetReferencedByResponse
   > {

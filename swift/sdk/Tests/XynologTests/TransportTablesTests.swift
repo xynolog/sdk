@@ -147,4 +147,10 @@ private func retryCase(_ row: ProtocolData.RetryCasesRulesItem) -> RetryCase {
     of: PutRepresentationRequest(
       file: byteSourceOf(Data()), format: "text/plain", rel: .source, storageUri: "file:///text"))
   #expect(representation == Set(RepresentationUploadField.allCases.map(\.rawValue)))
+  let message = members(
+    of: PutMessageRequest(name: "name", file: byteSourceOf(Data()), format: "text/plain"))
+  #expect(message == Set(MessageUploadField.allCases.map(\.rawValue)))
+  let givenText = members(
+    of: PutGivenTextRequest(madeAs: .instructions, file: byteSourceOf(Data())))
+  #expect(givenText == Set(GivenTextUploadField.allCases.map(\.rawValue)))
 }

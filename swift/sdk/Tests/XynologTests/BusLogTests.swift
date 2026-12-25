@@ -200,9 +200,9 @@ private let askedIn = TraceCarrier(
   traceparent: "00-8f3ca4ed0b1c2d3e4f5a6b7c8d9e0f1a-b7ad6b7169203331-00")
 
 /// Reads a resource's content whole and as a stream, its display's and then that of a `checksum`, and
-/// as its graph, annotations and anchored text, from a gateway in this process, in `askedIn`, and
-/// writes to standard error, beside the bus log's lines, the `traceparent` each read was asked
-/// under, in turn.
+/// as its graph, annotations and anchored text, then a conversation and a run of it, from a gateway in
+/// this process, in `askedIn`, and writes to standard error, beside the bus log's lines, the
+/// `traceparent` each read was asked under, in turn.
 private func readContentEachWay() async throws {
   let asked = Mutex<[String]>([])
   let resource = try ResourceId("res-1")
@@ -226,6 +226,9 @@ private func readContentEachWay() async throws {
         _ = try? await transport.getResourceGraph(resource)
         _ = try? await transport.getAnnotations(resource)
         _ = try? await transport.getAnchoredText(resource)
+        let conversation = try ConversationId("c-1")
+        _ = try? await transport.getConversation(conversation)
+        _ = try? await transport.getConversationRun(conversation: conversation, run: RunId("run-1"))
       }
     })
   for traceparent in asked.withLock({ $0 }) {
@@ -252,7 +255,8 @@ private func readContentEachWay() async throws {
     #"{"checksum":"9f86d081","resourceId":"res-1"}"#,
     #"{"checksum":"9f86d081","resourceId":"res-1","stream":true}"#,
     #"{"graph":true,"resourceId":"res-1"}"#, #"{"annotations":true,"resourceId":"res-1"}"#,
-    #"{"anchoredText":true,"resourceId":"res-1"}"#,
+    #"{"anchoredText":true,"resourceId":"res-1"}"#, #"{"conversationId":"c-1"}"#,
+    #"{"conversationId":"c-1","runId":"run-1"}"#,
   ]
   #expect(written.count == payloads.count && traces.count == payloads.count, "\(lines)")
   let askedTrace = try tracedBy(askedIn.traceparent)
@@ -265,18 +269,18 @@ private func readContentEachWay() async throws {
 
 // ── An upload, in its span ──────────────────────────────────────────────
 
-/// Uploads a resource with a further file to a gateway in this process, then adds one more file to
-/// it, in `askedIn`, the further file's source stating its length and then stating none, then writes
-/// to standard error, beside the bus log's lines, the `traceparent` each sending was asked under, in
-/// turn.
+/// Uploads a resource with a further file to a gateway in this process, adds one more file to it,
+/// then puts a turn's message and a text a model is given, in `askedIn`, the further file's source,
+/// the message's and the text's stating their length and then stating none, then writes to standard
+/// error, beside the bus log's lines, the `traceparent` each sending was asked under, in turn.
 private func uploadEachWay() async throws {
   let asked = Mutex<[String]>([])
   try await httpServer(
     { path, headers, _ in
       asked.withLock { $0.append(headers.first(name: "traceparent") ?? "") }
-      return path == GatewayRoute.uploadResource.path
-        ? (202, ["resourceId": .string("res-1")])
-        : (202, ["representation": .object(["mediaType": .string("text/plain")])])
+      return path == GatewayRoute.uploadRepresentation.path.replacing("{id}", with: "res-1")
+        ? (202, ["representation": .object(["mediaType": .string("text/plain")])])
+        : (202, ["resourceId": .string("res-1")])
     },
     run: { base, http in
       let transport = HttpTransport(
@@ -299,6 +303,13 @@ private func uploadEachWay() async throws {
           ).completed()
           _ = try await transport.putRepresentation(
             resource: ResourceId("res-1"), request: further
+          ).completed()
+          _ = try await transport.putMessage(
+            conversation: ConversationId("c-1"), turn: TurnId("t-1"),
+            request: PutMessageRequest(name: "A message", file: source, format: "text/plain")
+          ).completed()
+          _ = try await transport.putGivenText(
+            PutGivenTextRequest(madeAs: .toolDefinitions, file: source)
           ).completed()
         }
       }
@@ -323,7 +334,7 @@ private func uploadEachWay() async throws {
     try line.hasPrefix(asked) ? tracedBy(String(line.dropFirst(asked.count))) : nil
   }
   let askedTrace = try tracedBy(askedIn.traceparent)
-  #expect(traces == Array(repeating: askedTrace, count: 4), "\(lines)")
+  #expect(traces == Array(repeating: askedTrace, count: 8), "\(lines)")
   let head = try tablesHead(.put, "content") + tablesParts([BusPart.traceId.rawValue: askedTrace])
   #expect(
     written == [
@@ -332,8 +343,14 @@ private func uploadEachWay() async throws {
       head
         + #" {"format":"text/plain","rel":"source","resourceId":"res-1","sizeBytes":9,"storageUri":"file://uploads/beside.txt"}"#,
       head
+        + #" {"conversationId":"c-1","format":"text/plain","name":"A message","sizeBytes":9,"turnId":"t-1"}"#,
+      head + #" {"format":"application/json","madeAs":"tool-definitions","sizeBytes":9}"#,
+      head
         + #" {"format":"text/plain","name":"A name","storageUri":"file://uploads/a-name.txt"}"#,
       head
         + #" {"format":"text/plain","rel":"source","resourceId":"res-1","storageUri":"file://uploads/beside.txt"}"#,
+      head
+        + #" {"conversationId":"c-1","format":"text/plain","name":"A message","turnId":"t-1"}"#,
+      head + #" {"format":"application/json","madeAs":"tool-definitions"}"#,
     ], "\(lines)")
 }

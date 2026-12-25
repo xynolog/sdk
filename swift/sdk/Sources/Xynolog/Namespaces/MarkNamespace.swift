@@ -37,6 +37,14 @@ struct MarkNamespace: MarkNamespaceProtocol {
         resourceId: resourceId, instrument: instrument, currentEntityTypes: current,
         updatedEntityTypes: updated))
   }
+  func nameConversation(conversationId: ConversationId, name: String, instrument: [Instrument]?)
+    async throws
+  {
+    _ = try await wire.request(
+      Operations.markNameConversation,
+      MarkNameConversationCommand(
+        conversationId: conversationId, name: name, instrument: instrument))
+  }
   func delegate(resourceId: ResourceId, params: MarkJobParams) -> Delegation<
     MarkJobCompleteCommand
   > {

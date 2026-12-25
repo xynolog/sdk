@@ -52,3 +52,33 @@ func watchResource(
   }
 }
 // README examples end
+
+// README examples begin
+func converse(
+  in conversation: ConversationId, asked: TurnId, answered: TurnId, run: RunId,
+  question: ByteSource, instructions: ByteSource, answer: ByteSource, using client: XynologClient
+) async throws {
+  // A conversation begins with its first turn.
+  _ = try await client.yield.message(
+    conversationId: conversation, turnId: asked,
+    data: PutMessageRequest(name: "Where does it begin?", file: question, format: "text/markdown")
+  ).completed()
+
+  // What a model is given is recorded before the model is asked.
+  let given = try await client.yield.givenText(
+    PutGivenTextRequest(madeAs: .instructions, file: instructions)
+  ).completed()
+  let model = [Instrument(name: "gemma3:27b")]
+  try await client.conversation.startRun(
+    conversationId: conversation, runId: run, answersTurnId: asked, shownFromTurnId: asked,
+    givenResourceIds: [given.resourceId], instrument: model)
+
+  // Its answer is a turn after the question, and ends the run.
+  _ = try await client.yield.message(
+    conversationId: conversation, turnId: answered,
+    data: PutMessageRequest(
+      name: "In the hills", file: answer, format: "text/markdown", priorTurnId: asked, runId: run,
+      instrument: model)
+  ).completed()
+}
+// README examples end
