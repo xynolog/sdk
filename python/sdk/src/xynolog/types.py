@@ -4999,7 +4999,7 @@ class GenerationJobRequest(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.",
+            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.",
         ),
     ]
     prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
@@ -9726,7 +9726,7 @@ class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
 
 class MarkArchiveCommand(WireModel, frozen=True):
     """
-    Bus command to archive a resource and optionally remove the file it names.
+    Bus command to archive a resource.
     """
 
     user_id: Annotated[
@@ -9734,14 +9734,6 @@ class MarkArchiveCommand(WireModel, frozen=True):
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    storage_uri: Annotated[
-        str | None,
-        Field(
-            alias="storageUri",
-            description="Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.",
-        ),
-    ] = None
-    keep_file: Annotated[bool | None, Field(alias="keepFile")] = None
 
 
 class MarkCommitCommand(WireModel, frozen=True):
@@ -9909,13 +9901,6 @@ class MarkUnarchiveCommand(WireModel, frozen=True):
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    storage_uri: Annotated[
-        str | None,
-        Field(
-            alias="storageUri",
-            description="Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.",
-        ),
-    ] = None
 
 
 class MarkUpdateBodyCommand(WireModel, frozen=True):
@@ -10603,7 +10588,7 @@ class PutBinaryRequest:
     format: str
     """Media type of the content (e.g. text/plain, text/markdown, image/png)"""
     storage_uri: str
-    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one."""
+    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone."""
     language: str | None = None
     """ISO 639-1 language code"""
     representations: list[PutRepresentationRequest] | None = None
@@ -10990,7 +10975,7 @@ class ResourceUpload(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.",
+            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.",
         ),
     ]
     language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None

@@ -202,11 +202,12 @@ let gateway_openapi =
    creation\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"The \
    upload is not multipart/form-data, or not a ResourceUpload (a field it \
    requires is missing, or one is not what it must be); the format's base \
-   media type is not a SupportedMediaType; `entityTypes`, `generator` or \
-   `originatedFrom` is not what it must be; `representationFields` is not, \
-   does not describe each `representation` part, or gives one a place no file \
-   may be added at; or the upload carries no `Idempotency-Key`, or one that is \
-   not 1 to 255 characters. The message names what is \
+   media type is not a SupportedMediaType; `storageUri` names no place an \
+   upload may; `entityTypes`, `generator` or `originatedFrom` is not what it \
+   must be; `representationFields` is not, does not describe each \
+   `representation` part, or gives one a place no file may be added at; or the \
+   upload carries no `Idempotency-Key`, or one that is not 1 to 255 \
+   characters. The message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"A \
    `representation` part's `storageUri` is where another file is, where a \
    resource holds one that is gone, or where another of this upload is to be. \
@@ -1400,8 +1401,9 @@ let gateway_openapi =
    URI for the generated resource's content \226\128\148 AUTHORITATIVE: the \
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
-   storageUri \
-   is.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
+   storageUri is. No part of its path begins with a `.`, unless it is `.` \
+   alone. The Archivist refuses the content otherwise, once it is \
+   made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
    instruction, composed with `task` (task = what, prompt = \
    how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
    tags to stamp on the synthesized resource. Used both as a prompt bias for \
@@ -2252,14 +2254,10 @@ let gateway_openapi =
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
    debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
-   command to archive a resource and optionally remove the file it \
-   names.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   command to archive a \
+   resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes live, so the archive can act on the file. An \
-   instruction to this handler, not a copy of the stored fact (that lives on \
-   the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"},\"keepFile\":{\"type\":\"boolean\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
+   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
    worker can gate unit completion on durability rather than on emission. The \
@@ -2393,12 +2391,7 @@ let gateway_openapi =
    command to unarchive a previously archived \
    resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes are expected to be. When present the handler \
-   VERIFIES the file exists and fails loudly if it does not, rather than \
-   succeeding as a no-op. An instruction, not a copy of the stored fact (that \
-   lives on the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
+   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -2800,8 +2793,9 @@ let gateway_openapi =
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
-   names the location; the server does not derive \
-   one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   names the location; the server does not derive one. No part of its path \
+   begins with a `.`, unless it is `.` \
+   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
@@ -3412,11 +3406,11 @@ let archivist_openapi =
    resource is recorded: by this upload, or by the first with its \
    key.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
    or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
-   not a ResourceUpload; the base media type is not supported; `entityTypes`, \
-   `generator` or `originatedFrom` is not what it must be; or \
-   `representationFields` is not, does not describe each `representation` \
-   part, or gives one a place no file may be added at. The message names what \
-   is wrong. Nothing is stored or \
+   not a ResourceUpload; the base media type is not supported; `storageUri` \
+   names no place an upload may; `entityTypes`, `generator` or \
+   `originatedFrom` is not what it must be; or `representationFields` is not, \
+   does not describe each `representation` part, or gives one a place no file \
+   may be added at. The message names what is wrong. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"A \
    `representation` part's `storageUri` is where another file is, where a \
    resource holds one that is gone, or where another of this upload is to be. \
@@ -4087,8 +4081,9 @@ let archivist_openapi =
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
-   names the location; the server does not derive \
-   one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   names the location; the server does not derive one. No part of its path \
+   begins with a `.`, unless it is `.` \
+   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
@@ -5417,8 +5412,9 @@ let service_schemas =
    URI for the generated resource's content \226\128\148 AUTHORITATIVE: the \
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
-   storageUri \
-   is.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
+   storageUri is. No part of its path begins with a `.`, unless it is `.` \
+   alone. The Archivist refuses the content otherwise, once it is \
+   made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
    instruction, composed with `task` (task = what, prompt = \
    how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
    tags to stamp on the synthesized resource. Used both as a prompt bias for \
@@ -6362,14 +6358,10 @@ let service_schemas =
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
    debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
-   command to archive a resource and optionally remove the file it \
-   names.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   command to archive a \
+   resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes live, so the archive can act on the file. An \
-   instruction to this handler, not a copy of the stored fact (that lives on \
-   the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"},\"keepFile\":{\"type\":\"boolean\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
+   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
    worker can gate unit completion on durability rather than on emission. The \
@@ -6503,12 +6495,7 @@ let service_schemas =
    command to unarchive a previously archived \
    resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes are expected to be. When present the handler \
-   VERIFIES the file exists and fails loudly if it does not, rather than \
-   succeeding as a no-op. An instruction, not a copy of the stored fact (that \
-   lives on the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
+   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -6959,8 +6946,9 @@ let service_schemas =
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
-   names the location; the server does not derive \
-   one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   names the location; the server does not derive one. No part of its path \
+   begins with a `.`, unless it is `.` \
+   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \

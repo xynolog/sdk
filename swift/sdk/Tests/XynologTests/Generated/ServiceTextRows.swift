@@ -126,14 +126,14 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["refusals", "12", "message"],
     filled: archivistMessagesRefusalsStorageUriOutside(uri: "{uri}")),
   ServiceTextRow(
-    function: "archivistMessagesRefusalsChecksumMismatch", table: "archivist/messages.json",
+    function: "archivistMessagesRefusalsStorageUriHidden", table: "archivist/messages.json",
     place: ["refusals", "13", "message"],
+    filled: archivistMessagesRefusalsStorageUriHidden(uri: "{uri}")),
+  ServiceTextRow(
+    function: "archivistMessagesRefusalsChecksumMismatch", table: "archivist/messages.json",
+    place: ["refusals", "14", "message"],
     filled: archivistMessagesRefusalsChecksumMismatch(
       uri: "{uri}", expected: "{expected}", actual: "{actual}")),
-  ServiceTextRow(
-    function: "archivistMessagesRefusalsUnarchiveWithoutFile", table: "archivist/messages.json",
-    place: ["refusals", "14", "message"],
-    filled: archivistMessagesRefusalsUnarchiveWithoutFile(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsEntityTypeNotRegistered", table: "archivist/messages.json",
     place: ["refusals", "15", "message"],
@@ -252,22 +252,15 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["http", "24", "error"],
     filled: archivistMessagesHttpUploadPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
-    function: "archivistMessagesHttpUploadPlaceHidden", table: "archivist/messages.json",
-    place: ["http", "25", "error"], filled: archivistMessagesHttpUploadPlaceHidden(uri: "{uri}")),
-  ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "26", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
+    place: ["http", "25", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceInvalid", table: "archivist/messages.json",
-    place: ["http", "27", "error"],
+    place: ["http", "26", "error"],
     filled: archivistMessagesHttpRepresentationPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
-    function: "archivistMessagesHttpRepresentationPlaceHidden", table: "archivist/messages.json",
-    place: ["http", "28", "error"],
-    filled: archivistMessagesHttpRepresentationPlaceHidden(uri: "{uri}")),
-  ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "29", "error"],
+    place: ["http", "27", "error"],
     filled: archivistMessagesHttpRepresentationPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesLoggedNotAnEventFieldsWhat", table: "archivist/messages.json",

@@ -13275,11 +13275,9 @@ let shape_333 () =
     members =
       [
         ("_userId", { any with reference = Some "UserId" });
-        ("keepFile", { any with kinds = Some [ Boolean ] });
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("storageUri", { any with kinds = Some [ String ] });
       ];
-    held = Some [ "_userId"; "keepFile"; "resourceId"; "storageUri" ];
+    held = Some [ "_userId"; "resourceId" ];
   }
 
 let shape_334 () =
@@ -13674,9 +13672,8 @@ let shape_351 () =
       [
         ("_userId", { any with reference = Some "UserId" });
         ("resourceId", { any with reference = Some "ResourceId" });
-        ("storageUri", { any with kinds = Some [ String ] });
       ];
-    held = Some [ "_userId"; "resourceId"; "storageUri" ];
+    held = Some [ "_userId"; "resourceId" ];
   }
 
 let shape_352 () =

@@ -10852,7 +10852,7 @@ impl GatheredContextSemanticContext {
 pub struct GenerationJobParams {
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
     pub title: String,
-    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.
+    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// Refining instruction, composed with `task` (task = what, prompt = how).
@@ -10927,7 +10927,7 @@ held!(GenerationJobParams);
 pub struct GenerationJobRequest {
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
     pub title: String,
-    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.
+    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// Refining instruction, composed with `task` (task = what, prompt = how).
@@ -16523,7 +16523,7 @@ pub struct LogsFollowResult {
 schema!(LogsFollowResult);
 held!(LogsFollowResult);
 
-/// Bus command to archive a resource and optionally remove the file it names.
+/// Bus command to archive a resource.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MarkArchiveCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
@@ -16532,13 +16532,6 @@ pub struct MarkArchiveCommand {
     pub _user_id: Option<UserId>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.
-    #[serde(rename = "storageUri")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub storage_uri: Option<String>,
-    #[serde(rename = "keepFile")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub keep_file: Option<bool>,
 }
 
 impl MarkArchiveCommand {
@@ -16547,8 +16540,6 @@ impl MarkArchiveCommand {
         Self {
             _user_id: None,
             resource_id,
-            storage_uri: None,
-            keep_file: None,
         }
     }
 }
@@ -17183,10 +17174,6 @@ pub struct MarkUnarchiveCommand {
     pub _user_id: Option<UserId>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.
-    #[serde(rename = "storageUri")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub storage_uri: Option<String>,
 }
 
 impl MarkUnarchiveCommand {
@@ -17195,7 +17182,6 @@ impl MarkUnarchiveCommand {
         Self {
             _user_id: None,
             resource_id,
-            storage_uri: None,
         }
     }
 }
@@ -19104,7 +19090,7 @@ pub struct PutBinaryRequest {
     pub file: ByteSource,
     /// Media type of the content (e.g. text/plain, text/markdown, image/png)
     pub format: String,
-    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.
+    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.
     pub storage_uri: String,
     /// ISO 639-1 language code
     pub language: Option<String>,
@@ -20627,7 +20613,7 @@ pub struct ResourceUpload {
     pub representation_fields: Option<String>,
     /// Media type of the content (e.g. text/plain, text/markdown, image/png)
     pub format: String,
-    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.
+    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// ISO 639-1 language code

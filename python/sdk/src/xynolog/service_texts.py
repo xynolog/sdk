@@ -32,8 +32,8 @@ __all__ = [
     "archivist_messages_refusals_update_not_the_display",
     "archivist_messages_refusals_storage_uri_scheme",
     "archivist_messages_refusals_storage_uri_outside",
+    "archivist_messages_refusals_storage_uri_hidden",
     "archivist_messages_refusals_checksum_mismatch",
-    "archivist_messages_refusals_unarchive_without_file",
     "archivist_messages_refusals_entity_type_not_registered",
     "archivist_messages_refusals_resource_not_found",
     "archivist_messages_refusals_annotated_resource_not_found",
@@ -70,10 +70,8 @@ __all__ = [
     "archivist_messages_http_representation_no_resource",
     "archivist_messages_http_representation_refused",
     "archivist_messages_http_upload_place_invalid",
-    "archivist_messages_http_upload_place_hidden",
     "archivist_messages_http_upload_place_taken",
     "archivist_messages_http_representation_place_invalid",
-    "archivist_messages_http_representation_place_hidden",
     "archivist_messages_http_representation_place_taken",
     "archivist_messages_logged_not_an_event_fields_what",
     "dispatcher_messages_refusals_create_without_user",
@@ -567,16 +565,25 @@ def archivist_messages_refusals_storage_uri_scheme(*, uri: str) -> str:
 
 
 def archivist_messages_refusals_storage_uri_outside(*, uri: str) -> str:
-    """A storage URI that names the working tree's root, or has a `..` part: `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /refusals/12/message.
+    """A storage URI that begins `file://` and either names the working tree's root or has a `..`
+    part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.
     """
     return "Invalid storage URI (must name a file inside the working tree): " + uri
+
+
+def archivist_messages_refusals_storage_uri_hidden(*, uri: str) -> str:
+    """A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a
+    part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log,
+    the project file and git's own files are in such places. `{uri}` is the URI.
+    protocol/specs/src/archivist/messages.json, /refusals/13/message.
+    """
+    return "Invalid storage URI (must not name a hidden file or directory): " + uri
 
 
 def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, actual: str) -> str:
     """Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}`
     the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
-    protocol/specs/src/archivist/messages.json, /refusals/13/message.
+    protocol/specs/src/archivist/messages.json, /refusals/14/message.
     """
     return (
         "Checksum mismatch for "
@@ -587,13 +594,6 @@ def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, ac
         + actual
         + "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?"
     )
-
-
-def archivist_messages_refusals_unarchive_without_file(*, uri: str) -> str:
-    """A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /refusals/14/message.
-    """
-    return "Cannot unarchive: file not found at " + uri
 
 
 def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str:
@@ -801,11 +801,11 @@ def archivist_messages_http_upload_key_reused() -> str:
 
 
 def archivist_messages_http_upload_refused(*, refusal: str) -> str:
-    """A display whose `storageUri` names no place in the working tree, bytes that could not be
-    stored, the display's or a further file's, or a record that is refused: `{refusal}` says
-    why. For a file that could not be stored it has the file's `storageUri`, and for a refused
-    resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a
-    clone token. protocol/specs/src/archivist/messages.json, /http/18/error.
+    """Bytes that could not be stored, the display's or a further file's, or a record that is
+    refused: `{refusal}` says why. For a file that could not be stored it has the file's
+    `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`,
+    or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json,
+    /http/18/error.
     """
     return refusal
 
@@ -847,19 +847,12 @@ def archivist_messages_http_representation_refused(*, refusal: str) -> str:
 
 
 def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
-    """A `representation` part's `storageUri` that names no place in the working tree: `{refusal}`
-    is the refusal's message, as `refusals` states it for `storage-uri-scheme` or
-    `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/24/error.
+    """The display's, or a `representation` part's, `storageUri` that names no place an upload may:
+    `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`,
+    `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json,
+    /http/24/error.
     """
     return refusal
-
-
-def archivist_messages_http_upload_place_hidden(*, uri: str) -> str:
-    """A `representation` part's `storageUri` with a part that begins `.` and is neither `.` nor
-    `..`, as the event log's and git's own files have: `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/25/error.
-    """
-    return "Invalid storage URI (must not name a hidden file or directory): " + uri
 
 
 def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
@@ -867,25 +860,17 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     the storage-uri index has an entry for it; the working tree has something there that is not
     a file of these bytes, or a file or a link to nothing where one of its directories would be;
     or another file of the same upload is to be there, inside it or around it. `{uri}` is the
-    URI. protocol/specs/src/archivist/messages.json, /http/26/error.
+    URI. protocol/specs/src/archivist/messages.json, /http/25/error.
     """
     return "Another file is at this storage URI: " + uri
 
 
 def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str:
-    """A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's
-    message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.
-    protocol/specs/src/archivist/messages.json, /http/27/error.
+    """A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as
+    `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
+    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/26/error.
     """
     return refusal
-
-
-def archivist_messages_http_representation_place_hidden(*, uri: str) -> str:
-    """A `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's
-    and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json,
-    /http/28/error.
-    """
-    return "Invalid storage URI (must not name a hidden file or directory): " + uri
 
 
 def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
@@ -893,7 +878,7 @@ def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     has an entry for it; the working tree has something there that is not a file of these bytes,
     or a file or a link to nothing where one of its directories would be; or another file of the
     same upload is to be there, inside it or around it. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/29/error.
+    protocol/specs/src/archivist/messages.json, /http/27/error.
     """
     return "Another file is at this storage URI: " + uri
 

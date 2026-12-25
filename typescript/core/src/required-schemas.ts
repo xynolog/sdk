@@ -9094,13 +9094,8 @@ export const REQUIRED_SCHEMAS: {
   MarkArchiveCommand: {
     kinds: ['object'],
     required: ['resourceId'],
-    members: {
-      _userId: { ref: 'UserId' },
-      keepFile: { kinds: ['boolean'] },
-      resourceId: { ref: 'ResourceId' },
-      storageUri: { kinds: ['string'] },
-    },
-    held: ['_userId', 'keepFile', 'resourceId', 'storageUri'],
+    members: { _userId: { ref: 'UserId' }, resourceId: { ref: 'ResourceId' } },
+    held: ['_userId', 'resourceId'],
   },
   MarkCommitCommand: {
     kinds: ['object'],
@@ -9326,12 +9321,8 @@ export const REQUIRED_SCHEMAS: {
   MarkUnarchiveCommand: {
     kinds: ['object'],
     required: ['resourceId'],
-    members: {
-      _userId: { ref: 'UserId' },
-      resourceId: { ref: 'ResourceId' },
-      storageUri: { kinds: ['string'] },
-    },
-    held: ['_userId', 'resourceId', 'storageUri'],
+    members: { _userId: { ref: 'UserId' }, resourceId: { ref: 'ResourceId' } },
+    held: ['_userId', 'resourceId'],
   },
   MarkUpdateBodyCommand: {
     kinds: ['object'],

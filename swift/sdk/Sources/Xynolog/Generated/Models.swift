@@ -17670,29 +17670,19 @@ extension LogsFollowResult: Held {
 public struct MarkArchiveCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var resourceId: ResourceId
-  public var storageUri: String?
-  public var keepFile: Bool?
-  public init(
-    _userId: UserId? = nil, resourceId: ResourceId, storageUri: String? = nil, keepFile: Bool? = nil
-  ) {
+  public init(_userId: UserId? = nil, resourceId: ResourceId) {
     self._userId = _userId
     self.resourceId = resourceId
-    self.storageUri = storageUri
-    self.keepFile = keepFile
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
     self.resourceId = try c.value("resourceId")
-    self.storageUri = try c.ifPresent("storageUri")
-    self.keepFile = try c.ifPresent("keepFile")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encode(self.resourceId, as: "resourceId")
-    try c.encodeIfPresent(self.storageUri, as: "storageUri")
-    try c.encodeIfPresent(self.keepFile, as: "keepFile")
   }
 }
 
@@ -18345,23 +18335,19 @@ extension MarkSubmitEvent: Held {
 public struct MarkUnarchiveCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var resourceId: ResourceId
-  public var storageUri: String?
-  public init(_userId: UserId? = nil, resourceId: ResourceId, storageUri: String? = nil) {
+  public init(_userId: UserId? = nil, resourceId: ResourceId) {
     self._userId = _userId
     self.resourceId = resourceId
-    self.storageUri = storageUri
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
     self.resourceId = try c.value("resourceId")
-    self.storageUri = try c.ifPresent("storageUri")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encode(self.resourceId, as: "resourceId")
-    try c.encodeIfPresent(self.storageUri, as: "storageUri")
   }
 }
 
@@ -36873,10 +36859,7 @@ internal let requiredSchemas: [String: Shape] = {
     closed: ["services"])
   shapes["MarkArchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
-    members: [
-      "_userId": Shape(ref: "UserId"), "keepFile": Shape(kinds: [.boolean]),
-      "resourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
-    ])
+    members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
   shapes["MarkCommitCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations"],
     members: [
@@ -36996,10 +36979,7 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["MarkUnarchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
-    members: [
-      "_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId"),
-      "storageUri": Shape(kinds: [.string]),
-    ])
+    members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
   shapes["MarkUpdateBodyCommand"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [

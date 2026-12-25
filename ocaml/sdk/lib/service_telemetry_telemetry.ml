@@ -1190,7 +1190,6 @@ let table : t =
                      Some
                        [
                          (String "add" : values_item);
-                         (String "rm" : values_item);
                          (String "rev-parse" : values_item);
                        ];
                  }

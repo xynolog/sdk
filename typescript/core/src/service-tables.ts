@@ -237,8 +237,6 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'yield:clone-persist',
         'yield:update',
         'yield:clone-create',
-        'mark:archive',
-        'mark:unarchive',
       ],
       situation:
         'A storage URI that does not begin `file://`: `{uri}` is the URI.',
@@ -251,13 +249,24 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'yield:clone-persist',
         'yield:update',
         'yield:clone-create',
-        'mark:archive',
-        'mark:unarchive',
       ],
       situation:
-        "A storage URI that names the working tree's root, or has a `..` part: `{uri}` is the URI.",
+        "A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI.",
       message:
         'Invalid storage URI (must name a file inside the working tree): {uri}',
+    },
+    {
+      name: 'storage-uri-hidden',
+      operations: [
+        'yield:create',
+        'yield:clone-persist',
+        'yield:update',
+        'yield:clone-create',
+      ],
+      situation:
+        "A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI.",
+      message:
+        'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
       name: 'checksum-mismatch',
@@ -271,13 +280,6 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         "Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.",
       message:
         'Checksum mismatch for {uri}: expected {expected}... but got {actual}...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?',
-    },
-    {
-      name: 'unarchive-without-file',
-      operations: ['mark:unarchive'],
-      situation:
-        'A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI.',
-      message: 'Cannot unarchive: file not found at {uri}',
     },
     {
       name: 'entity-type-not-registered',
@@ -536,7 +538,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(500),
       situation:
-        "A display whose `storageUri` names no place in the working tree, bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
+        "Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
       error: '{refusal}',
     },
     {
@@ -588,18 +590,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(400),
       situation:
-        "A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.",
+        "The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.",
       error: '{refusal}',
-    },
-    {
-      name: 'upload-place-hidden',
-      method: 'POST',
-      route: '/resources',
-      status: HttpStatus(400),
-      situation:
-        "A `representation` part's `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI.",
-      error:
-        'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
       name: 'upload-place-taken',
@@ -616,18 +608,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/representations',
       status: HttpStatus(400),
       situation:
-        "A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.",
+        "A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.",
       error: '{refusal}',
-    },
-    {
-      name: 'representation-place-hidden',
-      method: 'POST',
-      route: '/resources/{id}/representations',
-      status: HttpStatus(400),
-      situation:
-        "A `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI.",
-      error:
-        'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
       name: 'representation-place-taken',
@@ -2517,7 +2499,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         attributes: [
           {
             key: 'git.command',
-            values: ['add', 'rm', 'rev-parse'],
+            values: ['add', 'rev-parse'],
           },
         ],
       },

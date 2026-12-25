@@ -4789,20 +4789,13 @@ module Local_endpoint = struct
 end
 
 module Mark_archive_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string option;
-    keep_file : bool option;
-  }
+  type t = { field_user_id : string option; resource_id : string }
 
   let project fields =
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
       resource_id = required reader string "resourceId";
-      storage_uri = maybe reader string "storageUri";
-      keep_file = maybe reader bool "keepFile";
     }
 
   let of_model (model : [ `MarkArchiveCommand ] Models.t) =
@@ -4813,8 +4806,6 @@ module Mark_archive_command = struct
       [
         ("_userId", Option.map json_string value.field_user_id);
         ("resourceId", Some (json_string value.resource_id));
-        ("storageUri", Option.map json_string value.storage_uri);
-        ("keepFile", Option.map json_bool value.keep_file);
       ]
 
   let to_model value =
@@ -4872,18 +4863,13 @@ module Mark_delete_command = struct
 end
 
 module Mark_unarchive_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string option;
-  }
+  type t = { field_user_id : string option; resource_id : string }
 
   let project fields =
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
       resource_id = required reader string "resourceId";
-      storage_uri = maybe reader string "storageUri";
     }
 
   let of_model (model : [ `MarkUnarchiveCommand ] Models.t) =
@@ -4894,7 +4880,6 @@ module Mark_unarchive_command = struct
       [
         ("_userId", Option.map json_string value.field_user_id);
         ("resourceId", Some (json_string value.resource_id));
-        ("storageUri", Option.map json_string value.storage_uri);
       ]
 
   let to_model value =

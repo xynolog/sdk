@@ -14867,9 +14867,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["resourceId"],
             members: &[
                 ("_userId", reference("UserId")),
-                ("keepFile", of(&[Kind::Boolean])),
                 ("resourceId", reference("ResourceId")),
-                ("storageUri", of(&[Kind::String])),
             ],
             ..NONE
         },
@@ -15266,7 +15264,6 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("_userId", reference("UserId")),
                 ("resourceId", reference("ResourceId")),
-                ("storageUri", of(&[Kind::String])),
             ],
             ..NONE
         },
