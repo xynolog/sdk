@@ -96,7 +96,9 @@ and form =
           (** What each of [values] means, in their order, where a table of
               Protocol's states it ([Definitions.value_docs]). *)
     }
-  | Alias of ty  (** A schema that is another, or a scalar or a list. *)
+  | Alias of ty
+      (** A schema that is another, or a scalar or a list; or any value, held to
+          what the schema says of a list's items and an object's members. *)
   | Identifier of { pattern : string option }  (** A kind of id. *)
   | Union of union
   | Json  (** A schema that constrains nothing: any value. *)
@@ -581,6 +583,11 @@ and merged st ~register ~name ~owners (s : D.t) : form =
           | None, _ -> object_form st ~register ~name ~owners n)
       | None, None when n.properties <> None ->
           object_form st ~register ~name ~owners n
+      | None, _
+        when Option.is_some n.items
+             || Option.is_some n.additional_properties
+             || Option.is_some n.property_names ->
+          Alias Any
       | None, _ -> Json)
   | s -> fst (form_of st ~register ~name s)
 
@@ -1153,7 +1160,8 @@ let several_vocabularies (form : form) =
   | _ -> None
 
 (* Whether the schema [name] holds a value of another type: its value is a
-   text, a number, a boolean, bytes, a list or a map, and is JSON. Each SDK
+   text, a number, a boolean, bytes, a list, a map or any value its schema
+   says something of, and is JSON. Each SDK
    declares it as a type of its own, so its Required walk holds a value of
    it to its own schema. A schema stated in place holds none: it has no
    schema of its own to be held to. *)
@@ -1164,7 +1172,10 @@ let holds_another (t : t) name =
   d.parameters = []
   && Option.is_none (several_vocabularies d.form)
   && has_wire_form t (Named name)
-  && match d.form with Alias (Scalar _ | List _) | Map _ -> true | _ -> false
+  &&
+  match d.form with
+  | Alias (Scalar _ | List _ | Any) | Map _ -> true
+  | _ -> false
 
 (* [typings] as one generation: every schema of each, declared by the first
    typing that declares it, and refused where another declares it otherwise;

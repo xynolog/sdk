@@ -424,7 +424,7 @@ and declaration st name ~parameters ~wire (form : T.form) about : written =
   | T.Alias (T.Source { held }) -> source_declaration name ~held about
   | T.Alias (T.Scalar (T.Text { binary; _ }) as held) ->
       holding ~bytes:binary (type_of st name held)
-  | T.Alias ((T.Scalar _ | T.List _ | T.Stream) as held) ->
+  | T.Alias ((T.Scalar _ | T.List _ | T.Stream | T.Any) as held) ->
       holding (type_of st name held)
   | T.Map { key; value } -> holding (map_of st name key value)
   | T.Empty { rest = T.Open; _ } -> holding (t "JsonObject")

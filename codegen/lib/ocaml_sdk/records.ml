@@ -615,7 +615,7 @@ let tabled (typing : T.t) ~written ~enum_of ~rooted =
                 value
             in
             held (Map_base (names_of key "/propertyNames" names, base)) need
-        | T.Alias ((T.Scalar _ | T.List _) as ty) ->
+        | T.Alias ((T.Scalar _ | T.List _ | T.Any) as ty) ->
             let base, need = base_of key "" ~named:(module_ ^ "_item") ty in
             held base need
         | _ -> refuse "" "holds a value of another this writer does not hold")

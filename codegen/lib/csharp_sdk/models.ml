@@ -162,6 +162,7 @@ let rec plain state (form : T.form) =
       Some (several_code name)
   | T.Alias (T.Named name) -> plain state (state.typings.find name).form
   | T.Alias T.Stream -> Some stream
+  | T.Alias T.Any -> Some element
   | T.Alias (T.Scalar (T.Text { binary = true; _ })) ->
       Some (C.Array (T "byte"))
   | T.Alias (T.Scalar (T.Text _ | T.Code _)) | T.Identifier _ ->
