@@ -104,7 +104,7 @@ def added(asked: Asked) -> JsonObject:
     """The representation a resource holds of a file uploaded to it."""
     form = asked.form()
     data, _ = form.pop("file")
-    said = {name: value.decode() for name, (value, _) in form.items()}
+    said: JsonObject = {name: _JSON.validate_json(text) if name == "instrument" else text.decode() for name, (text, _) in form.items()}
     return {"mediaType": said.pop("format"), **said, "checksum": hashlib.sha256(data).hexdigest(), "byteSize": len(data)}
 
 

@@ -5,13 +5,22 @@ open Records
 
 module type Frame = sig
   val add_entity_type :
-    Client_core.t -> string -> (unit, Request_failure.t) result
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    string ->
+    (unit, Request_failure.t) result
 
   val add_entity_types :
-    Client_core.t -> string list -> (unit, Request_failure.t) result
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    string list ->
+    (unit, Request_failure.t) result
 
   val add_tag_schema :
-    Client_core.t -> Tag_schema.t -> (unit, Request_failure.t) result
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    Tag_schema.t ->
+    (unit, Request_failure.t) result
 end
 
 module type Browse = sig
@@ -107,27 +116,32 @@ end
 module type Mark = sig
   val annotation :
     Client_core.t ->
+    ?instrument:Instrument.t list ->
     Create_annotation_request.t ->
     (Mark_create_ok_response.t, Request_failure.t) result
 
   val delete :
     Client_core.t ->
+    ?instrument:Instrument.t list ->
     Identifiers.Resource_id.t ->
     Identifiers.Annotation_id.t ->
     (unit, Request_failure.t) result
 
   val archive :
     Client_core.t ->
+    ?instrument:Instrument.t list ->
     Identifiers.Resource_id.t ->
     (unit, Request_failure.t) result
 
   val unarchive :
     Client_core.t ->
+    ?instrument:Instrument.t list ->
     Identifiers.Resource_id.t ->
     (unit, Request_failure.t) result
 
   val update_entity_types :
     Client_core.t ->
+    ?instrument:Instrument.t list ->
     Identifiers.Resource_id.t ->
     current:string list ->
     updated:string list ->
@@ -157,6 +171,7 @@ end
 module type Bind = sig
   val body :
     Client_core.t ->
+    ?instrument:Instrument.t list ->
     Identifiers.Resource_id.t ->
     Identifiers.Annotation_id.t ->
     Bind_body_operation.t list ->

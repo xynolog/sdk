@@ -47,6 +47,36 @@ let unions =
           };
         ];
       ] );
+    ( "Instrument_settings_value",
+      [
+        [
+          {
+            kind = Number_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Boolean_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = Text_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
+            values = None;
+          };
+        ];
+      ] );
     ( "Resource_descriptor_context_item",
       [
         [
@@ -196,8 +226,8 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "@type" ];
-            allowed = None;
+            required = [ "@type"; "@id" ];
+            allowed = Some [ "@type"; "@id"; "name" ];
             fixed = [ ("@type", [ Text_value "Person" ]) ];
             values = None;
           };
@@ -205,17 +235,8 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "@type"; "name" ];
-            allowed = None;
-            fixed = [ ("@type", [ Text_value "Organization" ]) ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = Object_kind;
-            required = [ "@type" ];
-            allowed = None;
+            required = [ "@type"; "@id" ];
+            allowed = Some [ "@type"; "@id"; "name" ];
             fixed = [ ("@type", [ Text_value "Software" ]) ];
             values = None;
           };
@@ -1098,22 +1119,15 @@ let unions =
         [
           {
             kind = Object_kind;
-            required = [ "@type" ];
-            allowed = None;
+            required = [ "@type"; "@id" ];
+            allowed = Some [ "@type"; "@id"; "name" ];
             fixed = [ ("@type", [ Text_value "Person" ]) ];
             values = None;
           };
           {
             kind = Object_kind;
-            required = [ "@type"; "name" ];
-            allowed = None;
-            fixed = [ ("@type", [ Text_value "Organization" ]) ];
-            values = None;
-          };
-          {
-            kind = Object_kind;
-            required = [ "@type" ];
-            allowed = None;
+            required = [ "@type"; "@id" ];
+            allowed = Some [ "@type"; "@id"; "name" ];
             fixed = [ ("@type", [ Text_value "Software" ]) ];
             values = None;
           };
@@ -1145,39 +1159,6 @@ let unions =
             required = [ "jobType" ];
             allowed = Some [ "jobType" ];
             fixed = [ ("jobType", [ Text_value "yield" ]) ];
-            values = None;
-          };
-        ];
-      ] );
-    ( "Resource_descriptor_representations",
-      [
-        [
-          {
-            kind = Object_kind;
-            required = [ "mediaType" ];
-            allowed = None;
-            fixed =
-              [
-                ( "rel",
-                  [
-                    Text_value "display";
-                    Text_value "source";
-                    Text_value "thumbnail";
-                    Text_value "preview";
-                    Text_value "optimized";
-                    Text_value "anchored-text";
-                    Text_value "other";
-                  ] );
-              ];
-            values = None;
-          };
-        ];
-        [
-          {
-            kind = List_kind;
-            required = [];
-            allowed = None;
-            fixed = [];
             values = None;
           };
         ];
@@ -1597,6 +1578,39 @@ let unions =
             required = [ "status"; "error" ];
             allowed = Some [ "status"; "error" ];
             fixed = [ ("status", [ Text_value "failed" ]) ];
+            values = None;
+          };
+        ];
+      ] );
+    ( "Resource_descriptor_representations",
+      [
+        [
+          {
+            kind = Object_kind;
+            required = [ "mediaType" ];
+            allowed = None;
+            fixed =
+              [
+                ( "rel",
+                  [
+                    Text_value "display";
+                    Text_value "source";
+                    Text_value "thumbnail";
+                    Text_value "preview";
+                    Text_value "optimized";
+                    Text_value "anchored-text";
+                    Text_value "other";
+                  ] );
+              ];
+            values = None;
+          };
+        ];
+        [
+          {
+            kind = List_kind;
+            required = [];
+            allowed = None;
+            fixed = [];
             values = None;
           };
         ];

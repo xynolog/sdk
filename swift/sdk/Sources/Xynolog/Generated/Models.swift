@@ -117,22 +117,16 @@ extension AddedRepresentationRole: Held {
 
 public indirect enum Agent: Codable, Sendable, Hashable {
   case agentPerson(AgentPerson)
-  case agentOrganization(AgentOrganization)
   case agentSoftware(AgentSoftware)
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(
-        kind: .object, required: ["@type"], allowed: nil,
+        kind: .object, required: ["@type", "@id"], allowed: ["@type", "@id", "name"],
         fixed: [.init(property: "@type", values: [.text("Person")])], values: nil)
     ],
     [
       UnionSignature(
-        kind: .object, required: ["@type", "name"], allowed: nil,
-        fixed: [.init(property: "@type", values: [.text("Organization")])], values: nil)
-    ],
-    [
-      UnionSignature(
-        kind: .object, required: ["@type"], allowed: nil,
+        kind: .object, required: ["@type", "@id"], allowed: ["@type", "@id", "name"],
         fixed: [.init(property: "@type", values: [.text("Software")])], values: nil)
     ],
   ]
@@ -141,17 +135,12 @@ public indirect enum Agent: Codable, Sendable, Hashable {
       from: decoder, union: "Agent", members: Self.members,
       variants: [
         ("agentPerson", { decoder in try Self.agentPerson(AgentPerson(from: decoder)) }),
-        (
-          "agentOrganization",
-          { decoder in try Self.agentOrganization(AgentOrganization(from: decoder)) }
-        ),
         ("agentSoftware", { decoder in try Self.agentSoftware(AgentSoftware(from: decoder)) }),
       ])
   }
   public func encode(to encoder: any Encoder) throws {
     switch self {
     case .agentPerson(let value): try value.encode(to: encoder)
-    case .agentOrganization(let value): try value.encode(to: encoder)
     case .agentSoftware(let value): try value.encode(to: encoder)
     }
   }
@@ -161,96 +150,27 @@ extension Agent: Held {
   public static var heldShape: Shape { Shape(ref: "Agent") }
 }
 
-public struct AgentOrganization: Codable, Sendable, Hashable {
-  public let type: AgentOrganizationType
-  public var id: String?
-  public var name: String
-  public var homepage: String?
-  public var rest: [String: JSONValue]
-  public init(
-    id: String? = nil, name: String, homepage: String? = nil, rest: [String: JSONValue] = [:]
-  ) {
-    self.type = .organization
-    self.id = id
-    self.name = name
-    self.homepage = homepage
-    self.rest = rest
-  }
-  public init(from decoder: any Decoder) throws {
-    let c = try decoder.container(keyedBy: WireKey.self)
-    self.type = try c.value("@type")
-    self.id = try c.ifPresent("@id")
-    self.name = try c.value("name")
-    self.homepage = try c.ifPresent("homepage")
-    rest = try c.rest(excluding: ["@type", "@id", "name", "homepage"])
-  }
-  public func encode(to encoder: any Encoder) throws {
-    var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(
-      rest: rest, excluding: ["@type", "@id", "name", "homepage"], of: "AgentOrganization")
-    try c.encode(self.type, as: "@type")
-    try c.encodeIfPresent(self.id, as: "@id")
-    try c.encode(self.name, as: "name")
-    try c.encodeIfPresent(self.homepage, as: "homepage")
-  }
-}
-
-extension AgentOrganization: Held {
-  public static var heldShape: Shape { Shape(ref: "AgentOrganization") }
-}
-
-public enum AgentOrganizationType: String, Codable, Sendable, CaseIterable {
-  case organization = "Organization"
-}
-
 public struct AgentPerson: Codable, Sendable, Hashable {
   public let type: AgentPersonType
-  public var id: String?
+  public var id: String
   public var name: String?
-  public var nickname: String?
-  public var email: String?
-  public var emailSha1: String?
-  public var homepage: String?
-  public var rest: [String: JSONValue]
-  public init(
-    id: String? = nil, name: String? = nil, nickname: String? = nil, email: String? = nil,
-    emailSha1: String? = nil, homepage: String? = nil, rest: [String: JSONValue] = [:]
-  ) {
+  public init(id: String, name: String? = nil) {
     self.type = .person
     self.id = id
     self.name = name
-    self.nickname = nickname
-    self.email = email
-    self.emailSha1 = emailSha1
-    self.homepage = homepage
-    self.rest = rest
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["@type", "@id", "name"], in: "AgentPerson")
     self.type = try c.value("@type")
-    self.id = try c.ifPresent("@id")
+    self.id = try c.value("@id")
     self.name = try c.ifPresent("name")
-    self.nickname = try c.ifPresent("nickname")
-    self.email = try c.ifPresent("email")
-    self.emailSha1 = try c.ifPresent("email_sha1")
-    self.homepage = try c.ifPresent("homepage")
-    rest = try c.rest(excluding: [
-      "@type", "@id", "name", "nickname", "email", "email_sha1", "homepage",
-    ])
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(
-      rest: rest,
-      excluding: ["@type", "@id", "name", "nickname", "email", "email_sha1", "homepage"],
-      of: "AgentPerson")
     try c.encode(self.type, as: "@type")
-    try c.encodeIfPresent(self.id, as: "@id")
+    try c.encode(self.id, as: "@id")
     try c.encodeIfPresent(self.name, as: "name")
-    try c.encodeIfPresent(self.nickname, as: "nickname")
-    try c.encodeIfPresent(self.email, as: "email")
-    try c.encodeIfPresent(self.emailSha1, as: "email_sha1")
-    try c.encodeIfPresent(self.homepage, as: "homepage")
   }
 }
 
@@ -264,45 +184,25 @@ public enum AgentPersonType: String, Codable, Sendable, CaseIterable {
 
 public struct AgentSoftware: Codable, Sendable, Hashable {
   public let type: AgentSoftwareType
-  public var id: String?
+  public var id: String
   public var name: String?
-  public var provider: String?
-  public var model: String?
-  public var parameters: [String: JSONValue]?
-  public var rest: [String: JSONValue]
-  public init(
-    id: String? = nil, name: String? = nil, provider: String? = nil, model: String? = nil,
-    parameters: [String: JSONValue]? = nil, rest: [String: JSONValue] = [:]
-  ) {
+  public init(id: String, name: String? = nil) {
     self.type = .software
     self.id = id
     self.name = name
-    self.provider = provider
-    self.model = model
-    self.parameters = parameters
-    self.rest = rest
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["@type", "@id", "name"], in: "AgentSoftware")
     self.type = try c.value("@type")
-    self.id = try c.ifPresent("@id")
+    self.id = try c.value("@id")
     self.name = try c.ifPresent("name")
-    self.provider = try c.ifPresent("provider")
-    self.model = try c.ifPresent("model")
-    self.parameters = try c.ifPresent("parameters")
-    rest = try c.rest(excluding: ["@type", "@id", "name", "provider", "model", "parameters"])
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(
-      rest: rest, excluding: ["@type", "@id", "name", "provider", "model", "parameters"],
-      of: "AgentSoftware")
     try c.encode(self.type, as: "@type")
-    try c.encodeIfPresent(self.id, as: "@id")
+    try c.encode(self.id, as: "@id")
     try c.encodeIfPresent(self.name, as: "name")
-    try c.encodeIfPresent(self.provider, as: "provider")
-    try c.encodeIfPresent(self.model, as: "model")
-    try c.encodeIfPresent(self.parameters, as: "parameters")
   }
 }
 
@@ -775,12 +675,14 @@ public struct Annotation: Codable, Sendable, Hashable {
   public var creator: Agent?
   public var created: String
   public var modified: String?
-  public var generator: OneOrMoreAgents?
+  public var generator: Agent?
   public var wasAttributedTo: OneOrMoreAgents?
+  public var instrument: [Instrument]?
   public init(
     id: AnnotationId, motivation: Motivation, target: AnnotationTargetValue,
     body: AnnotationBodies? = nil, creator: Agent? = nil, created: String, modified: String? = nil,
-    generator: OneOrMoreAgents? = nil, wasAttributedTo: OneOrMoreAgents? = nil
+    generator: Agent? = nil, wasAttributedTo: OneOrMoreAgents? = nil,
+    instrument: [Instrument]? = nil
   ) {
     self.context = .httpWwwW3OrgNsAnnoJsonld
     self.type = .annotation
@@ -793,6 +695,7 @@ public struct Annotation: Codable, Sendable, Hashable {
     self.modified = modified
     self.generator = generator
     self.wasAttributedTo = wasAttributedTo
+    self.instrument = instrument
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -807,6 +710,7 @@ public struct Annotation: Codable, Sendable, Hashable {
     self.modified = try c.ifPresent("modified")
     self.generator = try c.ifPresent("generator")
     self.wasAttributedTo = try c.ifPresent("wasAttributedTo")
+    self.instrument = try c.ifPresent("instrument")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -821,6 +725,7 @@ public struct Annotation: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.modified, as: "modified")
     try c.encodeIfPresent(self.generator, as: "generator")
     try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
@@ -2053,19 +1958,22 @@ public struct AttributedEvent: Codable, Sendable, Hashable {
   public var type: String
   public var timestamp: String
   public var userId: UserId
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId?
   public var version: Int
   public var payload: [String: JSONValue]
   public var metadata: EventMetadata
   public var agent: Agent
   public init(
-    id: String, type: String, timestamp: String, userId: UserId, resourceId: ResourceId? = nil,
-    version: Int, payload: [String: JSONValue], metadata: EventMetadata, agent: Agent
+    id: String, type: String, timestamp: String, userId: UserId, instrument: [Instrument]? = nil,
+    resourceId: ResourceId? = nil, version: Int, payload: [String: JSONValue],
+    metadata: EventMetadata, agent: Agent
   ) {
     self.id = id
     self.type = type
     self.timestamp = timestamp
     self.userId = userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.version = version
     self.payload = payload
@@ -2078,6 +1986,7 @@ public struct AttributedEvent: Codable, Sendable, Hashable {
     self.type = try c.value("type")
     self.timestamp = try c.value("timestamp")
     self.userId = try c.value("userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.ifPresent("resourceId")
     self.version = try c.value("version")
     self.payload = try c.value("payload")
@@ -2090,6 +1999,7 @@ public struct AttributedEvent: Codable, Sendable, Hashable {
     try c.encode(self.type, as: "type")
     try c.encode(self.timestamp, as: "timestamp")
     try c.encode(self.userId, as: "userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
     try c.encode(self.version, as: "version")
     try c.encode(self.payload, as: "payload")
@@ -2423,14 +2333,16 @@ extension BindInitiateCommand: Held {
 
 public struct BindUpdateBodyCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var annotationId: AnnotationId
   public var resourceId: ResourceId
   public var operations: [BindBodyOperation]
   public init(
-    _userId: UserId? = nil, annotationId: AnnotationId, resourceId: ResourceId,
-    operations: [BindBodyOperation]
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, annotationId: AnnotationId,
+    resourceId: ResourceId, operations: [BindBodyOperation]
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.annotationId = annotationId
     self.resourceId = resourceId
     self.operations = operations
@@ -2438,6 +2350,7 @@ public struct BindUpdateBodyCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.annotationId = try c.value("annotationId")
     self.resourceId = try c.value("resourceId")
     self.operations = try c.value("operations")
@@ -2445,6 +2358,7 @@ public struct BindUpdateBodyCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.annotationId, as: "annotationId")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.operations, as: "operations")
@@ -8254,20 +8168,26 @@ public struct CreateFromTokenOptions: Codable, Sendable, Hashable {
   public var token: String
   public var name: String
   public var content: String
+  public var instrument: [Instrument]?
   public var archiveOriginal: Bool?
-  public init(token: String, name: String, content: String, archiveOriginal: Bool? = nil) {
+  public init(
+    token: String, name: String, content: String, instrument: [Instrument]? = nil,
+    archiveOriginal: Bool? = nil
+  ) {
     self.token = token
     self.name = name
     self.content = content
+    self.instrument = instrument
     self.archiveOriginal = archiveOriginal
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
-      ["token", "name", "content", "archiveOriginal"], in: "CreateFromTokenOptions")
+      ["token", "name", "content", "instrument", "archiveOriginal"], in: "CreateFromTokenOptions")
     self.token = try c.value("token")
     self.name = try c.value("name")
     self.content = try c.value("content")
+    self.instrument = try c.ifPresent("instrument")
     self.archiveOriginal = try c.ifPresent("archiveOriginal")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -8275,6 +8195,7 @@ public struct CreateFromTokenOptions: Codable, Sendable, Hashable {
     try c.encode(self.token, as: "token")
     try c.encode(self.name, as: "name")
     try c.encode(self.content, as: "content")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.archiveOriginal, as: "archiveOriginal")
   }
 }
@@ -9351,20 +9272,22 @@ public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
   public var type: String
   public var timestamp: String
   public var userId: UserId
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId?
   public var version: Int
   public var payload: [String: JSONValue]
   public var metadata: EventMetadata
   public var annotation: Annotation?
   public init(
-    id: String, type: String, timestamp: String, userId: UserId, resourceId: ResourceId? = nil,
-    version: Int, payload: [String: JSONValue], metadata: EventMetadata,
-    annotation: Annotation? = nil
+    id: String, type: String, timestamp: String, userId: UserId, instrument: [Instrument]? = nil,
+    resourceId: ResourceId? = nil, version: Int, payload: [String: JSONValue],
+    metadata: EventMetadata, annotation: Annotation? = nil
   ) {
     self.id = id
     self.type = type
     self.timestamp = timestamp
     self.userId = userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.version = version
     self.payload = payload
@@ -9377,6 +9300,7 @@ public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
     self.type = try c.value("type")
     self.timestamp = try c.value("timestamp")
     self.userId = try c.value("userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.ifPresent("resourceId")
     self.version = try c.value("version")
     self.payload = try c.value("payload")
@@ -9389,6 +9313,7 @@ public struct EnrichedResourceEvent: Codable, Sendable, Hashable {
     try c.encode(self.type, as: "type")
     try c.encode(self.timestamp, as: "timestamp")
     try c.encode(self.userId, as: "userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
     try c.encode(self.version, as: "version")
     try c.encode(self.payload, as: "payload")
@@ -10403,19 +10328,23 @@ public enum FragmentSelectorType: String, Codable, Sendable, CaseIterable {
 public struct FrameAddEntityTypeCommand: Codable, Sendable, Hashable {
   public var tag: String
   public var _userId: UserId?
-  public init(tag: String, _userId: UserId? = nil) {
+  public var instrument: [Instrument]?
+  public init(tag: String, _userId: UserId? = nil, instrument: [Instrument]? = nil) {
     self.tag = tag
     self._userId = _userId
+    self.instrument = instrument
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.tag = try c.value("tag")
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.tag, as: "tag")
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
@@ -10426,19 +10355,23 @@ extension FrameAddEntityTypeCommand: Held {
 public struct FrameAddTagSchemaCommand: Codable, Sendable, Hashable {
   public var schema: TagSchema
   public var _userId: UserId?
-  public init(schema: TagSchema, _userId: UserId? = nil) {
+  public var instrument: [Instrument]?
+  public init(schema: TagSchema, _userId: UserId? = nil, instrument: [Instrument]? = nil) {
     self.schema = schema
     self._userId = _userId
+    self.instrument = instrument
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.schema = try c.value("schema")
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.schema, as: "schema")
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
@@ -13138,6 +13071,74 @@ public struct InferenceSpec: Codable, Sendable, Hashable {
   }
 }
 
+public struct Instrument: Codable, Sendable, Hashable {
+  public var name: String
+  public var provider: String?
+  public var version: String?
+  public var settings: [String: InstrumentSettingsValue]?
+  public init(
+    name: String, provider: String? = nil, version: String? = nil,
+    settings: [String: InstrumentSettingsValue]? = nil
+  ) {
+    self.name = name
+    self.provider = provider
+    self.version = version
+    self.settings = settings
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "provider", "version", "settings"], in: "Instrument")
+    self.name = try c.value("name")
+    self.provider = try c.ifPresent("provider")
+    self.version = try c.ifPresent("version")
+    self.settings = try c.ifPresent("settings")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encodeIfPresent(self.provider, as: "provider")
+    try c.encodeIfPresent(self.version, as: "version")
+    try c.encodeIfPresent(self.settings, as: "settings")
+  }
+}
+
+extension Instrument: Held {
+  public static var heldShape: Shape { Shape(ref: "Instrument") }
+}
+
+public indirect enum InstrumentSettingsValue: Codable, Sendable, Hashable {
+  case number(Double)
+  case boolean(Bool)
+  case text(String)
+  static let members: [[UnionSignature]] = [
+    [
+      UnionSignature(kind: .number, required: [], allowed: nil, fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(kind: .boolean, required: [], allowed: nil, fixed: [], values: nil)
+    ],
+    [
+      UnionSignature(kind: .text, required: [], allowed: nil, fixed: [], values: nil)
+    ],
+  ]
+  public init(from decoder: any Decoder) throws {
+    self = try UnionSignature.decode(
+      from: decoder, union: "InstrumentSettingsValue", members: Self.members,
+      variants: [
+        ("number", { decoder in try Self.number(Double(from: decoder)) }),
+        ("boolean", { decoder in try Self.boolean(Bool(from: decoder)) }),
+        ("text", { decoder in try Self.text(String(from: decoder)) }),
+      ])
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .number(let value): try value.encode(to: encoder)
+    case .boolean(let value): try value.encode(to: encoder)
+    case .text(let value): try value.encode(to: encoder)
+    }
+  }
+}
+
 public struct IssuedTokens: Codable, Sendable, Hashable {
   public var access: String
   public var refresh: String
@@ -14252,6 +14253,7 @@ public struct JobEventRefusedData: Codable, Sendable, Hashable {
 
 public struct JobFailCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
   public var jobId: JobId
   public var jobType: JobType
@@ -14264,12 +14266,13 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
   public var willRetry: Bool?
   public var durability: DurabilityEvidence?
   public init(
-    _userId: UserId? = nil, resourceId: ResourceId, jobId: JobId, jobType: JobType,
-    attempt: Int? = nil, annotationId: AnnotationId? = nil, error: String,
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
+    jobType: JobType, attempt: Int? = nil, annotationId: AnnotationId? = nil, error: String,
     completedUnits: [String]? = nil, unitCursors: [String: UnitCursor]? = nil,
     failureClass: FailureClass? = nil, willRetry: Bool? = nil, durability: DurabilityEvidence? = nil
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.jobId = jobId
     self.jobType = jobType
@@ -14285,6 +14288,7 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
@@ -14300,6 +14304,7 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
@@ -15556,16 +15561,18 @@ public enum JobRunningStatus: String, Codable, Sendable, CaseIterable {
 
 public struct JobStartCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
   public var jobId: JobId
   public var jobType: JobType
   public var annotationId: AnnotationId?
   public var attempt: Int?
   public init(
-    _userId: UserId? = nil, resourceId: ResourceId, jobId: JobId, jobType: JobType,
-    annotationId: AnnotationId? = nil, attempt: Int? = nil
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
+    jobType: JobType, annotationId: AnnotationId? = nil, attempt: Int? = nil
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.jobId = jobId
     self.jobType = jobType
@@ -15575,6 +15582,7 @@ public struct JobStartCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
@@ -15584,6 +15592,7 @@ public struct JobStartCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
@@ -17669,19 +17678,23 @@ extension LogsFollowResult: Held {
 
 public struct MarkArchiveCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
-  public init(_userId: UserId? = nil, resourceId: ResourceId) {
+  public init(_userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
   }
 }
@@ -17693,15 +17706,17 @@ extension MarkArchiveCommand: Held {
 public struct MarkCommitCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var _roles: [String]?
+  public var instrument: [Instrument]?
   public var jobId: JobId?
   public var resourceId: ResourceId
   public var annotations: [Annotation]
   public init(
-    _userId: UserId? = nil, _roles: [String]? = nil, jobId: JobId? = nil, resourceId: ResourceId,
-    annotations: [Annotation]
+    _userId: UserId? = nil, _roles: [String]? = nil, instrument: [Instrument]? = nil,
+    jobId: JobId? = nil, resourceId: ResourceId, annotations: [Annotation]
   ) {
     self._userId = _userId
     self._roles = _roles
+    self.instrument = instrument
     self.jobId = jobId
     self.resourceId = resourceId
     self.annotations = annotations
@@ -17710,6 +17725,7 @@ public struct MarkCommitCommand: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
     self._roles = try c.ifPresent("_roles")
+    self.instrument = try c.ifPresent("instrument")
     self.jobId = try c.ifPresent("jobId")
     self.resourceId = try c.value("resourceId")
     self.annotations = try c.value("annotations")
@@ -17718,6 +17734,7 @@ public struct MarkCommitCommand: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encodeIfPresent(self._roles, as: "_roles")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.jobId, as: "jobId")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.annotations, as: "annotations")
@@ -17807,19 +17824,25 @@ extension MarkCreateOkResponse: Held {
 public struct MarkCreateRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var request: CreateAnnotationRequest
-  public init(resourceId: ResourceId, request: CreateAnnotationRequest) {
+  public var instrument: [Instrument]?
+  public init(
+    resourceId: ResourceId, request: CreateAnnotationRequest, instrument: [Instrument]? = nil
+  ) {
     self.resourceId = resourceId
     self.request = request
+    self.instrument = instrument
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.resourceId = try c.value("resourceId")
     self.request = try c.value("request")
+    self.instrument = try c.ifPresent("instrument")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.request, as: "request")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
@@ -17852,22 +17875,29 @@ extension MarkDelegateTimeoutEvent: Held {
 
 public struct MarkDeleteCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var annotationId: AnnotationId
   public var resourceId: ResourceId?
-  public init(_userId: UserId? = nil, annotationId: AnnotationId, resourceId: ResourceId? = nil) {
+  public init(
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, annotationId: AnnotationId,
+    resourceId: ResourceId? = nil
+  ) {
     self._userId = _userId
+    self.instrument = instrument
     self.annotationId = annotationId
     self.resourceId = resourceId
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.annotationId = try c.value("annotationId")
     self.resourceId = try c.ifPresent("resourceId")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.annotationId, as: "annotationId")
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
   }
@@ -17913,6 +17943,7 @@ public struct MarkDeleteOkResponse: Codable, Sendable, Hashable {
 
 public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
   public var jobId: JobId
   public let jobType: MarkJobCompleteCommandJobType
@@ -17920,10 +17951,11 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
   public var result: MarkJobResult?
   public var durability: DurabilityEvidence?
   public init(
-    _userId: UserId? = nil, resourceId: ResourceId, jobId: JobId, attempt: Int? = nil,
-    result: MarkJobResult? = nil, durability: DurabilityEvidence? = nil
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
+    attempt: Int? = nil, result: MarkJobResult? = nil, durability: DurabilityEvidence? = nil
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.jobId = jobId
     self.jobType = .mark
@@ -17934,6 +17966,7 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
@@ -17944,6 +17977,7 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
@@ -18334,19 +18368,23 @@ extension MarkSubmitEvent: Held {
 
 public struct MarkUnarchiveCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
-  public init(_userId: UserId? = nil, resourceId: ResourceId) {
+  public init(_userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
   }
 }
@@ -18392,14 +18430,16 @@ extension MarkUpdateBodyCommand: Held {
 public struct MarkUpdateEntityTypesCommand: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var currentEntityTypes: [String]
   public var updatedEntityTypes: [String]
   public init(
-    resourceId: ResourceId, _userId: UserId? = nil, currentEntityTypes: [String],
-    updatedEntityTypes: [String]
+    resourceId: ResourceId, _userId: UserId? = nil, instrument: [Instrument]? = nil,
+    currentEntityTypes: [String], updatedEntityTypes: [String]
   ) {
     self.resourceId = resourceId
     self._userId = _userId
+    self.instrument = instrument
     self.currentEntityTypes = currentEntityTypes
     self.updatedEntityTypes = updatedEntityTypes
   }
@@ -18407,6 +18447,7 @@ public struct MarkUpdateEntityTypesCommand: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.resourceId = try c.value("resourceId")
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.currentEntityTypes = try c.value("currentEntityTypes")
     self.updatedEntityTypes = try c.value("updatedEntityTypes")
   }
@@ -18414,6 +18455,7 @@ public struct MarkUpdateEntityTypesCommand: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.resourceId, as: "resourceId")
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.currentEntityTypes, as: "currentEntityTypes")
     try c.encode(self.updatedEntityTypes, as: "updatedEntityTypes")
   }
@@ -19678,13 +19720,10 @@ public indirect enum OneOrMoreAgents: Codable, Sendable, Hashable {
   static let members: [[UnionSignature]] = [
     [
       UnionSignature(
-        kind: .object, required: ["@type"], allowed: nil,
+        kind: .object, required: ["@type", "@id"], allowed: ["@type", "@id", "name"],
         fixed: [.init(property: "@type", values: [.text("Person")])], values: nil),
       UnionSignature(
-        kind: .object, required: ["@type", "name"], allowed: nil,
-        fixed: [.init(property: "@type", values: [.text("Organization")])], values: nil),
-      UnionSignature(
-        kind: .object, required: ["@type"], allowed: nil,
+        kind: .object, required: ["@type", "@id"], allowed: ["@type", "@id", "name"],
         fixed: [.init(property: "@type", values: [.text("Software")])], values: nil),
     ],
     [
@@ -20474,7 +20513,7 @@ public struct PutBinaryRequest: Sendable {
   public var sourceResourceId: ResourceId?
   public var generationPrompt: String?
   public var originatedFrom: ResourceOrigin?
-  public var generator: OneOrMoreAgents?
+  public var instrument: [Instrument]?
   public var jobId: JobId?
   public var isDraft: Bool?
   public var cloneToken: String?
@@ -20484,7 +20523,7 @@ public struct PutBinaryRequest: Sendable {
     representations: [PutRepresentationRequest]? = nil, entityTypes: [String]? = nil,
     sourceAnnotationId: AnnotationId? = nil, sourceResourceId: ResourceId? = nil,
     generationPrompt: String? = nil, originatedFrom: ResourceOrigin? = nil,
-    generator: OneOrMoreAgents? = nil, jobId: JobId? = nil, isDraft: Bool? = nil,
+    instrument: [Instrument]? = nil, jobId: JobId? = nil, isDraft: Bool? = nil,
     cloneToken: String? = nil, archiveOriginal: Bool? = nil
   ) {
     self.name = name
@@ -20498,7 +20537,7 @@ public struct PutBinaryRequest: Sendable {
     self.sourceResourceId = sourceResourceId
     self.generationPrompt = generationPrompt
     self.originatedFrom = originatedFrom
-    self.generator = generator
+    self.instrument = instrument
     self.jobId = jobId
     self.isDraft = isDraft
     self.cloneToken = cloneToken
@@ -20512,15 +20551,17 @@ public struct PutRepresentationRequest: Sendable {
   public var rel: AddedRepresentationRole
   public var storageUri: String
   public var language: String?
+  public var instrument: [Instrument]?
   public init(
     file: ByteSource, format: String, rel: AddedRepresentationRole, storageUri: String,
-    language: String? = nil
+    language: String? = nil, instrument: [Instrument]? = nil
   ) {
     self.file = file
     self.format = format
     self.rel = rel
     self.storageUri = storageUri
     self.language = language
+    self.instrument = instrument
   }
 }
 
@@ -20935,13 +20976,15 @@ public struct Representation: Codable, Sendable, Hashable {
   public var conformsTo: OneOrMoreUris?
   public var tags: [String]?
   public var rel: RepresentationRel?
+  public var instrument: [Instrument]?
   public var rest: [String: JSONValue]
   public init(
     id: String? = nil, type: OneOrMoreStrings? = nil, mediaType: String, storageUri: String? = nil,
     filename: String? = nil, byteSize: Int? = nil, checksum: String? = nil, encoding: String? = nil,
     language: String? = nil, width: Int? = nil, height: Int? = nil, duration: Double? = nil,
     created: String? = nil, modified: String? = nil, conformsTo: OneOrMoreUris? = nil,
-    tags: [String]? = nil, rel: RepresentationRel? = nil, rest: [String: JSONValue] = [:]
+    tags: [String]? = nil, rel: RepresentationRel? = nil, instrument: [Instrument]? = nil,
+    rest: [String: JSONValue] = [:]
   ) {
     self.id = id
     self.type = type
@@ -20960,6 +21003,7 @@ public struct Representation: Codable, Sendable, Hashable {
     self.conformsTo = conformsTo
     self.tags = tags
     self.rel = rel
+    self.instrument = instrument
     self.rest = rest
   }
   public init(from decoder: any Decoder) throws {
@@ -20981,9 +21025,11 @@ public struct Representation: Codable, Sendable, Hashable {
     self.conformsTo = try c.ifPresent("conformsTo")
     self.tags = try c.ifPresent("tags")
     self.rel = try c.ifPresent("rel")
+    self.instrument = try c.ifPresent("instrument")
     rest = try c.rest(excluding: [
       "@id", "@type", "mediaType", "storageUri", "filename", "byteSize", "checksum", "encoding",
       "language", "width", "height", "duration", "created", "modified", "conformsTo", "tags", "rel",
+      "instrument",
     ])
   }
   public func encode(to encoder: any Encoder) throws {
@@ -20993,7 +21039,7 @@ public struct Representation: Codable, Sendable, Hashable {
       excluding: [
         "@id", "@type", "mediaType", "storageUri", "filename", "byteSize", "checksum", "encoding",
         "language", "width", "height", "duration", "created", "modified", "conformsTo", "tags",
-        "rel",
+        "rel", "instrument",
       ], of: "Representation")
     try c.encodeIfPresent(self.id, as: "@id")
     try c.encodeIfPresent(self.type, as: "@type")
@@ -21012,6 +21058,7 @@ public struct Representation: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.conformsTo, as: "conformsTo")
     try c.encodeIfPresent(self.tags, as: "tags")
     try c.encodeIfPresent(self.rel, as: "rel")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
@@ -21043,13 +21090,16 @@ public struct RepresentationFields: Codable, Sendable, Hashable {
   public var rel: AddedRepresentationRole
   public var storageUri: String
   public var language: String?
+  public var instrument: String?
   public init(
-    format: String, rel: AddedRepresentationRole, storageUri: String, language: String? = nil
+    format: String, rel: AddedRepresentationRole, storageUri: String, language: String? = nil,
+    instrument: String? = nil
   ) {
     self.format = format
     self.rel = rel
     self.storageUri = storageUri
     self.language = language
+    self.instrument = instrument
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -21057,6 +21107,7 @@ public struct RepresentationFields: Codable, Sendable, Hashable {
     self.rel = try c.value("rel")
     self.storageUri = try c.value("storageUri")
     self.language = try c.ifPresent("language")
+    self.instrument = try c.ifPresent("instrument")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -21064,6 +21115,7 @@ public struct RepresentationFields: Codable, Sendable, Hashable {
     try c.encode(self.rel, as: "rel")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.language, as: "language")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
   }
 }
 
@@ -21143,15 +21195,17 @@ public struct RepresentationUpload: Codable, Sendable, Hashable {
   public var rel: AddedRepresentationRole
   public var storageUri: String
   public var language: String?
+  public var instrument: String?
   public var file: Binary
   public init(
     format: String, rel: AddedRepresentationRole, storageUri: String, language: String? = nil,
-    file: Binary
+    instrument: String? = nil, file: Binary
   ) {
     self.format = format
     self.rel = rel
     self.storageUri = storageUri
     self.language = language
+    self.instrument = instrument
     self.file = file
   }
   public init(from decoder: any Decoder) throws {
@@ -21160,6 +21214,7 @@ public struct RepresentationUpload: Codable, Sendable, Hashable {
     self.rel = try c.value("rel")
     self.storageUri = try c.value("storageUri")
     self.language = try c.ifPresent("language")
+    self.instrument = try c.ifPresent("instrument")
     self.file = try c.value("file")
   }
   public func encode(to encoder: any Encoder) throws {
@@ -21168,6 +21223,7 @@ public struct RepresentationUpload: Codable, Sendable, Hashable {
     try c.encode(self.rel, as: "rel")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encodeIfPresent(self.language, as: "language")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.file, as: "file")
   }
 }
@@ -21300,12 +21356,13 @@ public struct ResourceClonedPayload: Codable, Sendable, Hashable {
   public var parentResourceId: ResourceId
   public var entityTypes: [String]?
   public var language: String?
-  public var creator: Agent?
-  public var wasAttributedTo: OneOrMoreAgents?
+  public var generator: Agent
+  public var creator: Agent
+  public var wasAttributedTo: OneOrMoreAgents
   public init(
     name: String, format: ContentFormat, contentChecksum: String, contentByteSize: Int? = nil,
     storageUri: String? = nil, parentResourceId: ResourceId, entityTypes: [String]? = nil,
-    language: String? = nil, creator: Agent? = nil, wasAttributedTo: OneOrMoreAgents? = nil
+    language: String? = nil, generator: Agent, creator: Agent, wasAttributedTo: OneOrMoreAgents
   ) {
     self.name = name
     self.format = format
@@ -21315,6 +21372,7 @@ public struct ResourceClonedPayload: Codable, Sendable, Hashable {
     self.parentResourceId = parentResourceId
     self.entityTypes = entityTypes
     self.language = language
+    self.generator = generator
     self.creator = creator
     self.wasAttributedTo = wasAttributedTo
   }
@@ -21328,8 +21386,9 @@ public struct ResourceClonedPayload: Codable, Sendable, Hashable {
     self.parentResourceId = try c.value("parentResourceId")
     self.entityTypes = try c.ifPresent("entityTypes")
     self.language = try c.ifPresent("language")
-    self.creator = try c.ifPresent("creator")
-    self.wasAttributedTo = try c.ifPresent("wasAttributedTo")
+    self.generator = try c.value("generator")
+    self.creator = try c.value("creator")
+    self.wasAttributedTo = try c.value("wasAttributedTo")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -21341,8 +21400,9 @@ public struct ResourceClonedPayload: Codable, Sendable, Hashable {
     try c.encode(self.parentResourceId, as: "parentResourceId")
     try c.encodeIfPresent(self.entityTypes, as: "entityTypes")
     try c.encodeIfPresent(self.language, as: "language")
-    try c.encodeIfPresent(self.creator, as: "creator")
-    try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
+    try c.encode(self.generator, as: "generator")
+    try c.encode(self.creator, as: "creator")
+    try c.encode(self.wasAttributedTo, as: "wasAttributedTo")
   }
 }
 
@@ -21363,16 +21423,16 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
   public var generatedFrom: ResourceCreatedPayloadGeneratedFrom?
   public var generationPrompt: String?
   public var originatedFrom: ResourceOrigin?
-  public var generator: OneOrMoreAgents?
-  public var creator: Agent?
-  public var wasAttributedTo: OneOrMoreAgents?
+  public var generator: Agent
+  public var creator: Agent
+  public var wasAttributedTo: OneOrMoreAgents
   public init(
     name: String, format: ContentFormat, contentChecksum: String, contentByteSize: Int? = nil,
     entityTypes: [String]? = nil, storageUri: String? = nil, language: String? = nil,
     isDraft: Bool? = nil, jobId: JobId? = nil,
     generatedFrom: ResourceCreatedPayloadGeneratedFrom? = nil, generationPrompt: String? = nil,
-    originatedFrom: ResourceOrigin? = nil, generator: OneOrMoreAgents? = nil, creator: Agent? = nil,
-    wasAttributedTo: OneOrMoreAgents? = nil
+    originatedFrom: ResourceOrigin? = nil, generator: Agent, creator: Agent,
+    wasAttributedTo: OneOrMoreAgents
   ) {
     self.name = name
     self.format = format
@@ -21404,9 +21464,9 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     self.generatedFrom = try c.ifPresent("generatedFrom")
     self.generationPrompt = try c.ifPresent("generationPrompt")
     self.originatedFrom = try c.ifPresent("originatedFrom")
-    self.generator = try c.ifPresent("generator")
-    self.creator = try c.ifPresent("creator")
-    self.wasAttributedTo = try c.ifPresent("wasAttributedTo")
+    self.generator = try c.value("generator")
+    self.creator = try c.value("creator")
+    self.wasAttributedTo = try c.value("wasAttributedTo")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -21422,9 +21482,9 @@ public struct ResourceCreatedPayload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.generatedFrom, as: "generatedFrom")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
-    try c.encodeIfPresent(self.generator, as: "generator")
-    try c.encodeIfPresent(self.creator, as: "creator")
-    try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
+    try c.encode(self.generator, as: "generator")
+    try c.encode(self.creator, as: "creator")
+    try c.encode(self.wasAttributedTo, as: "wasAttributedTo")
   }
 }
 
@@ -21468,7 +21528,8 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
   public var dateModified: String?
   public var wasDerivedFrom: ResourceDescriptorWasDerivedFrom?
   public var wasAttributedTo: OneOrMoreAgents?
-  public var generator: OneOrMoreAgents?
+  public var generator: Agent?
+  public var instrument: [Instrument]?
   public var conformsTo: OneOrMoreUris?
   public var availableFormats: [String]?
   public var representations: ResourceDescriptorRepresentations
@@ -21486,12 +21547,12 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     hasPart: [String]? = nil, license: String? = nil, version: String? = nil,
     dateCreated: String? = nil, dateModified: String? = nil,
     wasDerivedFrom: ResourceDescriptorWasDerivedFrom? = nil,
-    wasAttributedTo: OneOrMoreAgents? = nil, generator: OneOrMoreAgents? = nil,
-    conformsTo: OneOrMoreUris? = nil, availableFormats: [String]? = nil,
-    representations: ResourceDescriptorRepresentations, archived: Bool? = nil,
-    entityTypes: [String]? = nil, isDraft: Bool? = nil, sourceAnnotationId: AnnotationId? = nil,
-    sourceResourceId: ResourceId? = nil, originatedFrom: ResourceOrigin? = nil,
-    rest: [String: JSONValue] = [:]
+    wasAttributedTo: OneOrMoreAgents? = nil, generator: Agent? = nil,
+    instrument: [Instrument]? = nil, conformsTo: OneOrMoreUris? = nil,
+    availableFormats: [String]? = nil, representations: ResourceDescriptorRepresentations,
+    archived: Bool? = nil, entityTypes: [String]? = nil, isDraft: Bool? = nil,
+    sourceAnnotationId: AnnotationId? = nil, sourceResourceId: ResourceId? = nil,
+    originatedFrom: ResourceOrigin? = nil, rest: [String: JSONValue] = [:]
   ) {
     self.context = context
     self.id = id
@@ -21510,6 +21571,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     self.wasDerivedFrom = wasDerivedFrom
     self.wasAttributedTo = wasAttributedTo
     self.generator = generator
+    self.instrument = instrument
     self.conformsTo = conformsTo
     self.availableFormats = availableFormats
     self.representations = representations
@@ -21540,6 +21602,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     self.wasDerivedFrom = try c.ifPresent("wasDerivedFrom")
     self.wasAttributedTo = try c.ifPresent("wasAttributedTo")
     self.generator = try c.ifPresent("generator")
+    self.instrument = try c.ifPresent("instrument")
     self.conformsTo = try c.ifPresent("conformsTo")
     self.availableFormats = try c.ifPresent("availableFormats")
     self.representations = try c.value("representations")
@@ -21552,9 +21615,9 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     rest = try c.rest(excluding: [
       "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
       "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified", "wasDerivedFrom",
-      "wasAttributedTo", "generator", "conformsTo", "availableFormats", "representations",
-      "archived", "entityTypes", "isDraft", "sourceAnnotationId", "sourceResourceId",
-      "originatedFrom",
+      "wasAttributedTo", "generator", "instrument", "conformsTo", "availableFormats",
+      "representations", "archived", "entityTypes", "isDraft", "sourceAnnotationId",
+      "sourceResourceId", "originatedFrom",
     ])
   }
   public func encode(to encoder: any Encoder) throws {
@@ -21564,9 +21627,9 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
       excluding: [
         "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
         "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified",
-        "wasDerivedFrom", "wasAttributedTo", "generator", "conformsTo", "availableFormats",
-        "representations", "archived", "entityTypes", "isDraft", "sourceAnnotationId",
-        "sourceResourceId", "originatedFrom",
+        "wasDerivedFrom", "wasAttributedTo", "generator", "instrument", "conformsTo",
+        "availableFormats", "representations", "archived", "entityTypes", "isDraft",
+        "sourceAnnotationId", "sourceResourceId", "originatedFrom",
       ], of: "ResourceDescriptor")
     try c.encode(self.context, as: "@context")
     try c.encode(self.id, as: "@id")
@@ -21585,6 +21648,7 @@ public struct ResourceDescriptor: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.wasDerivedFrom, as: "wasDerivedFrom")
     try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
     try c.encodeIfPresent(self.generator, as: "generator")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.conformsTo, as: "conformsTo")
     try c.encodeIfPresent(self.availableFormats, as: "availableFormats")
     try c.encode(self.representations, as: "representations")
@@ -22009,7 +22073,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
   public var sourceResourceId: ResourceId?
   public var generationPrompt: String?
   public var originatedFrom: String?
-  public var generator: String?
+  public var instrument: String?
   public var jobId: JobId?
   public var isDraft: String?
   public var cloneToken: String?
@@ -22019,7 +22083,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     representationFields: String? = nil, format: String, storageUri: String,
     language: String? = nil, entityTypes: String? = nil, sourceAnnotationId: AnnotationId? = nil,
     sourceResourceId: ResourceId? = nil, generationPrompt: String? = nil,
-    originatedFrom: String? = nil, generator: String? = nil, jobId: JobId? = nil,
+    originatedFrom: String? = nil, instrument: String? = nil, jobId: JobId? = nil,
     isDraft: String? = nil, cloneToken: String? = nil, archiveOriginal: String? = nil
   ) {
     self.name = name
@@ -22034,7 +22098,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     self.sourceResourceId = sourceResourceId
     self.generationPrompt = generationPrompt
     self.originatedFrom = originatedFrom
-    self.generator = generator
+    self.instrument = instrument
     self.jobId = jobId
     self.isDraft = isDraft
     self.cloneToken = cloneToken
@@ -22054,7 +22118,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     self.sourceResourceId = try c.ifPresent("sourceResourceId")
     self.generationPrompt = try c.ifPresent("generationPrompt")
     self.originatedFrom = try c.ifPresent("originatedFrom")
-    self.generator = try c.ifPresent("generator")
+    self.instrument = try c.ifPresent("instrument")
     self.jobId = try c.ifPresent("jobId")
     self.isDraft = try c.ifPresent("isDraft")
     self.cloneToken = try c.ifPresent("cloneToken")
@@ -22074,7 +22138,7 @@ public struct ResourceUpload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.sourceResourceId, as: "sourceResourceId")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
-    try c.encodeIfPresent(self.generator, as: "generator")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.jobId, as: "jobId")
     try c.encodeIfPresent(self.isDraft, as: "isDraft")
     try c.encodeIfPresent(self.cloneToken, as: "cloneToken")
@@ -22781,7 +22845,8 @@ public struct ScoredResource: Codable, Sendable, Hashable {
   public var dateModified: String?
   public var wasDerivedFrom: ResourceDescriptorWasDerivedFrom?
   public var wasAttributedTo: OneOrMoreAgents?
-  public var generator: OneOrMoreAgents?
+  public var generator: Agent?
+  public var instrument: [Instrument]?
   public var conformsTo: OneOrMoreUris?
   public var availableFormats: [String]?
   public var representations: ResourceDescriptorRepresentations
@@ -22801,12 +22866,13 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     hasPart: [String]? = nil, license: String? = nil, version: String? = nil,
     dateCreated: String? = nil, dateModified: String? = nil,
     wasDerivedFrom: ResourceDescriptorWasDerivedFrom? = nil,
-    wasAttributedTo: OneOrMoreAgents? = nil, generator: OneOrMoreAgents? = nil,
-    conformsTo: OneOrMoreUris? = nil, availableFormats: [String]? = nil,
-    representations: ResourceDescriptorRepresentations, archived: Bool? = nil,
-    entityTypes: [String]? = nil, isDraft: Bool? = nil, sourceAnnotationId: AnnotationId? = nil,
-    sourceResourceId: ResourceId? = nil, originatedFrom: ResourceOrigin? = nil,
-    score: Double? = nil, matchReason: String? = nil, rest: [String: JSONValue] = [:]
+    wasAttributedTo: OneOrMoreAgents? = nil, generator: Agent? = nil,
+    instrument: [Instrument]? = nil, conformsTo: OneOrMoreUris? = nil,
+    availableFormats: [String]? = nil, representations: ResourceDescriptorRepresentations,
+    archived: Bool? = nil, entityTypes: [String]? = nil, isDraft: Bool? = nil,
+    sourceAnnotationId: AnnotationId? = nil, sourceResourceId: ResourceId? = nil,
+    originatedFrom: ResourceOrigin? = nil, score: Double? = nil, matchReason: String? = nil,
+    rest: [String: JSONValue] = [:]
   ) {
     self.context = context
     self.id = id
@@ -22825,6 +22891,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     self.wasDerivedFrom = wasDerivedFrom
     self.wasAttributedTo = wasAttributedTo
     self.generator = generator
+    self.instrument = instrument
     self.conformsTo = conformsTo
     self.availableFormats = availableFormats
     self.representations = representations
@@ -22857,6 +22924,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     self.wasDerivedFrom = try c.ifPresent("wasDerivedFrom")
     self.wasAttributedTo = try c.ifPresent("wasAttributedTo")
     self.generator = try c.ifPresent("generator")
+    self.instrument = try c.ifPresent("instrument")
     self.conformsTo = try c.ifPresent("conformsTo")
     self.availableFormats = try c.ifPresent("availableFormats")
     self.representations = try c.value("representations")
@@ -22871,9 +22939,9 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     rest = try c.rest(excluding: [
       "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
       "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified", "wasDerivedFrom",
-      "wasAttributedTo", "generator", "conformsTo", "availableFormats", "representations",
-      "archived", "entityTypes", "isDraft", "sourceAnnotationId", "sourceResourceId",
-      "originatedFrom", "score", "matchReason",
+      "wasAttributedTo", "generator", "instrument", "conformsTo", "availableFormats",
+      "representations", "archived", "entityTypes", "isDraft", "sourceAnnotationId",
+      "sourceResourceId", "originatedFrom", "score", "matchReason",
     ])
   }
   public func encode(to encoder: any Encoder) throws {
@@ -22883,9 +22951,9 @@ public struct ScoredResource: Codable, Sendable, Hashable {
       excluding: [
         "@context", "@id", "@type", "name", "description", "identifier", "about", "sameAs",
         "isPartOf", "hasPart", "license", "version", "dateCreated", "dateModified",
-        "wasDerivedFrom", "wasAttributedTo", "generator", "conformsTo", "availableFormats",
-        "representations", "archived", "entityTypes", "isDraft", "sourceAnnotationId",
-        "sourceResourceId", "originatedFrom", "score", "matchReason",
+        "wasDerivedFrom", "wasAttributedTo", "generator", "instrument", "conformsTo",
+        "availableFormats", "representations", "archived", "entityTypes", "isDraft",
+        "sourceAnnotationId", "sourceResourceId", "originatedFrom", "score", "matchReason",
       ], of: "ScoredResource")
     try c.encode(self.context, as: "@context")
     try c.encode(self.id, as: "@id")
@@ -22904,6 +22972,7 @@ public struct ScoredResource: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.wasDerivedFrom, as: "wasDerivedFrom")
     try c.encodeIfPresent(self.wasAttributedTo, as: "wasAttributedTo")
     try c.encodeIfPresent(self.generator, as: "generator")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.conformsTo, as: "conformsTo")
     try c.encodeIfPresent(self.availableFormats, as: "availableFormats")
     try c.encode(self.representations, as: "representations")
@@ -26758,18 +26827,21 @@ public struct StoredEventResponse: Codable, Sendable, Hashable {
   public var type: String
   public var timestamp: String
   public var userId: UserId
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId?
   public var version: Int
   public var payload: [String: JSONValue]
   public var metadata: EventMetadata
   public init(
-    id: String, type: String, timestamp: String, userId: UserId, resourceId: ResourceId? = nil,
-    version: Int, payload: [String: JSONValue], metadata: EventMetadata
+    id: String, type: String, timestamp: String, userId: UserId, instrument: [Instrument]? = nil,
+    resourceId: ResourceId? = nil, version: Int, payload: [String: JSONValue],
+    metadata: EventMetadata
   ) {
     self.id = id
     self.type = type
     self.timestamp = timestamp
     self.userId = userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.version = version
     self.payload = payload
@@ -26781,6 +26853,7 @@ public struct StoredEventResponse: Codable, Sendable, Hashable {
     self.type = try c.value("type")
     self.timestamp = try c.value("timestamp")
     self.userId = try c.value("userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.ifPresent("resourceId")
     self.version = try c.value("version")
     self.payload = try c.value("payload")
@@ -26792,6 +26865,7 @@ public struct StoredEventResponse: Codable, Sendable, Hashable {
     try c.encode(self.type, as: "type")
     try c.encode(self.timestamp, as: "timestamp")
     try c.encode(self.userId, as: "userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
     try c.encode(self.version, as: "version")
     try c.encode(self.payload, as: "payload")
@@ -29197,6 +29271,7 @@ public struct WorkloadStatusQueue: Codable, Sendable, Hashable {
 
 public struct YieldCloneCreateCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var token: String
   public var name: String
   public var storageUri: String
@@ -29205,10 +29280,12 @@ public struct YieldCloneCreateCommand: Codable, Sendable, Hashable {
   public var format: ContentFormat
   public var archiveOriginal: Bool?
   public init(
-    _userId: UserId? = nil, token: String, name: String, storageUri: String,
-    contentChecksum: String, byteSize: Int, format: ContentFormat, archiveOriginal: Bool? = nil
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, token: String, name: String,
+    storageUri: String, contentChecksum: String, byteSize: Int, format: ContentFormat,
+    archiveOriginal: Bool? = nil
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.token = token
     self.name = name
     self.storageUri = storageUri
@@ -29220,6 +29297,7 @@ public struct YieldCloneCreateCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.token = try c.value("token")
     self.name = try c.value("name")
     self.storageUri = try c.value("storageUri")
@@ -29231,6 +29309,7 @@ public struct YieldCloneCreateCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.token, as: "token")
     try c.encode(self.name, as: "name")
     try c.encode(self.storageUri, as: "storageUri")
@@ -29266,6 +29345,7 @@ extension YieldCloneCreated: Held {
 
 public struct YieldClonePersistCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var name: String
   public var storageUri: String
   public var contentChecksum: String
@@ -29275,11 +29355,12 @@ public struct YieldClonePersistCommand: Codable, Sendable, Hashable {
   public var entityTypes: [String]?
   public var parentResourceId: ResourceId
   public init(
-    _userId: UserId? = nil, name: String, storageUri: String, contentChecksum: String,
-    byteSize: Int, format: ContentFormat, language: String? = nil, entityTypes: [String]? = nil,
-    parentResourceId: ResourceId
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, name: String, storageUri: String,
+    contentChecksum: String, byteSize: Int, format: ContentFormat, language: String? = nil,
+    entityTypes: [String]? = nil, parentResourceId: ResourceId
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.name = name
     self.storageUri = storageUri
     self.contentChecksum = contentChecksum
@@ -29292,6 +29373,7 @@ public struct YieldClonePersistCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.name = try c.value("name")
     self.storageUri = try c.value("storageUri")
     self.contentChecksum = try c.value("contentChecksum")
@@ -29304,6 +29386,7 @@ public struct YieldClonePersistCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.name, as: "name")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encode(self.contentChecksum, as: "contentChecksum")
@@ -29379,6 +29462,7 @@ extension YieldCloneTokenRequest: Held {
 public struct YieldCreateCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var _roles: [String]?
+  public var instrument: [Instrument]?
   public var jobId: JobId?
   public var name: String
   public var storageUri: String
@@ -29391,16 +29475,16 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
   public var generatedFrom: YieldCreateCommandGeneratedFrom?
   public var generationPrompt: String?
   public var originatedFrom: ResourceOrigin?
-  public var generator: OneOrMoreAgents?
   public init(
-    _userId: UserId? = nil, _roles: [String]? = nil, jobId: JobId? = nil, name: String,
-    storageUri: String, contentChecksum: String, byteSize: Int, format: ContentFormat,
-    language: String? = nil, entityTypes: [String]? = nil, isDraft: Bool? = nil,
-    generatedFrom: YieldCreateCommandGeneratedFrom? = nil, generationPrompt: String? = nil,
-    originatedFrom: ResourceOrigin? = nil, generator: OneOrMoreAgents? = nil
+    _userId: UserId? = nil, _roles: [String]? = nil, instrument: [Instrument]? = nil,
+    jobId: JobId? = nil, name: String, storageUri: String, contentChecksum: String, byteSize: Int,
+    format: ContentFormat, language: String? = nil, entityTypes: [String]? = nil,
+    isDraft: Bool? = nil, generatedFrom: YieldCreateCommandGeneratedFrom? = nil,
+    generationPrompt: String? = nil, originatedFrom: ResourceOrigin? = nil
   ) {
     self._userId = _userId
     self._roles = _roles
+    self.instrument = instrument
     self.jobId = jobId
     self.name = name
     self.storageUri = storageUri
@@ -29413,12 +29497,12 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
     self.generatedFrom = generatedFrom
     self.generationPrompt = generationPrompt
     self.originatedFrom = originatedFrom
-    self.generator = generator
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
     self._roles = try c.ifPresent("_roles")
+    self.instrument = try c.ifPresent("instrument")
     self.jobId = try c.ifPresent("jobId")
     self.name = try c.value("name")
     self.storageUri = try c.value("storageUri")
@@ -29431,12 +29515,12 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
     self.generatedFrom = try c.ifPresent("generatedFrom")
     self.generationPrompt = try c.ifPresent("generationPrompt")
     self.originatedFrom = try c.ifPresent("originatedFrom")
-    self.generator = try c.ifPresent("generator")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
     try c.encodeIfPresent(self._roles, as: "_roles")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encodeIfPresent(self.jobId, as: "jobId")
     try c.encode(self.name, as: "name")
     try c.encode(self.storageUri, as: "storageUri")
@@ -29449,7 +29533,6 @@ public struct YieldCreateCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.generatedFrom, as: "generatedFrom")
     try c.encodeIfPresent(self.generationPrompt, as: "generationPrompt")
     try c.encodeIfPresent(self.originatedFrom, as: "originatedFrom")
-    try c.encodeIfPresent(self.generator, as: "generator")
   }
 }
 
@@ -29497,6 +29580,7 @@ extension YieldCreateOk: Held {
 
 public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
   public var jobId: JobId
   public let jobType: YieldJobCompleteCommandJobType
@@ -29505,11 +29589,12 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
   public var result: YieldJobResult?
   public var durability: DurabilityEvidence?
   public init(
-    _userId: UserId? = nil, resourceId: ResourceId, jobId: JobId, attempt: Int? = nil,
-    annotationId: AnnotationId? = nil, result: YieldJobResult? = nil,
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
+    attempt: Int? = nil, annotationId: AnnotationId? = nil, result: YieldJobResult? = nil,
     durability: DurabilityEvidence? = nil
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.jobId = jobId
     self.jobType = .yield
@@ -29521,6 +29606,7 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
     self.jobId = try c.value("jobId")
     self.jobType = try c.value("jobType")
@@ -29532,6 +29618,7 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.jobId, as: "jobId")
     try c.encode(self.jobType, as: "jobType")
@@ -29737,15 +29824,17 @@ extension YieldJobResult: Held {
 
 public struct YieldUpdateCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
+  public var instrument: [Instrument]?
   public var resourceId: ResourceId
   public var storageUri: String
   public var contentChecksum: String
   public var byteSize: Int
   public init(
-    _userId: UserId? = nil, resourceId: ResourceId, storageUri: String, contentChecksum: String,
-    byteSize: Int
+    _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId,
+    storageUri: String, contentChecksum: String, byteSize: Int
   ) {
     self._userId = _userId
+    self.instrument = instrument
     self.resourceId = resourceId
     self.storageUri = storageUri
     self.contentChecksum = contentChecksum
@@ -29754,6 +29843,7 @@ public struct YieldUpdateCommand: Codable, Sendable, Hashable {
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self._userId = try c.ifPresent("_userId")
+    self.instrument = try c.ifPresent("instrument")
     self.resourceId = try c.value("resourceId")
     self.storageUri = try c.value("storageUri")
     self.contentChecksum = try c.value("contentChecksum")
@@ -29762,6 +29852,7 @@ public struct YieldUpdateCommand: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encodeIfPresent(self.instrument, as: "instrument")
     try c.encode(self.resourceId, as: "resourceId")
     try c.encode(self.storageUri, as: "storageUri")
     try c.encode(self.contentChecksum, as: "contentChecksum")
@@ -31949,7 +32040,7 @@ public let channelSchemas: [String: String?] = [
   "frame:tag-schema-add-ok": nil,
   "frame:tag-schema-add-failed": "CommandError",
   "principal:profiled": nil,
-  "principal:profile": "PrincipalProfileCommand",
+  "principal:profile": nil,
   "mark:requested": "MarkRequestedEvent",
   "mark:submit": "MarkSubmitEvent",
   "mark:delegate-timeout": nil,
@@ -32078,8 +32169,8 @@ public let channelSchemas: [String: String?] = [
   "smelt:rebuild-anchors-ok": nil,
   "smelt:rebuild-anchors-failed": nil,
   "bus:resume-gap": nil,
-  "session:joined": "SessionJoinedEvent",
-  "session:left": "SessionLeftEvent",
+  "session:joined": nil,
+  "session:left": nil,
 ]
 internal let requiredSchemas: [String: Shape] = {
   var shapes: [String: Shape] = [:]
@@ -32107,36 +32198,22 @@ internal let requiredSchemas: [String: Shape] = {
       .string("other"),
     ])
   shapes["Agent"] = Shape(
-    kinds: [.object],
-    oneOf: [
-      Shape(ref: "AgentPerson"), Shape(ref: "AgentOrganization"), Shape(ref: "AgentSoftware"),
-    ],
-    discriminator: Discriminator(
-      property: "@type", mapping: ["Organization": 1, "Person": 0, "Software": 2]))
-  shapes["AgentOrganization"] = Shape(
-    kinds: [.object], required: ["@type", "name"],
-    members: [
-      "@id": Shape(kinds: [.string]),
-      "@type": Shape(kinds: [.string], enumeration: [.string("Organization")]),
-      "homepage": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-    ])
+    kinds: [.object], oneOf: [Shape(ref: "AgentPerson"), Shape(ref: "AgentSoftware")],
+    discriminator: Discriminator(property: "@type", mapping: ["Person": 0, "Software": 1]))
   shapes["AgentPerson"] = Shape(
-    kinds: [.object], required: ["@type"],
+    kinds: [.object], required: ["@type", "@id"],
     members: [
       "@id": Shape(kinds: [.string]),
       "@type": Shape(kinds: [.string], enumeration: [.string("Person")]),
-      "email": Shape(kinds: [.string]), "email_sha1": Shape(kinds: [.string]),
-      "homepage": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "nickname": Shape(kinds: [.string]),
-    ])
+      "name": Shape(kinds: [.string]),
+    ], closed: ["@id", "@type", "name"])
   shapes["AgentSoftware"] = Shape(
-    kinds: [.object], required: ["@type"],
+    kinds: [.object], required: ["@type", "@id"],
     members: [
       "@id": Shape(kinds: [.string]),
       "@type": Shape(kinds: [.string], enumeration: [.string("Software")]),
-      "model": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
-      "parameters": Shape(kinds: [.object]), "provider": Shape(kinds: [.string]),
-    ])
+      "name": Shape(kinds: [.string]),
+    ], closed: ["@id", "@type", "name"])
   shapes["AnchorMethod"] = Shape(
     kinds: [.string],
     enumeration: [
@@ -32242,9 +32319,10 @@ internal let requiredSchemas: [String: Shape] = {
       "@context": Shape(
         kinds: [.string], enumeration: [.string("http://www.w3.org/ns/anno.jsonld")]),
       "body": Shape(ref: "AnnotationBodies"), "created": Shape(kinds: [.string]),
-      "creator": Shape(ref: "Agent"), "generator": Shape(ref: "OneOrMoreAgents"),
-      "id": Shape(ref: "AnnotationId"), "modified": Shape(kinds: [.string]),
-      "motivation": Shape(ref: "Motivation"),
+      "creator": Shape(ref: "Agent"), "generator": Shape(ref: "Agent"),
+      "id": Shape(ref: "AnnotationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "modified": Shape(kinds: [.string]), "motivation": Shape(ref: "Motivation"),
       "target": Shape(
         kinds: [.object, .string],
         oneOf: [Shape(ref: "ResourceId"), Shape(ref: "AnnotationTarget")]),
@@ -32467,6 +32545,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "operations": Shape(kinds: [.array], items: Shape(ref: "BindBodyOperation")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
@@ -34290,8 +34369,9 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["token", "name", "content"],
     members: [
       "archiveOriginal": Shape(kinds: [.boolean]), "content": Shape(kinds: [.string]),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "name": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
-    ], closed: ["archiveOriginal", "content", "name", "token"])
+    ], closed: ["archiveOriginal", "content", "instrument", "name", "token"])
   shapes["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
   shapes["CursorsPath"] = Shape(kinds: [.string], minLength: 1)
@@ -35132,10 +35212,18 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["FrameAddEntityTypeCommand"] = Shape(
     kinds: [.object], required: ["tag"],
-    members: ["_userId": Shape(ref: "UserId"), "tag": Shape(kinds: [.string])])
+    members: [
+      "_userId": Shape(ref: "UserId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "tag": Shape(kinds: [.string]),
+    ])
   shapes["FrameAddTagSchemaCommand"] = Shape(
     kinds: [.object], required: ["schema"],
-    members: ["_userId": Shape(ref: "UserId"), "schema": Shape(ref: "TagSchema")])
+    members: [
+      "_userId": Shape(ref: "UserId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "schema": Shape(ref: "TagSchema"),
+    ])
   shapes["FrameRefusal"] = Shape(
     kinds: [.object], required: ["channel", "member", "reason"],
     members: [
@@ -35679,6 +35767,30 @@ internal let requiredSchemas: [String: Shape] = {
       .string("anthropic"), .string("google"), .string("llamacpp"), .string("ollama"),
       .string("openai"), .string("together"), .string("vllm"),
     ])
+  shapes["Instrument"] = Shape(
+    kinds: [.object], required: ["name"],
+    members: [
+      "name": Shape(kinds: [.string], minLength: 1),
+      "provider": Shape(kinds: [.string], minLength: 1),
+      "settings": Shape(
+        kinds: [.object],
+        values: Shape(
+          kinds: [.string, .number, .boolean],
+          oneOf: [
+            Shape(kinds: [.number]), Shape(kinds: [.boolean]),
+            Shape(kinds: [.string], maxLength: 256),
+          ]),
+        allOf: [
+          Shape(notAll: [["token"]]), Shape(notAll: [["cloneToken"]]),
+          Shape(notAll: [["accessToken"]]), Shape(notAll: [["access_token"]]),
+          Shape(notAll: [["refreshToken"]]), Shape(notAll: [["refresh_token"]]),
+          Shape(notAll: [["apiKey"]]), Shape(notAll: [["api_key"]]),
+          Shape(notAll: [["clientSecret"]]), Shape(notAll: [["client_secret"]]),
+          Shape(notAll: [["secret"]]), Shape(notAll: [["password"]]),
+          Shape(notAll: [["authorization"]]), Shape(notAll: [["Authorization"]]),
+          Shape(notAll: [["x-api-key"]]), Shape(notAll: [["x-goog-api-key"]]),
+        ], minMembers: 1), "version": Shape(kinds: [.string], minLength: 1),
+    ], closed: ["name", "provider", "settings", "version"])
   shapes["IssuedTokens"] = Shape(
     kinds: [.object], required: ["access", "refresh"],
     members: ["access": Shape(kinds: [.string]), "refresh": Shape(kinds: [.string])],
@@ -35927,8 +36039,10 @@ internal let requiredSchemas: [String: Shape] = {
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "durability": Shape(ref: "DurabilityEvidence"), "error": Shape(kinds: [.string]),
-      "failureClass": Shape(ref: "FailureClass"), "jobId": Shape(ref: "JobId"),
-      "jobType": Shape(ref: "JobType"), "resourceId": Shape(ref: "ResourceId"),
+      "failureClass": Shape(ref: "FailureClass"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "resourceId": Shape(ref: "ResourceId"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
       "willRetry": Shape(kinds: [.boolean]),
     ])
@@ -36153,6 +36267,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
@@ -36859,13 +36974,18 @@ internal let requiredSchemas: [String: Shape] = {
     closed: ["services"])
   shapes["MarkArchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
-    members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
+    members: [
+      "_userId": Shape(ref: "UserId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "resourceId": Shape(ref: "ResourceId"),
+    ])
   shapes["MarkCommitCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "_userId": Shape(ref: "UserId"),
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "resourceId": Shape(ref: "ResourceId"),
     ])
   shapes["MarkCommitOk"] = Shape(
@@ -36887,6 +37007,7 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["MarkCreateRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "request"],
     members: [
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "request": Shape(ref: "CreateAnnotationRequest"), "resourceId": Shape(ref: "ResourceId"),
     ])
   shapes["MarkDelegateTimeoutEvent"] = Shape(
@@ -36896,6 +37017,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotationId"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   shapes["MarkDeleteOk"] = Shape(
@@ -36910,7 +37032,9 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "durability": Shape(ref: "DurabilityEvidence"), "jobId": Shape(ref: "JobId"),
+      "durability": Shape(ref: "DurabilityEvidence"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("mark")]),
       "resourceId": Shape(ref: "ResourceId"), "result": Shape(ref: "MarkJobResult"),
     ])
@@ -36979,7 +37103,11 @@ internal let requiredSchemas: [String: Shape] = {
     ])
   shapes["MarkUnarchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
-    members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
+    members: [
+      "_userId": Shape(ref: "UserId"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "resourceId": Shape(ref: "ResourceId"),
+    ])
   shapes["MarkUpdateBodyCommand"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [
@@ -36992,6 +37120,7 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"),
       "currentEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
       "updatedEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ])
@@ -38030,6 +38159,7 @@ internal let requiredSchemas: [String: Shape] = {
       "created": Shape(kinds: [.string]), "duration": Shape(kinds: [.number], minimum: 0.0),
       "encoding": Shape(kinds: [.string]), "filename": Shape(kinds: [.string]),
       "height": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "language": Shape(kinds: [.string]), "mediaType": Shape(kinds: [.string]),
       "modified": Shape(kinds: [.string]),
       "rel": Shape(
@@ -38047,8 +38177,9 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["RepresentationFields"] = Shape(
     kinds: [.object], required: ["format", "rel", "storageUri"],
     members: [
-      "format": Shape(kinds: [.string]), "language": Shape(kinds: [.string]),
-      "rel": Shape(ref: "AddedRepresentationRole"), "storageUri": Shape(kinds: [.string]),
+      "format": Shape(kinds: [.string]), "instrument": Shape(kinds: [.string]),
+      "language": Shape(kinds: [.string]), "rel": Shape(ref: "AddedRepresentationRole"),
+      "storageUri": Shape(kinds: [.string]),
     ])
   shapes["RepresentationNotFound"] = Shape(
     kinds: [.object],
@@ -38090,17 +38221,23 @@ internal let requiredSchemas: [String: Shape] = {
   shapes["ResourceArchivedPayload"] = Shape(
     kinds: [.object], members: ["reason": Shape(kinds: [.string])])
   shapes["ResourceClonedPayload"] = Shape(
-    kinds: [.object], required: ["name", "format", "contentChecksum", "parentResourceId"],
+    kinds: [.object],
+    required: [
+      "name", "format", "contentChecksum", "parentResourceId", "generator", "creator",
+      "wasAttributedTo",
+    ],
     members: [
       "contentByteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]), "creator": Shape(ref: "Agent"),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "format": Shape(ref: "ContentFormat"), "language": Shape(kinds: [.string]),
-      "name": Shape(kinds: [.string]), "parentResourceId": Shape(ref: "ResourceId"),
-      "storageUri": Shape(kinds: [.string]), "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
+      "format": Shape(ref: "ContentFormat"), "generator": Shape(ref: "Agent"),
+      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "parentResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
+      "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
     ])
   shapes["ResourceCreatedPayload"] = Shape(
-    kinds: [.object], required: ["name", "format", "contentChecksum"],
+    kinds: [.object],
+    required: ["name", "format", "contentChecksum", "generator", "creator", "wasAttributedTo"],
     members: [
       "contentByteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]), "creator": Shape(ref: "Agent"),
@@ -38110,7 +38247,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["resourceId"],
         members: [
           "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
-        ]), "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "OneOrMoreAgents"),
+        ]), "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "Agent"),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
       "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
@@ -38133,7 +38270,7 @@ internal let requiredSchemas: [String: Shape] = {
       "conformsTo": Shape(ref: "OneOrMoreUris"), "dateCreated": Shape(kinds: [.string]),
       "dateModified": Shape(kinds: [.string]), "description": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "generator": Shape(ref: "OneOrMoreAgents"),
+      "generator": Shape(ref: "Agent"),
       "hasPart": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "identifier": Shape(
         kinds: [.object, .array, .string],
@@ -38146,7 +38283,8 @@ internal let requiredSchemas: [String: Shape] = {
               "@id": Shape(kinds: [.string]), "scheme": Shape(kinds: [.string]),
               "value": Shape(kinds: [.string]),
             ]),
-        ]), "isDraft": Shape(kinds: [.boolean]),
+        ]), "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "isDraft": Shape(kinds: [.boolean]),
       "isPartOf": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "license": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "originatedFrom": Shape(ref: "ResourceOrigin"),
@@ -38199,7 +38337,7 @@ internal let requiredSchemas: [String: Shape] = {
       "archiveOriginal": Shape(kinds: [.string]), "cloneToken": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.string]), "file": Shape(ref: "Binary"),
       "format": Shape(kinds: [.string]), "generationPrompt": Shape(kinds: [.string]),
-      "generator": Shape(kinds: [.string]), "isDraft": Shape(kinds: [.string]),
+      "instrument": Shape(kinds: [.string]), "isDraft": Shape(kinds: [.string]),
       "jobId": Shape(ref: "JobId"), "language": Shape(kinds: [.string]),
       "name": Shape(kinds: [.string]), "originatedFrom": Shape(kinds: [.string]),
       "representation": Shape(kinds: [.array], items: Shape(ref: "Binary")),
@@ -39422,10 +39560,11 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object],
     required: ["id", "type", "timestamp", "userId", "version", "payload", "metadata"],
     members: [
-      "id": Shape(kinds: [.string]), "metadata": Shape(ref: "EventMetadata"),
-      "payload": Shape(kinds: [.object]), "resourceId": Shape(ref: "ResourceId"),
-      "timestamp": Shape(kinds: [.string]), "type": Shape(kinds: [.string]),
-      "userId": Shape(ref: "UserId"),
+      "id": Shape(kinds: [.string]),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "metadata": Shape(ref: "EventMetadata"), "payload": Shape(kinds: [.object]),
+      "resourceId": Shape(ref: "ResourceId"), "timestamp": Shape(kinds: [.string]),
+      "type": Shape(kinds: [.string]), "userId": Shape(ref: "UserId"),
       "version": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
   shapes["StoredSession"] = Shape(
@@ -39951,6 +40090,7 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "archiveOriginal": Shape(kinds: [.boolean]),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]), "format": Shape(ref: "ContentFormat"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
       "token": Shape(kinds: [.string]),
     ])
@@ -39964,9 +40104,10 @@ internal let requiredSchemas: [String: Shape] = {
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "format": Shape(ref: "ContentFormat"), "language": Shape(kinds: [.string]),
-      "name": Shape(kinds: [.string]), "parentResourceId": Shape(ref: "ResourceId"),
-      "storageUri": Shape(kinds: [.string]),
+      "format": Shape(ref: "ContentFormat"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "parentResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   shapes["YieldClonePersistOk"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
@@ -39987,7 +40128,8 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object],
         members: [
           "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
-        ]), "generationPrompt": Shape(kinds: [.string]), "generator": Shape(ref: "OneOrMoreAgents"),
+        ]), "generationPrompt": Shape(kinds: [.string]),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
       "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
@@ -39999,7 +40141,9 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "durability": Shape(ref: "DurabilityEvidence"), "jobId": Shape(ref: "JobId"),
+      "durability": Shape(ref: "DurabilityEvidence"),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
       "resourceId": Shape(ref: "ResourceId"), "result": Shape(ref: "YieldJobResult"),
     ])
@@ -40039,8 +40183,9 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "contentChecksum": Shape(kinds: [.string]), "resourceId": Shape(ref: "ResourceId"),
-      "storageUri": Shape(kinds: [.string]),
+      "contentChecksum": Shape(kinds: [.string]),
+      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "resourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   shapes["YieldUpdateOk"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])

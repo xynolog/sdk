@@ -14,6 +14,7 @@ import xynolog.TransportTiming
 import xynolog.types.Annotation
 import xynolog.types.ClaimOptions
 import xynolog.types.FailureClass
+import xynolog.types.Instrument
 import xynolog.types.JobProgress
 import xynolog.types.MarkJobResult
 import xynolog.types.RepresentationFields
@@ -35,9 +36,9 @@ public class WorkerTiming(public val claimWaits: JsonObject, public val transpor
 /**
  * What a case states, read as the SDK's types, and what the SDK holds,
  * written as the wire writes it: the drivers' timing, an upload's origin and
- * its further files, and the worker driver's JSON, which it reads here so that
- * every call it makes of the SDK is Java's. A value the type refuses is the
- * suite's mistake.
+ * its further files, the `instrument` of an upload or of a worker's call, and
+ * the worker driver's JSON, which it reads here so that every call it makes of
+ * the SDK is Java's. A value the type refuses is the suite's mistake.
  */
 public object Stated {
     private fun <T> read(name: String, serializer: KSerializer<T>, value: JsonElement): T = try {
@@ -64,8 +65,12 @@ public object Stated {
     /** Where an upload's content came from. */
     public fun origin(value: JsonElement): ResourceOrigin = read("originatedFrom", ResourceOrigin.serializer(), value)
 
-    /** What an upload states of a further file of its resource, beside the file's bytes. */
-    public fun representation(value: JsonElement): RepresentationFields = read("representations", RepresentationFields.serializer(), value)
+    /** What an upload states of a further file of its resource, beside the file's bytes and its `instrument`: a form's is text, and a case's the list itself. */
+    public fun representation(value: JsonObject): RepresentationFields = read("representations", RepresentationFields.serializer(), JsonObject(value - "instrument"))
+
+    /** What something was done with. */
+    @JvmStatic
+    public fun instrument(value: JsonElement): List<Instrument> = read("instrument", ListSerializer(Instrument.serializer()), value)
 
     /** The rows of `stated` that `serializer`'s type holds, each by its name, read as one; and the rows it does not hold. */
     private fun <T> taking(stated: JsonObject, serializer: KSerializer<T>): Pair<T, JsonObject> {

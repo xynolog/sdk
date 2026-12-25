@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -31,9 +32,10 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AddedRepresentationRole
-import xynolog.types.AgentSoftware
 import xynolog.types.ByteSource
 import xynolog.types.CreateResourceResponse
+import xynolog.types.Instrument
+import xynolog.types.InstrumentSettingsValue
 import xynolog.types.OriginLearned
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutRepresentationRequest
@@ -264,6 +266,17 @@ private val small = "a small picture".toByteArray()
 private val thumbnail =
     PutRepresentationRequest(file = byteSourceOf(small), format = "image/png", rel = AddedRepresentationRole.Thumbnail, storageUri = "file://sketch-small.png", language = "en")
 
+/** What a model wrote was made with, and the text a form carries it as. */
+private val written = listOf(
+    Instrument(name = "gemma3:27b", provider = "ollama", settings = mapOf("temperature" to InstrumentSettingsValue.Number(0.2))),
+    Instrument(name = "notes-app", version = "3.1"),
+)
+private const val WRITTEN = """[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}},{"name":"notes-app","version":"3.1"}]"""
+
+/** What a drawing was made with, and the text a form carries it as. */
+private val drawn = listOf(Instrument(name = "Apple Pencil"))
+private const val DRAWN = """[{"name":"Apple Pencil"}]"""
+
 private const val CHECKSUM = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 
 /** What a gateway answers a further file with, here a drawing it held already: neither its `rel` nor where it is are the upload's. */
@@ -421,6 +434,7 @@ class HttpContentTransportTest {
 
     @Test
     fun aFormCarriesEveryMemberARequestStates() = runBlocking {
+        val further = thumbnail.copy(instrument = drawn)
         val whole = request.copy(
             language = "en",
             entityTypes = listOf("Person"),
@@ -428,18 +442,18 @@ class HttpContentTransportTest {
             sourceResourceId = ResourceId("res-1"),
             generationPrompt = "Write it.",
             originatedFrom = ResourceOrigin("https://example.org/a.txt?page=1", OriginLearned.Read),
-            generator = AgentSoftware(name = "a-model"),
+            instrument = written,
             jobId = JobId("job-1"),
             isDraft = true,
             cloneToken = "a-token",
             archiveOriginal = false,
-            representations = listOf(thumbnail),
+            representations = listOf(further),
         )
         statesAll(whole)
-        statesAll(thumbnail)
+        statesAll(further)
         UploadGateway(Answered(202, CREATED), Answered(202, ADDED)).use { gateway ->
             uploaded(gateway, whole)
-            added(gateway, thumbnail)
+            added(gateway, further)
             val (resource, representation) = gateway.attempts
             // The generated forms' members, so one a form gains fails here until its upload sends it.
             assertEquals(ResourceUploadField.entries.map { it.wire }.toSet(), resource.parts().map { it.name }.toSet())
@@ -683,6 +697,49 @@ class HttpContentTransportTest {
             val (stated, unstated) = gateway.attempts.map { it.fields()["originatedFrom"] }
             assertEquals("""{"address":"https://example.org/a.txt?page=1","learned":"given"}""", stated)
             assertNull(unstated)
+        }
+    }
+
+    @Test
+    fun anUploadsInstrumentIsSentAsItsJsonTextThoughItNamesNothingAndNoneWhenItStatesNone() = runBlocking {
+        UploadGateway(Answered(202, CREATED), Answered(202, CREATED), Answered(202, CREATED)).use { gateway ->
+            uploaded(gateway, request.copy(instrument = written))
+            uploaded(gateway, request.copy(instrument = emptyList()))
+            uploaded(gateway)
+            assertEquals(listOf(WRITTEN, "[]", null), gateway.attempts.map { it.fields()["instrument"] })
+        }
+    }
+
+    @Test
+    fun aFurtherFilesInstrumentIsItsOwnAndSentWithWhatElseIsStatedOfIt() = runBlocking {
+        UploadGateway(Answered(202, CREATED), Answered(202, CREATED), Answered(202, ADDED), Answered(202, ADDED)).use { gateway ->
+            uploaded(gateway, request.copy(instrument = written, representations = listOf(drawing.copy(instrument = drawn), drawing, thumbnail.copy(instrument = emptyList()))))
+            uploaded(gateway, request.copy(representations = listOf(drawing.copy(instrument = drawn))))
+            added(gateway, drawing.copy(instrument = drawn))
+            added(gateway)
+            val (each, further, alone, unstated) = gateway.attempts.map { it.fields() }
+            fun ofFurtherFiles(fields: Map<String, String>) = jsonOf(fields.getValue("representationFields")).jsonArray.map { it.jsonObject["instrument"] }
+            assertEquals(WRITTEN to listOf(JsonPrimitive(DRAWN), null, JsonPrimitive("[]")), each["instrument"] to ofFurtherFiles(each))
+            assertEquals(null to listOf(JsonPrimitive(DRAWN)), further["instrument"] to ofFurtherFiles(further))
+            assertEquals(DRAWN to null, alone["instrument"] to unstated["instrument"])
+        }
+    }
+
+    @Test
+    fun anInstrumentsSettingThatIsNotFiniteIsRefusedInTheCallersCallAndNothingIsSent() = runBlocking {
+        UploadGateway().use { gateway ->
+            through(gateway) { content ->
+                for (number in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+                    val notFinite = listOf(Instrument(name = "gemma3:27b", settings = mapOf("temperature" to InstrumentSettingsValue.Number(number))))
+                    val calls = listOf<() -> Any>(
+                        { content.putBinary(request.copy(instrument = notFinite)) },
+                        { content.putBinary(request.copy(representations = listOf(drawing.copy(instrument = notFinite)))) },
+                        { content.putRepresentation(RESOURCE, drawing.copy(instrument = notFinite)) },
+                    )
+                    for (call in calls) assertEquals("$number is no JSON number", assertThrows(SerializationException::class.java) { call() }.message)
+                }
+            }
+            assertEquals(0, gateway.attempts.size)
         }
     }
 

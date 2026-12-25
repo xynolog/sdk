@@ -170,73 +170,31 @@ let archivist_messages_refusals_sourceless_create () =
   "A `yield:create` that cites a job and names no `generatedFrom.resourceId`. \
    protocol/specs/src/archivist/messages.json, /refusals/3/message."]
 
-let archivist_messages_refusals_multi_agent_create () =
-  "yield:create refused: a multi-agent generator is not supported; derivation \
-   binds one generator to the executor"
-[@@ocaml.doc
-  "A `yield:create` whose `generator` is a list. \
-   protocol/specs/src/archivist/messages.json, /refusals/4/message."]
-
-let archivist_messages_refusals_generator_not_executor ~channel ~generator
-    ~executor =
+let archivist_messages_refusals_annotation_with_provenance ~channel ~member
+    ~annotation_id =
   String.concat ""
     [
       channel;
-      " refused: generator ";
-      generator;
-      " is not the executor ";
-      executor;
-    ]
-[@@ocaml.doc
-  "A supplied generator that is not the command's sender: `\\{generator\\}` is \
-   the generator's `\\@id`, and `\\{executor\\}` the sender. \
-   protocol/specs/src/archivist/messages.json, /refusals/5/message."]
-
-let archivist_messages_refusals_executor_not_software ~channel ~executor =
-  String.concat ""
-    [
-      channel;
-      " refused: a generator was supplied, but the executor ";
-      executor;
-      " is not software";
-    ]
-[@@ocaml.doc
-  "A supplied generator from a sender that is not software: `\\{executor\\}` \
-   is the sender. protocol/specs/src/archivist/messages.json, \
-   /refusals/6/message."]
-
-let archivist_messages_refusals_annotation_with_creator ~channel ~annotation_id
-    =
-  String.concat ""
-    [
-      channel;
-      " refused: `creator` on annotation ";
+      " refused: `";
+      member;
+      "` on annotation ";
       annotation_id;
-      " is derived by the knowledge base, never sent";
+      " is set by the knowledge base, never sent on an annotation";
     ]
 [@@ocaml.doc
-  "An annotation that arrives with a `creator`: `\\{annotationId\\}` is its \
-   `id`. protocol/specs/src/archivist/messages.json, /refusals/7/message."]
-
-let archivist_messages_refusals_multi_agent_annotation ~channel ~annotation_id =
-  String.concat ""
-    [
-      channel;
-      " refused: annotation ";
-      annotation_id;
-      " carries a multi-agent generator; derivation binds one generator to the \
-       executor";
-    ]
-[@@ocaml.doc
-  "An annotation whose `generator` is a list: `\\{annotationId\\}` is its \
-   `id`. protocol/specs/src/archivist/messages.json, /refusals/8/message."]
+  "An annotation that arrives with a member the knowledge base sets: \
+   `\\{member\\}` is the first it has of `creator`, `generator`, \
+   `wasAttributedTo`, `instrument`, in that order, and `\\{annotationId\\}` is \
+   its `id`. What it was made with is said beside it, in the command's own \
+   `instrument`. protocol/specs/src/archivist/messages.json, \
+   /refusals/4/message."]
 
 let archivist_messages_refusals_not_annotatable ~media_type =
   String.concat "" [ "\""; media_type; "\" cannot be annotated" ]
 [@@ocaml.doc
   "A target whose resource's content cannot be annotated: `\\{mediaType\\}` is \
    its media type. protocol/specs/src/archivist/messages.json, \
-   /refusals/9/message."]
+   /refusals/5/message."]
 
 let archivist_messages_refusals_update_not_the_display ~uri =
   String.concat ""
@@ -244,13 +202,13 @@ let archivist_messages_refusals_update_not_the_display ~uri =
 [@@ocaml.doc
   "New content at a place the resource's display is not at, or for a resource \
    the record holds no display of: `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /refusals/10/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/6/message."]
 
 let archivist_messages_refusals_storage_uri_scheme ~uri =
   String.concat "" [ "Invalid storage URI (must start with file://): "; uri ]
 [@@ocaml.doc
   "A storage URI that does not begin `file://`: `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /refusals/11/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/7/message."]
 
 let archivist_messages_refusals_storage_uri_outside ~uri =
   String.concat ""
@@ -258,7 +216,7 @@ let archivist_messages_refusals_storage_uri_outside ~uri =
 [@@ocaml.doc
   "A storage URI that begins `file://` and either names the working tree's \
    root or has a `..` part: `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /refusals/12/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/8/message."]
 
 let archivist_messages_refusals_storage_uri_hidden ~uri =
   String.concat ""
@@ -268,7 +226,7 @@ let archivist_messages_refusals_storage_uri_hidden ~uri =
    `storage-uri-outside`'s and has a part that begins `.`, what prints nothing \
    passed over, and is not `.` alone: the event log, the project file and \
    git's own files are in such places. `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /refusals/13/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/9/message."]
 
 let archivist_messages_refusals_checksum_mismatch ~uri ~expected ~actual =
   String.concat ""
@@ -287,70 +245,70 @@ let archivist_messages_refusals_checksum_mismatch ~uri ~expected ~actual =
   "Content registered whose file is not the checksum expected: `\\{uri\\}` is \
    the URI, `\\{expected\\}` the first 8 characters of the checksum expected, \
    and `\\{actual\\}` the first 8 of the file's. \
-   protocol/specs/src/archivist/messages.json, /refusals/14/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/10/message."]
 
 let archivist_messages_refusals_entity_type_not_registered ~types =
   String.concat "" [ "Entity type not registered: "; types ]
 [@@ocaml.doc
   "Types to add that are not in the vocabulary: `\\{types\\}` is each that is \
    not, in the order the command names them, joined by `, `. \
-   protocol/specs/src/archivist/messages.json, /refusals/15/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/11/message."]
 
 let archivist_messages_refusals_resource_not_found () = "Resource not found"
 [@@ocaml.doc
   "A resource with no events, and `__system__`, which names no resource; and, \
    for `mark:create-request`, a target whose resource the Archivist holds no \
    view of, or whose view holds no display, so names no media type to \
-   annotate. protocol/specs/src/archivist/messages.json, /refusals/16/message."]
+   annotate. protocol/specs/src/archivist/messages.json, /refusals/12/message."]
 
 let archivist_messages_refusals_annotated_resource_not_found ~resource_id =
   String.concat "" [ "Resource "; resource_id; " not found in view storage" ]
 [@@ocaml.doc
   "An annotation asked for on a resource the Archivist holds no view of: \
    `\\{resourceId\\}` is the resource's id. \
-   protocol/specs/src/archivist/messages.json, /refusals/17/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/13/message."]
 
 let archivist_messages_refusals_annotation_not_found () = "Annotation not found"
 [@@ocaml.doc
   "An annotation the resource's view does not hold. \
-   protocol/specs/src/archivist/messages.json, /refusals/18/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/14/message."]
 
 let archivist_messages_refusals_path_escapes () = "path escapes project root"
 [@@ocaml.doc
   "A path outside the working tree. \
-   protocol/specs/src/archivist/messages.json, /refusals/19/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/15/message."]
 
 let archivist_messages_refusals_path_not_found () = "path not found"
 [@@ocaml.doc
   "A path of the working tree that is not there. \
-   protocol/specs/src/archivist/messages.json, /refusals/20/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/16/message."]
 
 let archivist_messages_refusals_clone_source_not_found () = "Resource not found"
 [@@ocaml.doc
   "A token asked for a resource with no view. \
-   protocol/specs/src/archivist/messages.json, /refusals/21/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/17/message."]
 
 let archivist_messages_refusals_clone_content_not_found () =
   "Resource content not found"
 [@@ocaml.doc
   "A token asked for a resource whose content is not in the working tree. \
-   protocol/specs/src/archivist/messages.json, /refusals/22/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/18/message."]
 
 let archivist_messages_refusals_invalid_token () = "Invalid or expired token"
 [@@ocaml.doc
   "A token the Archivist did not issue, or has forgotten or spent. \
-   protocol/specs/src/archivist/messages.json, /refusals/23/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/19/message."]
 
 let archivist_messages_refusals_token_expired () = "Token expired"
 [@@ocaml.doc
   "A token issued more than fifteen minutes before. \
-   protocol/specs/src/archivist/messages.json, /refusals/24/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/20/message."]
 
 let archivist_messages_refusals_token_source_not_found () =
   "Source resource not found"
 [@@ocaml.doc
   "A token whose resource is no longer held. \
-   protocol/specs/src/archivist/messages.json, /refusals/25/message."]
+   protocol/specs/src/archivist/messages.json, /refusals/21/message."]
 
 let archivist_messages_http_stream_listing_failed () = "stream listing failed"
 [@@ocaml.doc
@@ -400,65 +358,74 @@ let archivist_messages_http_content_no_checksum ~id ~checksum =
    the path's id, and `\\{checksum\\}` the checksum as it was asked. \
    protocol/specs/src/archivist/messages.json, /http/6/error."]
 
+let archivist_messages_http_content_range_not_satisfiable ~length =
+  String.concat ""
+    [ "Range not satisfiable: the representation holds "; length; " bytes" ]
+[@@ocaml.doc
+  "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \194\167 A \
+   range of a resource's bytes: `\\{length\\}` is how many bytes the \
+   representation holds. protocol/specs/src/archivist/messages.json, \
+   /http/7/error."]
+
 let archivist_messages_http_jsonld_not_found () = "Resource not found"
 [@@ocaml.doc
   "A resource with no events, and `__system__`, which names no resource. \
-   protocol/specs/src/archivist/messages.json, /http/7/error."]
+   protocol/specs/src/archivist/messages.json, /http/8/error."]
 
 let archivist_messages_http_annotations_not_found () = "Resource not found"
 [@@ocaml.doc
   "No view of the resource, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/8/error."]
+   protocol/specs/src/archivist/messages.json, /http/9/error."]
 
 let archivist_messages_http_anchored_text_read_failed () =
   "anchored-text read failed"
 [@@ocaml.doc
   "A read of the store that failed. \
-   protocol/specs/src/archivist/messages.json, /http/9/error."]
+   protocol/specs/src/archivist/messages.json, /http/10/error."]
 
 let archivist_messages_http_anchored_text_not_a_write ~why =
   String.concat "" [ "The body is no AnchoredTextWrite: "; why ]
 [@@ocaml.doc
   "A body that is not an AnchoredTextWrite: `\\{why\\}` is why, which varies. \
-   protocol/specs/src/archivist/messages.json, /http/10/error."]
+   protocol/specs/src/archivist/messages.json, /http/11/error."]
 
 let archivist_messages_http_anchored_text_write_not_found () =
   "Resource not found"
 [@@ocaml.doc
   "No view of the resource, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/11/error."]
+   protocol/specs/src/archivist/messages.json, /http/12/error."]
 
 let archivist_messages_http_anchored_text_stored_not_found () =
   "Resource not found"
 [@@ocaml.doc
   "No view of the resource, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/12/error."]
+   protocol/specs/src/archivist/messages.json, /http/13/error."]
 
 let archivist_messages_http_anchored_text_no_entry () =
   "No entry is stored for this content"
 [@@ocaml.doc
   "No entry stored for the resource's content under the stamp stated. \
-   protocol/specs/src/archivist/messages.json, /http/13/error."]
+   protocol/specs/src/archivist/messages.json, /http/14/error."]
 
 let archivist_messages_http_upload_unattributed () =
   "Xynolog-Principal is required: the record attributes every resource to \
    someone"
 [@@ocaml.doc
   "An upload without `Xynolog-Principal`. \
-   protocol/specs/src/archivist/messages.json, /http/14/error."]
+   protocol/specs/src/archivist/messages.json, /http/15/error."]
 
 let archivist_messages_http_upload_not_multipart () =
   "The body is not multipart/form-data"
 [@@ocaml.doc
   "A body that is not `multipart/form-data`. \
-   protocol/specs/src/archivist/messages.json, /http/15/error."]
+   protocol/specs/src/archivist/messages.json, /http/16/error."]
 
 let archivist_messages_http_upload_unsupported_media ~type_ =
   String.concat "" [ "Unsupported media type: "; type_ ]
 [@@ocaml.doc
   "A `format`, the display's or a further file's, whose media type is not one \
    Xynolog knows: `\\{type\\}` is the media type. \
-   protocol/specs/src/archivist/messages.json, /http/16/error."]
+   protocol/specs/src/archivist/messages.json, /http/17/error."]
 
 let archivist_messages_http_upload_key_reused () =
   "This Idempotency-Key names a resource recorded from other fields or other \
@@ -467,7 +434,7 @@ let archivist_messages_http_upload_key_reused () =
   "An `Idempotency-Key` whose resource was recorded from other fields or other \
    bytes of the display, a copy's key sent with no clone token, or a new \
    resource's sent with one. protocol/specs/src/archivist/messages.json, \
-   /http/17/error."]
+   /http/18/error."]
 
 let archivist_messages_http_upload_refused ~refusal =
   String.concat "" [ refusal ]
@@ -476,38 +443,38 @@ let archivist_messages_http_upload_refused ~refusal =
    record that is refused: `\\{refusal\\}` says why. For a file that could not \
    be stored it has the file's `storageUri`, and for a refused resource it is \
    as `refusals` states it for `yield:create`, or `yield:clone-create` with a \
-   clone token. protocol/specs/src/archivist/messages.json, /http/18/error."]
+   clone token. protocol/specs/src/archivist/messages.json, /http/19/error."]
 
 let archivist_messages_http_representation_unattributed () =
   "Xynolog-Principal is required: the record attributes every resource to \
    someone"
 [@@ocaml.doc
   "A file added without `Xynolog-Principal`. \
-   protocol/specs/src/archivist/messages.json, /http/19/error."]
+   protocol/specs/src/archivist/messages.json, /http/20/error."]
 
 let archivist_messages_http_representation_not_multipart () =
   "The body is not multipart/form-data"
 [@@ocaml.doc
   "A body that is not `multipart/form-data`. \
-   protocol/specs/src/archivist/messages.json, /http/20/error."]
+   protocol/specs/src/archivist/messages.json, /http/21/error."]
 
 let archivist_messages_http_representation_unsupported_media ~type_ =
   String.concat "" [ "Unsupported media type: "; type_ ]
 [@@ocaml.doc
   "A `format` whose media type is not one Xynolog knows: `\\{type\\}` is the \
-   media type. protocol/specs/src/archivist/messages.json, /http/21/error."]
+   media type. protocol/specs/src/archivist/messages.json, /http/22/error."]
 
 let archivist_messages_http_representation_no_resource () = "Resource not found"
 [@@ocaml.doc
   "No view of the resource, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/22/error."]
+   protocol/specs/src/archivist/messages.json, /http/23/error."]
 
 let archivist_messages_http_representation_refused ~refusal =
   String.concat "" [ refusal ]
 [@@ocaml.doc
   "Bytes that could not be stored, or a record that is refused: \
    `\\{refusal\\}` says why, and has the `storageUri` of a file that could not \
-   be stored. protocol/specs/src/archivist/messages.json, /http/23/error."]
+   be stored. protocol/specs/src/archivist/messages.json, /http/24/error."]
 
 let archivist_messages_http_upload_place_invalid ~refusal =
   String.concat "" [ refusal ]
@@ -516,7 +483,7 @@ let archivist_messages_http_upload_place_invalid ~refusal =
    place an upload may: `\\{refusal\\}` is the refusal's message, as \
    `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or \
    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, \
-   /http/24/error."]
+   /http/25/error."]
 
 let archivist_messages_http_upload_place_taken ~uri =
   String.concat "" [ "Another file is at this storage URI: "; uri ]
@@ -526,7 +493,7 @@ let archivist_messages_http_upload_place_taken ~uri =
    tree has something there that is not a file of these bytes, or a file or a \
    link to nothing where one of its directories would be; or another file of \
    the same upload is to be there, inside it or around it. `\\{uri\\}` is the \
-   URI. protocol/specs/src/archivist/messages.json, /http/25/error."]
+   URI. protocol/specs/src/archivist/messages.json, /http/26/error."]
 
 let archivist_messages_http_representation_place_invalid ~refusal =
   String.concat "" [ refusal ]
@@ -534,7 +501,7 @@ let archivist_messages_http_representation_place_invalid ~refusal =
   "A `storageUri` that names no place an upload may: `\\{refusal\\}` is the \
    refusal's message, as `refusals` states it for `storage-uri-scheme`, \
    `storage-uri-outside` or `storage-uri-hidden`. \
-   protocol/specs/src/archivist/messages.json, /http/26/error."]
+   protocol/specs/src/archivist/messages.json, /http/27/error."]
 
 let archivist_messages_http_representation_place_taken ~uri =
   String.concat "" [ "Another file is at this storage URI: "; uri ]
@@ -544,7 +511,7 @@ let archivist_messages_http_representation_place_taken ~uri =
    that is not a file of these bytes, or a file or a link to nothing where one \
    of its directories would be; or another file of the same upload is to be \
    there, inside it or around it. `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /http/27/error."]
+   protocol/specs/src/archivist/messages.json, /http/28/error."]
 
 let archivist_messages_logged_not_an_event_fields_what ~path ~line =
   String.concat "" [ path; " line "; line; " is not an event" ]
@@ -751,8 +718,17 @@ let gateway_messages_messages_invalid_payload ~channel ~problems =
   String.concat "" [ "Invalid payload for "; channel; ": "; problems ]
 [@@ocaml.doc
   "An emit whose payload its channel's schema refuses: `\\{channel\\}` is the \
-   channel, and `\\{problems\\}` each refusal, as `<the member's JSON Pointer, \
-   or root>: <the refusal>`, joined by `; `. \
+   channel, and `\\{problems\\}` each refusal, as `<the JSON Pointer of what \
+   is refused, or root>: <the refusal>`, joined by `; `. A member that is \
+   missing, or that its object may not have, is refused of the object, and the \
+   refusal names the member. Where a schema is one of several, the refusals \
+   are those of the one the value says it is. An object says it by the member \
+   the schema's `discriminator` names; where that member is missing, or says \
+   none of them, that is the one refusal. Any other value says it by what it \
+   is and holds: one of the several is ruled out by the value's JSON type, by \
+   a member of the value that it has not and another has, and by what a member \
+   holds, where it refuses that and another takes it. Where none is left, or \
+   more than one, the one refusal is that the value is none of them. \
    protocol/specs/src/gateway/messages.json, /messages/11/error."]
 
 let gateway_messages_messages_correlation_without_client ~channel =

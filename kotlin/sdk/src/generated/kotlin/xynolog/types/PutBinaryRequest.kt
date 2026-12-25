@@ -29,15 +29,15 @@ public data class PutBinaryRequest(
     public val sourceAnnotationId: AnnotationId? = null,
     @get:JvmExposeBoxed
     public val sourceResourceId: ResourceId? = null,
-    /** For AI-generated resources: the prompt that drove generation */
+    /** What whoever made the content was asked for, in the words they were asked in. */
     public val generationPrompt: String? = null,
     public val originatedFrom: ResourceOrigin? = null,
-    /** The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job. */
-    public val generator: OneOrMoreAgents? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
     public val isDraft: Boolean? = null,
-    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read. */
+    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with. */
     public val cloneToken: String? = null,
     public val archiveOriginal: Boolean? = null,
 ) {
@@ -55,7 +55,7 @@ public data class PutBinaryRequest(
         private var sourceResourceId: ResourceId? = null
         private var generationPrompt: String? = null
         private var originatedFrom: ResourceOrigin? = null
-        private var generator: OneOrMoreAgents? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var jobId: JobId? = null
         private var isDraft: Boolean? = null
         private var cloneToken: String? = null
@@ -73,7 +73,7 @@ public data class PutBinaryRequest(
 
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
         public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
-        public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
@@ -82,7 +82,7 @@ public data class PutBinaryRequest(
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: Boolean?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

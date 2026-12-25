@@ -182,6 +182,52 @@ let generics =
            ""));
   ]
 
+(* The names of the types [name] is composed of, where it is composed. *)
+let composed_of name schemas =
+  Option.map
+    (fun (c : Typing.composition) ->
+      List.map
+        (function Typing.Named part -> part | _ -> "another type")
+        c.parts)
+    (declared name schemas).composition
+
+let refusing_a_name =
+  Author.schema ~not_:(Author.schema ~required:[ "name" ] ()) ()
+
+let of_text =
+  Author.schema ~type_:[ Object ]
+    ~additional_properties:(Author.schema ~type_:[ String ] ())
+
+let compositions =
+  let check = Alcotest.(check (option (list string))) in
+  [
+    case "a map whose allOf only refuses is the map, composed of nothing"
+      (fun () ->
+        List.iter
+          (fun all_of ->
+            let schemas = [ ("M", of_text ~all_of ()) ] in
+            check "M's parts" None (composed_of "M" schemas);
+            match (declared "M" schemas).form with
+            | Map { key = None; value = Scalar (Text _) } -> ()
+            | _ -> Alcotest.fail "M is no map of texts")
+          [ [ refusing_a_name ]; [ refusing_a_name; refusing_a_name ] ]);
+    case "an allOf that names a type is composed of all its parts" (fun () ->
+        check "C's parts"
+          (Some [ "Bound"; "another type" ])
+          (composed_of "C"
+             [
+               ( "C",
+                 Author.schema
+                   ~all_of:
+                     [
+                       Author.schema ~ref_:(Fixture.r "Bound.json") ();
+                       refusing_a_name;
+                     ]
+                   () );
+               ("Bound", bound);
+             ]));
+  ]
+
 let cases =
   [
     case "members only a pattern tells apart are named" (fun () ->
@@ -478,4 +524,8 @@ let cases =
              (List.sort String.compare typing.names)));
   ]
 
-let () = Alcotest.run "typing" [ ("typing", cases); ("generics", generics) ]
+let () =
+  Alcotest.run "typing"
+    [
+      ("typing", cases); ("generics", generics); ("compositions", compositions);
+    ]

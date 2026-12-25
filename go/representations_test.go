@@ -6,6 +6,7 @@ package xynolog_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"mime"
@@ -96,18 +97,23 @@ func (g *uploadGateway) parts(t *testing.T, at int) []formPart {
 
 // An upload carries a resource's further files with it: a part each, in the
 // order given, its bytes unchanged, under the last segment of where it goes
-// and its own media type; and what they are, in the same order, as JSON.
+// and its own media type; and what they are, in the same order, as JSON. What
+// the resource's content was made with is JSON text in a field of its own, and
+// what a further file was, JSON text among what is said of that file.
 func TestAnUploadCarriesAResourcesFurtherFiles(t *testing.T) {
 	gateway := newUploadGateway(t, create)
 	request := aSketch(api.ByteSourceOf(picture), api.ByteSourceOf(strokes), api.ByteSourceOf(words))
+	request.Instrument = &[]api.Instrument{{Name: "gemma3:27b", Provider: new("ollama")}, {Name: "notes-app", Version: new("3.1")}}
+	(*request.Representations)[0].Instrument = &[]api.Instrument{{Name: "Apple Pencil"}}
 	if _, err := waitFor(t, uploader(t, gateway).PutBinary(context.Background(), request)); err != nil {
 		t.Fatal(err)
 	}
 	want := []formPart{
 		{name: "name", content: "A sketch"},
-		{name: "representationFields", content: `[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing"},{"format":"text/plain","rel":"other","storageUri":"file://sketch.txt","language":"es"}]`},
+		{name: "representationFields", content: `[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing","instrument":"[{\"name\":\"Apple Pencil\"}]"},{"format":"text/plain","rel":"other","storageUri":"file://sketch.txt","language":"es"}]`},
 		{name: "format", content: "image/png"},
 		{name: "storageUri", content: "file://uploads/sketch.png"},
+		{name: "instrument", content: `[{"name":"gemma3:27b","provider":"ollama"},{"name":"notes-app","version":"3.1"}]`},
 		{"file", "A sketch", "image/png", string(picture)},
 		{"representation", "sketch.drawing", "application/vnd.apple.drawing", string(strokes)},
 		{"representation", "sketch.txt", "text/plain", string(words)},
@@ -171,46 +177,61 @@ func TestAFilesPartIsHeadedByItsNameAndItsMediaTypeAlone(t *testing.T) {
 	}
 }
 
-// A file whose format holds a line break, which would head its part with a
-// line of its own, ends its upload under the code error, reported once, before
-// the upload begins: none of its sources is opened, and nothing is sent.
-func TestAFormatThatHoldsALineBreakEndsTheUploadBeforeItBegins(t *testing.T) {
-	const format = "text/plain\r\nX-Own: 1"
-	for _, c := range []struct {
-		name string
-		send func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error)
+// A form that cannot be written ends its upload under the code error, reported
+// once, before the upload begins: none of its sources is opened, and nothing
+// is sent. A format that holds a line break would head its file's part with a
+// line of its own; an instrument set to a number no double holds is no JSON.
+func TestAFormThatCannotBeWrittenEndsTheUploadBeforeItBegins(t *testing.T) {
+	var unwritable []api.Instrument
+	if err := json.Unmarshal([]byte(`[{"name":"gemma3:27b","settings":{"temperature":1e400}}]`), &unwritable); err != nil {
+		t.Fatal(err)
+	}
+	for _, fault := range []struct {
+		name, said string
+		in         func(format *string, instrument **[]api.Instrument)
 	}{
-		{"a display's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
-			request := aSketch(file)
-			request.Format = format
-			return settled(t, content.PutBinary(context.Background(), request))
-		}},
-		{"a further file's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
-			request := aSketch(file, file)
-			(*request.Representations)[0].Format = format
-			return settled(t, content.PutBinary(context.Background(), request))
-		}},
-		{"an added file's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
-			return settled(t, content.PutRepresentation(context.Background(), resourceOf(t, "res-1"), api.PutRepresentationRequest{File: file, Format: format, Rel: api.AddedRepresentationRoleOther, StorageUri: "file://sketch.txt"}))
-		}},
+		{"a format that holds a line break", "line break", func(format *string, _ **[]api.Instrument) { *format = "text/plain\r\nX-Own: 1" }},
+		{"an instrument set to a number no double holds", "1e400", func(_ *string, instrument **[]api.Instrument) { *instrument = &unwritable }},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			gateway := newUploadGateway(t, create)
-			content, failures := listening(t, gateway.URL, nil)
-			var counted countedSource
-			reports, err := c.send(t, content, counted.source(strokes, true))
-			var failed *xynolog.TransportError
-			if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !strings.Contains(failed.Message, "line break") {
-				t.Errorf("the upload ended with %v, want the code %q, for the line break", err, api.TransportErrorCodeError)
-			}
-			if said := failures(); len(said) != 1 || said[0] != failed {
-				t.Errorf("the failure stream said %v, want the upload's own failure, once", said)
-			}
-			if len(reports) != 0 || gateway.begun() != 0 {
-				t.Errorf("the upload reported %v and was sent %d times, want neither", reports, gateway.begun())
-			}
-			counted.releasedAll(t, 0)
-		})
+		for _, of := range []struct {
+			name string
+			send func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error)
+		}{
+			{"a display's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+				request := aSketch(file)
+				fault.in(&request.Format, &request.Instrument)
+				return settled(t, content.PutBinary(context.Background(), request))
+			}},
+			{"a further file's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+				request := aSketch(file, file)
+				further := &(*request.Representations)[0]
+				fault.in(&further.Format, &further.Instrument)
+				return settled(t, content.PutBinary(context.Background(), request))
+			}},
+			{"an added file's", func(t *testing.T, content *xynolog.HTTPContentTransport, file api.ByteSource) ([]any, error) {
+				request := api.PutRepresentationRequest{File: file, Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: "file://sketch.txt"}
+				fault.in(&request.Format, &request.Instrument)
+				return settled(t, content.PutRepresentation(context.Background(), resourceOf(t, "res-1"), request))
+			}},
+		} {
+			t.Run(fault.name+", "+of.name, func(t *testing.T) {
+				gateway := newUploadGateway(t, create)
+				content, failures := listening(t, gateway.URL, nil)
+				var counted countedSource
+				reports, err := of.send(t, content, counted.source(strokes, true))
+				var failed *xynolog.TransportError
+				if !errors.As(err, &failed) || failed.Code != api.TransportErrorCodeError || !strings.Contains(failed.Message, fault.said) {
+					t.Errorf("the upload ended with %v, want the code %q, for %q", err, api.TransportErrorCodeError, fault.said)
+				}
+				if said := failures(); len(said) != 1 || said[0] != failed {
+					t.Errorf("the failure stream said %v, want the upload's own failure, once", said)
+				}
+				if len(reports) != 0 || gateway.begun() != 0 {
+					t.Errorf("the upload reported %v and was sent %d times, want neither", reports, gateway.begun())
+				}
+				counted.releasedAll(t, 0)
+			})
+		}
 	}
 }
 
@@ -368,17 +389,19 @@ func TestAFurtherFileWhoseSourceFailsEndsTheUpload(t *testing.T) {
 // what the gateway answers.
 func TestAnAddedFileIsSentToItsResourcesRepresentations(t *testing.T) {
 	for _, c := range []struct {
-		name     string
-		language *string
-		stated   []formPart
+		name       string
+		language   *string
+		instrument *[]api.Instrument
+		stated     []formPart
 	}{
-		{"with a language", new("es"), []formPart{{name: "language", content: "es"}}},
-		{"with none", nil, nil},
+		{"with a language and an instrument", new("es"), &[]api.Instrument{{Name: "Apple Pencil"}}, []formPart{{name: "language", content: "es"}, {name: "instrument", content: `[{"name":"Apple Pencil"}]`}}},
+		{"with an instrument that is an empty list", nil, &[]api.Instrument{}, []formPart{{name: "instrument", content: "[]"}}},
+		{"with neither", nil, nil, nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			gateway := newUploadGateway(t, create)
 			added, err := waitFor(t, uploader(t, gateway).PutRepresentation(context.Background(), resourceOf(t, "res-1"), api.PutRepresentationRequest{
-				File: api.ByteSourceOf(strokes), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://uploads/sketch.drawing", Language: c.language,
+				File: api.ByteSourceOf(strokes), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://uploads/sketch.drawing", Language: c.language, Instrument: c.instrument,
 			}))
 			if err != nil {
 				t.Fatal(err)

@@ -4,30 +4,38 @@ struct MarkNamespace: MarkNamespaceProtocol {
   let lifetime: Lifetime
   let timing: ClientTiming
   let clock: any Clock<Duration>
-  func annotation(_ input: CreateAnnotationRequest) async throws -> MarkCreateOkResponse {
+  func annotation(_ input: CreateAnnotationRequest, instrument: [Instrument]?) async throws
+    -> MarkCreateOkResponse
+  {
     try await wire.request(
       Operations.markCreateRequest,
-      MarkCreateRequest(resourceId: input.target.source, request: input)
+      MarkCreateRequest(resourceId: input.target.source, request: input, instrument: instrument)
     ).response
   }
-  func delete(resourceId: ResourceId, annotationId: AnnotationId) async throws {
-    _ = try await wire.request(
-      Operations.markDelete, MarkDeleteCommand(annotationId: annotationId, resourceId: resourceId))
-  }
-  func archive(_ resourceId: ResourceId) async throws {
-    _ = try await wire.request(Operations.markArchive, MarkArchiveCommand(resourceId: resourceId))
-  }
-  func unarchive(_ resourceId: ResourceId) async throws {
-    _ = try await wire.request(
-      Operations.markUnarchive, MarkUnarchiveCommand(resourceId: resourceId))
-  }
-  func updateEntityTypes(resourceId: ResourceId, current: [String], updated: [String])
+  func delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: [Instrument]?)
     async throws
   {
     _ = try await wire.request(
+      Operations.markDelete,
+      MarkDeleteCommand(instrument: instrument, annotationId: annotationId, resourceId: resourceId))
+  }
+  func archive(_ resourceId: ResourceId, instrument: [Instrument]?) async throws {
+    _ = try await wire.request(
+      Operations.markArchive, MarkArchiveCommand(instrument: instrument, resourceId: resourceId))
+  }
+  func unarchive(_ resourceId: ResourceId, instrument: [Instrument]?) async throws {
+    _ = try await wire.request(
+      Operations.markUnarchive,
+      MarkUnarchiveCommand(instrument: instrument, resourceId: resourceId))
+  }
+  func updateEntityTypes(
+    resourceId: ResourceId, current: [String], updated: [String], instrument: [Instrument]?
+  ) async throws {
+    _ = try await wire.request(
       Operations.markUpdateEntityTypes,
       MarkUpdateEntityTypesCommand(
-        resourceId: resourceId, currentEntityTypes: current, updatedEntityTypes: updated))
+        resourceId: resourceId, instrument: instrument, currentEntityTypes: current,
+        updatedEntityTypes: updated))
   }
   func delegate(resourceId: ResourceId, params: MarkJobParams) -> Delegation<
     MarkJobCompleteCommand

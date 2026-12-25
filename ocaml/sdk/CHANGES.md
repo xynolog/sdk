@@ -69,6 +69,34 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as
   `archivist_messages_http_representation_place_taken`, and for its refusal of
   new content sent to another place than the display's (protocol#277).
+- `Records.Instrument.t` (protocol#279): one thing an act was done with, such as
+  a model, a text extractor, an application or a pen. It has a `name`, and may
+  have a `provider`, a `version` and `settings`: numbers, texts, and true or
+  false, each a `Records.Instrument_settings_value.t`, under names of the
+  writer's choosing. It is the caller's own word, which the knowledge base
+  records beside who acted, and never checks. A `Records.Annotation.t`, a
+  `Records.Resource_descriptor.t` and a `Records.Representation.t` have the
+  `instrument` of the act that made them, and a
+  `Records.Stored_event_response.t` its own.
+- The calls that record something take an `?instrument`:
+  `Client.Frame.add_entity_type`, `Client.Frame.add_entity_types`,
+  `Client.Frame.add_tag_schema`, `Client.Mark.annotation`, `Client.Mark.delete`,
+  `Client.Mark.archive`, `Client.Mark.unarchive`,
+  `Client.Mark.update_entity_types` and `Client.Bind.body`, and a held job's
+  `Worker.start`, `Worker.commit`, `Worker.Mark.complete`,
+  `Worker.Yield.complete` and `Worker.fail`. An upload states one as
+  `Records.Put_binary_request.t`'s `instrument`, each further file its own as
+  `Records.Put_representation_request.t`'s, and a clone as
+  `Records.Create_from_token_options.t`'s: each a list of
+  ``[ `Instrument ] Models.t``, which `Records.Instrument.to_model` makes. Each
+  call says its own, and none is kept for the next. A failure the SDK says of
+  itself carries none.
+- The sdk conformance driver's `put`, `upload`, `upload-unsized` and
+  `upload-held` take an `instrument`, and so does each of their
+  `representations`. The worker conformance driver's `start`, `commit`,
+  `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `Protocol_data.Bus_registry` gains `instrument`.
 
 ### Changed
 
@@ -175,6 +203,48 @@ the coming release's, and gathers its changes as they land.
   letter a to z and no digit, whose clone would be stored under the extension
   alone, such as `.md`. `Service_texts` gains the words of the refusal,
   `archivist_messages_refusals_storage_uri_hidden`.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `Service_texts` gains the words of the refusal,
+  `archivist_messages_http_content_range_not_satisfiable`.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `Annotations.annotation_of_span` and
+  `Annotations.annotation_of_resource` take no `generator`, and
+  `Records.Put_binary_request.t` and `Records.Yield_create_command.t` have none.
+  An annotation that states a `creator`, a `generator`, a `was_attributed_to` or
+  an `instrument` of its own is refused. What a generator's `provider`, `model`
+  and `parameters` said, a `Records.Instrument.t` says in its `provider`, `name`
+  and `settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `Records.Agent_software.t` has no `provider`, `model` or `parameters`, and
+  `Records.Agent_person.t` no `nickname`, `email`, `email_sha1` or `homepage`;
+  neither has an `extra`. `Records.Agent_organization` is gone, and with it the
+  `AgentOrganization` of `Records.Agent.t`. An agent's `field_id` is required.
+  The `generator` of a `Records.Annotation.t`, a `Records.Resource_descriptor.t`
+  and a `Records.Resource_created_payload.t` is one agent, never a list, and a
+  `Records.Resource_cloned_payload.t` has one; both payloads always state
+  `generator`, `creator` and `was_attributed_to`. This SDK refuses an agent that
+  has any other member, as a log written by an earlier release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `Bus_registry.Channels.principal_profile`,
+  `session_joined` or `session_left`: `Bus_registry.channel_schemas` names no
+  schema for them, and an emit of one is refused as `Wire_stream.Not_emittable`.
+  A worker's account needs the role `xynolog-worker` alone.
+- **Breaking:** `Worker.start` takes a `()` last, after its `?instrument`. A
+  record literal states the `instrument` its record gains, `None` where it says
+  none, as a `Records.Put_binary_request.t`'s and a
+  `Records.Create_from_token_options.t`'s do. A module of your own of
+  `Namespace_types.Frame`, `Namespace_types.Mark` or `Namespace_types.Bind`
+  must take the `?instrument` too.
+- Of the refusals in `Service_texts`,
+  `archivist_messages_refusals_annotation_with_provenance` takes the place of
+  `archivist_messages_refusals_annotation_with_creator`,
+  `archivist_messages_refusals_executor_not_software`,
+  `archivist_messages_refusals_generator_not_executor`,
+  `archivist_messages_refusals_multi_agent_annotation` and
+  `archivist_messages_refusals_multi_agent_create`.
 
 ### Fixed
 

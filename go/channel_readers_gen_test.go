@@ -76,7 +76,7 @@ var channelReaders = []channelReader{
 	readOf(bus.FrameTagSchemaAddOk),
 	readEmittable(bus.FrameTagSchemaAddFailed),
 	readRecorded(bus.PrincipalProfiled),
-	readEmittable(bus.PrincipalProfile),
+	readOf(bus.PrincipalProfile),
 	readEmittable(bus.BindInitiate),
 	readEmittable(bus.BindUpdateBody.Request()),
 	readEmittable(bus.BindBodyUpdated),
@@ -199,6 +199,6 @@ var channelReaders = []channelReader{
 	readEmittable(bus.SettingsLocaleChanged),
 	readEmittable(bus.SettingsHoverDelayChanged),
 	readOf(bus.BusResumeGap),
-	readEmittable(bus.SessionJoined),
-	readEmittable(bus.SessionLeft),
+	readOf(bus.SessionJoined),
+	readOf(bus.SessionLeft),
 }

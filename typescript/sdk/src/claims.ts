@@ -86,6 +86,7 @@ import type {
   Fault,
   HeldJobRecord,
   HeldJobStall,
+  Instrument,
   JobCheckpoint,
   JobFailure,
   JobFilter,
@@ -108,6 +109,7 @@ import {
   withTraceparent,
   withoutTrace,
 } from '@xynolog/observability';
+import { doneWith } from './instrument';
 import { JOB_PARAMS_SCHEMAS } from './job-params';
 import {
   JOB_CLAIM_CHANNELS,
@@ -222,8 +224,14 @@ interface Held<T extends JobType, R> extends Readonly<
   /** Whether the job has been settled: completed, failed or cancelled. */
   readonly settled: boolean;
 
-  /** `job:start`: the job's first message, said once. */
-  start(): Promise<void>;
+  /**
+   * `job:start`: the job's first message, said once.
+   *
+   * This, `commit`, `complete` and `fail` each take what the worker did it
+   * with, as an `instrument`. Each sends what that call was given, and none is
+   * kept for the next (WORKER-CONTRACT L9).
+   */
+  start(instrument?: Instrument[]): Promise<void>;
   /** `job:report-progress`. Counts as activity. */
   progress(progress: JobProgress): Promise<void>;
   /** `job:checkpoint`: what a later attempt resumes from. Counts as activity. */
@@ -232,15 +240,20 @@ interface Held<T extends JobType, R> extends Readonly<
   commit(
     resourceId: ResourceId,
     annotations: readonly Annotation[],
+    instrument?: Instrument[],
   ): Promise<void>;
   /** Settle: `job:complete`, with the result this job's verb reports, and how its commits were established. */
-  complete(result: R): Promise<void>;
+  complete(result: R, instrument?: Instrument[]): Promise<void>;
   /**
    * Settle: `job:fail`. It says whether the queue will retry, from the
    * record's budget and the failure's class, and what a commit that was not
    * established observed.
    */
-  fail(error: string, failure?: JobFailure): Promise<void>;
+  fail(
+    error: string,
+    failure?: JobFailure,
+    instrument?: Instrument[],
+  ): Promise<void>;
   /** Settle: `job:cancel`, once the work has stopped for a cancellation. */
   cancel(reached?: JobReached): Promise<void>;
 }
@@ -458,14 +471,18 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       );
   }
 
-  async start(): Promise<void> {
+  async start(instrument?: Instrument[]): Promise<void> {
     this.unsettled('job:start');
     if (this.state !== 'claimed')
       throw new Error(
         `job:start is a held job's first message, said once: job ${this.jobId} has already said more`,
       );
     this.state = 'begun';
-    await this.holder.emit('job:start', this.identity, this.trace);
+    await this.holder.emit(
+      'job:start',
+      { ...this.identity, ...doneWith(instrument) },
+      this.trace,
+    );
   }
 
   async progress(progress: JobProgress): Promise<void> {
@@ -522,6 +539,7 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   async commit(
     resourceId: ResourceId,
     annotations: readonly Annotation[],
+    instrument?: Instrument[],
   ): Promise<void> {
     this.unsettled('mark:commit');
     const last = annotations.at(-1);
@@ -530,7 +548,12 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
     try {
       await this.holder.request(
         'mark:commit',
-        { resourceId, annotations: [...annotations], jobId: this.jobId },
+        {
+          resourceId,
+          annotations: [...annotations],
+          jobId: this.jobId,
+          ...doneWith(instrument),
+        },
         this.trace,
       );
     } catch (error) {
@@ -596,18 +619,24 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       this.durability = evidence;
   }
 
-  complete(result: R): Promise<void> {
+  complete(result: R, instrument?: Instrument[]): Promise<void> {
     return this.settle('job:complete', true, () => ({
       ...this.completion(this.identity, result),
+      ...doneWith(instrument),
       ...(this.durability === undefined ? {} : { durability: this.durability }),
     }));
   }
 
-  fail(error: string, failure: JobFailure = {}): Promise<void> {
+  fail(
+    error: string,
+    failure: JobFailure = {},
+    instrument?: Instrument[],
+  ): Promise<void> {
     return this.settle('job:fail', false, () => ({
       ...this.identity,
       error,
       ...failure,
+      ...doneWith(instrument),
       // Stated only when a commit was not established: what is weaker than
       // any observation that establishes one. Otherwise the failure says
       // nothing of the job's commits.

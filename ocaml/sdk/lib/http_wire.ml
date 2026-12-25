@@ -497,16 +497,23 @@ let texts fields =
     (fun (field, value) -> Option.map (fun text -> (field, Text text)) value)
     fields
 
+(* What a file was made with, as an upload's form says it. An empty list is said
+   as it is given, for the gateway to refuse. *)
+let instrument_text =
+  Option.map (fun used ->
+      Strict_json.write (Table_codec.json_list Table_codec.json_model used))
+
 (* What an upload states of a file beside the display. An empty language is
    none. The record is taken whole, as [resource_parts] takes its own. *)
 let[@warning "+9"] fields_of
-    ({ file = _; format; rel; storage_uri; language } :
+    ({ file = _; format; rel; storage_uri; language; instrument } :
       Records.Put_representation_request.t) : Records.Representation_fields.t =
   {
     format;
     rel;
     storage_uri;
     language = (if language = Some "" then None else language);
+    instrument = instrument_text instrument;
   }
 
 (* Each member of an upload, as its multipart part carries it: the texts, then
@@ -526,7 +533,7 @@ let[@warning "+9"] resource_parts
        source_resource_id = source_resource_id_;
        generation_prompt = generation_prompt_;
        originated_from = originated_from_;
-       generator = generator_;
+       instrument = instrument_;
        job_id = job_id_;
        is_draft = is_draft_;
        clone_token = clone_token_;
@@ -568,10 +575,7 @@ let[@warning "+9"] resource_parts
         Option.map
           (fun o -> Strict_json.write (Table_codec.json_model o))
           originated_from_ );
-      ( generator,
-        Option.map
-          (fun g -> Strict_json.write (Table_codec.json_model g))
-          generator_ );
+      (instrument, instrument_text instrument_);
       (job_id, Option.map Identifiers.Job_id.to_string job_id_);
       (is_draft, Option.map string_of_bool is_draft_);
       (clone_token, clone_token_);
@@ -593,6 +597,7 @@ let[@warning "+9"] representation_parts
          rel = rel_;
          storage_uri = storage_uri_;
          language = language_;
+         instrument = instrument_;
        }
         : Records.Representation_fields.t) =
     fields_of added
@@ -604,6 +609,7 @@ let[@warning "+9"] representation_parts
       (rel, Some (Enums.Added_representation_role.to_string rel_));
       (storage_uri, Some storage_uri_);
       (language, language_);
+      (instrument, instrument_);
     ]
   @ [ (file, File added.file) ]
 

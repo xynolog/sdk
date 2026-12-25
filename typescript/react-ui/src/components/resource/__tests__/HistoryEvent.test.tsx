@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { AttributedEvent } from '@xynolog/core';
+import type { Agent, AttributedEvent } from '@xynolog/core';
 import type {
   LinkComponentProps,
   RouteBuilder,
 } from '../../../contexts/RoutingContext';
 import { HistoryEvent } from '../HistoryEvent';
+import { interpolateTranslation } from '../../../lib/translation-interpolation';
 import { renderWithProviders } from '../../../test-utils';
 import { testTiming } from '../../../__tests__/test-timing';
+import en from '../../../../translations/en.json';
 
 // Mock @xynolog/core - must use importOriginal to preserve EventBus etc.
 vi.mock('@xynolog/core', async (importOriginal) => {
@@ -75,15 +77,27 @@ const WORKER = `${KB}:agents:xynolog-worker`;
 function makeStoredEvent(
   overrides: Partial<AttributedEvent> = {},
 ): AttributedEvent {
+  const agent: Agent = {
+    '@type': 'Person',
+    '@id': PERSON,
+    name: 'Adam Pingel',
+  };
   return {
     id: 'evt-1',
     type: 'yield:created',
     timestamp: '2026-03-06T12:00:00Z',
     resourceId: resourceId('res-1'),
     userId: userId(PERSON),
-    agent: { '@type': 'Person', '@id': PERSON, name: 'Adam Pingel' },
+    agent,
     version: 1,
-    payload: { name: 'Test', format: 'text/plain', contentChecksum: 'abc' },
+    payload: {
+      name: 'Test',
+      format: 'text/plain',
+      contentChecksum: 'abc',
+      generator: agent,
+      creator: agent,
+      wasAttributedTo: agent,
+    },
     ...overrides,
     metadata: {
       sequenceNumber: 1,
@@ -288,24 +302,29 @@ describe('HistoryEvent', () => {
     expect(screen.getByText(PERSON)).toBeInTheDocument();
   });
 
-  it("names a software peer's row by its name, then its provider and model", () => {
+  it('names what the actor used beside them, each thing by its name', () => {
     const event = makeStoredEvent({
       userId: userId(WORKER),
       agent: {
         '@type': 'Software',
         '@id': WORKER,
         name: 'xynolog-worker',
-        provider: 'anthropic',
-        model: 'claude-haiku-4-5',
       },
+      instrument: [
+        { name: 'google/gemma-3-27b', provider: 'openrouter' },
+        { name: 'Tesseract', version: '5.4.1' },
+      ],
     });
+    const words: Record<string, string> = en.AnnotationHistory;
     renderWithProviders(
       <HistoryEvent
         event={event}
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
-        t={mockT}
+        t={(key, params = {}) =>
+          interpolateTranslation(words[key], params, 'en')
+        }
         Link={MockLink}
         routes={mockRoutes}
       />,
@@ -313,7 +332,7 @@ describe('HistoryEvent', () => {
     );
 
     expect(
-      screen.getByText('xynolog-worker (anthropic claude-haiku-4-5)'),
+      screen.getByText('xynolog-worker, with google/gemma-3-27b, Tesseract'),
     ).toBeInTheDocument();
   });
 
@@ -404,7 +423,7 @@ describe('HistoryEvent', () => {
 
   it("renders creation details when present, naming the event's actor", () => {
     mockGetResourceCreationDetails.mockReturnValue({ type: 'created' });
-    const event = makeStoredEvent();
+    const event = makeStoredEvent({ instrument: [{ name: 'gemma3:27b' }] });
     const { container } = renderWithProviders(
       <HistoryEvent
         event={event}
@@ -420,7 +439,7 @@ describe('HistoryEvent', () => {
 
     expect(
       container.querySelector('.xynolog-history-event__detail-value'),
-    ).toHaveTextContent('Adam Pingel');
+    ).toHaveTextContent(/^Adam Pingel$/);
   });
 
   it('renders "View Original" link for cloned resources', () => {

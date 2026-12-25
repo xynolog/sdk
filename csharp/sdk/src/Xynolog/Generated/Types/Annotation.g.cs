@@ -16,6 +16,7 @@ public sealed record Annotation
     [global::Xynolog.Serialization.Wire("creator")] public global::Xynolog.Types.Agent? Creator { get; init; }
     [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
     [global::Xynolog.Serialization.Wire("modified")] public string? Modified { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
+    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.Agent? Generator { get; init; }
     [global::Xynolog.Serialization.Wire("wasAttributedTo")] public global::Xynolog.Types.OneOrMoreAgents? WasAttributedTo { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
 }

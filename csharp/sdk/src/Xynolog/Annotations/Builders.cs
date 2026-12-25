@@ -29,22 +29,20 @@ public closed record Spanned
 /// <summary>What <see cref="AnnotationTools.AnnotationOfSpan"/> builds an annotation of a span of a resource's text from.</summary>
 /// <param name="ResourceId">The resource the annotation targets.</param>
 /// <param name="Motivation">Why the annotation is made.</param>
-/// <param name="Generator">The agent that made it.</param>
 /// <param name="Span">The span of the text it selects.</param>
 /// <param name="Text">The resource's text the span is checked against.</param>
 /// <param name="Body">The annotation's body, if it has one.</param>
-public sealed record OfSpan(ResourceId ResourceId, Motivation Motivation, Agent Generator, TextSpan Span, Spanned Text,
+public sealed record OfSpan(ResourceId ResourceId, Motivation Motivation, TextSpan Span, Spanned Text,
     AnnotationBodies? Body = null)
 {
     /// <summary>Selects the span a reconciliation found in the text.</summary>
     /// <param name="resourceId">The resource the annotation targets.</param>
     /// <param name="motivation">Why the annotation is made.</param>
-    /// <param name="generator">The agent that made it.</param>
     /// <param name="span">The reconciled span of the text it selects.</param>
     /// <param name="text">The resource's text the span is checked against.</param>
     /// <param name="body">The annotation's body, if it has one.</param>
-    public OfSpan(ResourceId resourceId, Motivation motivation, Agent generator, ReconciledSpan span, Spanned text,
-        AnnotationBodies? body = null) : this(resourceId, motivation, generator, SpanOf(span), text, body) { }
+    public OfSpan(ResourceId resourceId, Motivation motivation, ReconciledSpan span, Spanned text,
+        AnnotationBodies? body = null) : this(resourceId, motivation, SpanOf(span), text, body) { }
 
     private static TextSpan SpanOf(ReconciledSpan reconciled) => reconciled switch
     {
@@ -62,9 +60,8 @@ public sealed record OfSpan(ResourceId ResourceId, Motivation Motivation, Agent 
 /// <summary>What <see cref="AnnotationTools.AnnotationOfResource"/> builds an annotation of a whole resource from.</summary>
 /// <param name="ResourceId">The resource the annotation targets.</param>
 /// <param name="Motivation">Why the annotation is made.</param>
-/// <param name="Generator">The agent that made it, if one is named.</param>
 /// <param name="Body">The annotation's body, if it has one.</param>
-public sealed record OfResource(ResourceId ResourceId, Motivation Motivation, Agent? Generator = null, AnnotationBodies? Body = null);
+public sealed record OfResource(ResourceId ResourceId, Motivation Motivation, AnnotationBodies? Body = null);
 
 /// <summary>Builds W3C annotations and reads their targets, selectors and bodies.</summary>
 public static partial class AnnotationTools
@@ -103,12 +100,12 @@ public static partial class AnnotationTools
             Selector = new AnnotationSelector.List(selectors.ToArray()),
         };
         return Build(target, input.Motivation, FormattableString.Invariant($"{span.Start}:{span.End}:{span.Exact}"),
-            input.Generator, input.Body, timeProvider);
+            input.Body, timeProvider);
     }
 
     /// <summary>Builds an annotation of a whole resource.</summary>
     public static Annotation AnnotationOfResource(OfResource input, TimeProvider? timeProvider = null) =>
-        Build(new AnnotationTarget { Source = input.ResourceId }, input.Motivation, "", input.Generator, input.Body, timeProvider);
+        Build(new AnnotationTarget { Source = input.ResourceId }, input.Motivation, "", input.Body, timeProvider);
 
     private static List<Selector> TextSelectors(ScalarText text, TextSpan span)
     {
@@ -132,7 +129,7 @@ public static partial class AnnotationTools
         })).ToList();
     }
 
-    private static Annotation Build(AnnotationTarget target, Motivation motivation, string anchor, Agent? generator, AnnotationBodies? body,
+    private static Annotation Build(AnnotationTarget target, Motivation motivation, string anchor, AnnotationBodies? body,
         TimeProvider? timeProvider) =>
         new()
         {
@@ -140,7 +137,6 @@ public static partial class AnnotationTools
             Created = (timeProvider ?? TimeProvider.System).GetUtcNow().ToString("O", CultureInfo.InvariantCulture),
             Target = new AnnotationTargetValue.AnnotationTarget(target),
             Motivation = motivation,
-            Generator = generator is null ? null : new OneOrMoreAgents.Agent(generator),
             Body = body,
         };
 

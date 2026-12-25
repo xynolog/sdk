@@ -28,11 +28,21 @@ public sealed record GraphCodecCasesProperties
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record GraphCodecCasesInstrument
+{
+    [global::Xynolog.Serialization.Wire("name")] public required string Name { get; init; }
+    [global::Xynolog.Serialization.Wire("provider")] public string? Provider { get; init; }
+    [global::Xynolog.Serialization.Wire("version")] public string? Version { get; init; }
+    [global::Xynolog.Serialization.Wire("settings")] public global::System.Text.Json.JsonElement? Settings { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record GraphCodecCasesJson
 {
     [global::Xynolog.Serialization.Wire("creator")] public required global::System.Text.Json.JsonElement Creator { get; init; }
     [global::Xynolog.Serialization.Wire("selector")] public global::System.Text.Json.JsonElement? Selector { get; init; }
     [global::Xynolog.Serialization.Wire("generator")] public global::System.Text.Json.JsonElement? Generator { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.GraphCodecCasesInstrument>? Instrument { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
@@ -54,10 +64,13 @@ public sealed record GraphCodecCasesReadProperties
     [global::Xynolog.Serialization.Wire("type")] public required string Type { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public global::Xynolog.Protocol.GraphCodecCasesMotivation? Motivation { get; init; }
     [global::Xynolog.Serialization.Wire("created")] public string? Created { get; init; }
+    [global::Xynolog.Serialization.Wire("modified")] public string? Modified { get; init; }
     [global::Xynolog.Serialization.Wire("source")] public string? Source { get; init; }
     [global::Xynolog.Serialization.Wire("exact")] public string? Exact { get; init; }
     [global::Xynolog.Serialization.Wire("selector")] public string? Selector { get; init; }
     [global::Xynolog.Serialization.Wire("creator")] public string? Creator { get; init; }
+    [global::Xynolog.Serialization.Wire("generator")] public string? Generator { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public string? Instrument { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

@@ -15,17 +15,16 @@
 //! whole. An offset counts Unicode code points from the start of a text, and
 //! a text is given as the `&str` it is: no caller converts one.
 //!
+//! What is built says nothing of who made it, nor with what. The knowledge
+//! base names the maker, from the account that commits the annotation, and
+//! what it was made with is the `instrument` of the call that commits it.
+//!
 //! ```
 //! use xynolog::annotations::{annotation_of_span, reconcile};
-//! use xynolog::types::{Agent, AgentSoftware, Motivation, QuotedText, ResourceId, TextSpan};
+//! use xynolog::types::{Motivation, QuotedText, ResourceId, TextSpan};
 //!
 //! let text = "Ada Lovelace wrote the first algorithm.";
 //! let resource_id: ResourceId = "res-1".parse()?;
-//! let generator: Agent = AgentSoftware {
-//!     name: Some("gemma3".to_owned()),
-//!     ..AgentSoftware::new()
-//! }
-//! .into();
 //!
 //! // The model wrote the name without its capitals. The span is the text's.
 //! let found = reconcile(text, &QuotedText::new("ada lovelace")).ok_or("not in the text")?;
@@ -34,14 +33,7 @@
 //! assert_eq!(span.exact, "Ada Lovelace");
 //!
 //! let highlight = |span| {
-//!     annotation_of_span(
-//!         text,
-//!         span,
-//!         &resource_id,
-//!         Motivation::Highlighting,
-//!         &generator,
-//!         None,
-//!     )
+//!     annotation_of_span(text, span, &resource_id, Motivation::Highlighting, None)
 //! };
 //! // Built again, it has the same id: committing it twice changes nothing.
 //! assert_eq!(highlight(&span)?.id, highlight(&span)?.id);
@@ -61,12 +53,11 @@ use crate::errors::SpanRefusal;
 use crate::rfc3339;
 use crate::text_offsets::Offsets;
 use crate::types::{
-    Agent, AnchoredText, Annotation, AnnotationBodies, AnnotationBody, AnnotationSelector,
+    AnchoredText, Annotation, AnnotationBodies, AnnotationBody, AnnotationSelector,
     AnnotationTarget, AnnotationTargetType, AnnotationTargetValue, BodyPurpose, FragmentSelector,
-    Motivation, OneOrMoreAgents, PdfTextItem, QuotedText, ReconciledSpan,
-    ReconciledSpanContextRecovered, ReconciledSpanFirstOfMany, ReconciledSpanFuzzyMatch,
-    ReconciledSpanUniqueMatch, ResourceId, Selector, TextPositionSelector, TextQuoteSelector,
-    TextSpan,
+    Motivation, PdfTextItem, QuotedText, ReconciledSpan, ReconciledSpanContextRecovered,
+    ReconciledSpanFirstOfMany, ReconciledSpanFuzzyMatch, ReconciledSpanUniqueMatch, ResourceId,
+    Selector, TextPositionSelector, TextQuoteSelector, TextSpan,
 };
 use quote::Place;
 use std::time::SystemTime;
@@ -453,18 +444,16 @@ fn fragments(
 }
 
 /// An annotation of `motivation` on a resource, built now: its id derived
-/// from what it is, and its body and generator as given.
+/// from what it is, and its body as given.
 fn annotation(
     target: AnnotationTarget,
     motivation: Motivation,
     anchor: &str,
-    generator: Option<&Agent>,
     body: Option<AnnotationBodies>,
 ) -> Annotation {
     let id = id::annotation_id(&target.source, motivation, anchor, body.as_ref());
     Annotation {
         body,
-        generator: generator.cloned().map(OneOrMoreAgents::Agent),
         ..Annotation::new(
             id,
             motivation,
@@ -475,9 +464,8 @@ fn annotation(
 }
 
 /// Builds the annotation of a span of a text, or of a PDF's anchored text:
-/// its selectors, its id, and the body and the generator as given. What is
-/// spanned is handed over as it is: the text as a `&str`, or a PDF's
-/// `&AnchoredText`.
+/// its selectors, its id, and the body as given. What is spanned is handed
+/// over as it is: the text as a `&str`, or a PDF's `&AnchoredText`.
 ///
 /// A span that is not the text's is refused, and the first check that fails
 /// is the refusal: a [`SpanRefusal`], whose codes are the spec's
@@ -500,7 +488,6 @@ pub fn annotation_of_span<'a>(
     span: &TextSpan,
     resource_id: &ResourceId,
     motivation: Motivation,
-    generator: &Agent,
     body: Option<AnnotationBodies>,
 ) -> Result<Annotation, SpanRefusal> {
     let spanned = spanned.into();
@@ -567,13 +554,7 @@ pub fn annotation_of_span<'a>(
     };
     // Where on the resource the annotation is, as its id has it.
     let anchor = format!("{}:{}:{}", span.start, span.end, span.exact);
-    Ok(annotation(
-        target,
-        motivation,
-        &anchor,
-        Some(generator),
-        body,
-    ))
+    Ok(annotation(target, motivation, &anchor, body))
 }
 
 /// Builds an annotation of a resource as a whole, with no selector: the link
@@ -584,7 +565,6 @@ pub fn annotation_of_span<'a>(
 pub fn annotation_of_resource(
     resource_id: &ResourceId,
     motivation: Motivation,
-    generator: Option<&Agent>,
     body: Option<AnnotationBodies>,
 ) -> Annotation {
     // An annotation of a resource as a whole is nowhere on it.
@@ -592,7 +572,6 @@ pub fn annotation_of_resource(
         AnnotationTarget::new(resource_id.clone()),
         motivation,
         "",
-        generator,
         body,
     )
 }

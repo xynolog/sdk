@@ -111,7 +111,8 @@ token its issuer grants is its bearer at the gateway. It is what a service
 holds: a transport, its agent's token, and the channels it awaits replies on.
 The gateway names it by its account; that DID, which the gateway answers at
 `GET /api/users/me`, is who its work is attributed to: `agent.did`, once it is
-signed in. The engine it runs is no part of it: each write names that.
+signed in. The model it runs is no part of it: each act says that, as its
+`instrument`.
 
 ```python
 from xynolog.bus import reply_channels_for
@@ -368,6 +369,15 @@ Every method returns one of nine shapes, and the table says which:
   resource's context two links deep and ten resources wide. An option given
   as `None` is an option not given, and is not sent: a list's page, a
   context's window and how a search scores are the service's when unstated.
+- **A write says what it was done with**, when you do. Each method of
+  `client.frame`, `client.mark` and `client.bind` that records something takes
+  an `instrument`, last: a list of `Instrument`s, the things it was done with,
+  such as a model, a text extractor, an application or a pen. Each has a
+  `name`, and may have a `provider`, a `version` and `settings`. It is your own
+  word, which the knowledge base records beside who acted, and never checks.
+  Each call says its own, and none is kept for the next. Who acted is never
+  sent: the knowledge base names them, a person or software alike, from the
+  account that made the call.
 
 Why the shapes are these eight, in every SDK, is
 [the reactive model][reactive-model].
@@ -503,27 +513,26 @@ comes to hold, one at a time, and a held job says its own lifecycle.
 
 ```python
 from xynolog.annotations import QuotedText, annotation_of_span, reconcile
-from xynolog.channels import PRINCIPAL_PROFILE
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob, HeldYieldJob
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
-    Agent,
-    AgentSoftware,
     Annotation,
     ClaimOptions,
     ClaimRefusal,
+    Instrument,
     JobFailure,
     JobProgress,
     MarkJobDone,
     MarkJobFilter,
     MarkJobFilterParams,
-    PrincipalProfileCommand,
 )
 
 PROVIDER, MODEL = "ollama", "gemma3:4b"
+# What the work is done with: your model, and who provides it.
+INSTRUMENT = [Instrument(name=MODEL, provider=PROVIDER)]
 
 
 async def passages(text: str) -> list[QuotedText]:
@@ -531,7 +540,7 @@ async def passages(text: str) -> list[QuotedText]:
     return [QuotedText(exact=text.partition("\n")[0])]
 
 
-async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, generator: Agent) -> MarkJobDone:
+async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob) -> MarkJobDone:
     """Your work: read the resource, have its passages quoted, and commit a highlight of each one the text has."""
     text = await client.browse.resource_content(job.resource_id)
     quoted = await passages(text)
@@ -541,10 +550,10 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, gene
         # What a model quotes is not trusted: it is found in the text, as the text has it, or it is dropped.
         span = reconcile(text, quote)
         if span is not None:
-            built = annotation_of_span(text, span, resource_id=job.resource_id, motivation="highlighting", generator=generator)
+            built = annotation_of_span(text, span, resource_id=job.resource_id, motivation="highlighting")
             # An annotation's id is worked out from what it is, so a passage quoted twice is one annotation.
             highlights[built.id] = built
-    await job.commit(job.resource_id, list(highlights.values()))
+    await job.commit(job.resource_id, list(highlights.values()), INSTRUMENT)
     return MarkJobDone(found=len(quoted), persisted=len(highlights))
 
 
@@ -567,10 +576,6 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
         XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
-        # It says what it is called, as itself: here, its client id. Readers name it by the last name it said, as they name a person.
-        await client.wire.emit(PRINCIPAL_PROFILE, PrincipalProfileCommand(name=client_id))
-        # What made the annotations it commits: the agent, as the gateway names it, and the engine it ran. It carries no name.
-        generator = AgentSoftware(type="Software", id=agent.did, provider=PROVIDER, model=MODEL)
         # Leaving this block stops the worker: a job it still holds is failed first, and the queue retries it.
         async with client.job.claim(options) as claims:
             # Each job the worker comes to hold, one at a time. The next is claimed when this one settles.
@@ -586,36 +591,42 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
                     case HeldMarkJob():
                         # A job left unsettled at the end of this block is failed.
                         async with handed as job:
-                            await job.start()
+                            await job.start(INSTRUMENT)
                             try:
-                                result = await highlight(client, job, generator)
+                                result = await highlight(client, job)
                             except Exception as error:
-                                await job.fail(str(error))
+                                await job.fail(str(error), instrument=INSTRUMENT)
                             else:
-                                await job.complete(result)
+                                await job.complete(result, INSTRUMENT)
 ```
 
 - **A worker is an agent.** Its process signs in at its issuer as its account,
   and the gateway names it by that account: the agent its work is attributed
-  to. The account needs two roles at the issuer: `xynolog-service`, which marks
-  a service's account, and `xynolog-worker`, without which every claim is
-  refused as `bus.unauthorized`.
+  to. The account needs the role `xynolog-worker` at the issuer, without which
+  every claim is refused as `bus.unauthorized`.
+- **Its issuer says what it is called**, as it does of a person: the `name`
+  claim of its token, by which readers name the agent.
 - **Its stream names `JOB_CLAIM_CHANNELS`**, and the reply channels of
   whatever else it awaits. The announcements that wake an idle worker reach
   only a stream that names them, so a client whose stream does not is refused
   at its first claim, as `bus.unsubscribed`.
 - **It builds what it commits** with `reconcile` and `annotation_of_span`:
-  [Building annotations](#building-annotations) says what each does. The
-  `generator` an annotation states is the agent the worker works as, by the
-  DID the gateway names its account by, and the engine it ran (`provider`,
-  `model`).
-- **A held job commits for itself**: `await job.commit(resource_id, annotations)`
-  sends the batch as `mark:commit`, citing the job, and returns once the
-  record has it. When no acknowledgement arrives it asks whether the batch's
-  last annotation is on the resource, and a commit that is not established
-  raises the failure of its unanswered request. The job says how its commits
-  were established when it settles. A worker that commits names
-  `JOB_COMMIT_CHANNELS` in its stream as well.
+  [Building annotations](#building-annotations) says what each does.
+- **It says what it did a job with**, as the `instrument` of `start`, of each
+  `commit`, and of `complete` or `fail`: here its model, and who provides it. A
+  `yield` job's worker gives one to the upload of what the job made as well.
+  Each message says what its own call was given, and the job keeps none for the
+  next. A failure the SDK sends of itself, as when the worker stops while it
+  holds a job, says none. Who did the work is never sent: the knowledge base
+  names the worker, from the account it signed in as.
+- **A held job commits for itself**:
+  `await job.commit(resource_id, annotations, instrument)` sends the batch as
+  `mark:commit`, citing the job, and returns once the record has it. When no
+  acknowledgement arrives it asks whether the batch's last annotation is on the
+  resource, and a commit that is not established raises the failure of its
+  unanswered request. The job says how its commits were established when it
+  settles. A worker that commits names `JOB_COMMIT_CHANNELS` in its stream as
+  well.
 - **It claims when it is idle**: when its stream opens, each time a job
   settles, when a job it accepts is announced, and when its stream opens
   again. A claim answered with nothing pending is no refusal, and the worker
@@ -693,8 +704,8 @@ TypeScript or in Rust records, with the same id.
 | Function | What it does |
 |---|---|
 | `reconcile(text, quoted)` | Finds the words a model quoted in a text. `quoted` is a `QuotedText`: the words (`exact`) and, when the model gave them, the words just before and just after (`prefix`, `suffix`). It answers a `ReconciledSpan`, or `None` when the text does not have the words |
-| `annotation_of_span(text, span, resource_id=…, motivation=…, generator=…, body=…)` | Builds the annotation of a span of a text, or of a PDF's anchored text: its selectors and its id, with the generator and the body as given. A span that is not the text's raises `SpanRefusedError` |
-| `annotation_of_resource(resource_id, motivation=…, generator=…, body=…)` | Builds an annotation of a resource as a whole, which has no selector. The link from a resource to one generated from it is one |
+| `annotation_of_span(text, span, resource_id=…, motivation=…, body=…)` | Builds the annotation of a span of a text, or of a PDF's anchored text: its selectors and its id, with the body as given. A span that is not the text's raises `SpanRefusedError` |
+| `annotation_of_resource(resource_id, motivation=…, body=…)` | Builds an annotation of a resource as a whole, which has no selector. The link from a resource to one generated from it is one |
 
 ```python
 from xynolog.annotations import (
@@ -708,29 +719,29 @@ from xynolog.annotations import (
     target_source,
 )
 from xynolog.identifiers import ResourceId
-from xynolog.types import Agent, AnchoredText, Annotation, SpecificResource
+from xynolog.types import AnchoredText, Annotation, SpecificResource
 
 
-def highlight(text: str, quoted: QuotedText, resource: ResourceId, generator: Agent) -> Annotation | None:
+def highlight(text: str, quoted: QuotedText, resource: ResourceId) -> Annotation | None:
     """A highlight of the words a model quoted, or nothing when the text does not have them."""
     span = reconcile(text, quoted)  # where the words are, as the text has them, with the text's own context
     if span is None:
         return None
-    return annotation_of_span(text, span, resource_id=resource, motivation="highlighting", generator=generator)
+    return annotation_of_span(text, span, resource_id=resource, motivation="highlighting")
 
 
-def highlight_of_a_pdf(anchored: AnchoredText, quoted: QuotedText, resource: ResourceId, generator: Agent) -> Annotation | None:
+def highlight_of_a_pdf(anchored: AnchoredText, quoted: QuotedText, resource: ResourceId) -> Annotation | None:
     """The same of a PDF: the words are found in its anchored text, and selected by rectangles on its pages."""
     span = reconcile(anchored.text, quoted)
     if span is None:
         return None
-    return annotation_of_span(anchored, span, resource_id=resource, motivation="highlighting", generator=generator)
+    return annotation_of_span(anchored, span, resource_id=resource, motivation="highlighting")
 
 
-def link_to_what_was_generated(source: ResourceId, generated: ResourceId, generator: Agent) -> Annotation:
+def link_to_what_was_generated(source: ResourceId, generated: ResourceId) -> Annotation:
     """The link from a resource to one generated from it: an annotation of the resource as a whole."""
     names_it = SpecificResource(type="SpecificResource", source=generated, purpose="linking")
-    return annotation_of_resource(source, motivation="linking", generator=generator, body=names_it)
+    return annotation_of_resource(source, motivation="linking", body=names_it)
 
 
 def describe(annotation: Annotation) -> str:
@@ -785,6 +796,9 @@ def describe(annotation: Annotation) -> str:
   motivation, its span and its body. Building the same annotation again gives
   the same id, and committing it again changes nothing, so a job that is run
   a second time writes no annotation twice.
+- **What they build says neither who made it nor with what.** The knowledge
+  base adds both: who, from the account that commits it, and with what, from
+  the commit's `instrument`. It refuses an annotation that says either itself.
 - **The readers read any annotation**, built here or answered by a knowledge
   base, whatever shape its target, its selector and its body take:
   `target_source`, `annotation_exact_text`, `body_source`, `is_highlight` and
@@ -1143,6 +1157,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   already add nothing: it is the representation that held them, whose `rel` and
   `storage_uri` need not be those the upload stated. `client.yield_.resource`
   and `client.yield_.representation` are these two.
+- **An upload says what its files were made with**: the `instrument` of a
+  `PutBinaryRequest` is its display's, and that of each
+  `PutRepresentationRequest` is that file's alone. The `instrument` of
+  `CreateFromTokenOptions` is what a clone was made with.
 - **A read is of the display's bytes**, or, given a `checksum`, of the file
   with that one: the `checksum` its `Representation` states.
 - **What is read is what was stored**, byte for byte, with its media type. A

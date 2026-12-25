@@ -9,6 +9,7 @@ import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
 import xynolog.types.AnnotationSelector
 import xynolog.types.CreateAnnotationRequest
+import xynolog.types.Instrument
 import xynolog.types.MarkArchiveCommand
 import xynolog.types.MarkCreateOkResponse
 import xynolog.types.MarkCreateRequest
@@ -24,54 +25,60 @@ import xynolog.types.Motivation
 import xynolog.types.ResourceErrorEvent
 import java.util.concurrent.CompletableFuture
 
-/** Annotations, a resource's own metadata, and the annotating of a resource delegated as a job. */
+/**
+ * Annotations, a resource's own metadata, and the annotating of a resource
+ * delegated as a job. A call that records something sends the `instrument` it
+ * is given, what it was done with, as it is given.
+ */
 public class MarkNamespaceImpl internal constructor(private val links: Links) : MarkNamespace {
-    /** Create an annotation on the resource its target names: the annotation as the knowledge base made it. */
-    override suspend fun annotation(input: CreateAnnotationRequest): MarkCreateOkResponse =
-        links.request(Operations.MARK_CREATE_REQUEST, MarkCreateRequest(resourceId = input.target.source, request = input)).response
+    /** Create an annotation on the resource its target names: the annotation as the knowledge base made it. Its `instrument` goes beside it, never in it. */
+    override suspend fun annotation(input: CreateAnnotationRequest, instrument: List<Instrument>?): MarkCreateOkResponse =
+        links.request(Operations.MARK_CREATE_REQUEST, MarkCreateRequest(resourceId = input.target.source, request = input, instrument = instrument)).response
 
     /** `annotation`, for Java. */
-    override fun annotationFuture(input: CreateAnnotationRequest): CompletableFuture<MarkCreateOkResponse> = links.future { annotation(input) }
+    override fun annotationFuture(input: CreateAnnotationRequest, instrument: List<Instrument>?): CompletableFuture<MarkCreateOkResponse> =
+        links.future { annotation(input, instrument) }
 
     /** Delete an annotation of a resource. */
-    override suspend fun delete(resourceId: ResourceId, annotationId: AnnotationId) {
-        links.request(Operations.MARK_DELETE, MarkDeleteCommand(annotationId = annotationId, resourceId = resourceId))
+    override suspend fun delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: List<Instrument>?) {
+        links.request(Operations.MARK_DELETE, MarkDeleteCommand(annotationId = annotationId, resourceId = resourceId, instrument = instrument))
     }
 
     /** `delete`, for Java. */
     @JvmExposeBoxed
-    override fun deleteFuture(resourceId: ResourceId, annotationId: AnnotationId): CompletableFuture<Unit> = links.future { delete(resourceId, annotationId) }
+    override fun deleteFuture(resourceId: ResourceId, annotationId: AnnotationId, instrument: List<Instrument>?): CompletableFuture<Unit> =
+        links.future { delete(resourceId, annotationId, instrument) }
 
     /** Archive a resource. */
-    override suspend fun archive(resourceId: ResourceId) {
-        links.request(Operations.MARK_ARCHIVE, MarkArchiveCommand(resourceId = resourceId))
+    override suspend fun archive(resourceId: ResourceId, instrument: List<Instrument>?) {
+        links.request(Operations.MARK_ARCHIVE, MarkArchiveCommand(resourceId = resourceId, instrument = instrument))
     }
 
     /** `archive`, for Java. */
     @JvmExposeBoxed
-    override fun archiveFuture(resourceId: ResourceId): CompletableFuture<Unit> = links.future { archive(resourceId) }
+    override fun archiveFuture(resourceId: ResourceId, instrument: List<Instrument>?): CompletableFuture<Unit> = links.future { archive(resourceId, instrument) }
 
     /** Bring an archived resource back. */
-    override suspend fun unarchive(resourceId: ResourceId) {
-        links.request(Operations.MARK_UNARCHIVE, MarkUnarchiveCommand(resourceId = resourceId))
+    override suspend fun unarchive(resourceId: ResourceId, instrument: List<Instrument>?) {
+        links.request(Operations.MARK_UNARCHIVE, MarkUnarchiveCommand(resourceId = resourceId, instrument = instrument))
     }
 
     /** `unarchive`, for Java. */
     @JvmExposeBoxed
-    override fun unarchiveFuture(resourceId: ResourceId): CompletableFuture<Unit> = links.future { unarchive(resourceId) }
+    override fun unarchiveFuture(resourceId: ResourceId, instrument: List<Instrument>?): CompletableFuture<Unit> = links.future { unarchive(resourceId, instrument) }
 
     /** Change a resource's entity types from `current` to `updated`. */
-    override suspend fun updateEntityTypes(resourceId: ResourceId, current: List<String>, updated: List<String>) {
+    override suspend fun updateEntityTypes(resourceId: ResourceId, current: List<String>, updated: List<String>, instrument: List<Instrument>?) {
         links.request(
             Operations.MARK_UPDATE_ENTITY_TYPES,
-            MarkUpdateEntityTypesCommand(resourceId = resourceId, currentEntityTypes = current, updatedEntityTypes = updated),
+            MarkUpdateEntityTypesCommand(resourceId = resourceId, currentEntityTypes = current, updatedEntityTypes = updated, instrument = instrument),
         )
     }
 
     /** `updateEntityTypes`, for Java. */
     @JvmExposeBoxed
-    override fun updateEntityTypesFuture(resourceId: ResourceId, current: List<String>, updated: List<String>): CompletableFuture<Unit> =
-        links.future { updateEntityTypes(resourceId, current, updated) }
+    override fun updateEntityTypesFuture(resourceId: ResourceId, current: List<String>, updated: List<String>, instrument: List<Instrument>?): CompletableFuture<Unit> =
+        links.future { updateEntityTypes(resourceId, current, updated, instrument) }
 
     /**
      * Delegate the annotating of a resource, as a `mark` job: its progress,

@@ -11,7 +11,7 @@ import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** A persisted event as a history reply carries it: the stored event, and the agent its `userId` identifies. The agent is derived when the reply is made — the DID read into a Person or a Software agent, and a Person's name filled in from the knowledge base's profiles — and is stored nowhere. A Person the record does not name carries no `name`. */
+/** A persisted event as a history reply carries it: the stored event, and the agent its `userId` identifies. The agent is derived when the reply is made — the DID read into a Person or a Software agent, and its `name` filled in from the knowledge base's profiles — and is stored nowhere. An agent with no profile carries no `name`. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -25,6 +25,8 @@ public data class AttributedEvent(
     /** DID of the user who triggered the event */
     @get:JvmExposeBoxed
     public val userId: UserId,
+    /** What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     /** Resource this event affects (absent for system events) */
     @get:JvmExposeBoxed
     public val resourceId: ResourceId? = null,
@@ -47,12 +49,15 @@ public data class AttributedEvent(
         private val metadata: EventMetadata,
         private val agent: Agent,
     ) {
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var resourceId: ResourceId? = null
+
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
         @JvmExposeBoxed
         public fun resourceId(resourceId: ResourceId?): Builder = apply { this.resourceId = resourceId }
 
-        public fun build(): AttributedEvent = AttributedEvent(id = id, type = type, timestamp = timestamp, userId = userId, resourceId = resourceId, version = version, payload = payload, metadata = metadata, agent = agent)
+        public fun build(): AttributedEvent = AttributedEvent(id = id, type = type, timestamp = timestamp, userId = userId, instrument = instrument, resourceId = resourceId, version = version, payload = payload, metadata = metadata, agent = agent)
     }
 
     public companion object {

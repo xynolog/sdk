@@ -13,9 +13,10 @@
  * the refusal is the runtime's own. `fetch` is stubbed, since nothing is to
  * be sent.
  *
- * Nor is an emit made of a payload that holds a NaN or an infinity, which
- * JSON has no text for: its writing refuses it, as a `TypeError`, as
- * `JSON.stringify` refuses any payload that does not encode.
+ * Nor is an emit made of a payload that holds a NaN or an infinity, or an
+ * upload that states one, which JSON has no text for: its writing refuses it,
+ * as a `TypeError`, as `JSON.stringify` refuses any payload that does not
+ * encode.
  */
 import util from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,7 @@ import {
   jobId,
   resourceId,
   type EventMap,
+  type PutRepresentationRequest,
   type XynologError,
   DEFAULT_TRANSPORT_TIMING,
 } from '@xynolog/core';
@@ -255,7 +257,7 @@ describe('a request of an address that carries a credential', () => {
   });
 });
 
-describe('an emit of a payload that holds a number with no finite value', () => {
+describe('an emit or an upload that holds a number with no finite value', () => {
   const NON_FINITE = [NaN, Infinity, -Infinity];
   const refusal = (member: string, held: number): TypeError =>
     new TypeError(
@@ -281,7 +283,7 @@ describe('an emit of a payload that holds a number with no finite value', () => 
   );
 
   it.each(NON_FINITE)(
-    "is refused, and not sent, for an open payload's number of %s",
+    "is refused, and not sent, for a command's instrument set to %s",
     async (held) => {
       const transport = transportWith(AccessToken('a-token'));
       const payload: EventMap['yield:create'] = {
@@ -290,15 +292,45 @@ describe('an emit of a payload that holds a number with no finite value', () => 
         contentChecksum: 'sha256-0',
         byteSize: 1,
         format: ContentFormat('text/markdown'),
-        generator: {
-          '@type': 'Software',
-          parameters: { sampling: [{ temperature: held }] },
-        },
+        instrument: [{ name: 'gemma3:27b', settings: { temperature: held } }],
       };
 
       await expect(transport.emit('yield:create', payload)).rejects.toThrow(
         refusal('temperature', held),
       );
+      expect(asked()).toEqual([]);
+    },
+  );
+
+  it.each(NON_FINITE)(
+    'is refused, and not sent, for the instrument of an upload, of its further file or of an added file, set to %s',
+    async (held) => {
+      const content = new HttpContentTransport(
+        transportWith(AccessToken('a-token')),
+      );
+      const instrument = [
+        { name: 'gemma3:27b', settings: { temperature: held } },
+      ];
+      const picture = {
+        name: 'A sketch',
+        file: new Blob(['a picture']),
+        format: 'image/png',
+        storageUri: 'file://sketch.png',
+      };
+      const drawing: PutRepresentationRequest = {
+        file: new Blob(['strokes']),
+        format: 'application/vnd.apple.drawing',
+        rel: 'source',
+        storageUri: 'file://sketch.drawing',
+        instrument,
+      };
+
+      for (const uploading of [
+        () => content.putBinary({ ...picture, instrument }),
+        () => content.putBinary({ ...picture, representations: [drawing] }),
+        () => content.putRepresentation(RESOURCE, drawing),
+      ])
+        await expect(uploading()).rejects.toThrow(refusal('temperature', held));
       expect(asked()).toEqual([]);
     },
   );

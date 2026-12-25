@@ -456,7 +456,7 @@ describe('the complete worker of the xynolog-worker skill', () => {
     await gateway?.close();
   });
 
-  it("says what it is called, claims as its agent, commits a highlight it built, says the job's lifecycle, claims again, and stops when it is told to", async () => {
+  it("claims as its agent, commits a highlight it built, says the job's lifecycle, claims again, and stops when it is told to", async () => {
     expect(PROGRAMS, 'the skill shows one TypeScript program').toHaveLength(1);
     const [program] = PROGRAMS;
     for (const imported of program.matchAll(/from '@xynolog\/([a-z-]+)'/g)) {
@@ -554,18 +554,15 @@ describe('the complete worker of the xynolog-worker skill', () => {
         channels().filter((channel) => channel === 'job:claim').length === 2,
     );
     expect(channels()).toEqual([
-      'principal:profile',
       'job:claim',
       'job:start',
       'mark:commit',
       'job:complete',
       'job:claim',
     ]);
-    const [profiled, claim, start, commit, complete] = standing.emitted.map(
+    const [claim, start, commit, complete] = standing.emitted.map(
       (emit) => emit.payload,
     );
-    // Before it claims, it says it is called by its client id.
-    expect(profiled).toEqual({ name: 'my-worker' });
     expect(claim).toEqual({
       accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
     });
@@ -576,9 +573,11 @@ describe('the complete worker of the xynolog-worker skill', () => {
       jobType: 'mark',
       attempt: 1,
     };
-    expect(start).toEqual(identity);
+    // What it did the job with, which its start, its commit and its completion each say.
+    const instrument = [{ name: 'gemma3:4b', provider: 'ollama' }];
+    expect(start).toEqual({ ...identity, instrument });
 
-    // It commits the one highlight, for the job: of the sentence its stand-in model quoted, as the text has it, made by the agent it works as.
+    // It commits the one highlight, for the job: of the sentence its stand-in model quoted, as the text has it.
     expect([member(commit, 'resourceId'), member(commit, 'jobId')]).toEqual([
       'res-1',
       'job-1',
@@ -593,15 +592,19 @@ describe('the complete worker of the xynolog-worker skill', () => {
     expect(member(highlight, 'target')).toEqual(
       member(member(stated, 'annotation'), 'target'),
     );
-    expect(member(highlight, 'generator')).toEqual({
-      '@type': 'Software',
-      '@id': DID,
-      provider: 'ollama',
-      model: 'gemma3:4b',
-    });
+    // What it was made with is said beside it. The highlight itself says neither that nor who made it.
+    expect(member(commit, 'instrument')).toEqual(instrument);
+    for (const unsaid of [
+      'generator',
+      'creator',
+      'wasAttributedTo',
+      'instrument',
+    ])
+      expect(highlight).not.toHaveProperty(unsaid);
     // And it reports what it proposed and what the record holds, established by the record's acknowledgement.
     expect(complete).toEqual({
       ...identity,
+      instrument,
       result: { found: 1, persisted: 1 },
       durability: 'acknowledged',
     });

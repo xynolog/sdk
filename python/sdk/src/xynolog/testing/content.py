@@ -18,6 +18,7 @@ from contextlib import closing, suppress
 from dataclasses import dataclass
 from typing import Final, final, override
 
+from xynolog._instrument import carried
 from xynolog._produced import SourceFailed, opening, produced, read, unsent
 from xynolog.errors import TransportError
 from xynolog.identifiers import ResourceId
@@ -30,6 +31,7 @@ from xynolog.types import (
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
+    Instrument,
     ProducedBytes,
     PutBinaryRequest,
     PutRepresentationRequest,
@@ -185,7 +187,14 @@ class _Held:
     data: bytes
 
 
-def _held(data: bytes, media_type: str, rel: RepresentationRel, storage_uri: str | None, language: str | None) -> _Held:
+def _held(
+    data: bytes,
+    media_type: str,
+    rel: RepresentationRel,
+    storage_uri: str | None,
+    language: str | None,
+    instrument: Sequence[Instrument] | None,
+) -> _Held:
     return _Held(
         stated(
             Representation(
@@ -195,6 +204,7 @@ def _held(data: bytes, media_type: str, rel: RepresentationRel, storage_uri: str
                 language=language or None,
                 checksum=_checksum_of(data),
                 byte_size=len(data),
+                instrument=carried(instrument),
             )
         ),
         data,
@@ -216,7 +226,7 @@ class InMemoryContent(ContentTransport):
 
     def seed(self, resource_id: ResourceId, content: ResourceRepresentation) -> None:
         """Store `content` as the display of `resource_id`."""
-        self._displays[resource_id] = _held(content.data, content.content_type, "display", None, None)
+        self._displays[resource_id] = _held(content.data, content.content_type, "display", None, None, None)
 
     def seed_graph(self, resource_id: ResourceId, graph: GetResourceResponse) -> None:
         """Store `graph` as the description of `resource_id`."""
@@ -257,7 +267,7 @@ class InMemoryContent(ContentTransport):
         checksum = _checksum_of(data)
         held = self._file(resource_id, checksum)
         if held is None:
-            held = _held(data, request.format, request.rel, request.storage_uri, request.language)
+            held = _held(data, request.format, request.rel, request.storage_uri, request.language, request.instrument)
             self._further[resource_id, checksum] = held
         return held.representation
 
@@ -269,7 +279,7 @@ class InMemoryContent(ContentTransport):
             further = request.representations or []
             data, *others = await _uploaded(request.name, [request.file, *(each.file for each in further)], report)
             resource_id = ResourceId(f"test-content-{len(self._displays) + 1}")
-            self._displays[resource_id] = _held(data, request.format, "display", request.storage_uri, request.language)
+            self._displays[resource_id] = _held(data, request.format, "display", request.storage_uri, request.language, request.instrument)
             for each, its in zip(further, others, strict=True):
                 self._add(resource_id, each, its)
             self._calls.append(PutBinary(request, data, tuple(others)))

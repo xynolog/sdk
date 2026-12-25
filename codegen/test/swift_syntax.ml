@@ -16,6 +16,17 @@ let file decls =
     decls;
   }
 
+let parameter name type_ = { S.label = None; name; type_; default = None }
+let resource_id = parameter "resourceId" (S.Named "ResourceId")
+let strings = S.Array_of (S.Named "String")
+
+let instrument =
+  parameter "instrument" (S.Optional (S.Array_of (S.Named "Instrument")))
+
+let requirement name params =
+  decl []
+    (S.Requirement { name; params; async = true; throws = true; result = None })
+
 let snippets =
   [
     ( "keywords",
@@ -240,6 +251,69 @@ let snippets =
                      };
                  }) );
         ] );
+    ( "effects",
+      file
+        [
+          ( S.Blank,
+            decl [ "public" ]
+              (S.Protocol
+                 {
+                   name = "Mark";
+                   inherits = [ S.Named "Sendable" ];
+                   members =
+                     [
+                       requirement "archive" [ resource_id; instrument ];
+                       requirement "delete"
+                         [
+                           resource_id;
+                           parameter "annotationId" (S.Named "AnnotationId");
+                           instrument;
+                         ];
+                       requirement "each"
+                         [
+                           parameter "work"
+                             (S.Escaping
+                                (S.Function
+                                   {
+                                     sendable = true;
+                                     params = [ S.Named "ResourceId"; strings ];
+                                     async_ = true;
+                                     throws = true;
+                                     result = S.Named "Void";
+                                   }));
+                         ];
+                     ];
+                 }) );
+          ( S.Blank,
+            decl []
+              (S.Extension
+                 {
+                   name = "Mark";
+                   inherits = [];
+                   where_ = [];
+                   layout = S.Lines;
+                   members =
+                     [
+                       decl [ "public" ]
+                         (S.Func
+                            {
+                              name = "updateEntityTypes";
+                              generics = [];
+                              params =
+                                [
+                                  resource_id;
+                                  parameter "current" strings;
+                                  parameter "updated" strings;
+                                ];
+                              async = true;
+                              throws = true;
+                              result = None;
+                              body =
+                                { layout = S.Lines; stmts = [ S.Expr S.Nil ] };
+                            });
+                     ];
+                 }) );
+        ] );
   ]
 
 let expected =
@@ -289,6 +363,26 @@ func check(_ text: String) throws {
     throw Failure()
   }
   print(first)
+}
+|}
+    );
+    ( "effects",
+      {|// Banner.
+import Foundation
+
+public protocol Mark: Sendable {
+  func archive(resourceId: ResourceId, instrument: [Instrument]?) async throws
+  func delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: [Instrument]?)
+    async throws
+  func each(work: @escaping @Sendable (ResourceId, [String]) async throws -> Void) async throws
+}
+
+extension Mark {
+  public func updateEntityTypes(resourceId: ResourceId, current: [String], updated: [String])
+    async throws
+  {
+    nil
+  }
 }
 |}
     );

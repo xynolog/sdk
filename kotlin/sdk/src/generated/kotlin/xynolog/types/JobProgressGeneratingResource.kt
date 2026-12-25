@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** The model is generating the resource. */
+/** The resource is being generated. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

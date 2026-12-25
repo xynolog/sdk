@@ -40,6 +40,7 @@ use crate::types::GetAnnotationHistoryResponse;
 use crate::types::GetReferencedByResponse;
 use crate::types::GetResourceResponse;
 use crate::types::HealthResponse;
+use crate::types::Instrument;
 use crate::types::Job;
 use crate::types::JobId;
 use crate::types::JobListRequest;
@@ -77,14 +78,17 @@ pub trait FrameNamespace {
     fn add_entity_type(
         &self,
         r#type: &str,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn add_entity_types(
         &self,
         types: Vec<String>,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn add_tag_schema(
         &self,
         schema: TagSchema,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
 }
 
@@ -153,25 +157,30 @@ pub trait MarkNamespace {
     fn annotation(
         &self,
         input: CreateAnnotationRequest,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<MarkCreateOkResponse, XynologError>> + Send;
     fn delete(
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn archive(
         &self,
         resource_id: &ResourceId,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn unarchive(
         &self,
         resource_id: &ResourceId,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn update_entity_types(
         &self,
         resource_id: &ResourceId,
         current: Vec<String>,
         updated: Vec<String>,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn delegate(
         &self,
@@ -195,6 +204,7 @@ pub trait BindNamespace {
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
         operations: Vec<BindBodyOperation>,
+        instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn initiate(&self, input: BindInitiateCommand) -> Result<(), XynologError>;
     fn report_body_error(&self, input: ResourceErrorEvent) -> Result<(), XynologError>;

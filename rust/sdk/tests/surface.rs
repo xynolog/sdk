@@ -31,8 +31,8 @@ use xynolog::testing::{
 };
 use xynolog::transport::Frame;
 use xynolog::types::{
-    Envelope, GatherAnnotationOptions, PutBinaryRequest, PutRepresentationRequest, ResourceId,
-    byte_source_of,
+    CreateFromTokenOptions, Envelope, GatherAnnotationOptions, Instrument, PutBinaryRequest,
+    PutRepresentationRequest, ResourceId, byte_source_of,
 };
 
 /// The table's fixtures, by name. Each is named here: a fixture the table
@@ -159,6 +159,7 @@ fn representation(stated: &Value) -> PutRepresentationRequest {
         rel: stated.typed("rel"),
         storage_uri: stated.text("storageUri"),
         language: stated.optional_text("language"),
+        instrument: stated.given("instrument"),
     }
 }
 
@@ -183,12 +184,20 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
     match (namespace, method) {
         ("frame", "addEntityType") => {
             let entity_type = args.text("type");
-            go!(client.frame.add_entity_type(&entity_type))
+            go!(client
+                .frame
+                .add_entity_type(&entity_type, args.given("instrument")))
         }
         ("frame", "addEntityTypes") => {
-            go!(client.frame.add_entity_types(args.typed("types")))
+            go!(client
+                .frame
+                .add_entity_types(args.typed("types"), args.given("instrument")))
         }
-        ("frame", "addTagSchema") => go!(client.frame.add_tag_schema(args.typed("schema"))),
+        ("frame", "addTagSchema") => {
+            go!(client
+                .frame
+                .add_tag_schema(args.typed("schema"), args.given("instrument")))
+        }
 
         ("browse", "resource") => go!(client
             .browse
@@ -276,27 +285,38 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 .resource_viewed(&as_id(&args.text("resourceId")))
         ),
 
-        ("mark", "annotation") => go!(client.mark.annotation(args.typed("input"))),
-        ("mark", "delete") => {
-            let (resource_id, annotation_id) = (args.text("resourceId"), args.text("annotationId"));
+        ("mark", "annotation") => {
             go!(client
                 .mark
-                .delete(&as_id(&resource_id), &as_id(&annotation_id)))
+                .annotation(args.typed("input"), args.given("instrument")))
+        }
+        ("mark", "delete") => {
+            let (resource_id, annotation_id) = (args.text("resourceId"), args.text("annotationId"));
+            go!(client.mark.delete(
+                &as_id(&resource_id),
+                &as_id(&annotation_id),
+                args.given("instrument")
+            ))
         }
         ("mark", "archive") => {
             let resource_id = args.text("resourceId");
-            go!(client.mark.archive(&as_id(&resource_id)))
+            go!(client
+                .mark
+                .archive(&as_id(&resource_id), args.given("instrument")))
         }
         ("mark", "unarchive") => {
             let resource_id = args.text("resourceId");
-            go!(client.mark.unarchive(&as_id(&resource_id)))
+            go!(client
+                .mark
+                .unarchive(&as_id(&resource_id), args.given("instrument")))
         }
         ("mark", "updateEntityTypes") => {
             let resource_id = args.text("resourceId");
             go!(client.mark.update_entity_types(
                 &as_id(&resource_id),
                 args.typed("current"),
-                args.typed("updated")
+                args.typed("updated"),
+                args.given("instrument")
             ))
         }
         ("mark", "delegate") => {
@@ -321,7 +341,8 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client.bind.body(
                 &as_id(&resource_id),
                 &as_id(&annotation_id),
-                args.typed("operations")
+                args.typed("operations"),
+                args.given("instrument")
             ))
         }
         ("bind", "initiate") => signal!(client.bind.initiate(args.typed("input"))),
@@ -401,7 +422,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 source_resource_id: None,
                 generation_prompt: None,
                 originated_from: None,
-                generator: None,
+                instrument: data.given("instrument"),
                 job_id: None,
                 is_draft: None,
                 clone_token: None,
@@ -434,11 +455,14 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
         }
         ("yield", "createFromToken") => {
             let options = Args(object(&args.0["options"]));
-            let options = xynolog::types::CreateFromTokenOptions::new(
-                options.text("token"),
-                options.text("name"),
-                options.text("content"),
-            );
+            let options = CreateFromTokenOptions {
+                instrument: options.given("instrument"),
+                ..CreateFromTokenOptions::new(
+                    options.text("token"),
+                    options.text("name"),
+                    options.text("content"),
+                )
+            };
             go!(client.yield_.create_from_token(options))
         }
         ("yield", "clone") => signal!(client.yield_.clone()),
@@ -566,6 +590,13 @@ fn read_of(resource_id: &ResourceId, checksum: Option<&str>) -> Value {
     given
 }
 
+/// State in `given` what an upload says a file was made with, when it says.
+fn state_instrument(given: &mut Value, instrument: &Option<Vec<Instrument>>) {
+    if let Some(instrument) = instrument {
+        object_of(given).insert("instrument".to_owned(), json!(instrument));
+    }
+}
+
 /// What an upload of a file beside a resource's display was given.
 fn sent_as(request: &PutRepresentationRequest, bytes: &[u8]) -> Value {
     let mut given = json!({
@@ -577,6 +608,7 @@ fn sent_as(request: &PutRepresentationRequest, bytes: &[u8]) -> Value {
     if let Some(language) = &request.language {
         object_of(&mut given).insert("language".to_owned(), json!(language));
     }
+    state_instrument(&mut given, &request.instrument);
     given
 }
 
@@ -614,6 +646,7 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
                 "format": request.format,
                 "storageUri": request.storage_uri,
             });
+            state_instrument(&mut given, &request.instrument);
             if let Some(token) = &request.clone_token {
                 object_of(&mut given).insert("cloneToken".to_owned(), json!(token));
             }

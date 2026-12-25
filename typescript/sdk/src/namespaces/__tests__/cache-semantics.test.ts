@@ -44,6 +44,7 @@ import type { IContentTransport } from '@xynolog/core';
 import type { Annotation } from '@xynolog/core';
 import type { ResourceDescriptor } from '@xynolog/core';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
+import { madeBy } from '../../__tests__/fixtures/made-by';
 
 const TEST_USER_ID = 'did:web:test:users:test' as UserId;
 const TEST_METADATA = { sequenceNumber: 1 } as EventMetadata;
@@ -107,6 +108,7 @@ function fakeYieldCreated(
       name: `Imported ${rId}`,
       format: ContentFormat('text/plain'),
       contentChecksum: 'sha256-test',
+      ...madeBy(TEST_USER_ID),
     },
     metadata: TEST_METADATA,
   };

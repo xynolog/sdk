@@ -47,14 +47,13 @@ from xynolog.model import WireModel, json_text, written
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     AddRepresentationResponse,
-    Agent,
     AnchoredTextAnswer,
     ByteSource,
     ByteStream,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
-    OneOrMoreAgents,
+    Instrument,
     ProducedBytes,
     PutBinaryRequest,
     PutRepresentationRequest,
@@ -73,8 +72,6 @@ __all__ = ["HttpContentTransport", "form_of"]
 # How much of an upload's body is handed to the connection at a time: the grain its progress is reported in.
 _UPLOAD_PIECE_BYTES: Final = 64 * 1024
 
-_AGENT: Final = TypeAdapter[Agent](Agent)
-_AGENTS: Final = TypeAdapter[list[Agent]](list[Agent])
 _NAMES: Final = TypeAdapter[list[str]](list[str])
 _ANCHORED_TEXT: Final = TypeAdapter[AnchoredTextAnswer](AnchoredTextAnswer)
 
@@ -83,12 +80,9 @@ def _flag(value: bool | None) -> str | None:
     return None if value is None else "true" if value else "false"
 
 
-def _generated_by(generator: OneOrMoreAgents | None) -> str | None:
-    if generator is None:
-        return None
-    if isinstance(generator, list):
-        return json_text(_AGENTS.dump_python(generator, mode="json", by_alias=True, exclude_unset=True))
-    return json_text(_AGENT.dump_python(generator, mode="json", by_alias=True, exclude_unset=True))
+def _made_with(instrument: Sequence[Instrument] | None) -> str | None:
+    """What a file was made with, as its field holds it: the JSON text of what was given, an empty list's too."""
+    return None if instrument is None else json_text([written(thing) for thing in instrument])
 
 
 def _texts_of(request: PutRepresentationRequest) -> dict[str, str]:
@@ -101,6 +95,7 @@ def _texts_of(request: PutRepresentationRequest) -> dict[str, str]:
         "rel": request.rel,
         "storage_uri": request.storage_uri,
         "language": request.language or None,
+        "instrument": _made_with(request.instrument),
     }
     return {name: value for name, value in said.items() if value is not None}
 
@@ -126,7 +121,7 @@ def form_of(request: PutBinaryRequest) -> dict[str, str]:
         "source_resource_id": request.source_resource_id,
         "generation_prompt": request.generation_prompt or None,
         "originated_from": None if request.originated_from is None else json_text(written(request.originated_from)),
-        "generator": _generated_by(request.generator),
+        "instrument": _made_with(request.instrument),
         "job_id": request.job_id,
         "is_draft": _flag(request.is_draft),
         "clone_token": request.clone_token or None,

@@ -62,6 +62,27 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as `ArchivistMessagesHttpRepresentationPlaceTaken`,
   and for its refusal of new content sent to another place than the display's
   (protocol#277).
+- `api.Instrument` (protocol#279): one thing an act was done with, such as a
+  model, a text extractor, an application or a pen. It has a `Name`, and may
+  have a `Provider`, a `Version` and `Settings`: numbers, texts, and true or
+  false, under names of the writer's choosing. It is the caller's own word,
+  which the knowledge base records beside who acted, and never checks. An
+  `api.Annotation`, an `api.ResourceDescriptor` and an `api.Representation`
+  have the `Instrument` of the act that made them, and an
+  `api.StoredEventResponse` its own.
+- The calls that record something take an `instrument`, last, nil for none:
+  `Frame.AddEntityType`, `Frame.AddEntityTypes`, `Frame.AddTagSchema`,
+  `Mark.Annotation`, `Mark.Delete`, `Mark.Archive`, `Mark.Unarchive`,
+  `Mark.UpdateEntityTypes` and `Bind.Body`, and a held job's `Start`, `Commit`,
+  `Complete` and `Fail`. An upload states one as `api.PutBinaryRequest`'s
+  `Instrument`, each further file its own as `api.PutRepresentationRequest`'s,
+  and a clone as `api.CreateFromTokenOptions`'. Each call says its own, and
+  none is kept for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and `upload` commands take an
+  `instrument`, and so does each of their `representations`. The worker
+  conformance driver's `start`, `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `protocoldata.BusRegistry` gains `Instrument`.
 
 ### Changed
 
@@ -143,6 +164,47 @@ the coming release's, and gathers its changes as they land.
   letter a to z and no digit, whose clone would be stored under the extension
   alone, such as `.md`. `servicetexts` gains the words of the refusal,
   `ArchivistMessagesRefusalsStorageUriHidden`.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `RequestHeaderRange`, `RequestHeaderIfRange`, `ResponseHeaderAcceptRanges`,
+  `ResponseHeaderContentLength` and `ResponseHeaderContentRange` name its
+  headers, and `servicetexts` gains the words of the refusal,
+  `ArchivistMessagesHttpContentRangeNotSatisfiable`.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `annotations.OfSpan` and `annotations.OfResource`, which
+  `AnnotationOfSpan` and `AnnotationOfResource` build from, have no
+  `Generator`, nor do `api.PutBinaryRequest` and `api.YieldCreateCommand`. An
+  annotation that states a `Creator`, a `Generator`, a `WasAttributedTo` or an
+  `Instrument` of its own is refused. What a generator's `Provider`, `Model`
+  and `Parameters` said, an `api.Instrument` says in its `Provider`, `Name` and
+  `Settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `api.AgentSoftware` has no `Provider`, `Model` or `Parameters`, and
+  `api.AgentPerson` no `Nickname`, `Email`, `EmailSha1` or `Homepage`; neither
+  has `AdditionalProperties`. `api.AgentOrganization` is gone. An agent's `Id`
+  is required. The `Generator` of an `api.Annotation`, an
+  `api.ResourceDescriptor` and an `api.ResourceCreatedPayload` is one
+  `api.Agent`, never a list, and an `api.ResourceClonedPayload` has one; both
+  payloads always state `Generator`, `Creator` and `WasAttributedTo`. This SDK
+  refuses an agent that has any other member, as a log written by an earlier
+  release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: `bus.PrincipalProfile`, `bus.SessionJoined` and
+  `bus.SessionLeft` are each a `bus.Of`, no longer a `bus.Emittable`, so `Emit`
+  does not take them, and `bus.ChannelSchemas` names no schema for them. A
+  worker's account needs the role `xynolog-worker` alone.
+- **Breaking:** every caller of a call that takes an `instrument` states it,
+  nil for none. A type of a caller's own that implements `FrameNamespace`,
+  `MarkNamespace` or `BindNamespace` must take it too.
+- `servicetexts.ArchivistMessagesRefusalsAnnotationWithProvenance` takes the
+  place of `ArchivistMessagesRefusalsAnnotationWithCreator`,
+  `ArchivistMessagesRefusalsExecutorNotSoftware`,
+  `ArchivistMessagesRefusalsGeneratorNotExecutor`,
+  `ArchivistMessagesRefusalsMultiAgentAnnotation` and
+  `ArchivistMessagesRefusalsMultiAgentCreate`.
 
 ## 0.8.4
 

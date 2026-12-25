@@ -98,7 +98,7 @@ public static class BusChannels
         ["frame:tag-schema-add-ok"] = null,
         ["frame:tag-schema-add-failed"] = "CommandError",
         ["principal:profiled"] = null,
-        ["principal:profile"] = "PrincipalProfileCommand",
+        ["principal:profile"] = null,
         ["mark:requested"] = "MarkRequestedEvent",
         ["mark:submit"] = "MarkSubmitEvent",
         ["mark:delegate-timeout"] = null,
@@ -227,8 +227,8 @@ public static class BusChannels
         ["smelt:rebuild-anchors-ok"] = null,
         ["smelt:rebuild-anchors-failed"] = null,
         ["bus:resume-gap"] = null,
-        ["session:joined"] = "SessionJoinedEvent",
-        ["session:left"] = "SessionLeftEvent",
+        ["session:joined"] = null,
+        ["session:left"] = null,
     };
     public static BusChannel<StoredEventResponse> YieldCreated { get; } = new("yield:created", false);
     public static BusChannel<StoredEventResponse> YieldCloned { get; } = new("yield:cloned", false);

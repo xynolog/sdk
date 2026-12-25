@@ -17,6 +17,7 @@ import {
 import type { Bus, IContentTransport } from '@xynolog/core';
 import { isReportedJobResult, isYieldJobResult } from '@xynolog/core';
 import { UploadObservable, type DelegationObservable } from '../awaitable';
+import { doneWith } from '../instrument';
 import { delegated, type DelegatedVerb } from './delegation';
 import { deriveStallDeadlineMs } from './generation-stall';
 import { signal } from './signal';
@@ -221,6 +222,7 @@ export class Yield implements YieldNamespace {
       format,
       storageUri: deriveStorageUri(options.name, format),
       cloneToken: options.token,
+      ...doneWith(options.instrument),
       ...(options.archiveOriginal !== undefined
         ? { archiveOriginal: options.archiveOriginal }
         : {}),

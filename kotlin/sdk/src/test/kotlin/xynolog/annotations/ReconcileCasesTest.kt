@@ -14,7 +14,6 @@ import xynolog.PROTOCOL
 import xynolog.identifiers.ResourceId
 import xynolog.protocoldata.AnnotationsReconcileCasesCasesItem
 import xynolog.protocoldata.ProtocolData
-import xynolog.types.AgentSoftware
 import xynolog.types.AnchorMethod
 import xynolog.types.AnnotationTarget
 import xynolog.types.MatchQuality
@@ -92,7 +91,7 @@ class ReconcileCasesTest {
     fun aReconciledSpanIsOneTheBuilderTakesAsItIs(): List<DynamicTest> = cases.filter { it.reconciled is JsonObject }.map { case ->
         DynamicTest.dynamicTest(case.why) {
             val span = checkNotNull(reconcile(case.text, quoted(case))).toTextSpan()
-            val built = annotationOfSpan(case.text, span, ResourceId("res-1"), Motivation.Highlighting, AgentSoftware(name = "ollama gemma3"))
+            val built = annotationOfSpan(case.text, span, ResourceId("res-1"), Motivation.Highlighting)
             val quote = checkNotNull(textQuoteSelector(checkNotNull((built.target as AnnotationTarget).selector)))
             assertEquals(Triple(span.exact, span.prefix, span.suffix), Triple(quote.exact, quote.prefix, quote.suffix))
         }

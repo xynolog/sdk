@@ -43,7 +43,11 @@ function referenceAnnotation(): Annotation {
     id: 'ref-1' as AnnotationId,
     type: 'Annotation',
     motivation: 'linking',
-    creator: { '@type': 'Person', name: 'user@example.com' },
+    creator: {
+      '@type': 'Person',
+      '@id': 'did:web:example.com:users:user%40example.com',
+      name: 'user@example.com',
+    },
     created: '2026-07-14T00:00:00Z',
     target: {
       source: 'res-1',

@@ -1147,7 +1147,7 @@ async fn a_closed_client_delivers_nothing_and_refuses_what_is_asked_of_it() {
         .expect("a closed client's signal is written, and published nowhere");
     let refusal = client
         .frame
-        .add_entity_type("Person")
+        .add_entity_type("Person", None)
         .await
         .expect_err("a closed client asks nothing");
     assert_eq!(

@@ -102,16 +102,16 @@ let tools : tool list =
            index. Required so every producer labels its answer; a UI can \
            render semantic results as a different kind of page ('no title \
            matches, but these documents discuss \
-           it').\",\"type\":\"string\",\"enum\":[\"lexical\",\"semantic\"]}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\",\"matchKind\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+           it').\",\"type\":\"string\",\"enum\":[\"lexical\",\"semantic\"]}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\",\"matchKind\"],\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -121,37 +121,45 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -205,7 +213,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -225,14 +240,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -298,16 +321,16 @@ let tools : tool list =
          begins.\",\"type\":\"integer\",\"default\":0,\"minimum\":0,\"maximum\":9007199254740991}},\"additionalProperties\":false}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+          "{\"type\":\"object\",\"properties\":{\"resources\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceDescriptor\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resources\",\"total\",\"offset\",\"limit\"],\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -317,37 +340,45 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -401,7 +432,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -421,14 +459,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -499,16 +545,16 @@ let tools : tool list =
         Some
           "{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"text\":{\"description\":\"The \
            resource's text, when `withText` asked for \
-           it.\",\"type\":\"string\"}},\"required\":[\"resource\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+           it.\",\"type\":\"string\"}},\"required\":[\"resource\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -518,37 +564,45 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -602,7 +656,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -622,14 +683,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -695,16 +764,16 @@ let tools : tool list =
          under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"annotations\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+          "{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"annotations\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -714,30 +783,21 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
            context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
@@ -760,22 +820,28 @@ let tools : tool list =
            MADE \226\128\148 the authoring moment, carried from the event that \
            created it. Not when a projection happened to write it: a store \
            that rebuilds from the log must preserve this value, never restamp \
-           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
-           Annotation generator \226\128\148 the Software peer that produced \
-           the annotation, when software did. Absent for a person's own \
-           annotation. An emitter may supply it to carry the model's \
-           parameters, but its identity must be the emitter's own: the \
-           knowledge base refuses a generator naming anyone else, and supplies \
-           it from the verified emitter when omitted. One producer per write \
-           \226\128\148 a write carrying the array form is \
-           refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
+           Annotation generator \226\128\148 who made the annotation: the \
+           verified emitter of the write, a person or software alike. DERIVED \
+           by the knowledge base at write time, never accepted from an emitter \
+           (a payload carrying it is refused). It is the `creator` too, unless \
+           one agent asked for the work and another did it. What the maker \
+           used is \
+           `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
            wasAttributedTo \226\128\148 every party responsible for this \
-           annotation, DERIVED by the knowledge base from `creator` and the \
-           verified executor of the write: `[creator, generator]` when one \
-           agent requested the work and software produced it; collapsed to the \
-           one agent when requester and producer are the same. Never accepted \
-           from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           annotation, DERIVED by the knowledge base from `creator` and \
+           `generator`: `[creator, generator]` when one agent asked for the \
+           work and another did it; collapsed to the one agent when they are \
+           the same. Never accepted from an \
+           emitter.\"},\"instrument\":{\"description\":\"What the annotation \
+           was made with, each thing by its name, as the write that made it \
+           states: its maker's own word, which nothing checks. What a later \
+           act was done with, an edit of the body among them, is on that act's \
+           own event and never here. Set by the knowledge base from the event \
+           that made the annotation: a write states it beside the annotation, \
+           and one that carries it here is refused. Xynolog's own member: the \
+           Web Annotation model has none for \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -818,7 +884,24 @@ let tools : tool list =
            fragment identifier (e.g., 'page=1&viewrect=100,200,50,30' for \
            PDF)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\"]}},\"required\":[\"type\",\"value\"]},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
@@ -917,16 +1000,16 @@ let tools : tool list =
            AnnotationId of the annotation whose context was \
            gathered\"},\"response\":{\"$ref\":\"#/$defs/GatheredContext\",\"description\":\"The \
            gathered annotation context (unified GatheredContext, \
-           focus.kind:'annotation')\"}},\"required\":[\"annotationId\",\"response\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+           focus.kind:'annotation')\"}},\"required\":[\"annotationId\",\"response\"],\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -936,30 +1019,21 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
            context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
@@ -982,22 +1056,28 @@ let tools : tool list =
            MADE \226\128\148 the authoring moment, carried from the event that \
            created it. Not when a projection happened to write it: a store \
            that rebuilds from the log must preserve this value, never restamp \
-           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
-           Annotation generator \226\128\148 the Software peer that produced \
-           the annotation, when software did. Absent for a person's own \
-           annotation. An emitter may supply it to carry the model's \
-           parameters, but its identity must be the emitter's own: the \
-           knowledge base refuses a generator naming anyone else, and supplies \
-           it from the verified emitter when omitted. One producer per write \
-           \226\128\148 a write carrying the array form is \
-           refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
+           Annotation generator \226\128\148 who made the annotation: the \
+           verified emitter of the write, a person or software alike. DERIVED \
+           by the knowledge base at write time, never accepted from an emitter \
+           (a payload carrying it is refused). It is the `creator` too, unless \
+           one agent asked for the work and another did it. What the maker \
+           used is \
+           `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
            wasAttributedTo \226\128\148 every party responsible for this \
-           annotation, DERIVED by the knowledge base from `creator` and the \
-           verified executor of the write: `[creator, generator]` when one \
-           agent requested the work and software produced it; collapsed to the \
-           one agent when requester and producer are the same. Never accepted \
-           from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           annotation, DERIVED by the knowledge base from `creator` and \
+           `generator`: `[creator, generator]` when one agent asked for the \
+           work and another did it; collapsed to the one agent when they are \
+           the same. Never accepted from an \
+           emitter.\"},\"instrument\":{\"description\":\"What the annotation \
+           was made with, each thing by its name, as the write that made it \
+           states: its maker's own word, which nothing checks. What a later \
+           act was done with, an edit of the body among them, is on that act's \
+           own event and never here. Set by the knowledge base from the event \
+           that made the annotation: a write states it beside the annotation, \
+           and one that carries it here is refused. Xynolog's own member: the \
+           Web Annotation model has none for \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -1129,7 +1209,24 @@ let tools : tool list =
            view was missing at build \
            time\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types on the \
-           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
            (optionally bidirectional) edges. The flat views the matcher and \
@@ -1204,7 +1301,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1224,14 +1328,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -1364,16 +1476,16 @@ let tools : tool list =
          under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
-          "{\"type\":\"object\",\"properties\":{\"context\":{\"$ref\":\"#/$defs/GatheredContext\"}},\"required\":[\"context\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+          "{\"type\":\"object\",\"properties\":{\"context\":{\"$ref\":\"#/$defs/GatheredContext\"}},\"required\":[\"context\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -1383,30 +1495,21 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
            context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
@@ -1429,22 +1532,28 @@ let tools : tool list =
            MADE \226\128\148 the authoring moment, carried from the event that \
            created it. Not when a projection happened to write it: a store \
            that rebuilds from the log must preserve this value, never restamp \
-           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
-           Annotation generator \226\128\148 the Software peer that produced \
-           the annotation, when software did. Absent for a person's own \
-           annotation. An emitter may supply it to carry the model's \
-           parameters, but its identity must be the emitter's own: the \
-           knowledge base refuses a generator naming anyone else, and supplies \
-           it from the verified emitter when omitted. One producer per write \
-           \226\128\148 a write carrying the array form is \
-           refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
+           Annotation generator \226\128\148 who made the annotation: the \
+           verified emitter of the write, a person or software alike. DERIVED \
+           by the knowledge base at write time, never accepted from an emitter \
+           (a payload carrying it is refused). It is the `creator` too, unless \
+           one agent asked for the work and another did it. What the maker \
+           used is \
+           `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
            wasAttributedTo \226\128\148 every party responsible for this \
-           annotation, DERIVED by the knowledge base from `creator` and the \
-           verified executor of the write: `[creator, generator]` when one \
-           agent requested the work and software produced it; collapsed to the \
-           one agent when requester and producer are the same. Never accepted \
-           from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           annotation, DERIVED by the knowledge base from `creator` and \
+           `generator`: `[creator, generator]` when one agent asked for the \
+           work and another did it; collapsed to the one agent when they are \
+           the same. Never accepted from an \
+           emitter.\"},\"instrument\":{\"description\":\"What the annotation \
+           was made with, each thing by its name, as the write that made it \
+           states: its maker's own word, which nothing checks. What a later \
+           act was done with, an edit of the body among them, is on that act's \
+           own event and never here. Set by the knowledge base from the event \
+           that made the annotation: a write states it beside the annotation, \
+           and one that carries it here is refused. Xynolog's own member: the \
+           Web Annotation model has none for \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -1576,7 +1685,24 @@ let tools : tool list =
            view was missing at build \
            time\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity \
            types on the \
-           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"KnowledgeGraph\":{\"description\":\"Knowledge \
+           resource\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"metadata\":{\"type\":\"object\",\"additionalProperties\":{}}},\"required\":[\"id\",\"type\",\"label\"]},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
            (optionally bidirectional) edges. The flat views the matcher and \
@@ -1651,7 +1777,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1671,14 +1804,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -1808,16 +1949,16 @@ let tools : tool list =
            before this page, as the request \
            stated.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
            limit the page was made \
-           with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"graph\",\"referencedBy\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+           with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"graph\",\"referencedBy\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -1827,30 +1968,21 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
            Web Annotation JSON-LD \
            context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
            Annotation \
@@ -1873,22 +2005,28 @@ let tools : tool list =
            MADE \226\128\148 the authoring moment, carried from the event that \
            created it. Not when a projection happened to write it: a store \
            that rebuilds from the log must preserve this value, never restamp \
-           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Web \
-           Annotation generator \226\128\148 the Software peer that produced \
-           the annotation, when software did. Absent for a person's own \
-           annotation. An emitter may supply it to carry the model's \
-           parameters, but its identity must be the emitter's own: the \
-           knowledge base refuses a generator naming anyone else, and supplies \
-           it from the verified emitter when omitted. One producer per write \
-           \226\128\148 a write carrying the array form is \
-           refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
+           it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Web \
+           Annotation generator \226\128\148 who made the annotation: the \
+           verified emitter of the write, a person or software alike. DERIVED \
+           by the knowledge base at write time, never accepted from an emitter \
+           (a payload carrying it is refused). It is the `creator` too, unless \
+           one agent asked for the work and another did it. What the maker \
+           used is \
+           `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"PROV-O \
            wasAttributedTo \226\128\148 every party responsible for this \
-           annotation, DERIVED by the knowledge base from `creator` and the \
-           verified executor of the write: `[creator, generator]` when one \
-           agent requested the work and software produced it; collapsed to the \
-           one agent when requester and producer are the same. Never accepted \
-           from an \
-           emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           annotation, DERIVED by the knowledge base from `creator` and \
+           `generator`: `[creator, generator]` when one agent asked for the \
+           work and another did it; collapsed to the one agent when they are \
+           the same. Never accepted from an \
+           emitter.\"},\"instrument\":{\"description\":\"What the annotation \
+           was made with, each thing by its name, as the write that made it \
+           states: its maker's own word, which nothing checks. What a later \
+           act was done with, an edit of the body among them, is on that act's \
+           own event and never here. Set by the knowledge base from the event \
+           that made the annotation: a write states it beside the annotation, \
+           and one that carries it here is refused. Xynolog's own member: the \
+           Web Annotation model has none for \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -1941,7 +2079,24 @@ let tools : tool list =
            selected text that references this \
            resource\",\"type\":\"string\"}},\"required\":[\"exact\"]}},\"required\":[\"source\",\"selector\"]}},\"required\":[\"id\",\"target\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
            annotations for the resource (highlights, references, assessments, \
-           etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
+           etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
@@ -1997,7 +2152,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -2017,14 +2179,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -2265,8 +2435,8 @@ let tools : tool list =
          when exactly one knowledge base is signed \
          in.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"params\":{\"$ref\":\"#/$defs/MarkJobParams\"}},\"required\":[\"resourceId\",\"params\"],\"additionalProperties\":false,\"$defs\":{\"AssessingJobParams\":{\"description\":\"What \
          an assessing job takes: passages of the resource are marked, each \
-         with an assessment the model \
-         writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
+         with an assessment of \
+         it.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
          to look for, in the caller's words. Added to the \
          prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The stance \
          the assessments are written \
@@ -2278,8 +2448,8 @@ let tools : tool list =
          language of the resource being read. BCP \
          47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"CommentingJobParams\":{\"description\":\"What \
          a commenting job takes: passages of the resource are marked, each \
-         with a comment the model \
-         writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
+         with a comment on \
+         it.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
          to look for, in the caller's words. Added to the \
          prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The voice \
          the comments are written \
@@ -2340,7 +2510,12 @@ let tools : tool list =
            with what a `mark` job \
            reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/$defs/UserId\",\"description\":\"Authenticated \
            user's DID, injected by the /bus/emit gateway. Clients do not set \
-           this.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
+           this.\"},\"instrument\":{\"description\":\"What the emitter does \
+           this with, each thing by its name, when they say: a model, an \
+           application, a pen. The knowledge base records it on each event \
+           this command appends, beside the emitter's DID, as their own word. \
+           Unlike `_userId`, which the gateway sets, nothing checks \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
            attempt produced this event, 1-based (a first run is 1). ALWAYS \
            present: the queue re-runs a failed job silently, so an operator \
            reading progress or a terminal record has no other way to tell a \
@@ -2367,7 +2542,24 @@ let tools : tool list =
            question never arose: a job that committed no annotations. Never \
            defaulted: a manufactured value here is a claim nobody made, in a \
            log nobody can \
-           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"JobDeclined\":{\"description\":\"Result \
+           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JobDeclined\":{\"description\":\"Result \
            of a job that completed without doing its work because the resource \
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
@@ -2395,8 +2587,8 @@ let tools : tool list =
            How one is made is no part of the \
            rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"MarkJobDone\":{\"description\":\"What \
            a `mark` job reports when it has done its work, whatever its \
-           motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"What \
-           the model proposed, before anything was checked against the \
+           motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
+           many annotations were proposed, before any was checked against the \
            text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
            the log holds: the annotations committed, after the ones that could \
            not be anchored were dropped and repeats were \
@@ -2494,16 +2686,16 @@ let tools : tool list =
            match:search-results SSE \
            channel.\",\"type\":\"object\",\"properties\":{\"referenceId\":{\"$ref\":\"#/$defs/AnnotationId\"},\"response\":{\"description\":\"The \
            scored candidates, best \
-           first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ScoredResource\"}}},\"required\":[\"referenceId\",\"response\"],\"$defs\":{\"Agent\":{\"description\":\"Web \
-           Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 \
-           Person, Organization, or Software (named member schemas: \
-           AgentPerson, AgentOrganization, AgentSoftware). Software peers are \
-           first-class participants, not a sub-class of \
-           Person.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentOrganization\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Organization\":\"#/$defs/AgentOrganization\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-           organization \226\128\148 the Organization branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-           human participant \226\128\148 the Person branch of \
-           Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+           first.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ScoredResource\"}}},\"required\":[\"referenceId\",\"response\"],\"$defs\":{\"Agent\":{\"description\":\"Who \
+           did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+           identified by its DID and nothing else. Discriminated by @type: \
+           Person or Software (named member schemas: AgentPerson, \
+           AgentSoftware). The two are peers, and are described alike. What an \
+           agent used is no part of who it is: an act says that in its \
+           `instrument`.\",\"oneOf\":[{\"$ref\":\"#/$defs/AgentPerson\"},{\"$ref\":\"#/$defs/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/$defs/AgentPerson\",\"Software\":\"#/$defs/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+           human participant, the Person branch of Agent: who they are, and \
+           nothing \
+           else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
@@ -2513,37 +2705,45 @@ let tools : tool list =
            lets a correction reach every artifact its subject ever wrote. \
            Absent also means genuinely unknown \226\128\148 a DID this \
            knowledge base has no profile \
-           for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+           for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
-           account as a person is. Its `provider` and `model` are what it says \
-           of itself, attributed to it and not checked; the knowledge base \
-           reads neither from its DID. Its `name` is no part of what it \
-           writes: what it last said it is called is its profile, and readers \
-           fill it in, as they do a person's. A generator the knowledge base \
-           supplies, for an agent that supplied none, carries `@type` and \
-           `@id` \
-           alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+           account as a person is. It is who it is, and nothing else: the \
+           model it ran, and how that was set, are its act's `instrument`. Its \
+           `name` is no part of what the knowledge base writes: what its \
+           issuer calls it is its profile, and readers fill it in, as they do \
+           a \
+           person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
            agent's DID: did:web:<domain>:agents:<subject>, its account at the \
            knowledge base's \
            issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-           the agent last said it is called. ABSENT until resolved: filled in \
-           from its profile when a record is read, as a Person's name is. \
-           Absent also where it has said nothing. Not \
-           parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-           provider (e.g. ollama, \
-           anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-           identifier (e.g. gemma2:27b, \
-           claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-           parameters (temperature, maxTokens, systemPrompt, etc.). Runtime \
-           metadata, not part of \
-           identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnnotationId\":{\"description\":\"An \
+           the agent is called. ABSENT until resolved: filled in from its \
+           profile when a record is read, as a Person's name is. Absent also \
+           where its issuer has given it no name. Not \
+           parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"OneOrMoreAgents\":{\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
            Annotation model let a resource or an annotation name in one place, \
            as one agent or \
@@ -2597,7 +2797,14 @@ let tools : tool list =
            quicker to show. `anchored-text`: the content's words and where \
            each is. `other`: none of these. Where a rendition came from is not \
            said \
-           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+           this rendition was made with, each thing by its name, as the upload \
+           or command that gave its bytes states: their own word, which \
+           nothing checks. New bytes for a resource's display are a new \
+           rendition, so the display carries what they were made with, or \
+           nothing where nothing was stated. A rendition read from the graph, \
+           as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -2617,14 +2824,22 @@ let tools : tool list =
            id\",\"oneOf\":[{\"$ref\":\"#/$defs/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"W3C \
            PROV \226\128\148 every party responsible for this resource, \
            derived by the knowledge base at creation from verified identities: \
-           `[requester, generator]` for a resource a job produced, collapsed \
-           to the one agent when the requester produced it. Never accepted \
-           from an \
-           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/OneOrMoreAgents\",\"description\":\"Software \
-           peer that produced this resource (W3C Web Annotation model). Its \
-           identity is the verified emitter of the create; the parameters are \
-           the producer's to \
-           state.\"},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           `[requester, generator]` for a resource a job made, collapsed to \
+           the one agent when the requester made it. Never accepted from an \
+           emitter.\"},\"generator\":{\"$ref\":\"#/$defs/Agent\",\"description\":\"Who \
+           made this resource (W3C Web Annotation model): the verified emitter \
+           of the write that created it, a person or software alike. Never \
+           accepted from an emitter. What the maker used is `instrument`. A \
+           descriptor read from the graph, as a search's may be, does not \
+           carry it.\"},\"instrument\":{\"description\":\"What the resource \
+           was made with, each thing by its name, as the upload or command \
+           that made it states: its maker's own word, which nothing checks. It \
+           says how the resource came to be, so new content leaves it as it \
+           is; what the new content was made with is on the resource's \
+           display. A clone's is its own, and never its source's. A descriptor \
+           read from the record carries it when one was stated. One read from \
+           the graph, as a search's may be, does not carry \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -2927,7 +3142,12 @@ let tools : tool list =
            with what a `yield` job \
            reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/$defs/UserId\",\"description\":\"Authenticated \
            user's DID, injected by the /bus/emit gateway. Clients do not set \
-           this.\"},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
+           this.\"},\"instrument\":{\"description\":\"What the emitter does \
+           this with, each thing by its name, when they say: a model, an \
+           application, a pen. The knowledge base records it on each event \
+           this command appends, beside the emitter's DID, as their own word. \
+           Unlike `_userId`, which the gateway sets, nothing checks \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/$defs/ResourceId\"},\"jobId\":{\"$ref\":\"#/$defs/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
            attempt produced this event, 1-based (a first run is 1). ALWAYS \
            present: the queue re-runs a failed job silently, so an operator \
            reading progress or a terminal record has no other way to tell a \
@@ -2964,7 +3184,24 @@ let tools : tool list =
            question never arose: a job that committed no annotations. Never \
            defaulted: a manufactured value here is a claim nobody made, in a \
            log nobody can \
-           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"JobDeclined\":{\"description\":\"Result \
+           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"Instrument\":{\"description\":\"One \
+           thing an act was done with: a model, a text extractor, an \
+           application, a pen. It is what the one who acted says, recorded as \
+           theirs and not checked. Who acted is never said here: that is the \
+           event's `userId`, which the gateway \
+           verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+           the thing is called. A model's is the identifier its provider gives \
+           it (e.g. gemma2:27b, \
+           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, \
+           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+           version of the thing it \
+           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): names of the \
+           writer's choosing, each with a number, true or false, or a text of \
+           at most 256 code points. A name a credential goes by is refused; a \
+           credential under any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JobDeclined\":{\"description\":\"Result \
            of a job that completed without doing its work because the resource \
            could not be read. Distinct from a failure: nothing went wrong, \
            there was simply no text to work with \226\128\148 an encrypted or \
@@ -3016,19 +3253,19 @@ let tools : tool list =
            emitted\"},\"resourceName\":{\"description\":\"Name of the \
            generated \
            resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True \
-           when the model stopped at the maxTokens ceiling \226\128\148 the \
-           artifact is cut off, not complete. Derived at the producer from the \
-           provider's stopReason ('max_tokens' \226\134\146 true); required \
-           because the worker always \
-           knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+           when the work stopped at its length limit: the resource is cut off, \
+           not complete. Required, because whoever made it always knows: \
+           software that a model wrote it for, by the provider's stopReason \
+           ('max_tokens' \226\134\146 \
+           true).\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
            citations made: the annotations committed on the generated \
            resource, each linking a claim to what it cites. 0 when the job did \
            not ask for \
            `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
-           citations the model wrote in the document uploaded that were not \
-           made, whatever the reason: a source the context did not show, a \
-           claim that could not be placed in the document, or a source the \
-           claim had named already. 0 when the job did not ask for \
+           citations written in the document uploaded that were not made, \
+           whatever the reason: a source the context did not show, a claim \
+           that could not be placed in the document, or a source the claim had \
+           named already. 0 when the job did not ask for \
            `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobResult\":{\"description\":\"What \
            a `yield` job reports when it concludes without failing: the \
            resource it made, or a decline. Neither names its kind: a decline \
@@ -3177,8 +3414,8 @@ let tools : tool list =
            reported \
            none.\",\"anyOf\":[{\"$ref\":\"#/$defs/JobResult\"},{\"type\":\"object\",\"maxProperties\":0}]},\"MarkJobDone\":{\"description\":\"What \
            a `mark` job reports when it has done its work, whatever its \
-           motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"What \
-           the model proposed, before anything was checked against the \
+           motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
+           many annotations were proposed, before any was checked against the \
            text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
            the log holds: the annotations committed, after the ones that could \
            not be anchored were dropped and repeats were \
@@ -3217,19 +3454,19 @@ let tools : tool list =
            emitted\"},\"resourceName\":{\"description\":\"Name of the \
            generated \
            resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True \
-           when the model stopped at the maxTokens ceiling \226\128\148 the \
-           artifact is cut off, not complete. Derived at the producer from the \
-           provider's stopReason ('max_tokens' \226\134\146 true); required \
-           because the worker always \
-           knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+           when the work stopped at its length limit: the resource is cut off, \
+           not complete. Required, because whoever made it always knows: \
+           software that a model wrote it for, by the provider's stopReason \
+           ('max_tokens' \226\134\146 \
+           true).\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
            citations made: the annotations committed on the generated \
            resource, each linking a claim to what it cites. 0 when the job did \
            not ask for \
            `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
-           citations the model wrote in the document uploaded that were not \
-           made, whatever the reason: a source the context did not show, a \
-           claim that could not be placed in the document, or a source the \
-           claim had named already. 0 when the job did not ask for \
+           citations written in the document uploaded that were not made, \
+           whatever the reason: a source the context did not show, a claim \
+           that could not be placed in the document, or a source the claim had \
+           named already. 0 when the job did not ask for \
            `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false}}}";
     };
     {

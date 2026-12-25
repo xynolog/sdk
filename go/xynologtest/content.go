@@ -68,6 +68,7 @@ func fileOf(stated api.Representation, data []byte) storedFile {
 func addedFile(request api.PutRepresentationRequest, data []byte) storedFile {
 	return fileOf(api.Representation{
 		MediaType: request.Format, Rel: new(api.RepresentationRel(request.Rel)), StorageUri: &request.StorageUri, Language: request.Language,
+		Instrument: request.Instrument,
 	}, data)
 }
 
@@ -230,6 +231,7 @@ func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequ
 		}
 		c.hold(resource, fileOf(api.Representation{
 			MediaType: request.Format, Rel: new(api.RepresentationRelDisplay), StorageUri: &request.StorageUri, Language: request.Language,
+			Instrument: request.Instrument,
 		}, contents[0]))
 		for i, added := range further {
 			c.hold(resource, addedFile(added, contents[i+1]))

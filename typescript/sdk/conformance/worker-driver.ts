@@ -58,6 +58,7 @@ import {
 import {
   Misuse,
   count,
+  instrument,
   object,
   text,
   timingOf,
@@ -269,7 +270,8 @@ const operations: Record<
   },
 
   async start(args) {
-    await working(continuing(args), (job) => job.start());
+    const using = instrument(args);
+    await working(continuing(args), (job) => job.start(using));
   },
 
   async progress(args) {
@@ -309,8 +311,13 @@ const operations: Record<
       throw new Misuse('annotations must be a list of annotations');
     // A case states an annotation as the wire carries one; the gateway holds the commit to the schema.
     const resource = resourceId(text(args, 'resourceId'));
+    const using = instrument(args);
     await working(continuing(args), (job) =>
-      job.commit(resource, annotations as Parameters<HeldJob['commit']>[1]),
+      job.commit(
+        resource,
+        annotations as Parameters<HeldJob['commit']>[1],
+        using,
+      ),
     );
   },
 
@@ -319,10 +326,14 @@ const operations: Record<
   // refuses one that is the other verb's.
   async complete(args) {
     const result = object(args, 'result');
+    const using = instrument(args);
     await settling(continuing(args), (job) =>
       job.jobType === 'mark'
-        ? job.complete(result as Parameters<HeldMarkJob['complete']>[0])
-        : job.complete(result as Parameters<HeldYieldJob['complete']>[0]),
+        ? job.complete(result as Parameters<HeldMarkJob['complete']>[0], using)
+        : job.complete(
+            result as Parameters<HeldYieldJob['complete']>[0],
+            using,
+          ),
     );
   },
 
@@ -338,7 +349,8 @@ const operations: Record<
       ...(failureClass === undefined ? {} : { failureClass }),
     };
     const error = text(args, 'error');
-    await settling(continuing(args), (job) => job.fail(error, said));
+    const using = instrument(args);
+    await settling(continuing(args), (job) => job.fail(error, said, using));
   },
 
   async cancel(args) {

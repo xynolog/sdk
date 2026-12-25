@@ -507,7 +507,11 @@ fn a_recorded_channel_refuses_a_payload_that_is_not_its_events() {
         serde_json::from_value::<<YieldCreated as Channel>::Payload>(stored)
             .expect("a stored event decodes")
     };
-    let created = json!({"name": "Doc", "format": "text/plain", "contentChecksum": "sha256:00"});
+    let alice = json!({ "@type": "Person", "@id": "did:web:example.org:users:alice" });
+    let created = json!({
+        "name": "Doc", "format": "text/plain", "contentChecksum": "sha256:00",
+        "generator": alice, "creator": alice, "wasAttributedTo": alice,
+    });
     let event =
         YieldCreated::event(&stored(created.clone())).expect("its payload is the channel's");
     assert_eq!(event.name, "Doc");

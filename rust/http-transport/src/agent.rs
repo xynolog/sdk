@@ -2,8 +2,8 @@
 //! a person is: it signs in at its issuer (`service_account`), and the token
 //! its issuer grants is its bearer at the gateway. The gateway names it by
 //! that account: its DID, which the gateway answers at `GET /api/users/me`,
-//! is who its work is attributed to. The engine it runs is no part of it:
-//! each write names that itself.
+//! is who its work is attributed to. The model it runs is no part of it: each
+//! act says that, as its `instrument`.
 //!
 //! It is a transport's token source, as a person's stored sign-in is: it
 //! gives the current token and each one after it, renews the token by the

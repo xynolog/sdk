@@ -47,12 +47,12 @@ describe('browse:engines — operation + reply-shape guard', () => {
     // hold "a software agent" as a type rather than a re-derived narrowing.
     const software: components['schemas']['AgentSoftware'] = {
       '@type': 'Software',
-      name: 'anthropic claude-haiku-4-5',
-      provider: 'anthropic',
-      model: 'claude-haiku-4-5',
+      '@id': 'did:web:kb.example:agents:my-highlighter',
+      name: 'my-highlighter',
     };
     const person: components['schemas']['AgentPerson'] = {
       '@type': 'Person',
+      '@id': 'did:web:kb.example:users:ada',
       name: 'Ada',
     };
     expect(software['@type']).toBe('Software');

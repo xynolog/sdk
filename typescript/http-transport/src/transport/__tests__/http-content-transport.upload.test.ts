@@ -1426,7 +1426,7 @@ describe('a file added to a resource, outside a browser', () => {
 
   const added = (
     file: ByteSource,
-    more: { language?: string } = {},
+    more: Pick<PutRepresentationRequest, 'language' | 'instrument'> = {},
   ): PutRepresentationRequest => ({
     file,
     format: 'application/vnd.apple.drawing',
@@ -1443,7 +1443,10 @@ describe('a file added to a resource, outside a browser', () => {
     // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
     const answer = await content.putRepresentation(
       'what? 100% #1/x' as never,
-      added(new Blob([new Uint8Array(file)]), { language: 'en' }),
+      added(new Blob([new Uint8Array(file)]), {
+        language: 'en',
+        instrument: [{ name: 'Apple Pencil' }],
+      }),
       { auth: TOKEN },
     );
 
@@ -1456,6 +1459,7 @@ describe('a file added to a resource, outside a browser', () => {
     expect([...form.keys()].sort()).toEqual([
       'file',
       'format',
+      'instrument',
       'language',
       'rel',
       'storageUri',
@@ -1464,6 +1468,7 @@ describe('a file added to a resource, outside a browser', () => {
     expect(form.get('rel')).toBe('source');
     expect(form.get('storageUri')).toBe('file://uploads/sketch.drawing');
     expect(form.get('language')).toBe('en');
+    expect(form.get('instrument')).toBe('[{"name":"Apple Pencil"}]');
     const part = form.get('file') as File;
     expect({ name: part.name, type: part.type }).toEqual({
       name: 'sketch.drawing',
@@ -1509,7 +1514,7 @@ describe('a file added to a resource, outside a browser', () => {
     });
   }
 
-  test('sends no language where none is stated', async () => {
+  test('sends no language and no instrument where none is stated', async () => {
     const { url, received } = await gateway(adds);
     const { content } = contentOf(url);
 
@@ -1517,7 +1522,9 @@ describe('a file added to a resource, outside a browser', () => {
       auth: TOKEN,
     });
 
-    expect((await formOf(received[0]!)).has('language')).toBe(false);
+    const form = await formOf(received[0]!);
+    expect(form.has('language')).toBe(false);
+    expect(form.has('instrument')).toBe(false);
   });
 
   test('reports its progress, of the length its source states', async () => {

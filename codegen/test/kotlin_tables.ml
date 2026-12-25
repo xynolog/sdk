@@ -84,6 +84,7 @@ let registry events : R.t =
         nobody = [];
         replies = "xynolog-service";
       };
+    instrument = { doc = prose; field = "tools"; takes = []; takes_none = [] };
     trace =
       {
         meaning = "Where a relayed frame carries its trace.";

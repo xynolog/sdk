@@ -22,6 +22,8 @@ public data class MarkUpdateEntityTypesCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     public val currentEntityTypes: kotlin.collections.List<String>,
     public val updatedEntityTypes: kotlin.collections.List<String>,
 ) {
@@ -32,11 +34,14 @@ public data class MarkUpdateEntityTypesCommand(
         private val updatedEntityTypes: kotlin.collections.List<String>,
     ) {
         private var userId: UserId? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
-        public fun build(): MarkUpdateEntityTypesCommand = MarkUpdateEntityTypesCommand(resourceId = resourceId, userId = userId, currentEntityTypes = currentEntityTypes, updatedEntityTypes = updatedEntityTypes)
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
+
+        public fun build(): MarkUpdateEntityTypesCommand = MarkUpdateEntityTypesCommand(resourceId = resourceId, userId = userId, instrument = instrument, currentEntityTypes = currentEntityTypes, updatedEntityTypes = updatedEntityTypes)
     }
 
     public companion object {

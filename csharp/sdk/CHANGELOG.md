@@ -66,6 +66,29 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as `ArchivistMessagesHttpRepresentationPlaceTaken`,
   and for its refusal of new content sent to another place than the display's
   (protocol#277).
+- `Xynolog.Types.Instrument` (protocol#279): one thing an act was done with,
+  such as a model, a text extractor, an application or a pen. It has a `Name`,
+  and may have a `Provider`, a `Version` and `Settings`: numbers, texts, and
+  true or false, each an `InstrumentSettingsValue`, under names of the writer's
+  choosing. It is the caller's own word, which the knowledge base records beside
+  who acted, and never checks. An `Annotation`, a `ResourceDescriptor` and a
+  `Representation` have the `Instrument` of the act that made them, and a
+  `StoredEventResponse` its own.
+- The calls that record something take an `instrument`, optional, and last but
+  for the cancellation token: `Frame.AddEntityTypeAsync`,
+  `Frame.AddEntityTypesAsync`, `Frame.AddTagSchemaAsync`,
+  `Mark.AnnotationAsync`, `Mark.DeleteAsync`, `Mark.ArchiveAsync`,
+  `Mark.UnarchiveAsync`, `Mark.UpdateEntityTypesAsync` and `Bind.BodyAsync`, and
+  a held job's `StartAsync`, `CommitAsync`, `CompleteAsync` and `FailAsync`. An
+  upload states one as `PutBinaryRequest.Instrument`, each further file its own
+  as `PutRepresentationRequest.Instrument`, and a clone as
+  `CreateFromTokenOptions.Instrument`. Each call says its own, and none is kept
+  for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and its uploads take an `instrument`, and
+  so does each of their `representations`. The worker conformance driver's
+  `start`, `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `Xynolog.Protocol.BusRegistryTable` gains `Instrument`.
 
 ### Changed
 
@@ -152,6 +175,44 @@ the coming release's, and gathers its changes as they land.
   no letter a to z and no digit, whose clone would be stored under the extension
   alone, such as `.md`. `ServiceTexts` gains the words of the refusal,
   `ArchivistMessagesRefusalsStorageUriHidden`.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `ServiceTexts` gains the words of the refusal,
+  `ArchivistMessagesHttpContentRangeNotSatisfiable`.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `OfSpan` and `OfResource`, which `AnnotationTools.AnnotationOfSpan`
+  and `AnnotationOfResource` build from, have no `Generator`, nor do
+  `PutBinaryRequest` and `YieldCreateCommand`. An annotation that states a
+  `Creator`, a `Generator`, a `WasAttributedTo` or an `Instrument` of its own is
+  refused. What a generator's `Provider`, `Model` and `Parameters` said, an
+  `Instrument` says in its `Provider`, `Name` and `Settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `AgentSoftware` has no `Provider`, `Model` or `Parameters`, and `AgentPerson`
+  no `Nickname`, `Email`, `EmailSha1` or `Homepage`; neither has
+  `AdditionalProperties`. `AgentOrganization` is gone. An agent's `Id` is
+  required. The `Generator` of an `Annotation`, a `ResourceDescriptor` and a
+  `ResourceCreatedPayload` is one agent, never a list, and a
+  `ResourceClonedPayload` has one; both payloads always state `Generator`,
+  `Creator` and `WasAttributedTo`. This SDK refuses an agent that has any other
+  member, as a log written by an earlier release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: `BusChannels.ChannelSchemas` names no schema for them, and the
+  gateway refuses an emit of one. A worker's account needs the role
+  `xynolog-worker` alone.
+- **Breaking:** a type of your own that implements `IFrameNamespace`,
+  `IMarkNamespace`, `IBindNamespace` or `IHeldJob` must take the `instrument`
+  too. It stands before the `CancellationToken`, so a call that gives none names
+  the token: `cancellation: token`.
+- Of the refusals in `ServiceTexts`,
+  `ArchivistMessagesRefusalsAnnotationWithProvenance` takes the place of
+  `ArchivistMessagesRefusalsAnnotationWithCreator`,
+  `ArchivistMessagesRefusalsExecutorNotSoftware`,
+  `ArchivistMessagesRefusalsGeneratorNotExecutor`,
+  `ArchivistMessagesRefusalsMultiAgentAnnotation` and
+  `ArchivistMessagesRefusalsMultiAgentCreate`.
 
 ## 0.8.4
 

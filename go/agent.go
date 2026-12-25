@@ -5,8 +5,8 @@ package xynolog
 // client-credentials grant, proving itself with a secret or with a key), and
 // the token its issuer grants is its bearer at the gateway. The gateway names
 // it by that account: its DID, which the gateway answers at GET
-// /api/users/me, is who its work is attributed to. The engine it runs is no
-// part of it: each write names that itself.
+// /api/users/me, is who its work is attributed to. The model it runs is no
+// part of it: each act says that, as its instrument.
 //
 // An AgentToken is a transport's token source, as a person's session is: it
 // holds the current token (Token), renews it on the schedule every Xynolog

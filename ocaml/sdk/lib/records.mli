@@ -137,6 +137,7 @@ module Create_from_token_options : sig
     token : string;
     name : string;
     content : string;
+    instrument : [ `Instrument ] Models.t list option;
     archive_original : bool option;
   }
 
@@ -658,6 +659,7 @@ module Put_representation_request : sig
     rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
+    instrument : [ `Instrument ] Models.t list option;
   }
 end
 
@@ -712,35 +714,12 @@ module Put_binary_request : sig
     source_resource_id : Identifiers.Resource_id.t option;
     generation_prompt : string option;
     originated_from : [ `ResourceOrigin ] Models.t option;
-    generator : [ `OneOrMoreAgents ] Models.t option;
+    instrument : [ `Instrument ] Models.t list option;
     job_id : Identifiers.Job_id.t option;
     is_draft : bool option;
     clone_token : string option;
     archive_original : bool option;
   }
-end
-
-module Agent_organization : sig
-  module Field_type : sig
-    type t = Organization
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    field_type : Field_type.t;
-    field_id : string option;
-    name : string;
-    homepage : string option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  val of_model : [ `AgentOrganization ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AgentOrganization ] Models.t, Models.decode_error) result
 end
 
 module Agent_person : sig
@@ -753,13 +732,8 @@ module Agent_person : sig
 
   type t = {
     field_type : Field_type.t;
-    field_id : string option;
+    field_id : string;
     name : string option;
-    nickname : string option;
-    email : string option;
-    email_sha1 : string option;
-    homepage : string option;
-    extra : (string * Yojson.Raw.t) list;
   }
 
   val of_model : [ `AgentPerson ] Models.t -> t
@@ -777,12 +751,8 @@ module Agent_software : sig
 
   type t = {
     field_type : Field_type.t;
-    field_id : string option;
+    field_id : string;
     name : string option;
-    provider : string option;
-    model : string option;
-    parameters : (string * Yojson.Raw.t) list option;
-    extra : (string * Yojson.Raw.t) list;
   }
 
   val of_model : [ `AgentSoftware ] Models.t -> t
@@ -1261,16 +1231,6 @@ module Fragment_selector : sig
 
   val to_model :
     t -> ([ `FragmentSelector ] Models.t, Models.decode_error) result
-end
-
-module Frame_add_entity_type_command : sig
-  type t = { tag : string; field_user_id : string option }
-
-  val of_model : [ `FrameAddEntityTypeCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `FrameAddEntityTypeCommand ] Models.t, Models.decode_error) result
 end
 
 module Gather_annotation_options : sig
@@ -1769,23 +1729,6 @@ module Mark_job_done : sig
   val to_model : t -> ([ `MarkJobDone ] Models.t, Models.decode_error) result
 end
 
-module Job_start_command : sig
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    annotation_id : string option;
-    attempt : int option;
-  }
-
-  val of_model : [ `JobStartCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `JobStartCommand ] Models.t, Models.decode_error) result
-end
-
 module Job_assign_command : sig
   type t = {
     field_user_id : string option;
@@ -1925,16 +1868,6 @@ module Local_endpoint : sig
   val to_model : t -> ([ `LocalEndpoint ] Models.t, Models.decode_error) result
 end
 
-module Mark_archive_command : sig
-  type t = { field_user_id : string option; resource_id : string }
-
-  val of_model : [ `MarkArchiveCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MarkArchiveCommand ] Models.t, Models.decode_error) result
-end
-
 module Mark_create_ok_response : sig
   type t = { annotation_id : string }
 
@@ -1943,46 +1876,6 @@ module Mark_create_ok_response : sig
 
   val to_model :
     t -> ([ `MarkCreateOkResponse ] Models.t, Models.decode_error) result
-end
-
-module Mark_delete_command : sig
-  type t = {
-    field_user_id : string option;
-    annotation_id : string;
-    resource_id : string option;
-  }
-
-  val of_model : [ `MarkDeleteCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MarkDeleteCommand ] Models.t, Models.decode_error) result
-end
-
-module Mark_unarchive_command : sig
-  type t = { field_user_id : string option; resource_id : string }
-
-  val of_model : [ `MarkUnarchiveCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MarkUnarchiveCommand ] Models.t, Models.decode_error) result
-end
-
-module Mark_update_entity_types_command : sig
-  type t = {
-    resource_id : string;
-    field_user_id : string option;
-    current_entity_types : string list;
-    updated_entity_types : string list;
-  }
-
-  val of_model : [ `MarkUpdateEntityTypesCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t ->
-    ([ `MarkUpdateEntityTypesCommand ] Models.t, Models.decode_error) result
 end
 
 module Match_search_failed : sig
@@ -2071,6 +1964,7 @@ module Representation_fields : sig
     rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
+    instrument : string option;
   }
 
   val of_model : [ `RepresentationFields ] Models.t -> t
@@ -2086,6 +1980,7 @@ module Representation_upload : sig
     rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
+    instrument : string option;
     file : Binary.t;
   }
 
@@ -2336,25 +2231,6 @@ module Weave_rebuild_command : sig
     t -> ([ `WeaveRebuildCommand ] Models.t, Models.decode_error) result
 end
 
-module Yield_clone_create_command : sig
-  type t = {
-    field_user_id : string option;
-    token : string;
-    name : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-    format : Content_format.t;
-    archive_original : bool option;
-  }
-
-  val of_model : [ `YieldCloneCreateCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `YieldCloneCreateCommand ] Models.t, Models.decode_error) result
-end
-
 module Yield_clone_resource_request : sig
   type t = { token : string }
 
@@ -2373,42 +2249,6 @@ module Yield_clone_token_request : sig
 
   val to_model :
     t -> ([ `YieldCloneTokenRequest ] Models.t, Models.decode_error) result
-end
-
-module Yield_clone_persist_command : sig
-  type t = {
-    field_user_id : string option;
-    name : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-    format : Content_format.t;
-    language : string option;
-    entity_types : string list option;
-    parent_resource_id : string;
-  }
-
-  val of_model : [ `YieldClonePersistCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `YieldClonePersistCommand ] Models.t, Models.decode_error) result
-end
-
-module Yield_update_command : sig
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-  }
-
-  val of_model : [ `YieldUpdateCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `YieldUpdateCommand ] Models.t, Models.decode_error) result
 end
 
 module Yielded_resource : sig
@@ -2490,7 +2330,7 @@ module Resource_upload : sig
     source_resource_id : string option;
     generation_prompt : string option;
     originated_from : string option;
-    generator : string option;
+    instrument : string option;
     job_id : string option;
     is_draft : string option;
     clone_token : string option;
@@ -3791,6 +3631,12 @@ module One_or_more_uris : sig
   val to_model : t -> ([ `OneOrMoreUris ] Models.t, Models.decode_error) result
 end
 
+module Instrument_settings_value : sig
+  type t = Number of float | Boolean of bool | Text of string
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Mark_job_filter_params : sig
   type t = { motivation : Enums.Motivation.t }
 
@@ -4859,6 +4705,19 @@ module Conformance_driver_line_stalled : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Instrument : sig
+  type t = {
+    name : string;
+    provider : string option;
+    version : string option;
+    settings : (string * Instrument_settings_value.t) list option;
+  }
+
+  val of_model : [ `Instrument ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `Instrument ] Models.t, Models.decode_error) result
+end
+
 module Browse_click_event : sig
   type t = { annotation_id : string; anchor_rect : Anchor_rect.t option }
 
@@ -5032,27 +4891,6 @@ module Job_created_result : sig
     t -> ([ `JobCreatedResult ] Models.t, Models.decode_error) result
 end
 
-module Job_fail_command : sig
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    error : string;
-    completed_units : string list option;
-    unit_cursors : (string * Unit_cursor.t) list option;
-    failure_class : Enums.Failure_class.t option;
-    will_retry : bool option;
-    durability : Enums.Durability_evidence.t option;
-  }
-
-  val of_model : [ `JobFailCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `JobFailCommand ] Models.t, Models.decode_error) result
-end
-
 module Job_checkpoint_command : sig
   type t = {
     field_user_id : string option;
@@ -5107,47 +4945,6 @@ module Mark_delete_ok : sig
   val to_model : t -> ([ `MarkDeleteOk ] Models.t, Models.decode_error) result
 end
 
-module Representation : sig
-  module Rel : sig
-    type t =
-      | Display
-      | Source
-      | Thumbnail
-      | Preview
-      | Optimized
-      | Anchored_text
-      | Other
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    field_id : string option;
-    field_type : One_or_more_strings.t option;
-    media_type : string;
-    storage_uri : string option;
-    filename : string option;
-    byte_size : int option;
-    checksum : string option;
-    encoding : string option;
-    language : string option;
-    width : int option;
-    height : int option;
-    duration : float option;
-    created : string option;
-    modified : string option;
-    conforms_to : One_or_more_uris.t option;
-    tags : string list option;
-    rel : Rel.t option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  val of_model : [ `Representation ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `Representation ] Models.t, Models.decode_error) result
-end
-
 module Status_response : sig
   type t = {
     status : string;
@@ -5160,25 +4957,6 @@ module Status_response : sig
   val of_model : [ `StatusResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `StatusResponse ] Models.t, Models.decode_error) result
-end
-
-module Stored_event_response : sig
-  type t = {
-    id : string;
-    type_ : string;
-    timestamp : string;
-    user_id : string;
-    resource_id : string option;
-    version : int;
-    payload : (string * Yojson.Raw.t) list;
-    metadata : Event_metadata.t;
-  }
-
-  val of_model : [ `StoredEventResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `StoredEventResponse ] Models.t, Models.decode_error) result
 end
 
 module Tag_schema : sig
@@ -5954,10 +5732,7 @@ module Selector : sig
 end
 
 module Agent : sig
-  type t =
-    | AgentPerson of Agent_person.t
-    | AgentOrganization of Agent_organization.t
-    | AgentSoftware of Agent_software.t
+  type t = AgentPerson of Agent_person.t | AgentSoftware of Agent_software.t
 
   val of_model : [ `Agent ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -6542,22 +6317,13 @@ module Conformance_driver_line_refused : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Add_representation_response : sig
-  type t = { representation : Representation.t }
-
-  val of_model : [ `AddRepresentationResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `AddRepresentationResponse ] Models.t, Models.decode_error) result
-end
-
 module Attributed_event : sig
   type t = {
     id : string;
     type_ : string;
     timestamp : string;
     user_id : string;
+    instrument : Instrument.t list option;
     resource_id : string option;
     version : int;
     payload : (string * Yojson.Raw.t) list;
@@ -6593,8 +6359,26 @@ module Browse_directory_result_response : sig
     ([ `BrowseDirectoryResultResponse ] Models.t, Models.decode_error) result
 end
 
+module Frame_add_entity_type_command : sig
+  type t = {
+    tag : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  val of_model : [ `FrameAddEntityTypeCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `FrameAddEntityTypeCommand ] Models.t, Models.decode_error) result
+end
+
 module Frame_add_tag_schema_command : sig
-  type t = { schema : Tag_schema.t; field_user_id : string option }
+  type t = {
+    schema : Tag_schema.t;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
 
   val of_model : [ `FrameAddTagSchemaCommand ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -6630,6 +6414,28 @@ module Get_tag_schemas_response : sig
     t -> ([ `GetTagSchemasResponse ] Models.t, Models.decode_error) result
 end
 
+module Job_fail_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    attempt : int option;
+    annotation_id : string option;
+    error : string;
+    completed_units : string list option;
+    unit_cursors : (string * Unit_cursor.t) list option;
+    failure_class : Enums.Failure_class.t option;
+    will_retry : bool option;
+    durability : Enums.Durability_evidence.t option;
+  }
+
+  val of_model : [ `JobFailCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobFailCommand ] Models.t, Models.decode_error) result
+end
+
 module Job_progress : sig
   type t = {
     percentage : float;
@@ -6648,6 +6454,24 @@ module Job_progress : sig
   val of_model : [ `JobProgress ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `JobProgress ] Models.t, Models.decode_error) result
+end
+
+module Job_start_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    annotation_id : string option;
+    attempt : int option;
+  }
+
+  val of_model : [ `JobStartCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `JobStartCommand ] Models.t, Models.decode_error) result
 end
 
 module Kb_target : sig
@@ -6687,14 +6511,126 @@ module New_knowledge_base : sig
     t -> ([ `NewKnowledgeBase ] Models.t, Models.decode_error) result
 end
 
-module Representation_added_payload : sig
-  type t = { representation : Representation.t }
+module Mark_archive_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+  }
 
-  val of_model : [ `RepresentationAddedPayload ] Models.t -> t
+  val of_model : [ `MarkArchiveCommand ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
-    t -> ([ `RepresentationAddedPayload ] Models.t, Models.decode_error) result
+    t -> ([ `MarkArchiveCommand ] Models.t, Models.decode_error) result
+end
+
+module Mark_delete_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    annotation_id : string;
+    resource_id : string option;
+  }
+
+  val of_model : [ `MarkDeleteCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MarkDeleteCommand ] Models.t, Models.decode_error) result
+end
+
+module Mark_unarchive_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+  }
+
+  val of_model : [ `MarkUnarchiveCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MarkUnarchiveCommand ] Models.t, Models.decode_error) result
+end
+
+module Mark_update_entity_types_command : sig
+  type t = {
+    resource_id : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    current_entity_types : string list;
+    updated_entity_types : string list;
+  }
+
+  val of_model : [ `MarkUpdateEntityTypesCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t ->
+    ([ `MarkUpdateEntityTypesCommand ] Models.t, Models.decode_error) result
+end
+
+module Representation : sig
+  module Rel : sig
+    type t =
+      | Display
+      | Source
+      | Thumbnail
+      | Preview
+      | Optimized
+      | Anchored_text
+      | Other
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    field_id : string option;
+    field_type : One_or_more_strings.t option;
+    media_type : string;
+    storage_uri : string option;
+    filename : string option;
+    byte_size : int option;
+    checksum : string option;
+    encoding : string option;
+    language : string option;
+    width : int option;
+    height : int option;
+    duration : float option;
+    created : string option;
+    modified : string option;
+    conforms_to : One_or_more_uris.t option;
+    tags : string list option;
+    rel : Rel.t option;
+    instrument : Instrument.t list option;
+    extra : (string * Yojson.Raw.t) list;
+  }
+
+  val of_model : [ `Representation ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `Representation ] Models.t, Models.decode_error) result
+end
+
+module Stored_event_response : sig
+  type t = {
+    id : string;
+    type_ : string;
+    timestamp : string;
+    user_id : string;
+    instrument : Instrument.t list option;
+    resource_id : string option;
+    version : int;
+    payload : (string * Yojson.Raw.t) list;
+    metadata : Event_metadata.t;
+  }
+
+  val of_model : [ `StoredEventResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `StoredEventResponse ] Models.t, Models.decode_error) result
 end
 
 module Tag_schema_added_payload : sig
@@ -6705,6 +6641,90 @@ module Tag_schema_added_payload : sig
 
   val to_model :
     t -> ([ `TagSchemaAddedPayload ] Models.t, Models.decode_error) result
+end
+
+module Yield_clone_create_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    token : string;
+    name : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+    format : Content_format.t;
+    archive_original : bool option;
+  }
+
+  val of_model : [ `YieldCloneCreateCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldCloneCreateCommand ] Models.t, Models.decode_error) result
+end
+
+module Yield_create_command : sig
+  type t = {
+    field_user_id : string option;
+    field_roles : string list option;
+    instrument : Instrument.t list option;
+    job_id : string option;
+    name : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+    format : Content_format.t;
+    language : string option;
+    entity_types : string list option;
+    is_draft : bool option;
+    generated_from : Yield_create_command_generated_from.t option;
+    generation_prompt : string option;
+    originated_from : Resource_origin.t option;
+  }
+
+  val of_model : [ `YieldCreateCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldCreateCommand ] Models.t, Models.decode_error) result
+end
+
+module Yield_clone_persist_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    name : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+    format : Content_format.t;
+    language : string option;
+    entity_types : string list option;
+    parent_resource_id : string;
+  }
+
+  val of_model : [ `YieldClonePersistCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldClonePersistCommand ] Models.t, Models.decode_error) result
+end
+
+module Yield_update_command : sig
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+  }
+
+  val of_model : [ `YieldUpdateCommand ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `YieldUpdateCommand ] Models.t, Models.decode_error) result
 end
 
 module Job_params : sig
@@ -6775,6 +6795,7 @@ module Mark_job_complete_command : sig
 
   type t = {
     field_user_id : string option;
+    instrument : Instrument.t list option;
     resource_id : string;
     job_id : string;
     job_type : Job_type.t;
@@ -6800,6 +6821,7 @@ module Yield_job_complete_command : sig
 
   type t = {
     field_user_id : string option;
+    instrument : Instrument.t list option;
     resource_id : string;
     job_id : string;
     job_type : Job_type.t;
@@ -6824,16 +6846,6 @@ module Tag_schemas_projection : sig
 
   val to_model :
     t -> ([ `TagSchemasProjection ] Models.t, Models.decode_error) result
-end
-
-module Archivist_events_response : sig
-  type t = { events : Stored_event_response.t list; last_sequence : int }
-
-  val of_model : [ `ArchivistEventsResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `ArchivistEventsResponse ] Models.t, Models.decode_error) result
 end
 
 module Conformance_implementations : sig
@@ -7033,12 +7045,6 @@ module Job_filter : sig
   val of_model : [ `JobFilter ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `JobFilter ] Models.t, Models.decode_error) result
-end
-
-module Resource_descriptor_representations : sig
-  type t = Representation of Representation.t | List of Representation.t list
-
-  val to_json : t -> Yojson.Raw.t
 end
 
 module Inference_limits_result_response : sig
@@ -7443,6 +7449,16 @@ module Conformance_driver_line_emission_emission_state : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Add_representation_response : sig
+  type t = { representation : Representation.t }
+
+  val of_model : [ `AddRepresentationResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `AddRepresentationResponse ] Models.t, Models.decode_error) result
+end
+
 module Annotation_target : sig
   module Type_ : sig
     type t = SpecificResource
@@ -7594,6 +7610,16 @@ module Mark_requested_event : sig
     t -> ([ `MarkRequestedEvent ] Models.t, Models.decode_error) result
 end
 
+module Representation_added_payload : sig
+  type t = { representation : Representation.t }
+
+  val of_model : [ `RepresentationAddedPayload ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationAddedPayload ] Models.t, Models.decode_error) result
+end
+
 module Resource_cloned_payload : sig
   type t = {
     name : string;
@@ -7604,8 +7630,9 @@ module Resource_cloned_payload : sig
     parent_resource_id : string;
     entity_types : string list option;
     language : string option;
-    creator : Agent.t option;
-    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t;
+    creator : Agent.t;
+    was_attributed_to : One_or_more_agents.t;
   }
 
   val of_model : [ `ResourceClonedPayload ] Models.t -> t
@@ -7629,9 +7656,9 @@ module Resource_created_payload : sig
     generated_from : Resource_created_payload_generated_from.t option;
     generation_prompt : string option;
     originated_from : Resource_origin.t option;
-    generator : One_or_more_agents.t option;
-    creator : Agent.t option;
-    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t;
+    creator : Agent.t;
+    was_attributed_to : One_or_more_agents.t;
   }
 
   val of_model : [ `ResourceCreatedPayload ] Models.t -> t
@@ -7639,82 +7666,6 @@ module Resource_created_payload : sig
 
   val to_model :
     t -> ([ `ResourceCreatedPayload ] Models.t, Models.decode_error) result
-end
-
-module Resource_descriptor : sig
-  type t = {
-    field_context : Resource_descriptor_context.t;
-    field_id : string;
-    field_type : One_or_more_strings.t option;
-    name : string;
-    description : string option;
-    identifier : Resource_descriptor_identifier.t option;
-    about : One_or_more_strings.t option;
-    same_as : string list option;
-    is_part_of : string list option;
-    has_part : string list option;
-    license : string option;
-    version : string option;
-    date_created : string option;
-    date_modified : string option;
-    was_derived_from : Resource_descriptor_was_derived_from.t option;
-    was_attributed_to : One_or_more_agents.t option;
-    generator : One_or_more_agents.t option;
-    conforms_to : One_or_more_uris.t option;
-    available_formats : string list option;
-    representations : Resource_descriptor_representations.t;
-    archived : bool option;
-    entity_types : string list option;
-    is_draft : bool option;
-    source_annotation_id : string option;
-    source_resource_id : string option;
-    originated_from : Resource_origin.t option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  val of_model : [ `ResourceDescriptor ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `ResourceDescriptor ] Models.t, Models.decode_error) result
-end
-
-module Scored_resource : sig
-  type t = {
-    field_context : Resource_descriptor_context.t;
-    field_id : string;
-    field_type : One_or_more_strings.t option;
-    name : string;
-    description : string option;
-    identifier : Resource_descriptor_identifier.t option;
-    about : One_or_more_strings.t option;
-    same_as : string list option;
-    is_part_of : string list option;
-    has_part : string list option;
-    license : string option;
-    version : string option;
-    date_created : string option;
-    date_modified : string option;
-    was_derived_from : Resource_descriptor_was_derived_from.t option;
-    was_attributed_to : One_or_more_agents.t option;
-    generator : One_or_more_agents.t option;
-    conforms_to : One_or_more_uris.t option;
-    available_formats : string list option;
-    representations : Resource_descriptor_representations.t;
-    archived : bool option;
-    entity_types : string list option;
-    is_draft : bool option;
-    source_annotation_id : string option;
-    source_resource_id : string option;
-    originated_from : Resource_origin.t option;
-    score : float option;
-    match_reason : string option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  val of_model : [ `ScoredResource ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `ScoredResource ] Models.t, Models.decode_error) result
 end
 
 module Specific_resource : sig
@@ -7737,32 +7688,6 @@ module Specific_resource : sig
 
   val to_model :
     t -> ([ `SpecificResource ] Models.t, Models.decode_error) result
-end
-
-module Yield_create_command : sig
-  type t = {
-    field_user_id : string option;
-    field_roles : string list option;
-    job_id : string option;
-    name : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-    format : Content_format.t;
-    language : string option;
-    entity_types : string list option;
-    is_draft : bool option;
-    generated_from : Yield_create_command_generated_from.t option;
-    generation_prompt : string option;
-    originated_from : Resource_origin.t option;
-    generator : One_or_more_agents.t option;
-  }
-
-  val of_model : [ `YieldCreateCommand ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `YieldCreateCommand ] Models.t, Models.decode_error) result
 end
 
 module Job_pending : sig
@@ -7872,6 +7797,16 @@ module Anchored_text_write : sig
 
   val to_model :
     t -> ([ `AnchoredTextWrite ] Models.t, Models.decode_error) result
+end
+
+module Archivist_events_response : sig
+  type t = { events : Stored_event_response.t list; last_sequence : int }
+
+  val of_model : [ `ArchivistEventsResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `ArchivistEventsResponse ] Models.t, Models.decode_error) result
 end
 
 module Client_refresh : sig
@@ -8060,6 +7995,12 @@ module Worker_engine_health : sig
 
   val to_model :
     t -> ([ `WorkerEngineHealth ] Models.t, Models.decode_error) result
+end
+
+module Resource_descriptor_representations : sig
+  type t = Representation of Representation.t | List of Representation.t list
+
+  val to_json : t -> Yojson.Raw.t
 end
 
 module Job_stored_progress : sig
@@ -8264,21 +8205,6 @@ module Browse_events_result : sig
     t -> ([ `BrowseEventsResult ] Models.t, Models.decode_error) result
 end
 
-module Clone_resource_with_token_response : sig
-  type t = {
-    token : string;
-    expires_at : string;
-    resource : Resource_descriptor.t;
-  }
-
-  val of_model : [ `CloneResourceWithTokenResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t ->
-    ([ `CloneResourceWithTokenResponse ] Models.t, Models.decode_error) result
-end
-
 module Gather_referenced_by_result : sig
   type t = { response : Get_referenced_by_response.t }
 
@@ -8289,62 +8215,82 @@ module Gather_referenced_by_result : sig
     t -> ([ `GatherReferencedByResult ] Models.t, Models.decode_error) result
 end
 
-module Get_resource_by_token_response : sig
-  type t = { source_resource : Resource_descriptor.t; expires_at : string }
-
-  val of_model : [ `GetResourceByTokenResponse ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `GetResourceByTokenResponse ] Models.t, Models.decode_error) result
-end
-
-module List_resources_response : sig
+module Resource_descriptor : sig
   type t = {
-    resources : Resource_descriptor.t list;
-    total : int;
-    offset : int;
-    limit : int;
+    field_context : Resource_descriptor_context.t;
+    field_id : string;
+    field_type : One_or_more_strings.t option;
+    name : string;
+    description : string option;
+    identifier : Resource_descriptor_identifier.t option;
+    about : One_or_more_strings.t option;
+    same_as : string list option;
+    is_part_of : string list option;
+    has_part : string list option;
+    license : string option;
+    version : string option;
+    date_created : string option;
+    date_modified : string option;
+    was_derived_from : Resource_descriptor_was_derived_from.t option;
+    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t option;
+    instrument : Instrument.t list option;
+    conforms_to : One_or_more_uris.t option;
+    available_formats : string list option;
+    representations : Resource_descriptor_representations.t;
+    archived : bool option;
+    entity_types : string list option;
+    is_draft : bool option;
+    source_annotation_id : string option;
+    source_resource_id : string option;
+    originated_from : Resource_origin.t option;
+    extra : (string * Yojson.Raw.t) list;
   }
 
-  val of_model : [ `ListResourcesResponse ] Models.t -> t
+  val of_model : [ `ResourceDescriptor ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
-    t -> ([ `ListResourcesResponse ] Models.t, Models.decode_error) result
+    t -> ([ `ResourceDescriptor ] Models.t, Models.decode_error) result
 end
 
-module Match_search_result : sig
-  type t = { reference_id : string; response : Scored_resource.t list }
-
-  val of_model : [ `MatchSearchResult ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MatchSearchResult ] Models.t, Models.decode_error) result
-end
-
-module Match_resources_response : sig
-  module Match_kind : sig
-    type t = Lexical | Semantic
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
+module Scored_resource : sig
   type t = {
-    resources : Resource_descriptor.t list;
-    total : int;
-    offset : int;
-    limit : int;
-    match_kind : Match_kind.t;
+    field_context : Resource_descriptor_context.t;
+    field_id : string;
+    field_type : One_or_more_strings.t option;
+    name : string;
+    description : string option;
+    identifier : Resource_descriptor_identifier.t option;
+    about : One_or_more_strings.t option;
+    same_as : string list option;
+    is_part_of : string list option;
+    has_part : string list option;
+    license : string option;
+    version : string option;
+    date_created : string option;
+    date_modified : string option;
+    was_derived_from : Resource_descriptor_was_derived_from.t option;
+    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t option;
+    instrument : Instrument.t list option;
+    conforms_to : One_or_more_uris.t option;
+    available_formats : string list option;
+    representations : Resource_descriptor_representations.t;
+    archived : bool option;
+    entity_types : string list option;
+    is_draft : bool option;
+    source_annotation_id : string option;
+    source_resource_id : string option;
+    originated_from : Resource_origin.t option;
+    score : float option;
+    match_reason : string option;
+    extra : (string * Yojson.Raw.t) list;
   }
 
-  val of_model : [ `MatchResourcesResponse ] Models.t -> t
+  val of_model : [ `ScoredResource ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `MatchResourcesResponse ] Models.t, Models.decode_error) result
+  val to_model : t -> ([ `ScoredResource ] Models.t, Models.decode_error) result
 end
 
 module Job_running : sig
@@ -8588,31 +8534,6 @@ module Browse_engines_result_response : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Browse_resource_result_response : sig
-  type t = { resource : Resource_descriptor.t; last_sequence : int }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
-module Gathered_context_focus_resource : sig
-  module Kind : sig
-    type t = Resource
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    kind : Kind.t;
-    resource : Resource_descriptor.t;
-    summary : string option;
-    suggested_references : string list option;
-    content : Gathered_context_focus_resource_content.t option;
-  }
-
-  val to_json : t -> Yojson.Raw.t
-end
-
 module
   Client_option_defaults_defaults_item_schema_reference_type_arguments_value : sig
   type t =
@@ -8737,34 +8658,77 @@ module Browse_engines_result : sig
     t -> ([ `BrowseEnginesResult ] Models.t, Models.decode_error) result
 end
 
-module Browse_resource_result : sig
-  type t = { response : Browse_resource_result_response.t }
+module Clone_resource_with_token_response : sig
+  type t = {
+    token : string;
+    expires_at : string;
+    resource : Resource_descriptor.t;
+  }
 
-  val of_model : [ `BrowseResourceResult ] Models.t -> t
+  val of_model : [ `CloneResourceWithTokenResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
-    t -> ([ `BrowseResourceResult ] Models.t, Models.decode_error) result
+    t ->
+    ([ `CloneResourceWithTokenResponse ] Models.t, Models.decode_error) result
 end
 
-module Browse_resources_result : sig
-  type t = { response : List_resources_response.t }
+module Get_resource_by_token_response : sig
+  type t = { source_resource : Resource_descriptor.t; expires_at : string }
 
-  val of_model : [ `BrowseResourcesResult ] Models.t -> t
+  val of_model : [ `GetResourceByTokenResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
-    t -> ([ `BrowseResourcesResult ] Models.t, Models.decode_error) result
+    t -> ([ `GetResourceByTokenResponse ] Models.t, Models.decode_error) result
 end
 
-module Match_resources_result : sig
-  type t = { response : Match_resources_response.t }
+module List_resources_response : sig
+  type t = {
+    resources : Resource_descriptor.t list;
+    total : int;
+    offset : int;
+    limit : int;
+  }
 
-  val of_model : [ `MatchResourcesResult ] Models.t -> t
+  val of_model : [ `ListResourcesResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
 
   val to_model :
-    t -> ([ `MatchResourcesResult ] Models.t, Models.decode_error) result
+    t -> ([ `ListResourcesResponse ] Models.t, Models.decode_error) result
+end
+
+module Match_search_result : sig
+  type t = { reference_id : string; response : Scored_resource.t list }
+
+  val of_model : [ `MatchSearchResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MatchSearchResult ] Models.t, Models.decode_error) result
+end
+
+module Match_resources_response : sig
+  module Match_kind : sig
+    type t = Lexical | Semantic
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    resources : Resource_descriptor.t list;
+    total : int;
+    offset : int;
+    limit : int;
+    match_kind : Match_kind.t;
+  }
+
+  val of_model : [ `MatchResourcesResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MatchResourcesResponse ] Models.t, Models.decode_error) result
 end
 
 module Job_claimed_result : sig
@@ -8841,6 +8805,31 @@ module Annotation_bodies : sig
     t -> ([ `AnnotationBodies ] Models.t, Models.decode_error) result
 end
 
+module Browse_resource_result_response : sig
+  type t = { resource : Resource_descriptor.t; last_sequence : int }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Gathered_context_focus_resource : sig
+  module Kind : sig
+    type t = Resource
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    kind : Kind.t;
+    resource : Resource_descriptor.t;
+    summary : string option;
+    suggested_references : string list option;
+    content : Gathered_context_focus_resource_content.t option;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Job : sig
   type t =
     | JobPending of Job_pending.t
@@ -8901,8 +8890,9 @@ module Annotation : sig
     creator : Agent.t option;
     created : string;
     modified : string option;
-    generator : One_or_more_agents.t option;
+    generator : Agent.t option;
     was_attributed_to : One_or_more_agents.t option;
+    instrument : Instrument.t list option;
   }
 
   val of_model : [ `Annotation ] Models.t -> t
@@ -8913,6 +8903,7 @@ end
 module Bind_update_body_command : sig
   type t = {
     field_user_id : string option;
+    instrument : Instrument.t list option;
     annotation_id : string;
     resource_id : string;
     operations : Bind_body_operation.t list;
@@ -8923,6 +8914,26 @@ module Bind_update_body_command : sig
 
   val to_model :
     t -> ([ `BindUpdateBodyCommand ] Models.t, Models.decode_error) result
+end
+
+module Browse_resource_result : sig
+  type t = { response : Browse_resource_result_response.t }
+
+  val of_model : [ `BrowseResourceResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BrowseResourceResult ] Models.t, Models.decode_error) result
+end
+
+module Browse_resources_result : sig
+  type t = { response : List_resources_response.t }
+
+  val of_model : [ `BrowseResourcesResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `BrowseResourcesResult ] Models.t, Models.decode_error) result
 end
 
 module Create_annotation_request : sig
@@ -8972,6 +8983,16 @@ module Mark_submit_event : sig
 
   val to_model :
     t -> ([ `MarkSubmitEvent ] Models.t, Models.decode_error) result
+end
+
+module Match_resources_result : sig
+  type t = { response : Match_resources_response.t }
+
+  val of_model : [ `MatchResourcesResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `MatchResourcesResult ] Models.t, Models.decode_error) result
 end
 
 module Job_record : sig
@@ -9046,6 +9067,7 @@ module Enriched_resource_event : sig
     type_ : string;
     timestamp : string;
     user_id : string;
+    instrument : Instrument.t list option;
     resource_id : string option;
     version : int;
     payload : (string * Yojson.Raw.t) list;
@@ -9134,6 +9156,7 @@ module Mark_commit_command : sig
   type t = {
     field_user_id : string option;
     field_roles : string list option;
+    instrument : Instrument.t list option;
     job_id : string option;
     resource_id : string;
     annotations : Annotation.t list;
@@ -9147,7 +9170,11 @@ module Mark_commit_command : sig
 end
 
 module Mark_create_request : sig
-  type t = { resource_id : string; request : Create_annotation_request.t }
+  type t = {
+    resource_id : string;
+    request : Create_annotation_request.t;
+    instrument : Instrument.t list option;
+  }
 
   val of_model : [ `MarkCreateRequest ] Models.t -> t
   val to_json : t -> Yojson.Raw.t

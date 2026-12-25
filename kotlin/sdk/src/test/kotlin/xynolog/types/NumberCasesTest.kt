@@ -74,8 +74,8 @@ class NumberCasesTest {
                 """{"channel":"browse:click","payload":{"carried":$written,"within":[$written]}}""",
                 wireText(BusEmitRequest.serializer(), BusEmitRequest(channel = frame.channel, payload = frame.payload)),
             )
-            val agent = wireJson.decodeFromJsonElement(AgentSoftware.serializer(), jsonOf("""{"@type":"Software","carried":$read}"""))
-            assertEquals("""{"@type":"Software","carried":$written}""", wireText(AgentSoftware.serializer(), agent))
+            val open = wireJson.decodeFromJsonElement(Representation.serializer(), jsonOf("""{"mediaType":"text/plain","carried":$read}"""))
+            assertEquals("""{"mediaType":"text/plain","carried":$written}""", wireText(Representation.serializer(), open))
         }
     }
 

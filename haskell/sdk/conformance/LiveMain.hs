@@ -239,7 +239,7 @@ perform driver operation args = case operation of
     params <- need args "params"
     deadline <- need args "stallDeadlineMs"
     Yield.delegate (Client.yield client) params (Just deadline) >>= follow driver name
-  "delete" -> Just $ do client <- opened driver; resource <- need args "resource"; mark <- need args "annotation"; void (Mark.delete (Client.mark client) resource mark); pure Null
+  "delete" -> Just $ do client <- opened driver; resource <- need args "resource"; mark <- need args "annotation"; void (Mark.delete (Client.mark client) resource mark Nothing); pure Null
   "sync" -> Just (pure Null)
   _ -> Nothing
 

@@ -13,10 +13,12 @@ using Xynolog.Types;
 public static class RunWorker
 {
     public static async Task RunAsync(HttpEndpoint endpoint, ServiceToken service,
-        IReadOnlyList<JobFilter> filters, Func<IHeldJob, CancellationToken, Task> settle,
+        IReadOnlyList<JobFilter> filters, string model, string provider,
+        Func<IHeldJob, IReadOnlyList<Instrument>, CancellationToken, Task> settle,
         bool commitsAnnotations = false, HttpClient? http = null,
         CancellationToken cancellation = default)
     {
+        IReadOnlyList<Instrument> instrument = [new Instrument { Name = model, Provider = provider }];
         var timing = new TransportTiming();
         using var agent = new AgentToken(endpoint, service, timing, http);
         await agent.SignInAsync(cancellation);
@@ -36,8 +38,8 @@ public static class RunWorker
                 using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellation, job.Cancelled);
                 try
                 {
-                    await job.StartAsync(running.Token);
-                    await settle(job, running.Token);
+                    await job.StartAsync(instrument, running.Token);
+                    await settle(job, instrument, running.Token);
                     if (!job.Settled) throw new InvalidOperationException("The worker must settle its job.");
                 }
                 catch (OperationCanceledException) when (job.Cancelled.IsCancellationRequested && !cancellation.IsCancellationRequested)

@@ -241,7 +241,11 @@ var resourceUploadSent = map[string]func(r api.PutBinaryRequest) ([]formPart, er
 	resourceUploadFieldRepresentationFields: func(r api.PutBinaryRequest) ([]formPart, error) {
 		var stated []api.RepresentationFields
 		for _, further := range valueOr(r.Representations, nil) {
-			stated = append(stated, representationFieldsOf(further))
+			fields, err := representationFieldsOf(further)
+			if err != nil {
+				return nil, err
+			}
+			stated = append(stated, fields)
 		}
 		return encoded(stated, len(stated) > 0)
 	},
@@ -257,7 +261,7 @@ var resourceUploadSent = map[string]func(r api.PutBinaryRequest) ([]formPart, er
 	resourceUploadFieldOriginatedFrom: func(r api.PutBinaryRequest) ([]formPart, error) {
 		return encoded(r.OriginatedFrom, r.OriginatedFrom != nil)
 	},
-	resourceUploadFieldGenerator:       func(r api.PutBinaryRequest) ([]formPart, error) { return encoded(r.Generator, r.Generator != nil) },
+	resourceUploadFieldInstrument:      func(r api.PutBinaryRequest) ([]formPart, error) { return encoded(r.Instrument, r.Instrument != nil) },
 	resourceUploadFieldJobId:           func(r api.PutBinaryRequest) ([]formPart, error) { return identified(r.JobId) },
 	resourceUploadFieldIsDraft:         func(r api.PutBinaryRequest) ([]formPart, error) { return flag(r.IsDraft) },
 	resourceUploadFieldCloneToken:      func(r api.PutBinaryRequest) ([]formPart, error) { return given(r.CloneToken) },
@@ -271,6 +275,9 @@ var representationUploadSent = map[string]func(r api.PutRepresentationRequest) (
 	representationUploadFieldRel:        func(r api.PutRepresentationRequest) ([]formPart, error) { return textPart(string(r.Rel)) },
 	representationUploadFieldStorageUri: func(r api.PutRepresentationRequest) ([]formPart, error) { return textPart(r.StorageUri) },
 	representationUploadFieldLanguage:   func(r api.PutRepresentationRequest) ([]formPart, error) { return given(r.Language) },
+	representationUploadFieldInstrument: func(r api.PutRepresentationRequest) ([]formPart, error) {
+		return encoded(r.Instrument, r.Instrument != nil)
+	},
 	representationUploadFieldFile: func(r api.PutRepresentationRequest) ([]formPart, error) {
 		return []formPart{representationPart(r)}, nil
 	},
@@ -284,8 +291,16 @@ func representationPart(r api.PutRepresentationRequest) formPart {
 
 // representationFieldsOf is what an upload of a resource states of r, one of
 // its further files.
-func representationFieldsOf(r api.PutRepresentationRequest) api.RepresentationFields {
-	return api.RepresentationFields{Format: r.Format, Rel: r.Rel, StorageUri: r.StorageUri, Language: optional.Text(optional.Said(r.Language))}
+func representationFieldsOf(r api.PutRepresentationRequest) (api.RepresentationFields, error) {
+	fields := api.RepresentationFields{Format: r.Format, Rel: r.Rel, StorageUri: r.StorageUri, Language: optional.Text(optional.Said(r.Language))}
+	if r.Instrument != nil {
+		text, err := WireJSON(r.Instrument)
+		if err != nil {
+			return api.RepresentationFields{}, err
+		}
+		fields.Instrument = new(string(text))
+	}
+	return fields, nil
 }
 
 // textPart is text, sent whatever it is.

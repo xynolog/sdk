@@ -79,9 +79,14 @@ internal const val GET_RESOURCE_ANCHORED_TEXT_ANSWERS = "application/json"
 internal const val GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS = "*/*"
 
 internal const val REQUEST_HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
+internal const val REQUEST_HEADER_IF_RANGE = "If-Range"
+internal const val REQUEST_HEADER_RANGE = "Range"
 internal const val REQUEST_HEADER_TRACEPARENT = "traceparent"
 internal const val REQUEST_HEADER_TRACESTATE = "tracestate"
+internal const val RESPONSE_HEADER_ACCEPT_RANGES = "Accept-Ranges"
 internal const val RESPONSE_HEADER_CACHE_CONTROL = "Cache-Control"
+internal const val RESPONSE_HEADER_CONTENT_LENGTH = "Content-Length"
+internal const val RESPONSE_HEADER_CONTENT_RANGE = "Content-Range"
 internal const val RESPONSE_HEADER_LINK = "Link"
 internal const val RESPONSE_HEADER_RETRY_AFTER = "Retry-After"
 internal const val RESPONSE_HEADER_WWW_AUTHENTICATE = "WWW-Authenticate"
@@ -102,7 +107,7 @@ internal enum class ResourceUploadField(val wire: String, val required: Boolean)
     SourceResourceId("sourceResourceId", false),
     GenerationPrompt("generationPrompt", false),
     OriginatedFrom("originatedFrom", false),
-    Generator("generator", false),
+    Instrument("instrument", false),
     JobId("jobId", false),
     IsDraft("isDraft", false),
     CloneToken("cloneToken", false),
@@ -115,6 +120,7 @@ internal enum class RepresentationUploadField(val wire: String, val required: Bo
     Rel("rel", true),
     StorageUri("storageUri", true),
     Language("language", false),
+    Instrument("instrument", false),
     File("file", true),
 }
 

@@ -57,7 +57,13 @@ val description : held -> description
     verb. Read them here: they are not decoded again. *)
 
 val id : held -> string
-val start : held -> unit
+
+val start : held -> ?instrument:Records.Instrument.t list -> unit -> unit
+(** Start the job, saying what it is done with when [instrument] says so: a
+    model, a text extractor. {!start}, {!commit}, {!Mark.complete},
+    {!Yield.complete} and {!fail} each say the [instrument] they are given, and
+    none when they are given none: the job keeps none from one for the next
+    (WORKER-CONTRACT L9). *)
 
 val progress : held -> Records.Job_progress.t -> unit
 (** Report progress, the progress carrying the job's annotation when the job is
@@ -70,21 +76,28 @@ val commit :
   Subscription.t ->
   correlation_id:(unit -> string) ->
   ?timeout_ms:int ->
+  ?instrument:Records.Instrument.t list ->
   resource:Identifiers.Resource_id.t ->
   annotations:Yojson.Safe.t list ->
   unit ->
   (unit, Request_failure.t) result
-(** Commit [annotations] to [resource], established by the record's
-    acknowledgement, or, when none arrives in time, by asking whether the last
-    is there. A commit that is not established fails with its request's own
-    failure. Raises [Invalid_argument] for a job that is settled. *)
+(** Commit [annotations] to [resource], saying what they were made with when
+    [instrument] says so. It is established by the record's acknowledgement, or,
+    when none arrives in time, by asking whether the last is there. A commit
+    that is not established fails with its request's own failure. Raises
+    [Invalid_argument] for a job that is settled. *)
 
 val cancel : ?reached:Records.Job_reached.t -> held -> unit
 (** Cancel the job, saying how far it got when [reached] says so. *)
 
-val fail : ?failure:Records.Job_failure.t -> held -> error:string -> unit
+val fail :
+  ?failure:Records.Job_failure.t ->
+  ?instrument:Records.Instrument.t list ->
+  held ->
+  error:string ->
+  unit
 (** Fail the job, saying how far it got and how it failed when [failure] says
-    so. *)
+    so, and what it was done with when [instrument] does. *)
 
 val default_stall_ms : int
 val default_stall_check_ms : int
@@ -106,9 +119,17 @@ val notify_cancelled : held -> unit
 val settled : held -> bool
 
 module Mark : sig
-  val complete : held -> [ `MarkJobResult ] Models.t -> unit
+  val complete :
+    held ->
+    ?instrument:Records.Instrument.t list ->
+    [ `MarkJobResult ] Models.t ->
+    unit
 end
 
 module Yield : sig
-  val complete : held -> [ `YieldJobResult ] Models.t -> unit
+  val complete :
+    held ->
+    ?instrument:Records.Instrument.t list ->
+    [ `YieldJobResult ] Models.t ->
+    unit
 end

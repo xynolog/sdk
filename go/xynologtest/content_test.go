@@ -218,9 +218,10 @@ func TestAnUploadInMemoryWhoseSourceFailsFailsAsTheTransportFailsIt(t *testing.T
 func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
 	ctx := context.Background()
 	content := xynologtest.NewInMemoryContent()
+	app, pen := []api.Instrument{{Name: "notes-app", Version: new("3.1")}}, []api.Instrument{{Name: "Apple Pencil"}}
 	upload := content.PutBinary(ctx, api.PutBinaryRequest{
-		Name: "Sketch", File: api.ByteSourceOf([]byte("picture")), Format: "image/png", StorageUri: "file://sketch.png",
-		Representations: &[]api.PutRepresentationRequest{{File: api.ByteSourceOf([]byte("strokes")), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing"}},
+		Name: "Sketch", File: api.ByteSourceOf([]byte("picture")), Format: "image/png", StorageUri: "file://sketch.png", Instrument: &app,
+		Representations: &[]api.PutRepresentationRequest{{File: api.ByteSourceOf([]byte("strokes")), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing", Instrument: &pen}},
 	})
 	for progress := range upload.Progress() {
 		member, err := progress.Member()
@@ -256,11 +257,11 @@ func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
 		t.Errorf("bytes the resource holds are answered with %+v, want what holds them, %+v", again, words)
 	}
 	source := add("strokes", "file://elsewhere.drawing")
-	if *source.Rel != api.RepresentationRelSource || *source.StorageUri != "file://sketch.drawing" {
+	if *source.Rel != api.RepresentationRelSource || *source.StorageUri != "file://sketch.drawing" || !reflect.DeepEqual(source.Instrument, &pen) {
 		t.Errorf("the file brought with the resource is held as %+v", source)
 	}
 	display := add("picture", "file://elsewhere.png")
-	if *display.Rel != api.RepresentationRelDisplay || *display.StorageUri != "file://sketch.png" {
+	if *display.Rel != api.RepresentationRelDisplay || *display.StorageUri != "file://sketch.png" || !reflect.DeepEqual(display.Instrument, &app) {
 		t.Errorf("the display is held as %+v", display)
 	}
 

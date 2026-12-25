@@ -147,7 +147,8 @@ token its issuer grants is its bearer at the gateway. It is what a service
 holds: a transport, its agent's token, and the channels it awaits replies on.
 The gateway names it by its account; that DID, which the gateway answers at
 `GET /api/users/me`, is who its work is attributed to: `agent.DID()`, once it
-is signed in. The engine it runs is no part of it: each write names that.
+is signed in. The model it runs is no part of it: each act says that, as its
+`instrument` ([The client](#the-client)).
 
 ```go
 import (
@@ -479,6 +480,17 @@ Every method returns one of nine shapes, and the table says which:
   generation) said nothing for longer than its stall deadline allows; and as a
   `*TransportError` when what completed is not a job of the verb that was
   delegated.
+- **What an act was done with** is its `instrument`, a list of
+  `api.Instrument`s: a model, a text extractor, an application or a pen, each
+  with a `Name`, and maybe a `Provider`, a `Version` and `Settings`. It is the
+  last argument of `Frame.AddEntityType`, `Frame.AddEntityTypes`,
+  `Frame.AddTagSchema`, `Mark.Annotation`, `Mark.Delete`, `Mark.Archive`,
+  `Mark.Unarchive`, `Mark.UpdateEntityTypes` and `Bind.Body`, nil for none; an
+  upload states its own in its request, and a held job one with each act
+  ([A worker](#a-worker)). It is the caller's own word, which the knowledge
+  base records beside who acted, and never checks. Who acted is never sent: the
+  knowledge base names them, a person or software alike, from the account that
+  made the call.
 - **`client.Bus`** is the client's own bus: every frame its transport
   delivered, and every signal its own parts gave each other.
   **`client.Wire`** is the bus over the transport, typed by channel.
@@ -646,7 +658,7 @@ import (
 
 // Count is your work: read the resource, and say how many lines it has. A
 // worker that annotates builds each api.Annotation it finds and commits them
-// with job.Commit before it completes.
+// with job.Commit, stating the same instrument, before it completes.
 func Count(ctx context.Context, client *xynolog.Client, job *xynolog.HeldMarkJob) (api.MarkJobResult, error) {
 	var result api.MarkJobResult
 	text, err := client.Browse.ResourceContent(ctx, job.ResourceId())
@@ -661,8 +673,11 @@ func Count(ctx context.Context, client *xynolog.Client, job *xynolog.HeldMarkJob
 }
 
 // Run claims the highlighting jobs of the knowledge base client reaches, one
-// at a time, until ctx is done or the credential can never claim.
-func Run(ctx context.Context, client *xynolog.Client) error {
+// at a time, until ctx is done or the credential can never claim. Model is
+// what the work is done with, and provider who serves it: Run says so as it
+// starts a job, and as it settles one.
+func Run(ctx context.Context, client *xynolog.Client, model, provider string) error {
+	instrument := []api.Instrument{{Name: model, Provider: &provider}}
 	var highlights api.MarkJobFilter
 	highlights.JobType = api.MarkJobFilterJobTypeMark
 	highlights.Params.Motivation = api.MotivationHighlighting
@@ -689,18 +704,19 @@ func Run(ctx context.Context, client *xynolog.Client) error {
 		}
 		switch job := held.(type) {
 		case *xynolog.HeldYieldJob:
-			if err := job.Fail(ctx, "this worker runs no yield job", api.JobFailure{FailureClass: &deterministic}); err != nil {
+			// No work was done, so there is nothing it was done with to state.
+			if err := job.Fail(ctx, "this worker runs no yield job", api.JobFailure{FailureClass: &deterministic}, nil); err != nil {
 				return err
 			}
 		case *xynolog.HeldMarkJob:
-			if err := job.Start(ctx); err != nil {
+			if err := job.Start(ctx, &instrument); err != nil {
 				return err
 			}
 			result, err := Count(ctx, client, job)
 			if err != nil {
-				err = job.Fail(ctx, err.Error(), api.JobFailure{})
+				err = job.Fail(ctx, err.Error(), api.JobFailure{}, &instrument)
 			} else {
-				err = job.Complete(ctx, result)
+				err = job.Complete(ctx, result, &instrument)
 			}
 			if err != nil {
 				return err
@@ -711,19 +727,25 @@ func Run(ctx context.Context, client *xynolog.Client) error {
 }
 ```
 
-- **A worker is an agent.** Its process signs in with a service account
-  ([Signing in](#signing-in)), and the gateway gives it the agent its work is
-  attributed to. The account needs two roles at the issuer:
-  `xynolog-service`, to be given an agent, and `xynolog-worker`, without
-  which every claim is refused as `bus.unauthorized`.
+- **A worker is an agent.** Its process signs in with an account of its own
+  ([Signing in](#signing-in)), and the gateway names it by that account: the
+  agent its work is attributed to. The account needs the role `xynolog-worker`
+  at the issuer, without which every claim is refused as `bus.unauthorized`.
 - **Its stream names `xynolog.JobClaimChannels`**, and the reply channels of
   whatever else it awaits. The announcements that wake an idle worker reach
   only a stream that names them, so claims over a transport whose stream does
   not are refused at once, as `bus.unsubscribed`.
-- **A held job commits for itself**: `job.Commit(ctx, resourceID, annotations)`
-  sends the batch as `mark:commit`, citing the job, and returns once the
-  record has it. A worker that commits names `xynolog.JobCommitChannels` in
-  its stream as well.
+- **A held job commits for itself**:
+  `job.Commit(ctx, resourceID, annotations, &instrument)` sends the batch as
+  `mark:commit`, citing the job, and returns once the record has it. A worker
+  that commits names `xynolog.JobCommitChannels` in its stream as well.
+- **Each act says what it was done with.** `Start`, `Commit`, `Complete` and
+  `Fail` take an `instrument`, nil for none. A worker states it on `Start`, on
+  each `Commit`, on the upload of what a `yield` job made, and on `Complete`,
+  or on `Fail` when its own work failed. The job keeps none from one call for
+  the next, and a failure the SDK says of itself carries none. A worker says
+  nothing else of itself: the knowledge base names it, from the account it
+  signed in with.
 - **It claims when it is idle**: when its stream opens, each time a job
   settles, when a job it accepts is announced (or an announcement its
   transport refused, which it cannot tell it does not accept), and when its
@@ -798,7 +820,10 @@ every SDK reads and builds them, case for case
   rectangles it covers. A span that is not the text's is refused with
   `SpanRefusedError`, whose code says why. **`AnnotationOfResource`** builds
   one of a whole resource. Each makes the annotation's id from what it is, so
-  the same annotation built twice is one annotation.
+  the same annotation built twice is one annotation. Neither says who made it
+  or what with: the knowledge base refuses an annotation that does. It names
+  the maker itself, and takes what it was made with from the `instrument` of
+  the call that sends it.
 
 ## Several knowledge bases
 
@@ -1143,6 +1168,10 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   `Representations` of an `api.PutBinaryRequest`, or later, by
   `PutRepresentation`, which `client.Yield.Representation` calls. An upload
   of several files reports them as one.
+- **What a file was made with** is the `Instrument` of its own request: an
+  `api.PutBinaryRequest`'s is the display's, and an
+  `api.PutRepresentationRequest`'s that file's alone. An
+  `api.CreateFromTokenOptions`' is the clone's.
 - **What is read is what was stored**, byte for byte, with its media type:
   the resource's display, or, given a `checksum`, the representation whose
   description states it. `client.Browse.ResourceRepresentation` takes one

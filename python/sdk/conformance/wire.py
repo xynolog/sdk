@@ -31,6 +31,7 @@ from protocol import (
     exporting,
     failure,
     flag,
+    instrument_of,
     object_of,
     optional_text,
     say,
@@ -101,7 +102,8 @@ def _representation(stated: JsonValue) -> PutRepresentationRequest:
     if not isinstance(stated, dict):
         raise Misuse("representations must be a list of objects")
     try:
-        fields = RepresentationFields.model_validate(stated, strict=True)
+        # A case states an instrument as its list, which the form's field holds the JSON text of.
+        fields = RepresentationFields.model_validate({name: value for name, value in stated.items() if name != "instrument"}, strict=True)
     except ValidationError as error:
         raise Misuse(f"representations: {error}") from error
     return PutRepresentationRequest(
@@ -110,6 +112,7 @@ def _representation(stated: JsonValue) -> PutRepresentationRequest:
         rel=fields.rel,
         storage_uri=fields.storage_uri,
         language=fields.language,
+        instrument=instrument_of(stated),
     )
 
 
@@ -136,6 +139,7 @@ def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBin
             source_annotation_id=None if args.get("sourceAnnotationId") is None else AnnotationId(text(args, "sourceAnnotationId")),
             generation_prompt=optional_text(args, "generationPrompt"),
             originated_from=_origin(args, "originatedFrom") if "originatedFrom" in args else None,
+            instrument=instrument_of(args),
             job_id=None if args.get("jobId") is None else JobId(text(args, "jobId")),
             is_draft=args.get("isDraft") is True if "isDraft" in args else None,
         )

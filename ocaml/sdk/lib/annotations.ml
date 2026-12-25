@@ -160,7 +160,7 @@ let optional name value =
 let text value = `String value
 let nonempty = function Some "" -> None | value -> value
 
-let build ~created ~resource ~motivation ~anchor ~target ~generator ~body =
+let build ~created ~resource ~motivation ~anchor ~target ~body =
   let resource_id = Identifiers.Resource_id.to_string resource in
   let motivation = Enums.Motivation.to_string motivation in
   let id = Annotation_id.derive ~resource_id ~motivation ~anchor body in
@@ -173,16 +173,15 @@ let build ~created ~resource ~motivation ~anchor ~target ~generator ~body =
       ("target", target);
       ("created", text created);
     ]
-    @ optional "generator" generator
     @ optional "body" body
   in
   Models.decode Models.annotation (Yojson.Safe.to_string (`Assoc fields))
 
-let annotation_of_resource ~created ~resource ~motivation ?generator ?body () =
+let annotation_of_resource ~created ~resource ~motivation ?body () =
   let target =
     `Assoc [ ("source", text (Identifiers.Resource_id.to_string resource)) ]
   in
-  build ~created ~resource ~motivation ~anchor:"" ~target ~generator ~body
+  build ~created ~resource ~motivation ~anchor:"" ~target ~body
 
 let locate_pdf (items : Records.Pdf_text_item.t list) start end_ =
   let open Records.Pdf_text_item in
@@ -250,7 +249,7 @@ let fragment (rectangle : Records.Pdf_coordinate.t) =
        (List.map decimal
           [ rectangle.x; rectangle.y; rectangle.width; rectangle.height ]))
 
-let annotation_of_span ~created ~resource ~motivation ~generator ?body content
+let annotation_of_span ~created ~resource ~motivation ?body content
     (span : Records.Text_span.t) =
   let source, items =
     match content with
@@ -324,8 +323,7 @@ let annotation_of_span ~created ~resource ~motivation ~generator ?body content
       ]
   in
   let anchor = Printf.sprintf "%d:%d:%s" start end_ exact in
-  build ~created ~resource ~motivation ~anchor ~target
-    ~generator:(Some generator) ~body
+  build ~created ~resource ~motivation ~anchor ~target ~body
 
 let occurrences source needle =
   let size = Array.length needle in

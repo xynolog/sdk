@@ -178,43 +178,12 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)',
     },
     {
-      name: 'multi-agent-create',
-      operations: ['yield:create'],
-      situation: 'A `yield:create` whose `generator` is a list.',
-      message:
-        'yield:create refused: a multi-agent generator is not supported; derivation binds one generator to the executor',
-    },
-    {
-      name: 'generator-not-executor',
-      operations: ['yield:create', 'mark:commit'],
-      situation:
-        "A supplied generator that is not the command's sender: `{generator}` is the generator's `@id`, and `{executor}` the sender.",
-      message:
-        '{channel} refused: generator {generator} is not the executor {executor}',
-    },
-    {
-      name: 'executor-not-software',
-      operations: ['yield:create', 'mark:commit'],
-      situation:
-        'A supplied generator from a sender that is not software: `{executor}` is the sender.',
-      message:
-        '{channel} refused: a generator was supplied, but the executor {executor} is not software',
-    },
-    {
-      name: 'annotation-with-creator',
+      name: 'annotation-with-provenance',
       operations: ['mark:commit'],
       situation:
-        'An annotation that arrives with a `creator`: `{annotationId}` is its `id`.',
+        "An annotation that arrives with a member the knowledge base sets: `{member}` is the first it has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own `instrument`.",
       message:
-        '{channel} refused: `creator` on annotation {annotationId} is derived by the knowledge base, never sent',
-    },
-    {
-      name: 'multi-agent-annotation',
-      operations: ['mark:commit'],
-      situation:
-        'An annotation whose `generator` is a list: `{annotationId}` is its `id`.',
-      message:
-        '{channel} refused: annotation {annotationId} carries a multi-agent generator; derivation binds one generator to the executor',
+        '{channel} refused: `{member}` on annotation {annotationId} is set by the knowledge base, never sent on an annotation',
     },
     {
       name: 'not-annotatable',
@@ -436,6 +405,15 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         "A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked.",
       error:
         'Resource representation not found: {id} holds none with checksum {checksum}',
+    },
+    {
+      name: 'content-range-not-satisfiable',
+      method: 'GET',
+      route: '/resources/{id}/content',
+      status: HttpStatus(416),
+      situation:
+        "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds.",
+      error: 'Range not satisfiable: the representation holds {length} bytes',
     },
     {
       name: 'jsonld-not-found',
@@ -875,7 +853,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
       name: 'invalid-payload',
       status: HttpStatus(400),
       situation:
-        "An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.",
+        "An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined by `; `. A member that is missing, or that its object may not have, is refused of the object, and the refusal names the member. Where a schema is one of several, the refusals are those of the one the value says it is. An object says it by the member the schema's `discriminator` names; where that member is missing, or says none of them, that is the one refusal. Any other value says it by what it is and holds: one of the several is ruled out by the value's JSON type, by a member of the value that it has not and another has, and by what a member holds, where it refuses that and another takes it. Where none is left, or more than one, the one refusal is that the value is none of them.",
       error: 'Invalid payload for {channel}: {problems}',
     },
     {

@@ -12,7 +12,7 @@ import {
   SpanRefusedError,
 } from '../annotation-builders';
 import { resourceId } from '../identifiers';
-import type { Agent, Annotation, AnchoredText, TextSpan } from '../types';
+import type { Annotation, AnchoredText, TextSpan } from '../types';
 import * as protocolData from '../protocol-data';
 
 const table = protocolData.annotationsBuilderCases(inject('protocol'));
@@ -75,10 +75,9 @@ describe('the annotation builders', () => {
 
   for (const built of table.cases) {
     it(built.why, () => {
-      const { resourceId: id, generator, motivation, span, body } = built;
+      const { resourceId: id, motivation, span, body } = built;
       const of = {
         resourceId: resourceId(id),
-        generator: generator as Agent,
         motivation,
         span: span as TextSpan,
         ...(body !== undefined ? { body: body as Annotation['body'] } : {}),
@@ -105,11 +104,10 @@ describe('the annotation builders', () => {
 
   for (const built of table.resources) {
     it(built.why, () => {
-      const { resourceId: id, motivation, generator, body } = built;
+      const { resourceId: id, motivation, body } = built;
       const annotation = annotationOfResource({
         resourceId: resourceId(id),
         motivation,
-        ...(generator !== undefined ? { generator: generator as Agent } : {}),
         ...(body !== undefined ? { body: body as Annotation['body'] } : {}),
       });
       expect(stated(annotation, table.unstated.resources)).toStrictEqual(

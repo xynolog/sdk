@@ -779,7 +779,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AddRepresentationResponse.json",
     "https://xynolog.org/protocol/AddedRepresentationRole.json",
     "https://xynolog.org/protocol/Agent.json",
-    "https://xynolog.org/protocol/AgentOrganization.json",
     "https://xynolog.org/protocol/AgentPerson.json",
     "https://xynolog.org/protocol/AgentSoftware.json",
     "https://xynolog.org/protocol/AnchorRect.json",
@@ -922,6 +921,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/InferenceLimitsRequest.json",
     "https://xynolog.org/protocol/InferenceLimitsResult.json",
     "https://xynolog.org/protocol/InferenceProvider.json",
+    "https://xynolog.org/protocol/Instrument.json",
     "https://xynolog.org/protocol/Job.json",
     "https://xynolog.org/protocol/JobAssignCommand.json",
     "https://xynolog.org/protocol/JobAssignedPayload.json",
@@ -1505,8 +1505,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AddedRepresentationRole.json":
       "specs/src/components/schemas/AddedRepresentationRole.json",
     "https://xynolog.org/protocol/Agent.json": "specs/src/components/schemas/Agent.json",
-    "https://xynolog.org/protocol/AgentOrganization.json":
-      "specs/src/components/schemas/AgentOrganization.json",
     "https://xynolog.org/protocol/AgentPerson.json":
       "specs/src/components/schemas/AgentPerson.json",
     "https://xynolog.org/protocol/AgentSoftware.json":
@@ -1783,6 +1781,7 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/InferenceLimitsResult.json",
     "https://xynolog.org/protocol/InferenceProvider.json":
       "specs/src/components/schemas/InferenceProvider.json",
+    "https://xynolog.org/protocol/Instrument.json": "specs/src/components/schemas/Instrument.json",
     "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
     "https://xynolog.org/protocol/JobAssignCommand.json":
       "specs/src/components/schemas/JobAssignCommand.json",

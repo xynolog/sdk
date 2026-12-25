@@ -159,7 +159,7 @@ resourceFields asked = do
   representations <- traverse written =<< traverse (traverse representationFields) (some (putBinaryRequestRepresentations asked))
   entityTypes <- traverse written (some (putBinaryRequestEntityTypes asked))
   originatedFrom <- traverse written (putBinaryRequestOriginatedFrom asked)
-  generator <- traverse written (putBinaryRequestGenerator asked)
+  instrument <- traverse written (putBinaryRequestInstrument asked)
   checked
     ResourceUploadMetadata
       { resourceUploadMetadataName = putBinaryRequestName asked,
@@ -172,7 +172,7 @@ resourceFields asked = do
         resourceUploadMetadataSourceResourceId = putBinaryRequestSourceResourceId asked,
         resourceUploadMetadataGenerationPrompt = said (putBinaryRequestGenerationPrompt asked),
         resourceUploadMetadataOriginatedFrom = originatedFrom,
-        resourceUploadMetadataGenerator = generator,
+        resourceUploadMetadataInstrument = instrument,
         resourceUploadMetadataJobId = putBinaryRequestJobId asked,
         resourceUploadMetadataIsDraft = flag <$> putBinaryRequestIsDraft asked,
         resourceUploadMetadataCloneToken = said (putBinaryRequestCloneToken asked),
@@ -182,21 +182,25 @@ resourceFields asked = do
     some :: Maybe [item] -> Maybe [item]
     some = mfilter (not . null)
     flag value = if value then "true" else "false"
-    written :: (ToJSON value) => value -> IO Text.Text
-    written = fmap decodeUtf8 . jsonText
+
+-- | A value's JSON text, as a member of a form states it.
+written :: (ToJSON value) => value -> IO Text.Text
+written = fmap decodeUtf8 . jsonText
 
 -- | A value's JSON text. One that has none ends its upload.
 jsonText :: (ToJSON value) => value -> IO Bytes.ByteString
 jsonText = either (\unwritten -> throwIO (TransportError Code.TransportError unwritten Nothing Nothing)) (pure . Lazy.toStrict) . wireJson
 
 representationFields :: PutRepresentationRequest -> IO RepresentationFields
-representationFields asked =
+representationFields asked = do
+  instrument <- traverse written (putRepresentationRequestInstrument asked)
   checked
     RepresentationFields
       { representationFieldsFormat = putRepresentationRequestFormat asked,
         representationFieldsRel = putRepresentationRequestRel asked,
         representationFieldsStorageUri = putRepresentationRequestStorageUri asked,
-        representationFieldsLanguage = said (putRepresentationRequestLanguage asked)
+        representationFieldsLanguage = said (putRepresentationRequestLanguage asked),
+        representationFieldsInstrument = instrument
       }
 
 said :: Maybe Text.Text -> Maybe Text.Text

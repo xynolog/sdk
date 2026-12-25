@@ -534,44 +534,27 @@ let built expected build =
 (* Shared span builders from annotations/builder-cases.json. *)
 let span_builder (row : Builders.cases_item) =
   let module A = Annotations in
-  let build ~resource_id ~motivation:m ~generator ~body content selection () =
+  let build ~resource_id ~motivation:m ~body content selection () =
     A.annotation_of_span ~created
       ~resource:(Identifiers.Resource_id.of_string resource_id |> Result.get_ok)
-      ~motivation:(motivation m)
-      ~generator:(Builders.generator_json generator)
-      ?body content selection
+      ~motivation:(motivation m) ?body content selection
   in
   match row with
-  | Text_built
-      { text; resource_id; generator; motivation; span; body; annotation; _ } ->
+  | Text_built { text; resource_id; motivation; span; body; annotation; _ } ->
       built (`Annotation annotation)
-        (build ~resource_id ~motivation ~generator ~body (A.Text text)
-           (span_of_json span))
-  | Text_refused
-      { text; resource_id; generator; motivation; span; body; refused; _ } ->
+        (build ~resource_id ~motivation ~body (A.Text text) (span_of_json span))
+  | Text_refused { text; resource_id; motivation; span; body; refused; _ } ->
       built (`Refused refused)
-        (build ~resource_id ~motivation ~generator ~body (A.Text text)
-           (span_of_row span))
-  | Pdf_built
-      {
-        anchored;
-        resource_id;
-        generator;
-        motivation;
-        span;
-        body;
-        annotation;
-        _;
-      } ->
+        (build ~resource_id ~motivation ~body (A.Text text) (span_of_row span))
+  | Pdf_built { anchored; resource_id; motivation; span; body; annotation; _ }
+    ->
       built (`Annotation annotation)
-        (build ~resource_id ~motivation ~generator ~body
+        (build ~resource_id ~motivation ~body
            (A.Pdf (parse Models.anchored_text anchored))
            (span_of_json span))
-  | Pdf_refused
-      { anchored; resource_id; generator; motivation; span; body; refused; _ }
-    ->
+  | Pdf_refused { anchored; resource_id; motivation; span; body; refused; _ } ->
       built (`Refused refused)
-        (build ~resource_id ~motivation ~generator ~body
+        (build ~resource_id ~motivation ~body
            (A.Pdf (parse Models.anchored_text anchored))
            (span_of_row span))
 
@@ -582,7 +565,6 @@ let resource_builder (row : Builders.resources_item) =
         ~resource:
           (Identifiers.Resource_id.of_string row.resource_id |> Result.get_ok)
         ~motivation:(motivation row.motivation)
-        ?generator:(Option.map Builders.generator_json row.generator)
         ?body:row.body ())
 
 (* Shared Unicode anchors from annotations/reconcile-cases.json. *)

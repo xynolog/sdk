@@ -203,7 +203,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             (ResourceUploadField.SourceResourceId, request.SourceResourceId?.Value),
             (ResourceUploadField.GenerationPrompt, request.GenerationPrompt),
             (ResourceUploadField.OriginatedFrom, Json(request.OriginatedFrom)),
-            (ResourceUploadField.Generator, Json(request.Generator)),
+            (ResourceUploadField.Instrument, Json(request.Instrument)),
             (ResourceUploadField.JobId, request.JobId?.Value),
             (ResourceUploadField.IsDraft, Json(request.IsDraft)),
             (ResourceUploadField.CloneToken, request.CloneToken),
@@ -220,7 +220,14 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
     /// <summary>What an upload states of a file beside the display. An empty language is none.</summary>
     private static RepresentationFields Described(PutRepresentationRequest request) =>
-        new() { Format = request.Format, Rel = request.Rel, StorageUri = request.StorageUri, Language = request.Language is "" ? null : request.Language };
+        new()
+        {
+            Format = request.Format,
+            Rel = request.Rel,
+            StorageUri = request.StorageUri,
+            Language = request.Language is "" ? null : request.Language,
+            Instrument = Json(request.Instrument),
+        };
 
     private static string? Json<T>(T value) => value is null ? null : JsonSerializer.Serialize(value);
 

@@ -39,6 +39,7 @@ import xynolog.types.AddedRepresentationRole
 import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
+import xynolog.types.Instrument
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.Representation
@@ -351,7 +352,7 @@ class DoublesTest {
     fun aClientsFurtherFileOfAResourceReportsAsItIsSentAndGivesTheRepresentationTheDoubleKept() = runTest(timeout = 10.seconds) {
         val made = TestClient(ClientTiming())
         made.content.seed(RESOURCE, ResourceRepresentation(data = Binary(WORDS), contentType = "text/plain"))
-        val sent = DRAWING.copy(language = "en")
+        val sent = DRAWING.copy(language = "en", instrument = listOf(Instrument(name = "Apple Pencil")))
         val upload = made.client.yield.representation(RESOURCE, sent)
         val size = STROKES.size.toLong()
         assertEquals(
@@ -366,6 +367,7 @@ class DoublesTest {
                 checksum = STROKES_CHECKSUM,
                 language = "en",
                 rel = RepresentationRel.Source,
+                instrument = listOf(Instrument(name = "Apple Pencil")),
             ),
             upload.await().representation,
         )
@@ -392,7 +394,15 @@ class DoublesTest {
     fun contentInMemoryHoldsTheSameBytesOnceAndAnswersWithTheRepresentationThatHoldsThem() = runTest(timeout = 10.seconds) {
         val content = InMemoryContent()
         val again = DRAWING.copy(format = "application/octet-stream", rel = AddedRepresentationRole.Other, storageUri = "file://again.drawing")
-        val sent = PutBinaryRequest(name = "a.txt", file = byteSourceOf(WORDS), format = "text/plain", storageUri = "file://a.txt", language = "en", representations = listOf(DRAWING, again))
+        val sent = PutBinaryRequest(
+            name = "a.txt",
+            file = byteSourceOf(WORDS),
+            format = "text/plain",
+            storageUri = "file://a.txt",
+            language = "en",
+            representations = listOf(DRAWING, again),
+            instrument = listOf(Instrument(name = "gemma3:27b", provider = "ollama")),
+        )
         val made = content.putBinary(sent).await().resourceId
         assertEquals(
             Representation(
@@ -414,6 +424,7 @@ class DoublesTest {
                 checksum = WORDS_CHECKSUM,
                 language = "en",
                 rel = RepresentationRel.Display,
+                instrument = listOf(Instrument(name = "gemma3:27b", provider = "ollama")),
             ),
             content.putRepresentation(made, again.copy(file = byteSourceOf(WORDS))).await().representation,
         )

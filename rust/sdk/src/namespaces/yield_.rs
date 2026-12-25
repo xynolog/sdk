@@ -122,6 +122,7 @@ impl YieldNamespace for Yield {
         let created = self
             .content
             .put_binary(PutBinaryRequest {
+                instrument: options.instrument,
                 clone_token: Some(options.token),
                 archive_original: options.archive_original,
                 ..PutBinaryRequest::new(

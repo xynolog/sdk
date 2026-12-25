@@ -9,7 +9,8 @@ import { getTagCategory, getTagSchemaId } from '@xynolog/core';
 import { useObservable } from '../../../hooks/useObservable';
 import type { XynologSession } from '@xynolog/sdk';
 import { useHoverEmitter } from '../../../hooks/useHoverEmitter';
-import { renderAgentLabels } from './agent-label';
+import { renderAgentLabel } from './agent-label';
+import { MakerLine } from './MakerLine';
 
 interface TagEntryProps {
   /** Session for interaction routing (browse.click, tag schemas); the panel threads it. */
@@ -77,11 +78,12 @@ export function TagEntry({
         "{selectedText.substring(0, 150)}
         {selectedText.length > 150 ? '...' : ''}"
       </div>
-      {tag.generator && renderAgentLabels(tag.generator) && (
+      {tag.creator && (
         <div className="xynolog-annotation-entry__metadata">
-          Via {renderAgentLabels(tag.generator)}
+          By {renderAgentLabel(tag.creator)}
         </div>
       )}
+      <MakerLine annotation={tag} />
     </div>
   );
 }

@@ -9,4 +9,5 @@ public sealed record FrameAddTagSchemaCommand
 {
     [global::Xynolog.Serialization.Wire("schema")] public required global::Xynolog.Types.TagSchema Schema { get; init; }
     [global::Xynolog.Serialization.Wire("_userId")] public global::Xynolog.Identifiers.UserId? UserId { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
 }

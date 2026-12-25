@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** Web Annotation / W3C PROV Agent. Discriminated by @type — Person, Organization, or Software (named member schemas: AgentPerson, AgentOrganization, AgentSoftware). Software peers are first-class participants, not a sub-class of Person. */
+/** Who did something, or asked for it: a Web Annotation / W3C PROV Agent, identified by its DID and nothing else. Discriminated by @type: Person or Software (named member schemas: AgentPerson, AgentSoftware). The two are peers, and are described alike. What an agent used is no part of who it is: an act says that in its `instrument`. */
 @Generated
 @Serializable(with = AgentSerializer::class)
 public sealed interface Agent : OneOrMoreAgents
@@ -18,8 +18,8 @@ internal object AgentSerializer : SignatureUnionSerializer<Agent>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("@type"),
-                allowed = null,
+                required = listOf("@type", "@id"),
+                allowed = listOf("@type", "@id", "name"),
                 fixed = listOf("@type" to listOf(Literal.Text("Person"))),
                 values = null,
             ),
@@ -27,17 +27,8 @@ internal object AgentSerializer : SignatureUnionSerializer<Agent>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("@type", "name"),
-                allowed = null,
-                fixed = listOf("@type" to listOf(Literal.Text("Organization"))),
-                values = null,
-            ),
-        ),
-        listOf(
-            Signature(
-                kind = Kind.OBJECT,
-                required = listOf("@type"),
-                allowed = null,
+                required = listOf("@type", "@id"),
+                allowed = listOf("@type", "@id", "name"),
                 fixed = listOf("@type" to listOf(Literal.Text("Software"))),
                 values = null,
             ),
@@ -46,7 +37,6 @@ internal object AgentSerializer : SignatureUnionSerializer<Agent>(
     variants = {
         listOf(
             AgentPerson.serializer(),
-            AgentOrganization.serializer(),
             AgentSoftware.serializer(),
         )
     },

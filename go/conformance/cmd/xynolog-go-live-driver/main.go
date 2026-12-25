@@ -310,7 +310,7 @@ func (l *live) Run(ctx context.Context, _ uint64, op string, args protocol.Argum
 		if err != nil {
 			return nil, err
 		}
-		return nil, c.Mark.Delete(ctx, resource, annotation)
+		return nil, c.Mark.Delete(ctx, resource, annotation, nil)
 	case "sync":
 		// Answers after everything the client reported before it: the
 		// suite's way to know it has read every state an observer was in.

@@ -511,7 +511,7 @@ JSON_READERS: Final[dict[str, tuple[int, str]]] = {
     "src/xynolog/_printed.py": (1, "Protocol's printed tree, which only a test reads, each file as the type protocol_data names"),
     "src/xynolog/model.py": (1, "line_value, the reader of the stream's lines, which json_value reads with"),
     "src/xynolog/required.py": (1, "the required-shape table the generator wrote into the package"),
-    "tests/gateway_server.py": (1, _SENT),
+    "tests/gateway_server.py": (2, _SENT),
     "tests/test_bus_log.py": (1, "a bus-log line the package wrote"),
     "tests/test_cache_cases.py": (1, _STORED),
     "tests/test_drivers.py": (1, "the lines a conformance driver wrote"),

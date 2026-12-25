@@ -7,49 +7,6 @@ pub struct AnnotationsBuilderCasesUnstated {
     pub resources: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub enum AnnotationsBuilderCasesGeneratorType {
-    #[serde(rename = "Software")]
-    Value,
-}
-
-impl AnnotationsBuilderCasesGeneratorType {
-    /// The one value it is.
-    pub const VALUE: &'static str = "Software";
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnnotationsBuilderCasesGenerator {
-    #[serde(rename = "@type")]
-    pub r#type: AnnotationsBuilderCasesGeneratorType,
-    #[serde(rename = "@id")]
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub id: Option<String>,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub provider: Option<String>,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub model: Option<String>,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub parameters: Option<Value>,
-}
-
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -86,7 +43,6 @@ pub struct AnnotationsBuilderCasesTextBuilt {
     pub text: String,
     #[serde(rename = "resourceId")]
     pub resource_id: String,
-    pub generator: AnnotationsBuilderCasesGenerator,
     pub motivation: AnnotationsBuilderCasesMotivation,
     pub span: Value,
     #[serde(
@@ -125,7 +81,6 @@ pub struct AnnotationsBuilderCasesTextRefused {
     pub text: String,
     #[serde(rename = "resourceId")]
     pub resource_id: String,
-    pub generator: AnnotationsBuilderCasesGenerator,
     pub motivation: AnnotationsBuilderCasesMotivation,
     pub span: AnnotationsBuilderCasesSpan,
     #[serde(
@@ -144,7 +99,6 @@ pub struct AnnotationsBuilderCasesPdfBuilt {
     pub anchored: Value,
     #[serde(rename = "resourceId")]
     pub resource_id: String,
-    pub generator: AnnotationsBuilderCasesGenerator,
     pub motivation: AnnotationsBuilderCasesMotivation,
     pub span: Value,
     #[serde(
@@ -163,7 +117,6 @@ pub struct AnnotationsBuilderCasesPdfRefused {
     pub anchored: Value,
     #[serde(rename = "resourceId")]
     pub resource_id: String,
-    pub generator: AnnotationsBuilderCasesGenerator,
     pub motivation: AnnotationsBuilderCasesMotivation,
     pub span: AnnotationsBuilderCasesSpan,
     #[serde(
@@ -193,7 +146,6 @@ impl AnnotationsBuilderCasesCasesItem {
                 "why",
                 "text",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "annotation",
@@ -202,7 +154,6 @@ impl AnnotationsBuilderCasesCasesItem {
                 "why",
                 "text",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "body",
@@ -213,20 +164,11 @@ impl AnnotationsBuilderCasesCasesItem {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &[
-                "why",
-                "text",
-                "resourceId",
-                "generator",
-                "motivation",
-                "span",
-                "refused",
-            ],
+            required: &["why", "text", "resourceId", "motivation", "span", "refused"],
             allowed: Some(&[
                 "why",
                 "text",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "body",
@@ -241,7 +183,6 @@ impl AnnotationsBuilderCasesCasesItem {
                 "why",
                 "anchored",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "annotation",
@@ -250,7 +191,6 @@ impl AnnotationsBuilderCasesCasesItem {
                 "why",
                 "anchored",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "body",
@@ -265,7 +205,6 @@ impl AnnotationsBuilderCasesCasesItem {
                 "why",
                 "anchored",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "refused",
@@ -274,7 +213,6 @@ impl AnnotationsBuilderCasesCasesItem {
                 "why",
                 "anchored",
                 "resourceId",
-                "generator",
                 "motivation",
                 "span",
                 "body",
@@ -301,12 +239,6 @@ pub struct AnnotationsBuilderCasesResourcesItem {
     #[serde(rename = "resourceId")]
     pub resource_id: String,
     pub motivation: AnnotationsBuilderCasesMotivation,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub generator: Option<AnnotationsBuilderCasesGenerator>,
     #[serde(
         default,
         deserialize_with = "stated",
@@ -1934,6 +1866,23 @@ pub struct BusRegistryMayEmit {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct BusRegistryTakesNoneItem {
+    pub why: String,
+    pub channels: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusRegistryInstrument {
+    pub doc: Vec<BusRegistryEventNameItem>,
+    pub field: String,
+    pub takes: Vec<String>,
+    #[serde(rename = "takesNone")]
+    pub takes_none: Vec<BusRegistryTakesNoneItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct BusRegistryTrace {
     pub meaning: String,
     pub field: String,
@@ -1964,6 +1913,7 @@ pub struct BusRegistry {
     pub effect: BusRegistryEffect,
     #[serde(rename = "mayEmit")]
     pub may_emit: BusRegistryMayEmit,
+    pub instrument: BusRegistryInstrument,
     pub trace: BusRegistryTrace,
     pub stamps: BusRegistryStamps,
 }
@@ -4722,6 +4672,30 @@ pub struct GraphCodecCasesProperties {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct GraphCodecCasesInstrument {
+    pub name: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub provider: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub version: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub settings: Option<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct GraphCodecCasesJson {
     pub creator: Value,
     #[serde(
@@ -4736,6 +4710,12 @@ pub struct GraphCodecCasesJson {
         skip_serializing_if = "Option::is_none"
     )]
     pub generator: Option<Value>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instrument: Option<Vec<GraphCodecCasesInstrument>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -4785,6 +4765,12 @@ pub struct GraphCodecCasesReadProperties {
         deserialize_with = "stated",
         skip_serializing_if = "Option::is_none"
     )]
+    pub modified: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub source: Option<String>,
     #[serde(
         default,
@@ -4804,6 +4790,18 @@ pub struct GraphCodecCasesReadProperties {
         skip_serializing_if = "Option::is_none"
     )]
     pub creator: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub generator: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instrument: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15806,10 +15804,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/Agent.json",
     ),
     (
-        "https://xynolog.org/protocol/AgentOrganization.json",
-        "specs/src/components/schemas/AgentOrganization.json",
-    ),
-    (
         "https://xynolog.org/protocol/AgentPerson.json",
         "specs/src/components/schemas/AgentPerson.json",
     ),
@@ -16376,6 +16370,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/InferenceProvider.json",
         "specs/src/components/schemas/InferenceProvider.json",
+    ),
+    (
+        "https://xynolog.org/protocol/Instrument.json",
+        "specs/src/components/schemas/Instrument.json",
     ),
     (
         "https://xynolog.org/protocol/Job.json",

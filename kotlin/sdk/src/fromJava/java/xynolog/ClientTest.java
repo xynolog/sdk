@@ -28,7 +28,6 @@ import xynolog.identifiers.JobId;
 import xynolog.identifiers.ResourceId;
 import xynolog.transport.Heard;
 import xynolog.transport.Upload;
-import xynolog.types.AgentSoftware;
 import xynolog.types.Annotation;
 import xynolog.types.BeckonHoverEvent;
 import xynolog.types.ByteSource;
@@ -150,8 +149,8 @@ final class ClientTest {
     void aPromiseIsAFutureAndTheYieldNamespaceIsAQualifiedCall() throws Exception {
         try (Opened opened = new Opened()) {
             opened.gateway.answer = body -> reply("frame:entity-type-add-ok", "{}", body);
-            opened.client.getFrame().addEntityTypeFuture("Person").get(10, SECONDS);
-            assertTrue(opened.gateway.next().contains("\"tag\":\"Person\""));
+            opened.client.getFrame().addEntityTypeFuture("Person", null).get(10, SECONDS);
+            assertTrue(opened.gateway.next().contains("\"payload\":{\"tag\":\"Person\"}"));
             // Java's contextual `yield` is a statement's, and a namespace reached through its getter is no statement.
             assertNotNull(opened.client.getYield());
         }
@@ -236,10 +235,10 @@ final class ClientTest {
         String text = "Ada Lovelace wrote the first algorithm.";
         ReconciledSpan found = AnnotationsKt.reconcile(text, QuotedText.builder("Lovelace").build());
         assertInstanceOf(ReconciledSpanUniqueMatch.class, found);
-        Annotation built = AnnotationsKt.annotationOfSpan(text, AnnotationsKt.toTextSpan(found), new ResourceId("res-1"), Motivation.Highlighting, AgentSoftware.builder().name("gemma3").build());
+        Annotation built = AnnotationsKt.annotationOfSpan(text, AnnotationsKt.toTextSpan(found), new ResourceId("res-1"), Motivation.Highlighting);
         assertEquals("Lovelace", AnnotationsKt.annotationExactText(built));
         SpanRefusedError refused = assertThrows(SpanRefusedError.class,
-                () -> AnnotationsKt.annotationOfSpan(text, TextSpan.builder(0, 99, "Ada").build(), new ResourceId("res-1"), Motivation.Highlighting, AgentSoftware.builder().name("gemma3").build()));
+                () -> AnnotationsKt.annotationOfSpan(text, TextSpan.builder(0, 99, "Ada").build(), new ResourceId("res-1"), Motivation.Highlighting));
         assertEquals(SpanRefusal.SpanOutOfRange, refused.getReason());
     }
 

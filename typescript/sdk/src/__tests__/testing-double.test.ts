@@ -318,6 +318,7 @@ describe('inMemoryContent', () => {
     const added = await content.putRepresentation(stored, {
       ...DRAWING,
       language: 'fr',
+      instrument: [{ name: 'Apple Pencil' }],
     });
     expect(added).toEqual({
       representation: {
@@ -325,6 +326,7 @@ describe('inMemoryContent', () => {
         rel: 'source',
         storageUri: 'file://uploads/every-byte.drawing',
         language: 'fr',
+        instrument: [{ name: 'Apple Pencil' }],
         checksum: STROKES_SHA256,
         byteSize: 7,
       },

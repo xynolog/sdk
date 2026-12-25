@@ -14,8 +14,8 @@ newBind :: Bus.Bus -> EventBus -> BindNamespace
 newBind = BindNamespace
 
 body :: BindNamespace -> BindNamespaceBody
-body (BindNamespace wire _) resource annotation operations =
-  void (Bus.request wire BindUpdateBodyOperation (BindUpdateBodyCommand {bindUpdateBodyCommandUserId = Nothing, bindUpdateBodyCommandAnnotationId = annotation, bindUpdateBodyCommandOperations = operations, bindUpdateBodyCommandResourceId = resource}) Nothing)
+body (BindNamespace wire _) resource annotation operations instrument =
+  void (Bus.request wire BindUpdateBodyOperation (BindUpdateBodyCommand {bindUpdateBodyCommandUserId = Nothing, bindUpdateBodyCommandInstrument = instrument, bindUpdateBodyCommandAnnotationId = annotation, bindUpdateBodyCommandOperations = operations, bindUpdateBodyCommandResourceId = resource}) Nothing)
 
 initiate :: BindNamespace -> BindNamespaceInitiate
 initiate (BindNamespace _ bus) input = Local.signal bus BindInitiate input NoScope

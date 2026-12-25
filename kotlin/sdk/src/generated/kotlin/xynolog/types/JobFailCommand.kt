@@ -22,6 +22,8 @@ public data class JobFailCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
     @get:JvmExposeBoxed
@@ -50,6 +52,7 @@ public data class JobFailCommand(
         private val error: String,
     ) {
         private var userId: UserId? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var attempt: Long? = null
         private var annotationId: AnnotationId? = null
         private var completedUnits: kotlin.collections.List<String>? = null
@@ -61,6 +64,7 @@ public data class JobFailCommand(
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
         public fun attempt(attempt: Long?): Builder = apply { this.attempt = attempt }
 
         @JvmExposeBoxed
@@ -72,7 +76,7 @@ public data class JobFailCommand(
         public fun willRetry(willRetry: Boolean?): Builder = apply { this.willRetry = willRetry }
         public fun durability(durability: DurabilityEvidence?): Builder = apply { this.durability = durability }
 
-        public fun build(): JobFailCommand = JobFailCommand(userId = userId, resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, error = error, completedUnits = completedUnits, unitCursors = unitCursors, failureClass = failureClass, willRetry = willRetry, durability = durability)
+        public fun build(): JobFailCommand = JobFailCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, error = error, completedUnits = completedUnits, unitCursors = unitCursors, failureClass = failureClass, willRetry = willRetry, durability = durability)
     }
 
     public companion object {

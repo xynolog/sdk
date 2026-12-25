@@ -71,7 +71,6 @@ from xynolog.types import (
 
 __all__ = [
     "AnnotationsBuilderCasesCasesItem",
-    "AnnotationsBuilderCasesGenerator",
     "AnnotationsBuilderCasesMotivation",
     "AnnotationsBuilderCasesPdfBuilt",
     "AnnotationsBuilderCasesPdfRefused",
@@ -152,6 +151,7 @@ __all__ = [
     "BusRegistryEnvelope",
     "BusRegistryEventNameItem",
     "BusRegistryInProcess",
+    "BusRegistryInstrument",
     "BusRegistryKind",
     "BusRegistryLeadItem",
     "BusRegistryMayEmit",
@@ -164,6 +164,7 @@ __all__ = [
     "BusRegistryStamps",
     "BusRegistryStoredEvent",
     "BusRegistryTable",
+    "BusRegistryTakesNoneItem",
     "BusRegistryTrace",
     "BusRegistryVoid",
     "ClientClockCasesCasesItem",
@@ -311,6 +312,7 @@ __all__ = [
     "GraphCodecCasesAnnotationUpdated",
     "GraphCodecCasesAnnotationUpdatedRefused",
     "GraphCodecCasesCasesItem",
+    "GraphCodecCasesInstrument",
     "GraphCodecCasesJson",
     "GraphCodecCasesMotivation",
     "GraphCodecCasesProperties",
@@ -979,14 +981,6 @@ class AnnotationsBuilderCasesUnstated(WireModel, frozen=True, extra="forbid"):
     resources: list[str]
 
 
-class AnnotationsBuilderCasesGenerator(WireModel, frozen=True, extra="forbid"):
-    type: Annotated[Literal["Software"], Field(alias="@type")]
-    id: Annotated[str | None, Field(alias="@id")] = None
-    provider: str | None = None
-    model: str | None = None
-    parameters: JsonValue | None = None
-
-
 type AnnotationsBuilderCasesMotivation = Literal["assessing", "commenting", "highlighting", "linking", "tagging"]
 
 
@@ -994,7 +988,6 @@ class AnnotationsBuilderCasesTextBuilt(WireModel, frozen=True, extra="forbid"):
     why: str
     text: str
     resource_id: Annotated[str, Field(alias="resourceId")]
-    generator: AnnotationsBuilderCasesGenerator
     motivation: AnnotationsBuilderCasesMotivation
     span: JsonValue
     body: JsonValue | None = None
@@ -1013,7 +1006,6 @@ class AnnotationsBuilderCasesTextRefused(WireModel, frozen=True, extra="forbid")
     why: str
     text: str
     resource_id: Annotated[str, Field(alias="resourceId")]
-    generator: AnnotationsBuilderCasesGenerator
     motivation: AnnotationsBuilderCasesMotivation
     span: AnnotationsBuilderCasesSpan
     body: JsonValue | None = None
@@ -1024,7 +1016,6 @@ class AnnotationsBuilderCasesPdfBuilt(WireModel, frozen=True, extra="forbid"):
     why: str
     anchored: JsonValue
     resource_id: Annotated[str, Field(alias="resourceId")]
-    generator: AnnotationsBuilderCasesGenerator
     motivation: AnnotationsBuilderCasesMotivation
     span: JsonValue
     body: JsonValue | None = None
@@ -1035,7 +1026,6 @@ class AnnotationsBuilderCasesPdfRefused(WireModel, frozen=True, extra="forbid"):
     why: str
     anchored: JsonValue
     resource_id: Annotated[str, Field(alias="resourceId")]
-    generator: AnnotationsBuilderCasesGenerator
     motivation: AnnotationsBuilderCasesMotivation
     span: AnnotationsBuilderCasesSpan
     body: JsonValue | None = None
@@ -1054,7 +1044,6 @@ class AnnotationsBuilderCasesResourcesItem(WireModel, frozen=True, extra="forbid
     why: str
     resource_id: Annotated[str, Field(alias="resourceId")]
     motivation: AnnotationsBuilderCasesMotivation
-    generator: AnnotationsBuilderCasesGenerator | None = None
     body: JsonValue | None = None
     annotation: JsonValue
 
@@ -1599,6 +1588,18 @@ class BusRegistryMayEmit(WireModel, frozen=True, extra="forbid"):
     replies: str
 
 
+class BusRegistryTakesNoneItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    channels: list[str]
+
+
+class BusRegistryInstrument(WireModel, frozen=True, extra="forbid"):
+    doc: list[BusRegistryEventNameItem]
+    field: str
+    takes: list[str]
+    takes_none: Annotated[list[BusRegistryTakesNoneItem], Field(alias="takesNone")]
+
+
 class BusRegistryTrace(WireModel, frozen=True, extra="forbid"):
     meaning: str
     field: str
@@ -1621,6 +1622,7 @@ class BusRegistryTable(WireModel, frozen=True, extra="forbid"):
     audience: BusRegistryAudience
     effect: BusRegistryEffect
     may_emit: Annotated[BusRegistryMayEmit, Field(alias="mayEmit")]
+    instrument: BusRegistryInstrument
     trace: BusRegistryTrace
     stamps: BusRegistryStamps
 
@@ -2425,10 +2427,18 @@ class GraphCodecCasesProperties(WireModel, frozen=True, extra="forbid"):
     source: str | None = None
 
 
+class GraphCodecCasesInstrument(WireModel, frozen=True, extra="forbid"):
+    name: str
+    provider: str | None = None
+    version: str | None = None
+    settings: JsonValue | None = None
+
+
 class GraphCodecCasesJson(WireModel, frozen=True, extra="forbid"):
     creator: JsonValue
     selector: JsonValue | None = None
     generator: JsonValue | None = None
+    instrument: list[GraphCodecCasesInstrument] | None = None
 
 
 class GraphCodecCasesAnnotationStored(WireModel, frozen=True, extra="forbid"):
@@ -2446,10 +2456,13 @@ class GraphCodecCasesReadProperties(WireModel, frozen=True, extra="forbid"):
     type: str
     motivation: GraphCodecCasesMotivation | None = None
     created: str | None = None
+    modified: str | None = None
     source: str | None = None
     exact: str | None = None
     selector: str | None = None
     creator: str | None = None
+    generator: str | None = None
+    instrument: str | None = None
 
 
 class GraphCodecCasesRead(WireModel, frozen=True, extra="forbid"):
@@ -5862,7 +5875,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AddRepresentationResponse.json": "specs/src/components/schemas/AddRepresentationResponse.json",
         "https://xynolog.org/protocol/AddedRepresentationRole.json": "specs/src/components/schemas/AddedRepresentationRole.json",
         "https://xynolog.org/protocol/Agent.json": "specs/src/components/schemas/Agent.json",
-        "https://xynolog.org/protocol/AgentOrganization.json": "specs/src/components/schemas/AgentOrganization.json",
         "https://xynolog.org/protocol/AgentPerson.json": "specs/src/components/schemas/AgentPerson.json",
         "https://xynolog.org/protocol/AgentSoftware.json": "specs/src/components/schemas/AgentSoftware.json",
         "https://xynolog.org/protocol/AnchorRect.json": "specs/src/components/schemas/AnchorRect.json",
@@ -6005,6 +6017,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/InferenceLimitsRequest.json": "specs/src/components/schemas/InferenceLimitsRequest.json",
         "https://xynolog.org/protocol/InferenceLimitsResult.json": "specs/src/components/schemas/InferenceLimitsResult.json",
         "https://xynolog.org/protocol/InferenceProvider.json": "specs/src/components/schemas/InferenceProvider.json",
+        "https://xynolog.org/protocol/Instrument.json": "specs/src/components/schemas/Instrument.json",
         "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
         "https://xynolog.org/protocol/JobAssignCommand.json": "specs/src/components/schemas/JobAssignCommand.json",
         "https://xynolog.org/protocol/JobAssignedPayload.json": "specs/src/components/schemas/JobAssignedPayload.json",

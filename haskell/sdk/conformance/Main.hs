@@ -231,7 +231,7 @@ uploadRequest sourceOf args =
     <*> optional args "sourceResourceId"
     <*> optional args "generationPrompt"
     <*> optional args "originatedFrom"
-    <*> optional args "generator"
+    <*> optional args "instrument"
     <*> optional args "jobId"
     <*> optional args "isDraft"
     <*> optional args "cloneToken"
@@ -244,6 +244,7 @@ uploadRequest sourceOf args =
         <*> need file "rel"
         <*> need file "storageUri"
         <*> optional file "language"
+        <*> optional file "instrument"
 
 upload :: Driver -> Integer -> Bool -> (Bytes.ByteString -> IO ByteSource) -> Object -> IO Value
 upload driver identifier progress sourceOf args = do
@@ -447,7 +448,7 @@ workerPerform driver identifier operation args = case operation of
     reporter driver $ \ready -> Worker.stalled worker $ \events -> ready >> Stream.mapM_ (\event -> say driver (ConformanceDriverLineStalled (MkConformanceDriverLineStalled (jobIdValue (heldJobStallJobId event))))) events
     reporter driver $ \ready -> ready >> reportJobs driver worker
     pure Null
-  "start" -> Just $ withJob driver args (\job -> Worker.start job >> pure Null)
+  "start" -> Just $ withJob driver args (\job -> optional args "instrument" >>= Worker.start job >> pure Null)
   "progress" -> Just $ withJob driver args $ \job -> do
     value <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
     Worker.progress job value
@@ -459,17 +460,18 @@ workerPerform driver identifier operation args = case operation of
   "commit" -> Just $ withJob driver args $ \job -> do
     resource <- need args "resourceId"
     annotations <- need args "annotations"
-    Worker.commit job resource annotations
+    optional args "instrument" >>= Worker.commit job resource annotations
     pure Null
   "complete" -> Just $ onJob driver args $ \some -> do
+    instrument <- optional args "instrument"
     case some of
-      Worker.HeldMark job -> need args "result" >>= Worker.complete job
-      Worker.HeldYield job -> need args "result" >>= Worker.complete job
+      Worker.HeldMark job -> need args "result" >>= \result -> Worker.complete job result instrument
+      Worker.HeldYield job -> need args "result" >>= \result -> Worker.complete job result instrument
     pure Null
   "fail" -> Just $ withJob driver args $ \job -> do
     message <- need args "error"
-    failureValue <- decode (Object (foldr KM.delete args ["id", "op", "error", "continuing"]))
-    Worker.fail job message (Just failureValue)
+    failureValue <- decode (Object (foldr KM.delete args ["id", "op", "error", "instrument", "continuing"]))
+    optional args "instrument" >>= Worker.fail job message (Just failureValue)
     pure Null
   "cancel" -> Just $ withJob driver args $ \job -> do
     reached <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))

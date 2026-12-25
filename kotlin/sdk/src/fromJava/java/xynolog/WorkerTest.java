@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonElement;
 import kotlinx.serialization.json.JsonElementKt;
 import kotlinx.serialization.json.JsonObject;
 import org.junit.jupiter.api.Test;
+import xynolog.annotations.AnnotationsKt;
 import xynolog.errors.BusRequestErrorCode;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
@@ -45,12 +46,14 @@ import xynolog.types.ClaimOptions;
 import xynolog.types.ClaimRefusal;
 import xynolog.types.FailureClass;
 import xynolog.types.HeldJobStall;
+import xynolog.types.Instrument;
 import xynolog.types.JobCheckpoint;
 import xynolog.types.JobFailure;
 import xynolog.types.JobFilter;
 import xynolog.types.JobProgress;
 import xynolog.types.JobReached;
 import xynolog.types.JobType;
+import xynolog.types.Motivation;
 import xynolog.types.YieldJobDone;
 import xynolog.types.YieldJobFilter;
 
@@ -66,7 +69,7 @@ final class WorkerTest {
             + "\"name\":\"A resource\",\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}},"
             + "\"startedAt\":\"2026-01-01T00:00:01.000Z\",\"progress\":{}}";
 
-    /** A worker's client over a gateway that hands out one job and then has none pending. */
+    /** A worker's client over a gateway that hands out one job and then has none pending, and acknowledges each commit. */
     private static final class Opened implements AutoCloseable {
         final Gateway gateway = new Gateway();
         final HttpTransport transport;
@@ -75,10 +78,15 @@ final class WorkerTest {
         final AtomicInteger claimed = new AtomicInteger();
 
         Opened() throws Exception {
-            transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), WorkerChannelsKt.getJOB_CLAIM_CHANNELS(), new TransportTiming());
+            List<String> channels = new ArrayList<>(WorkerChannelsKt.getJOB_CLAIM_CHANNELS());
+            channels.addAll(WorkerChannelsKt.getJOB_COMMIT_CHANNELS());
+            transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), channels, new TransportTiming());
             content = new HttpContentTransport(transport);
             client = new XynologClient(transport, content, transport, new ClientTiming());
             gateway.answer = body -> {
+                if (body.contains("\"channel\":\"mark:commit\"")) {
+                    return "{\"channel\":\"mark:commit-ok\",\"payload\":{\"response\":{\"persisted\":1,\"annotationIds\":[\"ann-1\"]}},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
+                }
                 if (!body.contains("\"channel\":\"job:claim\"")) return null;
                 String payload = claimed.getAndIncrement() == 0
                         ? "{\"response\":" + RUNNING + "}"
@@ -169,13 +177,14 @@ final class WorkerTest {
             assertEquals(1L, held.getAttempt());
             assertNotNull(claims.vitals().getActiveJob());
 
-            held.startFuture().get(10, SECONDS);
-            assertTrue(opened.next("job:start").contains("\"jobId\":\"job-1\""));
+            held.startFuture(List.of(Instrument.builder("gemma3:27b").provider("ollama").build())).get(10, SECONDS);
+            String started = opened.next("job:start");
+            assertTrue(started.contains("\"jobId\":\"job-1\"") && started.contains("\"instrument\":[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\"}]"), started);
             held.progressFuture(JobProgress.builder(40.0).build()).get(10, SECONDS);
             assertTrue(opened.next("job:report-progress").contains("\"percentage\":40"));
-            held.failFuture("the model refused", JobFailure.builder().failureClass(FailureClass.Deterministic).build()).get(10, SECONDS);
+            held.failFuture("the model refused", JobFailure.builder().failureClass(FailureClass.Deterministic).build(), List.of(Instrument.builder("pdfium").build())).get(10, SECONDS);
             String failed = opened.next("job:fail");
-            assertTrue(failed.contains("\"willRetry\":false"), failed);
+            assertTrue(failed.contains("\"willRetry\":false") && failed.contains("\"instrument\":[{\"name\":\"pdfium\"}]"), failed);
             assertTrue(held.getSettled());
             assertFalse(held.getCancelled().getValue());
 
@@ -217,13 +226,18 @@ final class WorkerTest {
             assertNull(held.getAnnotationId());
             // The reply that handed the job over carried no trace: the job states a fresh one of its own, unsampled, as no tracer is installed.
             assertTrue(held.getTrace().getTraceparent().matches("00-[0-9a-f]{32}-[0-9a-f]{16}-00"), held.getTrace().getTraceparent());
-            held.startFuture().get(10, SECONDS);
+            held.startFuture(null).get(10, SECONDS);
+            assertFalse(opened.next("job:start").contains("instrument"));
             held.checkpointFuture(JobCheckpoint.builder(List.of("unit-1")).unitCursors(Map.of()).build()).get(10, SECONDS);
             assertTrue(opened.next("job:checkpoint").contains("unit-1"));
             // A batch of no annotations is no commit: nothing is sent.
-            held.commitFuture(new ResourceId("res-1"), List.of()).get(10, SECONDS);
-            held.completeFuture(YieldJobDone.builder(new ResourceId("res-2"), "A summary", false, 0, 0).build()).get(10, SECONDS);
-            assertTrue(opened.next("job:complete").contains("res-2"));
+            held.commitFuture(new ResourceId("res-1"), List.of(), null).get(10, SECONDS);
+            held.commitFuture(new ResourceId("res-1"), List.of(AnnotationsKt.annotationOfResource(new ResourceId("res-1"), Motivation.Highlighting)), List.of(Instrument.builder("pdfium").build())).get(10, SECONDS);
+            String committed = opened.next("mark:commit");
+            assertTrue(committed.contains("\"annotations\":[{") && committed.contains("\"instrument\":[{\"name\":\"pdfium\"}]"), committed);
+            held.completeFuture(YieldJobDone.builder(new ResourceId("res-2"), "A summary", false, 0, 0).build(), List.of(Instrument.builder("gemma3:27b").build())).get(10, SECONDS);
+            String completed = opened.next("job:complete");
+            assertTrue(completed.contains("res-2") && completed.contains("\"instrument\":[{\"name\":\"gemma3:27b\"}]"), completed);
             assertTrue(held.getSettled());
             claims.stopFuture().get(10, SECONDS);
             // The job never stalled, and the stalls end with the claims.
@@ -303,7 +317,7 @@ final class WorkerTest {
         try (Opened opened = new Opened()) {
             Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
             HeldJob held = claims.nextFuture().get(10, SECONDS);
-            held.startFuture().get(10, SECONDS);
+            held.startFuture(null).get(10, SECONDS);
             held.cancelFuture(JobReached.builder().completedUnits(List.of()).unitCursors(Map.of()).build()).get(10, SECONDS);
             assertTrue(opened.next("job:cancel").contains("\"jobId\":\"job-1\""));
             assertTrue(held.getSettled());

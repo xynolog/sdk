@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.Agent
 import Xynolog.Internal.Generated.Models.AnnotationBodies
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.AnnotationTarget
+import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Generated.Models.Motivation
 import Xynolog.Internal.Generated.Models.OneOrMoreAgents
 import Xynolog.Internal.Generated.Models.ResourceId
@@ -27,14 +28,15 @@ data Annotation = Annotation
     annotationCreator :: Maybe Agent,
     annotationCreated :: Text,
     annotationModified :: Maybe Text,
-    annotationGenerator :: Maybe OneOrMoreAgents,
-    annotationWasAttributedTo :: Maybe OneOrMoreAgents
+    annotationGenerator :: Maybe Agent,
+    annotationWasAttributedTo :: Maybe OneOrMoreAgents,
+    annotationInstrument :: Maybe [Instrument]
   }
   deriving (Eq, Show)
 
-instance FromJSON Annotation where parseJSON = checked "Annotation" $ withObject "Annotation" (\fields -> Annotation <$> (fields .: "@context") <*> (fields .: "type") <*> (fields .: "id") <*> (fields .: "motivation") <*> (fields .: "target") <*> optional fields "body" <*> optional fields "creator" <*> (fields .: "created") <*> optional fields "modified" <*> optional fields "generator" <*> optional fields "wasAttributedTo")
+instance FromJSON Annotation where parseJSON = checked "Annotation" $ withObject "Annotation" (\fields -> Annotation <$> (fields .: "@context") <*> (fields .: "type") <*> (fields .: "id") <*> (fields .: "motivation") <*> (fields .: "target") <*> optional fields "body" <*> optional fields "creator" <*> (fields .: "created") <*> optional fields "modified" <*> optional fields "generator" <*> optional fields "wasAttributedTo" <*> optional fields "instrument")
 
-instance ToJSON Annotation where toJSON value = Object (KM.fromList (concat [[("@context", toJSON (annotationContext value))], [("type", toJSON (annotationType value))], [("id", toJSON (annotationId value))], [("motivation", toJSON (annotationMotivation value))], [("target", toJSON (annotationTarget value))], optionalPair "body" (annotationBody value), optionalPair "creator" (annotationCreator value), [("created", toJSON (annotationCreated value))], optionalPair "modified" (annotationModified value), optionalPair "generator" (annotationGenerator value), optionalPair "wasAttributedTo" (annotationWasAttributedTo value)]))
+instance ToJSON Annotation where toJSON value = Object (KM.fromList (concat [[("@context", toJSON (annotationContext value))], [("type", toJSON (annotationType value))], [("id", toJSON (annotationId value))], [("motivation", toJSON (annotationMotivation value))], [("target", toJSON (annotationTarget value))], optionalPair "body" (annotationBody value), optionalPair "creator" (annotationCreator value), [("created", toJSON (annotationCreated value))], optionalPair "modified" (annotationModified value), optionalPair "generator" (annotationGenerator value), optionalPair "wasAttributedTo" (annotationWasAttributedTo value), optionalPair "instrument" (annotationInstrument value)]))
 
 instance Held Annotation where heldAs _ = Component "Annotation"
 

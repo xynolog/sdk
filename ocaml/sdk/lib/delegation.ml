@@ -132,6 +132,7 @@ let learned (job : Records.Job_complete.t) =
           Records.Job_complete_command.MarkJobCompleteCommand
             {
               field_user_id = None;
+              instrument = None;
               resource_id;
               job_id;
               job_type = Mark;
@@ -149,6 +150,7 @@ let learned (job : Records.Job_complete.t) =
           Records.Job_complete_command.YieldJobCompleteCommand
             {
               field_user_id = None;
+              instrument = None;
               resource_id;
               job_id;
               job_type = Yield;

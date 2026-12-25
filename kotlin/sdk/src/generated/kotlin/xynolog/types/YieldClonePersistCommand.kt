@@ -28,6 +28,8 @@ public data class YieldClonePersistCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     public val name: String,
     /** The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI. */
     public val storageUri: String,
@@ -52,16 +54,18 @@ public data class YieldClonePersistCommand(
         private val parentResourceId: ResourceId,
     ) {
         private var userId: UserId? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var language: String? = null
         private var entityTypes: kotlin.collections.List<String>? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
 
-        public fun build(): YieldClonePersistCommand = YieldClonePersistCommand(userId = userId, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, parentResourceId = parentResourceId)
+        public fun build(): YieldClonePersistCommand = YieldClonePersistCommand(userId = userId, instrument = instrument, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, parentResourceId = parentResourceId)
     }
 
     public companion object {

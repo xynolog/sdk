@@ -23,13 +23,14 @@ data ResourceClonedPayload = ResourceClonedPayload
     resourceClonedPayloadParentResourceId :: ResourceId,
     resourceClonedPayloadEntityTypes :: Maybe [Text],
     resourceClonedPayloadLanguage :: Maybe Text,
-    resourceClonedPayloadCreator :: Maybe Agent,
-    resourceClonedPayloadWasAttributedTo :: Maybe OneOrMoreAgents
+    resourceClonedPayloadGenerator :: Agent,
+    resourceClonedPayloadCreator :: Agent,
+    resourceClonedPayloadWasAttributedTo :: OneOrMoreAgents
   }
   deriving (Eq, Show)
 
-instance FromJSON ResourceClonedPayload where parseJSON = checked "ResourceClonedPayload" $ withObject "ResourceClonedPayload" (\fields -> ResourceClonedPayload <$> (fields .: "name") <*> (fields .: "format") <*> (fields .: "contentChecksum") <*> optional fields "contentByteSize" <*> optional fields "storageUri" <*> (fields .: "parentResourceId") <*> optional fields "entityTypes" <*> optional fields "language" <*> optional fields "creator" <*> optional fields "wasAttributedTo")
+instance FromJSON ResourceClonedPayload where parseJSON = checked "ResourceClonedPayload" $ withObject "ResourceClonedPayload" (\fields -> ResourceClonedPayload <$> (fields .: "name") <*> (fields .: "format") <*> (fields .: "contentChecksum") <*> optional fields "contentByteSize" <*> optional fields "storageUri" <*> (fields .: "parentResourceId") <*> optional fields "entityTypes" <*> optional fields "language" <*> (fields .: "generator") <*> (fields .: "creator") <*> (fields .: "wasAttributedTo"))
 
-instance ToJSON ResourceClonedPayload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceClonedPayloadName value))], [("format", toJSON (resourceClonedPayloadFormat value))], [("contentChecksum", toJSON (resourceClonedPayloadContentChecksum value))], optionalPair "contentByteSize" (resourceClonedPayloadContentByteSize value), optionalPair "storageUri" (resourceClonedPayloadStorageUri value), [("parentResourceId", toJSON (resourceClonedPayloadParentResourceId value))], optionalPair "entityTypes" (resourceClonedPayloadEntityTypes value), optionalPair "language" (resourceClonedPayloadLanguage value), optionalPair "creator" (resourceClonedPayloadCreator value), optionalPair "wasAttributedTo" (resourceClonedPayloadWasAttributedTo value)]))
+instance ToJSON ResourceClonedPayload where toJSON value = Object (KM.fromList (concat [[("name", toJSON (resourceClonedPayloadName value))], [("format", toJSON (resourceClonedPayloadFormat value))], [("contentChecksum", toJSON (resourceClonedPayloadContentChecksum value))], optionalPair "contentByteSize" (resourceClonedPayloadContentByteSize value), optionalPair "storageUri" (resourceClonedPayloadStorageUri value), [("parentResourceId", toJSON (resourceClonedPayloadParentResourceId value))], optionalPair "entityTypes" (resourceClonedPayloadEntityTypes value), optionalPair "language" (resourceClonedPayloadLanguage value), [("generator", toJSON (resourceClonedPayloadGenerator value))], [("creator", toJSON (resourceClonedPayloadCreator value))], [("wasAttributedTo", toJSON (resourceClonedPayloadWasAttributedTo value))]]))
 
 instance Held ResourceClonedPayload where heldAs _ = Component "ResourceClonedPayload"

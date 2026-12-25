@@ -44,10 +44,12 @@ public data class ScoredResource(
     public val dateModified: String? = null,
     /** W3C PROV: the resource, or resources, this one was derived from, each by its id */
     public val wasDerivedFrom: ResourceDescriptorWasDerivedFrom? = null,
-    /** W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job produced, collapsed to the one agent when the requester produced it. Never accepted from an emitter. */
+    /** W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job made, collapsed to the one agent when the requester made it. Never accepted from an emitter. */
     public val wasAttributedTo: OneOrMoreAgents? = null,
-    /** Software peer that produced this resource (W3C Web Annotation model). Its identity is the verified emitter of the create; the parameters are the producer's to state. */
-    public val generator: OneOrMoreAgents? = null,
+    /** Who made this resource (W3C Web Annotation model): the verified emitter of the write that created it, a person or software alike. Never accepted from an emitter. What the maker used is `instrument`. A descriptor read from the graph, as a search's may be, does not carry it. */
+    public val generator: Agent? = null,
+    /** What the resource was made with, each thing by its name, as the upload or command that made it states: its maker's own word, which nothing checks. It says how the resource came to be, so new content leaves it as it is; what the new content was made with is on the resource's display. A clone's is its own, and never its source's. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     /** Profile/shape URI this resource description conforms to. */
     public val conformsTo: OneOrMoreUris? = null,
     /** Convenience set summarizing media types across representations. */
@@ -96,7 +98,8 @@ public data class ScoredResource(
         private var dateModified: String? = null
         private var wasDerivedFrom: ResourceDescriptorWasDerivedFrom? = null
         private var wasAttributedTo: OneOrMoreAgents? = null
-        private var generator: OneOrMoreAgents? = null
+        private var generator: Agent? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var conformsTo: OneOrMoreUris? = null
         private var availableFormats: kotlin.collections.List<String>? = null
         private var archived: Boolean? = null
@@ -122,7 +125,8 @@ public data class ScoredResource(
         public fun dateModified(dateModified: String?): Builder = apply { this.dateModified = dateModified }
         public fun wasDerivedFrom(wasDerivedFrom: ResourceDescriptorWasDerivedFrom?): Builder = apply { this.wasDerivedFrom = wasDerivedFrom }
         public fun wasAttributedTo(wasAttributedTo: OneOrMoreAgents?): Builder = apply { this.wasAttributedTo = wasAttributedTo }
-        public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
+        public fun generator(generator: Agent?): Builder = apply { this.generator = generator }
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
         public fun conformsTo(conformsTo: OneOrMoreUris?): Builder = apply { this.conformsTo = conformsTo }
         public fun availableFormats(availableFormats: kotlin.collections.List<String>?): Builder = apply { this.availableFormats = availableFormats }
         public fun archived(archived: Boolean?): Builder = apply { this.archived = archived }
@@ -140,7 +144,7 @@ public data class ScoredResource(
         public fun matchReason(matchReason: String?): Builder = apply { this.matchReason = matchReason }
         public fun rest(rest: JsonObject): Builder = apply { this.rest = rest }
 
-        public fun build(): ScoredResource = ScoredResource(context = context, id = id, type = type, name = name, description = description, identifier = identifier, about = about, sameAs = sameAs, isPartOf = isPartOf, hasPart = hasPart, license = license, version = version, dateCreated = dateCreated, dateModified = dateModified, wasDerivedFrom = wasDerivedFrom, wasAttributedTo = wasAttributedTo, generator = generator, conformsTo = conformsTo, availableFormats = availableFormats, representations = representations, archived = archived, entityTypes = entityTypes, isDraft = isDraft, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, originatedFrom = originatedFrom, score = score, matchReason = matchReason, rest = rest)
+        public fun build(): ScoredResource = ScoredResource(context = context, id = id, type = type, name = name, description = description, identifier = identifier, about = about, sameAs = sameAs, isPartOf = isPartOf, hasPart = hasPart, license = license, version = version, dateCreated = dateCreated, dateModified = dateModified, wasDerivedFrom = wasDerivedFrom, wasAttributedTo = wasAttributedTo, generator = generator, instrument = instrument, conformsTo = conformsTo, availableFormats = availableFormats, representations = representations, archived = archived, entityTypes = entityTypes, isDraft = isDraft, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, originatedFrom = originatedFrom, score = score, matchReason = matchReason, rest = rest)
     }
 
     public companion object {

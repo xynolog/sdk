@@ -18,6 +18,7 @@ import { testTiming } from '../../../__tests__/test-timing';
 import type { LinkComponentProps } from '../../../contexts/RoutingContext';
 import type { ToolbarPanelsProps } from '../../../components/Toolbar';
 import type { AnnotationHistory } from '../../../components/resource/AnnotationHistory';
+import type { ResourceInfoPanel } from '../../../components/resource/panels/ResourceInfoPanel';
 import type {
   BodyOperation,
   EventMap,
@@ -130,7 +131,14 @@ vi.mock('@xynolog/react-ui', async () => {
       capturedHistory.props = props;
       return <div data-testid="history-panel">History</div>;
     },
-    ResourceInfoPanel: () => <div data-testid="info-panel">Info</div>,
+    ResourceInfoPanel: ({
+      wasAttributedTo,
+      instrument,
+    }: React.ComponentProps<typeof ResourceInfoPanel>) => (
+      <div data-testid="info-panel">
+        {JSON.stringify({ wasAttributedTo, instrument })}
+      </div>
+    ),
     CollaborationPanel: () => (
       <div data-testid="collaboration-panel">Collaboration</div>
     ),
@@ -488,6 +496,30 @@ describe('ResourceViewerPage', () => {
       renderWithProviders(<ResourceViewerPage {...props} />);
 
       expect(screen.getByTestId('info-panel')).toBeInTheDocument();
+      localStorage.clear();
+    });
+
+    it('hands the info panel whom the resource is attributed to and what it was made with', () => {
+      localStorage.setItem('activeToolbarPanel', 'info');
+      const props = createMockProps();
+      const provenance = {
+        wasAttributedTo: {
+          '@type': 'Person' as const,
+          '@id': 'did:web:example.com:users:ann',
+          name: 'Ann',
+        },
+        instrument: [{ name: 'gemma3:27b', provider: 'ollama' }],
+      };
+      renderWithProviders(
+        <ResourceViewerPage
+          {...props}
+          resource={{ ...props.resource, ...provenance }}
+        />,
+      );
+
+      expect(screen.getByTestId('info-panel')).toHaveTextContent(
+        JSON.stringify(provenance),
+      );
       localStorage.clear();
     });
 

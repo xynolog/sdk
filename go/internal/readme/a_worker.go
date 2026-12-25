@@ -12,7 +12,7 @@ import (
 
 // Count is your work: read the resource, and say how many lines it has. A
 // worker that annotates builds each api.Annotation it finds and commits them
-// with job.Commit before it completes.
+// with job.Commit, stating the same instrument, before it completes.
 func Count(ctx context.Context, client *xynolog.Client, job *xynolog.HeldMarkJob) (api.MarkJobResult, error) {
 	var result api.MarkJobResult
 	text, err := client.Browse.ResourceContent(ctx, job.ResourceId())
@@ -27,8 +27,11 @@ func Count(ctx context.Context, client *xynolog.Client, job *xynolog.HeldMarkJob
 }
 
 // Run claims the highlighting jobs of the knowledge base client reaches, one
-// at a time, until ctx is done or the credential can never claim.
-func Run(ctx context.Context, client *xynolog.Client) error {
+// at a time, until ctx is done or the credential can never claim. Model is
+// what the work is done with, and provider who serves it: Run says so as it
+// starts a job, and as it settles one.
+func Run(ctx context.Context, client *xynolog.Client, model, provider string) error {
+	instrument := []api.Instrument{{Name: model, Provider: &provider}}
 	var highlights api.MarkJobFilter
 	highlights.JobType = api.MarkJobFilterJobTypeMark
 	highlights.Params.Motivation = api.MotivationHighlighting
@@ -55,18 +58,19 @@ func Run(ctx context.Context, client *xynolog.Client) error {
 		}
 		switch job := held.(type) {
 		case *xynolog.HeldYieldJob:
-			if err := job.Fail(ctx, "this worker runs no yield job", api.JobFailure{FailureClass: &deterministic}); err != nil {
+			// No work was done, so there is nothing it was done with to state.
+			if err := job.Fail(ctx, "this worker runs no yield job", api.JobFailure{FailureClass: &deterministic}, nil); err != nil {
 				return err
 			}
 		case *xynolog.HeldMarkJob:
-			if err := job.Start(ctx); err != nil {
+			if err := job.Start(ctx, &instrument); err != nil {
 				return err
 			}
 			result, err := Count(ctx, client, job)
 			if err != nil {
-				err = job.Fail(ctx, err.Error(), api.JobFailure{})
+				err = job.Fail(ctx, err.Error(), api.JobFailure{}, &instrument)
 			} else {
-				err = job.Complete(ctx, result)
+				err = job.Complete(ctx, result, &instrument)
 			}
 			if err != nil {
 				return err

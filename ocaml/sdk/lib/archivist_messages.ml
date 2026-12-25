@@ -513,63 +513,18 @@ let table : t =
           }
            : refusals_item);
          ({
-            name = "multi-agent-create";
-            operations = [ "yield:create" ];
-            code = None;
-            situation = "A `yield:create` whose `generator` is a list.";
-            message =
-              "yield:create refused: a multi-agent generator is not supported; \
-               derivation binds one generator to the executor";
-          }
-           : refusals_item);
-         ({
-            name = "generator-not-executor";
-            operations = [ "yield:create"; "mark:commit" ];
-            code = None;
-            situation =
-              "A supplied generator that is not the command's sender: \
-               `{generator}` is the generator's `@id`, and `{executor}` the \
-               sender.";
-            message =
-              "{channel} refused: generator {generator} is not the executor \
-               {executor}";
-          }
-           : refusals_item);
-         ({
-            name = "executor-not-software";
-            operations = [ "yield:create"; "mark:commit" ];
-            code = None;
-            situation =
-              "A supplied generator from a sender that is not software: \
-               `{executor}` is the sender.";
-            message =
-              "{channel} refused: a generator was supplied, but the executor \
-               {executor} is not software";
-          }
-           : refusals_item);
-         ({
-            name = "annotation-with-creator";
+            name = "annotation-with-provenance";
             operations = [ "mark:commit" ];
             code = None;
             situation =
-              "An annotation that arrives with a `creator`: `{annotationId}` \
-               is its `id`.";
+              "An annotation that arrives with a member the knowledge base \
+               sets: `{member}` is the first it has of `creator`, `generator`, \
+               `wasAttributedTo`, `instrument`, in that order, and \
+               `{annotationId}` is its `id`. What it was made with is said \
+               beside it, in the command's own `instrument`.";
             message =
-              "{channel} refused: `creator` on annotation {annotationId} is \
-               derived by the knowledge base, never sent";
-          }
-           : refusals_item);
-         ({
-            name = "multi-agent-annotation";
-            operations = [ "mark:commit" ];
-            code = None;
-            situation =
-              "An annotation whose `generator` is a list: `{annotationId}` is \
-               its `id`.";
-            message =
-              "{channel} refused: annotation {annotationId} carries a \
-               multi-agent generator; derivation binds one generator to the \
-               executor";
+              "{channel} refused: `{member}` on annotation {annotationId} is \
+               set by the knowledge base, never sent on an annotation";
           }
            : refusals_item);
          ({
@@ -873,6 +828,20 @@ let table : t =
             error =
               "Resource representation not found: {id} holds none with \
                checksum {checksum}";
+          }
+           : http_item);
+         ({
+            name = "content-range-not-satisfiable";
+            method_ = (Get : method_);
+            route = "/resources/{id}/content";
+            status = 416;
+            code = None;
+            situation =
+              "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \
+               \194\167 A range of a resource's bytes: `{length}` is how many \
+               bytes the representation holds.";
+            error =
+              "Range not satisfiable: the representation holds {length} bytes";
           }
            : http_item);
          ({

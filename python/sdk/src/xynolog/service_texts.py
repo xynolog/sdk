@@ -23,11 +23,7 @@ __all__ = [
     "archivist_messages_refusals_unassigned_job",
     "archivist_messages_refusals_not_the_holder",
     "archivist_messages_refusals_sourceless_create",
-    "archivist_messages_refusals_multi_agent_create",
-    "archivist_messages_refusals_generator_not_executor",
-    "archivist_messages_refusals_executor_not_software",
-    "archivist_messages_refusals_annotation_with_creator",
-    "archivist_messages_refusals_multi_agent_annotation",
+    "archivist_messages_refusals_annotation_with_provenance",
     "archivist_messages_refusals_not_annotatable",
     "archivist_messages_refusals_update_not_the_display",
     "archivist_messages_refusals_storage_uri_scheme",
@@ -52,6 +48,7 @@ __all__ = [
     "archivist_messages_http_content_no_resource",
     "archivist_messages_http_content_no_representation",
     "archivist_messages_http_content_no_checksum",
+    "archivist_messages_http_content_range_not_satisfiable",
     "archivist_messages_http_jsonld_not_found",
     "archivist_messages_http_annotations_not_found",
     "archivist_messages_http_anchored_text_read_failed",
@@ -501,50 +498,20 @@ def archivist_messages_refusals_sourceless_create() -> str:
     return "yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)"
 
 
-def archivist_messages_refusals_multi_agent_create() -> str:
-    """A `yield:create` whose `generator` is a list. protocol/specs/src/archivist/messages.json,
-    /refusals/4/message.
-    """
-    return "yield:create refused: a multi-agent generator is not supported; derivation binds one generator to the executor"
-
-
-def archivist_messages_refusals_generator_not_executor(*, channel: str, generator: str, executor: str) -> str:
-    """A supplied generator that is not the command's sender: `{generator}` is the generator's
-    `@id`, and `{executor}` the sender. protocol/specs/src/archivist/messages.json,
-    /refusals/5/message.
-    """
-    return channel + " refused: generator " + generator + " is not the executor " + executor
-
-
-def archivist_messages_refusals_executor_not_software(*, channel: str, executor: str) -> str:
-    """A supplied generator from a sender that is not software: `{executor}` is the sender.
-    protocol/specs/src/archivist/messages.json, /refusals/6/message.
-    """
-    return channel + " refused: a generator was supplied, but the executor " + executor + " is not software"
-
-
-def archivist_messages_refusals_annotation_with_creator(*, channel: str, annotation_id: str) -> str:
-    """An annotation that arrives with a `creator`: `{annotationId}` is its `id`.
-    protocol/specs/src/archivist/messages.json, /refusals/7/message.
-    """
-    return channel + " refused: `creator` on annotation " + annotation_id + " is derived by the knowledge base, never sent"
-
-
-def archivist_messages_refusals_multi_agent_annotation(*, channel: str, annotation_id: str) -> str:
-    """An annotation whose `generator` is a list: `{annotationId}` is its `id`.
-    protocol/specs/src/archivist/messages.json, /refusals/8/message.
+def archivist_messages_refusals_annotation_with_provenance(*, channel: str, member: str, annotation_id: str) -> str:
+    """An annotation that arrives with a member the knowledge base sets: `{member}` is the first it
+    has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and
+    `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own
+    `instrument`. protocol/specs/src/archivist/messages.json, /refusals/4/message.
     """
     return (
-        channel
-        + " refused: annotation "
-        + annotation_id
-        + " carries a multi-agent generator; derivation binds one generator to the executor"
+        channel + " refused: `" + member + "` on annotation " + annotation_id + " is set by the knowledge base, never sent on an annotation"
     )
 
 
 def archivist_messages_refusals_not_annotatable(*, media_type: str) -> str:
     """A target whose resource's content cannot be annotated: `{mediaType}` is its media type.
-    protocol/specs/src/archivist/messages.json, /refusals/9/message.
+    protocol/specs/src/archivist/messages.json, /refusals/5/message.
     """
     return '"' + media_type + '" cannot be annotated'
 
@@ -552,21 +519,21 @@ def archivist_messages_refusals_not_annotatable(*, media_type: str) -> str:
 def archivist_messages_refusals_update_not_the_display(*, uri: str) -> str:
     """New content at a place the resource's display is not at, or for a resource the record holds
     no display of: `{uri}` is the URI. protocol/specs/src/archivist/messages.json,
-    /refusals/10/message.
+    /refusals/6/message.
     """
     return "The resource's display is not at this storage URI: " + uri
 
 
 def archivist_messages_refusals_storage_uri_scheme(*, uri: str) -> str:
     """A storage URI that does not begin `file://`: `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /refusals/11/message.
+    protocol/specs/src/archivist/messages.json, /refusals/7/message.
     """
     return "Invalid storage URI (must start with file://): " + uri
 
 
 def archivist_messages_refusals_storage_uri_outside(*, uri: str) -> str:
     """A storage URI that begins `file://` and either names the working tree's root or has a `..`
-    part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.
+    part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/8/message.
     """
     return "Invalid storage URI (must name a file inside the working tree): " + uri
 
@@ -575,7 +542,7 @@ def archivist_messages_refusals_storage_uri_hidden(*, uri: str) -> str:
     """A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a
     part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log,
     the project file and git's own files are in such places. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /refusals/13/message.
+    protocol/specs/src/archivist/messages.json, /refusals/9/message.
     """
     return "Invalid storage URI (must not name a hidden file or directory): " + uri
 
@@ -583,7 +550,7 @@ def archivist_messages_refusals_storage_uri_hidden(*, uri: str) -> str:
 def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, actual: str) -> str:
     """Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}`
     the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
-    protocol/specs/src/archivist/messages.json, /refusals/14/message.
+    protocol/specs/src/archivist/messages.json, /refusals/10/message.
     """
     return (
         "Checksum mismatch for "
@@ -599,7 +566,7 @@ def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, ac
 def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str:
     """Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the
     command names them, joined by `, `. protocol/specs/src/archivist/messages.json,
-    /refusals/15/message.
+    /refusals/11/message.
     """
     return "Entity type not registered: " + types
 
@@ -608,70 +575,70 @@ def archivist_messages_refusals_resource_not_found() -> str:
     """A resource with no events, and `__system__`, which names no resource; and, for
     `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view
     holds no display, so names no media type to annotate.
-    protocol/specs/src/archivist/messages.json, /refusals/16/message.
+    protocol/specs/src/archivist/messages.json, /refusals/12/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_annotated_resource_not_found(*, resource_id: str) -> str:
     """An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the
-    resource's id. protocol/specs/src/archivist/messages.json, /refusals/17/message.
+    resource's id. protocol/specs/src/archivist/messages.json, /refusals/13/message.
     """
     return "Resource " + resource_id + " not found in view storage"
 
 
 def archivist_messages_refusals_annotation_not_found() -> str:
     """An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json,
-    /refusals/18/message.
+    /refusals/14/message.
     """
     return "Annotation not found"
 
 
 def archivist_messages_refusals_path_escapes() -> str:
     """A path outside the working tree. protocol/specs/src/archivist/messages.json,
-    /refusals/19/message.
+    /refusals/15/message.
     """
     return "path escapes project root"
 
 
 def archivist_messages_refusals_path_not_found() -> str:
     """A path of the working tree that is not there. protocol/specs/src/archivist/messages.json,
-    /refusals/20/message.
+    /refusals/16/message.
     """
     return "path not found"
 
 
 def archivist_messages_refusals_clone_source_not_found() -> str:
     """A token asked for a resource with no view. protocol/specs/src/archivist/messages.json,
-    /refusals/21/message.
+    /refusals/17/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_clone_content_not_found() -> str:
     """A token asked for a resource whose content is not in the working tree.
-    protocol/specs/src/archivist/messages.json, /refusals/22/message.
+    protocol/specs/src/archivist/messages.json, /refusals/18/message.
     """
     return "Resource content not found"
 
 
 def archivist_messages_refusals_invalid_token() -> str:
     """A token the Archivist did not issue, or has forgotten or spent.
-    protocol/specs/src/archivist/messages.json, /refusals/23/message.
+    protocol/specs/src/archivist/messages.json, /refusals/19/message.
     """
     return "Invalid or expired token"
 
 
 def archivist_messages_refusals_token_expired() -> str:
     """A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json,
-    /refusals/24/message.
+    /refusals/20/message.
     """
     return "Token expired"
 
 
 def archivist_messages_refusals_token_source_not_found() -> str:
     """A token whose resource is no longer held. protocol/specs/src/archivist/messages.json,
-    /refusals/25/message.
+    /refusals/21/message.
     """
     return "Source resource not found"
 
@@ -724,70 +691,78 @@ def archivist_messages_http_content_no_checksum(*, id: str, checksum: str) -> st
     return "Resource representation not found: " + id + " holds none with checksum " + checksum
 
 
+def archivist_messages_http_content_range_not_satisfiable(*, length: str) -> str:
+    """A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's
+    bytes: `{length}` is how many bytes the representation holds.
+    protocol/specs/src/archivist/messages.json, /http/7/error.
+    """
+    return "Range not satisfiable: the representation holds " + length + " bytes"
+
+
 def archivist_messages_http_jsonld_not_found() -> str:
     """A resource with no events, and `__system__`, which names no resource.
-    protocol/specs/src/archivist/messages.json, /http/7/error.
+    protocol/specs/src/archivist/messages.json, /http/8/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_annotations_not_found() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/8/error.
+    protocol/specs/src/archivist/messages.json, /http/9/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_anchored_text_read_failed() -> str:
-    """A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/9/error."""
+    """A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/10/error."""
     return "anchored-text read failed"
 
 
 def archivist_messages_http_anchored_text_not_a_write(*, why: str) -> str:
     """A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
-    protocol/specs/src/archivist/messages.json, /http/10/error.
+    protocol/specs/src/archivist/messages.json, /http/11/error.
     """
     return "The body is no AnchoredTextWrite: " + why
 
 
 def archivist_messages_http_anchored_text_write_not_found() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/11/error.
+    protocol/specs/src/archivist/messages.json, /http/12/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_anchored_text_stored_not_found() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/12/error.
+    protocol/specs/src/archivist/messages.json, /http/13/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_anchored_text_no_entry() -> str:
     """No entry stored for the resource's content under the stamp stated.
-    protocol/specs/src/archivist/messages.json, /http/13/error.
+    protocol/specs/src/archivist/messages.json, /http/14/error.
     """
     return "No entry is stored for this content"
 
 
 def archivist_messages_http_upload_unattributed() -> str:
     """An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/14/error.
+    /http/15/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_upload_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/15/error.
+    /http/16/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_upload_unsupported_media(*, type: str) -> str:
     """A `format`, the display's or a further file's, whose media type is not one Xynolog knows:
-    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/16/error.
+    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/17/error.
     """
     return "Unsupported media type: " + type
 
@@ -795,7 +770,7 @@ def archivist_messages_http_upload_unsupported_media(*, type: str) -> str:
 def archivist_messages_http_upload_key_reused() -> str:
     """An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the
     display, a copy's key sent with no clone token, or a new resource's sent with one.
-    protocol/specs/src/archivist/messages.json, /http/17/error.
+    protocol/specs/src/archivist/messages.json, /http/18/error.
     """
     return "This Idempotency-Key names a resource recorded from other fields or other bytes"
 
@@ -805,35 +780,35 @@ def archivist_messages_http_upload_refused(*, refusal: str) -> str:
     refused: `{refusal}` says why. For a file that could not be stored it has the file's
     `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`,
     or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json,
-    /http/18/error.
+    /http/19/error.
     """
     return refusal
 
 
 def archivist_messages_http_representation_unattributed() -> str:
     """A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/19/error.
+    /http/20/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_representation_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/20/error.
+    /http/21/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_representation_unsupported_media(*, type: str) -> str:
     """A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/21/error.
+    protocol/specs/src/archivist/messages.json, /http/22/error.
     """
     return "Unsupported media type: " + type
 
 
 def archivist_messages_http_representation_no_resource() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/22/error.
+    protocol/specs/src/archivist/messages.json, /http/23/error.
     """
     return "Resource not found"
 
@@ -841,7 +816,7 @@ def archivist_messages_http_representation_no_resource() -> str:
 def archivist_messages_http_representation_refused(*, refusal: str) -> str:
     """Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has
     the `storageUri` of a file that could not be stored.
-    protocol/specs/src/archivist/messages.json, /http/23/error.
+    protocol/specs/src/archivist/messages.json, /http/24/error.
     """
     return refusal
 
@@ -850,7 +825,7 @@ def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
     """The display's, or a `representation` part's, `storageUri` that names no place an upload may:
     `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`,
     `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json,
-    /http/24/error.
+    /http/25/error.
     """
     return refusal
 
@@ -860,7 +835,7 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     the storage-uri index has an entry for it; the working tree has something there that is not
     a file of these bytes, or a file or a link to nothing where one of its directories would be;
     or another file of the same upload is to be there, inside it or around it. `{uri}` is the
-    URI. protocol/specs/src/archivist/messages.json, /http/25/error.
+    URI. protocol/specs/src/archivist/messages.json, /http/26/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -868,7 +843,7 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
 def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str:
     """A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as
     `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
-    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/26/error.
+    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/27/error.
     """
     return refusal
 
@@ -878,7 +853,7 @@ def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     has an entry for it; the working tree has something there that is not a file of these bytes,
     or a file or a link to nothing where one of its directories would be; or another file of the
     same upload is to be there, inside it or around it. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/27/error.
+    protocol/specs/src/archivist/messages.json, /http/28/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -1084,8 +1059,16 @@ def gateway_messages_messages_emit_forbidden(*, role: str, channel: str) -> str:
 
 def gateway_messages_messages_invalid_payload(*, channel: str, problems: str) -> str:
     """An emit whose payload its channel's schema refuses: `{channel}` is the channel, and
-    `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined
-    by `; `. protocol/specs/src/gateway/messages.json, /messages/11/error.
+    `{problems}` each refusal, as `<the JSON Pointer of what is refused, or root>: <the
+    refusal>`, joined by `; `. A member that is missing, or that its object may not have, is
+    refused of the object, and the refusal names the member. Where a schema is one of several,
+    the refusals are those of the one the value says it is. An object says it by the member the
+    schema's `discriminator` names; where that member is missing, or says none of them, that is
+    the one refusal. Any other value says it by what it is and holds: one of the several is
+    ruled out by the value's JSON type, by a member of the value that it has not and another
+    has, and by what a member holds, where it refuses that and another takes it. Where none is
+    left, or more than one, the one refusal is that the value is none of them.
+    protocol/specs/src/gateway/messages.json, /messages/11/error.
     """
     return "Invalid payload for " + channel + ": " + problems
 

@@ -401,7 +401,7 @@ func finish(t *testing.T, job HeldJob) {
 	if !ok {
 		t.Fatalf("%T is no mark job", job)
 	}
-	if err := mark.Complete(context.Background(), readJSON[api.MarkJobResult](t, `{"found": 0, "persisted": 0}`)); err != nil {
+	if err := mark.Complete(context.Background(), readJSON[api.MarkJobResult](t, `{"found": 0, "persisted": 0}`), nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -525,7 +525,7 @@ func TestClaimsAgainWhenAJobIsSettledAndAnAnnouncementWhileOneIsHeldIsIgnored(t 
 		if claimsSent() != 2 || second.JobId().String() != "job-2" {
 			t.Fatalf("%d claims, holding %s", claimsSent(), second.JobId())
 		}
-		if err := second.Fail(context.Background(), "kaboom", api.JobFailure{}); err != nil {
+		if err := second.Fail(context.Background(), "kaboom", api.JobFailure{}, nil); err != nil {
 			t.Fatal(err)
 		}
 		third := pull.held(t)
@@ -716,7 +716,7 @@ func TestAHeldJobSaysItsWholeLifecycleItself(t *testing.T) {
 		t.Fatal("a mark job is held as a *HeldMarkJob")
 	}
 	ctx := context.Background()
-	if err := job.Start(ctx); err != nil {
+	if err := job.Start(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := job.Progress(ctx, api.JobProgress{Percentage: 40}); err != nil {
@@ -725,13 +725,13 @@ func TestAHeldJobSaysItsWholeLifecycleItself(t *testing.T) {
 	if err := job.Checkpoint(ctx, api.JobCheckpoint{CompletedUnits: []string{"Person"}, UnitCursors: &map[string]api.UnitCursor{"Place": readJSON[api.UnitCursor](t, cursor)}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Commit(ctx, job.ResourceId(), []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-1"))}); err != nil {
+	if err := job.Commit(ctx, job.ResourceId(), []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-1"))}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 9, "persisted": 7}`)); err != nil {
+	if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 9, "persisted": 7}`), nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Fail(ctx, "too late", api.JobFailure{}); err == nil {
+	if err := job.Fail(ctx, "too late", api.JobFailure{}, nil); err == nil {
 		t.Fatal("a settled job settled again")
 	}
 	claims.Close()
@@ -753,6 +753,77 @@ func TestAHeldJobSaysItsWholeLifecycleItself(t *testing.T) {
 	}
 }
 
+// WORKER-CONTRACT L9: a message carries the instrument its own call was given,
+// an empty list too, and no other message of the job carries one.
+func TestAMessageOfAHeldJobCarriesTheInstrumentOfItsOwnCallAlone(t *testing.T) {
+	ctx := context.Background()
+	// act is a call of a held job, and the channel of the message it sends.
+	type act struct {
+		channel bus.Channel
+		do      func(job HeldJob, instrument *[]api.Instrument) error
+	}
+	start := act{bus.JobStart.Channel(), func(job HeldJob, instrument *[]api.Instrument) error { return job.Start(ctx, instrument) }}
+	commit := act{bus.MarkCommit.Request().Channel(), func(job HeldJob, instrument *[]api.Instrument) error {
+		return job.Commit(ctx, job.ResourceId(), []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-1"))}, instrument)
+	}}
+	completeMark := act{bus.JobComplete.Channel(), func(job HeldJob, instrument *[]api.Instrument) error {
+		return job.(*HeldMarkJob).Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 1, "persisted": 1}`), instrument)
+	}}
+	completeYield := act{bus.JobComplete.Channel(), func(job HeldJob, instrument *[]api.Instrument) error {
+		return job.(*HeldYieldJob).Complete(ctx, readJSON[api.YieldJobResult](t, `{"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false, "citations": 0, "citationsDropped": 0}`), instrument)
+	}}
+	fail := act{bus.JobFail.Channel(), func(job HeldJob, instrument *[]api.Instrument) error {
+		return job.Fail(ctx, "kaboom", api.JobFailure{}, instrument)
+	}}
+	marking := running("job-1", "mark", "", highlighting)
+	yielding := running("job-1", "yield", "", generation(`{"focus": {"kind": "resource", "resource": {"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "representations": []}},
+		"graph": {"nodes": [], "edges": []}, "metadata": {}}`))
+	for _, life := range []struct {
+		name, job string
+		acts      []act
+	}{
+		{"a mark job completed", marking, []act{start, commit, commit, completeMark}},
+		{"a mark job failed", marking, []act{start, commit, fail}},
+		{"a yield job completed", yielding, []act{start, completeYield}},
+	} {
+		for given := range life.acts {
+			for _, stated := range []string{`[{"name": "gemma3:27b", "provider": "ollama", "settings": {"temperature": 0.2}}, {"name": "notes-app", "version": "3.1"}]`, `[]`} {
+				t.Run(fmt.Sprintf("%s, its call %d given %s", life.name, given+1, stated), func(t *testing.T) {
+					w := newClaimWorld(t)
+					w.offer(life.job)
+					claims := w.client.Job.Claim(claiming(t, everything))
+					defer claims.Close()
+					job := pulling(t, claims).held(t)
+					for at, act := range life.acts {
+						var instrument *[]api.Instrument
+						if at == given {
+							instrument = new(readJSON[[]api.Instrument](t, stated))
+						}
+						if err := act.do(job, instrument); err != nil {
+							t.Fatal(err)
+						}
+					}
+					var sent []sentFrame
+					for _, frame := range w.wire.tracedFrames() {
+						if frame.channel != bus.JobClaim.Request().Channel() {
+							sent = append(sent, frame.sentFrame)
+						}
+					}
+					if len(sent) != len(life.acts) {
+						t.Fatalf("sent %v", sent)
+					}
+					for at, act := range life.acts {
+						carried, carries := readJSON[map[string]json.RawMessage](t, sent[at].payload)["instrument"]
+						if sent[at].channel != act.channel || carries != (at == given) || carries && !sameJSON(t, string(carried), stated) {
+							t.Errorf("call %d sent %s %s", at+1, sent[at].channel, sent[at].payload)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
 func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 	w := newClaimWorld(t)
 	w.offer(running("job-1", "yield", `"maxRetries": 0`, generation(`{"focus": {"kind": "annotation", "annotation": `+annotationJSON("ann-7")+`,
@@ -768,16 +839,16 @@ func TestAYieldJobFocusedOnAnAnnotationIsAnchoredToItAndSaysSo(t *testing.T) {
 		t.Fatalf("anchored to %q", job.AnnotationId())
 	}
 	ctx := context.Background()
-	if err := job.Start(ctx); err != nil {
+	if err := job.Start(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Start(ctx); err == nil {
+	if err := job.Start(ctx, nil); err == nil {
 		t.Fatal("job:start was said twice")
 	}
 	if err := job.Progress(ctx, api.JobProgress{Percentage: 5}); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Complete(ctx, readJSON[api.YieldJobResult](t, `{"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false, "citations": 0, "citationsDropped": 0}`)); err != nil {
+	if err := job.Complete(ctx, readJSON[api.YieldJobResult](t, `{"resourceId": "res-1", "resourceName": "Ouranos", "truncated": false, "citations": 0, "citationsDropped": 0}`), nil); err != nil {
 		t.Fatal(err)
 	}
 	identity := `"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7"`
@@ -800,11 +871,11 @@ func TestAJobAnchoredToAnAnnotationNamesItWhenItFails(t *testing.T) {
 	defer claims.Close()
 	job := pulling(t, claims).held(t)
 	ctx := context.Background()
-	if err := job.Start(ctx); err != nil {
+	if err := job.Start(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
 	transient := api.FailureClassTransient
-	if err := job.Fail(ctx, "the model timed out", api.JobFailure{FailureClass: &transient}); err != nil {
+	if err := job.Fail(ctx, "the model timed out", api.JobFailure{FailureClass: &transient}, nil); err != nil {
 		t.Fatal(err)
 	}
 	said := w.wire.lifecycle()
@@ -864,10 +935,10 @@ func TestAFailureSaysWhetherItWillBeRetriedAndACancelSaysOnlyWhatItsCommandNames
 	claims := w.client.Job.Claim(claiming(t, everything))
 	pull := pulling(t, claims)
 	ctx := context.Background()
-	if err := pull.held(t).Fail(ctx, "the model timed out", api.JobFailure{CompletedUnits: &[]string{"Person"}}); err != nil {
+	if err := pull.held(t).Fail(ctx, "the model timed out", api.JobFailure{CompletedUnits: &[]string{"Person"}}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := pull.held(t).Fail(ctx, "the model timed out", api.JobFailure{}); err != nil {
+	if err := pull.held(t).Fail(ctx, "the model timed out", api.JobFailure{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := pull.held(t).Cancel(ctx, api.JobReached{CompletedUnits: &[]string{"Person"}}); err != nil {
@@ -910,13 +981,17 @@ func TestACancellationThatNamesTheHeldJobIsSignalledAndAnyOtherIsNot(t *testing.
 	})
 }
 
-// WORKER-CONTRACT L8.
+// WORKER-CONTRACT L8. The failure is the SDK's own, so by L9 it carries no
+// instrument, though the job's start carried one.
 func TestAWorkerThatClosesFailsTheJobItHoldsAndClaimsNothingMore(t *testing.T) {
 	w := newClaimWorld(t)
 	w.offer(running("job-1", "mark", "", highlighting))
 	claims := w.client.Job.Claim(claiming(t, everything))
 	pull := pulling(t, claims)
 	job := pull.held(t)
+	if err := job.Start(context.Background(), &[]api.Instrument{{Name: "gemma3:27b"}}); err != nil {
+		t.Fatal(err)
+	}
 	claims.Close()
 	if failed := w.wire.sent(bus.JobFail.Channel()); len(failed) != 1 || !sameJSON(t, failed[0],
 		`{"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker stopped while it held the job", "willRetry": true}`) {
@@ -965,7 +1040,7 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		w := newClaimWorld(t)
 		job, claims := held(t, w)
 		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), batch(t)); err != nil {
+		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); err != nil {
 			t.Fatal(err)
 		}
 		committed := w.wire.sent(bus.MarkCommit.Request().Channel())
@@ -981,10 +1056,10 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		w := newClaimWorld(t)
 		job, claims := held(t, w)
 		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), nil); err != nil {
+		if err := job.Commit(ctx, job.ResourceId(), nil, nil); err != nil {
 			t.Fatal(err)
 		}
-		if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 0, "persisted": 0}`)); err != nil {
+		if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 0, "persisted": 0}`), nil); err != nil {
 			t.Fatal(err)
 		}
 		if committed := w.wire.sent(bus.MarkCommit.Request().Channel()); len(committed) != 0 {
@@ -1001,7 +1076,7 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		job, claims := held(t, w)
 		defer claims.Close()
 		var refused *BusRequestError
-		if err := job.Commit(ctx, job.ResourceId(), batch(t)); !errors.As(err, &refused) || refused.Message != "the record could not append" {
+		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); !errors.As(err, &refused) || refused.Message != "the record could not append" {
 			t.Fatalf("committed with %v", err)
 		}
 		if asked := w.wire.sent(bus.BrowseAnnotationRequested.Request().Channel()); len(asked) != 0 {
@@ -1014,14 +1089,15 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		w.unacknowledged = 1
 		job, claims := held(t, w)
 		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), batch(t)); err != nil {
+		if err := job.Commit(ctx, job.ResourceId(), batch(t), &[]api.Instrument{{Name: "gemma3:27b"}}); err != nil {
 			t.Fatal(err)
 		}
+		// The question carries nothing of the commit's instrument (L9).
 		asked := w.wire.sent(bus.BrowseAnnotationRequested.Request().Channel())
 		if len(asked) != 1 || !sameJSON(t, asked[0], `{"resourceId": "res-1", "annotationId": "ann-1"}`) {
 			t.Fatalf("asked %v", asked)
 		}
-		if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 2, "persisted": 2}`)); err != nil {
+		if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 2, "persisted": 2}`), nil); err != nil {
 			t.Fatal(err)
 		}
 		if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobComplete.Channel())[0])["durability"]; durability != "probe-confirmed" {
@@ -1056,10 +1132,10 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 			job, claims := held(t, w)
 			defer claims.Close()
 			var timedOut *BusRequestError
-			if err := job.Commit(ctx, job.ResourceId(), batch(t)); !errors.As(err, &timedOut) || timedOut.Code != api.BusRequestErrorCodeTimeout {
+			if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); !errors.As(err, &timedOut) || timedOut.Code != api.BusRequestErrorCodeTimeout {
 				t.Fatalf("committed with %v", err)
 			}
-			if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}); err != nil {
+			if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}, nil); err != nil {
 				t.Fatal(err)
 			}
 			if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != observed {
@@ -1073,10 +1149,10 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		w.unacknowledged, w.unanswered = 1, 1
 		job, claims := held(t, w)
 		defer claims.Close()
-		if err := job.Commit(ctx, job.ResourceId(), batch(t)); err == nil {
+		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); err == nil {
 			t.Fatal("a commit nobody answered was established")
 		}
-		if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}); err != nil {
+		if err := job.Fail(ctx, "a commit was not established", api.JobFailure{}, nil); err != nil {
 			t.Fatal(err)
 		}
 		if durability := readJSON[map[string]any](t, w.wire.sent(bus.JobFail.Channel())[0])["durability"]; durability != "probe-unreachable" {
@@ -1090,7 +1166,7 @@ func TestACommitIsEstablishedWhenTheRecordAcknowledgesItOrSaysItsLastAnnotationI
 		job, claims := held(t, w)
 		defer claims.Close()
 		var refused *BusRequestError
-		if err := job.Commit(ctx, job.ResourceId(), batch(t)); !errors.As(err, &refused) || refused.Code != api.BusRequestErrorCodeUnsubscribed {
+		if err := job.Commit(ctx, job.ResourceId(), batch(t), nil); !errors.As(err, &refused) || refused.Code != api.BusRequestErrorCodeUnsubscribed {
 			t.Fatalf("committed with %v", err)
 		}
 		if committed := w.wire.sent(bus.MarkCommit.Request().Channel()); len(committed) != 0 {
@@ -1281,10 +1357,10 @@ func TestAJobWhoseReplyArrivedInNoTraceSendsEachMessageInATraceOfItsOwn(t *testi
 		t.Fatalf("held %s, in the trace %+v", job.JobId(), held)
 	}
 	ctx := context.Background()
-	if err := job.Start(ctx); err != nil {
+	if err := job.Start(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.(*HeldMarkJob).Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 9, "persisted": 7}`)); err != nil {
+	if err := job.(*HeldMarkJob).Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 9, "persisted": 7}`), nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -1372,13 +1448,13 @@ var everyKindOfMessage = []bus.Channel{
 // sayingEveryKindOfMessage has job, under ctx, send everyKindOfMessage.
 func sayingEveryKindOfMessage(t *testing.T, ctx context.Context, job *HeldMarkJob) {
 	t.Helper()
-	if err := job.Start(ctx); err != nil {
+	if err := job.Start(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Commit(ctx, job.ResourceId(), []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-1"))}); err != nil {
+	if err := job.Commit(ctx, job.ResourceId(), []api.Annotation{readJSON[api.Annotation](t, annotationJSON("ann-1"))}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 1, "persisted": 1}`)); err != nil {
+	if err := job.Complete(ctx, readJSON[api.MarkJobResult](t, `{"found": 1, "persisted": 1}`), nil); err != nil {
 		t.Fatal(err)
 	}
 }

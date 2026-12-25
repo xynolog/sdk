@@ -78,7 +78,7 @@ let upload file : Records.Put_binary_request.t =
     source_resource_id = None;
     generation_prompt = None;
     originated_from = None;
-    generator = None;
+    instrument = None;
     job_id = None;
     is_draft = None;
     clone_token = None;
@@ -289,7 +289,8 @@ let every =
       "format": "text/markdown",
       "rel": "source",
       "storageUri": "file://a.md",
-      "language": "fr"
+      "language": "fr",
+      "instrument": [{ "name": "an outliner" }]
     }
   ],
   "entityTypes": ["Person"],
@@ -300,7 +301,14 @@ let every =
     "address": "https://example.org/a.txt",
     "learned": "read"
   },
-  "generator": { "@type": "Software" },
+  "instrument": [
+    {
+      "name": "gemma3:27b",
+      "provider": "ollama",
+      "settings": { "temperature": 0.70, "maxTokens": 5e2, "stream": true }
+    },
+    { "name": "notes-app", "version": "3.1" }
+  ],
   "jobId": "j1",
   "isDraft": true,
   "cloneToken": "t1",
@@ -332,7 +340,7 @@ let every_member () =
       ("storageUri", "file://a.txt");
       ("language", "en");
       ( "representationFields",
-        {|[{"format":"text/markdown","rel":"source","storageUri":"file://a.md","language":"fr"}]|}
+        {|[{"format":"text/markdown","rel":"source","storageUri":"file://a.md","language":"fr","instrument":"[{\"name\":\"an outliner\"}]"}]|}
       );
       ("entityTypes", {|["Person"]|});
       ("sourceAnnotationId", "a1");
@@ -340,7 +348,9 @@ let every_member () =
       ("generationPrompt", "Write it.");
       ( "originatedFrom",
         {|{"address":"https://example.org/a.txt","learned":"read"}|} );
-      ("generator", {|{"@type":"Software"}|});
+      ( "instrument",
+        {|[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.7,"maxTokens":500,"stream":true}},{"name":"notes-app","version":"3.1"}]|}
+      );
       ("jobId", "j1");
       ("isDraft", "true");
       ("cloneToken", "t1");
@@ -631,9 +641,20 @@ let drawing file : Records.Put_representation_request.t =
     rel = Source;
     storage_uri = "file://uploads/sketch.drawing";
     language = None;
+    instrument = None;
   }
 
 let words = "Las palabras"
+
+let reader =
+  Result.get_ok
+    (Records.Instrument.to_model
+       {
+         name = "tesseract";
+         provider = None;
+         version = Some "5.5";
+         settings = None;
+       })
 
 let written file : Records.Put_representation_request.t =
   {
@@ -642,6 +663,7 @@ let written file : Records.Put_representation_request.t =
     rel = Other;
     storage_uri = "file://uploads/sketch.txt";
     language = Some "es";
+    instrument = Some [ reader ];
   }
 
 (* The gateway never answers the first sending, so that every source is opened
@@ -675,7 +697,7 @@ let further_files ~length () =
           ("format", "text/plain");
           ("storageUri", "file://uploads/no-length-stated.txt");
           ( "representationFields",
-            {|[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing"},{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","language":"es"}]|}
+            {|[{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing"},{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","language":"es","instrument":"[{\"name\":\"tesseract\",\"version\":\"5.5\"}]"}]|}
           );
           ("file", picture);
           ("representation", strokes);
@@ -798,6 +820,7 @@ let representation_every_member () =
       ("rel", "other");
       ("storageUri", "file://uploads/sketch.txt");
       ("language", "es");
+      ("instrument", {|[{"name":"tesseract","version":"5.5"}]|});
       ("file", words);
     ]
     sent
@@ -848,12 +871,9 @@ let representation_unnamed () =
        (function Records.Upload_progress.Finished _ -> true | _ -> false)
        progress)
 
-(* An empty language is none, of a file sent with its resource and of one added
-   to it. *)
-let empty_language () =
-  let unsaid =
-    { (written (Byte_source.byte_source_of words)) with language = Some "" }
-  in
+(* What an upload's form states of [added_file]: its representationFields, sent
+   with a new resource, and its member [name], added to one there is. *)
+let stated added_file name =
   let sent send ~answer =
     let ended, sendings, _, _ =
       uploading ~send
@@ -863,21 +883,52 @@ let empty_language () =
     Alcotest.(check bool) "it resolves" true (Result.is_ok ended);
     sent_parts (sent_once ~bytes:words sendings)
   in
+  ( List.assoc_opt "representationFields"
+      (sent (resource ~further:[ added_file ]) ~answer:created),
+    List.assoc_opt name
+      (sent
+         (fun _ http ->
+           Http_wire.put_representation http
+             (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+             added_file)
+         ~answer:added) )
+
+let check_stated = Alcotest.(check (pair (option string) (option string)))
+
+(* An empty language is none, of a file sent with its resource and of one added
+   to it. *)
+let empty_language () =
+  check_stated "neither form states one"
+    ( Some
+        {|[{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","instrument":"[{\"name\":\"tesseract\",\"version\":\"5.5\"}]"}]|},
+      None )
+    (stated
+       { (written (Byte_source.byte_source_of words)) with language = Some "" }
+       "language")
+
+(* An empty instrument is sent as it is given, for the gateway to refuse: a
+   resource's, that of a file sent with it, and that of one added to it. *)
+let empty_instrument () =
+  check_stated "each form states it"
+    ( Some
+        {|[{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","language":"es","instrument":"[]"}]|},
+      Some "[]" )
+    (stated
+       {
+         (written (Byte_source.byte_source_of words)) with
+         instrument = Some [];
+       }
+       "instrument");
+  let _, sendings, _, _ =
+    uploading
+      ~send:(fun file http ->
+        Http_wire.put http { (upload file) with instrument = Some [] })
+      ~answer:(fun _ -> created ())
+      (Byte_source.byte_source_of words)
+  in
   Alcotest.(check (option string))
-    "representationFields states none"
-    (Some
-       {|[{"format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt"}]|})
-    (List.assoc_opt "representationFields"
-       (sent (resource ~further:[ unsaid ]) ~answer:created));
-  Alcotest.(check (option string))
-    "an added file's form states none" None
-    (List.assoc_opt "language"
-       (sent
-          (fun _ http ->
-            Http_wire.put_representation http
-              (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
-              unsaid)
-          ~answer:added))
+    "a resource's form states it" (Some "[]")
+    (List.assoc_opt "instrument" (sent_parts (sent_once ~bytes:words sendings)))
 
 (* A client's uploads, each awaited: what the gateway answered, after the
    progress that ends with the resource. A clone's format is its source's
@@ -957,6 +1008,7 @@ let through_a_client () =
          token = "t1";
          name = "A copy";
          content = "copied";
+         instrument = None;
          archive_original = None;
        }
    with
@@ -1263,6 +1315,8 @@ let () =
             `Quick further_unopenable_and_unreleasable;
           Alcotest.test_case "a held one missing" `Quick held_further_missing;
           Alcotest.test_case "one whose language is empty" `Quick empty_language;
+          Alcotest.test_case "one whose instrument is empty" `Quick
+            empty_instrument;
         ] );
       ( "a file added to a resource",
         [

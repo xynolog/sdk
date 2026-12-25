@@ -139,7 +139,13 @@ public class InMemoryContent : ContentTransport {
         val beside = request.representations.orEmpty()
         return uploaded(listOf(request.file) + beside.map { it.file }, { it.resourceId }) { files ->
             val resourceId = ResourceId("test-content-${resources.size + 1}")
-            val display = Representation(mediaType = request.format, storageUri = request.storageUri, language = request.language?.takeIf { it.isNotEmpty() }, rel = RepresentationRel.Display)
+            val display = Representation(
+                mediaType = request.format,
+                storageUri = request.storageUri,
+                language = request.language?.takeIf { it.isNotEmpty() },
+                rel = RepresentationRel.Display,
+                instrument = request.instrument,
+            )
             resources[resourceId] = listOf(heldFile(files.first(), display))
             beside.zip(files.drop(1)).forEach { (added, bytes) -> heldAs(resourceId, added, bytes) }
             made += PutBinary(request)
@@ -167,6 +173,7 @@ public class InMemoryContent : ContentTransport {
             storageUri = added.storageUri,
             language = added.language?.takeIf { it.isNotEmpty() },
             rel = RepresentationRel.entries.single { it.value == added.rel.value },
+            instrument = added.instrument,
         )
         val file = heldFile(bytes, stated)
         held.firstOrNull { it.representation.checksum == file.representation.checksum }?.let { return it.representation }

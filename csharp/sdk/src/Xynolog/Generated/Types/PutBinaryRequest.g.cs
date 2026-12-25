@@ -17,7 +17,7 @@ public sealed record PutBinaryRequest
     public global::Xynolog.Identifiers.ResourceId? SourceResourceId { get; init; }
     public string? GenerationPrompt { get; init; }
     public global::Xynolog.Types.ResourceOrigin? OriginatedFrom { get; init; }
-    public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
+    public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
     public global::Xynolog.Identifiers.JobId? JobId { get; init; }
     public bool? IsDraft { get; init; }
     public string? CloneToken { get; init; }

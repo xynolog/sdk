@@ -147,9 +147,14 @@ pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Route = Route {
 };
 
 pub const REQUEST_HEADER_IDEMPOTENCY_KEY: &str = "Idempotency-Key";
+pub const REQUEST_HEADER_IF_RANGE: &str = "If-Range";
+pub const REQUEST_HEADER_RANGE: &str = "Range";
 pub const REQUEST_HEADER_TRACEPARENT: &str = "traceparent";
 pub const REQUEST_HEADER_TRACESTATE: &str = "tracestate";
+pub const RESPONSE_HEADER_ACCEPT_RANGES: &str = "Accept-Ranges";
 pub const RESPONSE_HEADER_CACHE_CONTROL: &str = "Cache-Control";
+pub const RESPONSE_HEADER_CONTENT_LENGTH: &str = "Content-Length";
+pub const RESPONSE_HEADER_CONTENT_RANGE: &str = "Content-Range";
 pub const RESPONSE_HEADER_LINK: &str = "Link";
 pub const RESPONSE_HEADER_RETRY_AFTER: &str = "Retry-After";
 pub const RESPONSE_HEADER_WWW_AUTHENTICATE: &str = "WWW-Authenticate";
@@ -170,7 +175,7 @@ pub enum ResourceUploadField {
     SourceResourceId,
     GenerationPrompt,
     OriginatedFrom,
-    Generator,
+    Instrument,
     JobId,
     IsDraft,
     CloneToken,
@@ -192,7 +197,7 @@ impl ResourceUploadField {
         ResourceUploadField::SourceResourceId,
         ResourceUploadField::GenerationPrompt,
         ResourceUploadField::OriginatedFrom,
-        ResourceUploadField::Generator,
+        ResourceUploadField::Instrument,
         ResourceUploadField::JobId,
         ResourceUploadField::IsDraft,
         ResourceUploadField::CloneToken,
@@ -214,7 +219,7 @@ impl ResourceUploadField {
             ResourceUploadField::SourceResourceId => "sourceResourceId",
             ResourceUploadField::GenerationPrompt => "generationPrompt",
             ResourceUploadField::OriginatedFrom => "originatedFrom",
-            ResourceUploadField::Generator => "generator",
+            ResourceUploadField::Instrument => "instrument",
             ResourceUploadField::JobId => "jobId",
             ResourceUploadField::IsDraft => "isDraft",
             ResourceUploadField::CloneToken => "cloneToken",
@@ -237,7 +242,7 @@ impl ResourceUploadField {
             ResourceUploadField::SourceResourceId => false,
             ResourceUploadField::GenerationPrompt => false,
             ResourceUploadField::OriginatedFrom => false,
-            ResourceUploadField::Generator => false,
+            ResourceUploadField::Instrument => false,
             ResourceUploadField::JobId => false,
             ResourceUploadField::IsDraft => false,
             ResourceUploadField::CloneToken => false,
@@ -253,16 +258,18 @@ pub enum RepresentationUploadField {
     Rel,
     StorageUri,
     Language,
+    Instrument,
     File,
 }
 
 impl RepresentationUploadField {
     /// Every member, in the schema's order.
-    pub const ALL: [RepresentationUploadField; 5] = [
+    pub const ALL: [RepresentationUploadField; 6] = [
         RepresentationUploadField::Format,
         RepresentationUploadField::Rel,
         RepresentationUploadField::StorageUri,
         RepresentationUploadField::Language,
+        RepresentationUploadField::Instrument,
         RepresentationUploadField::File,
     ];
 
@@ -273,6 +280,7 @@ impl RepresentationUploadField {
             RepresentationUploadField::Rel => "rel",
             RepresentationUploadField::StorageUri => "storageUri",
             RepresentationUploadField::Language => "language",
+            RepresentationUploadField::Instrument => "instrument",
             RepresentationUploadField::File => "file",
         }
     }
@@ -284,6 +292,7 @@ impl RepresentationUploadField {
             RepresentationUploadField::Rel => true,
             RepresentationUploadField::StorageUri => true,
             RepresentationUploadField::Language => false,
+            RepresentationUploadField::Instrument => false,
             RepresentationUploadField::File => true,
         }
     }

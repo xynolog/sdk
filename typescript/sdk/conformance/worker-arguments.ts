@@ -6,8 +6,10 @@
  */
 import {
   DEFAULT_TRANSPORT_TIMING,
+  faultOf,
   membersOf,
   type ClaimOptions,
+  type Instrument,
   type RetryBudget,
   type TransportTiming,
 } from '@xynolog/core';
@@ -34,6 +36,18 @@ export function object(args: Arguments, name: string): Arguments {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new Misuse(`${name} must be an object`);
   return value as Arguments;
+}
+
+const isInstrument = (value: unknown): value is Instrument =>
+  faultOf('Instrument', value) === undefined;
+
+/** What the worker does this with, of an operation that states it. */
+export function instrument(args: Arguments): Instrument[] | undefined {
+  const value = args['instrument'];
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || !value.every(isInstrument))
+    throw new Misuse('instrument must be a list of Instruments');
+  return value;
 }
 
 function budget(args: Arguments, name: string): RetryBudget {

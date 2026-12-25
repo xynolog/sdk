@@ -2,12 +2,14 @@
 
 Each write is confirmed: it resolves when the knowledge base says it is
 recorded, and fails with the failure it answered. What changed then arrives
-on the `browse` queries.
+on the `browse` queries. A write's `instrument` is what it was done with, by
+its caller's own word, which is recorded with it.
 """
 
 from collections.abc import Sequence
 from typing import Final, final
 
+from xynolog._instrument import carried
 from xynolog.channels import MARK_DELETE_ERROR, MARK_REQUESTED, MARK_SUBMIT
 from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.model import stated
@@ -17,6 +19,7 @@ from xynolog.operations import MARK_ARCHIVE, MARK_CREATE_REQUEST, MARK_DELETE, M
 from xynolog.types import (
     AnnotationSelector,
     CreateAnnotationRequest,
+    Instrument,
     MarkArchiveCommand,
     MarkCreateOkResponse,
     MarkCreateRequest,
@@ -42,28 +45,42 @@ class MarkNamespace:
     def __init__(self, links: Links) -> None:
         self._links: Final = links
 
-    async def annotation(self, input: CreateAnnotationRequest) -> MarkCreateOkResponse:
-        """Create an annotation on the resource its target names."""
-        created = await self._links.request(MARK_CREATE_REQUEST, MarkCreateRequest(resource_id=input.target.source, request=input))
+    async def annotation(self, input: CreateAnnotationRequest, instrument: Sequence[Instrument] | None = None) -> MarkCreateOkResponse:
+        """Create an annotation on the resource its target names.
+
+        `instrument` is said beside the annotation, never in it: one that says so itself is refused.
+        """
+        created = await self._links.request(
+            MARK_CREATE_REQUEST, MarkCreateRequest(resource_id=input.target.source, request=input, instrument=carried(instrument))
+        )
         return created.response
 
-    async def delete(self, resource_id: ResourceId, annotation_id: AnnotationId) -> None:
+    async def delete(self, resource_id: ResourceId, annotation_id: AnnotationId, instrument: Sequence[Instrument] | None = None) -> None:
         """Delete an annotation."""
-        await self._links.request(MARK_DELETE, MarkDeleteCommand(annotation_id=annotation_id, resource_id=resource_id))
+        await self._links.request(
+            MARK_DELETE, MarkDeleteCommand(annotation_id=annotation_id, resource_id=resource_id, instrument=carried(instrument))
+        )
 
-    async def archive(self, resource_id: ResourceId) -> None:
+    async def archive(self, resource_id: ResourceId, instrument: Sequence[Instrument] | None = None) -> None:
         """Archive a resource."""
-        await self._links.request(MARK_ARCHIVE, MarkArchiveCommand(resource_id=resource_id))
+        await self._links.request(MARK_ARCHIVE, MarkArchiveCommand(resource_id=resource_id, instrument=carried(instrument)))
 
-    async def unarchive(self, resource_id: ResourceId) -> None:
+    async def unarchive(self, resource_id: ResourceId, instrument: Sequence[Instrument] | None = None) -> None:
         """Bring an archived resource back."""
-        await self._links.request(MARK_UNARCHIVE, MarkUnarchiveCommand(resource_id=resource_id))
+        await self._links.request(MARK_UNARCHIVE, MarkUnarchiveCommand(resource_id=resource_id, instrument=carried(instrument)))
 
-    async def update_entity_types(self, resource_id: ResourceId, current: Sequence[str], updated: Sequence[str]) -> None:
+    async def update_entity_types(
+        self, resource_id: ResourceId, current: Sequence[str], updated: Sequence[str], instrument: Sequence[Instrument] | None = None
+    ) -> None:
         """Replace a resource's own entity types: `current` is what it has now, `updated` the whole set it is to have."""
         await self._links.request(
             MARK_UPDATE_ENTITY_TYPES,
-            MarkUpdateEntityTypesCommand(resource_id=resource_id, current_entity_types=list(current), updated_entity_types=list(updated)),
+            MarkUpdateEntityTypesCommand(
+                resource_id=resource_id,
+                current_entity_types=list(current),
+                updated_entity_types=list(updated),
+                instrument=carried(instrument),
+            ),
         )
 
     def delegate(self, resource_id: ResourceId, params: MarkJobParams) -> Delegation[MarkJobCompleteCommand]:

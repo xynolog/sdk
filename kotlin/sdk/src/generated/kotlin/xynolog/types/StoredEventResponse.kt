@@ -25,6 +25,8 @@ public data class StoredEventResponse(
     /** DID of the user who triggered the event */
     @get:JvmExposeBoxed
     public val userId: UserId,
+    /** What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     /** Resource this event affects (absent for system events) */
     @get:JvmExposeBoxed
     public val resourceId: ResourceId? = null,
@@ -44,12 +46,15 @@ public data class StoredEventResponse(
         private val payload: JsonObject,
         private val metadata: EventMetadata,
     ) {
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var resourceId: ResourceId? = null
+
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
         @JvmExposeBoxed
         public fun resourceId(resourceId: ResourceId?): Builder = apply { this.resourceId = resourceId }
 
-        public fun build(): StoredEventResponse = StoredEventResponse(id = id, type = type, timestamp = timestamp, userId = userId, resourceId = resourceId, version = version, payload = payload, metadata = metadata)
+        public fun build(): StoredEventResponse = StoredEventResponse(id = id, type = type, timestamp = timestamp, userId = userId, instrument = instrument, resourceId = resourceId, version = version, payload = payload, metadata = metadata)
     }
 
     public companion object {

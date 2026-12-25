@@ -444,6 +444,7 @@ impl Live {
                     .delete(
                         &identifier::<ResourceId>(&args, "resource")?,
                         &identifier::<AnnotationId>(&args, "annotation")?,
+                        None,
                     )
                     .await?;
                 Ok(Value::Null)

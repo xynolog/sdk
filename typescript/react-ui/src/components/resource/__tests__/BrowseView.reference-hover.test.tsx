@@ -54,7 +54,11 @@ const makeAnnotation = (id: string, body: Annotation['body']): Annotation => ({
   id: id as AnnotationId,
   type: 'Annotation',
   motivation: 'linking',
-  creator: { '@type': 'Person', name: 'u' },
+  creator: {
+    '@type': 'Person',
+    '@id': 'did:web:example.com:users:u',
+    name: 'u',
+  },
   created: '2024-01-01T00:00:00Z',
   target: {
     source: resourceId('res-1'),

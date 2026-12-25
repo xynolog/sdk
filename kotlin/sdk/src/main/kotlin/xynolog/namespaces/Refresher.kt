@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -182,9 +181,8 @@ internal class Refresher(private val links: Links, private val live: Live, priva
     /**
      * A frame on one of the table's channels: its row, or, when its channel's
      * reading refuses it or a member its row names is not what it names, the
-     * row of an unreadable event, as is one carrying a value the cache that
-     * keeps its values refuses to write. A frame on a channel the table has no
-     * row for asks nothing. Then the place it was delivered with is noted.
+     * row of an unreadable event. A frame on a channel the table has no row for
+     * asks nothing. Then the place it was delivered with is noted.
      */
     private fun heard(carried: Carried) {
         CACHE_REFRESH_CHANNELS[carried.channel]?.let { channel ->
@@ -195,11 +193,7 @@ internal class Refresher(private val links: Links, private val live: Live, priva
             if (subject == null) {
                 refresh(CacheRefreshTrigger.Unreadable, Subject())
             } else {
-                try {
-                    refresh(channel.trigger, subject)
-                } catch (_: SerializationException) {
-                    refresh(CacheRefreshTrigger.Unreadable, Subject())
-                }
+                refresh(channel.trigger, subject)
             }
         }
         (carried as? Frame)?.place?.let(noting)

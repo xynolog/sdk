@@ -209,9 +209,9 @@ internal sealed class WireDriver : IDisposable
     }
 
     private static readonly string[] UploadArguments =
-        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "jobId", "isDraft", "representations"];
+        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "isDraft", "representations"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
-    private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language"];
+    private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language", "instrument"];
 
     // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
     private FileInfo HeldFile(JsonElement args)
@@ -230,6 +230,9 @@ internal sealed class WireDriver : IDisposable
 
     private static string? TextIfStated(JsonElement args, string name) => args.TryGetProperty(name, out _) ? Text(args, name) : null;
 
+    internal static T? ReadIfStated<T>(JsonElement args, string name) where T : class =>
+        args.TryGetProperty(name, out var stated) ? stated.Deserialize<T>() ?? throw new InvalidOperationException(name + " is null") : null;
+
     // A further file of an upload, of the arguments the driver protocol states for one.
     private static PutRepresentationRequest Representation(JsonElement args)
     {
@@ -241,6 +244,7 @@ internal sealed class WireDriver : IDisposable
             Rel = args.GetProperty("rel").Deserialize<AddedRepresentationRole>(),
             StorageUri = Text(args, "storageUri"),
             Language = TextIfStated(args, "language"),
+            Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
         };
     }
 
@@ -256,11 +260,12 @@ internal sealed class WireDriver : IDisposable
             StorageUri = Text(args, "storageUri"),
             Language = TextIfStated(args, "language"),
             Representations = args.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(Representation).ToArray() : null,
-            EntityTypes = args.TryGetProperty("entityTypes", out var entityTypes) ? entityTypes.Deserialize<string[]>() ?? throw new InvalidOperationException("entityTypes is null") : null,
+            EntityTypes = ReadIfStated<string[]>(args, "entityTypes"),
             SourceResourceId = TextIfStated(args, "sourceResourceId") is { } resource ? ResourceId.Parse(resource) : null,
             SourceAnnotationId = TextIfStated(args, "sourceAnnotationId") is { } annotation ? AnnotationId.Parse(annotation) : null,
             GenerationPrompt = TextIfStated(args, "generationPrompt"),
-            OriginatedFrom = args.TryGetProperty("originatedFrom", out var originatedFrom) ? originatedFrom.Deserialize<ResourceOrigin>() ?? throw new InvalidOperationException("originatedFrom is null") : null,
+            OriginatedFrom = ReadIfStated<ResourceOrigin>(args, "originatedFrom"),
+            Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
             JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
             IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
         };

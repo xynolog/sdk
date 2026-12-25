@@ -4,6 +4,7 @@ import type {
   Motivation,
   EventBus,
   EventMap,
+  Instrument,
   MarkJobParams,
   ClientTiming,
   Bus,
@@ -12,6 +13,7 @@ import type {
 } from '@xynolog/core';
 import { isMarkJobResult, isReportedJobResult } from '@xynolog/core';
 import type { DelegationObservable } from '../awaitable';
+import { doneWith } from '../instrument';
 import { delegated, type DelegatedVerb } from './delegation';
 import { signal } from './signal';
 import type { MarkNamespace } from './surface';
@@ -44,6 +46,7 @@ export class Mark implements MarkNamespace {
 
   async annotation(
     input: components['schemas']['CreateAnnotationRequest'],
+    instrument?: Instrument[],
   ): Promise<components['schemas']['MarkCreateOkResponse']> {
     // The wire schema (`MarkCreateRequest`) carries `resourceId` separately
     // for routing — we derive it from `input.target.source`, which is the
@@ -53,6 +56,7 @@ export class Mark implements MarkNamespace {
       await this.wire.request('mark:create-request', {
         resourceId,
         request: input,
+        ...doneWith(instrument),
       })
     ).response;
   }
@@ -60,21 +64,38 @@ export class Mark implements MarkNamespace {
   async delete(
     resourceId: ResourceId,
     annotationId: AnnotationId,
+    instrument?: Instrument[],
   ): Promise<void> {
     // Confirmed write (matches `annotation()` above): await the
     // correlation-keyed reply and REJECT on failure, rather than fire-and-forget
     // an emit whose mark:delete-failed nobody awaits.
-    await this.wire.request('mark:delete', { annotationId, resourceId });
+    await this.wire.request('mark:delete', {
+      annotationId,
+      resourceId,
+      ...doneWith(instrument),
+    });
   }
 
-  async archive(resourceId: ResourceId): Promise<void> {
+  async archive(
+    resourceId: ResourceId,
+    instrument?: Instrument[],
+  ): Promise<void> {
     // Confirmed write: await the correlation-keyed reply and REJECT on failure,
     // rather than fire-and-forget an emit whose failure has nowhere to go.
-    await this.wire.request('mark:archive', { resourceId });
+    await this.wire.request('mark:archive', {
+      resourceId,
+      ...doneWith(instrument),
+    });
   }
 
-  async unarchive(resourceId: ResourceId): Promise<void> {
-    await this.wire.request('mark:unarchive', { resourceId });
+  async unarchive(
+    resourceId: ResourceId,
+    instrument?: Instrument[],
+  ): Promise<void> {
+    await this.wire.request('mark:unarchive', {
+      resourceId,
+      ...doneWith(instrument),
+    });
   }
 
   /**
@@ -93,11 +114,13 @@ export class Mark implements MarkNamespace {
     resourceId: ResourceId,
     current: string[],
     updated: string[],
+    instrument?: Instrument[],
   ): Promise<void> {
     await this.wire.request('mark:update-entity-types', {
       resourceId,
       currentEntityTypes: current,
       updatedEntityTypes: updated,
+      ...doneWith(instrument),
     });
   }
 

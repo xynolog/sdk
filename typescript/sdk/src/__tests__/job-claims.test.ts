@@ -43,6 +43,7 @@ import type {
   ClaimRefusal,
   HeldJobRecord,
   HeldJobStall,
+  Instrument,
   JobFailure,
   TraceCarrier,
 } from '@xynolog/core';
@@ -63,6 +64,7 @@ import {
   DEFAULT_CLIENT_TIMING,
   Bus,
   faultOf,
+  isObject,
   membersOf,
   said,
   sendingTrace,
@@ -327,6 +329,20 @@ function fakeBus(initialState: ConnectionState = 'open') {
           e.channel !== 'job:claim' &&
           e.channel !== 'mark:commit' &&
           e.channel !== 'browse:annotation-requested',
+      ),
+    /** Everything sent but the claims, in order: each message's channel, and what it says it was done with, `none` where it says nothing. */
+    doneWith: () =>
+      emits.flatMap(({ channel, payload }) =>
+        channel === 'job:claim'
+          ? []
+          : [
+              [
+                channel,
+                isObject(payload) && 'instrument' in payload
+                  ? payload.instrument
+                  : 'none',
+              ],
+            ],
       ),
     /** Answer claim `i` with a running job. */
     grant: (
@@ -2033,13 +2049,170 @@ describe('job.claim — a held job commits for itself', () => {
     // state it for it.
     it("is the held job's alone to say", () => {
       expectTypeOf<Parameters<HeldMarkJob['complete']>>().toEqualTypeOf<
-        [result: Parameters<HeldMarkJob['complete']>[0]]
+        [
+          result: Parameters<HeldMarkJob['complete']>[0],
+          instrument?: Instrument[],
+        ]
       >();
       expectTypeOf<Parameters<HeldYieldJob['complete']>>().toEqualTypeOf<
-        [result: Parameters<HeldYieldJob['complete']>[0]]
+        [
+          result: Parameters<HeldYieldJob['complete']>[0],
+          instrument?: Instrument[],
+        ]
       >();
       expectTypeOf<JobFailure>().not.toHaveProperty('durability');
     });
+  });
+});
+
+// WORKER-CONTRACT L9.
+describe('job.claim — what a held job says it was done with', () => {
+  const MODEL: Instrument[] = [
+    { name: 'gemma3:27b', provider: 'ollama', settings: { temperature: 0.2 } },
+  ];
+  const EXTRACTOR: Instrument[] = [{ name: 'poppler', version: '24.02' }];
+
+  let h: ReturnType<typeof fakeBus>;
+
+  beforeEach(() => {
+    h = fakeBus();
+    h.record.commit = 'acknowledged';
+  });
+
+  /** Hold a `mark` job: a completion is its verb's, so the verb is narrowed here. */
+  async function holdingMark(options: Partial<ClaimOptions> = {}) {
+    const { job, claims, subscription } = await holding(
+      h,
+      'j1',
+      {},
+      HIGHLIGHTING,
+      options,
+    );
+    if (job.jobType !== 'mark') throw new Error('the record says mark');
+    return { job, claims, subscription };
+  }
+
+  it('is what each call was given, as it was given, an empty list too', async () => {
+    const { job, subscription } = await holdingMark();
+
+    await job.start(MODEL);
+    await job.progress({ percentage: 40 });
+    await job.checkpoint({ completedUnits: ['Person'] });
+    await job.commit(resourceId('res-1'), [annotation('ann-1')], EXTRACTOR);
+    await job.commit(resourceId('res-1'), [annotation('ann-2')], []);
+    await job.complete({ found: 2, persisted: 2 }, MODEL);
+
+    expect(h.doneWith()).toEqual([
+      ['job:start', MODEL],
+      ['job:report-progress', 'none'],
+      ['job:checkpoint', 'none'],
+      ['mark:commit', EXTRACTOR],
+      ['mark:commit', []],
+      ['job:complete', MODEL],
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('is kept from no call for the next: a call given none says nothing', async () => {
+    const { job, subscription } = await holdingMark();
+
+    await job.start(MODEL);
+    await job.commit(resourceId('res-1'), [annotation('ann-1')]);
+    await job.commit(resourceId('res-1'), [annotation('ann-2')], MODEL);
+    await job.commit(resourceId('res-1'), [annotation('ann-3')]);
+    await job.complete({ found: 3, persisted: 3 });
+
+    expect(h.doneWith()).toEqual([
+      ['job:start', MODEL],
+      ['mark:commit', 'none'],
+      ['mark:commit', MODEL],
+      ['mark:commit', 'none'],
+      ['job:complete', 'none'],
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('is said by a failure that was given one, beside its class, and by no failure that was not', async () => {
+    const given = await holdingMark();
+    await given.job.start();
+    await given.job.fail(
+      'the model timed out',
+      { failureClass: 'transient' },
+      MODEL,
+    );
+    expect(h.said().at(-1)?.payload).toEqual({
+      resourceId: 'res-1',
+      jobId: 'j1',
+      jobType: 'mark',
+      attempt: 1,
+      error: 'the model timed out',
+      failureClass: 'transient',
+      instrument: MODEL,
+      willRetry: true,
+    });
+    given.subscription.unsubscribe();
+
+    h = fakeBus();
+    const { job, subscription } = await holdingMark();
+    await job.start(MODEL);
+    await job.fail('the model timed out');
+    expect(h.doneWith()).toEqual([
+      ['job:start', MODEL],
+      ['job:fail', 'none'],
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('is said by no cancel, whatever the start said', async () => {
+    const { job, subscription } = await holdingMark();
+
+    await job.start(MODEL);
+    await job.cancel();
+
+    expect(h.doneWith()).toEqual([
+      ['job:start', MODEL],
+      ['job:cancel', 'none'],
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('is no part of the question a commit asks when nobody acknowledged it', async () => {
+    h.record.commit = 'unanswered';
+    h.record.question = 'there';
+    const { job, subscription } = await holdingMark(QUICK_COMMIT);
+
+    await job.commit(resourceId('res-1'), [annotation('ann-1')], MODEL);
+
+    expect(h.doneWith()).toEqual([
+      ['mark:commit', MODEL],
+      ['browse:annotation-requested', 'none'],
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it("is said by neither failure a worker sends of itself: a stop while it holds a job, and params that are not the job type's", async () => {
+    const { job, claims } = await holdingMark();
+    await job.start(MODEL);
+    await job.commit(resourceId('res-1'), [annotation('ann-1')], MODEL);
+    await claims.stop();
+    expect(h.doneWith()).toEqual([
+      ['job:start', MODEL],
+      ['mark:commit', MODEL],
+      ['job:fail', 'none'],
+    ]);
+
+    h = fakeBus();
+    const r = reading(h);
+    h.grant(0, 'j2', {}, { motivation: 'highlighting', density: 'many' });
+    await tick();
+    expect(h.doneWith()).toEqual([['job:fail', 'none']]);
+
+    r.subscription.unsubscribe();
   });
 });
 

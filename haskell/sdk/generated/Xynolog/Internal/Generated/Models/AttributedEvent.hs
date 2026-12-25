@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Agent
 import Xynolog.Internal.Generated.Models.EventMetadata
+import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.StoredEventResponse
 import Xynolog.Internal.Generated.Models.UserId
@@ -20,6 +21,7 @@ data AttributedEvent = AttributedEvent
     attributedEventType :: Text,
     attributedEventTimestamp :: Text,
     attributedEventUserId :: UserId,
+    attributedEventInstrument :: Maybe [Instrument],
     attributedEventResourceId :: Maybe ResourceId,
     attributedEventVersion :: Integer,
     attributedEventPayload :: StoredEventResponsePayload,
@@ -28,8 +30,8 @@ data AttributedEvent = AttributedEvent
   }
   deriving (Eq, Show)
 
-instance FromJSON AttributedEvent where parseJSON = checked "AttributedEvent" $ withObject "AttributedEvent" (\fields -> AttributedEvent <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata") <*> (fields .: "agent"))
+instance FromJSON AttributedEvent where parseJSON = checked "AttributedEvent" $ withObject "AttributedEvent" (\fields -> AttributedEvent <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "instrument" <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata") <*> (fields .: "agent"))
 
-instance ToJSON AttributedEvent where toJSON value = Object (KM.fromList (concat [[("id", toJSON (attributedEventId value))], [("type", toJSON (attributedEventType value))], [("timestamp", toJSON (attributedEventTimestamp value))], [("userId", toJSON (attributedEventUserId value))], optionalPair "resourceId" (attributedEventResourceId value), [("version", toJSON (attributedEventVersion value))], [("payload", toJSON (attributedEventPayload value))], [("metadata", toJSON (attributedEventMetadata value))], [("agent", toJSON (attributedEventAgent value))]]))
+instance ToJSON AttributedEvent where toJSON value = Object (KM.fromList (concat [[("id", toJSON (attributedEventId value))], [("type", toJSON (attributedEventType value))], [("timestamp", toJSON (attributedEventTimestamp value))], [("userId", toJSON (attributedEventUserId value))], optionalPair "instrument" (attributedEventInstrument value), optionalPair "resourceId" (attributedEventResourceId value), [("version", toJSON (attributedEventVersion value))], [("payload", toJSON (attributedEventPayload value))], [("metadata", toJSON (attributedEventMetadata value))], [("agent", toJSON (attributedEventAgent value))]]))
 
 instance Held AttributedEvent where heldAs _ = Component "AttributedEvent"

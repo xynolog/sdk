@@ -4,9 +4,21 @@ import Foundation
 
 /// The knowledge base's vocabulary: what kinds of things exist.
 public protocol FrameNamespaceProtocol: Sendable {
-  func addEntityType(_ type: String) async throws
-  func addEntityTypes(_ types: [String]) async throws
-  func addTagSchema(_ schema: TagSchema) async throws
+  func addEntityType(_ type: String, instrument: [Instrument]?) async throws
+  func addEntityTypes(_ types: [String], instrument: [Instrument]?) async throws
+  func addTagSchema(_ schema: TagSchema, instrument: [Instrument]?) async throws
+}
+
+extension FrameNamespaceProtocol {
+  public func addEntityType(_ type: String) async throws {
+    try await addEntityType(type, instrument: nil)
+  }
+  public func addEntityTypes(_ types: [String]) async throws {
+    try await addEntityTypes(types, instrument: nil)
+  }
+  public func addTagSchema(_ schema: TagSchema) async throws {
+    try await addTagSchema(schema, instrument: nil)
+  }
 }
 
 /// Reads: live queries, one-shot reads, and this viewer's own signals.
@@ -60,11 +72,15 @@ extension BrowseNamespaceProtocol {
 
 /// Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job.
 public protocol MarkNamespaceProtocol: Sendable {
-  func annotation(_ input: CreateAnnotationRequest) async throws -> MarkCreateOkResponse
-  func delete(resourceId: ResourceId, annotationId: AnnotationId) async throws
-  func archive(_ resourceId: ResourceId) async throws
-  func unarchive(_ resourceId: ResourceId) async throws
-  func updateEntityTypes(resourceId: ResourceId, current: [String], updated: [String]) async throws
+  func annotation(_ input: CreateAnnotationRequest, instrument: [Instrument]?) async throws
+    -> MarkCreateOkResponse
+  func delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: [Instrument]?)
+    async throws
+  func archive(_ resourceId: ResourceId, instrument: [Instrument]?) async throws
+  func unarchive(_ resourceId: ResourceId, instrument: [Instrument]?) async throws
+  func updateEntityTypes(
+    resourceId: ResourceId, current: [String], updated: [String], instrument: [Instrument]?
+  ) async throws
   func delegate(resourceId: ResourceId, params: MarkJobParams) throws -> Delegation<
     MarkJobCompleteCommand
   >
@@ -73,12 +89,44 @@ public protocol MarkNamespaceProtocol: Sendable {
   func reportDeleteError(_ input: ResourceErrorEvent) throws
 }
 
+extension MarkNamespaceProtocol {
+  public func annotation(_ input: CreateAnnotationRequest) async throws -> MarkCreateOkResponse {
+    try await annotation(input, instrument: nil)
+  }
+  public func delete(resourceId: ResourceId, annotationId: AnnotationId) async throws {
+    try await delete(resourceId: resourceId, annotationId: annotationId, instrument: nil)
+  }
+  public func archive(_ resourceId: ResourceId) async throws {
+    try await archive(resourceId, instrument: nil)
+  }
+  public func unarchive(_ resourceId: ResourceId) async throws {
+    try await unarchive(resourceId, instrument: nil)
+  }
+  public func updateEntityTypes(resourceId: ResourceId, current: [String], updated: [String])
+    async throws
+  {
+    try await updateEntityTypes(
+      resourceId: resourceId, current: current, updated: updated, instrument: nil)
+  }
+}
+
 /// Linking a reference to what it refers to.
 public protocol BindNamespaceProtocol: Sendable {
-  func body(resourceId: ResourceId, annotationId: AnnotationId, operations: [BindBodyOperation])
-    async throws
+  func body(
+    resourceId: ResourceId, annotationId: AnnotationId, operations: [BindBodyOperation],
+    instrument: [Instrument]?
+  ) async throws
   func initiate(_ input: BindInitiateCommand) throws
   func reportBodyError(_ input: ResourceErrorEvent) throws
+}
+
+extension BindNamespaceProtocol {
+  public func body(
+    resourceId: ResourceId, annotationId: AnnotationId, operations: [BindBodyOperation]
+  ) async throws {
+    try await body(
+      resourceId: resourceId, annotationId: annotationId, operations: operations, instrument: nil)
+  }
 }
 
 /// Assembling the context a model is given, and what refers to a resource.

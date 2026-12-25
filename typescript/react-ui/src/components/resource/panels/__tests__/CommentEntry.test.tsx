@@ -65,6 +65,7 @@ const createMockComment = (overrides?: Partial<Annotation>): Annotation => ({
   motivation: 'commenting',
   creator: {
     '@type': 'Person',
+    '@id': 'did:web:example.com:users:user%40example.com',
     name: 'user@example.com',
   },
   created: '2024-01-01T10:00:00Z',

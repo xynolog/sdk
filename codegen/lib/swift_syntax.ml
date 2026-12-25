@@ -491,6 +491,24 @@ let entries b lower items =
       else (n, own_last))
     items
 
+(* swift-format's effect specifiers: a break before each, and the two kept
+   together where there are both. The last of them. *)
+let effects b o ~async ~throws =
+  let word text =
+    let t = tok b text in
+    before b o t [ continue_ ];
+    t
+  in
+  let async = if async then Some (word "async") else None in
+  let throws = if throws then Some (word "throws") else None in
+  match (async, throws) with
+  | Some first, Some last ->
+      before b o first [ group ];
+      after b o last [ L.Close ];
+      throws
+  | None, _ -> throws
+  | Some _, None -> async
+
 let rec type_ b t =
   match t with
   | Named n ->
@@ -532,29 +550,14 @@ let rec type_ b t =
       before b o inout [ group ];
       after b o inner.last [ L.Close ];
       span inout inner.last Other
-  | Escaping t ->
+  | Escaping (Function ({ sendable = true; _ } as f)) ->
+      attributed b [ "escaping"; "Sendable" ]
+        (Function { f with sendable = false })
+  | Escaping t -> attributed b [ "escaping" ] t
+  | Function ({ sendable = true; _ } as f) ->
+      attributed b [ "Sendable" ] (Function { f with sendable = false })
+  | Function { sendable = false; params; async_; throws; result } ->
       let o = visit b in
-      let at = tok b "@" in
-      let escaping = tok b "escaping" in
-      after b o escaping [ break_ ~newline:ignoring L.Continue ];
-      let inner = type_ b t in
-      before b o at [ group ];
-      after b o inner.last [ L.Close ];
-      span at inner.last Other
-  | Function { sendable; params; async_; throws; result } ->
-      let o = visit b in
-      let attribute =
-        if sendable then (
-          let oa = visit b in
-          let at = tok b "@" in
-          let word = tok b "Sendable" in
-          before b oa at [ group ];
-          after b oa word [ L.Close ];
-          after b o word [ break_ ~newline:ignoring L.Continue ];
-          Some at)
-        else None
-      in
-      let of_ = visit b in
       let open_ = tok b "(" in
       let ps =
         entries b
@@ -564,24 +567,23 @@ let rec type_ b t =
           params
       in
       let close = tok b ")" in
-      after b of_ open_ [ open_block0; group ];
-      before b of_ close [ close_must 0; L.Close ];
+      after b o open_ [ open_block0; group ];
+      before b o close [ close_must 0; L.Close ];
+      let count = List.length ps in
+      List.iteri
+        (fun i (p, _) -> if i < count - 1 then after b o p.last [ same ])
+        ps;
       List.iter
         (fun (p, _) ->
-          before b of_ p.first [ group ];
-          after b of_ p.last [ L.Close ])
+          before b o p.first [ group ];
+          after b o p.last [ L.Close ])
         ps;
-      if async_ then before b of_ (tok b "async") [ continue_ ];
-      if throws then before b of_ (tok b "throws") [ continue_ ];
+      ignore (effects b o ~async:async_ ~throws);
       let arrow = tok b "->" in
-      before b of_ arrow [ continue_ ];
-      after b of_ arrow [ continue_ ];
+      before b o arrow [ continue_ ];
+      after b o arrow [ continue_ ];
       let r = type_ b result in
-      let first = Option.value attribute ~default:open_ in
-      if sendable then (
-        before b o first [ group ];
-        after b o r.last [ L.Close ]);
-      span first r.last Other
+      span open_ r.last Other
   | Tuple_of elements ->
       let o = visit b in
       let open_ = tok b "(" in
@@ -618,6 +620,28 @@ let rec type_ b t =
           parts
       in
       span (List.hd ns).first (List.nth ns (List.length ns - 1)).last Other
+
+(* A type and the attributes before it, in one group, with a break after each
+   attribute. *)
+and attributed b names t =
+  let o = visit b in
+  let attributes =
+    List.map
+      (fun name ->
+        let oa = visit b in
+        let at = tok b "@" in
+        let word = tok b name in
+        before b oa at [ group ];
+        after b oa word [ L.Close ];
+        after b o word [ break_ ~newline:ignoring L.Continue ];
+        at)
+      names
+  in
+  let inner = type_ b t in
+  let first = List.hd attributes in
+  before b o first [ group ];
+  after b o inner.last [ L.Close ];
+  span first inner.last Other
 
 and generic_arguments b args =
   let o = visit b in
@@ -1578,14 +1602,7 @@ and function_like b ~doc ~mods ~keyword ~name:n ~generics ~params ~async ~throws
   ignore (generic_parameters b generics);
   let open_, close, any = parameters b o ~body:true params in
   if any then after b o open_ [ L.Close ] else after b o close [ L.Close ];
-  let last = ref close in
-  let specifier word =
-    let t = tok b word in
-    before b o t [ continue_ ];
-    last := t
-  in
-  if async then specifier "async";
-  if throws then specifier "throws";
+  let last = ref (Option.value (effects b o ~async ~throws) ~default:close) in
   Option.iter
     (fun r ->
       let arrow = tok b "->" in

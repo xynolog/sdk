@@ -108,12 +108,11 @@ impl AddedRepresentationRole {
 schema!(AddedRepresentationRole);
 held!(AddedRepresentationRole);
 
-/// Web Annotation / W3C PROV Agent. Discriminated by @type — Person, Organization, or Software (named member schemas: AgentPerson, AgentOrganization, AgentSoftware). Software peers are first-class participants, not a sub-class of Person.
+/// Who did something, or asked for it: a Web Annotation / W3C PROV Agent, identified by its DID and nothing else. Discriminated by @type: Person or Software (named member schemas: AgentPerson, AgentSoftware). The two are peers, and are described alike. What an agent used is no part of who it is: an act says that in its `instrument`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum Agent {
     AgentPerson(AgentPerson),
-    AgentOrganization(AgentOrganization),
     AgentSoftware(AgentSoftware),
 }
 
@@ -122,127 +121,48 @@ impl Agent {
     pub const MEMBERS: &'static [&'static [Signature]] = &[
         &[Signature {
             kind: Kind::Object,
-            required: &["@type"],
-            allowed: None,
+            required: &["@type", "@id"],
+            allowed: Some(&["@type", "@id", "name"]),
             fixed: &[("@type", &[Literal::Text("Person")])],
             values: None,
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["@type", "name"],
-            allowed: None,
-            fixed: &[("@type", &[Literal::Text("Organization")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["@type"],
-            allowed: None,
+            required: &["@type", "@id"],
+            allowed: Some(&["@type", "@id", "name"]),
             fixed: &[("@type", &[Literal::Text("Software")])],
             values: None,
         }],
     ];
 }
 
-union!(Agent, AgentPerson, AgentOrganization, AgentSoftware);
+union!(Agent, AgentPerson, AgentSoftware);
 member!(Agent::AgentPerson(AgentPerson));
-member!(Agent::AgentOrganization(AgentOrganization));
 member!(Agent::AgentSoftware(AgentSoftware));
 schema!(Agent);
 held!(Agent);
 
-/// An organization — the Organization branch of Agent.
+/// A human participant, the Person branch of Agent: who they are, and nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct AgentOrganization {
-    #[serde(rename = "@type")]
-    pub r#type: AgentOrganizationType,
-    #[serde(rename = "@id")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    pub name: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub homepage: Option<String>,
-    /// Every property the schema does not name, as it came.
-    #[serde(flatten)]
-    pub rest: serde_json::Map<String, serde_json::Value>,
-}
-
-impl AgentOrganization {
-    /// The `AgentOrganization` that states these and nothing else.
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            r#type: AgentOrganizationType::Organization,
-            id: None,
-            name: name.into(),
-            homepage: None,
-            rest: serde_json::Map::new(),
-        }
-    }
-}
-
-schema!(AgentOrganization);
-held!(AgentOrganization);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum AgentOrganizationType {
-    #[serde(rename = "Organization")]
-    Organization,
-}
-
-impl AgentOrganizationType {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            AgentOrganizationType::Organization => "Organization",
-        }
-    }
-}
-
-/// A human participant — the Person branch of Agent.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentPerson {
     #[serde(rename = "@type")]
     pub r#type: AgentPersonType,
     /// DID-shaped identifier (e.g. did:web:host:users:email%40host)
     #[serde(rename = "@id")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
+    pub id: String,
     /// Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change on the knowledge base's own log and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nickname: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email_sha1: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub homepage: Option<String>,
-    /// Every property the schema does not name, as it came.
-    #[serde(flatten)]
-    pub rest: serde_json::Map<String, serde_json::Value>,
-}
-
-impl Default for AgentPerson {
-    fn default() -> Self {
-        Self::new()
-    }
 }
 
 impl AgentPerson {
-    /// The `AgentPerson` that states what it must and nothing else.
-    pub fn new() -> Self {
+    /// The `AgentPerson` that states these and nothing else.
+    pub fn new(id: impl Into<String>) -> Self {
         Self {
             r#type: AgentPersonType::Person,
-            id: None,
+            id: id.into(),
             name: None,
-            nickname: None,
-            email: None,
-            email_sha1: None,
-            homepage: None,
-            rest: serde_json::Map::new(),
         }
     }
 }
@@ -267,49 +187,27 @@ impl AgentPersonType {
     }
 }
 
-/// A software peer, the Software branch of Agent: an agent, which is an account as a person is. Its `provider` and `model` are what it says of itself, attributed to it and not checked; the knowledge base reads neither from its DID. Its `name` is no part of what it writes: what it last said it is called is its profile, and readers fill it in, as they do a person's. A generator the knowledge base supplies, for an agent that supplied none, carries `@type` and `@id` alone.
+/// A software peer, the Software branch of Agent: an agent, which is an account as a person is. It is who it is, and nothing else: the model it ran, and how that was set, are its act's `instrument`. Its `name` is no part of what the knowledge base writes: what its issuer calls it is its profile, and readers fill it in, as they do a person's.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentSoftware {
     #[serde(rename = "@type")]
     pub r#type: AgentSoftwareType,
     /// The agent's DID: did:web:\<domain>:agents:\<subject>, its account at the knowledge base's issuer
     #[serde(rename = "@id")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    /// What the agent last said it is called. ABSENT until resolved: filled in from its profile when a record is read, as a Person's name is. Absent also where it has said nothing. Not parsed.
+    pub id: String,
+    /// What the agent is called. ABSENT until resolved: filled in from its profile when a record is read, as a Person's name is. Absent also where its issuer has given it no name. Not parsed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Inference provider (e.g. ollama, anthropic)
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<String>,
-    /// Model identifier (e.g. gemma2:27b, claude-3-5-sonnet)
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    /// Inference parameters (temperature, maxTokens, systemPrompt, etc.). Runtime metadata, not part of identity.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parameters: Option<serde_json::Map<String, serde_json::Value>>,
-    /// Every property the schema does not name, as it came.
-    #[serde(flatten)]
-    pub rest: serde_json::Map<String, serde_json::Value>,
-}
-
-impl Default for AgentSoftware {
-    fn default() -> Self {
-        Self::new()
-    }
 }
 
 impl AgentSoftware {
-    /// The `AgentSoftware` that states what it must and nothing else.
-    pub fn new() -> Self {
+    /// The `AgentSoftware` that states these and nothing else.
+    pub fn new(id: impl Into<String>) -> Self {
         Self {
             r#type: AgentSoftwareType::Software,
-            id: None,
+            id: id.into(),
             name: None,
-            provider: None,
-            model: None,
-            parameters: None,
-            rest: serde_json::Map::new(),
         }
     }
 }
@@ -777,7 +675,7 @@ pub struct AnchoredTextWrite {
 schema!(AnchoredTextWrite);
 held!(AnchoredTextWrite);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct Annotation {
     /// W3C Web Annotation JSON-LD context
     #[serde(rename = "@context")]
@@ -798,13 +696,16 @@ pub struct Annotation {
     pub created: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modified: Option<String>,
-    /// Web Annotation generator — the Software peer that produced the annotation, when software did. Absent for a person's own annotation. An emitter may supply it to carry the model's parameters, but its identity must be the emitter's own: the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. One producer per write — a write carrying the array form is refused.
+    /// Web Annotation generator — who made the annotation: the verified emitter of the write, a person or software alike. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused). It is the `creator` too, unless one agent asked for the work and another did it. What the maker used is `instrument`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generator: Option<OneOrMoreAgents>,
-    /// PROV-O wasAttributedTo — every party responsible for this annotation, DERIVED by the knowledge base from `creator` and the verified executor of the write: `[creator, generator]` when one agent requested the work and software produced it; collapsed to the one agent when requester and producer are the same. Never accepted from an emitter.
+    pub generator: Option<Agent>,
+    /// PROV-O wasAttributedTo — every party responsible for this annotation, DERIVED by the knowledge base from `creator` and `generator`: `[creator, generator]` when one agent asked for the work and another did it; collapsed to the one agent when they are the same. Never accepted from an emitter.
     #[serde(rename = "wasAttributedTo")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub was_attributed_to: Option<OneOrMoreAgents>,
+    /// What the annotation was made with, each thing by its name, as the write that made it states: its maker's own word, which nothing checks. What a later act was done with, an edit of the body among them, is on that act's own event and never here. Set by the knowledge base from the event that made the annotation: a write states it beside the annotation, and one that carries it here is refused. Xynolog's own member: the Web Annotation model has none for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
 }
 
 impl Annotation {
@@ -827,6 +728,7 @@ impl Annotation {
             modified: None,
             generator: None,
             was_attributed_to: None,
+            instrument: None,
         }
     }
 }
@@ -835,7 +737,7 @@ schema!(Annotation);
 held!(Annotation);
 
 /// Payload for mark:added domain event
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct AnnotationAddedPayload {
     pub annotation: Annotation,
     /// SHA-256 of resource content at annotation time
@@ -1421,7 +1323,7 @@ pub struct ArchivistEnginesJobsMark {
 }
 
 /// A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/{resourceId}`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ArchivistEventsResponse {
     pub events: Vec<StoredEventResponse>,
     /// The sequence number of the stream's last event when it was read: 0 for a stream with none. More events follow the page while its last event's number is below it.
@@ -1851,7 +1753,7 @@ pub struct ArchivistStreamsResponse {
 schema!(ArchivistStreamsResponse);
 held!(ArchivistStreamsResponse);
 
-/// What an assessing job takes: passages of the resource are marked, each with an assessment the model writes.
+/// What an assessing job takes: passages of the resource are marked, each with an assessment of it.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct AssessingJobParams {
@@ -1942,8 +1844,8 @@ impl AssessingJobParamsTone {
     }
 }
 
-/// A persisted event as a history reply carries it: the stored event, and the agent its `userId` identifies. The agent is derived when the reply is made — the DID read into a Person or a Software agent, and a Person's name filled in from the knowledge base's profiles — and is stored nowhere. A Person the record does not name carries no `name`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// A persisted event as a history reply carries it: the stored event, and the agent its `userId` identifies. The agent is derived when the reply is made — the DID read into a Person or a Software agent, and its `name` filled in from the knowledge base's profiles — and is stored nowhere. An agent with no profile carries no `name`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct AttributedEvent {
     /// Unique event ID (UUID)
     pub id: String,
@@ -1954,6 +1856,9 @@ pub struct AttributedEvent {
     /// DID of the user who triggered the event
     #[serde(rename = "userId")]
     pub user_id: UserId,
+    /// What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Resource this event affects (absent for system events)
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1985,6 +1890,7 @@ impl AttributedEvent {
             r#type: r#type.into(),
             timestamp: timestamp.into(),
             user_id,
+            instrument: None,
             resource_id: None,
             version,
             payload,
@@ -2275,12 +2181,15 @@ schema!(BindInitiateCommand);
 held!(BindInitiateCommand);
 
 /// Command payload sent on the bind:update-body bus channel to modify annotation bodies.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct BindUpdateBodyCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Branded AnnotationId of the annotation whose body is being updated
     #[serde(rename = "annotationId")]
     pub annotation_id: AnnotationId,
@@ -2300,6 +2209,7 @@ impl BindUpdateBodyCommand {
     ) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             annotation_id,
             resource_id,
             operations,
@@ -2540,7 +2450,7 @@ schema!(BrowseAnnotationHistoryRequest);
 held!(BrowseAnnotationHistoryRequest);
 
 /// Result of browsing annotation history
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct BrowseAnnotationHistoryResult {
     pub response: GetAnnotationHistoryResponse,
 }
@@ -2764,7 +2674,7 @@ schema!(BrowseEventsRequest);
 held!(BrowseEventsRequest);
 
 /// Result of browsing events for a resource
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct BrowseEventsResult {
     pub response: GetEventsResponse,
 }
@@ -5460,7 +5370,7 @@ impl CommandErrorCode {
     }
 }
 
-/// What a commenting job takes: passages of the resource are marked, each with a comment the model writes.
+/// What a commenting job takes: passages of the resource are marked, each with a comment on it.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommentingJobParams {
@@ -7828,14 +7738,17 @@ impl CreateAnnotationRequest {
 schema!(CreateAnnotationRequest);
 held!(CreateAnnotationRequest);
 
-/// What creating a resource from a clone token is told: the token, the clone's name and text, and whether the source is archived once the clone exists.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// What creating a resource from a clone token is told: the token, the clone's name and text, what it was made with, and whether the source is archived once the clone exists.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateFromTokenOptions {
     pub token: String,
     pub name: String,
     /// The clone's text, uploaded as its content.
     pub content: String,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "archiveOriginal")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_original: Option<bool>,
@@ -7852,6 +7765,7 @@ impl CreateFromTokenOptions {
             token: token.into(),
             name: name.into(),
             content: content.into(),
+            instrument: None,
             archive_original: None,
         }
     }
@@ -8782,7 +8696,7 @@ pub struct EmbeddingRequestsProvidersValue {
 #[serde(deny_unknown_fields)]
 pub struct EmptyObject {}
 
-/// An engine: an inference provider and a model, which software does a job or an actor's step with. An engine is not a principal: the principal that used one names it on each write it produced with it (`generator`). A person who does a job uses none.
+/// An engine: an inference provider and a model, which software does a job or an actor's step with. An engine is not a principal: the principal that used one names it on each write it produced with it (`instrument`). A person who does a job uses none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Engine {
@@ -8860,7 +8774,7 @@ schema!(EnginesWithLimits);
 held!(EnginesWithLimits);
 
 /// Wire format for persisted events delivered over the bus SSE stream (GET /bus/subscribe). Extends StoredEventResponse with optional enrichment fields the EventStore populates from the materialized view at publish time (persistence → view → enrich → notification). Subscribers read the enrichment fields directly to update local caches without an additional fetch.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct EnrichedResourceEvent {
     /// Unique event ID (UUID)
     pub id: String,
@@ -8871,6 +8785,9 @@ pub struct EnrichedResourceEvent {
     /// DID of the user who triggered the event
     #[serde(rename = "userId")]
     pub user_id: UserId,
+    /// What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Resource this event affects (absent for system events)
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -8901,6 +8818,7 @@ impl EnrichedResourceEvent {
             r#type: r#type.into(),
             timestamp: timestamp.into(),
             user_id,
+            instrument: None,
             resource_id: None,
             version,
             payload,
@@ -9813,13 +9731,16 @@ impl FragmentSelectorType {
 }
 
 /// Bus command to add a new entity type to the KB's vocabulary. Carried on the `frame:add-entity-type` channel — Frame is the schema-layer flow that owns vocabulary writes.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct FrameAddEntityTypeCommand {
     pub tag: String,
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
 }
 
 impl FrameAddEntityTypeCommand {
@@ -9828,6 +9749,7 @@ impl FrameAddEntityTypeCommand {
         Self {
             tag: tag.into(),
             _user_id: None,
+            instrument: None,
         }
     }
 }
@@ -9836,13 +9758,16 @@ schema!(FrameAddEntityTypeCommand);
 held!(FrameAddEntityTypeCommand);
 
 /// Bus command to register a tag schema with the KB's runtime registry. Carried on the `frame:add-tag-schema` channel — Frame is the schema-layer flow that owns vocabulary writes. Most-recent registration of a given `schema.id` wins; the projection reflects the latest content. Identical re-registrations are silent; differing content overwrites and logs a warning.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct FrameAddTagSchemaCommand {
     pub schema: TagSchema,
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
 }
 
 impl FrameAddTagSchemaCommand {
@@ -9851,6 +9776,7 @@ impl FrameAddTagSchemaCommand {
         Self {
             schema,
             _user_id: None,
+            instrument: None,
         }
     }
 }
@@ -10990,7 +10916,7 @@ impl GenerationJobRequest {
 schema!(GenerationJobRequest);
 held!(GenerationJobRequest);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationHistoryResponse {
     pub events: Vec<AttributedEvent>,
     pub total: u64,
@@ -11014,7 +10940,7 @@ pub struct GetAnnotationResponse {
 schema!(GetAnnotationResponse);
 held!(GetAnnotationResponse);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationsResponse {
     pub annotations: Vec<Annotation>,
     /// Total number of annotations
@@ -11047,7 +10973,7 @@ pub struct GetEntityTypesResponse {
 schema!(GetEntityTypesResponse);
 held!(GetEntityTypesResponse);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetEventsResponse {
     pub events: Vec<AttributedEvent>,
     pub total: u64,
@@ -11144,7 +11070,7 @@ schema!(GetTagSchemasResponse);
 held!(GetTagSchemasResponse);
 
 /// An annotation's graph presence. The node IS the annotation as the graph holds it, so the W3C object is required: its target's selectors are there, which is what lets a client place context annotations without a second fetch, and a link in its body is without the passage it names, which `browse:annotation-requested` gives. Citations ride here too: an inbound reference is its linking annotation, anchored by an `annotation-of` edge to the resource it lives on and a `cites` edge to the focal resource.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GraphAnnotationNode {
     /// The AnnotationId — the same value as annotation.id
     pub id: AnnotationId,
@@ -11981,6 +11907,76 @@ pub struct InferenceSpec {
     pub engines: ArchivistEngines,
 }
 
+/// One thing an act was done with: a model, a text extractor, an application, a pen. It is what the one who acted says, recorded as theirs and not checked. Who acted is never said here: that is the event's `userId`, which the gateway verified.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Instrument {
+    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5).
+    pub name: String,
+    /// Who serves the thing, where somebody does (e.g. ollama, anthropic).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// Which version of the thing it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<std::collections::BTreeMap<String, InstrumentSettingsValue>>,
+}
+
+impl Instrument {
+    /// The `Instrument` that states these and nothing else.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            provider: None,
+            version: None,
+            settings: None,
+        }
+    }
+}
+
+schema!(Instrument);
+held!(Instrument);
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum InstrumentSettingsValue {
+    #[serde(serialize_with = "crate::json_number::write")]
+    Number(f64),
+    Boolean(bool),
+    Text(String),
+}
+
+impl InstrumentSettingsValue {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Number,
+            required: &[],
+            allowed: None,
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Boolean,
+            required: &[],
+            allowed: None,
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Text,
+            required: &[],
+            allowed: None,
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(InstrumentSettingsValue, Number, Boolean, Text);
+
 /// The tokens an issuer issued at the end of a sign-in.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -12622,7 +12618,7 @@ schema!(JobComplete);
 held!(JobComplete);
 
 /// A job's worker says the job is complete. The result it carries is its verb's: a `mark` job's counts or the resource a `yield` job made, or a decline from either. A completion whose result is the other verb's is refused where the command is admitted.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobCompleteCommand {
     MarkJobCompleteCommand(MarkJobCompleteCommand),
@@ -13015,12 +13011,15 @@ pub struct JobEventRefusedData {
 }
 
 /// Command to mark a job as failed
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobFailCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     #[serde(rename = "jobId")]
@@ -13064,6 +13063,7 @@ impl JobFailCommand {
     ) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
             job_id,
             job_type,
@@ -13713,7 +13713,7 @@ impl JobProgressCompleteCreatedCode {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobProgressCompleteGenerated {
     pub code: JobProgressCompleteGeneratedCode,
-    /// True when the model stopped at the maxTokens ceiling — the artifact is cut off, not complete.
+    /// True when the work stopped at its length limit: the resource is cut off, not complete.
     pub truncated: bool,
 }
 
@@ -13754,7 +13754,7 @@ pub struct JobProgressCompletedItemsItem {
     /// Annotations found for it.
     #[serde(rename = "foundCount")]
     pub found_count: u64,
-    /// Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what the model proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop.
+    /// Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what was proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop.
     #[serde(rename = "persistedCount")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub persisted_count: Option<u64>,
@@ -13975,7 +13975,7 @@ impl JobProgressDetectingEntitiesCode {
     }
 }
 
-/// The model is generating the resource.
+/// The resource is being generated.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobProgressGeneratingResource {
     pub code: JobProgressGeneratingResourceCode,
@@ -14480,12 +14480,15 @@ impl JobRunningStatus {
 }
 
 /// Command to start a job
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobStartCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     #[serde(rename = "jobId")]
@@ -14506,6 +14509,7 @@ impl JobStartCommand {
     pub fn new(resource_id: ResourceId, job_id: JobId, job_type: JobType) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
             job_id,
             job_type,
@@ -15369,7 +15373,7 @@ schema!(KnowledgeBaseStatus);
 held!(KnowledgeBaseStatus);
 
 /// Knowledge graph gathered for an LLM context — a shared backbone in which resources AND annotations are typed nodes, connected by typed (optionally bidirectional) edges. The flat views the matcher and generation read, KnowledgeGraphViews, are derived from these nodes and edges.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct KnowledgeGraph {
     pub nodes: Vec<KnowledgeGraphNodesItem>,
     pub edges: Vec<KnowledgeGraphEdgesItem>,
@@ -15422,7 +15426,7 @@ impl KnowledgeGraphEdgesItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum KnowledgeGraphNodesItem {
     GraphResourceNode(GraphResourceNode),
@@ -16524,12 +16528,15 @@ schema!(LogsFollowResult);
 held!(LogsFollowResult);
 
 /// Bus command to archive a resource.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkArchiveCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
 }
@@ -16539,6 +16546,7 @@ impl MarkArchiveCommand {
     pub fn new(resource_id: ResourceId) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
         }
     }
@@ -16548,7 +16556,7 @@ schema!(MarkArchiveCommand);
 held!(MarkArchiveCommand);
 
 /// Bus command to persist a detection unit's annotations as one acknowledged batch. It is answered only after every annotation is in the event log, so a worker can gate unit completion on durability rather than on emission. The batch is the unit: a partial commit is reported as a failure, and the worker retries the whole unit, which is safe because annotation ids are deterministic: content-addressed, so re-emitting one is a no-op.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkCommitCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
@@ -16557,6 +16565,9 @@ pub struct MarkCommitCommand {
     /// The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this batch fulfils in `jobId`; the Stower refuses the batch otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _roles: Option<Vec<String>>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// The job this batch fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested these annotations from the cited job's own events — the emitter never says who the work was for.
     #[serde(rename = "jobId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -16574,6 +16585,7 @@ impl MarkCommitCommand {
         Self {
             _user_id: None,
             _roles: None,
+            instrument: None,
             job_id: None,
             resource_id,
             annotations,
@@ -16624,11 +16636,25 @@ schema!(MarkCreateOkResponse);
 held!(MarkCreateOkResponse);
 
 /// Raw annotation creation intent — bus handler assembles the W3C annotation
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkCreateRequest {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     pub request: CreateAnnotationRequest,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+}
+
+impl MarkCreateRequest {
+    /// The `MarkCreateRequest` that states these and nothing else.
+    pub fn new(resource_id: ResourceId, request: CreateAnnotationRequest) -> Self {
+        Self {
+            resource_id,
+            request,
+            instrument: None,
+        }
+    }
 }
 
 schema!(MarkCreateRequest);
@@ -16647,12 +16673,15 @@ schema!(MarkDelegateTimeoutEvent);
 held!(MarkDelegateTimeoutEvent);
 
 /// Bus command to delete an annotation.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkDeleteCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "annotationId")]
     pub annotation_id: AnnotationId,
     #[serde(rename = "resourceId")]
@@ -16665,6 +16694,7 @@ impl MarkDeleteCommand {
     pub fn new(annotation_id: AnnotationId) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             annotation_id,
             resource_id: None,
         }
@@ -16692,12 +16722,15 @@ pub struct MarkDeleteOkResponse {
 }
 
 /// A `mark` job's worker says the job is complete, with what a `mark` job reports.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkJobCompleteCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     #[serde(rename = "jobId")]
@@ -16718,6 +16751,7 @@ impl MarkJobCompleteCommand {
     pub fn new(resource_id: ResourceId, job_id: JobId) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
             job_id,
             job_type: MarkJobCompleteCommandJobType::Mark,
@@ -16804,7 +16838,7 @@ impl MarkJobCreateCommandJobType {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkJobDone {
-    /// What the model proposed, before anything was checked against the text.
+    /// How many annotations were proposed, before any was checked against the text.
     pub found: u64,
     /// What the log holds: the annotations committed, after the ones that could not be anchored were dropped and repeats were collapsed.
     pub persisted: u64,
@@ -17166,12 +17200,15 @@ schema!(MarkSubmitEvent);
 held!(MarkSubmitEvent);
 
 /// Bus command to unarchive a previously archived resource.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkUnarchiveCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
 }
@@ -17181,6 +17218,7 @@ impl MarkUnarchiveCommand {
     pub fn new(resource_id: ResourceId) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
         }
     }
@@ -17223,7 +17261,7 @@ schema!(MarkUpdateBodyCommand);
 held!(MarkUpdateBodyCommand);
 
 /// Bus command to replace the entity types on a resource.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkUpdateEntityTypesCommand {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
@@ -17231,6 +17269,9 @@ pub struct MarkUpdateEntityTypesCommand {
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "currentEntityTypes")]
     pub current_entity_types: Vec<String>,
     #[serde(rename = "updatedEntityTypes")]
@@ -17247,6 +17288,7 @@ impl MarkUpdateEntityTypesCommand {
         Self {
             resource_id,
             _user_id: None,
+            instrument: None,
             current_entity_types,
             updated_entity_types,
         }
@@ -18271,22 +18313,15 @@ impl OneOrMoreAgents {
         &[
             Signature {
                 kind: Kind::Object,
-                required: &["@type"],
-                allowed: None,
+                required: &["@type", "@id"],
+                allowed: Some(&["@type", "@id", "name"]),
                 fixed: &[("@type", &[Literal::Text("Person")])],
                 values: None,
             },
             Signature {
                 kind: Kind::Object,
-                required: &["@type", "name"],
-                allowed: None,
-                fixed: &[("@type", &[Literal::Text("Organization")])],
-                values: None,
-            },
-            Signature {
-                kind: Kind::Object,
-                required: &["@type"],
-                allowed: None,
+                required: &["@type", "@id"],
+                allowed: Some(&["@type", "@id", "name"]),
                 fixed: &[("@type", &[Literal::Text("Software")])],
                 values: None,
             },
@@ -18809,14 +18844,14 @@ pub struct PersistedEventId(pub String);
 schema!(PersistedEventId);
 held!(PersistedEventId);
 
-/// Bus command saying what a principal is called. The gateway emits it when a principal ACTS, carrying the display name it just verified on its token; a principal may also emit it itself, for itself, which is how an agent, whose token carries no name, says what it is called. Either way the gateway stamps `_userId` with the sender's verified DID, so a principal names only itself. The Stower persists it as principal:profiled, and only when the name differs from the latest one recorded for that DID — so the log holds one line per name a principal has had, not one per act. A name is a fact ABOUT an identity, never part of the record of an act: no artifact carries it, and readers resolve it from the profiles projection. Emitted for a person and for an agent alike; never for a request that merely reads.
+/// Bus command saying what a principal is called. The gateway publishes it when a principal ACTS, carrying the display name it just verified on its token, a person's or an agent's. Nobody else may emit it, so a profile is its issuer's word and never its owner's own. The Stower persists it as principal:profiled, and only when the name differs from the latest one recorded for that DID — so the log holds one line per name a principal has had, not one per act. A name is a fact ABOUT an identity, never part of the record of an act: no artifact carries it, and readers resolve it from the profiles projection. Published for a person and for an agent alike; never for a request that merely reads.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct PrincipalProfileCommand {
     /// The principal's DID, injected by the /bus/emit gateway from the verified token. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
-    /// The display name: from the issuer's `name` claim, as verified on the token that carried an act, or what the principal said of itself. A token with no name produces no command from the gateway — the issuer is where a person's name is set, and absence is recorded as absence.
+    /// The display name: the issuer's `name` claim, as verified on the token that carried an act. A token with no name produces no command: the issuer is where a principal's name is set, and the name last recorded stays.
     pub name: String,
 }
 
@@ -18833,10 +18868,10 @@ impl PrincipalProfileCommand {
 schema!(PrincipalProfileCommand);
 held!(PrincipalProfileCommand);
 
-/// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said or as the principal said of itself, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
+/// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct PrincipalProfiledPayload {
-    /// The display name as of this event: from the issuer's verified `name` claim, or what the principal said of itself.
+    /// The display name as of this event: the issuer's verified `name` claim.
     pub name: String,
 }
 
@@ -18875,11 +18910,11 @@ pub struct PrincipalsRolesRolesItem {
     pub docs: String,
 }
 
-/// What a principal last said it is called, and when: the profile a `principal:profiled` event gives.
+/// What a principal is called, and since when: the profile its latest `principal:profiled` event gives.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
-    /// The name the principal last gave.
+    /// The name its issuer last gave it.
     pub name: String,
     /// The timestamp of the event that gave it.
     pub since: String,
@@ -19099,14 +19134,14 @@ pub struct PutBinaryRequest {
     pub entity_types: Option<Vec<String>>,
     pub source_annotation_id: Option<AnnotationId>,
     pub source_resource_id: Option<ResourceId>,
-    /// For AI-generated resources: the prompt that drove generation
+    /// What whoever made the content was asked for, in the words they were asked in.
     pub generation_prompt: Option<String>,
     pub originated_from: Option<ResourceOrigin>,
-    /// The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job.
-    pub generator: Option<OneOrMoreAgents>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    pub instrument: Option<Vec<Instrument>>,
     pub job_id: Option<JobId>,
     pub is_draft: Option<bool>,
-    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read.
+    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with.
     pub clone_token: Option<String>,
     pub archive_original: Option<bool>,
 }
@@ -19131,7 +19166,7 @@ impl PutBinaryRequest {
             source_resource_id: None,
             generation_prompt: None,
             originated_from: None,
-            generator: None,
+            instrument: None,
             job_id: None,
             is_draft: None,
             clone_token: None,
@@ -19152,6 +19187,8 @@ pub struct PutRepresentationRequest {
     pub storage_uri: String,
     /// IETF BCP 47 language tag (e.g., en, es-ES).
     pub language: Option<String>,
+    /// What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it.
+    pub instrument: Option<Vec<Instrument>>,
 }
 
 impl PutRepresentationRequest {
@@ -19168,6 +19205,7 @@ impl PutRepresentationRequest {
             rel,
             storage_uri: storage_uri.into(),
             language: None,
+            instrument: None,
         }
     }
 }
@@ -19614,6 +19652,9 @@ pub struct Representation {
     /// What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rel: Option<RepresentationRel>,
+    /// What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Every property the schema does not name, as it came.
     #[serde(flatten)]
     pub rest: serde_json::Map<String, serde_json::Value>,
@@ -19640,6 +19681,7 @@ impl Representation {
             conforms_to: None,
             tags: None,
             rel: None,
+            instrument: None,
             rest: serde_json::Map::new(),
         }
     }
@@ -19669,6 +19711,9 @@ pub struct RepresentationFields {
     /// IETF BCP 47 language tag (e.g., en, es-ES).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
 }
 
 impl RepresentationFields {
@@ -19683,6 +19728,7 @@ impl RepresentationFields {
             rel,
             storage_uri: storage_uri.into(),
             language: None,
+            instrument: None,
         }
     }
 }
@@ -19798,6 +19844,9 @@ pub struct RepresentationUpload {
     /// IETF BCP 47 language tag (e.g., en, es-ES).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
     /// The bytes, as the part carries them.
     pub file: Binary,
 }
@@ -19815,6 +19864,7 @@ impl RepresentationUpload {
             rel,
             storage_uri: storage_uri.into(),
             language: None,
+            instrument: None,
             file,
         }
     }
@@ -19889,7 +19939,7 @@ schema!(RequestId);
 held!(RequestId);
 
 /// The annotations on one resource, as its materialized view holds them.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceAnnotations {
     #[serde(rename = "resourceId")]
@@ -19937,13 +19987,13 @@ pub struct ResourceClonedPayload {
     pub entity_types: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
-    /// Who made the clone — the emitter, derived at write time. A clone is never job-fulfilling. Absent on events written before derivation existed, whose emitter was their only party.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub creator: Option<Agent>,
+    /// Who made the clone: its verified emitter, a person or software alike. Set by the knowledge base at write time, never sent by the emitter.
+    pub generator: Agent,
+    /// Who asked for the clone. A clone fulfils no job, so this is its emitter, as `generator` is. Set by the knowledge base at write time, never sent by the emitter.
+    pub creator: Agent,
     /// PROV-O wasAttributedTo, derived at write time: the cloner alone. The value the resource view carries.
     #[serde(rename = "wasAttributedTo")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub was_attributed_to: Option<OneOrMoreAgents>,
+    pub was_attributed_to: OneOrMoreAgents,
 }
 
 impl ResourceClonedPayload {
@@ -19953,6 +20003,9 @@ impl ResourceClonedPayload {
         format: ContentFormat,
         content_checksum: impl Into<String>,
         parent_resource_id: ResourceId,
+        generator: Agent,
+        creator: Agent,
+        was_attributed_to: OneOrMoreAgents,
     ) -> Self {
         Self {
             name: name.into(),
@@ -19963,8 +20016,9 @@ impl ResourceClonedPayload {
             parent_resource_id,
             entity_types: None,
             language: None,
-            creator: None,
-            was_attributed_to: None,
+            generator,
+            creator,
+            was_attributed_to,
         }
     }
 }
@@ -20010,15 +20064,13 @@ pub struct ResourceCreatedPayload {
     #[serde(rename = "originatedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub originated_from: Option<ResourceOrigin>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generator: Option<OneOrMoreAgents>,
-    /// Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. Absent on events written before derivation existed, whose emitter was their only party.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub creator: Option<Agent>,
+    /// Who made this resource: the verified emitter of the create, a person or software alike. Set by the knowledge base at write time, never sent by the emitter.
+    pub generator: Agent,
+    /// Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself.
+    pub creator: Agent,
     /// PROV-O wasAttributedTo, derived at write time from `creator` and the executor: both parties when they differ, one when they are the same. The value the resource view carries; readers do not re-derive it.
     #[serde(rename = "wasAttributedTo")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub was_attributed_to: Option<OneOrMoreAgents>,
+    pub was_attributed_to: OneOrMoreAgents,
 }
 
 impl ResourceCreatedPayload {
@@ -20027,6 +20079,9 @@ impl ResourceCreatedPayload {
         name: impl Into<String>,
         format: ContentFormat,
         content_checksum: impl Into<String>,
+        generator: Agent,
+        creator: Agent,
+        was_attributed_to: OneOrMoreAgents,
     ) -> Self {
         Self {
             name: name.into(),
@@ -20041,9 +20096,9 @@ impl ResourceCreatedPayload {
             generated_from: None,
             generation_prompt: None,
             originated_from: None,
-            generator: None,
-            creator: None,
-            was_attributed_to: None,
+            generator,
+            creator,
+            was_attributed_to,
         }
     }
 }
@@ -20117,13 +20172,16 @@ pub struct ResourceDescriptor {
     #[serde(rename = "wasDerivedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub was_derived_from: Option<ResourceDescriptorWasDerivedFrom>,
-    /// W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job produced, collapsed to the one agent when the requester produced it. Never accepted from an emitter.
+    /// W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job made, collapsed to the one agent when the requester made it. Never accepted from an emitter.
     #[serde(rename = "wasAttributedTo")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub was_attributed_to: Option<OneOrMoreAgents>,
-    /// Software peer that produced this resource (W3C Web Annotation model). Its identity is the verified emitter of the create; the parameters are the producer's to state.
+    /// Who made this resource (W3C Web Annotation model): the verified emitter of the write that created it, a person or software alike. Never accepted from an emitter. What the maker used is `instrument`. A descriptor read from the graph, as a search's may be, does not carry it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generator: Option<OneOrMoreAgents>,
+    pub generator: Option<Agent>,
+    /// What the resource was made with, each thing by its name, as the upload or command that made it states: its maker's own word, which nothing checks. It says how the resource came to be, so new content leaves it as it is; what the new content was made with is on the resource's display. A clone's is its own, and never its source's. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Profile/shape URI this resource description conforms to.
     #[serde(rename = "conformsTo")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -20188,6 +20246,7 @@ impl ResourceDescriptor {
             was_derived_from: None,
             was_attributed_to: None,
             generator: None,
+            instrument: None,
             conforms_to: None,
             available_formats: None,
             representations,
@@ -20597,7 +20656,7 @@ impl ResourceUpdatedPayload {
 schema!(ResourceUpdatedPayload);
 held!(ResourceUpdatedPayload);
 
-/// The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops.
+/// The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ResourceUpload {
     /// Human-readable resource name
@@ -20623,15 +20682,15 @@ pub struct ResourceUpload {
     #[serde(rename = "entityTypes")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entity_types: Option<String>,
-    /// For AI-generated resources: the annotation that triggered generation. Nested into generatedFrom.annotationId on the persisted event.
+    /// The annotation the content was made for, when it was made for one. Nested into generatedFrom.annotationId on the persisted event.
     #[serde(rename = "sourceAnnotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_annotation_id: Option<AnnotationId>,
-    /// For AI-generated resources: the source resource the generating annotation lives on. Nested into generatedFrom.resourceId on the persisted event.
+    /// The resource the content was made from, which that annotation is on. Nested into generatedFrom.resourceId on the persisted event.
     #[serde(rename = "sourceResourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_resource_id: Option<ResourceId>,
-    /// For AI-generated resources: the prompt that drove generation
+    /// What whoever made the content was asked for, in the words they were asked in.
     #[serde(rename = "generationPrompt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generation_prompt: Option<String>,
@@ -20639,9 +20698,9 @@ pub struct ResourceUpload {
     #[serde(rename = "originatedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub originated_from: Option<String>,
-    /// For AI-generated resources: JSON-stringified Agent naming the model/worker that produced the content. Its identity must be the uploading agent's own — the knowledge base refuses a generator naming anyone else. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the cited job.
+    /// What the content was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that creates the resource, as the uploader's own word. Each file of `representation` states its own in `representationFields`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generator: Option<String>,
+    pub instrument: Option<String>,
     /// The job this resource fulfils, when a worker is creating it. Forwarded onto yield:create; the knowledge base derives who requested the resource from the cited job's own events, and refuses a worker-role create that cites none. Absent for a person's own upload.
     #[serde(rename = "jobId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -20650,7 +20709,7 @@ pub struct ResourceUpload {
     #[serde(rename = "isDraft")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_draft: Option<String>,
-    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read.
+    /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with.
     #[serde(rename = "cloneToken")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clone_token: Option<String>,
@@ -20681,7 +20740,7 @@ impl ResourceUpload {
             source_resource_id: None,
             generation_prompt: None,
             originated_from: None,
-            generator: None,
+            instrument: None,
             job_id: None,
             is_draft: None,
             clone_token: None,
@@ -21358,13 +21417,16 @@ pub struct ScoredResource {
     #[serde(rename = "wasDerivedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub was_derived_from: Option<ResourceDescriptorWasDerivedFrom>,
-    /// W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job produced, collapsed to the one agent when the requester produced it. Never accepted from an emitter.
+    /// W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job made, collapsed to the one agent when the requester made it. Never accepted from an emitter.
     #[serde(rename = "wasAttributedTo")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub was_attributed_to: Option<OneOrMoreAgents>,
-    /// Software peer that produced this resource (W3C Web Annotation model). Its identity is the verified emitter of the create; the parameters are the producer's to state.
+    /// Who made this resource (W3C Web Annotation model): the verified emitter of the write that created it, a person or software alike. Never accepted from an emitter. What the maker used is `instrument`. A descriptor read from the graph, as a search's may be, does not carry it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generator: Option<OneOrMoreAgents>,
+    pub generator: Option<Agent>,
+    /// What the resource was made with, each thing by its name, as the upload or command that made it states: its maker's own word, which nothing checks. It says how the resource came to be, so new content leaves it as it is; what the new content was made with is on the resource's display. A clone's is its own, and never its source's. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Profile/shape URI this resource description conforms to.
     #[serde(rename = "conformsTo")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -21437,6 +21499,7 @@ impl ScoredResource {
             was_derived_from: None,
             was_attributed_to: None,
             generator: None,
+            instrument: None,
             conforms_to: None,
             available_formats: None,
             representations,
@@ -24526,7 +24589,7 @@ schema!(StorageUriEntry);
 held!(StorageUriEntry);
 
 /// A persisted domain event with metadata. Flat shape — event fields and metadata are peers.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct StoredEventResponse {
     /// Unique event ID (UUID)
     pub id: String,
@@ -24537,6 +24600,9 @@ pub struct StoredEventResponse {
     /// DID of the user who triggered the event
     #[serde(rename = "userId")]
     pub user_id: UserId,
+    /// What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// Resource this event affects (absent for system events)
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -24564,6 +24630,7 @@ impl StoredEventResponse {
             r#type: r#type.into(),
             timestamp: timestamp.into(),
             user_id,
+            instrument: None,
             resource_id: None,
             version,
             payload,
@@ -25412,7 +25479,7 @@ pub struct UnitCursor {
     pub next: u64,
     /// The token size that last committed chunk was cut at — the calibration the attempt paid for over the chunks before it. A resume seeds from this and then takes ONE adaptive step, as if the last outcome were a failure, which it was: the job died. Seeding alone would re-cut the failing piece identically; opening at the default would discard the calibration.
     pub size: u64,
-    /// Items detection has returned for this unit through the last committed chunk — the numerator a resumed attempt continues from rather than restarting at zero. Counts what the model reported, before dedupe.
+    /// Items detection has returned for this unit through the last committed chunk — the numerator a resumed attempt continues from rather than restarting at zero. Counts what was proposed, before dedupe.
     pub found: u64,
     /// Annotations actually committed for this unit through the last committed chunk, after dedupe. With `found` and `errors` it is what the job's terminal result reports, so a resumed unit seeds all three and its record describes the whole document rather than one attempt's share.
     pub emitted: u64,
@@ -26862,7 +26929,7 @@ held!(WorkerKnowledgeBaseConfig);
 pub struct WorkerKnowledgeBaseConfigIdentity {
     /// The issuer URL, exactly as tokens carry it in `iss`.
     pub issuer: String,
-    /// The client the issuer holds the public half of the worker's key on: the worker's account at this knowledge base. It is also what the worker says it is called there (`principal:profile`).
+    /// The client the issuer holds the public half of the worker's key on: the worker's account at this knowledge base. What the worker is called there is the `name` the issuer puts in that account's token.
     #[serde(rename = "clientId")]
     pub client_id: String,
 }
@@ -27220,12 +27287,15 @@ impl WorkloadStatusQueue {
 }
 
 /// Bus command to create a cloned resource from a clone token. Bytes are stored by the upload path BEFORE this command is emitted, because bytes travel over HTTP and never over the bus — the command carries the storage coordinates, never content.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldCloneCreateCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     pub token: String,
     pub name: String,
     /// Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported.
@@ -27253,6 +27323,7 @@ impl YieldCloneCreateCommand {
     ) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             token: token.into(),
             name: name.into(),
             storage_uri: storage_uri.into(),
@@ -27283,12 +27354,15 @@ held!(YieldCloneCreated);
 /// Distinct from `yield:create` because a clone is a distinct operation, not a creation with an extra field. It REQUIRES a parent, and that requirement is what a separate command expresses: an optional `parentResourceId` on the create command could not say that a clone without a parent is not a clone. `ResourceClonedPayload` requires it for the same reason.
 ///
 /// Generated resources are NOT clones: they carry provenance in `generatedFrom` and stay on `yield:create`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldClonePersistCommand {
     /// Injected by the gateway from the authenticated principal; never supplied by a wire caller.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     pub name: String,
     /// The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI.
     #[serde(rename = "storageUri")]
@@ -27321,6 +27395,7 @@ impl YieldClonePersistCommand {
     ) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             name: name.into(),
             storage_uri: storage_uri.into(),
             content_checksum: content_checksum.into(),
@@ -27365,8 +27440,8 @@ pub struct YieldCloneTokenRequest {
 schema!(YieldCloneTokenRequest);
 held!(YieldCloneTokenRequest);
 
-/// Bus command to create a yielded resource in the knowledge base.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// Bus command to create a yielded resource in the knowledge base. Who made it and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified emitter and the cited job.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldCreateCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
@@ -27375,6 +27450,9 @@ pub struct YieldCreateCommand {
     /// The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this resource fulfils in `jobId`; the Stower refuses the create otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _roles: Option<Vec<String>>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     /// The job this resource fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested this resource from the cited job's own events — the emitter never says who the work was for.
     #[serde(rename = "jobId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -27406,9 +27484,6 @@ pub struct YieldCreateCommand {
     #[serde(rename = "originatedFrom")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub originated_from: Option<ResourceOrigin>,
-    /// The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generator: Option<OneOrMoreAgents>,
 }
 
 impl YieldCreateCommand {
@@ -27423,6 +27498,7 @@ impl YieldCreateCommand {
         Self {
             _user_id: None,
             _roles: None,
+            instrument: None,
             job_id: None,
             name: name.into(),
             storage_uri: storage_uri.into(),
@@ -27435,7 +27511,6 @@ impl YieldCreateCommand {
             generated_from: None,
             generation_prompt: None,
             originated_from: None,
-            generator: None,
         }
     }
 }
@@ -27464,12 +27539,15 @@ schema!(YieldCreateOk);
 held!(YieldCreateOk);
 
 /// A `yield` job's worker says the job is complete, with what a `yield` job reports.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldJobCompleteCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     #[serde(rename = "jobId")]
@@ -27494,6 +27572,7 @@ impl YieldJobCompleteCommand {
     pub fn new(resource_id: ResourceId, job_id: JobId) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
             job_id,
             job_type: YieldJobCompleteCommandJobType::Yield,
@@ -27583,11 +27662,11 @@ pub struct YieldJobDone {
     /// Name of the generated resource
     #[serde(rename = "resourceName")]
     pub resource_name: String,
-    /// True when the model stopped at the maxTokens ceiling — the artifact is cut off, not complete. Derived at the producer from the provider's stopReason ('max_tokens' → true); required because the worker always knows.
+    /// True when the work stopped at its length limit: the resource is cut off, not complete. Required, because whoever made it always knows: software that a model wrote it for, by the provider's stopReason ('max_tokens' → true).
     pub truncated: bool,
     /// The citations made: the annotations committed on the generated resource, each linking a claim to what it cites. 0 when the job did not ask for `cite`.
     pub citations: u64,
-    /// The citations the model wrote in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`.
+    /// The citations written in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`.
     #[serde(rename = "citationsDropped")]
     pub citations_dropped: u64,
 }
@@ -27751,12 +27830,15 @@ schema!(YieldJobResult);
 held!(YieldJobResult);
 
 /// Bus command to record new bytes of a resource's display.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldUpdateCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     /// Where the new bytes are: the place of the resource's display, which an update leaves where it is. Any other is refused. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).
@@ -27778,6 +27860,7 @@ impl YieldUpdateCommand {
     ) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             resource_id,
             storage_uri: storage_uri.into(),
             content_checksum: content_checksum.into(),

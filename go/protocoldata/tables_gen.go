@@ -17,16 +17,6 @@ type AnnotationsBuilderCasesUnstated struct {
 	Resources []string `json:"resources"`
 }
 
-// AnnotationsBuilderCasesGenerator is generator of AnnotationsBuilderCases's
-// model.
-type AnnotationsBuilderCasesGenerator struct {
-	Type       string          `json:"@type"`
-	Id         *string         `json:"@id,omitempty"`
-	Provider   *string         `json:"provider,omitempty"`
-	Model      *string         `json:"model,omitempty"`
-	Parameters json.RawMessage `json:"parameters,omitempty"`
-}
-
 // AnnotationsBuilderCasesMotivation is motivation of
 // AnnotationsBuilderCases's model.
 type AnnotationsBuilderCasesMotivation string
@@ -55,7 +45,6 @@ type AnnotationsBuilderCasesTextBuilt struct {
 	Why        string                            `json:"why"`
 	Text       string                            `json:"text"`
 	ResourceId string                            `json:"resourceId"`
-	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
 	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
 	Span       json.RawMessage                   `json:"span"`
 	Body       json.RawMessage                   `json:"body,omitempty"`
@@ -77,7 +66,6 @@ type AnnotationsBuilderCasesTextRefused struct {
 	Why        string                            `json:"why"`
 	Text       string                            `json:"text"`
 	ResourceId string                            `json:"resourceId"`
-	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
 	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
 	Span       AnnotationsBuilderCasesSpan       `json:"span"`
 	Body       json.RawMessage                   `json:"body,omitempty"`
@@ -90,7 +78,6 @@ type AnnotationsBuilderCasesPdfBuilt struct {
 	Why        string                            `json:"why"`
 	Anchored   json.RawMessage                   `json:"anchored"`
 	ResourceId string                            `json:"resourceId"`
-	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
 	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
 	Span       json.RawMessage                   `json:"span"`
 	Body       json.RawMessage                   `json:"body,omitempty"`
@@ -103,7 +90,6 @@ type AnnotationsBuilderCasesPdfRefused struct {
 	Why        string                            `json:"why"`
 	Anchored   json.RawMessage                   `json:"anchored"`
 	ResourceId string                            `json:"resourceId"`
-	Generator  AnnotationsBuilderCasesGenerator  `json:"generator"`
 	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
 	Span       AnnotationsBuilderCasesSpan       `json:"span"`
 	Body       json.RawMessage                   `json:"body,omitempty"`
@@ -122,10 +108,10 @@ type AnnotationsBuilderCasesCasesItem struct {
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *AnnotationsBuilderCasesCasesItem) UnmarshalJSON(raw []byte) error {
 	return protocoltable.OneOf(raw, []protocoltable.Member{
-		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "generator", "motivation", "span", "annotation"}, Stated: []string{"why", "text", "resourceId", "generator", "motivation", "span", "body", "annotation"}, Into: &v.TextBuilt},
-		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "generator", "motivation", "span", "refused"}, Stated: []string{"why", "text", "resourceId", "generator", "motivation", "span", "body", "refused"}, Into: &v.TextRefused},
-		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "annotation"}, Stated: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "body", "annotation"}, Into: &v.PdfBuilt},
-		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "refused"}, Stated: []string{"why", "anchored", "resourceId", "generator", "motivation", "span", "body", "refused"}, Into: &v.PdfRefused},
+		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "motivation", "span", "annotation"}, Stated: []string{"why", "text", "resourceId", "motivation", "span", "body", "annotation"}, Into: &v.TextBuilt},
+		{Kind: protocoltable.Object, Required: []string{"why", "text", "resourceId", "motivation", "span", "refused"}, Stated: []string{"why", "text", "resourceId", "motivation", "span", "body", "refused"}, Into: &v.TextRefused},
+		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "motivation", "span", "annotation"}, Stated: []string{"why", "anchored", "resourceId", "motivation", "span", "body", "annotation"}, Into: &v.PdfBuilt},
+		{Kind: protocoltable.Object, Required: []string{"why", "anchored", "resourceId", "motivation", "span", "refused"}, Stated: []string{"why", "anchored", "resourceId", "motivation", "span", "body", "refused"}, Into: &v.PdfRefused},
 	})
 }
 
@@ -135,7 +121,6 @@ type AnnotationsBuilderCasesResourcesItem struct {
 	Why        string                            `json:"why"`
 	ResourceId string                            `json:"resourceId"`
 	Motivation AnnotationsBuilderCasesMotivation `json:"motivation"`
-	Generator  *AnnotationsBuilderCasesGenerator `json:"generator,omitempty"`
 	Body       json.RawMessage                   `json:"body,omitempty"`
 	Annotation json.RawMessage                   `json:"annotation"`
 }
@@ -988,6 +973,20 @@ type BusRegistryMayEmit struct {
 	Replies string                     `json:"replies"`
 }
 
+// BusRegistryTakesNoneItem is takes_none_item of BusRegistry's model.
+type BusRegistryTakesNoneItem struct {
+	Why      string   `json:"why"`
+	Channels []string `json:"channels"`
+}
+
+// BusRegistryInstrument is instrument of BusRegistry's model.
+type BusRegistryInstrument struct {
+	Doc       []BusRegistryEventNameItem `json:"doc"`
+	Field     string                     `json:"field"`
+	Takes     []string                   `json:"takes"`
+	TakesNone []BusRegistryTakesNoneItem `json:"takesNone"`
+}
+
 // BusRegistryTrace is trace of BusRegistry's model.
 type BusRegistryTrace struct {
 	Meaning string `json:"meaning"`
@@ -1013,6 +1012,7 @@ type BusRegistry struct {
 	Audience     BusRegistryAudience         `json:"audience"`
 	Effect       BusRegistryEffect           `json:"effect"`
 	MayEmit      BusRegistryMayEmit          `json:"mayEmit"`
+	Instrument   BusRegistryInstrument       `json:"instrument"`
 	Trace        BusRegistryTrace            `json:"trace"`
 	Stamps       BusRegistryStamps           `json:"stamps"`
 }
@@ -2403,11 +2403,20 @@ type GraphCodecCasesProperties struct {
 	Source     *string                   `json:"source,omitempty"`
 }
 
+// GraphCodecCasesInstrument is instrument of GraphCodecCases's model.
+type GraphCodecCasesInstrument struct {
+	Name     string          `json:"name"`
+	Provider *string         `json:"provider,omitempty"`
+	Version  *string         `json:"version,omitempty"`
+	Settings json.RawMessage `json:"settings,omitempty"`
+}
+
 // GraphCodecCasesJson is json of GraphCodecCases's model.
 type GraphCodecCasesJson struct {
-	Creator   json.RawMessage `json:"creator"`
-	Selector  json.RawMessage `json:"selector,omitempty"`
-	Generator json.RawMessage `json:"generator,omitempty"`
+	Creator    json.RawMessage              `json:"creator"`
+	Selector   json.RawMessage              `json:"selector,omitempty"`
+	Generator  json.RawMessage              `json:"generator,omitempty"`
+	Instrument *[]GraphCodecCasesInstrument `json:"instrument,omitempty"`
 }
 
 // GraphCodecCasesAnnotationStored is annotation_stored of GraphCodecCases's
@@ -2429,10 +2438,13 @@ type GraphCodecCasesReadProperties struct {
 	Type       string                     `json:"type"`
 	Motivation *GraphCodecCasesMotivation `json:"motivation,omitempty"`
 	Created    *string                    `json:"created,omitempty"`
+	Modified   *string                    `json:"modified,omitempty"`
 	Source     *string                    `json:"source,omitempty"`
 	Exact      *string                    `json:"exact,omitempty"`
 	Selector   *string                    `json:"selector,omitempty"`
 	Creator    *string                    `json:"creator,omitempty"`
+	Generator  *string                    `json:"generator,omitempty"`
+	Instrument *string                    `json:"instrument,omitempty"`
 }
 
 // GraphCodecCasesRead is read of GraphCodecCases's model.

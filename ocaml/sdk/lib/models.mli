@@ -18,7 +18,6 @@ val access_token : [ `AccessToken ] descriptor
 val add_representation_response : [ `AddRepresentationResponse ] descriptor
 val added_representation_role : [ `AddedRepresentationRole ] descriptor
 val agent : [ `Agent ] descriptor
-val agent_organization : [ `AgentOrganization ] descriptor
 val agent_person : [ `AgentPerson ] descriptor
 val agent_software : [ `AgentSoftware ] descriptor
 val anchor_method : [ `AnchorMethod ] descriptor
@@ -273,6 +272,7 @@ val inference_limits : [ `InferenceLimits ] descriptor
 val inference_limits_request : [ `InferenceLimitsRequest ] descriptor
 val inference_limits_result : [ `InferenceLimitsResult ] descriptor
 val inference_provider : [ `InferenceProvider ] descriptor
+val instrument : [ `Instrument ] descriptor
 val issued_tokens : [ `IssuedTokens ] descriptor
 val issuer : [ `Issuer ] descriptor
 val janus_graph_config : [ `JanusGraphConfig ] descriptor

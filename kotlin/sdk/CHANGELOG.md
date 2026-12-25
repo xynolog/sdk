@@ -68,6 +68,28 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as `archivistMessagesHttpRepresentationPlaceTaken`,
   and for its refusal of new content sent to another place than the display's
   (protocol#277).
+- `xynolog.types.Instrument` (protocol#279): one thing an act was done with,
+  such as a model, a text extractor, an application or a pen. It has a `name`,
+  and may have a `provider`, a `version` and `settings`: numbers, texts, and
+  true or false, each an `InstrumentSettingsValue`, under names of the writer's
+  choosing. It is the caller's own word, which the knowledge base records
+  beside who acted, and never checks. An `Annotation`, a `ResourceDescriptor`
+  and a `Representation` have the `instrument` of the act that made them, and a
+  `StoredEventResponse` its own.
+- The calls that record something take an `instrument`, last and optional, as
+  do their futures for Java: `frame.addEntityType`, `frame.addEntityTypes`,
+  `frame.addTagSchema`, `mark.annotation`, `mark.delete`, `mark.archive`,
+  `mark.unarchive`, `mark.updateEntityTypes` and `bind.body`, and a held job's
+  `start`, `commit`, `complete` and `fail`. An upload states one as
+  `PutBinaryRequest.instrument`, each further file its own as
+  `PutRepresentationRequest.instrument`, and a clone as
+  `CreateFromTokenOptions.instrument`. Each call says its own, and none is kept
+  for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and `upload` take an `instrument`, and so
+  does each of their `representations`. The worker conformance driver's
+  `start`, `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `xynolog.protocoldata.BusRegistryTable` gains `instrument`.
 
 ### Changed
 
@@ -113,8 +135,8 @@ the coming release's, and gathers its changes as they land.
   holds one. `YieldCreateCommand` and `ResourceCreatedPayload` gain the same
   member, null unless it is stated. The constructor, `copy` and `componentN` of
   `PutBinaryRequest`, `ResourceUpload`, `YieldCreateCommand` and
-  `ResourceCreatedPayload` take it before `generator`, so a call that gives a
-  later member by position changes meaning or no longer compiles.
+  `ResourceCreatedPayload` take it after `generationPrompt`, so a call that
+  gives a later member by position changes meaning or no longer compiles.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
   `client.job.status`, `pollUntilComplete` and its `onStatus`, and their
   futures for Java, give a `Job`, where they gave a `JobStatusResponse`, which
@@ -168,6 +190,50 @@ the coming release's, and gathers its changes as they land.
   letter a to z and no digit, whose clone would be stored under the extension
   alone, such as `.md`. `ServiceTexts` gains the words of the refusal,
   `archivistMessagesRefusalsStorageUriHidden`.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `ServiceTexts` gains the words of the refusal,
+  `archivistMessagesHttpContentRangeNotSatisfiable`.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `annotationOfSpan` and `annotationOfResource` take no `generator`,
+  and `PutBinaryRequest`, `ResourceUpload` and `YieldCreateCommand` have none.
+  An annotation that states a `creator`, a `generator`, a `wasAttributedTo` or
+  an `instrument` of its own is refused. What a generator's `provider`, `model`
+  and `parameters` said, an `Instrument` says in its `provider`, `name` and
+  `settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `AgentSoftware` has no `provider`, `model` or `parameters`, and `AgentPerson`
+  no `nickname`, `email`, `emailSha1` or `homepage`; neither has a `rest`.
+  `AgentOrganization` is gone. An agent's `id` is required. The `generator` of
+  an `Annotation`, a `ResourceDescriptor` and a `ResourceCreatedPayload` is one
+  `Agent`, never a list, and a `ResourceClonedPayload` has one; both payloads
+  always state `generator`, `creator` and `wasAttributedTo`. This SDK refuses
+  an agent that has any other member, as a log written by an earlier release
+  may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: `xynolog.channels.CHANNEL_SCHEMAS` names no schema for them,
+  and the gateway refuses an emit of one. A worker's account needs the role
+  `xynolog-worker` alone.
+- **Breaking:** the interfaces `FrameNamespace`, `MarkNamespace` and
+  `BindNamespace` take the `instrument` in the calls named above and in their
+  futures: a class that implements one must take it too. Java, which sees no
+  default, passes one or `null` to each of those futures, and to a held job's
+  `startFuture`, `commitFuture`, `completeFuture` and `failFuture`.
+- **Breaking:** the constructor, `copy` and `componentN` of a type that gains
+  an `instrument` take it where Protocol lists it, which in most is before
+  members the type had: in a `StoredEventResponse` before `resourceId`, in a
+  `CreateFromTokenOptions` before `archiveOriginal`. Code that gives or takes a
+  later member by position no longer compiles or reads another member.
+- Of the refusals in `ServiceTexts`,
+  `archivistMessagesRefusalsAnnotationWithProvenance` takes the place of
+  `archivistMessagesRefusalsAnnotationWithCreator`,
+  `archivistMessagesRefusalsExecutorNotSoftware`,
+  `archivistMessagesRefusalsGeneratorNotExecutor`,
+  `archivistMessagesRefusalsMultiAgentAnnotation` and
+  `archivistMessagesRefusalsMultiAgentCreate`.
 
 ## 0.8.4
 

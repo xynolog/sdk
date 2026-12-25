@@ -16,7 +16,7 @@ import xynolog.Generated
 public data class JobProgressCompleteGenerated(
     @EncodeDefault
     public val code: JobProgressCompleteGeneratedCode = JobProgressCompleteGeneratedCode.CompleteGenerated,
-    /** True when the model stopped at the maxTokens ceiling — the artifact is cut off, not complete. */
+    /** True when the work stopped at its length limit: the resource is cut off, not complete. */
     public val truncated: Boolean,
 ) : JobProgressMessage {
     /** How Java makes a `JobProgressCompleteGenerated`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

@@ -13,15 +13,14 @@ let decoded decode name value =
 
 let identifier of_string = decoded (fun value -> of_string (J.to_string value))
 
-let originated_from =
+let model descriptor =
   decoded (fun value ->
-      Xynolog.Models.decode Xynolog.Models.resource_origin
-        (Yojson.Safe.to_string value))
+      Xynolog.Models.decode descriptor (Yojson.Safe.to_string value))
 
-let generator =
-  decoded (fun value ->
-      Xynolog.Models.decode Xynolog.Models.one_or_more_agents
-        (Yojson.Safe.to_string value))
+let originated_from = model Xynolog.Models.resource_origin
+
+let instrument name value =
+  List.map (model Xynolog.Models.instrument name) (J.to_list value)
 
 let rel =
   decoded (fun value ->
@@ -37,6 +36,8 @@ let representation_of_json input ~file :
     rel = rel "rel" (J.member "rel" input);
     storage_uri = J.to_string (J.member "storageUri" input);
     language = J.to_option J.to_string (J.member "language" input);
+    instrument =
+      J.to_option (instrument "instrument") (J.member "instrument" input);
   }
 
 (* A resource, with [file] its bytes, and [further] the bytes of each of its
@@ -68,7 +69,7 @@ let of_json input ~file ~further : Xynolog.Records.Put_binary_request.t =
       checked (identifier I.Resource_id.of_string) "sourceResourceId";
     generation_prompt = optional J.to_string "generationPrompt";
     originated_from = checked originated_from "originatedFrom";
-    generator = checked generator "generator";
+    instrument = checked instrument "instrument";
     job_id = checked (identifier I.Job_id.of_string) "jobId";
     is_draft = optional J.to_bool "isDraft";
     clone_token = optional J.to_string "cloneToken";

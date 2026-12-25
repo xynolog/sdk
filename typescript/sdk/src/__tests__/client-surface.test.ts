@@ -141,9 +141,12 @@ const gatewayOf = <T>(namespace: T | undefined): T => {
 
 const CALLS: Calls = {
   frame: {
-    addEntityType: (c, a) => c.frame.addEntityType(String(a['type'])),
-    addEntityTypes: (c, a) => c.frame.addEntityTypes(a['types'] as string[]),
-    addTagSchema: (c, a) => c.frame.addTagSchema(a['schema'] as TagSchema),
+    addEntityType: (c, a) =>
+      c.frame.addEntityType(String(a['type']), optional(a['instrument'])),
+    addEntityTypes: (c, a) =>
+      c.frame.addEntityTypes(a['types'] as string[], optional(a['instrument'])),
+    addTagSchema: (c, a) =>
+      c.frame.addTagSchema(a['schema'] as TagSchema, optional(a['instrument'])),
   },
   browse: {
     resource: (c, a) => c.browse.resource(rid(a)),
@@ -174,15 +177,17 @@ const CALLS: Calls = {
     annotation: (c, a) =>
       c.mark.annotation(
         a['input'] as components['schemas']['CreateAnnotationRequest'],
+        optional(a['instrument']),
       ),
-    delete: (c, a) => c.mark.delete(rid(a), aid(a)),
-    archive: (c, a) => c.mark.archive(rid(a)),
-    unarchive: (c, a) => c.mark.unarchive(rid(a)),
+    delete: (c, a) => c.mark.delete(rid(a), aid(a), optional(a['instrument'])),
+    archive: (c, a) => c.mark.archive(rid(a), optional(a['instrument'])),
+    unarchive: (c, a) => c.mark.unarchive(rid(a), optional(a['instrument'])),
     updateEntityTypes: (c, a) =>
       c.mark.updateEntityTypes(
         rid(a),
         a['current'] as string[],
         a['updated'] as string[],
+        optional(a['instrument']),
       ),
     delegate: (c, a) => c.mark.delegate(rid(a), a['params'] as MarkJobParams),
     request: (c, a) =>
@@ -200,7 +205,12 @@ const CALLS: Calls = {
   },
   bind: {
     body: (c, a) =>
-      c.bind.body(rid(a), aid(a), a['operations'] as BodyOperation[]),
+      c.bind.body(
+        rid(a),
+        aid(a),
+        a['operations'] as BodyOperation[],
+        optional(a['instrument']),
+      ),
     initiate: (c, a) =>
       c.bind.initiate(a['input'] as EventMap['bind:initiate']),
     reportBodyError: (c, a) =>
@@ -330,6 +340,7 @@ function recordingContent(calls: Recorded[]): IContentTransport {
           content: await new Response(openSource(request.file)).text(),
           format: request.format,
           storageUri: request.storageUri,
+          instrument: request.instrument,
           cloneToken: request.cloneToken,
           representations:
             request.representations &&

@@ -17,13 +17,14 @@ internal sealed class BindNamespace : IBindNamespace
 
     /// <summary>Applies the operations to the annotation's body, completing when the knowledge base has applied them.</summary>
     public async Task BodyAsync(ResourceId resourceId, AnnotationId annotationId,
-        IReadOnlyList<BindBodyOperation> operations, CancellationToken cancellation = default)
+        IReadOnlyList<BindBodyOperation> operations, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default)
     {
         await wire.RequestAsync(BusOperations.BindUpdateBody, new BindUpdateBodyCommand
         {
             ResourceId = resourceId,
             AnnotationId = annotationId,
             Operations = operations,
+            Instrument = instrument,
         }, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
 

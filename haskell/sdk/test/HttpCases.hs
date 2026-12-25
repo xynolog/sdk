@@ -366,9 +366,9 @@ httpCases root protocol samples = do
           postControl peer "/test/config" (object ["refusedOperations" .= ([] :: [Text]), "emitStatuses" .= ([403] :: [Int])])
           unreachable <- try (Identity.describeConnection (options pool) Settings.protocolClientTiming target "proof-credential-not-for-log") :: IO (Either Identity.IdentityUnverifiableError ConnectionIdentity)
           require "an unreachable KB was reported as having refused its identity" (case unreachable of Left failure -> Identity.identityUnverifiableReason failure == Code.KbIdentityUnreachable; _ -> False)
-          void $ Frame.addEntityType (Client.frame client) "Entity"
-          void $ Frame.addEntityTypes (Client.frame client) ["One", "Two"]
-          void $ Frame.addTagSchema (Client.frame client) (fromFixture "TagSchema")
+          void $ Frame.addEntityType (Client.frame client) "Entity" Nothing
+          void $ Frame.addEntityTypes (Client.frame client) ["One", "Two"] Nothing
+          void $ Frame.addTagSchema (Client.frame client) (fromFixture "TagSchema") Nothing
           reach peer "trace propagation"
           -- A trace travels to the gateway as W3C Trace Context, whatever
           -- propagator the host installed, or none: an emit made in a carried
@@ -399,7 +399,7 @@ httpCases root protocol samples = do
                 bracket_ (Trace.setGlobalTracerProvider recordingTracer) (Trace.setGlobalTracerProvider ambientTracer) $
                   bracket Propagator.getGlobalTextMapPropagator Propagator.setGlobalTextMapPropagator $ \_ -> do
                     Propagator.setGlobalTextMapPropagator installedPropagator
-                    Telemetry.inTrace (Just carried) (Frame.addEntityType (Client.frame client) emitTag)
+                    Telemetry.inTrace (Just carried) (Frame.addEntityType (Client.frame client) emitTag Nothing)
                 emitted <- timeout 5000000 (atomically (readTVar emitSpans >>= \held -> let named = [(emitContext, parentContext) | (name, emitContext, parentContext) <- held, name == emitName] in check (not (null named)) >> pure named))
                 emitContext <- case emitted of
                   Just [(emitContext, Just parentContext)]
@@ -456,7 +456,7 @@ httpCases root protocol samples = do
               Telemetry.inTrace (Just begun) $ do
                 application <- Trace.getTracer dropping (Trace.instrumentationLibrary "http-cases" "0") Trace.tracerOptions
                 Trace.inSpan'' application "the application's" Trace.defaultSpanArguments $ \opened -> do
-                  void (Frame.addEntityType (Client.frame client) "Dropped")
+                  void (Frame.addEntityType (Client.frame client) "Dropped" Nothing)
                   Trace.getSpanContext opened
           droppedRequests <- values "requests" <$> readState peer
           let droppedHeaders =
@@ -492,7 +492,7 @@ httpCases root protocol samples = do
                 application <- Trace.getTracer dropping (Trace.instrumentationLibrary "http-cases" "0") Trace.tracerOptions
                 Trace.inSpan'' application "the application's" Trace.defaultSpanArguments $ \opened ->
                   forM [1, 2] $ \depth -> do
-                    nestedIn depth (void (Frame.addEntityType (Client.frame client) (nestedTag depth)))
+                    nestedIn depth (void (Frame.addEntityType (Client.frame client) (nestedTag depth) Nothing))
                     Trace.getSpanContext opened
           nestedRequests <- values "requests" <$> readState peer
           let nestedHeaders depth =
@@ -537,7 +537,7 @@ httpCases root protocol samples = do
                 Local.events (Client.bus client) (channelName FrameEntityTypeAddOk) $ \bridged ->
                   Bus.frames (Client.wire client) FrameEntityTypeAddOk NoScope $
                     \heard -> do
-                      Frame.addEntityType (Client.frame client) "Received"
+                      Frame.addEntityType (Client.frame client) "Received" Nothing
                       next <- Stream.next heard
                       onBus <- Stream.next bridged
                       case (next, onBus) of
@@ -936,7 +936,7 @@ everyMember =
       putBinaryRequestSourceResourceId = Just (identified (mkResourceId "r1")),
       putBinaryRequestGenerationPrompt = Just "Write it.",
       putBinaryRequestOriginatedFrom = Just (ResourceOrigin {resourceOriginAddress = "https://example.org/a.txt", resourceOriginLearned = OriginLearnedRead}),
-      putBinaryRequestGenerator = Just (OneOrMoreAgentsList []),
+      putBinaryRequestInstrument = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Just "ollama", instrumentVersion = Just "1", instrumentSettings = Just (KM.fromList [("temperature", InstrumentSettingsValueNumber 0.2), ("think", InstrumentSettingsValueBoolean False), ("format", InstrumentSettingsValueText "json λ")])}],
       putBinaryRequestJobId = Just (identified (mkJobId "j1")),
       putBinaryRequestIsDraft = Just True,
       putBinaryRequestCloneToken = Just "credential-not-for-bus-log",
@@ -955,7 +955,7 @@ everyMemberForm =
       resourceUploadRepresentation = Just [Binary sketchBytes, Binary captionBytes],
       resourceUploadRepresentationFields =
         Just
-          "[{\"format\":\"application/vnd.apple.drawing\",\"rel\":\"source\",\"storageUri\":\"file://uploads/sketch.drawing\"},{\"format\":\"text/plain\",\"language\":\"es\",\"rel\":\"other\",\"storageUri\":\"caption.txt\"}]",
+          "[{\"format\":\"application/vnd.apple.drawing\",\"instrument\":\"[{\\\"name\\\":\\\"Apple Pencil\\\"}]\",\"rel\":\"source\",\"storageUri\":\"file://uploads/sketch.drawing\"},{\"format\":\"text/plain\",\"language\":\"es\",\"rel\":\"other\",\"storageUri\":\"caption.txt\"}]",
       resourceUploadFormat = "text/plain",
       resourceUploadStorageUri = "local",
       resourceUploadLanguage = Just "en",
@@ -964,7 +964,7 @@ everyMemberForm =
       resourceUploadSourceResourceId = Just (identified (mkResourceId "r1")),
       resourceUploadGenerationPrompt = Just "Write it.",
       resourceUploadOriginatedFrom = Just "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
-      resourceUploadGenerator = Just "[]",
+      resourceUploadInstrument = Just "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"settings\":{\"format\":\"json λ\",\"temperature\":0.2,\"think\":false},\"version\":\"1\"}]",
       resourceUploadJobId = Just (identified (mkJobId "j1")),
       resourceUploadIsDraft = Just "true",
       resourceUploadCloneToken = Just "credential-not-for-bus-log",
@@ -995,6 +995,11 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
     require
       "an upload without further files was not sent as its one file and the text of its other members"
       (map sentMembers alone == [statedMembers everyMemberForm {resourceUploadRepresentation = Nothing, resourceUploadRepresentationFields = Nothing}])
+  forM_ [(Nothing, Nothing), (Just [], Just "[]")] $ \(given, stated) -> do
+    ((), said) <- sending (void (Content.putBinary contents (bringing Nothing) {putBinaryRequestInstrument = given} (const (pure ()))))
+    require
+      ("an upload given the instrument " ++ show given ++ " did not state what it was given: " ++ show (map sentMembers said))
+      (map sentMembers said == [statedMembers everyMemberForm {resourceUploadRepresentation = Nothing, resourceUploadRepresentationFields = Nothing, resourceUploadInstrument = stated}])
 
   reach peer "several files sent again"
   counts <- traverse (const ((,) <$> newIORef 0 <*> newIORef 0)) [(), (), ()]
@@ -1054,6 +1059,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
             representationUploadRel = AddedRepresentationRoleOther,
             representationUploadStorageUri = "caption.txt",
             representationUploadLanguage = Just "es",
+            representationUploadInstrument = Nothing,
             representationUploadFile = Binary captionBytes
           }
   require "an added file's upload did not give the gateway's whole answer" (added == fromFixture "AddRepresentationResponse")
@@ -1066,9 +1072,22 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
   require "an added file was not sent with its name and media type" (all ((== [("file", ("caption.txt", "text/plain"))]) . files) adding)
   (_, unspoken) <- sending (Content.putRepresentation contents identity sketch (const (pure ())))
   require
-    "an added file that states no language was sent with one"
-    (map sentMembers unspoken == [statedMembers captionForm {representationUploadFormat = "application/vnd.apple.drawing", representationUploadRel = AddedRepresentationRoleSource, representationUploadStorageUri = "file://uploads/sketch.drawing", representationUploadLanguage = Nothing, representationUploadFile = Binary sketchBytes}])
+    ("an added file did not state its own instrument, or stated a language it was not given: " ++ show (map sentMembers unspoken))
+    (map sentMembers unspoken == [statedMembers captionForm {representationUploadFormat = "application/vnd.apple.drawing", representationUploadRel = AddedRepresentationRoleSource, representationUploadStorageUri = "file://uploads/sketch.drawing", representationUploadLanguage = Nothing, representationUploadInstrument = Just "[{\"name\":\"Apple Pencil\"}]", representationUploadFile = Binary sketchBytes}])
   void (Content.putRepresentation contents identity sketch {putRepresentationRequestFile = Produced Nothing (openingOf sketchBytes)} (const (pure ())))
+
+  reach peer "an instrument that has no JSON text"
+  let immense = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Nothing, instrumentVersion = Nothing, instrumentSettings = Just (KM.singleton "temperature" (InstrumentSettingsValueNumber 1e400))}]
+  forM_
+    [ ("an upload's", void (Content.putBinary contents (bringing Nothing) {putBinaryRequestInstrument = immense} (const (pure ())))),
+      ("a further file's", void (Content.putBinary contents (bringing (Just [sketch {putRepresentationRequestInstrument = immense}])) (const (pure ())))),
+      ("an added file's", void (Content.putRepresentation contents identity sketch {putRepresentationRequestInstrument = immense} (const (pure ()))))
+    ]
+    $ \(whose, uploading) -> do
+      (outcome, reached) <- sending (try uploading)
+      require
+        (whose ++ " instrument with a setting past the greatest double was not refused before it was sent: " ++ show (outcome, length reached))
+        (outcome == Left (TransportError Code.TransportError "1e+400 is no JSON number" Nothing Nothing) && null reached)
 
   reach peer "files named by where they go"
   let named =
@@ -1112,7 +1131,8 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
           putRepresentationRequestFormat = "application/vnd.apple.drawing",
           putRepresentationRequestRel = AddedRepresentationRoleSource,
           putRepresentationRequestStorageUri = "file://uploads/sketch.drawing",
-          putRepresentationRequestLanguage = Nothing
+          putRepresentationRequestLanguage = Nothing,
+          putRepresentationRequestInstrument = Just [Instrument {instrumentName = "Apple Pencil", instrumentProvider = Nothing, instrumentVersion = Nothing, instrumentSettings = Nothing}]
         }
     caption =
       PutRepresentationRequest
@@ -1120,7 +1140,8 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
           putRepresentationRequestFormat = "text/plain",
           putRepresentationRequestRel = AddedRepresentationRoleOther,
           putRepresentationRequestStorageUri = "caption.txt",
-          putRepresentationRequestLanguage = Just "es"
+          putRepresentationRequestLanguage = Just "es",
+          putRepresentationRequestInstrument = Nothing
         }
     bringing further = everyMember {putBinaryRequestRepresentations = further}
     -- An upload's answer, and what it reported.
@@ -1240,7 +1261,7 @@ httpFaults peer http client resource clock waits = do
     postControl peer "/test/config" (object ["emitStatuses" .= ([429, 503] :: [Int])])
     atomically (writeTVar waits Set.empty)
     retryAt <- readTVarIO clock
-    retrying <- async (Frame.addEntityType (Client.frame client) "Retried")
+    retrying <- async (Frame.addEntityType (Client.frame client) "Retried" Nothing)
     let firstWait = retryAt + retryBudgetInitialDelayMs (Settings.emitRetry Settings.protocolTransportTiming) * 1000000 `div` 2
         secondWait = firstWait + retryBudgetInitialDelayMs (Settings.emitRetry Settings.protocolTransportTiming) * 1000000
     waitForDeadline waits firstWait
@@ -1320,7 +1341,7 @@ credentialCases peer options supplied renewals clock waits = do
       readIORef renewals >>= require "stream renewed more than once in one outage" . (== ["refused"])
       atomically (writeTVar supplied (Just "fresh") >> writeTVar clock secondPoll)
       atomically (State.current (Client.state client) >>= check . (== Transport.ConnectionStateOpen))
-      void $ Frame.addEntityType (Client.frame client) "Recovered"
+      void $ Frame.addEntityType (Client.frame client) "Recovered" Nothing
       require "client base URL changed" (Client.baseUrl client == peerOrigin peer)
 
 recoveryCases :: Peer -> Http.HttpOptions -> TVar Integer -> TVar (Set.Set Integer) -> IO ()

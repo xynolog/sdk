@@ -7,8 +7,8 @@ module Xynolog.Internal.Generated.Models.PutBinaryRequest (PutBinaryRequest (..)
 import Data.Text (Text)
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ByteSource
+import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Generated.Models.JobId
-import Xynolog.Internal.Generated.Models.OneOrMoreAgents
 import Xynolog.Internal.Generated.Models.PutRepresentationRequest
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.ResourceOrigin
@@ -25,7 +25,7 @@ data PutBinaryRequest = PutBinaryRequest
     putBinaryRequestSourceResourceId :: Maybe ResourceId,
     putBinaryRequestGenerationPrompt :: Maybe Text,
     putBinaryRequestOriginatedFrom :: Maybe ResourceOrigin,
-    putBinaryRequestGenerator :: Maybe OneOrMoreAgents,
+    putBinaryRequestInstrument :: Maybe [Instrument],
     putBinaryRequestJobId :: Maybe JobId,
     putBinaryRequestIsDraft :: Maybe Bool,
     putBinaryRequestCloneToken :: Maybe Text,

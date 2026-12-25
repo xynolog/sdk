@@ -20,6 +20,8 @@ public data class RepresentationUpload(
     public val storageUri: String,
     /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,
+    /** What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own. */
+    public val instrument: String? = null,
     /** The bytes, as the part carries them. */
     public val file: Binary,
 ) {
@@ -31,10 +33,12 @@ public data class RepresentationUpload(
         private val file: Binary,
     ) {
         private var language: String? = null
+        private var instrument: String? = null
 
         public fun language(language: String?): Builder = apply { this.language = language }
+        public fun instrument(instrument: String?): Builder = apply { this.instrument = instrument }
 
-        public fun build(): RepresentationUpload = RepresentationUpload(format = format, rel = rel, storageUri = storageUri, language = language, file = file)
+        public fun build(): RepresentationUpload = RepresentationUpload(format = format, rel = rel, storageUri = storageUri, language = language, instrument = instrument, file = file)
     }
 
     public companion object {

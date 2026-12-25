@@ -130,6 +130,7 @@ const createMockComment = (
   motivation: 'commenting',
   creator: {
     '@type': 'Person',
+    '@id': `did:web:example.com:users:user${id}%40example.com`,
     name: `user${id}@example.com`,
   },
   created: `2024-01-0${id.slice(-1)}T10:00:00Z`,

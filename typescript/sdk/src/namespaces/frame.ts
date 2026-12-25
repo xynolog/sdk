@@ -18,7 +18,8 @@
  * Frame for its reads would duplicate machinery without benefit.
  */
 
-import type { Bus, TagSchema } from '@xynolog/core';
+import type { Bus, Instrument, TagSchema } from '@xynolog/core';
+import { doneWith } from '../instrument';
 import type { FrameNamespace } from './surface';
 
 export class Frame implements FrameNamespace {
@@ -28,17 +29,29 @@ export class Frame implements FrameNamespace {
   // `*-add-ok`/`*-add-failed` reply (bridged) via Bus.request and REJECTS on
   // failure — a remote add-failure is surfaced to the caller, never silently
   // dropped.
-  async addEntityType(type: string): Promise<void> {
-    await this.wire.request('frame:add-entity-type', { tag: type });
+  async addEntityType(type: string, instrument?: Instrument[]): Promise<void> {
+    await this.wire.request('frame:add-entity-type', {
+      tag: type,
+      ...doneWith(instrument),
+    });
   }
 
-  async addEntityTypes(types: string[]): Promise<void> {
-    for (const tag of types) {
-      await this.wire.request('frame:add-entity-type', { tag });
+  async addEntityTypes(
+    types: string[],
+    instrument?: Instrument[],
+  ): Promise<void> {
+    for (const type of types) {
+      await this.addEntityType(type, instrument);
     }
   }
 
-  async addTagSchema(schema: TagSchema): Promise<void> {
-    await this.wire.request('frame:add-tag-schema', { schema });
+  async addTagSchema(
+    schema: TagSchema,
+    instrument?: Instrument[],
+  ): Promise<void> {
+    await this.wire.request('frame:add-tag-schema', {
+      schema,
+      ...doneWith(instrument),
+    });
   }
 }

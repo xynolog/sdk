@@ -34,7 +34,7 @@ use tokio::sync::mpsc;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::annotations::{annotation_of_span, reconcile};
-use xynolog::channels::{BRIDGED_CHANNELS, PrincipalProfile};
+use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::discovery::{DISCOVERY_URL_PATH, DiscoveryTransport};
@@ -71,11 +71,10 @@ use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
 use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
 use xynolog::types::{
-    AgentSoftware, Annotation, BeginAuthorizationOptions, DeviceCode, Envelope, FailureClass,
-    HttpEndpoint, HttpEndpointProtocol, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
+    Annotation, BeginAuthorizationOptions, DeviceCode, FailureClass, HttpEndpoint,
+    HttpEndpointProtocol, Instrument, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
     KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams, Motivation,
-    PendingAuthorization, PrincipalProfileCommand, PutBinaryRequest, QuotedText, TextSpan,
-    byte_source_of,
+    PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan, byte_source_of,
 };
 use xynolog::types::{DiscoveryAbsentReason, JobFailure};
 use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
@@ -4792,8 +4791,6 @@ async fn a_worker(
         client_id,
         private_key: private_key_from_pem(key)?,
     };
-    // What the agent says it is called: here, its client id.
-    let called = credential.client_id.clone();
     // A worker signs in as a daemon does: as itself, the agent its work is
     // attributed to.
     let timing = TransportTiming::default();
@@ -4810,17 +4807,13 @@ async fn a_worker(
     )
     .await?;
     println!("working as {}", agent.did());
-    // What made the annotations it commits: the agent, as the gateway names
-    // it, and the engine it ran. It carries no name: readers name the agent
-    // by what it says it is called.
-    let (provider, model) = ("ollama", "gemma3:4b");
-    let generator = AgentSoftware {
-        id: Some(agent.did().to_string()),
-        provider: Some(provider.to_owned()),
-        model: Some(model.to_owned()),
-        ..AgentSoftware::new()
-    }
-    .into();
+    // What it does its work with: the model, and who provides it. Each
+    // message about a job says so for itself. It never says who did the
+    // work: the knowledge base names the agent it signed in as.
+    let used = vec![Instrument {
+        provider: Some("ollama".to_owned()),
+        ..Instrument::new("gemma3:4b")
+    }];
     // Its stream names what claiming and committing read. This worker awaits
     // nothing else, so it names nothing else.
     let mut channels = JOB_CLAIM_CHANNELS.map(str::to_owned).to_vec();
@@ -4840,18 +4833,6 @@ async fn a_worker(
             cache_persistence: None,
         },
     );
-    // It says what it is called, as itself, once. Readers name it by the
-    // last name it said, as they name a person.
-    client
-        .wire()
-        .emit::<PrincipalProfile>(
-            &PrincipalProfileCommand {
-                _user_id: None,
-                name: called,
-            },
-            Envelope::default(),
-        )
-        .await?;
 
     // What it accepts: the `mark` jobs of one motivation.
     let highlighting = MarkJobFilter::new(MarkJobFilterParams {
@@ -4866,7 +4847,7 @@ async fn a_worker(
     while let Some(handed) = claims.next().await {
         match handed {
             Ok(HeldJob::Mark(job)) => {
-                job.start().await?;
+                job.start(Some(used.clone())).await?;
                 // Your work: read the resource, have its passages quoted,
                 // and commit a highlight of each one the text has.
                 let resource_id = job.resource_id().clone();
@@ -4885,7 +4866,6 @@ async fn a_worker(
                         &TextSpan::from(found),
                         &resource_id,
                         Motivation::Highlighting,
-                        &generator,
                         None,
                     )?;
                     // An annotation's id is worked out from what it is, so
@@ -4895,17 +4875,20 @@ async fn a_worker(
                     }
                 }
                 let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
-                job.commit(&resource_id, highlights).await?;
+                job.commit(&resource_id, highlights, Some(used.clone()))
+                    .await?;
                 // A settle takes the job, so it cannot be settled twice. A
                 // job dropped unsettled is failed, and the queue retries it.
-                job.complete(result.into()).await?;
+                job.complete(result.into(), Some(used.clone())).await?;
             }
             Ok(HeldJob::Yield(job)) => {
                 let never = JobFailure {
                     failure_class: Some(FailureClass::Deterministic),
                     ..JobFailure::default()
                 };
-                job.fail("this worker runs no yield job", never).await?;
+                // No work was done, so there is nothing it was done with.
+                job.fail("this worker runs no yield job", never, None)
+                    .await?;
             }
             Err(refusal) => {
                 eprintln!("claim refused: {}", refusal.message);
@@ -5131,7 +5114,7 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
 }
 
 #[tokio::test]
-async fn the_worker_says_what_it_is_called_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_handed_and_claims_again()
+async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_handed_and_claims_again()
  {
     let world = World::start().await;
     world.answers([granted(
@@ -5182,7 +5165,6 @@ async fn the_worker_says_what_it_is_called_claims_as_its_agent_says_the_lifecycl
     assert_eq!(
         said(),
         [
-            "principal:profile",
             "job:claim",
             "job:start",
             "job:report-progress",
@@ -5197,17 +5179,18 @@ async fn the_worker_says_what_it_is_called_claims_as_its_agent_says_the_lifecycl
         assertion_form(&assertion_table())
     );
     let emitted = world.staged.emitted.lock().unwrap().clone();
-    // It said it is called by its client id, before it claimed.
-    assert_eq!(emitted[0]["payload"], json!({ "name": "my-worker" }));
     assert_eq!(
-        emitted[1]["payload"],
+        emitted[0]["payload"],
         json!({ "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }] })
     );
-    assert_eq!(emitted[2]["payload"]["jobId"], "job-1");
+    assert_eq!(emitted[1]["payload"]["jobId"], "job-1");
+    // It says what it did the work with as it starts, commits and completes.
+    let used = json!([{ "name": "gemma3:4b", "provider": "ollama" }]);
+    assert_eq!(emitted[1]["payload"]["instrument"], used);
     // What it committed: one highlight, of the first line of the bytes the
-    // gateway served, for the job it holds, made by the agent it works as
-    // with the engine it ran.
-    let commit = &emitted[4]["payload"];
+    // gateway served, for the job it holds.
+    let commit = &emitted[3]["payload"];
+    assert_eq!(commit["instrument"], used);
     assert_eq!(commit["jobId"], "job-1");
     assert_eq!(commit["resourceId"], "res-1");
     let highlights = commit["annotations"].as_array().expect("a batch");
@@ -5220,20 +5203,18 @@ async fn the_worker_says_what_it_is_called_claims_as_its_agent_says_the_lifecycl
             { "type": "TextQuoteSelector", "exact": "the bytes of res-1" },
         ]})
     );
-    assert_eq!(
-        highlights[0]["generator"],
-        json!({
-            "@type": "Software", "@id": "did:web:example.org:agents:service-account-my-worker",
-            "provider": "ollama", "model": "gemma3:4b",
-        })
-    );
+    // The highlight states none of what the knowledge base sets.
+    for set in ["creator", "generator", "wasAttributedTo", "instrument"] {
+        assert_eq!(highlights[0].get(set), None, "{set}");
+    }
     // And it reports what it proposed and what the record holds, established
     // by the record's acknowledgement.
     assert_eq!(
-        emitted[5]["payload"],
+        emitted[4]["payload"],
         json!({
             "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1,
             "result": { "found": 1, "persisted": 1 }, "durability": "acknowledged",
+            "instrument": used,
         })
     );
     // Its stream names what claiming and committing read, and nothing else.

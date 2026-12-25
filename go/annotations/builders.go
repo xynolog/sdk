@@ -2,6 +2,9 @@ package annotations
 
 // Building the annotations a worker commits, held by
 // protocol/specs/src/annotations/builder-cases.json, for this and for every other SDK.
+// An annotation built here says neither who made it nor with what: the
+// knowledge base names its maker, and a commit states its instrument beside
+// it.
 
 import (
 	"cmp"
@@ -39,25 +42,22 @@ func refused(code api.SpanRefusal, format string, args ...any) *SpanRefusedError
 }
 
 // OfSpan is what AnnotationOfSpan builds from. Text is the resource's text;
-// for a PDF, Anchored is its anchored text and Text is empty. Generator says
-// what made the annotation, and Body, nil for none, is carried as it is given.
+// for a PDF, Anchored is its anchored text and Text is empty. Body, nil for
+// none, is carried as it is given.
 type OfSpan struct {
 	ResourceID api.ResourceId
 	Motivation api.Motivation
-	Generator  api.Agent
 	Span       api.TextSpan
 	Body       *api.AnnotationBodies
 	Text       string
 	Anchored   *api.AnchoredText
 }
 
-// OfResource is what AnnotationOfResource builds from. Generator, nil for
-// none, says what made the annotation, and Body, nil for none, is carried as
-// it is given.
+// OfResource is what AnnotationOfResource builds from. Body, nil for none, is
+// carried as it is given.
 type OfResource struct {
 	ResourceID api.ResourceId
 	Motivation api.Motivation
-	Generator  *api.Agent
 	Body       *api.AnnotationBodies
 }
 
@@ -166,7 +166,7 @@ func given(resource api.ResourceId, motivation api.Motivation) error {
 
 // built is the annotation of target, built now, with the id of what it is. It
 // states what it was given and nothing else.
-func built(target api.AnnotationTarget, motivation api.Motivation, anchor string, generator *api.Agent, body *api.AnnotationBodies) (api.Annotation, error) {
+func built(target api.AnnotationTarget, motivation api.Motivation, anchor string, body *api.AnnotationBodies) (api.Annotation, error) {
 	var written json.RawMessage
 	if body != nil {
 		var err error
@@ -189,12 +189,6 @@ func built(target api.AnnotationTarget, motivation api.Motivation, anchor string
 	if err := annotation.Target.From(target); err != nil {
 		return api.Annotation{}, err
 	}
-	if generator != nil {
-		annotation.Generator = &api.OneOrMoreAgents{}
-		if err := annotation.Generator.From(*generator); err != nil {
-			return api.Annotation{}, err
-		}
-	}
 	return annotation, nil
 }
 
@@ -212,13 +206,6 @@ func AnnotationOfSpan(of OfSpan) (api.Annotation, error) {
 	if err := given(of.ResourceID, of.Motivation); err != nil {
 		return api.Annotation{}, err
 	}
-	generator, err := of.Generator.MarshalJSON()
-	if err != nil {
-		return api.Annotation{}, err
-	}
-	if string(generator) == "null" {
-		return api.Annotation{}, errors.New("an annotation of a span is built with what made it, and no generator was given")
-	}
 	if of.Anchored != nil && of.Text != "" {
 		return api.Annotation{}, errors.New("a span is of a text or of a PDF's anchored text, and both were given")
 	}
@@ -233,7 +220,7 @@ func AnnotationOfSpan(of OfSpan) (api.Annotation, error) {
 	specificResource := api.AnnotationTargetTypeSpecificResource
 	target := api.AnnotationTarget{Type: &specificResource, Source: of.ResourceID, Selector: &selector}
 	anchor := fmt.Sprintf("%d:%d:%s", of.Span.Start, of.Span.End, of.Span.Exact)
-	return built(target, of.Motivation, anchor, &of.Generator, of.Body)
+	return built(target, of.Motivation, anchor, of.Body)
 }
 
 // AnnotationOfResource builds an annotation of a resource as a whole, which
@@ -244,5 +231,5 @@ func AnnotationOfResource(of OfResource) (api.Annotation, error) {
 	if err := given(of.ResourceID, of.Motivation); err != nil {
 		return api.Annotation{}, err
 	}
-	return built(api.AnnotationTarget{Source: of.ResourceID}, of.Motivation, "", of.Generator, of.Body)
+	return built(api.AnnotationTarget{Source: of.ResourceID}, of.Motivation, "", of.Body)
 }

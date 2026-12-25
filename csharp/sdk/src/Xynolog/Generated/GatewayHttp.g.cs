@@ -51,13 +51,18 @@ internal static class GatewayMedia
 internal static class GatewayRequestHeader
 {
     internal const string IdempotencyKey = "Idempotency-Key";
+    internal const string IfRange = "If-Range";
+    internal const string Range = "Range";
     internal const string Traceparent = "traceparent";
     internal const string Tracestate = "tracestate";
 }
 
 internal static class GatewayResponseHeader
 {
+    internal const string AcceptRanges = "Accept-Ranges";
     internal const string CacheControl = "Cache-Control";
+    internal const string ContentLength = "Content-Length";
+    internal const string ContentRange = "Content-Range";
     internal const string Link = "Link";
     internal const string RetryAfter = "Retry-After";
     internal const string WwwAuthenticate = "WWW-Authenticate";
@@ -82,7 +87,7 @@ internal static class ResourceUploadField
     internal const string SourceResourceId = "sourceResourceId";
     internal const string GenerationPrompt = "generationPrompt";
     internal const string OriginatedFrom = "originatedFrom";
-    internal const string Generator = "generator";
+    internal const string Instrument = "instrument";
     internal const string JobId = "jobId";
     internal const string IsDraft = "isDraft";
     internal const string CloneToken = "cloneToken";
@@ -95,6 +100,7 @@ internal static class RepresentationUploadField
     internal const string Rel = "rel";
     internal const string StorageUri = "storageUri";
     internal const string Language = "language";
+    internal const string Instrument = "instrument";
     internal const string File = "file";
 }
 

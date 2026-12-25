@@ -102,6 +102,7 @@ let make client ~resource =
                                   };
                                 body = submitted.body;
                               };
+                            instrument = None;
                           }))
                 with
                 | Error _ -> Error "Annotation submission failed"

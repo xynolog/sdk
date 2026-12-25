@@ -11,4 +11,5 @@ public sealed record PutRepresentationRequest
     public required global::Xynolog.Types.AddedRepresentationRole Rel { get; init; }
     public required string StorageUri { get; init; }
     public string? Language { get; init; }
+    public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
 }

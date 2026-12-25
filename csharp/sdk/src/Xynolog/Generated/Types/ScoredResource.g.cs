@@ -23,7 +23,8 @@ public sealed record ScoredResource
     [global::Xynolog.Serialization.Wire("dateModified")] public string? DateModified { get; init; }
     [global::Xynolog.Serialization.Wire("wasDerivedFrom")] public global::Xynolog.Types.ResourceDescriptorWasDerivedFrom? WasDerivedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("wasAttributedTo")] public global::Xynolog.Types.OneOrMoreAgents? WasAttributedTo { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.OneOrMoreAgents? Generator { get; init; }
+    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Types.Agent? Generator { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
     [global::Xynolog.Serialization.Wire("conformsTo")] public global::Xynolog.Types.OneOrMoreUris? ConformsTo { get; init; }
     [global::Xynolog.Serialization.Wire("availableFormats")] public global::System.Collections.Generic.IReadOnlyList<string>? AvailableFormats { get; init; }
     [global::Xynolog.Serialization.Wire("representations")] public required global::Xynolog.Types.ResourceDescriptorRepresentations Representations { get; init; }

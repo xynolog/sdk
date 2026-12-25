@@ -16,7 +16,7 @@ public data class JobProgressCompletedItemsItem(
     public val value: String,
     /** Annotations found for it. */
     public val foundCount: Long,
-    /** Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what the model proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop. */
+    /** Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what was proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop. */
     public val persistedCount: Long? = null,
     /** Present only when pieces of this unit were accepted at the subdivision floor while a count call said more was present. The unit completed, but incompletely — this carries the EVIDENCE (found vs counted, over how many pieces), never a judgment against any expected yield. Absent means complete: genuinely absent, not defaulted. */
     public val underReported: JobProgressCompletedItemsItemUnderReported? = null,

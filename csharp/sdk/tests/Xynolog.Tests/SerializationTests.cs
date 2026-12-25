@@ -9,8 +9,9 @@ namespace Xynolog.Tests;
 public sealed class SerializationTests
 {
     [Theory]
-    [InlineData("AgentSoftware", "{\"@type\":\"Software\",\"parameters\":{\"nested\":[1,null,true,{\"x\":\"y\"}]},\"extension\":{\"value\":null}}")]
+    [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"parameters\":{\"nested\":[1,null,true,{\"x\":\"y\"}]},\"extension\":{\"value\":null}}")]
     [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"storageUri\":\"s3://bucket/a%2Fb\",\"extension\":[null,3]}")]
+    [InlineData("Instrument", "{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"version\":\"3\",\"settings\":{\"temperature\":0.2,\"think\":false,\"quantization\":\"Q4_K_M\"}}")]
     [InlineData("JobStoredResult", "{}")]
     [InlineData("CommandError", "{\"message\":\"no\",\"code\":\"not-found\"}")]
     public void OpenTreesAndWireSpellingRoundTrip(string schema, string source)
@@ -26,7 +27,9 @@ public sealed class SerializationTests
     [InlineData("CommandError", "{\"message\":null}", "message")]
     [InlineData("CommandError", "{\"message\":3}", "message")]
     [InlineData("CommandError", "{\"message\":\"no\",\"code\":null}", "code")]
-    [InlineData("AgentSoftware", "{\"@type\":\"Person\"}", "@type")]
+    [InlineData("AgentSoftware", "{\"@type\":\"Person\",\"@id\":\"did:web:kb.example:agents:worker\"}", "@type")]
+    [InlineData("AgentSoftware", "{\"@type\":\"Software\"}", "@id")]
+    [InlineData("AgentSoftware", "{\"@type\":\"Software\",\"@id\":\"did:web:kb.example:agents:worker\",\"model\":\"gemma3:27b\"}", "model")]
     [InlineData("BrowseResourceResult", "{\"response\":{\"lastSequence\":1}}", "resource")]
     [InlineData("GetAnnotationsResponse", "{\"annotations\":[{}],\"total\":1}", "`annotations.")]
     public void MalformedMembersReportTheirPath(string schema, string source, string member)

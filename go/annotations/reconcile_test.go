@@ -26,10 +26,6 @@ func TestReconcileFindsWhatTheTableSaysOfEveryQuote(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var generator api.Agent
-	if err := generator.UnmarshalJSON([]byte(`{"@type":"Software","@id":"did:web:kb.example:agents:a","name":"a"}`)); err != nil {
-		t.Fatal(err)
-	}
 	for _, stated := range table.Cases {
 		var quoted api.QuotedText
 		if err := json.Unmarshal(stated.Quoted, &quoted); err != nil {
@@ -61,7 +57,7 @@ func TestReconcileFindsWhatTheTableSaysOfEveryQuote(t *testing.T) {
 				t.Errorf("%s: the span found is %v, and the table's is %v", stated.Why, written, spanned)
 			}
 		}
-		of := annotations.OfSpan{ResourceID: resource, Motivation: api.MotivationHighlighting, Generator: generator, Span: textSpan, Text: stated.Text}
+		of := annotations.OfSpan{ResourceID: resource, Motivation: api.MotivationHighlighting, Span: textSpan, Text: stated.Text}
 		if _, err := annotations.AnnotationOfSpan(of); err != nil {
 			t.Errorf("%s: the span found is refused: %v", stated.Why, err)
 		}

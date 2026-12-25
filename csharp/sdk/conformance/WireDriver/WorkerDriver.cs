@@ -114,6 +114,7 @@ internal sealed class WorkerDriver : IDisposable
         Held current;
         lock (gate) current = held ?? throw new InvalidOperationException("No job is held.");
         var job = current.Job;
+        var instrument = WireDriver.ReadIfStated<Instrument[]>(args, "instrument");
         var previous = Activity.Current;
         // An operation given `continuing` is run as the worker's code serving something else runs it: in a span of
         // that trace, not in the job's.
@@ -126,7 +127,7 @@ internal sealed class WorkerDriver : IDisposable
         {
             switch (Text(args, "op"))
             {
-                case "start": await job.StartAsync().ConfigureAwait(false); break;
+                case "start": await job.StartAsync(instrument).ConfigureAwait(false); break;
                 case "progress":
                     var message = args.TryGetProperty("message", out var progressMessage) ? progressMessage.Deserialize<JobProgressMessage>() : null;
                     await job.ProgressAsync(new JobProgress { Percentage = args.GetProperty("percentage").GetDouble(), Message = message }).ConfigureAwait(false);
@@ -135,29 +136,29 @@ internal sealed class WorkerDriver : IDisposable
                     await job.CheckpointAsync(new JobCheckpoint
                     {
                         CompletedUnits = Required<string[]>(args, "completedUnits"),
-                        UnitCursors = Optional<Dictionary<string, UnitCursor>>(args, "unitCursors"),
+                        UnitCursors = WireDriver.ReadIfStated<Dictionary<string, UnitCursor>>(args, "unitCursors"),
                     }).ConfigureAwait(false);
                     break;
                 case "commit":
-                    await job.CommitAsync(ResourceId.Parse(Text(args, "resourceId")), Required<Annotation[]>(args, "annotations")).ConfigureAwait(false);
+                    await job.CommitAsync(ResourceId.Parse(Text(args, "resourceId")), Required<Annotation[]>(args, "annotations"), instrument).ConfigureAwait(false);
                     break;
                 case "complete":
-                    if (job is HeldMarkJob mark) await mark.CompleteAsync(Required<MarkJobResult>(args, "result")).ConfigureAwait(false);
-                    else if (job is HeldYieldJob yield) await yield.CompleteAsync(Required<YieldJobResult>(args, "result")).ConfigureAwait(false);
+                    if (job is HeldMarkJob mark) await mark.CompleteAsync(Required<MarkJobResult>(args, "result"), instrument).ConfigureAwait(false);
+                    else if (job is HeldYieldJob yield) await yield.CompleteAsync(Required<YieldJobResult>(args, "result"), instrument).ConfigureAwait(false);
                     break;
                 case "fail":
                     await job.FailAsync(Text(args, "error"), new JobFailure
                     {
                         FailureClass = args.TryGetProperty("failureClass", out var failureClass) ? failureClass.Deserialize<FailureClass>() : null,
-                        CompletedUnits = Optional<string[]>(args, "completedUnits"),
-                        UnitCursors = Optional<Dictionary<string, UnitCursor>>(args, "unitCursors"),
-                    }).ConfigureAwait(false);
+                        CompletedUnits = WireDriver.ReadIfStated<string[]>(args, "completedUnits"),
+                        UnitCursors = WireDriver.ReadIfStated<Dictionary<string, UnitCursor>>(args, "unitCursors"),
+                    }, instrument).ConfigureAwait(false);
                     break;
                 case "cancel":
                     await job.CancelAsync(new JobReached
                     {
-                        CompletedUnits = Optional<string[]>(args, "completedUnits"),
-                        UnitCursors = Optional<Dictionary<string, UnitCursor>>(args, "unitCursors"),
+                        CompletedUnits = WireDriver.ReadIfStated<string[]>(args, "completedUnits"),
+                        UnitCursors = WireDriver.ReadIfStated<Dictionary<string, UnitCursor>>(args, "unitCursors"),
                     }).ConfigureAwait(false);
                     break;
                 default: throw new InvalidOperationException("Unknown worker operation.");
@@ -196,8 +197,6 @@ internal sealed class WorkerDriver : IDisposable
     private static string Text(JsonElement args, string name) => args.GetProperty(name).GetString() ?? throw new InvalidOperationException("Missing " + name);
     private static T Required<T>(JsonElement args, string name) where T : class =>
         args.GetProperty(name).Deserialize<T>() ?? throw new InvalidOperationException("Missing " + name);
-    private static T? Optional<T>(JsonElement args, string name) where T : class =>
-        args.TryGetProperty(name, out var value) ? value.Deserialize<T>() : null;
 
     private sealed record Held(IHeldJob Job, Activity? Span, CancellationTokenRegistration Cancellation) : IDisposable
     {

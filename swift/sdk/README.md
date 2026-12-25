@@ -161,6 +161,14 @@ The client's namespaces follow the [eight protocol verbs][flows].
 The client also exposes `job`, plus `auth` and `system` when it has gateway
 operations.
 
+The calls of `frame`, `mark` and `bind` that record something take an
+`instrument`, last and optional: what it was done with, in the caller's own word.
+It is a list of `Instrument`s, each with a `name`, and maybe a `provider`, a
+`version` and `settings`. Who did it is never sent: the knowledge base names the
+maker, a person or software alike, from the account that made the call. A file
+that also imports `OpenTelemetrySdk`, which has an `Instrument` of its own, writes
+`Xynolog.Instrument`.
+
 ## Live queries
 
 Use a live query to keep a view up to date while other participants write.
@@ -248,7 +256,14 @@ out; the worker goes on claiming. A held `yield` job is anchored to the
 annotation its context is focused on. A held job exposes cancellation, progress,
 checkpoints, and settlement. Cast it to `HeldMarkJob` or `HeldYieldJob` to
 read its params as the worker read them, its `description` (`MarkJobParams` or
-`GenerationJobParams`), and to complete it with that verb's result. Await `claims.stop()` before disposing
+`GenerationJobParams`), and to complete it with that verb's result. Its `start`,
+`commit`, `complete` and `fail` take an `instrument`, last and optional: what the
+worker did that with, such as `[Instrument(name: model, provider: provider)]`. A
+worker states it on `start`, on each `commit`, on the upload of what a `yield`
+job made and on `complete`, and on `fail` when its own work failed: each message
+carries what its call was given, and none is kept for the next. The worker signs
+nothing else about itself: the knowledge base names it. A failure the SDK says
+of itself carries no instrument. Await `claims.stop()` before disposing
 the worker client so it can settle a job it still holds. `claims.refused()`
 says each claim refused for a reason other than nothing pending, and
 `claims.stalled()` each held job that showed no activity for longer than
@@ -305,7 +320,9 @@ words and context as a `ReconciledSpan`, whose case is how it was found; only
 It checks the span before building position/quote selectors or PDF rectangles.
 `annotationOfResource` builds an annotation of the whole resource. Both builders
 derive the same deterministic annotation ID as the other SDKs. Refused spans
-throw `SpanRefusedError` with a generated error code.
+throw `SpanRefusedError` with a generated error code. The knowledge base sets who
+made an annotation and what with, and refuses one sent with a `creator`, a
+`generator`, a `wasAttributedTo` or an `instrument` of its own.
 
 Media-type helpers read generated registry rows, including clone formats,
 storage filenames, extension aliases, and whether a format's text is decoded
@@ -380,6 +397,8 @@ Its `.display` is its content: the file it is created with, and what a reader sh
 come with it, as `PutBinaryRequest.representations`, or later, by
 `yield.representation(resourceId:data:)`, each a `PutRepresentationRequest` whose `rel` is an
 `AddedRepresentationRole`, such as `.source`, what the display was made from.
+`PutBinaryRequest.instrument` says what the display was made with, and each
+`PutRepresentationRequest.instrument` what its own file was.
 `browse.resourceRepresentation(_:checksum:)` and `browse.resourceRepresentationStream(_:checksum:)`
 read the display, or the representation whose `checksum` they are given.
 `primaryRepresentation(_:)` gives a `ResourceDescriptor`'s display, and `primaryMediaType(_:)` that

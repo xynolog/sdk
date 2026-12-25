@@ -17,7 +17,6 @@
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanKind, TraceContextExt, Tracer};
 use opentelemetry::{Context, KeyValue, global};
-use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -37,7 +36,7 @@ use xynolog::types::{
 use xynolog::types::{JobCheckpoint, JobFailure, JobReached};
 use xynolog_conformance_drivers::{
     Arguments, DRIVER_TRACER, Driver, Ended, Running, continued, count, failure, identifier,
-    locked, optional_text, read_timing, say, serve, text, texts, transport_row,
+    locked, optional, optional_text, read_timing, say, serve, text, texts, transport_row, typed,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{HttpTransport, HttpTransportConfig, TransportTiming};
@@ -97,17 +96,6 @@ struct Worker {
     /// observes.
     reported: Mutex<Option<ConnectionState>>,
     reporters: Mutex<JoinSet<()>>,
-}
-
-/// What a case states as the wire carries it, as the SDK's type for it. One
-/// the type refuses is the suite's mistake.
-fn typed<T: DeserializeOwned>(value: &Value, name: &str) -> Result<T, Ended> {
-    serde_json::from_value(value.clone())
-        .map_err(|error| Ended::Misuse(format!("{name} is not what the SDK takes: {error}")))
-}
-
-fn optional<T: DeserializeOwned>(args: &Arguments, name: &str) -> Result<Option<T>, Ended> {
-    args.get(name).map(|value| typed(value, name)).transpose()
 }
 
 /// `job` as a claimed line reports it: its record, and its description as
@@ -378,11 +366,12 @@ impl Worker {
             }
             "claim" => self.claim(&args),
             "start" => {
+                let instrument = optional(&args, "instrument")?;
                 let held = self.held.lock().await;
                 let (job, span) = held
                     .as_ref()
                     .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                run_in(span, continuing, job.start()).await?;
+                run_in(span, continuing, job.start(instrument)).await?;
                 Ok(Value::Null)
             }
             "progress" => {
@@ -426,11 +415,17 @@ impl Worker {
                     })?,
                     "annotations",
                 )?;
+                let instrument = optional(&args, "instrument")?;
                 let held = self.held.lock().await;
                 let (job, span) = held
                     .as_ref()
                     .ok_or_else(|| Ended::Misuse("the worker holds no job".to_owned()))?;
-                run_in(span, continuing, job.commit(&resource, annotations)).await?;
+                run_in(
+                    span,
+                    continuing,
+                    job.commit(&resource, annotations, instrument),
+                )
+                .await?;
                 Ok(Value::Null)
             }
             // A completion is its verb's, so the verb is matched before the
@@ -440,11 +435,16 @@ impl Worker {
                 let result = args
                     .get("result")
                     .ok_or_else(|| Ended::Misuse("result must be an object".to_owned()))?;
+                let instrument = optional(&args, "instrument")?;
                 let (job, span) = self.settling().await?;
                 settled(span, continuing, async {
                     match job {
-                        HeldJob::Mark(job) => job.complete(typed(result, "result")?).await?,
-                        HeldJob::Yield(job) => job.complete(typed(result, "result")?).await?,
+                        HeldJob::Mark(job) => {
+                            job.complete(typed(result, "result")?, instrument).await?
+                        }
+                        HeldJob::Yield(job) => {
+                            job.complete(typed(result, "result")?, instrument).await?
+                        }
                     }
                     Ok(())
                 })
@@ -457,9 +457,10 @@ impl Worker {
                     unit_cursors: optional(&args, "unitCursors")?,
                 };
                 let error = text(&args, "error")?.to_owned();
+                let instrument = optional(&args, "instrument")?;
                 let (job, span) = self.settling().await?;
                 settled(span, continuing, async {
-                    Ok(job.fail(error, failure).await?)
+                    Ok(job.fail(error, failure, instrument).await?)
                 })
                 .await
             }

@@ -267,8 +267,6 @@ let credential = KeyCredential {
     client_id,
     private_key: private_key_from_pem(key)?,
 };
-// What the agent says it is called: here, its client id.
-let called = credential.client_id.clone();
 // A worker signs in as a daemon does: as itself, the agent its work is
 // attributed to.
 let timing = TransportTiming::default();
@@ -285,17 +283,13 @@ let agent = AgentToken::sign_in(
 )
 .await?;
 println!("working as {}", agent.did());
-// What made the annotations it commits: the agent, as the gateway names
-// it, and the engine it ran. It carries no name: readers name the agent
-// by what it says it is called.
-let (provider, model) = ("ollama", "gemma3:4b");
-let generator = AgentSoftware {
-    id: Some(agent.did().to_string()),
-    provider: Some(provider.to_owned()),
-    model: Some(model.to_owned()),
-    ..AgentSoftware::new()
-}
-.into();
+// What it does its work with: the model, and who provides it. Each
+// message about a job says so for itself. It never says who did the
+// work: the knowledge base names the agent it signed in as.
+let used = vec![Instrument {
+    provider: Some("ollama".to_owned()),
+    ..Instrument::new("gemma3:4b")
+}];
 // Its stream names what claiming and committing read. This worker awaits
 // nothing else, so it names nothing else.
 let mut channels = JOB_CLAIM_CHANNELS.map(str::to_owned).to_vec();
@@ -315,18 +309,6 @@ let client = client(
         cache_persistence: None,
     },
 );
-// It says what it is called, as itself, once. Readers name it by the
-// last name it said, as they name a person.
-client
-    .wire()
-    .emit::<PrincipalProfile>(
-        &PrincipalProfileCommand {
-            _user_id: None,
-            name: called,
-        },
-        Envelope::default(),
-    )
-    .await?;
 
 // What it accepts: the `mark` jobs of one motivation.
 let highlighting = MarkJobFilter::new(MarkJobFilterParams {
@@ -341,7 +323,7 @@ let claims = client
 while let Some(handed) = claims.next().await {
     match handed {
         Ok(HeldJob::Mark(job)) => {
-            job.start().await?;
+            job.start(Some(used.clone())).await?;
             // Your work: read the resource, have its passages quoted,
             // and commit a highlight of each one the text has.
             let resource_id = job.resource_id().clone();
@@ -360,7 +342,6 @@ while let Some(handed) = claims.next().await {
                     &TextSpan::from(found),
                     &resource_id,
                     Motivation::Highlighting,
-                    &generator,
                     None,
                 )?;
                 // An annotation's id is worked out from what it is, so
@@ -370,17 +351,20 @@ while let Some(handed) = claims.next().await {
                 }
             }
             let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
-            job.commit(&resource_id, highlights).await?;
+            job.commit(&resource_id, highlights, Some(used.clone()))
+                .await?;
             // A settle takes the job, so it cannot be settled twice. A
             // job dropped unsettled is failed, and the queue retries it.
-            job.complete(result.into()).await?;
+            job.complete(result.into(), Some(used.clone())).await?;
         }
         Ok(HeldJob::Yield(job)) => {
             let never = JobFailure {
                 failure_class: Some(FailureClass::Deterministic),
                 ..JobFailure::default()
             };
-            job.fail("this worker runs no yield job", never).await?;
+            // No work was done, so there is nothing it was done with.
+            job.fail("this worker runs no yield job", never, None)
+                .await?;
         }
         Err(refusal) => {
             eprintln!("claim refused: {}", refusal.message);

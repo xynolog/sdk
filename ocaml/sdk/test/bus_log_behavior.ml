@@ -317,7 +317,7 @@ let requests ?(around = fun made -> made ()) () =
       source_resource_id = None;
       generation_prompt = None;
       originated_from = None;
-      generator = None;
+      instrument = None;
       job_id = None;
       is_draft = None;
       clone_token = Some "credential-not-for-bus-log";
@@ -338,6 +338,7 @@ let requests ?(around = fun made -> made ()) () =
         rel = Source;
         storage_uri = "file://uploads/a-name.md";
         language = None;
+        instrument = None;
       }
     in
     let sized = Byte_source.byte_source_of "its outline" in

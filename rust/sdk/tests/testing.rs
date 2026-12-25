@@ -33,7 +33,7 @@ use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
     AddedRepresentationRole, AnchoredTextAnswer, ByteSource, HttpEndpoint, HttpEndpointProtocol,
-    KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, PutRepresentationRequest,
+    Instrument, KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, PutRepresentationRequest,
     Representation, RepresentationRel, ResourceId, UploadProgress, UploadProgressFinished,
     UploadProgressProgress, UploadProgressStarted, UserResponse, byte_source_of,
 };
@@ -635,10 +635,11 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
 /// The SHA-256 of `test`, as a representation states it.
 const CHECKSUM_OF_TEST: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 
-/// A drawing whose bytes are `test`.
+/// A drawing whose bytes are `test`, made with a pen.
 fn a_drawing() -> PutRepresentationRequest {
     PutRepresentationRequest {
         language: Some("es".to_owned()),
+        instrument: Some(vec![Instrument::new("a pen")]),
         ..PutRepresentationRequest::new(
             byte_source_of("test"),
             "application/vnd.apple.drawing",
@@ -747,6 +748,7 @@ async fn a_file_added_to_a_resource_reports_its_progress_then_gives_its_represen
             rel: Some(RepresentationRel::Source),
             storage_uri: Some("file://sketch.drawing".to_owned()),
             language: Some("es".to_owned()),
+            instrument: Some(vec![Instrument::new("a pen")]),
             checksum: Some(CHECKSUM_OF_TEST.to_owned()),
             byte_size: Some(4),
             ..Representation::new("application/vnd.apple.drawing")
@@ -816,6 +818,7 @@ async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_n
     let made = content
         .put_binary(PutBinaryRequest {
             representations: Some(vec![a_drawing(), again("test")]),
+            instrument: Some(vec![Instrument::new("a renderer")]),
             ..PutBinaryRequest::new(
                 "Sketch",
                 byte_source_of("picture"),
@@ -826,18 +829,20 @@ async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_n
         .await
         .expect("it was stored")
         .resource_id;
-    for (bytes, rel, storage_uri, media_type) in [
+    for (bytes, rel, storage_uri, media_type, instrument) in [
         (
             "test",
             RepresentationRel::Source,
             "file://sketch.drawing",
             "application/vnd.apple.drawing",
+            "a pen",
         ),
         (
             "picture",
             RepresentationRel::Display,
             "file://sketch.png",
             "image/png",
+            "a renderer",
         ),
     ] {
         let held = content
@@ -848,6 +853,7 @@ async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_n
         assert_eq!(held.rel, Some(rel));
         assert_eq!(held.storage_uri.as_deref(), Some(storage_uri));
         assert_eq!(held.media_type, media_type);
+        assert_eq!(held.instrument, Some(vec![Instrument::new(instrument)]));
         let read = content
             .get_binary(&made, held.checksum.as_deref())
             .await

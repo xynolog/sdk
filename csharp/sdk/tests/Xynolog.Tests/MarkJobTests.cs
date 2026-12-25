@@ -31,37 +31,53 @@ public sealed partial class TransportTests
         {
             var args = example.Args;
             var resource = args.TryGetProperty("resourceId", out var resourceId) ? resourceId.Deserialize<ResourceId>() : default;
+            var instrument = SurfaceInstrument(args);
             switch (method)
             {
                 case "annotation":
                     server.Answer = sent => Reply(server, sent, BusOperations.MarkCreateRequest.Result.Name,
                         new MarkCreateOk { Response = new MarkCreateOkResponse { AnnotationId = annotationId } });
-                    var created = await client.Mark.AnnotationAsync(Required<CreateAnnotationRequest>(args.GetProperty("input")), deadline.Token);
+                    var created = await client.Mark.AnnotationAsync(Required<CreateAnnotationRequest>(args.GetProperty("input")), instrument, deadline.Token);
                     Assert.Equal(annotationId, created.AnnotationId);
                     break;
                 case "delete":
                     var deleted = args.GetProperty("annotationId").Deserialize<AnnotationId>();
                     server.Answer = sent => Reply(server, sent, BusOperations.MarkDelete.Result.Name,
                         new MarkDeleteOk { Response = new MarkDeleteOkResponse { AnnotationId = deleted } });
-                    await client.Mark.DeleteAsync(resource, deleted, deadline.Token);
+                    await client.Mark.DeleteAsync(resource, deleted, instrument, deadline.Token);
                     break;
                 case "archive":
                     server.Answer = sent => Reply(server, sent, BusOperations.MarkArchive.Result.Name, new EmptyBusPayload());
-                    await client.Mark.ArchiveAsync(resource, deadline.Token);
+                    await client.Mark.ArchiveAsync(resource, instrument, deadline.Token);
                     break;
                 case "unarchive":
                     server.Answer = sent => Reply(server, sent, BusOperations.MarkUnarchive.Result.Name, new EmptyBusPayload());
-                    await client.Mark.UnarchiveAsync(resource, deadline.Token);
+                    await client.Mark.UnarchiveAsync(resource, instrument, deadline.Token);
                     break;
                 case "updateEntityTypes":
                     server.Answer = sent => Reply(server, sent, BusOperations.MarkUpdateEntityTypes.Result.Name, new EmptyBusPayload());
                     await client.Mark.UpdateEntityTypesAsync(resource, Required<string[]>(args.GetProperty("current")),
-                        Required<string[]>(args.GetProperty("updated")), deadline.Token);
+                        Required<string[]>(args.GetProperty("updated")), instrument, deadline.Token);
                     break;
                 default: throw new InvalidOperationException("Unknown Mark command: " + method);
             }
             await ExpectRequestAsync(server, row, example, deadline.Token);
         }
+    }
+
+    // Only an instrument not given is left out: one that names nothing is the knowledge base's to refuse.
+    [Fact]
+    public async Task ACommandSendsAnInstrumentThatNamesNothingAsGiven()
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(client.Transport);
+        server.Answer = sent => Reply(server, sent, BusOperations.MarkArchive.Result.Name, new EmptyBusPayload());
+        await client.Mark.ArchiveAsync(ResourceId.Parse("res-1"), [], deadline.Token);
+        var (archive, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Assert.Equal("[]", archive.GetProperty("payload").GetProperty("instrument").GetRawText());
     }
 
     [Theory]

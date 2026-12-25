@@ -20,11 +20,9 @@ import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.PdfBuilt
 import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.PdfRefused
 import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.TextBuilt
 import xynolog.protocoldata.AnnotationsBuilderCasesCasesItem.TextRefused
-import xynolog.protocoldata.AnnotationsBuilderCasesGenerator
 import xynolog.protocoldata.AnnotationsBuilderCasesMotivation
 import xynolog.protocoldata.AnnotationsBuilderCasesSpan
 import xynolog.protocoldata.ProtocolData
-import xynolog.types.Agent
 import xynolog.types.AnchoredText
 import xynolog.types.Annotation
 import xynolog.types.AnnotationBodies
@@ -55,9 +53,6 @@ class AnnotationBuildersTest {
     /** The SDK's motivation the table states, read from the word the wire spells it as. */
     private fun motivationOf(stated: AnnotationsBuilderCasesMotivation) = wireJson.decodeFromJsonElement(Motivation.serializer(), JsonPrimitive(stated.value))
 
-    /** What made the annotation, as the SDK reads what the table states of it. */
-    private fun agentOf(stated: AnnotationsBuilderCasesGenerator) = wireJson.decodeFromJsonElement(Agent.serializer(), wireJson.encodeToJsonElement(AnnotationsBuilderCasesGenerator.serializer(), stated))
-
     private fun bodyOf(stated: JsonElement?): AnnotationBodies? = stated?.let { wireJson.decodeFromJsonElement(AnnotationBodies.serializer(), it) }
 
     private fun anchoredOf(stated: JsonElement) = wireJson.decodeFromJsonElement(AnchoredText.serializer(), stated)
@@ -68,16 +63,16 @@ class AnnotationBuildersTest {
 
     /** A case's annotation of `span`: of its text, or of its PDF's anchored text. */
     private fun build(case: AnnotationsBuilderCasesCasesItem, span: TextSpan): Annotation = when (case) {
-        is TextBuilt -> case.value.let { annotationOfSpan(it.text, span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
-        is TextRefused -> case.value.let { annotationOfSpan(it.text, span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
-        is PdfBuilt -> case.value.let { annotationOfSpan(anchoredOf(it.anchored), span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
-        is PdfRefused -> case.value.let { annotationOfSpan(anchoredOf(it.anchored), span, ResourceId(it.resourceId), motivationOf(it.motivation), agentOf(it.generator), bodyOf(it.body)) }
+        is TextBuilt -> case.value.let { annotationOfSpan(it.text, span, ResourceId(it.resourceId), motivationOf(it.motivation), bodyOf(it.body)) }
+        is TextRefused -> case.value.let { annotationOfSpan(it.text, span, ResourceId(it.resourceId), motivationOf(it.motivation), bodyOf(it.body)) }
+        is PdfBuilt -> case.value.let { annotationOfSpan(anchoredOf(it.anchored), span, ResourceId(it.resourceId), motivationOf(it.motivation), bodyOf(it.body)) }
+        is PdfRefused -> case.value.let { annotationOfSpan(anchoredOf(it.anchored), span, ResourceId(it.resourceId), motivationOf(it.motivation), bodyOf(it.body)) }
     }
 
     @Test
     fun theTableHasItsCasesAndEachIsOfATextOrOfAPdfAndIsBuiltOrRefused() {
         // That each case is of a text or of a PDF, and is built or refused, is what its type states.
-        assertTrue(cases.size >= 33 && resources.size >= 4)
+        assertTrue(cases.size >= 38 && resources.size >= 3)
     }
 
     @Test
@@ -137,7 +132,7 @@ class AnnotationBuildersTest {
     @TestFactory
     fun anAnnotationOfAResourceIsBuiltAsTheTableSays(): List<DynamicTest> = resources.map { case ->
         DynamicTest.dynamicTest(case.why) {
-            val built = withoutItsMoment(annotationOfResource(ResourceId(case.resourceId), motivationOf(case.motivation), case.generator?.let(::agentOf), bodyOf(case.body)))
+            val built = withoutItsMoment(annotationOfResource(ResourceId(case.resourceId), motivationOf(case.motivation), bodyOf(case.body)))
             assertEquals(case.annotation, built, "built as $built")
         }
     }
@@ -150,7 +145,6 @@ class AnnotationBuildersTest {
                 TextSpan(0, 12, "Ada Lovelace", null, null),
                 ResourceId("res-1"),
                 Motivation.Commenting,
-                agentOf(cases.filterIsInstance<TextBuilt>().first().value.generator),
                 body,
             ),
         )

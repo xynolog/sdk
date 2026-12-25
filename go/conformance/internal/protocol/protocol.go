@@ -156,6 +156,25 @@ func Object(args Arguments, name string) (map[string]any, error) {
 	return object, nil
 }
 
+// Instrument is the argument instrument, what an act was done with; nil when
+// it is not given.
+func Instrument(args Arguments) (*[]api.Instrument, error) {
+	raw, given := args["instrument"]
+	if !given {
+		return nil, nil
+	}
+	var stated []api.Instrument
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&stated); err != nil {
+		return nil, Misused("instrument: %v", err)
+	}
+	if stated == nil {
+		return nil, Misused("instrument must be a list")
+	}
+	return &stated, nil
+}
+
 // Driver is what a driver can be asked, and how it does each.
 type Driver interface {
 	// Operations is the operations this driver has. Any other is answered

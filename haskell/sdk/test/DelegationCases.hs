@@ -305,6 +305,7 @@ statusCases samples = do
         Right
           MarkJobCompleteCommand
             { markJobCompleteCommandUserId = Nothing,
+              markJobCompleteCommandInstrument = Nothing,
               markJobCompleteCommandAttempt = Nothing,
               markJobCompleteCommandDurability = Nothing,
               markJobCompleteCommandJobId = jobId rig,

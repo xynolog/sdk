@@ -11,7 +11,7 @@ import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.UserId
 
-/** Bus command to create a yielded resource in the knowledge base. */
+/** Bus command to create a yielded resource in the knowledge base. Who made it and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified emitter and the cited job. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -23,6 +23,8 @@ public data class YieldCreateCommand(
     /** The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this resource fulfils in `jobId`; the Stower refuses the create otherwise. */
     @SerialName("_roles")
     public val roles: kotlin.collections.List<String>? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     /** The job this resource fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested this resource from the cited job's own events — the emitter never says who the work was for. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
@@ -40,8 +42,6 @@ public data class YieldCreateCommand(
     public val generationPrompt: String? = null,
     /** The address the content came from and how it was learned. Absent when the emitter knows none. */
     public val originatedFrom: ResourceOrigin? = null,
-    /** The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job. */
-    public val generator: OneOrMoreAgents? = null,
 ) {
     /** How Java makes a `YieldCreateCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -53,6 +53,7 @@ public data class YieldCreateCommand(
     ) {
         private var userId: UserId? = null
         private var roles: kotlin.collections.List<String>? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var jobId: JobId? = null
         private var language: String? = null
         private var entityTypes: kotlin.collections.List<String>? = null
@@ -60,12 +61,12 @@ public data class YieldCreateCommand(
         private var generatedFrom: YieldCreateCommandGeneratedFrom? = null
         private var generationPrompt: String? = null
         private var originatedFrom: ResourceOrigin? = null
-        private var generator: OneOrMoreAgents? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
         public fun roles(roles: kotlin.collections.List<String>?): Builder = apply { this.roles = roles }
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
@@ -76,9 +77,8 @@ public data class YieldCreateCommand(
         public fun generatedFrom(generatedFrom: YieldCreateCommandGeneratedFrom?): Builder = apply { this.generatedFrom = generatedFrom }
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
         public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
-        public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
 
-        public fun build(): YieldCreateCommand = YieldCreateCommand(userId = userId, roles = roles, jobId = jobId, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, isDraft = isDraft, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator)
+        public fun build(): YieldCreateCommand = YieldCreateCommand(userId = userId, roles = roles, instrument = instrument, jobId = jobId, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, isDraft = isDraft, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom)
     }
 
     public companion object {

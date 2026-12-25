@@ -89,13 +89,18 @@ export const gatewayRoutes = {
 /** Each header the gateway's operations are asked with. */
 export const gatewayRequestHeaders = {
   idempotencyKey: 'Idempotency-Key',
+  ifRange: 'If-Range',
+  range: 'Range',
   traceparent: 'traceparent',
   tracestate: 'tracestate',
 } as const;
 
 /** Each header the gateway's operations answer with. */
 export const gatewayResponseHeaders = {
+  acceptRanges: 'Accept-Ranges',
   cacheControl: 'Cache-Control',
+  contentLength: 'Content-Length',
+  contentRange: 'Content-Range',
   link: 'Link',
   retryAfter: 'Retry-After',
   wwwAuthenticate: 'WWW-Authenticate',

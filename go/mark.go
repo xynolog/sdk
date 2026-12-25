@@ -3,7 +3,8 @@ package xynolog
 // Mark: annotations, a resource's own metadata, and the annotating of a
 // resource delegated as a job. Each write is confirmed: it returns when the
 // knowledge base says it is recorded, and fails with the failure it answered.
-// What changed then arrives on the browse queries.
+// What changed then arrives on the browse queries. A write's instrument, what
+// its caller did it with, is sent as it is given, and nil is none stated.
 
 import (
 	"context"
@@ -20,33 +21,34 @@ type markNamespace struct {
 }
 
 // Annotation creates an annotation on the resource its target names.
-func (n *markNamespace) Annotation(ctx context.Context, input api.CreateAnnotationRequest) (api.MarkCreateOkResponse, error) {
-	created, err := Request(ctx, n.links.wire, bus.MarkCreateRequest, api.MarkCreateRequest{ResourceId: input.Target.Source, Request: input})
+// instrument goes beside the annotation, never in it.
+func (n *markNamespace) Annotation(ctx context.Context, input api.CreateAnnotationRequest, instrument *[]api.Instrument) (api.MarkCreateOkResponse, error) {
+	created, err := Request(ctx, n.links.wire, bus.MarkCreateRequest, api.MarkCreateRequest{ResourceId: input.Target.Source, Request: input, Instrument: instrument})
 	return created.Response, err
 }
 
 // Delete deletes an annotation.
-func (n *markNamespace) Delete(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) error {
-	_, err := Request(ctx, n.links.wire, bus.MarkDelete, api.MarkDeleteCommand{AnnotationId: annotationID, ResourceId: &resourceID})
+func (n *markNamespace) Delete(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.MarkDelete, api.MarkDeleteCommand{AnnotationId: annotationID, ResourceId: &resourceID, Instrument: instrument})
 	return err
 }
 
 // Archive archives a resource.
-func (n *markNamespace) Archive(ctx context.Context, resourceID api.ResourceId) error {
-	_, err := Request(ctx, n.links.wire, bus.MarkArchive, api.MarkArchiveCommand{ResourceId: resourceID})
+func (n *markNamespace) Archive(ctx context.Context, resourceID api.ResourceId, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.MarkArchive, api.MarkArchiveCommand{ResourceId: resourceID, Instrument: instrument})
 	return err
 }
 
 // Unarchive brings an archived resource back.
-func (n *markNamespace) Unarchive(ctx context.Context, resourceID api.ResourceId) error {
-	_, err := Request(ctx, n.links.wire, bus.MarkUnarchive, api.MarkUnarchiveCommand{ResourceId: resourceID})
+func (n *markNamespace) Unarchive(ctx context.Context, resourceID api.ResourceId, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.MarkUnarchive, api.MarkUnarchiveCommand{ResourceId: resourceID, Instrument: instrument})
 	return err
 }
 
 // UpdateEntityTypes replaces a resource's own entity types: current is what
 // it has now, updated the whole set it is to have.
-func (n *markNamespace) UpdateEntityTypes(ctx context.Context, resourceID api.ResourceId, current, updated []string) error {
-	_, err := Request(ctx, n.links.wire, bus.MarkUpdateEntityTypes, api.MarkUpdateEntityTypesCommand{ResourceId: resourceID, CurrentEntityTypes: current, UpdatedEntityTypes: updated})
+func (n *markNamespace) UpdateEntityTypes(ctx context.Context, resourceID api.ResourceId, current, updated []string, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.MarkUpdateEntityTypes, api.MarkUpdateEntityTypesCommand{ResourceId: resourceID, CurrentEntityTypes: current, UpdatedEntityTypes: updated, Instrument: instrument})
 	return err
 }
 

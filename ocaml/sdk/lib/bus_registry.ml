@@ -846,7 +846,7 @@ module Channels = struct
       name = "principal:profile";
       payload = Component "PrincipalProfileCommand";
       delivery = Some Passing;
-      emittable = true;
+      emittable = false;
       audience = Some Declared;
       in_process = false;
     }
@@ -2086,7 +2086,7 @@ module Channels = struct
       name = "session:joined";
       payload = Component "SessionJoinedEvent";
       delivery = Some Passing;
-      emittable = true;
+      emittable = false;
       audience = Some Everyone;
       in_process = false;
     }
@@ -2096,7 +2096,7 @@ module Channels = struct
       name = "session:left";
       payload = Component "SessionLeftEvent";
       delivery = Some Passing;
-      emittable = true;
+      emittable = false;
       audience = Some Everyone;
       in_process = false;
     }
@@ -2936,7 +2936,7 @@ let channel_schemas =
     ("frame:tag-schema-add-ok", None);
     ("frame:tag-schema-add-failed", Some "CommandError");
     ("principal:profiled", None);
-    ("principal:profile", Some "PrincipalProfileCommand");
+    ("principal:profile", None);
     ("mark:requested", Some "MarkRequestedEvent");
     ("mark:submit", Some "MarkSubmitEvent");
     ("mark:delegate-timeout", None);
@@ -3066,6 +3066,6 @@ let channel_schemas =
     ("smelt:rebuild-anchors-ok", None);
     ("smelt:rebuild-anchors-failed", None);
     ("bus:resume-gap", None);
-    ("session:joined", Some "SessionJoinedEvent");
-    ("session:left", Some "SessionLeftEvent");
+    ("session:joined", None);
+    ("session:left", None);
   ]

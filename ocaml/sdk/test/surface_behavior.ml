@@ -82,9 +82,10 @@ let seen : Surface.item_via -> seen = function
       Over_http operation
 
 (* The form [body] carries what an upload [sends]: each text under its own
-   name, the bytes of its file, and those of each further one, with what the
-   upload states of them. *)
+   name, any other member as its JSON text, the bytes of its file, and those of
+   each further one, with what the upload states of them. *)
 let check_form body sends =
+  let stated = function `String value -> value | value -> json value in
   let part name head value =
     let part = "name=\"" ^ name ^ "\"" ^ head ^ "\r\n\r\n" ^ value ^ "\r\n" in
     let rec contains i =
@@ -111,9 +112,12 @@ let check_form body sends =
                (`List
                   (List.map
                      (fun added ->
-                       `Assoc (List.remove_assoc "content" (fields added)))
+                       `Assoc
+                         (List.map
+                            (fun (name, value) -> (name, text (stated value)))
+                            (List.remove_assoc "content" (fields added))))
                      further)))
-      | name, value -> part name "" (J.to_string value))
+      | name, value -> part name "" (stated value))
     (fields sends)
 
 let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
@@ -228,6 +232,12 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   let strings v = List.map J.to_string (J.to_list v) in
   let resource () = resource_id (field "resourceId" args) in
   let annotation () = annotation_id (field "annotationId" args) in
+  let instrument =
+    given "instrument" (fun used ->
+        List.map
+          (read Models.instrument Records.Instrument.of_model)
+          (J.to_list used))
+  in
   let input descriptor of_model =
     read descriptor of_model (field "input" args)
   in
@@ -246,12 +256,14 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   let invoke () =
     match name with
     | "frame.addEntityType" ->
-        ignore (C.Frame.add_entity_type client (string "type" args))
+        ignore (C.Frame.add_entity_type client ?instrument (string "type" args))
     | "frame.addEntityTypes" ->
-        ignore (C.Frame.add_entity_types client (strings (field "types" args)))
+        ignore
+          (C.Frame.add_entity_types client ?instrument
+             (strings (field "types" args)))
     | "frame.addTagSchema" ->
         ignore
-          (C.Frame.add_tag_schema client
+          (C.Frame.add_tag_schema client ?instrument
              (read Models.tag_schema Records.Tag_schema.of_model
                 (field "schema" args)))
     | "browse.resource" ->
@@ -316,16 +328,17 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "browse.resourceViewed" -> C.Browse.resource_viewed client (resource ())
     | "mark.annotation" ->
         ignore
-          (C.Mark.annotation client
+          (C.Mark.annotation client ?instrument
              (input Models.create_annotation_request
                 Records.Create_annotation_request.of_model))
     | "mark.delete" ->
-        ignore (C.Mark.delete client (resource ()) (annotation ()))
-    | "mark.archive" -> ignore (C.Mark.archive client (resource ()))
-    | "mark.unarchive" -> ignore (C.Mark.unarchive client (resource ()))
+        ignore (C.Mark.delete client ?instrument (resource ()) (annotation ()))
+    | "mark.archive" -> ignore (C.Mark.archive client ?instrument (resource ()))
+    | "mark.unarchive" ->
+        ignore (C.Mark.unarchive client ?instrument (resource ()))
     | "mark.updateEntityTypes" ->
         ignore
-          (C.Mark.update_entity_types client (resource ())
+          (C.Mark.update_entity_types client ?instrument (resource ())
              ~current:(strings (field "current" args))
              ~updated:(strings (field "updated" args)))
     | "mark.request" ->
@@ -343,7 +356,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
              Records.Resource_error_event.of_model)
     | "bind.body" ->
         ignore
-          (C.Bind.body client (resource ()) (annotation ())
+          (C.Bind.body client ?instrument (resource ()) (annotation ())
              (List.map
                 (read Models.bind_body_operation
                    Records.Bind_body_operation.of_model)

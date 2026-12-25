@@ -44,6 +44,10 @@ type Members<Field extends string, Request> = {
   ) => string | readonly FilePart[] | undefined;
 };
 
+/** A list or an object that a form carries as JSON text, where the upload states it. */
+const asJson = (stated: object | undefined): string | undefined =>
+  stated && JSON.stringify(stated, refuseNonFinite);
+
 /** What an upload states of a file beside the display, each member as text. */
 const REPRESENTATION_FIELDS: {
   readonly [field in RepresentationField]: (
@@ -54,6 +58,7 @@ const REPRESENTATION_FIELDS: {
   rel: (request) => request.rel,
   storageUri: (request) => request.storageUri,
   language: (request) => request.language || undefined,
+  instrument: (request) => asJson(request.instrument),
 };
 
 const REPRESENTATION_FORM: Members<
@@ -79,14 +84,8 @@ const RESOURCE_FORM: Members<ResourceUploadField, PutBinaryRequest> = {
   sourceResourceId: (request) =>
     request.sourceResourceId ? String(request.sourceResourceId) : undefined,
   generationPrompt: (request) => request.generationPrompt || undefined,
-  originatedFrom: (request) =>
-    request.originatedFrom
-      ? JSON.stringify(request.originatedFrom, refuseNonFinite)
-      : undefined,
-  generator: (request) =>
-    request.generator
-      ? JSON.stringify(request.generator, refuseNonFinite)
-      : undefined,
+  originatedFrom: (request) => asJson(request.originatedFrom),
+  instrument: (request) => asJson(request.instrument),
   jobId: (request) => request.jobId || undefined,
   cloneToken: (request) => request.cloneToken || undefined,
   archiveOriginal: (request) =>

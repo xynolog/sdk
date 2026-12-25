@@ -8,14 +8,14 @@ import Streaming (Of, Stream)
 import Xynolog.Internal.Bus (Heard)
 import Xynolog.Internal.Cache (Query)
 import Xynolog.Internal.Running (Running)
-import Xynolog.Types (AddRepresentationResponse, AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponse, GetResourceResponse, HealthResponse, Job, JobCompleteCommand, JobConclusion, JobEvent, JobFailCommand, JobId, JobListRequest, JobListResponse, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, PutRepresentationRequest, ReferencedByFilters, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
+import Xynolog.Types (AddRepresentationResponse, AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponse, GetResourceResponse, HealthResponse, Instrument, Job, JobCompleteCommand, JobConclusion, JobEvent, JobFailCommand, JobId, JobListRequest, JobListResponse, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, PutRepresentationRequest, ReferencedByFilters, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
 import Xynolog.Worker (Claims)
 
-type FrameNamespaceAddEntityType = Text -> IO ()
+type FrameNamespaceAddEntityType = Text -> Maybe [Instrument] -> IO ()
 
-type FrameNamespaceAddEntityTypes = [Text] -> IO ()
+type FrameNamespaceAddEntityTypes = [Text] -> Maybe [Instrument] -> IO ()
 
-type FrameNamespaceAddTagSchema = TagSchema -> IO ()
+type FrameNamespaceAddTagSchema = TagSchema -> Maybe [Instrument] -> IO ()
 
 type BrowseNamespaceResource = ResourceId -> Query ResourceDescriptor
 
@@ -57,15 +57,15 @@ type BrowseNamespaceOpenResource = ResourceId -> STM ()
 
 type BrowseNamespaceResourceViewed = ResourceId -> STM ()
 
-type MarkNamespaceAnnotation = CreateAnnotationRequest -> IO MarkCreateOkResponse
+type MarkNamespaceAnnotation = CreateAnnotationRequest -> Maybe [Instrument] -> IO MarkCreateOkResponse
 
-type MarkNamespaceDelete = ResourceId -> AnnotationId -> IO ()
+type MarkNamespaceDelete = ResourceId -> AnnotationId -> Maybe [Instrument] -> IO ()
 
-type MarkNamespaceArchive = ResourceId -> IO ()
+type MarkNamespaceArchive = ResourceId -> Maybe [Instrument] -> IO ()
 
-type MarkNamespaceUnarchive = ResourceId -> IO ()
+type MarkNamespaceUnarchive = ResourceId -> Maybe [Instrument] -> IO ()
 
-type MarkNamespaceUpdateEntityTypes = ResourceId -> [Text] -> [Text] -> IO ()
+type MarkNamespaceUpdateEntityTypes = ResourceId -> [Text] -> [Text] -> Maybe [Instrument] -> IO ()
 
 type MarkNamespaceDelegate = ResourceId -> MarkJobParams -> IO (Running (JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
 
@@ -75,7 +75,7 @@ type MarkNamespaceSubmit = MarkSubmitEvent -> STM ()
 
 type MarkNamespaceReportDeleteError = ResourceErrorEvent -> STM ()
 
-type BindNamespaceBody = ResourceId -> AnnotationId -> [BindBodyOperation] -> IO ()
+type BindNamespaceBody = ResourceId -> AnnotationId -> [BindBodyOperation] -> Maybe [Instrument] -> IO ()
 
 type BindNamespaceInitiate = BindInitiateCommand -> STM ()
 

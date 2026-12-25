@@ -92,9 +92,9 @@ withAnswers fixtures answerOverride action = do
             readAll >>= atomically . putTMVar captured
           atomically (takeTMVar captured)
       -- A file beside the display: its bytes, and what is stated of it.
-      added (PutRepresentationRequest file format rel storageUri language) = do
+      added (PutRepresentationRequest file format rel storageUri language instrument) = do
         bytes <- bytesOf file
-        pure (bytes, ["format" .= format, "rel" .= rel, "storageUri" .= storageUri] <> stating "language" language)
+        pure (bytes, ["format" .= format, "rel" .= rel, "storageUri" .= storageUri] <> stating "language" language <> stating "instrument" instrument)
       uploading :: (UploadProgress -> IO ()) -> Integer -> ResourceId -> answer -> IO answer
       uploading progress size identity answer = do
         progress (UploadProgressStarted (MkUploadProgressStarted UploadProgressStartedPhaseStarted (Just size)))
@@ -104,7 +104,7 @@ withAnswers fixtures answerOverride action = do
       sizeOf = toInteger . Bytes.length
       contents =
         Content.ContentTransport
-          ( \(PutBinaryRequest name file format storageUri language representations entityTypes sourceAnnotation sourceResource generationPrompt originatedFrom generator job isDraft token archiveOriginal) progress -> do
+          ( \(PutBinaryRequest name file format storageUri language representations entityTypes sourceAnnotation sourceResource generationPrompt originatedFrom instrument job isDraft token archiveOriginal) progress -> do
               bytes <- bytesOf file
               further <- traverse (traverse added) representations
               record
@@ -117,7 +117,7 @@ withAnswers fixtures answerOverride action = do
                     <> stating "sourceResourceId" sourceResource
                     <> stating "generationPrompt" generationPrompt
                     <> stating "originatedFrom" originatedFrom
-                    <> stating "generator" generator
+                    <> stating "instrument" instrument
                     <> stating "jobId" job
                     <> stating "isDraft" isDraft
                     <> stating "cloneToken" token
@@ -290,14 +290,14 @@ runCase fixtures namespace member via row = do
 
 invoke :: Rig -> Text -> Text -> Value -> IO ()
 invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
-  ("frame", "addEntityType") -> field "type" args >>= void . Frame.addEntityType (Client.frame client)
-  ("frame", "addEntityTypes") -> field "types" args >>= void . Frame.addEntityTypes (Client.frame client)
-  ("frame", "addTagSchema") -> field "schema" args >>= void . Frame.addTagSchema (Client.frame client)
+  ("frame", "addEntityType") -> field "type" args >>= doneWith . Frame.addEntityType (Client.frame client)
+  ("frame", "addEntityTypes") -> field "types" args >>= doneWith . Frame.addEntityTypes (Client.frame client)
+  ("frame", "addTagSchema") -> field "schema" args >>= doneWith . Frame.addTagSchema (Client.frame client)
   ("bind", "body") -> do
     resource <- field "resourceId" args
     annotation <- field "annotationId" args
     operations <- field "operations" args
-    void $ Bind.body (Client.bind client) resource annotation operations
+    doneWith (Bind.body (Client.bind client) resource annotation operations)
   ("bind", "initiate") -> field "input" args >>= atomically . Bind.initiate (Client.bind client)
   ("bind", "reportBodyError") -> field "input" args >>= atomically . Bind.reportBodyError (Client.bind client)
   ("beckon", "attention") -> do
@@ -374,18 +374,18 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     text <- field "search" args
     filters <- optional "filters" args
     void (Cache.fresh (Match.resources (Client.match client) text filters))
-  ("mark", "annotation") -> field "input" args >>= void . Mark.annotation (Client.mark client)
+  ("mark", "annotation") -> field "input" args >>= doneWith . Mark.annotation (Client.mark client)
   ("mark", "delete") -> do
     identity <- field "resourceId" args
     mark <- field "annotationId" args
-    void (Mark.delete (Client.mark client) identity mark)
-  ("mark", "archive") -> field "resourceId" args >>= void . Mark.archive (Client.mark client)
-  ("mark", "unarchive") -> field "resourceId" args >>= void . Mark.unarchive (Client.mark client)
+    doneWith (Mark.delete (Client.mark client) identity mark)
+  ("mark", "archive") -> field "resourceId" args >>= doneWith . Mark.archive (Client.mark client)
+  ("mark", "unarchive") -> field "resourceId" args >>= doneWith . Mark.unarchive (Client.mark client)
   ("mark", "updateEntityTypes") -> do
     identity <- field "resourceId" args
     current <- field "current" args
     updated <- field "updated" args
-    void (Mark.updateEntityTypes (Client.mark client) identity current updated)
+    doneWith (Mark.updateEntityTypes (Client.mark client) identity current updated)
   ("mark", "delegate") -> do
     identity <- field "resourceId" args
     params <- field "params" args
@@ -413,7 +413,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
         <*> optional "sourceResourceId" input
         <*> optional "generationPrompt" input
         <*> optional "originatedFrom" input
-        <*> optional "generator" input
+        <*> optional "instrument" input
         <*> optional "jobId" input
         <*> optional "isDraft" input
         <*> optional "cloneToken" input
@@ -451,6 +451,9 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("system", "status") -> system >>= void . System.status
   _ -> ioError (userError ("no surface behavior reader for " ++ T.unpack namespace ++ "." ++ T.unpack member))
   where
+    -- A method that takes last what it was done with, given what the case states.
+    doneWith :: (Maybe [Instrument] -> IO result) -> IO ()
+    doneWith method = optional "instrument" args >>= void . method
     counted result = require "wire subscriber count was lost" (result == Just 37)
     auth = maybe (ioError (userError "missing auth namespace")) pure (Client.auth client)
     system = maybe (ioError (userError "missing system namespace")) pure (Client.system client)
@@ -461,6 +464,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
         <*> field "rel" input
         <*> field "storageUri" input
         <*> optional "language" input
+        <*> optional "instrument" input
 
 readEvent :: Client.Client -> Text -> IO () -> IO Value
 readEvent client member ready = case member of
@@ -517,7 +521,8 @@ addedFileCase fixtures = withAnswers fixtures Nothing $ \(Rig client _ _ _) -> d
           putRepresentationRequestFormat = "text/plain",
           putRepresentationRequestRel = AddedRepresentationRoleOther,
           putRepresentationRequestStorageUri = "file://a.txt",
-          putRepresentationRequestLanguage = Just "en"
+          putRepresentationRequestLanguage = Just "en",
+          putRepresentationRequestInstrument = Nothing
         }
   reports :> answer <- Running.withReports adding Stream.toList
   require

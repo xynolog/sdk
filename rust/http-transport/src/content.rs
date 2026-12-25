@@ -105,25 +105,30 @@ fn stated(value: Option<&str>) -> Option<String> {
 
 /// What an upload of a resource sends as `member`. Every member of
 /// `ResourceUpload` is named, so one it gains or loses does not compile.
-fn resource_parts(request: &PutBinaryRequest, member: ResourceUploadField) -> Vec<Part> {
+fn resource_parts(
+    request: &PutBinaryRequest,
+    member: ResourceUploadField,
+) -> Result<Vec<Part>, TransportError> {
     let further = request.representations.as_deref().unwrap_or_default();
     let text = match member {
         ResourceUploadField::File => {
-            return vec![Part::File {
+            return Ok(vec![Part::File {
                 filename: request.name.clone(),
                 format: request.format.clone(),
                 source: request.file.clone(),
-            }];
+            }]);
         }
-        ResourceUploadField::Representation => return further.iter().map(further_file).collect(),
-        ResourceUploadField::RepresentationFields => (!further.is_empty()).then(|| {
-            written(
-                &further
-                    .iter()
-                    .map(representation_fields)
-                    .collect::<Vec<_>>(),
-            )
-        }),
+        ResourceUploadField::Representation => {
+            return Ok(further.iter().map(further_file).collect());
+        }
+        ResourceUploadField::RepresentationFields if further.is_empty() => None,
+        ResourceUploadField::RepresentationFields => {
+            let fields = further
+                .iter()
+                .map(representation_fields)
+                .collect::<Result<Vec<_>, _>>()?;
+            Some(written(&fields)?)
+        }
         ResourceUploadField::Name => Some(request.name.clone()),
         ResourceUploadField::Format => Some(request.format.clone()),
         ResourceUploadField::StorageUri => Some(request.storage_uri.clone()),
@@ -132,7 +137,8 @@ fn resource_parts(request: &PutBinaryRequest, member: ResourceUploadField) -> Ve
             .entity_types
             .as_ref()
             .filter(|entity_types| !entity_types.is_empty())
-            .map(written),
+            .map(written)
+            .transpose()?,
         ResourceUploadField::SourceAnnotationId => stated(
             request
                 .source_annotation_id
@@ -143,8 +149,10 @@ fn resource_parts(request: &PutBinaryRequest, member: ResourceUploadField) -> Ve
             stated(request.source_resource_id.as_ref().map(ResourceId::as_str))
         }
         ResourceUploadField::GenerationPrompt => stated(request.generation_prompt.as_deref()),
-        ResourceUploadField::OriginatedFrom => request.originated_from.as_ref().map(written),
-        ResourceUploadField::Generator => request.generator.as_ref().map(written),
+        ResourceUploadField::OriginatedFrom => {
+            request.originated_from.as_ref().map(written).transpose()?
+        }
+        ResourceUploadField::Instrument => request.instrument.as_ref().map(written).transpose()?,
         ResourceUploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
         ResourceUploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
         ResourceUploadField::CloneToken => stated(request.clone_token.as_deref()),
@@ -152,7 +160,7 @@ fn resource_parts(request: &PutBinaryRequest, member: ResourceUploadField) -> Ve
             request.archive_original.map(|value| value.to_string())
         }
     };
-    text.map(Part::Text).into_iter().collect()
+    Ok(text.map(Part::Text).into_iter().collect())
 }
 
 /// What an upload of one more file of a resource sends as `member`. Every
@@ -161,15 +169,18 @@ fn resource_parts(request: &PutBinaryRequest, member: ResourceUploadField) -> Ve
 fn representation_parts(
     request: &PutRepresentationRequest,
     member: RepresentationUploadField,
-) -> Vec<Part> {
+) -> Result<Vec<Part>, TransportError> {
     let text = match member {
-        RepresentationUploadField::File => return vec![further_file(request)],
+        RepresentationUploadField::File => return Ok(vec![further_file(request)]),
         RepresentationUploadField::Format => Some(request.format.clone()),
         RepresentationUploadField::Rel => Some(request.rel.as_str().to_owned()),
         RepresentationUploadField::StorageUri => Some(request.storage_uri.clone()),
         RepresentationUploadField::Language => stated(request.language.as_deref()),
+        RepresentationUploadField::Instrument => {
+            request.instrument.as_ref().map(written).transpose()?
+        }
     };
-    text.map(Part::Text).into_iter().collect()
+    Ok(text.map(Part::Text).into_iter().collect())
 }
 
 /// The part a further file of a resource is sent as. The upload names no
@@ -190,29 +201,35 @@ fn further_file(request: &PutRepresentationRequest) -> Part {
 /// the file's own part. Every member of the request and of
 /// `RepresentationFields` is named, so one either gains or loses does not
 /// compile.
-fn representation_fields(request: &PutRepresentationRequest) -> RepresentationFields {
+fn representation_fields(
+    request: &PutRepresentationRequest,
+) -> Result<RepresentationFields, TransportError> {
     let PutRepresentationRequest {
         file: _,
         format,
         rel,
         storage_uri,
         language,
+        instrument,
     } = request;
-    RepresentationFields {
+    Ok(RepresentationFields {
         format: format.clone(),
         rel: *rel,
         storage_uri: storage_uri.clone(),
         language: stated(language.as_deref()),
-    }
+        instrument: instrument.as_ref().map(written).transpose()?,
+    })
 }
 
 /// A field's value as JSON text, each number in it written as every Xynolog
-/// SDK writes one.
-fn written(value: &impl serde::Serialize) -> String {
-    match json_number::to_string(value) {
-        Ok(written) => written,
-        Err(refused) => unreachable!("a field's value is written as JSON: {refused}"),
-    }
+/// SDK writes one. A value that holds a NaN or an infinity has none.
+fn written(value: &impl serde::Serialize) -> Result<String, TransportError> {
+    json_number::to_string(value).map_err(|refused| {
+        TransportError::without_response(
+            format!("an upload that does not serialize: {refused}"),
+            TransportErrorCode::Error,
+        )
+    })
 }
 
 /// `text` as a part's header states it: what would end the value, or the
@@ -261,28 +278,32 @@ impl Drop for Lent {
 impl Form {
     fn of_resource(request: &PutBinaryRequest) -> Result<Form, TransportError> {
         Form::of(ResourceUploadField::ALL.map(|member| {
-            (
+            Ok((
                 member.name(),
                 member.required(),
-                resource_parts(request, member),
-            )
+                resource_parts(request, member)?,
+            ))
         }))
     }
 
     fn of_representation(request: &PutRepresentationRequest) -> Result<Form, TransportError> {
         Form::of(RepresentationUploadField::ALL.map(|member| {
-            (
+            Ok((
                 member.name(),
                 member.required(),
-                representation_parts(request, member),
-            )
+                representation_parts(request, member)?,
+            ))
         }))
     }
 
     /// The texts every upload sends, then the other members, each in the
-    /// order given. A file whose format holds a line break makes no form: the
-    /// rest of its format would head its part as a line of its own.
-    fn of(members: impl IntoIterator<Item = Member>) -> Result<Form, TransportError> {
+    /// order given. A member with no JSON text makes no form, and neither
+    /// does a file whose format holds a line break: the rest of its format
+    /// would head its part as a line of its own.
+    fn of(
+        members: impl IntoIterator<Item = Result<Member, TransportError>>,
+    ) -> Result<Form, TransportError> {
+        let members = members.into_iter().collect::<Result<Vec<_>, _>>()?;
         let (first, others): (Vec<Member>, Vec<Member>) =
             members.into_iter().partition(|(_, required, parts)| {
                 *required && parts.iter().all(|part| matches!(part, Part::Text(_)))
@@ -749,7 +770,7 @@ mod tests {
     use super::*;
     use xynolog::testing::as_id;
     use xynolog::types::{
-        AddedRepresentationRole, Agent, AgentSoftware, ByteSource, OneOrMoreAgents, OriginLearned,
+        AddedRepresentationRole, ByteSource, Instrument, InstrumentSettingsValue, OriginLearned,
         ResourceOrigin, byte_source_of,
     };
 
@@ -769,7 +790,7 @@ mod tests {
                 address: "https://example.org/pictures?name=a".to_owned(),
                 learned: OriginLearned::Given,
             }),
-            generator: None,
+            instrument: None,
             job_id: Some(as_id("job-1")),
             is_draft: Some(true),
             clone_token: None,
@@ -946,23 +967,70 @@ mod tests {
         );
     }
 
+    /// The text `form` sends as its member `name`, or none when it sends no
+    /// such member.
+    fn field(form: &Form, name: &str) -> Option<String> {
+        let mut whole: Vec<u8> = Vec::new();
+        for (before, _) in &form.files {
+            whole.extend_from_slice(before);
+        }
+        whole.extend_from_slice(&form.after);
+        let whole = String::from_utf8(whole).expect("text");
+        let (_, rest) = whole.split_once(&format!("name=\"{name}\"\r\n\r\n"))?;
+        let (value, _) = rest.split_once("\r\n--").expect("the part ends");
+        Some(value.to_owned())
+    }
+
+    /// The display, each further file and a file added to a resource say what
+    /// each was made with, in a field that is the JSON text of what was
+    /// given: an empty list is sent as one, and nothing given sends no field.
+    /// Its numbers are written as every Xynolog SDK writes one.
     #[test]
-    fn a_generators_numbers_are_written_as_every_sdk_writes_one() {
-        let parameters = json!({ "temperature": 1e-6, "topP": -0.0 });
-        let generator = AgentSoftware {
-            parameters: parameters.as_object().cloned(),
-            ..AgentSoftware::new()
-        };
-        let mut generated = request();
-        generated.generator = Some(OneOrMoreAgents::Agent(Agent::AgentSoftware(generator)));
-        let form = Form::of_resource(&generated).expect("a form");
-        let after = text(&form.after);
-        assert!(
-            after.contains(
-                "name=\"generator\"\r\n\r\n{\"@type\":\"Software\",\"parameters\":{\"temperature\":0.000001,\"topP\":0}}\r\n"
+    fn an_upload_says_what_each_file_was_made_with_as_it_was_given_or_says_nothing() {
+        let model = Instrument {
+            provider: Some("ollama".to_owned()),
+            settings: Some(
+                [("maxTokens", 512.0), ("temperature", 1e-6), ("topP", -0.0)]
+                    .map(|(name, set)| (name.to_owned(), InstrumentSettingsValue::Number(set)))
+                    .into(),
             ),
-            "{after}"
+            ..Instrument::new("gemma3:27b")
+        };
+        let of_the_model = concat!(
+            r#"[{"name":"gemma3:27b","provider":"ollama","#,
+            r#""settings":{"maxTokens":512,"temperature":0.000001,"topP":0}}]"#
         );
+        let given = [
+            (None, None),
+            (Some(Vec::new()), Some("[]")),
+            (Some(vec![model]), Some(of_the_model)),
+        ];
+        for (of_the_display, display_text) in &given {
+            for (of_a_file, file_text) in &given {
+                let [drawing, words] = further_files().try_into().expect("two files");
+                let words = PutRepresentationRequest {
+                    instrument: of_a_file.clone(),
+                    ..words
+                };
+                let added = Form::of_representation(&words).expect("a form");
+                assert_eq!(field(&added, "instrument").as_deref(), *file_text);
+
+                let form = Form::of_resource(&PutBinaryRequest {
+                    instrument: of_the_display.clone(),
+                    representations: Some(vec![drawing, words]),
+                    ..request()
+                })
+                .expect("a form");
+                assert_eq!(field(&form, "instrument").as_deref(), *display_text);
+                let fields = field(&form, "representationFields").expect("two files' fields");
+                let fields: Value = serde_json::from_str(&fields).expect("JSON");
+                assert_eq!(fields[0].get("instrument"), None, "{fields}");
+                assert_eq!(
+                    fields[1].get("instrument"),
+                    file_text.map(Value::from).as_ref()
+                );
+            }
+        }
     }
 
     /// The length of the body `form` sends when it is stated, the body, and

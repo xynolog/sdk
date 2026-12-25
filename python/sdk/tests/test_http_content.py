@@ -33,9 +33,9 @@ from xynolog.identifiers import AnnotationId, JobId, ResourceId
 from xynolog.transport import ContentTransport, Upload, UploadProgress, byte_source_of
 from xynolog.types import (
     AddRepresentationResponse,
-    AgentSoftware,
     ByteSource,
     CreateResourceResponse,
+    Instrument,
     ProducedBytes,
     PutBinaryRequest,
     PutRepresentationRequest,
@@ -74,7 +74,12 @@ def test_an_upload_names_every_field_its_form_has_and_no_other() -> None:
 
 def a_representation_of_every_member() -> PutRepresentationRequest:
     return PutRepresentationRequest(
-        file=byte_source_of(WORDS), format="text/plain", rel="other", storage_uri='file://uploads/a "quoted"\r\nplace.txt', language="es"
+        file=byte_source_of(WORDS),
+        format="text/plain",
+        rel="other",
+        storage_uri='file://uploads/a "quoted"\r\nplace.txt',
+        language="es",
+        instrument=[Instrument(name="Apple Pencil")],
     )
 
 
@@ -91,7 +96,10 @@ def an_upload_of_every_member() -> PutBinaryRequest:
         source_annotation_id=AnnotationId("ann-source"),
         generation_prompt="a prompt",
         originated_from=ResourceOrigin(address="https://example.org/pictures?name=every", learned="given"),
-        generator=AgentSoftware.model_validate({"@type": "Software", "name": "a model"}),
+        instrument=[
+            Instrument(name="gemma3:27b", provider="ollama", settings={"temperature": 0.7, "maxTokens": 500, "stream": False}),
+            Instrument(name="notes-app", version="3.1"),
+        ],
         job_id=JobId("job-1"),
         is_draft=True,
         clone_token="a clone token",
@@ -116,6 +124,8 @@ def test_each_form_carries_every_member_its_upload_can_state() -> None:
     assert set(of_a_representation) == {field.alias or name for name, field in RepresentationUpload.model_fields.items()}
     [described] = json.loads(of_a_resource["representationFields"][0])
     assert set(described) == {field.alias or name for name, field in RepresentationFields.model_fields.items()}
+    # A file added to a resource says in its own form what an entry says of a further one.
+    assert {name: value.decode() for name, (value, _) in of_a_representation.items() if name != "file"} == described
 
 
 def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name() -> None:
@@ -144,14 +154,18 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
         "storageUri": "file://uploads/every-byte.png",
         "language": "en",
         "representationFields": (
-            r'[{"format":"text/plain","rel":"other","storageUri":"file://uploads/a \"quoted\"\r\nplace.txt","language":"es"}]'
+            r'[{"format":"text/plain","rel":"other","storageUri":"file://uploads/a \"quoted\"\r\nplace.txt","language":"es",'
+            r'"instrument":"[{\"name\":\"Apple Pencil\"}]"}]'
         ),
         "entityTypes": '["Person","Place"]',
         "sourceAnnotationId": "ann-source",
         "sourceResourceId": "res-source",
         "generationPrompt": "a prompt",
         "originatedFrom": '{"address":"https://example.org/pictures?name=every","learned":"given"}',
-        "generator": '{"@type":"Software","name":"a model"}',
+        "instrument": (
+            '[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.7,"maxTokens":500,"stream":false}},'
+            '{"name":"notes-app","version":"3.1"}]'
+        ),
         "jobId": "job-1",
         "isDraft": "true",
         "cloneToken": "a clone token",
@@ -195,6 +209,23 @@ def test_a_field_with_nothing_to_say_is_left_out_of_the_form(further: list[PutRe
         )
     )
     assert said == {"name": "n", "format": "text/plain", "storage_uri": "file://n"}
+
+
+@pytest.mark.parametrize(
+    ("instrument", "text"),
+    [([], "[]"), ([Instrument(name="Apple Pencil", provider=None, version="2")], '[{"name":"Apple Pencil","version":"2"}]')],
+    ids=["an empty list", "an option given as None"],
+)
+def test_each_file_says_what_it_was_made_with_as_it_was_given(instrument: list[Instrument], text: str) -> None:
+    strokes = replace(the_strokes(byte_source_of(STROKES)), instrument=instrument)
+    entry = (
+        '{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://uploads/sketch.drawing",'
+        f'"instrument":{json.dumps(text)}}}'
+    )
+    display = {"name": "n", "format": "image/png", "storage_uri": "file://n"}
+    assert form_of(replace(an_upload(), instrument=instrument)) == {**display, "instrument": text}
+    # A further file's own is in its entry, and the display says none of its own for it.
+    assert form_of(replace(an_upload(), representations=[strokes])) == {**display, "representation_fields": f"[{entry}]"}
 
 
 # Half of a UTF-16 pair: a `str` can hold one alone, and UTF-8 has no bytes for it.
