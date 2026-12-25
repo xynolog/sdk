@@ -292,6 +292,10 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["logged", "0", "fields", "what"],
     filled: archivistMessagesLoggedNotAnEventFieldsWhat(path: "{path}", line: "{line}")),
   ServiceTextRow(
+    function: "archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory",
+    table: "archivist/messages.json", place: ["logged", "2", "fields", "directory"],
+    filled: archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory: "{directory}")),
+  ServiceTextRow(
     function: "dispatcherMessagesRefusalsCreateWithoutUser", table: "dispatcher/messages.json",
     place: ["refusals", "0", "message"], filled: dispatcherMessagesRefusalsCreateWithoutUser()),
   ServiceTextRow(

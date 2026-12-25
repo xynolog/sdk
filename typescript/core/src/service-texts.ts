@@ -859,6 +859,20 @@ export function archivistMessagesLoggedNotAnEventFieldsWhat(placeholders: {
 }
 
 /**
+ * The first directory in the life of the process that the storage under it
+ * cannot flush, as the system says with `EINVAL`: `{directory}` is its path.
+ * The Archivist flushes the root when it starts, so each start on such storage
+ * logs this.
+ *
+ * protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+ */
+export function archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(placeholders: {
+  readonly directory: string;
+}): string {
+  return `${placeholders.directory}`;
+}
+
+/**
  * A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on
  * every frame it accepts, so only a frame that reached the bus around it is
  * refused so.

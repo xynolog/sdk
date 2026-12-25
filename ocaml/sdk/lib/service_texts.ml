@@ -614,6 +614,16 @@ let archivist_messages_logged_not_an_event_fields_what ~path ~line =
    counted from 1. protocol/specs/src/archivist/messages.json, \
    /logged/0/fields/what."]
 
+let archivist_messages_logged_directory_not_flushed_fields_directory ~directory
+    =
+  String.concat "" [ directory ]
+[@@ocaml.doc
+  "The first directory in the life of the process that the storage under it \
+   cannot flush, as the system says with `EINVAL`: `\\{directory\\}` is its \
+   path. The Archivist flushes the root when it starts, so each start on such \
+   storage logs this. protocol/specs/src/archivist/messages.json, \
+   /logged/2/fields/directory."]
+
 let dispatcher_messages_refusals_create_without_user () =
   "_userId is required (injected by bus gateway)"
 [@@ocaml.doc

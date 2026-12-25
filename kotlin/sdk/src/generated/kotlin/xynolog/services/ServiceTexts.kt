@@ -230,6 +230,9 @@ public object ServiceTexts {
     /** A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what. */
     public fun archivistMessagesLoggedNotAnEventFieldsWhat(path: String, line: String): String = path + " line " + line + " is not an event"
 
+    /** The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this. protocol/specs/src/archivist/messages.json, /logged/2/fields/directory. */
+    public fun archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory: String): String = directory
+
     /** A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/0/message. */
     public fun dispatcherMessagesRefusalsCreateWithoutUser(): String = "_userId is required (injected by bus gateway)"
 

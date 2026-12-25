@@ -493,6 +493,12 @@ ROWS: Final[tuple[Row, ...]] = (
         filled=service_texts.archivist_messages_logged_not_an_event_fields_what(path="{path}", line="{line}"),
     ),
     Row(
+        function="archivist_messages_logged_directory_not_flushed_fields_directory",
+        table="archivist/messages.json",
+        place=("logged", "2", "fields", "directory"),
+        filled=service_texts.archivist_messages_logged_directory_not_flushed_fields_directory(directory="{directory}"),
+    ),
+    Row(
         function="dispatcher_messages_refusals_create_without_user",
         table="dispatcher/messages.json",
         place=("refusals", "0", "message"),

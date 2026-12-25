@@ -562,6 +562,13 @@ var rows = []row{
 		filled:   ArchivistMessagesLoggedNotAnEventFieldsWhat("{path}", "{line}"),
 	},
 	{
+		function: "ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory",
+		file:     "archivist/messages.json",
+		table:    servicetables.ArchivistMessages,
+		place:    []string{"logged", "2", "fields", "directory"},
+		filled:   ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory("{directory}"),
+	},
+	{
 		function: "DispatcherMessagesRefusalsCreateWithoutUser",
 		file:     "dispatcher/messages.json",
 		table:    servicetables.DispatcherMessages,

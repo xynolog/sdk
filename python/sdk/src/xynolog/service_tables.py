@@ -387,6 +387,12 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     'erated-not-linked","level":"warn","situation":"A generated resource recorded, wh'
     'ose link from the annotation it was generated for could not be recorded.","messa'
     'ge":"A generated resource was not linked from its annotation","fields":{}},{"nam'
+    'e":"directory-not-flushed","level":"warn","situation":"The first directory in th'
+    "e life of the process that the storage under it cannot flush, as the system says"
+    " with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when i"
+    't starts, so each start on such storage logs this.","message":"This storage cann'
+    "ot flush a directory: a power cut may take files made shortly before it, new res"
+    'ources and their history among them","fields":{"directory":"{directory}"}},{"nam'
     'e":"completion-of-another-verb","level":"warn","situation":"A `job:complete` who'
     "se `jobType` is not the one the stream records for the job, which is not recorde"
     'd.","message":"job:complete of another verb than the job\'s","fields":{}}]}'
