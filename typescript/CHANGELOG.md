@@ -117,9 +117,10 @@ the coming release's, and gathers its changes as they land.
   `citationsDropped`, those the model wrote that were not (protocol#271). A
   worker that completes a `yield` job states both, and a completion without
   them is refused.
-- **Breaking:** the interface `JobNamespace` has `conclude$` and `list`, which a
-  class of a caller's own that implements it must have too. `job:cancelled` is
-  a `PersistedEventType`, so a `switch` that must name each needs a case for it.
+- **Breaking:** the interface `JobNamespace` has `announce$`, `conclude$` and
+  `list`, which a class of a caller's own that implements it must have too.
+  `job:cancelled` is a `PersistedEventType`, so a `switch` that must name each
+  needs a case for it.
 - **Breaking:** the `rel` of a `Representation` says only what the file is for:
   `display`, `source`, `thumbnail`, `preview`, `optimized`, `anchored-text` or
   `other` (protocol#277). `original` and `derived` are gone.

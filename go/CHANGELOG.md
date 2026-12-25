@@ -114,8 +114,8 @@ the coming release's, and gathers its changes as they land.
   its `CitationsDropped`, those the model wrote that were not (protocol#271). A
   worker that completes a `yield` job states both, and a completion without
   them is refused.
-- **Breaking:** the interface `JobNamespace` has `Conclude` and `List`, which a
-  type of a caller's own that implements it must have too.
+- **Breaking:** the interface `JobNamespace` has `Announce`, `Conclude` and
+  `List`, which a type of a caller's own that implements it must have too.
 - **Breaking:** a representation's `Rel` says only what it is for
   (protocol#277): `display`, what a client shows, which every resource has one
   of, `source`, what the display was made from, `thumbnail`, `preview`,
