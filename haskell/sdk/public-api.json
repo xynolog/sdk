@@ -124,7 +124,7 @@
     "generated/Xynolog/Internal/Generated/Models/CacheStatus.hs": "ac6628a7c5fb6aaeea3176e0c168ac7fef660e6e7f3c7ebf2ea6a0d1351b959d",
     "generated/Xynolog/Internal/Generated/Models/Cancelled.hs": "433d3e1a06b107dc168c9dbae73a31da4012b5555de37e10a92e225d9f2d1320",
     "generated/Xynolog/Internal/Generated/Models/CancelledJobConclusion.hs": "d5d24e0406b5aac80fc8590e1d33a3cafd3f72e04efea4941daea5aba5f88ba6",
-    "generated/Xynolog/Internal/Generated/Models/ChannelName.hs": "00c83e1f3f4d8590fe0f83c31f76d01cee72a16cb354fae71666ab677afbe498",
+    "generated/Xynolog/Internal/Generated/Models/ChannelName.hs": "2a8a76b24f88183e5a90dea827c87a2bfc38e19b63bd39e9a6552f670d210659",
     "generated/Xynolog/Internal/Generated/Models/ClaimOptions.hs": "6b42e6317ecf75c049198ea3a9ef52d6e8c0fa19f10773a345a0dec8f4b10bca",
     "generated/Xynolog/Internal/Generated/Models/ClaimRefusal.hs": "c300f190cf5c3dbb1f0adf2250fc80f3c2dd4f4e77fd50ae34f3d39360c89010",
     "generated/Xynolog/Internal/Generated/Models/ClientConnectionStates.hs": "fa99f0062684f9397a80858923bb98e6ce9ebbde0be344ed838c348858195e98",
@@ -274,6 +274,7 @@
     "generated/Xynolog/Internal/Generated/Models/Issuer.hs": "b228de05b0e77e3aee0c48003cbbc9ba92e0fadcab8ccbf5738ea1626b8cad1e",
     "generated/Xynolog/Internal/Generated/Models/JanusGraphConfig.hs": "3722dc5f83c92b0d7cbf6ed300c996da846aae7ea52aeb86018d587fc358b1de",
     "generated/Xynolog/Internal/Generated/Models/Job.hs": "069bb3bf328aba40ac916ff43ff29dfcc88f2b39f52e05667f983a18291da8e9",
+    "generated/Xynolog/Internal/Generated/Models/JobAnnouncement.hs": "5af7722f352fd1413dc5bb9b3635ab94f5eca7c175f64c604b1c815d76329f1d",
     "generated/Xynolog/Internal/Generated/Models/JobAssignCommand.hs": "5f13b8cac830ab11a280929fa14228753664b0aa4cdad28615b3e7230df3e370",
     "generated/Xynolog/Internal/Generated/Models/JobAssignedPayload.hs": "50831d4f4cdee43acf83d4fdd9a2371a8fedfa4b2bf32c9d4e4b686776dc4492",
     "generated/Xynolog/Internal/Generated/Models/JobCancelCommand.hs": "19f7e257b498434b76bc5ff9f6918b6152c8e84e8324c5a78b1de269badcbc2e",
@@ -302,13 +303,14 @@
     "generated/Xynolog/Internal/Generated/Models/JobFailure.hs": "0c5df2f1f881fb6d5ff7c5dc071e45998b785f47c275d365f61c08868583f82b",
     "generated/Xynolog/Internal/Generated/Models/JobFilter.hs": "9aee47bfd8ca7924eb4bd0c46aab4ffbb7590060c305ab01467df69800a57bb7",
     "generated/Xynolog/Internal/Generated/Models/JobId.hs": "66dae47b0ca21032d236013a801c9a0f99518883334e01534411f4e452dd21dd",
-    "generated/Xynolog/Internal/Generated/Models/JobListRequest.hs": "8b35949f1401deca158f5e96e38e4ea94b96014f403ed8f6276629e10553b8f6",
-    "generated/Xynolog/Internal/Generated/Models/JobListResponse.hs": "343f6df9dfce0b80c3df991f3d4dac8b6b88730921da3b8f7d823012829c20e3",
+    "generated/Xynolog/Internal/Generated/Models/JobListRequest.hs": "2342d17bbc3e87ab8ad4d44bfb28208892db6d5bab28dc4b86cdd1af29164c4c",
+    "generated/Xynolog/Internal/Generated/Models/JobListResponse.hs": "ed7b78442d4c5f606e282e40140e5014e407cf2f8535c75bae5922fd84db4470",
     "generated/Xynolog/Internal/Generated/Models/JobListResult.hs": "2cbd8c8fc0691247499122d6477bf345b43de32f4c1e524640ccb2c87d2465a7",
-    "generated/Xynolog/Internal/Generated/Models/JobMetadata.hs": "6c7e6dfcaa7cfcc98f88a2442e6fcf16020f28ead8c2c17957e90fbaff7b476a",
-    "generated/Xynolog/Internal/Generated/Models/JobParams.hs": "e4b01b0f19381cf18c8ef3fdf65408cbb2a16eb7f33d3f8c2cebff02d067648c",
+    "generated/Xynolog/Internal/Generated/Models/JobMetadata.hs": "2bdf87f0b601671704256c8bb284cc5a5bdf286a81bcb6f301bb8c96f77b2519",
+    "generated/Xynolog/Internal/Generated/Models/JobParams.hs": "ed9c8480a839e430a85da4f9e776833f9cd636fa10273caae7d2bb963bd276e9",
     "generated/Xynolog/Internal/Generated/Models/JobPending.hs": "aaeba107a93b774450c2e085361bffd9df2a6528eec084446a850ce91dd754e1",
     "generated/Xynolog/Internal/Generated/Models/JobPollOptions.hs": "22ea97359fa2565a88977a20135b54f72debbb43b139cc99a618ab47137d3ee7",
+    "generated/Xynolog/Internal/Generated/Models/JobPosition.hs": "637b98926b42e5ae6904e18a3bff619e285a28adf8e08e6aec2a44f1a763b2c7",
     "generated/Xynolog/Internal/Generated/Models/JobProgress.hs": "dc1f8f657bd63e56773530b58016f8090f77c48398e83f304be762e0db6d8b28",
     "generated/Xynolog/Internal/Generated/Models/JobProgressAnalyzing.hs": "fa317e0d454af9b1d0e39c9147fbdc67bdd0752f3c81af18e59a5d191de1d235",
     "generated/Xynolog/Internal/Generated/Models/JobProgressAnalyzingTags.hs": "86d58f61717d5c040f112ab66d6b75b562b4f33615372e539e374619df0f5d2d",
@@ -335,6 +337,7 @@
     "generated/Xynolog/Internal/Generated/Models/JobStoredResult.hs": "0bf043fb876859cc1dce8603cb1b2adde1b47bd04cc3bef4593d716a0134289e",
     "generated/Xynolog/Internal/Generated/Models/JobType.hs": "9886099b33fdae25a94641ea84361224183cd4fd26db109b9bea95206dfa678d",
     "generated/Xynolog/Internal/Generated/Models/JobsBudgets.hs": "0d6af9a579543a8dd60f6d4589349c8e731ed09ba9808e448b640add034803da",
+    "generated/Xynolog/Internal/Generated/Models/JobsState.hs": "563d80f22ee63f41116c6ebf302f09a34303289db75b626ceb8518c0490732aa",
     "generated/Xynolog/Internal/Generated/Models/JobsStorage.hs": "0f90186712776e2805a067d16cd6770a0405a9a0dbe1a15ce5fb5dbcdcfacb70",
     "generated/Xynolog/Internal/Generated/Models/KbDescription.hs": "58e757dfce5557a1d18ffdc9b7b893e307fffb8e2f85bca38a6468723fbc7661",
     "generated/Xynolog/Internal/Generated/Models/KbDid.hs": "93413025eb92613c9a93a272dffcf0b5a7db8e5a378285694d7445948c226787",
@@ -581,7 +584,7 @@
     "generated/Xynolog/Internal/Generated/Models/TextualBody.hs": "12a5c472bcaa463040ddf886424b776f59b4450f061a67e116cffab795bb4434",
     "generated/Xynolog/Internal/Generated/Models/TraceCarrier.hs": "2e4b1ff454df0cbaf45d62f911c20fca057b7b5bc6ea7205cc1f2c670fb66091",
     "generated/Xynolog/Internal/Generated/Models/UnitCursor.hs": "d7e9f926425782a3a13a939fd39a6d52726a52a840b8e5d44e1d2ef672040322",
-    "generated/Xynolog/Internal/Generated/Models/UnscopedChannelName.hs": "08d7a4e80febcd373e86a6929e512d4434d0c1e875b52ccbdcd656451c083a32",
+    "generated/Xynolog/Internal/Generated/Models/UnscopedChannelName.hs": "aa593bfe25967d5f1e07c7c30981cb202db6d83e86f2bdb67d7d3762193877f7",
     "generated/Xynolog/Internal/Generated/Models/UpdateAnnotationBodyRequest.hs": "7993b17e05fb1cc86eaf4fe18eb0bbee8522aab6275a61bd45e4a99582aabec0",
     "generated/Xynolog/Internal/Generated/Models/UploadProgress.hs": "cc6e7f0b3469e1a8523f179b654a459d36b15f4d3e531edcdbb3178efdb42990",
     "generated/Xynolog/Internal/Generated/Models/UserAction.hs": "54f641c5baf317b6c377712bdcb2aa339bab995bda997a09f7e2d1377fef65b2",
@@ -626,12 +629,12 @@
     "generated/Xynolog/Internal/Generated/Models/YieldUpdateCommand.hs": "8f891b0ba1f003aa1735ec5c817a69117265725be3407bde01ce786ee257c232",
     "generated/Xynolog/Internal/Generated/Models/YieldUpdateOk.hs": "714af50c5f9dac7850383f8f470f38379369e20b4c0365eb94461bff35b2154b",
     "generated/Xynolog/Internal/Generated/Models/YieldedResource.hs": "34f3b365fd01ccdb5c6ac88dd8c69f92a0c1bb30c6f40176d7931a34711309ec",
-    "generated/Xynolog/Internal/Generated/Namespaces.hs": "6eeb43559aa25a959cc589f2930eababec137db9a1cfc3247aa4fee3acb81fc5",
+    "generated/Xynolog/Internal/Generated/Namespaces.hs": "20369f95a10bdd840f1afd26b4576af8a545234d26e76c9c1f65cf3cb140f188",
     "generated/Xynolog/Internal/Generated/OAuth.hs": "d465af47d90148c06df0f2c76fed0818e7a1159cd2f51267d181d0676a285467",
     "generated/Xynolog/Internal/Generated/OperationFailure.hs": "3d8f07c58ef6e14600e1056802d535efcf44f752da6fe6f34f5652a514a7ce8a",
     "generated/Xynolog/Internal/Generated/OptionDefaults.hs": "4d6950720d47f262b8dd982b6b012b7d0e847b4349341366ab548ccb48e90da2",
     "generated/Xynolog/Internal/Generated/Principals.hs": "02fd2fd7b956e96bcda03bb7685472bf1a029666bf21fe32c1ff3e0ab217ceb9",
-    "generated/Xynolog/Internal/Generated/Required.hs": "350a9d1fac4590196844e01a2d96c0a338a595c9aad85fc74a4d5c07c9275c9a",
+    "generated/Xynolog/Internal/Generated/Required.hs": "bddb9c945265d3cb4118e0f7fb067ebdd181950e506f4865e9cde285cab28e5b",
     "generated/Xynolog/Internal/Generated/ServiceProof.hs": "38c863af259feeb1e7c03c9ac405cb46e586ad86c1439d6c2469b7dd78e4f6f8",
     "generated/Xynolog/Internal/Generated/SessionFactoryOptions.hs": "1378c790f4a48832e1a0a938eb64c8759870e4ebf73f2445e8ba81c354334c45",
     "generated/Xynolog/Internal/Generated/SignInStore.hs": "913cc5244a366c1863e843793db93399e5b8a82fafb3caa3d3e94867cfc55587",
@@ -646,9 +649,9 @@
     "generated/Xynolog/Internal/Generated/WorkerChannels.hs": "3616fa7cf2a1900c242ee740bce64be2c53a5dc8d7d0508ad61baf86f53e44d2",
     "generated/Xynolog/Internal/Generated/xynolog_store_policy.h": "05f8728234c04aa10a332be6897a136086189423d73fb5e650a31dcb456c5f84",
     "generated/Xynolog/McpTools.hs": "c71521da5e60f5160da121b8ce4cb860d6658f2af98d5756fc05c44fda1e322e",
-    "generated/Xynolog/ProtocolData.hs": "9ea3317999e9444db68976c4ad73255627c3b0c1d3abc089791602ec7142597c",
-    "generated/Xynolog/SchemaTexts.hs": "fe1129c4387711bc871a7d9ca4450c0775cd59cf15f3fbeb9168cae5eff167c7",
-    "generated/Xynolog/ServiceTexts.hs": "ceaa98127f8a9b5fcaac7a5db22c2cf8265fca3b59fa72086d8a1397cde867ae",
+    "generated/Xynolog/ProtocolData.hs": "6bd7b46bceb1e51da3da41376620f421eb1064bf23e72a0ececcd780cea09a15",
+    "generated/Xynolog/SchemaTexts.hs": "1a2f4b00ae179ae1a1af0b7b97b40a68f9b44fa6e6fb4aa92a8bb45e930798e3",
+    "generated/Xynolog/ServiceTexts.hs": "a2c1ef16e172913a13121c63d2fa27663b1cd72b74352b2233f168a69e9e8665",
     "internal/Xynolog/Internal/Annotations/Id.hs": "eddc1c1b438c8456cf7274e7a537585cbc4a004c685d2b5eb465427f64c93e00",
     "internal/Xynolog/Internal/Annotations/Pdf.hs": "5072e39c92ed275d86fb6fe41ec610006b65a8f21364aa50bd42ef09b73fb8b6",
     "internal/Xynolog/Internal/Annotations/Spans.hs": "d048dd396f39b4e623d4178f83797135b3c6d1b5498aad27316885773981d820",
@@ -663,7 +666,7 @@
     "internal/Xynolog/Internal/Codec.hs": "e2f7282e301f31e30fbacce6f2dbf1e42e263459e82cdb8020e1a319afebab06",
     "internal/Xynolog/Internal/Coupled.hs": "7baa4022957ea703755384017c2706e6bd48fc2dfc8b35dc9ada22658ac050e5",
     "internal/Xynolog/Internal/DelegatedVerbs.hs": "2685e8f7f647397358e10a5a627c7ad7f2b587257d9c144422b7215664ea2d61",
-    "internal/Xynolog/Internal/Delegation.hs": "f5eac10dea89bee2bb1c1dc77734c848d8445b19c8621aa6c7bbf717ba841b44",
+    "internal/Xynolog/Internal/Delegation.hs": "4e74e3455181ef99b8336085c973ffe4db619626ed5f13620eed7a938d8bf721",
     "internal/Xynolog/Internal/Delivery.hs": "513e7827c6db1b297a160d80cace95e1768aa15db56a9e27e9c515130308b539",
     "internal/Xynolog/Internal/Digest.hs": "3a15236d56a7f9d7522cd60566ba1673653fd541da28f09b879c6df7e104d77f",
     "internal/Xynolog/Internal/Gather.hs": "d85378e6a9a659038480e3df043c4a9f517b57b4b374dc23189b3be0131792d8",
@@ -672,6 +675,7 @@
     "internal/Xynolog/Internal/HttpActor.hs": "963daa59e139a8a3d8658177a9eda5f0769d4221c51a292674f6029a64654d50",
     "internal/Xynolog/Internal/HttpContent.hs": "1c11e4f6d24b7e12911186ffc0175c95316a5c447d7f22b29e12e025f9ad8b03",
     "internal/Xynolog/Internal/Issuer.hs": "cb2723388f03448270c7935276b00da05afda9fd418ca0fcedff4319c2fd5b90",
+    "internal/Xynolog/Internal/Job.hs": "4c9a01efae68b75dfcddb46cbedde371f9200e79ab12e6e09b809bc3fb001957",
     "internal/Xynolog/Internal/Kept.hs": "339bd720c2bcc56a0b9b520a64e45e9d6cf689b875b503090fec59dc2e55e274",
     "internal/Xynolog/Internal/Lifetime.hs": "8aa05d5f71298716125c02c54846fcbc9dfc34f50f85fc43d6ffafdabca804d9",
     "internal/Xynolog/Internal/Local.hs": "44fc7d2adc94209d4882ad6a06b1f78d4976768e1ddca8c19a995a1fb8520d66",
@@ -690,7 +694,7 @@
     "internal/Xynolog/Internal/Running.hs": "7b9941a32d9f8d3d744ad56d819ba8b2683e59b11bbab17ea9ec01d9787bbe4f",
     "internal/Xynolog/Internal/SignIn.hs": "26748f0a0a73fe849bf1cf6b5880019243685f15374cbd6ee1198bbc64aaddf3",
     "internal/Xynolog/Internal/Sse.hs": "a488cc74d5cf8eef2e0f0aa353530b37a4f581ef5ccb0bfb235d0c4c20772dea",
-    "internal/Xynolog/Internal/StateTasks.hs": "13b771268f3fd2f5ec34b19ac2c6a98d43cd153dcf5ea313182f02270adf7fd8",
+    "internal/Xynolog/Internal/StateTasks.hs": "868d4aa438c4ef037aa6ab21dc7c1b26e8862d697927fbdc73d66a63af25c708",
     "internal/Xynolog/Internal/StateValue.hs": "b606d06bc98038a3ac06fc2146b5626933c43e90e07b45686d445b0e33ac29c9",
     "internal/Xynolog/Internal/Stored.hs": "299627a98915b9bef0bef50ff241e7f1070c0155e4dfdbf4804a91f71d741645",
     "internal/Xynolog/Internal/StreamFrame.hs": "32a63689b535d1e8eecc88b0c5ebe3562e772f004868942029ae5763b5a74e89",
@@ -709,7 +713,7 @@
     "src/Xynolog/Browse.hs": "5dd062517450e629a5a3d2ac386e45005ab57333b62f6fde5d1cc825178f3cc1",
     "src/Xynolog/Bus.hs": "bb245096d83ca681ccec2c48d6798fa4bdd29ccfbd2a09c17b85bd95ae23eb2e",
     "src/Xynolog/Cache.hs": "73350831633bee45ccbc25a9f55929d775888a987e6de73e141ff938bd57cbea",
-    "src/Xynolog/Channels.hs": "a14255563af43cd0709efdcf50218e441c9f71ffed119c6063cbb3322def5684",
+    "src/Xynolog/Channels.hs": "481704e74a9bcdd659680aefafbc47d2b68e98427ea43ffacef3681e6f618af7",
     "src/Xynolog/Claims.hs": "890ec782704b0b52cec69c66b224ef8146f738759d5c757c654d6a5c7ecd0204",
     "src/Xynolog/Client.hs": "3304ad38bcdd908a6209b98ea3b59caa22340180f2b6bd9c2e0f6c90c669e9e1",
     "src/Xynolog/ClientAssertion.hs": "005c48b41c7a88d97d4ca368e705575c165bc184f10e75e2a180d42f608865dc",
@@ -729,7 +733,7 @@
     "src/Xynolog/Http/Routes.hs": "e92208b770171a601a3e31e4e0ba08eaeb70bae92d0196bc9c690d2aff9f2442",
     "src/Xynolog/Identity.hs": "0745425b24342394a04d40eaf96c16e27964efb64671dceb1389b98511db7dcf",
     "src/Xynolog/Issuer.hs": "648b807b27ca923fd21ae5340aa8a0ed6d488cc6558b5b21a0a79475d97354e8",
-    "src/Xynolog/Job.hs": "200745a0c246f877a757146a1ea8f63c4d22fc39fb461e10ab0438ce5091294b",
+    "src/Xynolog/Job.hs": "f84f255b1eff0371d0c2e16468b8169f672dfe908972b723098d9dc78b865ec2",
     "src/Xynolog/JobFilter.hs": "5af26e07532e306bbd1ef904aad12a861e8afa8f71b10e5ee005a6947a60a072",
     "src/Xynolog/KnowledgeGraphViews.hs": "a23bfc858d4ab7c62eef63309706dd12ee139c8068e1d79c3a3e0d576855a5d2",
     "src/Xynolog/Mark.hs": "3039d9baa578700b451abe82f447d497c8310b768041f0802a3fe361a31182cb",
@@ -745,7 +749,7 @@
     "src/Xynolog/Retry.hs": "fbf4dda71b99dd6476b15f030981b1341593a89c6f0a59f55faa4767fb51b14d",
     "src/Xynolog/Running.hs": "a4be3104795d2ceb80a50b15573fe99ce7227355e44a9364a5f562acf79c6bce",
     "src/Xynolog/ServiceEnvironment.hs": "6744664ed27f8277cccebc9f4f2e8cb3bc8ae9b24cc9a851bb2dda01c7c3c5af",
-    "src/Xynolog/ServiceTables.hs": "a3d6571629c225502764ee96cec2a472d4791faf084f3ac83ad7a24194accc11",
+    "src/Xynolog/ServiceTables.hs": "9dfca2ef88194f387891410bd749460315d21fa08b5f43705a10152afd283b0b",
     "src/Xynolog/ServiceToken.hs": "8988d4ca2c986b73958309a8bf5cea376d98ca1c12072f0bd07205c0e3d5dae2",
     "src/Xynolog/Session.hs": "8e76b9cea4e50dd9bc87e6dba2d6a4f7289a89826c44cc2321661c49b8fb0e1c",
     "src/Xynolog/SessionStorage.hs": "df2c1c25c872b501a8ba43f49e4eb00e5626de3e1a9466993aa8a0f01796e404",
@@ -754,6 +758,7 @@
     "src/Xynolog/State/Beckon.hs": "49c0ec6c7093b4c91feb0d5f69c8d370a2fa9db7841bcb3588c871e3d2353b83",
     "src/Xynolog/State/Gather.hs": "36e77ee919645e91ec219f44e0a22ae3fc902a25d79a3367dac82c5b9b159286",
     "src/Xynolog/State/HoverDwell.hs": "96277d28b161eda056da1b542493ef662f6afca2ccb2057177981fd148c8c298",
+    "src/Xynolog/State/Jobs.hs": "20eebea60a36a18f94990d606ce3f1dc8b7ff5a8bfb5c6c6af504fed345e829e",
     "src/Xynolog/State/Mark.hs": "3f79849989e12dce27d67496ccb2ffe7743bc6df31c1e3f415c5ab08540bff72",
     "src/Xynolog/State/Match.hs": "2f6054c86feb317c2f56e3595cb774df3db3b8b0a59bc7a01c07577139994e87",
     "src/Xynolog/State/Search.hs": "9e04b069ab3a2cc37e0b35d1aa8b2be31c26a25ecef6c0989fc4b9ecea208d0f",
@@ -762,7 +767,7 @@
     "src/Xynolog/StateValue.hs": "02b60eb1456875a28f141af392f92472ff11ec56e444bca350deae9773b8d32a",
     "src/Xynolog/StoragePersister.hs": "eebac1928434ec2cfab7f2a9f7ad4b048617ef6d258ade75770cdeb2d6e4c6ac",
     "src/Xynolog/System.hs": "bdeba46c5d84a54dd6f4684a5fde33d8d67a2aebf6a48670fefc3d9fe6b02247",
-    "src/Xynolog/Tables.hs": "a3461e9d55fd1d07b9fff57a3fcb94579ba4243f32af8969b67516d4a595da34",
+    "src/Xynolog/Tables.hs": "e3f4ded1a8ff5bb03ea4ee2acc4d617c758a68af4dda3847363d0531d8d0b0e5",
     "src/Xynolog/Telemetry.hs": "a941a1870672506e2f20eb814937601b4ee32dcdbfc9a0df83b5a57f17ebf750",
     "src/Xynolog/Testing.hs": "4e62b2c167784f45b01703ad7a8857997b1141058b857389cb9e487a74e25976",
     "src/Xynolog/Testing/Client.hs": "d4cb51a7bfa3ddf276c588e923a0ea0d0cbe0220c25fd9be7f4e4255db4322f4",
@@ -775,11 +780,11 @@
     "src/Xynolog/Tokens.hs": "c65269a8ae419a69d74e8802bb95e104dbd6dfb60813df3288ecdc6042b346db",
     "src/Xynolog/Transport.hs": "88464eeea5bd8da13fc8f5ada7c2e45964467c615d0a8d178b3e7ffda538a823",
     "src/Xynolog/Transport/Facts.hs": "548bdcf8961b6738c423cefca152c8914589825ce4cbe43e15f0478d191fc94c",
-    "src/Xynolog/Types.hs": "bafc64352a2d319e4d0a09eb8d946e43b9f10f75e016f0e8ed43c1f261792ed7",
+    "src/Xynolog/Types.hs": "da706fd1ba05c9e94d5bb35ee1960ab9298d468ab77ba0d91a3ecef93dbb020e",
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "2198bf33a1e51ba1a669b926fbe418e8f4a74f8e519d2a4c13299a5c1557f303",
     "src/Xynolog/Yield.hs": "5647c49e899dff646066ade10e97b5ba5640d480273f0058efaf829afe0f9d98",
-    "xynolog.cabal.in": "076c5e1e014fb35254dd1878bb670a587f2caa07adbd2e8e04eea45b21016605"
+    "xynolog.cabal.in": "0d9e3dc269b87514fb66b786e369d197ba20f9d7c65b248f0ee1360e2bf60929"
   },
   "modules": {
     "Xynolog.Annotations": {
@@ -1357,6 +1362,7 @@
         "GatherSummaryResult": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.ContextualSummaryResponseBusEnvelope.ContextualSummaryResponseBusEnvelope",
         "Global": "Xynolog.Channels.Scope",
         "InScope": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Channels.ScopeArg Xynolog.Channels.Scoped",
+        "JobAnnounce": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement",
         "JobAssign": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.JobAssignCommand.JobAssignCommand",
         "JobAssigned": "Xynolog.Channels.Channel Xynolog.Channels.Scoped Xynolog.Internal.Generated.Models.StoredEventResponse.StoredEventResponse",
         "JobCancel": "Xynolog.Channels.Channel Xynolog.Channels.Global Xynolog.Internal.Generated.Models.JobCancelCommand.JobCancelCommand",
@@ -1560,7 +1566,7 @@
         "frame": "Xynolog.Client.Client -> Xynolog.Frame.FrameNamespace",
         "fromHttp": "Xynolog.Internal.Http.HttpOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Maybe Xynolog.Internal.Persistence.CachePersistence -> IO Xynolog.Client.Client",
         "gather": "Xynolog.Client.Client -> Xynolog.Internal.Gather.GatherNamespace",
-        "job": "Xynolog.Client.Client -> Xynolog.Job.JobNamespace",
+        "job": "Xynolog.Client.Client -> Xynolog.Internal.Job.JobNamespace",
         "keepIn": "Xynolog.Client.Client -> Xynolog.Internal.Persistence.CachePersistence -> IO ()",
         "mark": "Xynolog.Client.Client -> Xynolog.Internal.Mark.MarkNamespace",
         "match": "Xynolog.Client.Client -> Xynolog.Internal.Match.MatchNamespace",
@@ -2119,8 +2125,12 @@
     "Xynolog.Job": {
       "types": {
         "JobNamespace": {
-          "definition": "data Xynolog.Job.JobNamespace = ...",
+          "definition": "data Xynolog.Internal.Job.JobNamespace = ...",
           "kind": "*"
+        },
+        "JobNamespaceAnnounce": {
+          "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceAnnounce result = (Streaming.Internal.Stream (Data.Functor.Of.Of (Xynolog.Internal.Bus.Heard Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement)) IO () -> IO result) -> IO result",
+          "kind": "* -> *"
         },
         "JobNamespaceCancel": {
           "definition": "type Xynolog.Internal.Generated.Namespaces.JobNamespaceCancel = Xynolog.Internal.Generated.Models.JobId.JobId -> IO Bool",
@@ -2164,17 +2174,18 @@
         }
       },
       "values": {
-        "cancel": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceCancel",
-        "claim": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceClaim",
-        "complete": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceComplete result",
-        "conclude": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceConclude result",
-        "fail": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceFail result",
-        "list": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceList",
-        "newJob": "Xynolog.Internal.Bus.Bus -> Xynolog.Internal.Transport.EventBus -> Xynolog.Internal.Transport.Transport -> Xynolog.Internal.Bus.BusOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Xynolog.Job.JobNamespace",
-        "pollUntilComplete": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespacePollUntilComplete",
-        "progress": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceProgress result",
-        "queued": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceQueued result",
-        "status": "Xynolog.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceStatus"
+        "announce": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceAnnounce result",
+        "cancel": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceCancel",
+        "claim": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceClaim",
+        "complete": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceComplete result",
+        "conclude": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceConclude result",
+        "fail": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceFail result",
+        "list": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceList",
+        "newJob": "Xynolog.Internal.Bus.Bus -> Xynolog.Internal.Transport.EventBus -> Xynolog.Internal.Transport.Transport -> Xynolog.Internal.Bus.BusOptions -> Xynolog.Internal.Generated.ClientTiming.ClientTiming -> Xynolog.Internal.Job.JobNamespace",
+        "pollUntilComplete": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespacePollUntilComplete",
+        "progress": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceProgress result",
+        "queued": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceQueued result",
+        "status": "Xynolog.Internal.Job.JobNamespace -> Xynolog.Internal.Generated.Namespaces.JobNamespaceStatus"
       }
     },
     "Xynolog.JobFilter": {
@@ -2841,6 +2852,10 @@
         },
         "ClientStateUnitsQueueReply": {
           "definition": "data Xynolog.ProtocolData.ClientStateUnitsQueueReply = ...",
+          "kind": "*"
+        },
+        "ClientStateUnitsReopen": {
+          "definition": "data Xynolog.ProtocolData.ClientStateUnitsReopen = ...",
           "kind": "*"
         },
         "ClientStateUnitsSay": {
@@ -5657,6 +5672,7 @@
         "ClientStateUnitsPassInteger": "Integer -> Xynolog.ProtocolData.ClientStateUnitsPass",
         "ClientStateUnitsPassObject": "Xynolog.ProtocolData.ClientStateUnitsObject -> Xynolog.ProtocolData.ClientStateUnitsPass",
         "ClientStateUnitsQueueReply": "Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.ClientStateUnitsQueueReply",
+        "ClientStateUnitsReopen": "Xynolog.ProtocolData.ClientStateUnitsReopen",
         "ClientStateUnitsSay": "Data.Text.Internal.Text -> Maybe Data.Text.Internal.Text -> Data.Aeson.Types.Internal.Value -> Xynolog.ProtocolData.ClientStateUnitsSay",
         "ClientStateUnitsSearched": "[Data.Text.Internal.Text] -> Xynolog.ProtocolData.ClientStateUnitsSearched",
         "ClientStateUnitsSentCount": "Data.Text.Internal.Text -> Integer -> Xynolog.ProtocolData.ClientStateUnitsSentCount",
@@ -5673,6 +5689,7 @@
         "ClientStateUnitsStepsItemNothingSent": "Xynolog.ProtocolData.ClientStateUnitsNothingSent -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
         "ClientStateUnitsStepsItemPass": "Xynolog.ProtocolData.ClientStateUnitsStepsItemPass -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
         "ClientStateUnitsStepsItemQueueReply": "Xynolog.ProtocolData.ClientStateUnitsQueueReply -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
+        "ClientStateUnitsStepsItemReopen": "Xynolog.ProtocolData.ClientStateUnitsReopen -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
         "ClientStateUnitsStepsItemSay": "Xynolog.ProtocolData.ClientStateUnitsSay -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
         "ClientStateUnitsStepsItemSearched": "Xynolog.ProtocolData.ClientStateUnitsSearched -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
         "ClientStateUnitsStepsItemSentCount": "Xynolog.ProtocolData.ClientStateUnitsSentCount -> Xynolog.ProtocolData.ClientStateUnitsStepsItem",
@@ -7001,6 +7018,7 @@
         "clientStateUnitsObjectTiming": "Xynolog.ProtocolData.ClientStateUnitsObject -> Data.Text.Internal.Text",
         "clientStateUnitsQueueReplyQueueReply": "Xynolog.ProtocolData.ClientStateUnitsQueueReply -> Data.Text.Internal.Text",
         "clientStateUnitsQueueReplyResponse": "Xynolog.ProtocolData.ClientStateUnitsQueueReply -> Data.Aeson.Types.Internal.Value",
+        "clientStateUnitsReopenReopen": "Xynolog.ProtocolData.ClientStateUnitsReopen -> Bool",
         "clientStateUnitsSayCorrelationId": "Xynolog.ProtocolData.ClientStateUnitsSay -> Maybe Data.Text.Internal.Text",
         "clientStateUnitsSayPayload": "Xynolog.ProtocolData.ClientStateUnitsSay -> Data.Aeson.Types.Internal.Value",
         "clientStateUnitsSaySay": "Xynolog.ProtocolData.ClientStateUnitsSay -> Data.Text.Internal.Text",
@@ -9516,7 +9534,6 @@
         "dispatcherMessagesRefusalsEntityTypeNotRegistered": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "dispatcherMessagesRefusalsJobNotFound": "Data.Text.Internal.Text",
         "dispatcherMessagesRefusalsListNotSent": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
-        "dispatcherMessagesRefusalsListTooLarge": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Data.Text.Internal.Text",
         "dispatcherMessagesRefusalsNonePending": "Data.Text.Internal.Text",
         "dispatcherMessagesRefusalsNotAWorker": "Data.Text.Internal.Text",
         "dispatcherMessagesRefusalsTagSchemaNotRegistered": "Data.Text.Internal.Text -> Data.Text.Internal.Text",
@@ -9996,6 +10013,19 @@
         "enter": "Xynolog.State.HoverDwell.HoverDwell -> Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO ()",
         "leave": "Xynolog.State.HoverDwell.HoverDwell -> IO ()",
         "newHoverDwell": "Xynolog.Retry.RetryOptions -> Integer -> (Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> IO ()) -> IO Xynolog.State.HoverDwell.HoverDwell"
+      }
+    },
+    "Xynolog.State.Jobs": {
+      "types": {
+        "JobsStateUnit": {
+          "definition": "data Xynolog.State.Jobs.JobsStateUnit = ...",
+          "kind": "*"
+        }
+      },
+      "values": {
+        "dispose": "Xynolog.State.Jobs.JobsStateUnit -> IO ()",
+        "newJobsStateUnit": "Xynolog.Client.Client -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> IO Xynolog.State.Jobs.JobsStateUnit",
+        "state": "Xynolog.State.Jobs.JobsStateUnit -> Xynolog.Internal.StateValue.StateValue Xynolog.Internal.Generated.Models.JobsState.JobsState"
       }
     },
     "Xynolog.State.Mark": {
@@ -12726,6 +12756,10 @@
           "definition": "data Xynolog.Internal.Generated.Models.Job.Job = ...",
           "kind": "*"
         },
+        "JobAnnouncement": {
+          "definition": "data Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement = ...",
+          "kind": "*"
+        },
         "JobAssignCommand": {
           "definition": "data Xynolog.Internal.Generated.Models.JobAssignCommand.JobAssignCommand = ...",
           "kind": "*"
@@ -12896,6 +12930,10 @@
         },
         "JobPollOptions": {
           "definition": "data Xynolog.Internal.Generated.Models.JobPollOptions.JobPollOptions = ...",
+          "kind": "*"
+        },
+        "JobPosition": {
+          "definition": "data Xynolog.Internal.Generated.Models.JobPosition.JobPosition = ...",
           "kind": "*"
         },
         "JobProgress": {
@@ -13080,6 +13118,10 @@
         },
         "JobsBudgetsBudgetsItem": {
           "definition": "data Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgetsBudgetsItem = ...",
+          "kind": "*"
+        },
+        "JobsState": {
+          "definition": "data Xynolog.Internal.Generated.Models.JobsState.JobsState = ...",
           "kind": "*"
         },
         "JobsStorage": {
@@ -15393,6 +15435,7 @@
         "ChannelNameGatherSummaryFailed": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
         "ChannelNameGatherSummaryRequested": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
         "ChannelNameGatherSummaryResult": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
+        "ChannelNameJobAnnounce": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
         "ChannelNameJobAssign": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
         "ChannelNameJobAssigned": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
         "ChannelNameJobCancel": "Xynolog.Internal.Generated.Models.ChannelName.ChannelName",
@@ -15967,6 +16010,7 @@
         "IssuerSpecDatabaseExternal": "Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.SecretRef.SecretRef -> Xynolog.Internal.Generated.Models.Issuer.IssuerSpecDatabaseExternal",
         "JanusGraphConfig": "Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfigType -> Data.Text.Internal.Text -> Integer -> Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfig",
         "JanusGraphConfigTypeJanusgraph": "Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfigType",
+        "JobAnnouncement": "Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.JobId.JobId -> Maybe Xynolog.Internal.Generated.Models.Job.Job -> Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement",
         "JobAssignCommand": "Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.JobAssignCommand.JobAssignCommand",
         "JobAssignedPayload": "Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.JobAssignedPayload.JobAssignedPayload",
         "JobCancelCommand": "Maybe Xynolog.Internal.Generated.Models.UserId.UserId -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe [Data.Text.Internal.Text] -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor) -> Xynolog.Internal.Generated.Models.JobCancelCommand.JobCancelCommand",
@@ -16022,14 +16066,15 @@
         "JobJobFailed": "Xynolog.Internal.Generated.Models.JobFailed.JobFailed -> Xynolog.Internal.Generated.Models.Job.Job",
         "JobJobPending": "Xynolog.Internal.Generated.Models.JobPending.JobPending -> Xynolog.Internal.Generated.Models.Job.Job",
         "JobJobRunning": "Xynolog.Internal.Generated.Models.JobRunning.JobRunning -> Xynolog.Internal.Generated.Models.Job.Job",
-        "JobListRequest": "Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Integer -> Integer -> Xynolog.Internal.Generated.Models.JobListRequest.JobListRequest",
-        "JobListResponse": "[Xynolog.Internal.Generated.Models.Job.Job] -> Integer -> Integer -> Integer -> Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse",
+        "JobListRequest": "Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.JobPosition.JobPosition -> Integer -> Xynolog.Internal.Generated.Models.JobListRequest.JobListRequest",
+        "JobListResponse": "[Xynolog.Internal.Generated.Models.Job.Job] -> Integer -> Integer -> Maybe Xynolog.Internal.Generated.Models.JobPosition.JobPosition -> Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse",
         "JobListResult": "Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse -> Xynolog.Internal.Generated.Models.JobListResult.JobListResult",
-        "JobMetadata": "Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Xynolog.Internal.Generated.Models.UserId.UserId -> Data.Text.Internal.Text -> Integer -> Integer -> Maybe [Data.Text.Internal.Text] -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor) -> Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata",
-        "JobParams": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.TagSchema.TagSchema -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.JobParams.JobParams",
+        "JobMetadata": "Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobType.JobType -> Xynolog.Internal.Generated.Models.UserId.UserId -> Data.Text.Internal.Text -> Integer -> Integer -> Integer -> Maybe [Data.Text.Internal.Text] -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor) -> Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata",
+        "JobParams": "Xynolog.Internal.Generated.Models.ResourceId.ResourceId -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.TagSchema.TagSchema -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value -> Xynolog.Internal.Generated.Models.JobParams.JobParams",
         "JobPending": "Xynolog.Internal.Generated.Models.JobPending.JobPendingStatus -> Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Xynolog.Internal.Generated.Models.JobParams.JobParams -> Xynolog.Internal.Generated.Models.JobPending.JobPending",
         "JobPendingStatusPending": "Xynolog.Internal.Generated.Models.JobPending.JobPendingStatus",
         "JobPollOptions": "Maybe Integer -> Maybe Integer -> Xynolog.Internal.Generated.Models.JobPollOptions.JobPollOptions",
+        "JobPosition": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.JobId.JobId -> Xynolog.Internal.Generated.Models.JobPosition.JobPosition",
         "JobProgress": "Data.Scientific.Scientific -> Maybe Xynolog.Internal.Generated.Models.JobProgressMessage.JobProgressMessage -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId -> Maybe Xynolog.Internal.Generated.Models.JobProgress.JobProgressCurrent -> Maybe Integer -> Maybe Integer -> Maybe Integer -> Maybe Integer -> Maybe Integer -> Maybe [Xynolog.Internal.Generated.Models.JobProgress.JobProgressCompletedItemsItem] -> Maybe [Xynolog.Internal.Generated.Models.JobProgress.JobProgressRequestParamsItem] -> Xynolog.Internal.Generated.Models.JobProgress.JobProgress",
         "JobProgressAnalyzing": "Xynolog.Internal.Generated.Models.JobProgressAnalyzing.JobProgressAnalyzingCode -> Xynolog.Internal.Generated.Models.JobProgressAnalyzing.JobProgressAnalyzing",
         "JobProgressAnalyzingCodeAnalyzing": "Xynolog.Internal.Generated.Models.JobProgressAnalyzing.JobProgressAnalyzingCode",
@@ -16093,6 +16138,7 @@
         "JobTypeYield": "Xynolog.Internal.Generated.Models.JobType.JobType",
         "JobsBudgets": "Data.Text.Internal.Text -> [Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgetsBudgetsItem] -> Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgets",
         "JobsBudgetsBudgetsItem": "Xynolog.Internal.Generated.Models.JobType.JobType -> Integer -> Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgetsBudgetsItem",
+        "JobsState": "[Xynolog.Internal.Generated.Models.Job.Job] -> Bool -> Maybe GHC.Internal.Exception.Type.SomeException -> Xynolog.Internal.Generated.Models.JobsState.JobsState",
         "JobsStorage": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageStream -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageConsumer -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageBucket -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorage",
         "JobsStorageBucket": "Data.Text.Internal.Text -> Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageBucket",
         "JobsStorageConsumer": "Data.Text.Internal.Text -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageConsumer",
@@ -16971,6 +17017,7 @@
         "UnscopedChannelNameGatherSummaryFailed": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
         "UnscopedChannelNameGatherSummaryRequested": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
         "UnscopedChannelNameGatherSummaryResult": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
+        "UnscopedChannelNameJobAnnounce": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
         "UnscopedChannelNameJobAssign": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
         "UnscopedChannelNameJobCancel": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
         "UnscopedChannelNameJobCancelFailed": "Xynolog.Internal.Generated.Models.UnscopedChannelName.UnscopedChannelName",
@@ -18417,6 +18464,9 @@
         "janusGraphConfigPort": "Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfig -> Integer",
         "janusGraphConfigType": "Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfig -> Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfigType",
         "janusGraphConfigTypeText": "Xynolog.Internal.Generated.Models.JanusGraphConfig.JanusGraphConfigType -> Data.Text.Internal.Text",
+        "jobAnnouncementJob": "Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement -> Maybe Xynolog.Internal.Generated.Models.Job.Job",
+        "jobAnnouncementJobId": "Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement -> Xynolog.Internal.Generated.Models.JobId.JobId",
+        "jobAnnouncementUserId": "Xynolog.Internal.Generated.Models.JobAnnouncement.JobAnnouncement -> Maybe Xynolog.Internal.Generated.Models.UserId.UserId",
         "jobAssignCommandHolder": "Xynolog.Internal.Generated.Models.JobAssignCommand.JobAssignCommand -> Xynolog.Internal.Generated.Models.UserId.UserId",
         "jobAssignCommandJobId": "Xynolog.Internal.Generated.Models.JobAssignCommand.JobAssignCommand -> Xynolog.Internal.Generated.Models.JobId.JobId",
         "jobAssignCommandJobType": "Xynolog.Internal.Generated.Models.JobAssignCommand.JobAssignCommand -> Xynolog.Internal.Generated.Models.JobType.JobType",
@@ -18520,12 +18570,12 @@
         "jobFailureFailureClass": "Xynolog.Internal.Generated.Models.JobFailure.JobFailure -> Maybe Xynolog.Internal.Generated.Models.FailureClass.FailureClass",
         "jobFailureUnitCursors": "Xynolog.Internal.Generated.Models.JobFailure.JobFailure -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor)",
         "jobIdValue": "Xynolog.Internal.Generated.Models.JobId.JobId -> Data.Text.Internal.Text",
+        "jobListRequestAfter": "Xynolog.Internal.Generated.Models.JobListRequest.JobListRequest -> Maybe Xynolog.Internal.Generated.Models.JobPosition.JobPosition",
         "jobListRequestLimit": "Xynolog.Internal.Generated.Models.JobListRequest.JobListRequest -> Integer",
-        "jobListRequestOffset": "Xynolog.Internal.Generated.Models.JobListRequest.JobListRequest -> Integer",
         "jobListRequestResourceId": "Xynolog.Internal.Generated.Models.JobListRequest.JobListRequest -> Maybe Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "jobListResponseJobs": "Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse -> [Xynolog.Internal.Generated.Models.Job.Job]",
         "jobListResponseLimit": "Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse -> Integer",
-        "jobListResponseOffset": "Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse -> Integer",
+        "jobListResponseNext": "Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse -> Maybe Xynolog.Internal.Generated.Models.JobPosition.JobPosition",
         "jobListResponseTotal": "Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse -> Integer",
         "jobListResultResponse": "Xynolog.Internal.Generated.Models.JobListResult.JobListResult -> Xynolog.Internal.Generated.Models.JobListResponse.JobListResponse",
         "jobMetadataCompletedUnits": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Maybe [Data.Text.Internal.Text]",
@@ -18533,10 +18583,12 @@
         "jobMetadataId": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Xynolog.Internal.Generated.Models.JobId.JobId",
         "jobMetadataMaxRetries": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Integer",
         "jobMetadataRetryCount": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Integer",
+        "jobMetadataRevision": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Integer",
         "jobMetadataType": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Xynolog.Internal.Generated.Models.JobType.JobType",
         "jobMetadataUnitCursors": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Maybe (Data.Aeson.KeyMap.KeyMap Xynolog.Internal.Generated.Models.UnitCursor.UnitCursor)",
         "jobMetadataUserId": "Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata -> Xynolog.Internal.Generated.Models.UserId.UserId",
         "jobParamsAdditionalProperties": "Xynolog.Internal.Generated.Models.JobParams.JobParams -> Data.Aeson.KeyMap.KeyMap Data.Aeson.Types.Internal.Value",
+        "jobParamsAnnotationId": "Xynolog.Internal.Generated.Models.JobParams.JobParams -> Maybe Xynolog.Internal.Generated.Models.AnnotationId.AnnotationId",
         "jobParamsResourceId": "Xynolog.Internal.Generated.Models.JobParams.JobParams -> Xynolog.Internal.Generated.Models.ResourceId.ResourceId",
         "jobParamsSchema": "Xynolog.Internal.Generated.Models.JobParams.JobParams -> Maybe Xynolog.Internal.Generated.Models.TagSchema.TagSchema",
         "jobPendingMetadata": "Xynolog.Internal.Generated.Models.JobPending.JobPending -> Xynolog.Internal.Generated.Models.JobMetadata.JobMetadata",
@@ -18545,6 +18597,8 @@
         "jobPendingStatusText": "Xynolog.Internal.Generated.Models.JobPending.JobPendingStatus -> Data.Text.Internal.Text",
         "jobPollOptionsEveryMs": "Xynolog.Internal.Generated.Models.JobPollOptions.JobPollOptions -> Maybe Integer",
         "jobPollOptionsWithinMs": "Xynolog.Internal.Generated.Models.JobPollOptions.JobPollOptions -> Maybe Integer",
+        "jobPositionCreated": "Xynolog.Internal.Generated.Models.JobPosition.JobPosition -> Data.Text.Internal.Text",
+        "jobPositionId": "Xynolog.Internal.Generated.Models.JobPosition.JobPosition -> Xynolog.Internal.Generated.Models.JobId.JobId",
         "jobProgressAnalyzingCode": "Xynolog.Internal.Generated.Models.JobProgressAnalyzing.JobProgressAnalyzing -> Xynolog.Internal.Generated.Models.JobProgressAnalyzing.JobProgressAnalyzingCode",
         "jobProgressAnalyzingCodeText": "Xynolog.Internal.Generated.Models.JobProgressAnalyzing.JobProgressAnalyzingCode -> Data.Text.Internal.Text",
         "jobProgressAnalyzingTagsCode": "Xynolog.Internal.Generated.Models.JobProgressAnalyzingTags.JobProgressAnalyzingTags -> Xynolog.Internal.Generated.Models.JobProgressAnalyzingTags.JobProgressAnalyzingTagsCode",
@@ -18634,6 +18688,9 @@
         "jobsBudgetsBudgetsItemJobType": "Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgetsBudgetsItem -> Xynolog.Internal.Generated.Models.JobType.JobType",
         "jobsBudgetsBudgetsItemMaxRetries": "Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgetsBudgetsItem -> Integer",
         "jobsBudgetsComment": "Xynolog.Internal.Generated.Models.JobsBudgets.JobsBudgets -> Data.Text.Internal.Text",
+        "jobsStateFailure": "Xynolog.Internal.Generated.Models.JobsState.JobsState -> Maybe GHC.Internal.Exception.Type.SomeException",
+        "jobsStateIsListed": "Xynolog.Internal.Generated.Models.JobsState.JobsState -> Bool",
+        "jobsStateJobs": "Xynolog.Internal.Generated.Models.JobsState.JobsState -> [Xynolog.Internal.Generated.Models.Job.Job]",
         "jobsStorageBucket": "Xynolog.Internal.Generated.Models.JobsStorage.JobsStorage -> Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageBucket",
         "jobsStorageBucketName": "Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageBucket -> Data.Text.Internal.Text",
         "jobsStorageBucketRecord": "Xynolog.Internal.Generated.Models.JobsStorage.JobsStorageBucket -> Data.Text.Internal.Text",

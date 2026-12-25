@@ -40,6 +40,7 @@ import HttpCases (httpCases)
 import HttpDiscoveryCases (httpDiscoveryCases)
 import IdentityCases (identityCases)
 import IssuerCases (accountTokenClockCases, agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
+import JobsCases (jobsCases)
 import LifetimeCases (lifetimeCases)
 import NumberCases (numberCases)
 import OpenResourceCases (openResourceCases)
@@ -597,6 +598,7 @@ runCases root = do
   stateUnitCases protocol
   flowCases protocol
   actorCases protocol
+  jobsCases
   runtimeCases
   lifetimeCases
   cacheCases

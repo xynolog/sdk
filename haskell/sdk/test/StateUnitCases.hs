@@ -30,7 +30,7 @@ stateUnitCases :: FilePath -> IO ()
 stateUnitCases protocol = do
   rows <- ProtocolData.clientStateUnitsTableCases <$> ProtocolData.clientStateUnits protocol
   let unit = ProtocolData.clientStateUnitsCasesItemUnit
-      supported = ["mark", "yield", "gather", "match", "beckon", "hoverDwell", "search", "sessionSignals"]
+      supported = ["mark", "yield", "gather", "match", "beckon", "jobs", "hoverDwell", "search", "sessionSignals"]
   require "shared state-unit table added a unit with no native behavior runner" (all ((`elem` supported) . unit) rows)
   require "shared state-unit table lost a native behavior family" (all (\name -> any ((== name) . unit) rows) supported)
   let cases = [row | row <- rows, unit row == "sessionSignals"]

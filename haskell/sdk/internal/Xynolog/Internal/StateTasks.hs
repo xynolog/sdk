@@ -1,9 +1,9 @@
-module Xynolog.Internal.StateTasks (Tasks, newTasks, start, fork, submit, listen, closed, dispose) where
+module Xynolog.Internal.StateTasks (Tasks, newTasks, start, fork, submit, tap, listen, closed, dispose) where
 
 import Control.Concurrent.Async (Async)
 import Control.Concurrent.STM
-import Control.Exception (SomeAsyncException, SomeException, bracket, catch, finally, fromException, mask, onException, throwIO)
-import Control.Monad (forever, unless, void)
+import Control.Exception (SomeAsyncException, SomeException, bracket, catch, finally, fromException, mask, throwIO)
+import Control.Monad (forever, unless, void, when)
 import Data.Text (Text)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext)
@@ -57,17 +57,26 @@ submit tasks@(Tasks _ _ _ queue) action = do
   inherited <- propagateContext (action (void (atomically (tryPutTMVar accepted ()))))
   atomically (closed tasks >>= \over -> unless over (writeTQueue queue (inherited, accepted)))
 
--- Subscription installation is synchronous. The queue retains ordering
--- across channels, with the publishing context attached only while handling
--- that frame. No worker or listener outlives its state unit.
-listen :: Tasks -> Local.EventBus -> [Text] -> (Local.Frame -> IO ()) -> IO ()
-listen tasks@(Tasks _ _ finalizers _) bus channels consume = do
-  queue <- newTQueueIO
+-- Subscription installation is synchronous. What the bus carries is handed on
+-- in the transaction that carries it. No listener outlives its state unit.
+tap :: Tasks -> Local.EventBus -> (Local.Carried -> Maybe Context.Context -> STM ()) -> IO ()
+tap tasks@(Tasks _ _ finalizers _) bus hear = do
   detach <- Local.tapLocal bus $ \frame context -> do
     over <- closed tasks
-    case frame of
-      Local.Arrived delivered -> unless (over || busFrameChannel (Local.wireFrame delivered) `notElem` channels) (writeTQueue queue (delivered, context))
-      Local.FrameRejected _ -> pure ()
+    unless over (hear frame context)
+  release <- atomically $ do
+    over <- closed tasks
+    if over then pure True else writeTQueue finalizers detach >> pure False
+  when release detach
+
+-- The queue retains ordering across channels, with the publishing context
+-- attached only while handling that frame. No worker outlives its state unit.
+listen :: Tasks -> Local.EventBus -> [Text] -> (Local.Frame -> IO ()) -> IO ()
+listen tasks bus channels consume = do
+  queue <- newTQueueIO
+  tap tasks bus $ \frame context -> case frame of
+    Local.Arrived delivered -> when (busFrameChannel (Local.wireFrame delivered) `elem` channels) (writeTQueue queue (delivered, context))
+    Local.FrameRejected _ -> pure ()
   let work = forever $ do
         (frame, context) <- atomically (readTQueue queue)
         case context of
@@ -75,11 +84,7 @@ listen tasks@(Tasks _ _ finalizers _) bus channels consume = do
           Just parent -> withContext parent (consume frame)
       withContext :: Context.Context -> IO () -> IO ()
       withContext context action = bracket (attachContext context) detachContext (const action)
-  void (start tasks work) `onException` detach
-  release <- atomically $ do
-    over <- closed tasks
-    if over then pure True else writeTQueue finalizers detach >> pure False
-  if release then detach else pure ()
+  void (start tasks work)
 
 dispose :: Tasks -> IO ()
 dispose (Tasks lifetime failed finalizers _) =

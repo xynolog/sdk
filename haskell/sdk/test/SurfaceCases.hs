@@ -473,6 +473,7 @@ readEvent client member ready = case member of
   "complete" -> Job.complete (Client.job client) consume
   "fail" -> Job.fail (Client.job client) consume
   "conclude" -> Job.conclude (Client.job client) consume
+  "announce" -> Job.announce (Client.job client) consume
   _ -> ioError (userError "unhandled job event")
   where
     consume :: (ToJSON payload) => Stream (Of (Bus.Heard payload)) IO () -> IO Value
