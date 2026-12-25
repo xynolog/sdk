@@ -49,13 +49,13 @@ type PersistedEventCatalog = {
   ]: components['schemas'][(typeof PERSISTED_EVENT_PAYLOADS)[K]];
 };
 
-/** System event types — persisted events that have no resourceId. */
-type SystemEventType =
+/** The persisted event types in no resource's stream, which have no resourceId. */
+type EventTypeOfNoResource =
   'frame:entity-type-added' | 'frame:tag-schema-added' | 'principal:profiled';
 
 /** Extract the concrete persisted event type for a given type string. */
 export type EventOfType<K extends keyof PersistedEventCatalog> =
-  K extends SystemEventType
+  K extends EventTypeOfNoResource
     ? EventBase & { type: K; payload: PersistedEventCatalog[K] }
     : EventBase & {
         type: K;

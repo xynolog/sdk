@@ -115,12 +115,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -285,9 +285,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -334,12 +333,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -504,9 +503,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -538,9 +536,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"text\":{\"description\":\"The \
@@ -558,12 +555,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -728,9 +725,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -759,9 +755,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"annotations\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
@@ -777,12 +772,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -913,9 +908,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
            W3C selector: a way of finding a segment of a resource. Tell them \
            apart by `type`, which is required on each and \
            single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
@@ -988,9 +982,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"description\":\"Completion payload emitted on the \
@@ -1013,12 +1006,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -1373,9 +1366,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -1471,9 +1463,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"context\":{\"$ref\":\"#/$defs/GatheredContext\"}},\"required\":[\"context\"],\"additionalProperties\":false,\"$defs\":{\"Agent\":{\"description\":\"Who \
@@ -1489,12 +1480,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -1849,9 +1840,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -1936,9 +1926,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"graph\":{\"$ref\":\"#/$defs/GetResourceResponse\"},\"referencedBy\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/GetReferencedByResponseReferencedByItem\"}},\"total\":{\"description\":\"How \
@@ -1962,12 +1951,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -2224,9 +2213,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -2323,9 +2311,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
          W3C selector: a way of finding a segment of a resource. Tell them \
          apart by `type`, which is required on each and \
          single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
@@ -2388,9 +2375,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output = None;
     };
     {
@@ -2413,9 +2399,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output = None;
     };
     {
@@ -2490,9 +2475,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"TaggingJobParams\":{\"description\":\"What \
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"TaggingJobParams\":{\"description\":\"What \
          a tagging job takes: passages of the resource are marked with \
          categories of one tag \
          schema.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"tagging\"]},\"schemaId\":{\"description\":\"The \
@@ -2617,9 +2601,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
            identity of whoever did something, a person or a software agent \
            alike: a DID (`did:web:<domain>:users:<subject>`, \
            `did:web:<domain>:agents:<subject>`), with no whitespace in it. \
@@ -2677,9 +2660,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"description\":\"Search results payload emitted on \
@@ -2699,12 +2681,12 @@ let tools : tool list =
            identifier (e.g. \
            did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
            name. ABSENT until resolved: a Person is identified by `@id` and \
-           nothing else, and what they are called is recorded once per change \
-           on the knowledge base's own log and filled in when a record is \
-           read. An artifact therefore never freezes a name, which is what \
-           lets a correction reach every artifact its subject ever wrote. \
-           Absent also means genuinely unknown \226\128\148 a DID this \
-           knowledge base has no profile \
+           nothing else, and what they are called is recorded once per change, \
+           in a log of their own, and filled in when a record is read. An \
+           artifact therefore never freezes a name, which is what lets a \
+           correction reach every artifact its subject ever wrote. Absent also \
+           means genuinely unknown \226\128\148 a DID this knowledge base has \
+           no profile \
            for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
            software peer, the Software branch of Agent: an agent, which is an \
            account as a person is. It is who it is, and nothing else: the \
@@ -2869,9 +2851,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceOrigin\":{\"description\":\"The \
            address a resource came from, and how that address was learned. A \
            whole page and a passage of it have the same one: nothing here says \
            which the resource is. It is the word of whoever yielded the \
@@ -2951,9 +2932,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Selector\":{\"description\":\"One \
          W3C selector: a way of finding a segment of a resource. Tell them \
          apart by `type`, which is required on each and \
          single-valued.\",\"oneOf\":[{\"$ref\":\"#/$defs/TextPositionSelector\"},{\"$ref\":\"#/$defs/TextQuoteSelector\"},{\"$ref\":\"#/$defs/SvgSelector\"},{\"$ref\":\"#/$defs/FragmentSelector\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"TextPositionSelector\":\"#/$defs/TextPositionSelector\",\"TextQuoteSelector\":\"#/$defs/TextQuoteSelector\",\"SvgSelector\":\"#/$defs/SvgSelector\",\"FragmentSelector\":\"#/$defs/FragmentSelector\"}}},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/$defs/ResourceId\",\"description\":\"The \
@@ -3021,9 +3001,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
     };
     {
       name = "yield_generate";
@@ -3127,9 +3106,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SupportedMediaType\":{\"description\":\"Base \
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"SupportedMediaType\":{\"description\":\"Base \
          MIME types (no parameters) admitted by Xynolog. Membership is the \
          create/yield gate \226\128\148 every member is storable, nameable, \
          and uploadable. What more the system can do with a type (render, \
@@ -3233,9 +3211,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"UserId\":{\"description\":\"The \
            identity of whoever did something, a person or a software agent \
            alike: a DID (`did:web:<domain>:users:<subject>`, \
            `did:web:<domain>:agents:<subject>`), with no whitespace in it. \
@@ -3306,7 +3283,10 @@ let tools : tool list =
     {
       name = "frame_entity_types";
       title = "Add entity types";
-      description = "Add entity types to the knowledge base's vocabulary.";
+      description =
+        "Add entity types to the knowledge base's vocabulary. The answer says \
+         which were new (`added`), and which the vocabulary had already \
+         (`alreadyThere`).";
       calls = [ "frame.addEntityTypes" ];
       read_only = false;
       destructive = false;
@@ -3316,14 +3296,17 @@ let tools : tool list =
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
          in.\",\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"entityTypes\"],\"additionalProperties\":false}";
-      output = None;
+      output =
+        Some
+          "{\"type\":\"object\",\"properties\":{\"added\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"alreadyThere\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"added\",\"alreadyThere\"],\"additionalProperties\":false}";
     };
     {
       name = "frame_tag_schema";
       title = "Add a tag schema";
       description =
         "Add a tag schema, its categories with it, to the knowledge base's \
-         vocabulary.";
+         vocabulary, in place of the one with its id. The answer's `changed` \
+         is false when the vocabulary had an equal one already.";
       calls = [ "frame.addTagSchema" ];
       read_only = false;
       destructive = false;
@@ -3347,7 +3330,13 @@ let tools : tool list =
          domain hint (e.g. 'legal', 'scientific', 'general'). Used in the LLM \
          prompt to tune the model's analysis voice. KB authors \
          choose.\",\"type\":\"string\"},\"tags\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/TagCategory\"}}},\"required\":[\"id\",\"name\",\"description\",\"domain\",\"tags\"]}}}";
-      output = None;
+      output =
+        Some
+          "{\"description\":\"What the command did to the KB's \
+           vocabulary.\",\"type\":\"object\",\"properties\":{\"changed\":{\"description\":\"Whether \
+           the vocabulary changed. False when it had the entity type, or an \
+           equal tag schema under the same id: nothing was recorded, and no \
+           event follows.\",\"type\":\"boolean\"}},\"required\":[\"changed\"]}";
     };
     {
       name = "job_status";
@@ -3441,9 +3430,8 @@ let tools : tool list =
            digits, `_` and `-`. It is one segment of a URL and one name in a \
            file system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
-           part of the rule. `__system__` is the one that names no resource: \
-           the scope events about the knowledge base itself are logged \
-           under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"YieldJobDone\":{\"description\":\"What \
+           part of the \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"YieldJobDone\":{\"description\":\"What \
            a `yield` job reports when it has made its resource. The worker \
            creates the resource first (the create round trip returns its id), \
            then emits job:complete carrying it, so resourceId is always \
@@ -3529,9 +3517,8 @@ let tools : tool list =
          `_` and `-`. It is one segment of a URL and one name in a file \
          system, and it is held to that wherever it enters: a gateway refuses \
          a payload that carries anything else. How one is made is no part of \
-         the rule. `__system__` is the one that names no resource: the scope \
-         events about the knowledge base itself are logged \
-         under.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
+         the \
+         rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"}}}";
       output =
         Some
           "{\"type\":\"object\",\"properties\":{\"reached\":{\"description\":\"How \

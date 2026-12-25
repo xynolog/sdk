@@ -51,6 +51,7 @@ import xynolog.types.ContextualSummaryResponse
 import xynolog.types.EmptyObject
 import xynolog.types.EnrichedResourceEvent
 import xynolog.types.FrameAddEntityTypeCommand
+import xynolog.types.FrameAddOk
 import xynolog.types.FrameAddTagSchemaCommand
 import xynolog.types.GatherAnnotationComplete
 import xynolog.types.GatherAnnotationRequest
@@ -327,13 +328,13 @@ public object Channels {
     public val FRAME_ADD_TAG_SCHEMA: Channel<FrameAddTagSchemaCommand> = Channel("frame:add-tag-schema", FrameAddTagSchemaCommand.serializer(), setOf("_userId"))
 
     @JvmField
-    public val FRAME_ENTITY_TYPE_ADD_OK: Channel<EmptyObject> = Channel("frame:entity-type-add-ok", EmptyObject.serializer(), emptySet())
+    public val FRAME_ENTITY_TYPE_ADD_OK: Channel<FrameAddOk> = Channel("frame:entity-type-add-ok", FrameAddOk.serializer(), emptySet())
 
     @JvmField
     public val FRAME_ENTITY_TYPE_ADD_FAILED: Channel<CommandError> = Channel("frame:entity-type-add-failed", CommandError.serializer(), emptySet())
 
     @JvmField
-    public val FRAME_TAG_SCHEMA_ADD_OK: Channel<EmptyObject> = Channel("frame:tag-schema-add-ok", EmptyObject.serializer(), emptySet())
+    public val FRAME_TAG_SCHEMA_ADD_OK: Channel<FrameAddOk> = Channel("frame:tag-schema-add-ok", FrameAddOk.serializer(), emptySet())
 
     @JvmField
     public val FRAME_TAG_SCHEMA_ADD_FAILED: Channel<CommandError> = Channel("frame:tag-schema-add-failed", CommandError.serializer(), emptySet())
@@ -820,9 +821,9 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "mark:update-entity-types-ok" to null,
     "mark:update-entity-types-failed" to "CommandError",
     "mark:body-update-failed" to "CommandError",
-    "frame:entity-type-add-ok" to null,
+    "frame:entity-type-add-ok" to "FrameAddOk",
     "frame:entity-type-add-failed" to "CommandError",
-    "frame:tag-schema-add-ok" to null,
+    "frame:tag-schema-add-ok" to "FrameAddOk",
     "frame:tag-schema-add-failed" to "CommandError",
     "principal:profiled" to null,
     "principal:profile" to null,

@@ -75,11 +75,11 @@ export interface components {
       '@id': string;
       /**
        * Display name. ABSENT until resolved: a Person is identified by `@id`
-       * and nothing else, and what they are called is recorded once per change
-       * on the knowledge base's own log and filled in when a record is read. An
-       * artifact therefore never freezes a name, which is what lets a
-       * correction reach every artifact its subject ever wrote. Absent also
-       * means genuinely unknown — a DID this knowledge base has no profile for.
+       * and nothing else, and what they are called is recorded once per change,
+       * in a log of their own, and filled in when a record is read. An artifact
+       * therefore never freezes a name, which is what lets a correction reach
+       * every artifact its subject ever wrote. Absent also means genuinely
+       * unknown — a DID this knowledge base has no profile for.
        */
       name?: string;
     };
@@ -489,14 +489,14 @@ export interface components {
     /**
      * A page of one stream's events from one sequence number, inclusive, in log
      * order, and the sequence number of the stream's last event: the
-     * Archivist's answer to `GET /events/{resourceId}`.
+     * Archivist's answer to `GET /events/` and a stream's name.
      */
     ArchivistEventsResponse: {
       events: components['schemas']['StoredEventResponse'][];
       /**
        * The sequence number of the stream's last event when it was read: 0 for
-       * a stream with none. More events follow the page while its last event's
-       * number is below it.
+       * a stream with none, and for one that is not there. More events follow
+       * the page while its last event's number is below it.
        */
       lastSequence: number;
     };
@@ -510,22 +510,27 @@ export interface components {
       actors: ArchivistHealthActorsItem[];
     };
     /**
-     * One stream of the event log, and where it stands: the resource it is of,
-     * or `__system__` for the knowledge base's own, and the sequence number of
-     * its last event.
+     * One stream of the record, by its name, and where it stands: the sequence
+     * number of its last event.
      */
     ArchivistStream: {
-      resourceId: components['schemas']['ResourceId'];
-      /**
-       * The sequence number of the stream's last event when it was read: 0 for
-       * a stream with none.
-       */
+      name: components['schemas']['ArchivistStreamName'];
+      /** The sequence number of the stream's last event when it was read. */
       lastSequence: number;
     };
     /**
-     * Every stream of the event log, `__system__` among them, each with the
-     * sequence number of its last event, in no order: the Archivist's answer to
-     * `GET /events`.
+     * What a stream of the record is called, by what it is of: `resources/` and
+     * a resource's id, `vocabulary`, or `principals/` and the DID of a person
+     * or an agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and
+     * this name are the link to what the stream is of. Its pattern is `streams`
+     * in definitions/tables/archivist/layout.ml: each kind's `name`, its id's
+     * own pattern in place of the id.
+     */
+    ArchivistStreamName: string & { readonly __brand: 'ArchivistStreamName' };
+    /**
+     * Every stream of the event log that holds an event, of whatever kind, each
+     * by its name with the sequence number of its last event, in no order: the
+     * Archivist's answer to `GET /events`.
      */
     ArchivistStreamsResponse: {
       streams: components['schemas']['ArchivistStream'][];
@@ -1896,17 +1901,16 @@ export interface components {
       entityType: string;
     };
     /**
-     * Payload for frame:entity-type-added domain event (system-level, no
-     * resourceId — fan-out is global)
+     * Payload for frame:entity-type-added domain event, in the vocabulary's
+     * stream: no resourceId, and its fan-out is global to the KB.
      */
     EntityTypeAddedPayload: {
       entityType: string;
     };
     /**
      * The knowledge base's entity-type vocabulary: the file
-     * `projections/__system__/entitytypes.json` under the state directory, the
-     * sum of the `frame:entity-type-added` events. Written as JSON indented by
-     * two spaces.
+     * `projections/entitytypes.json` under the state directory, the sum of the
+     * `frame:entity-type-added` events. Written as JSON indented by two spaces.
      */
     EntityTypesProjection: {
       /** Every entity type added, each once, sorted. */
@@ -2201,6 +2205,22 @@ export interface components {
        * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
       instrument?: components['schemas']['Instrument'][];
+    };
+    /**
+     * Success reply to a command that adds to the KB's vocabulary, matched to
+     * the originating command by correlationId.
+     */
+    FrameAddOk: {
+      response: components['schemas']['FrameAddOkResponse'];
+    };
+    /** What the command did to the KB's vocabulary. */
+    FrameAddOkResponse: {
+      /**
+       * Whether the vocabulary changed. False when it had the entity type, or
+       * an equal tag schema under the same id: nothing was recorded, and no
+       * event follows.
+       */
+      changed: boolean;
     };
     /**
      * Bus command to register a tag schema with the KB's runtime registry.
@@ -5099,6 +5119,16 @@ export interface components {
      */
     PersistedEventId: string & { readonly __brand: 'PersistedEventId' };
     /**
+     * A principal's DID, a person's or an agent's: `did:web:`, the domain of
+     * the knowledge base that named them, `:users:` or `:agents:`, and their
+     * subject, percent-encoded. It is as the gateway writes it
+     * (definitions/tables/principals/cases.ml), so it has one spelling, and a
+     * link that ends in one has one too. A `UserId` is any DID that did
+     * something, and a knowledge base's own is one of those; this is the DID of
+     * somebody it has a log of.
+     */
+    PrincipalDid: string & { readonly __brand: 'PrincipalDid' };
+    /**
      * Bus command saying what a principal is called. The gateway publishes it
      * when a principal ACTS, carrying the display name it just verified on its
      * token, a person's or an agent's. Nobody else may emit it, so a profile is
@@ -5126,13 +5156,13 @@ export interface components {
     };
     /**
      * Payload for principal:profiled — what this principal is called, as the
-     * issuer's verified `name` claim said, recorded once per change
-     * (system-level, no resourceId). The event's `userId` is the principal's
-     * DID; this payload is the fact about it. Provenance never reads it: every
-     * artifact joins on the DID alone, and this is projected into profiles.json
-     * for readers to resolve against. Two lines for one DID mean the name
-     * changed, and the timestamps say when — which is why no artifact ever had
-     * to freeze a copy.
+     * issuer's verified `name` claim said, recorded once per change in that
+     * principal's own stream. The event's `userId` is the principal's DID; this
+     * payload is the fact about it. Provenance never reads it: every artifact
+     * joins on the DID alone, and this is projected into profiles.json for
+     * readers to resolve against. Two lines for one DID mean the name changed,
+     * and the timestamps say when — which is why no artifact ever had to freeze
+     * a copy.
      */
     PrincipalProfiledPayload: {
       /**
@@ -5171,13 +5201,16 @@ export interface components {
     };
     /**
      * What the principals of a knowledge base are called: the file
-     * `projections/__system__/profiles.json` under the state directory, the sum
-     * of the `principal:profiled` events. The Archivist writes it; the
-     * Archivist and the Librarian read it to name the principals a reply
-     * mentions. Written as JSON indented by two spaces.
+     * `projections/profiles.json` under the state directory, the sum of the
+     * `principal:profiled` events. The Archivist writes it, and reads it to
+     * name the principals a reply mentions. Written as JSON indented by two
+     * spaces.
      */
     ProfilesProjection: {
-      /** Each principal's current profile, keyed by its DID. */
+      /**
+       * Each principal's current profile, keyed by its DID, in the order of the
+       * DIDs' bytes, whatever order their streams were read in.
+       */
       profiles: { [key: string]: components['schemas']['Profile'] };
     };
     /**
@@ -5609,9 +5642,7 @@ export interface components {
      * the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one
      * segment of a URL and one name in a file system, and it is held to that
      * wherever it enters: a gateway refuses a payload that carries anything
-     * else. How one is made is no part of the rule. `__system__` is the one
-     * that names no resource: the scope events about the knowledge base itself
-     * are logged under.
+     * else. How one is made is no part of the rule.
      */
     ResourceId: string & { readonly __brand: 'ResourceId' };
     /** Payload for yield:moved domain event */
@@ -6968,7 +6999,10 @@ export interface components {
        * stated nothing, and on an event no emitter's command appended.
        */
       instrument?: components['schemas']['Instrument'][];
-      /** Resource this event affects (absent for system events) */
+      /**
+       * The resource whose stream the event is in. Absent from an event of any
+       * other stream.
+       */
       resourceId?: components['schemas']['ResourceId'];
       /** Event schema version */
       version: number;
@@ -7089,17 +7123,16 @@ export interface components {
       tags: components['schemas']['TagCategory'][];
     };
     /**
-     * Payload for frame:tag-schema-added domain event (system-level, no
-     * resourceId — fan-out is global to the KB).
+     * Payload for frame:tag-schema-added domain event, in the vocabulary's
+     * stream: no resourceId, and its fan-out is global to the KB.
      */
     TagSchemaAddedPayload: {
       schema: components['schemas']['TagSchema'];
     };
     /**
-     * The knowledge base's tag schemas: the file
-     * `projections/__system__/tagschemas.json` under the state directory, the
-     * sum of the `frame:tag-schema-added` events. Written as JSON indented by
-     * two spaces.
+     * The knowledge base's tag schemas: the file `projections/tagschemas.json`
+     * under the state directory, the sum of the `frame:tag-schema-added`
+     * events. Written as JSON indented by two spaces.
      */
     TagSchemasProjection: {
       /**
@@ -9305,13 +9338,12 @@ export interface tables {
   ArchivistLayout: {
     /** The rule the table states, in prose. */
     $comment: string;
-    /** A resource's event stream: a directory of event files. */
-    eventStream: ArchivistLayoutEventStream;
     /**
-     * The knowledge base's own stream, of the events that name no resource. It
-     * is not sharded.
+     * Each kind of stream the record has, as definitions/tables/bus/registry.ml
+     * says which kind an event is in: what a stream of it is called, and its
+     * directory.
      */
-    systemStream: ArchivistLayoutSystemStream;
+    streams: ArchivistLayoutStreams;
     /** The files of a stream. */
     eventFile: ArchivistLayoutEventFile;
     /** The schema a stored event, one line of an event file, is. */
@@ -9319,10 +9351,10 @@ export interface tables {
     /** A resource's view, in the state directory. */
     view: ArchivistLayoutView;
     /**
-     * The projections of what the `__system__` stream adds up to, in the state
-     * directory.
+     * The projections of what the vocabulary's stream and the principals' add
+     * up to, in the state directory.
      */
-    systemProjections: ArchivistLayoutSystemProjections;
+    projections: ArchivistLayoutProjections;
     /**
      * An entry of the storage-uri index, which names the resource that holds
      * the file at a storage URI, as its display or as another of its
@@ -9718,6 +9750,11 @@ export interface tables {
   SmelterApplied: {
     /** The rule the table states, in prose. */
     $comment: string;
+    /**
+     * The streams of the record a Smelter follows, by what they are of: every
+     * stream of each kind named.
+     */
+    follows: SmelterAppliedFollowsItem[];
     /** Each event the Smelter applies. */
     events: string[];
   };
@@ -9740,6 +9777,11 @@ export interface tables {
   WeaverFolded: {
     /** The rule the table states, in prose. */
     $comment: string;
+    /**
+     * The streams of the record a Weaver follows, by what they are of: every
+     * stream of each kind named.
+     */
+    follows: WeaverFoldedFollowsItem[];
     /** Each event the Weaver's fold applies. */
     events: string[];
   };
@@ -10055,7 +10097,7 @@ export type ArchivistEngines = components['schemas']['ArchivistEngines'];
 /**
  * A page of one stream's events from one sequence number, inclusive, in log
  * order, and the sequence number of the stream's last event: the Archivist's
- * answer to `GET /events/{resourceId}`.
+ * answer to `GET /events/` and a stream's name.
  */
 export type ArchivistEventsResponse =
   components['schemas']['ArchivistEventsResponse'];
@@ -10064,16 +10106,15 @@ export type ArchivistEventsResponse =
 export type ArchivistHealth = components['schemas']['ArchivistHealth'];
 
 /**
- * One stream of the event log, and where it stands: the resource it is of, or
- * `__system__` for the knowledge base's own, and the sequence number of its
- * last event.
+ * One stream of the record, by its name, and where it stands: the sequence
+ * number of its last event.
  */
 export type ArchivistStream = components['schemas']['ArchivistStream'];
 
 /**
- * Every stream of the event log, `__system__` among them, each with the
- * sequence number of its last event, in no order: the Archivist's answer to
- * `GET /events`.
+ * Every stream of the event log that holds an event, of whatever kind, each by
+ * its name with the sequence number of its last event, in no order: the
+ * Archivist's answer to `GET /events`.
  */
 export type ArchivistStreamsResponse =
   components['schemas']['ArchivistStreamsResponse'];
@@ -10736,17 +10777,16 @@ export type EntityTagChangedPayload =
   components['schemas']['EntityTagChangedPayload'];
 
 /**
- * Payload for frame:entity-type-added domain event (system-level, no resourceId
- * — fan-out is global)
+ * Payload for frame:entity-type-added domain event, in the vocabulary's stream:
+ * no resourceId, and its fan-out is global to the KB.
  */
 export type EntityTypeAddedPayload =
   components['schemas']['EntityTypeAddedPayload'];
 
 /**
  * The knowledge base's entity-type vocabulary: the file
- * `projections/__system__/entitytypes.json` under the state directory, the sum
- * of the `frame:entity-type-added` events. Written as JSON indented by two
- * spaces.
+ * `projections/entitytypes.json` under the state directory, the sum of the
+ * `frame:entity-type-added` events. Written as JSON indented by two spaces.
  */
 export type EntityTypesProjection =
   components['schemas']['EntityTypesProjection'];
@@ -10861,6 +10901,15 @@ export type FragmentSelector = components['schemas']['FragmentSelector'];
  */
 export type FrameAddEntityTypeCommand =
   components['schemas']['FrameAddEntityTypeCommand'];
+
+/**
+ * Success reply to a command that adds to the KB's vocabulary, matched to the
+ * originating command by correlationId.
+ */
+export type FrameAddOk = components['schemas']['FrameAddOk'];
+
+/** What the command did to the KB's vocabulary. */
+export type FrameAddOkResponse = components['schemas']['FrameAddOkResponse'];
 
 /**
  * Bus command to register a tag schema with the KB's runtime registry. Carried
@@ -12003,6 +12052,17 @@ export type PdfClass = components['schemas']['PdfClass'];
 export type PdfTextItem = components['schemas']['PdfTextItem'];
 
 /**
+ * A principal's DID, a person's or an agent's: `did:web:`, the domain of the
+ * knowledge base that named them, `:users:` or `:agents:`, and their subject,
+ * percent-encoded. It is as the gateway writes it
+ * (definitions/tables/principals/cases.ml), so it has one spelling, and a link
+ * that ends in one has one too. A `UserId` is any DID that did something, and a
+ * knowledge base's own is one of those; this is the DID of somebody it has a
+ * log of.
+ */
+export type PrincipalDid = components['schemas']['PrincipalDid'];
+
+/**
  * Bus command saying what a principal is called. The gateway publishes it when
  * a principal ACTS, carrying the display name it just verified on its token, a
  * person's or an agent's. Nobody else may emit it, so a profile is its issuer's
@@ -12018,12 +12078,12 @@ export type PrincipalProfileCommand =
 
 /**
  * Payload for principal:profiled — what this principal is called, as the
- * issuer's verified `name` claim said, recorded once per change (system-level,
- * no resourceId). The event's `userId` is the principal's DID; this payload is
- * the fact about it. Provenance never reads it: every artifact joins on the DID
- * alone, and this is projected into profiles.json for readers to resolve
- * against. Two lines for one DID mean the name changed, and the timestamps say
- * when — which is why no artifact ever had to freeze a copy.
+ * issuer's verified `name` claim said, recorded once per change in that
+ * principal's own stream. The event's `userId` is the principal's DID; this
+ * payload is the fact about it. Provenance never reads it: every artifact joins
+ * on the DID alone, and this is projected into profiles.json for readers to
+ * resolve against. Two lines for one DID mean the name changed, and the
+ * timestamps say when — which is why no artifact ever had to freeze a copy.
  */
 export type PrincipalProfiledPayload =
   components['schemas']['PrincipalProfiledPayload'];
@@ -12042,10 +12102,9 @@ export type Profile = components['schemas']['Profile'];
 
 /**
  * What the principals of a knowledge base are called: the file
- * `projections/__system__/profiles.json` under the state directory, the sum of
- * the `principal:profiled` events. The Archivist writes it; the Archivist and
- * the Librarian read it to name the principals a reply mentions. Written as
- * JSON indented by two spaces.
+ * `projections/profiles.json` under the state directory, the sum of the
+ * `principal:profiled` events. The Archivist writes it, and reads it to name
+ * the principals a reply mentions. Written as JSON indented by two spaces.
  */
 export type ProfilesProjection = components['schemas']['ProfilesProjection'];
 
@@ -12158,8 +12217,7 @@ export type ResourceErrorEvent = components['schemas']['ResourceErrorEvent'];
  * letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a
  * URL and one name in a file system, and it is held to that wherever it enters:
  * a gateway refuses a payload that carries anything else. How one is made is no
- * part of the rule. `__system__` is the one that names no resource: the scope
- * events about the knowledge base itself are logged under.
+ * part of the rule.
  */
 export type ResourceId = components['schemas']['ResourceId'];
 
@@ -12673,17 +12731,16 @@ export type TagCategory = components['schemas']['TagCategory'];
 export type TagSchema = components['schemas']['TagSchema'];
 
 /**
- * Payload for frame:tag-schema-added domain event (system-level, no resourceId
- * — fan-out is global to the KB).
+ * Payload for frame:tag-schema-added domain event, in the vocabulary's stream:
+ * no resourceId, and its fan-out is global to the KB.
  */
 export type TagSchemaAddedPayload =
   components['schemas']['TagSchemaAddedPayload'];
 
 /**
- * The knowledge base's tag schemas: the file
- * `projections/__system__/tagschemas.json` under the state directory, the sum
- * of the `frame:tag-schema-added` events. Written as JSON indented by two
- * spaces.
+ * The knowledge base's tag schemas: the file `projections/tagschemas.json`
+ * under the state directory, the sum of the `frame:tag-schema-added` events.
+ * Written as JSON indented by two spaces.
  */
 export type TagSchemasProjection =
   components['schemas']['TagSchemasProjection'];
@@ -13719,13 +13776,32 @@ export type CacheStateFailed = {
   error: Error;
 };
 
-/** A resource's event stream: a directory of event files. */
-export type ArchivistLayoutEventStream = {
+/**
+ * Each kind of stream the record has, as definitions/tables/bus/registry.ml
+ * says which kind an event is in: what a stream of it is called, and its
+ * directory.
+ */
+export type ArchivistLayoutStreams = {
+  /** A resource's stream. */
+  resource: ArchivistLayoutStreamsResource;
+  /** The vocabulary's stream. There is one, so it is not sharded. */
+  vocabulary: ArchivistLayoutStreamsVocabulary;
+  /** A person's stream, or an agent's. */
+  principal: ArchivistLayoutStreamsPrincipal;
+};
+
+/** A resource's stream. */
+export type ArchivistLayoutStreamsResource = {
+  /**
+   * The stream's name: what follows the knowledge base's DID and a `/` in a
+   * link to what it is of.
+   */
+  name: string;
   /**
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
 };
@@ -13734,19 +13810,31 @@ export type ArchivistLayoutEventStream = {
  * The tree the file is in: `root`, the working tree, `stateHome`, the state
  * directory, or `anchoredTextDir`, the anchored-text store.
  */
-export type ArchivistLayoutEventStreamTree =
+export type ArchivistLayoutStreamsResourceTree =
   'root' | 'stateHome' | 'anchoredTextDir';
 
-/**
- * The knowledge base's own stream, of the events that name no resource. It is
- * not sharded.
- */
-export type ArchivistLayoutSystemStream = {
+/** The vocabulary's stream. There is one, so it is not sharded. */
+export type ArchivistLayoutStreamsVocabulary = {
+  /** The stream's name, as a resource's is. */
+  name: string;
   /**
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
+  /** Its path in its tree, `/`-separated. */
+  path: string;
+};
+
+/** A person's stream, or an agent's. */
+export type ArchivistLayoutStreamsPrincipal = {
+  /** The stream's name, as a resource's is. */
+  name: string;
+  /**
+   * The tree the file is in: `root`, the working tree, `stateHome`, the state
+   * directory, or `anchoredTextDir`, the anchored-text store.
+   */
+  tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
 };
@@ -13773,7 +13861,7 @@ export type ArchivistLayoutView = {
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
   /** The schema a view is. */
@@ -13781,22 +13869,22 @@ export type ArchivistLayoutView = {
 };
 
 /**
- * The projections of what the `__system__` stream adds up to, in the state
- * directory.
+ * The projections of what the vocabulary's stream and the principals' add up
+ * to, in the state directory.
  */
-export type ArchivistLayoutSystemProjections = {
+export type ArchivistLayoutProjections = {
   /**
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
   /** The directory that holds them, in its tree, `/`-separated. */
   path: string;
   /** Each projection's file. */
-  files: ArchivistLayoutSystemProjectionsFilesItem[];
+  files: ArchivistLayoutProjectionsFilesItem[];
 };
 
-export type ArchivistLayoutSystemProjectionsFilesItem = {
+export type ArchivistLayoutProjectionsFilesItem = {
   /** The file's name. */
   name: string;
   /** The schema the projection is. */
@@ -13812,7 +13900,7 @@ export type ArchivistLayoutStorageUriIndex = {
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
   /** The schema an entry is. */
@@ -13828,7 +13916,7 @@ export type ArchivistLayoutAnchoredTextEntry = {
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
   /** The schema an entry is. */
@@ -13844,7 +13932,7 @@ export type ArchivistLayoutAnchoredTextStamp = {
    * The tree the file is in: `root`, the working tree, `stateHome`, the state
    * directory, or `anchoredTextDir`, the anchored-text store.
    */
-  tree: ArchivistLayoutEventStreamTree;
+  tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
 };
@@ -14726,6 +14814,12 @@ export type ServiceTelemetryTelemetryMetricsItemAttributesItem = {
 export type ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem =
   string | boolean;
 
+/**
+ * What the stream is of. `streams` in definitions/tables/archivist/layout.ml
+ * says what a stream of each kind is called and where it is kept.
+ */
+export type SmelterAppliedFollowsItem = 'resource' | 'vocabulary' | 'principal';
+
 export type SmelterMessagesRefusalsItem = {
   /** The situation's name. */
   name: string;
@@ -14742,6 +14836,12 @@ export type SmelterMessagesRefusalsItem = {
    */
   message: string;
 };
+
+/**
+ * What the stream is of. `streams` in definitions/tables/archivist/layout.ml
+ * says what a stream of each kind is called and where it is kept.
+ */
+export type WeaverFoldedFollowsItem = 'resource' | 'vocabulary' | 'principal';
 
 export type WorkerAnswerFormatsFormatsItem = {
   /** A motivation a `mark` job takes, or `count`. */

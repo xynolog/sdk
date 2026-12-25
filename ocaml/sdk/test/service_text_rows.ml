@@ -21,15 +21,48 @@ type numbered = {
 let rows : row list =
   [
     {
-      function_ = "archivist_layout_event_stream_path";
+      function_ = "archivist_layout_streams_resource_name";
       table = "archivist/layout.json";
       json =
         Xynolog.Service_tables.Archivist_layout.t_json
           Xynolog.Service_tables.Archivist_layout.table;
-      place = [ "eventStream"; "path" ];
+      place = [ "streams"; "resource"; "name" ];
       filled =
-        Xynolog.Service_texts.archivist_layout_event_stream_path
+        Xynolog.Service_texts.archivist_layout_streams_resource_name
+          ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "archivist_layout_streams_resource_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "streams"; "resource"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_streams_resource_path
           ~shard:"{shard}" ~resource_id:"{resourceId}";
+    };
+    {
+      function_ = "archivist_layout_streams_principal_name";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "streams"; "principal"; "name" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_streams_principal_name
+          ~principal_did:"{principalDid}";
+    };
+    {
+      function_ = "archivist_layout_streams_principal_path";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "streams"; "principal"; "path" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_streams_principal_path
+          ~shard:"{shard}" ~did_hash:"{didHash}";
     };
     {
       function_ = "archivist_layout_view_path";
@@ -74,12 +107,23 @@ let rows : row list =
       filled = Xynolog.Service_texts.archivist_messages_boot_no_project_file ();
     };
     {
-      function_ = "archivist_messages_boot_not_a_checkout";
+      function_ = "archivist_messages_boot_misplaced_events";
       table = "archivist/messages.json";
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
       place = [ "boot"; "1"; "refusal" ];
+      filled =
+        Xynolog.Service_texts.archivist_messages_boot_misplaced_events
+          ~root:"{root}" ~file:"{file}";
+    };
+    {
+      function_ = "archivist_messages_boot_not_a_checkout";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "boot"; "2"; "refusal" ];
       filled =
         Xynolog.Service_texts.archivist_messages_boot_not_a_checkout
           ~root:"{root}" ~why:"{why}";
@@ -90,7 +134,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "boot"; "2"; "refusal" ];
+      place = [ "boot"; "3"; "refusal" ];
       filled =
         Xynolog.Service_texts.archivist_messages_boot_gateway_silent
           ~gateway:"{gateway}" ~reason:"{reason}";
@@ -101,7 +145,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "boot"; "3"; "refusal" ];
+      place = [ "boot"; "4"; "refusal" ];
       filled =
         Xynolog.Service_texts.archivist_messages_boot_gateway_elsewhere
           ~gateway:"{gateway}" ~served:"{served}" ~root:"{root}" ~tree:"{tree}"
@@ -378,24 +422,70 @@ let rows : row list =
         Xynolog.Service_texts.archivist_messages_http_stream_listing_failed ();
     };
     {
-      function_ = "archivist_messages_http_events_bad_request";
+      function_ = "archivist_messages_http_resource_events_bad_request";
       table = "archivist/messages.json";
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
       place = [ "http"; "1"; "error" ];
       filled =
-        Xynolog.Service_texts.archivist_messages_http_events_bad_request ();
+        Xynolog.Service_texts
+        .archivist_messages_http_resource_events_bad_request ();
     };
     {
-      function_ = "archivist_messages_http_event_read_failed";
+      function_ = "archivist_messages_http_resource_events_read_failed";
       table = "archivist/messages.json";
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
       place = [ "http"; "2"; "error" ];
       filled =
-        Xynolog.Service_texts.archivist_messages_http_event_read_failed ();
+        Xynolog.Service_texts
+        .archivist_messages_http_resource_events_read_failed ();
+    };
+    {
+      function_ = "archivist_messages_http_vocabulary_events_bad_request";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "http"; "3"; "error" ];
+      filled =
+        Xynolog.Service_texts
+        .archivist_messages_http_vocabulary_events_bad_request ();
+    };
+    {
+      function_ = "archivist_messages_http_vocabulary_events_read_failed";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "http"; "4"; "error" ];
+      filled =
+        Xynolog.Service_texts
+        .archivist_messages_http_vocabulary_events_read_failed ();
+    };
+    {
+      function_ = "archivist_messages_http_principal_events_bad_request";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "http"; "5"; "error" ];
+      filled =
+        Xynolog.Service_texts
+        .archivist_messages_http_principal_events_bad_request ();
+    };
+    {
+      function_ = "archivist_messages_http_principal_events_read_failed";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "http"; "6"; "error" ];
+      filled =
+        Xynolog.Service_texts
+        .archivist_messages_http_principal_events_read_failed ();
     };
     {
       function_ = "archivist_messages_http_content_read_failed";
@@ -403,7 +493,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "3"; "error" ];
+      place = [ "http"; "7"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_content_read_failed ();
     };
@@ -413,7 +503,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "4"; "error" ];
+      place = [ "http"; "8"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_content_no_resource
           ~id:"{id}";
@@ -424,7 +514,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "5"; "error" ];
+      place = [ "http"; "9"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_content_no_representation
           ~id:"{id}";
@@ -435,7 +525,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "6"; "error" ];
+      place = [ "http"; "10"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_content_no_checksum
           ~id:"{id}" ~checksum:"{checksum}";
@@ -446,7 +536,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "7"; "error" ];
+      place = [ "http"; "11"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_content_range_not_satisfiable
@@ -458,7 +548,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "8"; "error" ];
+      place = [ "http"; "12"; "error" ];
       filled = Xynolog.Service_texts.archivist_messages_http_jsonld_not_found ();
     };
     {
@@ -467,7 +557,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "9"; "error" ];
+      place = [ "http"; "13"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_annotations_not_found ();
     };
@@ -477,7 +567,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "10"; "error" ];
+      place = [ "http"; "14"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_anchored_text_read_failed
           ();
@@ -488,7 +578,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "11"; "error" ];
+      place = [ "http"; "15"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_anchored_text_not_a_write
           ~why:"{why}";
@@ -499,7 +589,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "12"; "error" ];
+      place = [ "http"; "16"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_anchored_text_write_not_found ();
@@ -510,7 +600,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "13"; "error" ];
+      place = [ "http"; "17"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_anchored_text_stored_not_found ();
@@ -521,7 +611,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "14"; "error" ];
+      place = [ "http"; "18"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_anchored_text_no_entry ();
     };
@@ -531,7 +621,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "15"; "error" ];
+      place = [ "http"; "19"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_unattributed ();
     };
@@ -541,7 +631,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "16"; "error" ];
+      place = [ "http"; "20"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_not_multipart ();
     };
@@ -551,7 +641,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "17"; "error" ];
+      place = [ "http"; "21"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_unsupported_media
           ~type_:"{type}";
@@ -562,7 +652,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "18"; "error" ];
+      place = [ "http"; "22"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_key_reused ();
     };
@@ -572,7 +662,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "19"; "error" ];
+      place = [ "http"; "23"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_refused
           ~refusal:"{refusal}";
@@ -583,7 +673,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "20"; "error" ];
+      place = [ "http"; "24"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_representation_unattributed ();
@@ -594,7 +684,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "21"; "error" ];
+      place = [ "http"; "25"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_representation_not_multipart ();
@@ -605,7 +695,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "22"; "error" ];
+      place = [ "http"; "26"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_representation_unsupported_media
@@ -617,7 +707,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "23"; "error" ];
+      place = [ "http"; "27"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_representation_no_resource
           ();
@@ -628,7 +718,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "24"; "error" ];
+      place = [ "http"; "28"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_representation_refused
           ~refusal:"{refusal}";
@@ -639,7 +729,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "25"; "error" ];
+      place = [ "http"; "29"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_place_invalid
           ~refusal:"{refusal}";
@@ -650,7 +740,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "26"; "error" ];
+      place = [ "http"; "30"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_upload_place_taken
           ~uri:"{uri}";
@@ -661,7 +751,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "27"; "error" ];
+      place = [ "http"; "31"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_representation_place_invalid
@@ -673,7 +763,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "28"; "error" ];
+      place = [ "http"; "32"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_representation_place_taken
           ~uri:"{uri}";

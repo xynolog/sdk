@@ -79,20 +79,20 @@ import java.util.function.Consumer
 
 /** The knowledge base's vocabulary: what kinds of things exist. */
 public interface FrameNamespace {
-    public suspend fun addEntityType(type: String, instrument: kotlin.collections.List<Instrument>? = null)
+    public suspend fun addEntityType(type: String, instrument: kotlin.collections.List<Instrument>? = null): Boolean
 
     /** `addEntityType`, for Java. */
-    public fun addEntityTypeFuture(type: String, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+    public fun addEntityTypeFuture(type: String, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Boolean>
 
-    public suspend fun addEntityTypes(types: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null)
+    public suspend fun addEntityTypes(types: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null): kotlin.collections.List<String>
 
     /** `addEntityTypes`, for Java. */
-    public fun addEntityTypesFuture(types: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+    public fun addEntityTypesFuture(types: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<kotlin.collections.List<String>>
 
-    public suspend fun addTagSchema(schema: TagSchema, instrument: kotlin.collections.List<Instrument>? = null)
+    public suspend fun addTagSchema(schema: TagSchema, instrument: kotlin.collections.List<Instrument>? = null): Boolean
 
     /** `addTagSchema`, for Java. */
-    public fun addTagSchemaFuture(schema: TagSchema, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
+    public fun addTagSchemaFuture(schema: TagSchema, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Boolean>
 }
 
 /** Reads: live queries, one-shot reads, and this viewer's own signals. */

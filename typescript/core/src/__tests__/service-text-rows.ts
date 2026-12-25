@@ -2,12 +2,16 @@
 // Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 import {
-  archivistLayoutEventStreamPath,
+  archivistLayoutStreamsResourceName,
+  archivistLayoutStreamsResourcePath,
+  archivistLayoutStreamsPrincipalName,
+  archivistLayoutStreamsPrincipalPath,
   archivistLayoutEventFileName,
   archivistLayoutViewPath,
   archivistLayoutStorageUriIndexPath,
   archivistLayoutAnchoredTextEntryPath,
   archivistMessagesBootNoProjectFile,
+  archivistMessagesBootMisplacedEvents,
   archivistMessagesBootNotACheckout,
   archivistMessagesBootGatewaySilent,
   archivistMessagesBootGatewayElsewhere,
@@ -36,8 +40,12 @@ import {
   archivistMessagesRefusalsTokenExpired,
   archivistMessagesRefusalsTokenSourceNotFound,
   archivistMessagesHttpStreamListingFailed,
-  archivistMessagesHttpEventsBadRequest,
-  archivistMessagesHttpEventReadFailed,
+  archivistMessagesHttpResourceEventsBadRequest,
+  archivistMessagesHttpResourceEventsReadFailed,
+  archivistMessagesHttpVocabularyEventsBadRequest,
+  archivistMessagesHttpVocabularyEventsReadFailed,
+  archivistMessagesHttpPrincipalEventsBadRequest,
+  archivistMessagesHttpPrincipalEventsReadFailed,
   archivistMessagesHttpContentReadFailed,
   archivistMessagesHttpContentNoResource,
   archivistMessagesHttpContentNoRepresentation,
@@ -390,12 +398,35 @@ export interface Numbered {
 /** Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number. */
 export const ROWS: readonly Row[] = [
   {
-    function: 'archivistLayoutEventStreamPath',
+    function: 'archivistLayoutStreamsResourceName',
     table: 'archivist/layout.json',
-    place: ['eventStream', 'path'],
-    filled: archivistLayoutEventStreamPath({
+    place: ['streams', 'resource', 'name'],
+    filled: archivistLayoutStreamsResourceName({ resourceId: '{resourceId}' }),
+  },
+  {
+    function: 'archivistLayoutStreamsResourcePath',
+    table: 'archivist/layout.json',
+    place: ['streams', 'resource', 'path'],
+    filled: archivistLayoutStreamsResourcePath({
       shard: '{shard}',
       resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistLayoutStreamsPrincipalName',
+    table: 'archivist/layout.json',
+    place: ['streams', 'principal', 'name'],
+    filled: archivistLayoutStreamsPrincipalName({
+      principalDid: '{principalDid}',
+    }),
+  },
+  {
+    function: 'archivistLayoutStreamsPrincipalPath',
+    table: 'archivist/layout.json',
+    place: ['streams', 'principal', 'path'],
+    filled: archivistLayoutStreamsPrincipalPath({
+      shard: '{shard}',
+      didHash: '{didHash}',
     }),
   },
   {
@@ -432,15 +463,24 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesBootNoProjectFile(),
   },
   {
-    function: 'archivistMessagesBootNotACheckout',
+    function: 'archivistMessagesBootMisplacedEvents',
     table: 'archivist/messages.json',
     place: ['boot', '1', 'refusal'],
+    filled: archivistMessagesBootMisplacedEvents({
+      root: '{root}',
+      file: '{file}',
+    }),
+  },
+  {
+    function: 'archivistMessagesBootNotACheckout',
+    table: 'archivist/messages.json',
+    place: ['boot', '2', 'refusal'],
     filled: archivistMessagesBootNotACheckout({ root: '{root}', why: '{why}' }),
   },
   {
     function: 'archivistMessagesBootGatewaySilent',
     table: 'archivist/messages.json',
-    place: ['boot', '2', 'refusal'],
+    place: ['boot', '3', 'refusal'],
     filled: archivistMessagesBootGatewaySilent({
       gateway: '{gateway}',
       reason: '{reason}',
@@ -449,7 +489,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesBootGatewayElsewhere',
     table: 'archivist/messages.json',
-    place: ['boot', '3', 'refusal'],
+    place: ['boot', '4', 'refusal'],
     filled: archivistMessagesBootGatewayElsewhere({
       gateway: '{gateway}',
       served: '{served}',
@@ -635,39 +675,63 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesHttpStreamListingFailed(),
   },
   {
-    function: 'archivistMessagesHttpEventsBadRequest',
+    function: 'archivistMessagesHttpResourceEventsBadRequest',
     table: 'archivist/messages.json',
     place: ['http', '1', 'error'],
-    filled: archivistMessagesHttpEventsBadRequest(),
+    filled: archivistMessagesHttpResourceEventsBadRequest(),
   },
   {
-    function: 'archivistMessagesHttpEventReadFailed',
+    function: 'archivistMessagesHttpResourceEventsReadFailed',
     table: 'archivist/messages.json',
     place: ['http', '2', 'error'],
-    filled: archivistMessagesHttpEventReadFailed(),
+    filled: archivistMessagesHttpResourceEventsReadFailed(),
+  },
+  {
+    function: 'archivistMessagesHttpVocabularyEventsBadRequest',
+    table: 'archivist/messages.json',
+    place: ['http', '3', 'error'],
+    filled: archivistMessagesHttpVocabularyEventsBadRequest(),
+  },
+  {
+    function: 'archivistMessagesHttpVocabularyEventsReadFailed',
+    table: 'archivist/messages.json',
+    place: ['http', '4', 'error'],
+    filled: archivistMessagesHttpVocabularyEventsReadFailed(),
+  },
+  {
+    function: 'archivistMessagesHttpPrincipalEventsBadRequest',
+    table: 'archivist/messages.json',
+    place: ['http', '5', 'error'],
+    filled: archivistMessagesHttpPrincipalEventsBadRequest(),
+  },
+  {
+    function: 'archivistMessagesHttpPrincipalEventsReadFailed',
+    table: 'archivist/messages.json',
+    place: ['http', '6', 'error'],
+    filled: archivistMessagesHttpPrincipalEventsReadFailed(),
   },
   {
     function: 'archivistMessagesHttpContentReadFailed',
     table: 'archivist/messages.json',
-    place: ['http', '3', 'error'],
+    place: ['http', '7', 'error'],
     filled: archivistMessagesHttpContentReadFailed(),
   },
   {
     function: 'archivistMessagesHttpContentNoResource',
     table: 'archivist/messages.json',
-    place: ['http', '4', 'error'],
+    place: ['http', '8', 'error'],
     filled: archivistMessagesHttpContentNoResource({ id: '{id}' }),
   },
   {
     function: 'archivistMessagesHttpContentNoRepresentation',
     table: 'archivist/messages.json',
-    place: ['http', '5', 'error'],
+    place: ['http', '9', 'error'],
     filled: archivistMessagesHttpContentNoRepresentation({ id: '{id}' }),
   },
   {
     function: 'archivistMessagesHttpContentNoChecksum',
     table: 'archivist/messages.json',
-    place: ['http', '6', 'error'],
+    place: ['http', '10', 'error'],
     filled: archivistMessagesHttpContentNoChecksum({
       id: '{id}',
       checksum: '{checksum}',
@@ -676,7 +740,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpContentRangeNotSatisfiable',
     table: 'archivist/messages.json',
-    place: ['http', '7', 'error'],
+    place: ['http', '11', 'error'],
     filled: archivistMessagesHttpContentRangeNotSatisfiable({
       length: '{length}',
     }),
@@ -684,91 +748,91 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpJsonldNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '8', 'error'],
+    place: ['http', '12', 'error'],
     filled: archivistMessagesHttpJsonldNotFound(),
   },
   {
     function: 'archivistMessagesHttpAnnotationsNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '9', 'error'],
+    place: ['http', '13', 'error'],
     filled: archivistMessagesHttpAnnotationsNotFound(),
   },
   {
     function: 'archivistMessagesHttpAnchoredTextReadFailed',
     table: 'archivist/messages.json',
-    place: ['http', '10', 'error'],
+    place: ['http', '14', 'error'],
     filled: archivistMessagesHttpAnchoredTextReadFailed(),
   },
   {
     function: 'archivistMessagesHttpAnchoredTextNotAWrite',
     table: 'archivist/messages.json',
-    place: ['http', '11', 'error'],
+    place: ['http', '15', 'error'],
     filled: archivistMessagesHttpAnchoredTextNotAWrite({ why: '{why}' }),
   },
   {
     function: 'archivistMessagesHttpAnchoredTextWriteNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '12', 'error'],
+    place: ['http', '16', 'error'],
     filled: archivistMessagesHttpAnchoredTextWriteNotFound(),
   },
   {
     function: 'archivistMessagesHttpAnchoredTextStoredNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '13', 'error'],
+    place: ['http', '17', 'error'],
     filled: archivistMessagesHttpAnchoredTextStoredNotFound(),
   },
   {
     function: 'archivistMessagesHttpAnchoredTextNoEntry',
     table: 'archivist/messages.json',
-    place: ['http', '14', 'error'],
+    place: ['http', '18', 'error'],
     filled: archivistMessagesHttpAnchoredTextNoEntry(),
   },
   {
     function: 'archivistMessagesHttpUploadUnattributed',
     table: 'archivist/messages.json',
-    place: ['http', '15', 'error'],
+    place: ['http', '19', 'error'],
     filled: archivistMessagesHttpUploadUnattributed(),
   },
   {
     function: 'archivistMessagesHttpUploadNotMultipart',
     table: 'archivist/messages.json',
-    place: ['http', '16', 'error'],
+    place: ['http', '20', 'error'],
     filled: archivistMessagesHttpUploadNotMultipart(),
   },
   {
     function: 'archivistMessagesHttpUploadUnsupportedMedia',
     table: 'archivist/messages.json',
-    place: ['http', '17', 'error'],
+    place: ['http', '21', 'error'],
     filled: archivistMessagesHttpUploadUnsupportedMedia({ type: '{type}' }),
   },
   {
     function: 'archivistMessagesHttpUploadKeyReused',
     table: 'archivist/messages.json',
-    place: ['http', '18', 'error'],
+    place: ['http', '22', 'error'],
     filled: archivistMessagesHttpUploadKeyReused(),
   },
   {
     function: 'archivistMessagesHttpUploadRefused',
     table: 'archivist/messages.json',
-    place: ['http', '19', 'error'],
+    place: ['http', '23', 'error'],
     filled: archivistMessagesHttpUploadRefused({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpRepresentationUnattributed',
     table: 'archivist/messages.json',
-    place: ['http', '20', 'error'],
+    place: ['http', '24', 'error'],
     filled: archivistMessagesHttpRepresentationUnattributed(),
   },
   {
     function: 'archivistMessagesHttpRepresentationNotMultipart',
     table: 'archivist/messages.json',
-    place: ['http', '21', 'error'],
+    place: ['http', '25', 'error'],
     filled: archivistMessagesHttpRepresentationNotMultipart(),
   },
   {
     function: 'archivistMessagesHttpRepresentationUnsupportedMedia',
     table: 'archivist/messages.json',
-    place: ['http', '22', 'error'],
+    place: ['http', '26', 'error'],
     filled: archivistMessagesHttpRepresentationUnsupportedMedia({
       type: '{type}',
     }),
@@ -776,13 +840,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpRepresentationNoResource',
     table: 'archivist/messages.json',
-    place: ['http', '23', 'error'],
+    place: ['http', '27', 'error'],
     filled: archivistMessagesHttpRepresentationNoResource(),
   },
   {
     function: 'archivistMessagesHttpRepresentationRefused',
     table: 'archivist/messages.json',
-    place: ['http', '24', 'error'],
+    place: ['http', '28', 'error'],
     filled: archivistMessagesHttpRepresentationRefused({
       refusal: '{refusal}',
     }),
@@ -790,19 +854,19 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpUploadPlaceInvalid',
     table: 'archivist/messages.json',
-    place: ['http', '25', 'error'],
+    place: ['http', '29', 'error'],
     filled: archivistMessagesHttpUploadPlaceInvalid({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpUploadPlaceTaken',
     table: 'archivist/messages.json',
-    place: ['http', '26', 'error'],
+    place: ['http', '30', 'error'],
     filled: archivistMessagesHttpUploadPlaceTaken({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesHttpRepresentationPlaceInvalid',
     table: 'archivist/messages.json',
-    place: ['http', '27', 'error'],
+    place: ['http', '31', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceInvalid({
       refusal: '{refusal}',
     }),
@@ -810,7 +874,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpRepresentationPlaceTaken',
     table: 'archivist/messages.json',
-    place: ['http', '28', 'error'],
+    place: ['http', '32', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceTaken({ uri: '{uri}' }),
   },
   {

@@ -11,11 +11,11 @@ import Xynolog.Internal.Running (Running)
 import Xynolog.Types (AddRepresentationResponse, AnchorRect, AnchoredTextAnswer, Annotation, AnnotationId, AnnotationSelector, AttributedEvent, BindBodyOperation, BindInitiateCommand, BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseResourcesRequest, ClaimOptions, CloneResourceWithTokenResponse, CreateAnnotationRequest, CreateFromTokenOptions, CreateResourceResponse, EnginesWithLimits, GatherAnnotationComplete, GatherAnnotationOptions, GatherResourceOptions, GatheredContext, GenerationJobParams, GetAnnotationHistoryResponse, GetReferencedByResponse, GetResourceResponse, HealthResponse, Instrument, Job, JobAnnouncement, JobCompleteCommand, JobConclusion, JobEvent, JobFailCommand, JobId, JobListRequest, JobListResponse, JobPollOptions, JobQueuedEvent, JobReportProgressCommand, KbDescription, ListResourcesResponse, MarkCreateOkResponse, MarkJobCompleteCommand, MarkJobParams, MarkSubmitEvent, MatchResourcesResponse, MatchSearchOptions, MatchSearchRequest, MatchSearchResult, MediaTokenResponse, Motivation, ProtectedResourceMetadata, PutBinaryRequest, PutRepresentationRequest, ReferencedByFilters, ResourceDescriptor, ResourceErrorEvent, ResourceId, ResourceRepresentation, ResourceRepresentationStream, ResourceSearchFilters, StatusResponse, TagSchema, UploadProgress, UserResponse, YieldJobCompleteCommand)
 import Xynolog.Worker (Claims)
 
-type FrameNamespaceAddEntityType = Text -> Maybe [Instrument] -> IO ()
+type FrameNamespaceAddEntityType = Text -> Maybe [Instrument] -> IO Bool
 
-type FrameNamespaceAddEntityTypes = [Text] -> Maybe [Instrument] -> IO ()
+type FrameNamespaceAddEntityTypes = [Text] -> Maybe [Instrument] -> IO [Text]
 
-type FrameNamespaceAddTagSchema = TagSchema -> Maybe [Instrument] -> IO ()
+type FrameNamespaceAddTagSchema = TagSchema -> Maybe [Instrument] -> IO Bool
 
 type BrowseNamespaceResource = ResourceId -> Query ResourceDescriptor
 

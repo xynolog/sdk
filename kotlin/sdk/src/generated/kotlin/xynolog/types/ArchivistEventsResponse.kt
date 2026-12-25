@@ -8,13 +8,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/{resourceId}`. */
+/** A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/` and a stream's name. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ArchivistEventsResponse(
     public val events: kotlin.collections.List<StoredEventResponse>,
-    /** The sequence number of the stream's last event when it was read: 0 for a stream with none. More events follow the page while its last event's number is below it. */
+    /** The sequence number of the stream's last event when it was read: 0 for a stream with none, and for one that is not there. More events follow the page while its last event's number is below it. */
     public val lastSequence: Long,
 ) {
     /** How Java makes a `ArchivistEventsResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

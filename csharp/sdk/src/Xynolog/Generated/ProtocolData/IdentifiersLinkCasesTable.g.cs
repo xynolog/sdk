@@ -5,13 +5,57 @@
 namespace Xynolog.Protocol;
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record IdentifiersLinkCasesKnowledgeBase
+{
+    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "knowledge-base";
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record IdentifiersLinkCasesResource
+{
+    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "resource";
+    [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record IdentifiersLinkCasesAnnotation
+{
+    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "annotation";
+    [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
+    [global::Xynolog.Serialization.Wire("annotationId")] public required string AnnotationId { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record IdentifiersLinkCasesVocabulary
+{
+    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "vocabulary";
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record IdentifiersLinkCasesPrincipal
+{
+    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "principal";
+    [global::Xynolog.Serialization.Wire("principalDid")] public required string PrincipalDid { get; init; }
+}
+
+[global::Xynolog.Serialization.WireUnion(typeof(IdentifiersLinkCasesNames.KnowledgeBase), typeof(IdentifiersLinkCasesNames.Resource), typeof(IdentifiersLinkCasesNames.Annotation), typeof(IdentifiersLinkCasesNames.Vocabulary), typeof(IdentifiersLinkCasesNames.Principal))]
+public closed record IdentifiersLinkCasesNames
+{
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["kind"], ["kind"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("knowledge-base")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resourceId"], ["kind", "resourceId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("resource")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resourceId", "annotationId"], ["kind", "resourceId", "annotationId"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind"], ["kind"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("vocabulary")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "principalDid"], ["kind", "principalDid"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("principal")])], null)]];
+    public sealed record KnowledgeBase(global::Xynolog.Protocol.IdentifiersLinkCasesKnowledgeBase Value) : IdentifiersLinkCasesNames;
+    public sealed record Resource(global::Xynolog.Protocol.IdentifiersLinkCasesResource Value) : IdentifiersLinkCasesNames;
+    public sealed record Annotation(global::Xynolog.Protocol.IdentifiersLinkCasesAnnotation Value) : IdentifiersLinkCasesNames;
+    public sealed record Vocabulary(global::Xynolog.Protocol.IdentifiersLinkCasesVocabulary Value) : IdentifiersLinkCasesNames;
+    public sealed record Principal(global::Xynolog.Protocol.IdentifiersLinkCasesPrincipal Value) : IdentifiersLinkCasesNames;
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record IdentifiersLinkCasesLinksItem
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("link")] public required string Link { get; init; }
     [global::Xynolog.Serialization.Wire("knowledgeBase")] public required string KnowledgeBase { get; init; }
-    [global::Xynolog.Serialization.Wire("resourceId")] public required string? ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("annotationId")] public required string? AnnotationId { get; init; }
+    [global::Xynolog.Serialization.Wire("names")] public required global::Xynolog.Protocol.IdentifiersLinkCasesNames Names { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
@@ -20,8 +64,7 @@ public sealed record IdentifiersLinkCasesSpellingsItem
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("spelling")] public required string Spelling { get; init; }
     [global::Xynolog.Serialization.Wire("knowledgeBase")] public required string KnowledgeBase { get; init; }
-    [global::Xynolog.Serialization.Wire("resourceId")] public required string? ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("annotationId")] public required string? AnnotationId { get; init; }
+    [global::Xynolog.Serialization.Wire("names")] public required global::Xynolog.Protocol.IdentifiersLinkCasesNames Names { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

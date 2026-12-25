@@ -153,7 +153,8 @@ export type StatedEventMap = {
   // eighth flow.
   // ========================================================================
 
-  // Domain events (branded — system of record). System-level: no resourceId.
+  // Domain events (branded — system of record), in the vocabulary's stream: no
+  // resourceId.
   'frame:entity-type-added': StoredEvent<
     EventOfType<'frame:entity-type-added'>
   >;
@@ -163,23 +164,22 @@ export type StatedEventMap = {
   'frame:add-entity-type': components['schemas']['FrameAddEntityTypeCommand'];
   'frame:add-tag-schema': components['schemas']['FrameAddTagSchemaCommand'];
 
-  // Command results — `*-add-ok` / `*-add-failed` are correlation-keyed replies
-  // for the SDK's confirmed `Bus.request` writes (both bridged). In-process
-  // callers (bootstrap/replay/import) instead race the `frame:*-added` domain
-  // event and don't await `*-add-ok`.
-  'frame:entity-type-add-ok': Record<string, never>;
+  // Command results: each says whether the vocabulary changed. A
+  // `frame:*-added` event is recorded and published only when it did.
+  'frame:entity-type-add-ok': components['schemas']['FrameAddOk'];
   'frame:entity-type-add-failed': components['schemas']['CommandError'];
-  'frame:tag-schema-add-ok': Record<string, never>;
+  'frame:tag-schema-add-ok': components['schemas']['FrameAddOk'];
   'frame:tag-schema-add-failed': components['schemas']['CommandError'];
 
   // ========================================================================
-  // PRINCIPAL FLOW — who a principal is. One line per NAME it has had,
-  // system-level like the frame vocabulary. Never read by provenance: every
-  // artifact joins on the DID, and names are resolved from the projection when
-  // a record is READ.
+  // PRINCIPAL FLOW — who a principal is. One line per NAME it has had, in a
+  // stream of the principal's own. Never read by provenance: every artifact
+  // joins on the DID, and names are resolved from the projection when a record
+  // is READ.
   // ========================================================================
 
-  // Domain event (branded — system of record). System-level: no resourceId.
+  // Domain event (branded — system of record), in the principal's stream: no
+  // resourceId.
   'principal:profiled': StoredEvent<EventOfType<'principal:profiled'>>;
 
   // Command — what a principal is called: published by the gateway, from the
@@ -566,9 +566,9 @@ export const CHANNEL_SCHEMAS = {
   'mark:update-entity-types-ok': null,
   'mark:update-entity-types-failed': 'CommandError',
   'mark:body-update-failed': 'CommandError',
-  'frame:entity-type-add-ok': null,
+  'frame:entity-type-add-ok': 'FrameAddOk',
   'frame:entity-type-add-failed': 'CommandError',
-  'frame:tag-schema-add-ok': null,
+  'frame:tag-schema-add-ok': 'FrameAddOk',
   'frame:tag-schema-add-failed': 'CommandError',
   'principal:profiled': null,
   'principal:profile': null,
@@ -1008,9 +1008,9 @@ export const CHANNEL_PAYLOADS = {
   'frame:tag-schema-added': { payload: 'StoredEventResponse' },
   'frame:add-entity-type': { payload: 'FrameAddEntityTypeCommand' },
   'frame:add-tag-schema': { payload: 'FrameAddTagSchemaCommand' },
-  'frame:entity-type-add-ok': {},
+  'frame:entity-type-add-ok': { payload: 'FrameAddOk' },
   'frame:entity-type-add-failed': { payload: 'CommandError' },
-  'frame:tag-schema-add-ok': {},
+  'frame:tag-schema-add-ok': { payload: 'FrameAddOk' },
   'frame:tag-schema-add-failed': { payload: 'CommandError' },
   'principal:profiled': { payload: 'StoredEventResponse' },
   'principal:profile': { payload: 'PrincipalProfileCommand' },

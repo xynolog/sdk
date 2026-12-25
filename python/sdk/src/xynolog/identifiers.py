@@ -17,7 +17,7 @@ from typing import ClassVar, final
 
 from xynolog._identifier import Identifier, InvalidIdentifier
 
-__all__ = ["AnnotationId", "InvalidIdentifier", "JobId", "KbDid", "ResourceId", "UserId"]
+__all__ = ["AnnotationId", "InvalidIdentifier", "JobId", "KbDid", "PrincipalDid", "ResourceId", "UserId"]
 
 
 @final
@@ -25,8 +25,7 @@ class ResourceId(Identifier):
     """A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z`
     and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file
     system, and it is held to that wherever it enters: a gateway refuses a payload that carries
-    anything else. How one is made is no part of the rule. `__system__` is the one that names no
-    resource: the scope events about the knowledge base itself are logged under.
+    anything else. How one is made is no part of the rule.
     """
 
     __slots__ = ()
@@ -73,6 +72,24 @@ class UserId(Identifier):
     PATTERN: ClassVar[str] = "^did:\\S+$"
     _RULE: ClassVar[re.Pattern[str]] = re.compile(
         "did:[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028-\\u2029\\u202f\\u205f\\u3000\\ufeff]+"
+    )
+
+
+@final
+class PrincipalDid(Identifier):
+    """A principal's DID, a person's or an agent's: `did:web:`, the domain of the knowledge base
+    that named them, `:users:` or `:agents:`, and their subject, percent-encoded. It is as the
+    gateway writes it (definitions/tables/principals/cases.ml), so it has one spelling, and a
+    link that ends in one has one too. A `UserId` is any DID that did something, and a knowledge
+    base's own is one of those; this is the DID of somebody it has a log of.
+    """
+
+    __slots__ = ()
+    PATTERN: ClassVar[str] = (
+        "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$"
+    )
+    _RULE: ClassVar[re.Pattern[str]] = re.compile(
+        "did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*"
     )
 
 

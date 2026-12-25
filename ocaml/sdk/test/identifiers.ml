@@ -8,10 +8,8 @@ let () =
        (Xynolog.Identifiers.Resource_id.of_string
           "5bcd259ab1464cf68a556bbad21f513f"));
   Alcotest.check Alcotest.bool
-    "ResourceId: the scope events about the knowledge base itself are logged \
-     under"
-    true
-    (Result.is_ok (Xynolog.Identifiers.Resource_id.of_string "__system__"));
+    "ResourceId: `_` is a letter like any other, at either end too" true
+    (Result.is_ok (Xynolog.Identifiers.Resource_id.of_string "_res_one"));
   Alcotest.check Alcotest.bool
     "ResourceId: how an id is made is not part of the rule" true
     (Result.is_ok (Xynolog.Identifiers.Resource_id.of_string "res-one"));
@@ -223,6 +221,120 @@ let () =
   Alcotest.check Alcotest.bool "UserId: no whitespace, before it either" false
     (Result.is_ok
        (Xynolog.Identifiers.User_id.of_string " did:web:kb.example:users:alice"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a person's, as the gateway writes one" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:kb:users:ada"));
+  Alcotest.check Alcotest.bool "PrincipalDid: an agent's" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:kb:agents:xynolog-worker"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a domain with a port, and a subject, both percent-encoded"
+    true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:localhost%3A4000:users:ada%40example.org"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: the punctuation encodeURIComponent leaves is written as \
+     itself"
+    true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:a-b_c.d!e~f*g'h(i)j"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a subject is the issuer's, whatever it is" true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:."));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: the last two parts say who, and a domain's part may be \
+     either word"
+    true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:ada:agents:ada"));
+  Alcotest.check Alcotest.bool "PrincipalDid: as many escapes as a name needs"
+    true
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5%E7%9F%A5"));
+  Alcotest.check Alcotest.bool "PrincipalDid: an id names somebody" false
+    (Result.is_ok (Xynolog.Identifiers.Principal_did.of_string ""));
+  Alcotest.check Alcotest.bool "PrincipalDid: a name is not an identity" false
+    (Result.is_ok (Xynolog.Identifiers.Principal_did.of_string "ada"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a knowledge base's own names nobody it keeps a log of" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string "did:web:example.org:kb"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a principal is a person or an agent" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:groups:ada"));
+  Alcotest.check Alcotest.bool "PrincipalDid: of a knowledge base" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string "did:web:users:ada"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a principal's DID is of the method `web`" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string "did:key:users:ada"));
+  Alcotest.check Alcotest.bool "PrincipalDid: a subject says who" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string "did:web:example.org:users:"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: a `:` in a subject is escaped, so it splits nothing" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:google-oauth2:104859221"));
+  Alcotest.check Alcotest.bool "PrincipalDid: and so is a `/`" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:tenant/ada"));
+  Alcotest.check Alcotest.bool "PrincipalDid: and an `@`" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:ada@example.org"));
+  Alcotest.check Alcotest.bool "PrincipalDid: and what a URL reads as its own"
+    false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:ada?name"));
+  Alcotest.check Alcotest.bool "PrincipalDid: and a space" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:a b"));
+  Alcotest.check Alcotest.bool "PrincipalDid: and a character outside ASCII"
+    false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:jos\195\169"));
+  Alcotest.check Alcotest.bool "PrincipalDid: in upper case: one spelling" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:jos%c3%a9"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: and what is written as itself is never escaped" false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:a%7Eb"));
+  Alcotest.check Alcotest.bool "PrincipalDid: a `%` begins an escape, or is one"
+    false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:100%"));
+  Alcotest.check Alcotest.bool
+    "PrincipalDid: its domain is a knowledge base's, with its one spelling"
+    false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:%6Bb:users:ada"));
+  Alcotest.check Alcotest.bool "PrincipalDid: a line end is no part of one"
+    false
+    (Result.is_ok
+       (Xynolog.Identifiers.Principal_did.of_string
+          "did:web:example.org:users:ada\n"));
   Alcotest.check Alcotest.bool "KbDid: as xynolog init writes a domain" true
     (Result.is_ok
        (Xynolog.Identifiers.Kb_did.of_string "did:web:example.org:test-kb"));

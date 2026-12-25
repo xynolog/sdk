@@ -27,15 +27,15 @@ export interface FrameNamespace {
   addEntityType: (
     type: string,
     instrument?: components['schemas']['Instrument'][],
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   addEntityTypes: (
     types: string[],
     instrument?: components['schemas']['Instrument'][],
-  ) => Promise<void>;
+  ) => Promise<string[]>;
   addTagSchema: (
     schema: components['schemas']['TagSchema'],
     instrument?: components['schemas']['Instrument'][],
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 }
 
 /** Reads: live queries, one-shot reads, and this viewer's own signals. */

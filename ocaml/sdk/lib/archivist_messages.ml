@@ -397,6 +397,20 @@ let table : t =
           }
            : boot_item);
          ({
+            name = "misplaced-events";
+            situation =
+              "The tree holds an event file, one named as `eventFile` in \
+               definitions/tables/archivist/layout.ml says, somewhere under \
+               `.xynolog/` where no stream is (step 3): `{root}` is the \
+               document's `root`, and `{file}` the file's path from it, \
+               `/`-separated. Of several, any one is named.";
+            refusal =
+              "The knowledge base at {root} holds events where no log is kept, \
+               in {file}. Nothing was changed. Move that log to its place, or \
+               delete it, and start again.";
+          }
+           : boot_item);
+         ({
             name = "not-a-checkout";
             situation =
               "The project file says `git.sync` is true, and git cannot be run \
@@ -643,10 +657,9 @@ let table : t =
               ];
             code = Some (Not_found : command_error_code);
             situation =
-              "A resource with no events, and `__system__`, which names no \
-               resource; and, for `mark:create-request`, a target whose \
-               resource the Archivist holds no view of, or whose view holds no \
-               display, so names no media type to annotate.";
+              "A resource with no events; and, for `mark:create-request`, a \
+               target whose resource the Archivist holds no view of, or whose \
+               view holds no display, so names no media type to annotate.";
             message = "Resource not found";
           }
            : refusals_item);
@@ -760,9 +773,9 @@ let table : t =
           }
            : http_item);
          ({
-            name = "events-bad-request";
+            name = "resource-events-bad-request";
             method_ = (Get : method_);
-            route = "/events/{resourceId}";
+            route = "/events/resources/{resourceId}";
             status = 400;
             code = None;
             situation =
@@ -774,9 +787,55 @@ let table : t =
           }
            : http_item);
          ({
-            name = "event-read-failed";
+            name = "resource-events-read-failed";
             method_ = (Get : method_);
-            route = "/events/{resourceId}";
+            route = "/events/resources/{resourceId}";
+            status = 500;
+            code = None;
+            situation = "A read of the stream that failed.";
+            error = "event read failed";
+          }
+           : http_item);
+         ({
+            name = "vocabulary-events-bad-request";
+            method_ = (Get : method_);
+            route = "/events/vocabulary";
+            status = 400;
+            code = None;
+            situation =
+              "A `fromSequence` that is not an integer of at least 1 in \
+               decimal digits.";
+            error = "integer fromSequence >= 1 is required";
+          }
+           : http_item);
+         ({
+            name = "vocabulary-events-read-failed";
+            method_ = (Get : method_);
+            route = "/events/vocabulary";
+            status = 500;
+            code = None;
+            situation = "A read of the stream that failed.";
+            error = "event read failed";
+          }
+           : http_item);
+         ({
+            name = "principal-events-bad-request";
+            method_ = (Get : method_);
+            route = "/events/principals/{principalDid}";
+            status = 400;
+            code = None;
+            situation =
+              "A `fromSequence` that is not an integer of at least 1 in \
+               decimal digits, or an id that is not one.";
+            error =
+              "principalDid path segment and integer fromSequence >= 1 are \
+               required";
+          }
+           : http_item);
+         ({
+            name = "principal-events-read-failed";
+            method_ = (Get : method_);
+            route = "/events/principals/{principalDid}";
             status = 500;
             code = None;
             situation = "A read of the stream that failed.";
@@ -850,9 +909,7 @@ let table : t =
             route = "/resources/{id}/jsonld";
             status = 404;
             code = None;
-            situation =
-              "A resource with no events, and `__system__`, which names no \
-               resource.";
+            situation = "A resource with no events.";
             error = "Resource not found";
           }
            : http_item);

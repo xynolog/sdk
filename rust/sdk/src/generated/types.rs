@@ -151,7 +151,7 @@ pub struct AgentPerson {
     /// DID-shaped identifier (e.g. did:web:host:users:email%40host)
     #[serde(rename = "@id")]
     pub id: String,
-    /// Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change on the knowledge base's own log and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for.
+    /// Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change, in a log of their own, and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
@@ -1322,11 +1322,11 @@ pub struct ArchivistEnginesJobsMark {
     pub tagging: Option<Engine>,
 }
 
-/// A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/{resourceId}`.
+/// A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/` and a stream's name.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ArchivistEventsResponse {
     pub events: Vec<StoredEventResponse>,
-    /// The sequence number of the stream's last event when it was read: 0 for a stream with none. More events follow the page while its last event's number is below it.
+    /// The sequence number of the stream's last event when it was read: 0 for a stream with none, and for one that is not there. More events follow the page while its last event's number is below it.
     #[serde(rename = "lastSequence")]
     pub last_sequence: u64,
 }
@@ -1402,12 +1402,8 @@ pub struct ArchivistLayout {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// A resource's event stream: a directory of event files.
-    #[serde(rename = "eventStream")]
-    pub event_stream: ArchivistLayoutEventStream,
-    /// The knowledge base's own stream, of the events that name no resource. It is not sharded.
-    #[serde(rename = "systemStream")]
-    pub system_stream: ArchivistLayoutSystemStream,
+    /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
+    pub streams: ArchivistLayoutStreams,
     /// The files of a stream.
     #[serde(rename = "eventFile")]
     pub event_file: ArchivistLayoutEventFile,
@@ -1416,9 +1412,8 @@ pub struct ArchivistLayout {
     pub stored_event: serde_json::Value,
     /// A resource's view, in the state directory.
     pub view: ArchivistLayoutView,
-    /// The projections of what the `__system__` stream adds up to, in the state directory.
-    #[serde(rename = "systemProjections")]
-    pub system_projections: ArchivistLayoutSystemProjections,
+    /// The projections of what the vocabulary's stream and the principals' add up to, in the state directory.
+    pub projections: ArchivistLayoutProjections,
     /// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
     #[serde(rename = "storageUriIndex")]
     pub storage_uri_index: ArchivistLayoutStorageUriIndex,
@@ -1437,7 +1432,7 @@ schema!(ArchivistLayout);
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutAnchoredTextEntry {
     /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
+    pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
     /// The schema an entry is.
@@ -1449,7 +1444,7 @@ pub struct ArchivistLayoutAnchoredTextEntry {
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutAnchoredTextStamp {
     /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
+    pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
@@ -1469,12 +1464,71 @@ pub struct ArchivistLayoutEventFile {
     pub max_events: u64,
 }
 
-/// A resource's event stream: a directory of event files.
+/// The projections of what the vocabulary's stream and the principals' add up to, in the state directory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutEventStream {
+pub struct ArchivistLayoutProjections {
     /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// The directory that holds them, in its tree, `/`-separated.
+    pub path: String,
+    /// Each projection's file.
+    pub files: Vec<ArchivistLayoutProjectionsFilesItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutProjectionsFilesItem {
+    /// The file's name.
+    pub name: String,
+    /// The schema the projection is.
+    pub schema: serde_json::Value,
+}
+
+/// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStorageUriIndex {
+    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
+    /// The schema an entry is.
+    pub schema: serde_json::Value,
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStreams {
+    /// A resource's stream.
+    pub resource: ArchivistLayoutStreamsResource,
+    /// The vocabulary's stream. There is one, so it is not sharded.
+    pub vocabulary: ArchivistLayoutStreamsVocabulary,
+    /// A person's stream, or an agent's.
+    pub principal: ArchivistLayoutStreamsPrincipal,
+}
+
+/// A person's stream, or an agent's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStreamsPrincipal {
+    /// The stream's name, as a resource's is.
+    pub name: String,
+    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
+}
+
+/// A resource's stream.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStreamsResource {
+    /// The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
+    pub name: String,
+    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
@@ -1483,7 +1537,7 @@ pub struct ArchivistLayoutEventStream {
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum ArchivistLayoutEventStreamTree {
+pub enum ArchivistLayoutStreamsResourceTree {
     #[serde(rename = "root")]
     Root,
     #[serde(rename = "stateHome")]
@@ -1492,56 +1546,25 @@ pub enum ArchivistLayoutEventStreamTree {
     AnchoredTextDir,
 }
 
-impl ArchivistLayoutEventStreamTree {
+impl ArchivistLayoutStreamsResourceTree {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            ArchivistLayoutEventStreamTree::Root => "root",
-            ArchivistLayoutEventStreamTree::StateHome => "stateHome",
-            ArchivistLayoutEventStreamTree::AnchoredTextDir => "anchoredTextDir",
+            ArchivistLayoutStreamsResourceTree::Root => "root",
+            ArchivistLayoutStreamsResourceTree::StateHome => "stateHome",
+            ArchivistLayoutStreamsResourceTree::AnchoredTextDir => "anchoredTextDir",
         }
     }
 }
 
-/// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
+/// The vocabulary's stream. There is one, so it is not sharded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutStorageUriIndex {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-    /// The schema an entry is.
-    pub schema: serde_json::Value,
-}
-
-/// The projections of what the `__system__` stream adds up to, in the state directory.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutSystemProjections {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
-    /// The directory that holds them, in its tree, `/`-separated.
-    pub path: String,
-    /// Each projection's file.
-    pub files: Vec<ArchivistLayoutSystemProjectionsFilesItem>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutSystemProjectionsFilesItem {
-    /// The file's name.
+pub struct ArchivistLayoutStreamsVocabulary {
+    /// The stream's name, as a resource's is.
     pub name: String,
-    /// The schema the projection is.
-    pub schema: serde_json::Value,
-}
-
-/// The knowledge base's own stream, of the events that name no resource. It is not sharded.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutSystemStream {
     /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
+    pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
@@ -1551,7 +1574,7 @@ pub struct ArchivistLayoutSystemStream {
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutView {
     /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutEventStreamTree,
+    pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
     /// The schema a view is.
@@ -1729,13 +1752,12 @@ pub struct ArchivistMessagesUnsentItem {
     pub message: String,
 }
 
-/// One stream of the event log, and where it stands: the resource it is of, or `__system__` for the knowledge base's own, and the sequence number of its last event.
+/// One stream of the record, by its name, and where it stands: the sequence number of its last event.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistStream {
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    /// The sequence number of the stream's last event when it was read: 0 for a stream with none.
+    pub name: ArchivistStreamName,
+    /// The sequence number of the stream's last event when it was read.
     #[serde(rename = "lastSequence")]
     pub last_sequence: u64,
 }
@@ -1743,7 +1765,17 @@ pub struct ArchivistStream {
 schema!(ArchivistStream);
 held!(ArchivistStream);
 
-/// Every stream of the event log, `__system__` among them, each with the sequence number of its last event, in no order: the Archivist's answer to `GET /events`.
+/// What a stream of the record is called, by what it is of: `resources/` and a resource's id, `vocabulary`, or `principals/` and the DID of a person or an agent, as it is spelled. `xyno:`, the knowledge base's DID, `/` and this name are the link to what the stream is of. Its pattern is `streams` in definitions/tables/archivist/layout.ml: each kind's `name`, its id's own pattern in place of the id.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(transparent)]
+pub struct ArchivistStreamName(pub String);
+
+schema!(ArchivistStreamName);
+held!(ArchivistStreamName);
+
+/// Every stream of the event log that holds an event, of whatever kind, each by its name with the sequence number of its last event, in no order: the Archivist's answer to `GET /events`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistStreamsResponse {
@@ -1859,7 +1891,7 @@ pub struct AttributedEvent {
     /// What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
-    /// Resource this event affects (absent for system events)
+    /// The resource whose stream the event is in. Absent from an event of any other stream.
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
@@ -8796,7 +8828,7 @@ pub struct EnrichedResourceEvent {
     /// What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
-    /// Resource this event affects (absent for system events)
+    /// The resource whose stream the event is in. Absent from an event of any other stream.
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
@@ -8849,7 +8881,7 @@ pub struct EntityTagChangedPayload {
 schema!(EntityTagChangedPayload);
 held!(EntityTagChangedPayload);
 
-/// Payload for frame:entity-type-added domain event (system-level, no resourceId — fan-out is global)
+/// Payload for frame:entity-type-added domain event, in the vocabulary's stream: no resourceId, and its fan-out is global to the KB.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct EntityTypeAddedPayload {
     #[serde(rename = "entityType")]
@@ -8859,7 +8891,7 @@ pub struct EntityTypeAddedPayload {
 schema!(EntityTypeAddedPayload);
 held!(EntityTypeAddedPayload);
 
-/// The knowledge base's entity-type vocabulary: the file `projections/__system__/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
+/// The knowledge base's entity-type vocabulary: the file `projections/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EntityTypesProjection {
@@ -9764,6 +9796,25 @@ impl FrameAddEntityTypeCommand {
 
 schema!(FrameAddEntityTypeCommand);
 held!(FrameAddEntityTypeCommand);
+
+/// Success reply to a command that adds to the KB's vocabulary, matched to the originating command by correlationId.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct FrameAddOk {
+    pub response: FrameAddOkResponse,
+}
+
+schema!(FrameAddOk);
+held!(FrameAddOk);
+
+/// What the command did to the KB's vocabulary.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct FrameAddOkResponse {
+    /// Whether the vocabulary changed. False when it had the entity type, or an equal tag schema under the same id: nothing was recorded, and no event follows.
+    pub changed: bool,
+}
+
+schema!(FrameAddOkResponse);
+held!(FrameAddOkResponse);
 
 /// Bus command to register a tag schema with the KB's runtime registry. Carried on the `frame:add-tag-schema` channel — Frame is the schema-layer flow that owns vocabulary writes. Most-recent registration of a given `schema.id` wins; the projection reflects the latest content. Identical re-registrations are silent; differing content overwrites and logs a warning.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -18939,6 +18990,93 @@ pub struct PersistedEventId(pub String);
 schema!(PersistedEventId);
 held!(PersistedEventId);
 
+/// A principal's DID, a person's or an agent's: `did:web:`, the domain of the knowledge base that named them, `:users:` or `:agents:`, and their subject, percent-encoded. It is as the gateway writes it (definitions/tables/principals/cases.ml), so it has one spelling, and a link that ends in one has one too. A `UserId` is any DID that did something, and a knowledge base's own is one of those; this is the DID of somebody it has a log of.
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+#[serde(try_from = "String", into = "String")]
+pub struct PrincipalDid(String);
+
+impl PrincipalDid {
+    /// The rule a value is held to, as the spec writes it.
+    pub const PATTERN: &'static str = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$";
+
+    /// `value` as a `PrincipalDid`, or that it is not one.
+    pub fn new(value: impl Into<String>) -> Result<PrincipalDid, InvalidIdentifier> {
+        let value = value.into();
+        if crate::required::is_id("PrincipalDid", &value) {
+            Ok(PrincipalDid(value))
+        } else {
+            Err(InvalidIdentifier {
+                kind: "PrincipalDid",
+                pattern: PrincipalDid::PATTERN,
+                value,
+            })
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for PrincipalDid {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for PrincipalDid {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for PrincipalDid {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::str::FromStr for PrincipalDid {
+    type Err = InvalidIdentifier;
+
+    fn from_str(value: &str) -> Result<PrincipalDid, InvalidIdentifier> {
+        PrincipalDid::new(value)
+    }
+}
+
+impl TryFrom<String> for PrincipalDid {
+    type Error = InvalidIdentifier;
+
+    fn try_from(value: String) -> Result<PrincipalDid, InvalidIdentifier> {
+        PrincipalDid::new(value)
+    }
+}
+
+impl From<PrincipalDid> for String {
+    fn from(id: PrincipalDid) -> String {
+        id.0
+    }
+}
+
+impl PartialEq<str> for PrincipalDid {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for PrincipalDid {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+schema!(PrincipalDid);
+held!(PrincipalDid);
+
 /// Bus command saying what a principal is called. The gateway publishes it when a principal ACTS, carrying the display name it just verified on its token, a person's or an agent's. Nobody else may emit it, so a profile is its issuer's word and never its owner's own. The Stower persists it as principal:profiled, and only when the name differs from the latest one recorded for that DID — so the log holds one line per name a principal has had, not one per act. A name is a fact ABOUT an identity, never part of the record of an act: no artifact carries it, and readers resolve it from the profiles projection. Published for a person and for an agent alike; never for a request that merely reads.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct PrincipalProfileCommand {
@@ -18963,7 +19101,7 @@ impl PrincipalProfileCommand {
 schema!(PrincipalProfileCommand);
 held!(PrincipalProfileCommand);
 
-/// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
+/// Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change in that principal's own stream. The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct PrincipalProfiledPayload {
     /// The display name as of this event: the issuer's verified `name` claim.
@@ -19018,11 +19156,11 @@ pub struct Profile {
 schema!(Profile);
 held!(Profile);
 
-/// What the principals of a knowledge base are called: the file `projections/__system__/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it; the Archivist and the Librarian read it to name the principals a reply mentions. Written as JSON indented by two spaces.
+/// What the principals of a knowledge base are called: the file `projections/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProfilesProjection {
-    /// Each principal's current profile, keyed by its DID.
+    /// Each principal's current profile, keyed by its DID, in the order of the DIDs' bytes, whatever order their streams were read in.
     pub profiles: std::collections::BTreeMap<String, Profile>,
 }
 
@@ -20565,7 +20703,7 @@ pub struct ResourceErrorEvent {
 schema!(ResourceErrorEvent);
 held!(ResourceErrorEvent);
 
-/// A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. `__system__` is the one that names no resource: the scope events about the knowledge base itself are logged under.
+/// A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule.
 #[derive(
     Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -23823,11 +23961,37 @@ pub struct SmelterApplied {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
+    /// The streams of the record a Smelter follows, by what they are of: every stream of each kind named.
+    pub follows: Vec<SmelterAppliedFollowsItem>,
     /// Each event the Smelter applies.
     pub events: Vec<String>,
 }
 
 schema!(SmelterApplied);
+
+/// What the stream is of. `streams` in definitions/tables/archivist/layout.ml says what a stream of each kind is called and where it is kept.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum SmelterAppliedFollowsItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "vocabulary")]
+    Vocabulary,
+    #[serde(rename = "principal")]
+    Principal,
+}
+
+impl SmelterAppliedFollowsItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            SmelterAppliedFollowsItem::Resource => "resource",
+            SmelterAppliedFollowsItem::Vocabulary => "vocabulary",
+            SmelterAppliedFollowsItem::Principal => "principal",
+        }
+    }
+}
 
 /// The two numbers a text is cut by before it is embedded, both in tokens, a token being taken as four code points.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -24698,7 +24862,7 @@ pub struct StoredEventResponse {
     /// What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
-    /// Resource this event affects (absent for system events)
+    /// The resource whose stream the event is in. Absent from an event of any other stream.
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
@@ -25273,7 +25437,7 @@ pub struct TagSchema {
 schema!(TagSchema);
 held!(TagSchema);
 
-/// Payload for frame:tag-schema-added domain event (system-level, no resourceId — fan-out is global to the KB).
+/// Payload for frame:tag-schema-added domain event, in the vocabulary's stream: no resourceId, and its fan-out is global to the KB.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct TagSchemaAddedPayload {
     pub schema: TagSchema,
@@ -25282,7 +25446,7 @@ pub struct TagSchemaAddedPayload {
 schema!(TagSchemaAddedPayload);
 held!(TagSchemaAddedPayload);
 
-/// The knowledge base's tag schemas: the file `projections/__system__/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
+/// The knowledge base's tag schemas: the file `projections/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TagSchemasProjection {
@@ -26672,11 +26836,37 @@ pub struct WeaverFolded {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
+    /// The streams of the record a Weaver follows, by what they are of: every stream of each kind named.
+    pub follows: Vec<WeaverFoldedFollowsItem>,
     /// Each event the Weaver's fold applies.
     pub events: Vec<String>,
 }
 
 schema!(WeaverFolded);
+
+/// What the stream is of. `streams` in definitions/tables/archivist/layout.ml says what a stream of each kind is called and where it is kept.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum WeaverFoldedFollowsItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "vocabulary")]
+    Vocabulary,
+    #[serde(rename = "principal")]
+    Principal,
+}
+
+impl WeaverFoldedFollowsItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            WeaverFoldedFollowsItem::Resource => "resource",
+            WeaverFoldedFollowsItem::Vocabulary => "vocabulary",
+            WeaverFoldedFollowsItem::Principal => "principal",
+        }
+    }
+}
 
 /// The Weaver's health answer (WEAVER.md § Health). `status` is `ok` whenever the Weaver answers: it says nothing of whether the Weaver can reach the gateway or the graph.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]

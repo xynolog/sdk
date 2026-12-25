@@ -954,24 +954,48 @@ const archivistLayoutTreeShape: Shape = {
   enum: ['root', 'stateHome', 'anchoredTextDir'],
 };
 
-const archivistLayoutEventStreamShape: Shape = {
+const archivistLayoutResourceShape: Shape = {
   kinds: ['object'],
-  required: ['tree', 'path'],
+  required: ['name', 'tree', 'path'],
   members: {
+    name: { kinds: ['string'] },
     tree: archivistLayoutTreeShape,
     path: { kinds: ['string'] },
   },
-  closed: ['tree', 'path'],
+  closed: ['name', 'tree', 'path'],
 };
 
-const archivistLayoutSystemStreamShape: Shape = {
+const archivistLayoutVocabularyShape: Shape = {
   kinds: ['object'],
-  required: ['tree', 'path'],
+  required: ['name', 'tree', 'path'],
   members: {
+    name: { kinds: ['string'] },
     tree: archivistLayoutTreeShape,
     path: { kinds: ['string'] },
   },
-  closed: ['tree', 'path'],
+  closed: ['name', 'tree', 'path'],
+};
+
+const archivistLayoutPrincipalShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'tree', 'path'],
+  members: {
+    name: { kinds: ['string'] },
+    tree: archivistLayoutTreeShape,
+    path: { kinds: ['string'] },
+  },
+  closed: ['name', 'tree', 'path'],
+};
+
+const archivistLayoutStreamsShape: Shape = {
+  kinds: ['object'],
+  required: ['resource', 'vocabulary', 'principal'],
+  members: {
+    resource: archivistLayoutResourceShape,
+    vocabulary: archivistLayoutVocabularyShape,
+    principal: archivistLayoutPrincipalShape,
+  },
+  closed: ['resource', 'vocabulary', 'principal'],
 };
 
 const archivistLayoutEventFileShape: Shape = {
@@ -1007,7 +1031,7 @@ const archivistLayoutFilesItemShape: Shape = {
   closed: ['name', 'schema'],
 };
 
-const archivistLayoutSystemProjectionsShape: Shape = {
+const archivistLayoutProjectionsShape: Shape = {
   kinds: ['object'],
   required: ['tree', 'path', 'files'],
   members: {
@@ -1054,36 +1078,33 @@ const archivistLayoutTableShape: Shape = {
   kinds: ['object'],
   required: [
     '$comment',
-    'eventStream',
-    'systemStream',
+    'streams',
     'eventFile',
     'storedEvent',
     'view',
-    'systemProjections',
+    'projections',
     'storageUriIndex',
     'anchoredTextEntry',
     'anchoredTextStamp',
   ],
   members: {
     $comment: { kinds: ['string'] },
-    eventStream: archivistLayoutEventStreamShape,
-    systemStream: archivistLayoutSystemStreamShape,
+    streams: archivistLayoutStreamsShape,
     eventFile: archivistLayoutEventFileShape,
     storedEvent: { kinds: ['object', 'boolean'] },
     view: archivistLayoutViewShape,
-    systemProjections: archivistLayoutSystemProjectionsShape,
+    projections: archivistLayoutProjectionsShape,
     storageUriIndex: archivistLayoutStorageUriIndexShape,
     anchoredTextEntry: archivistLayoutAnchoredTextEntryShape,
     anchoredTextStamp: archivistLayoutAnchoredTextStampShape,
   },
   closed: [
     '$comment',
-    'eventStream',
-    'systemStream',
+    'streams',
     'eventFile',
     'storedEvent',
     'view',
-    'systemProjections',
+    'projections',
     'storageUriIndex',
     'anchoredTextEntry',
     'anchoredTextStamp',
@@ -1857,13 +1878,20 @@ export type BusRegistryEnvelope = {
   schemaDocs: BusRegistryDocs;
 };
 
+export type BusRegistryKind = 'resource' | 'vocabulary' | 'principal';
+
+export type BusRegistryStream = {
+  kind: BusRegistryKind;
+  namedBy?: string;
+};
+
 export type BusRegistryStoredEvent = {
   channel: string;
   shape: 'storedEvent';
   event: string;
   payload: string;
   enriched?: true;
-  system?: true;
+  stream: BusRegistryStream;
   validate: string | null;
   docs: BusRegistryDocs;
   schemaDocs: BusRegistryDocs;
@@ -1921,7 +1949,7 @@ export type BusRegistryInProcess = {
   channels: string[];
 };
 
-export type BusRegistryKind = {
+export type BusRegistryBusRegistryKind = {
   doc: BusRegistryEventNameItem[];
   command: string[];
   event: string[];
@@ -1983,7 +2011,7 @@ export type BusRegistryTable = {
   operations: BusRegistryOperationsItem[];
   docs: BusRegistryBusRegistryDocs;
   inProcess: BusRegistryInProcess;
-  kind: BusRegistryKind;
+  kind: BusRegistryBusRegistryKind;
   audience: BusRegistryAudience;
   effect: BusRegistryEffect;
   mayEmit: BusRegistryMayEmit;
@@ -2089,6 +2117,21 @@ const busRegistryEnvelopeShape: Shape = {
   closed: ['channel', 'shape', 'schema', 'validate', 'docs', 'schemaDocs'],
 };
 
+const busRegistryKindShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'vocabulary', 'principal'],
+};
+
+const busRegistryStreamShape: Shape = {
+  kinds: ['object'],
+  required: ['kind'],
+  members: {
+    kind: busRegistryKindShape,
+    namedBy: { kinds: ['string'] },
+  },
+  closed: ['kind', 'namedBy'],
+};
+
 const busRegistryStoredEventShape: Shape = {
   kinds: ['object'],
   required: [
@@ -2096,6 +2139,7 @@ const busRegistryStoredEventShape: Shape = {
     'shape',
     'event',
     'payload',
+    'stream',
     'validate',
     'docs',
     'schemaDocs',
@@ -2106,7 +2150,7 @@ const busRegistryStoredEventShape: Shape = {
     event: { kinds: ['string'] },
     payload: { kinds: ['string'] },
     enriched: { enum: [true] },
-    system: { enum: [true] },
+    stream: busRegistryStreamShape,
     validate: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
     docs: busRegistryDocsShape,
     schemaDocs: busRegistryDocsShape,
@@ -2117,7 +2161,7 @@ const busRegistryStoredEventShape: Shape = {
     'event',
     'payload',
     'enriched',
-    'system',
+    'stream',
     'validate',
     'docs',
     'schemaDocs',
@@ -2216,7 +2260,7 @@ const busRegistryInProcessShape: Shape = {
   closed: ['doc', 'channels'],
 };
 
-const busRegistryKindShape: Shape = {
+const busRegistryBusRegistryKindShape: Shape = {
   kinds: ['object'],
   required: ['doc', 'command', 'event'],
   members: {
@@ -2340,7 +2384,7 @@ const busRegistryTableShape: Shape = {
     operations: { kinds: ['array'], items: busRegistryOperationsItemShape },
     docs: busRegistryBusRegistryDocsShape,
     inProcess: busRegistryInProcessShape,
-    kind: busRegistryKindShape,
+    kind: busRegistryBusRegistryKindShape,
     audience: busRegistryAudienceShape,
     effect: busRegistryEffectShape,
     mayEmit: busRegistryMayEmitShape,
@@ -4836,7 +4880,8 @@ export type FollowerFollowCasesFold = {
   fails: FollowerFollowCasesFailsItem[];
 };
 
-export type FollowerFollowCasesFollowsItem = 'resources' | '__system__';
+export type FollowerFollowCasesBusRegistryKind =
+  'resource' | 'vocabulary' | 'principal';
 
 export type FollowerFollowCasesWithNoCursor = 'from-the-first' | 'own-start';
 
@@ -4883,7 +4928,7 @@ export type FollowerFollowCasesCasesItem = {
   why: string;
   record: { [key: string]: string[] };
   fold: FollowerFollowCasesFold;
-  follows: FollowerFollowCasesFollowsItem[];
+  follows: FollowerFollowCasesBusRegistryKind[];
   cursors: { [key: string]: number };
   withNoCursor: FollowerFollowCasesWithNoCursor;
   steps: FollowerFollowCasesStepsItem[];
@@ -4930,9 +4975,9 @@ const followerFollowCasesFoldShape: Shape = {
   closed: ['uses', 'refuses', 'fails'],
 };
 
-const followerFollowCasesFollowsItemShape: Shape = {
+const followerFollowCasesBusRegistryKindShape: Shape = {
   kinds: ['string'],
-  enum: ['resources', '__system__'],
+  enum: ['resource', 'vocabulary', 'principal'],
 };
 
 const followerFollowCasesWithNoCursorShape: Shape = {
@@ -5042,7 +5087,10 @@ const followerFollowCasesCasesItemShape: Shape = {
       values: { kinds: ['array'], items: { kinds: ['string'] } },
     },
     fold: followerFollowCasesFoldShape,
-    follows: { kinds: ['array'], items: followerFollowCasesFollowsItemShape },
+    follows: {
+      kinds: ['array'],
+      items: followerFollowCasesBusRegistryKindShape,
+    },
     cursors: { kinds: ['object'], values: { kinds: ['integer'] } },
     withNoCursor: followerFollowCasesWithNoCursorShape,
     steps: { kinds: ['array'], items: followerFollowCasesStepsItemShape },
@@ -6281,20 +6329,49 @@ export function identifiersKinds(
   );
 }
 
+export type IdentifiersLinkCasesKnowledgeBase = {
+  kind: 'knowledge-base';
+};
+
+export type IdentifiersLinkCasesResource = {
+  kind: 'resource';
+  resourceId: string;
+};
+
+export type IdentifiersLinkCasesAnnotation = {
+  kind: 'annotation';
+  resourceId: string;
+  annotationId: string;
+};
+
+export type IdentifiersLinkCasesVocabulary = {
+  kind: 'vocabulary';
+};
+
+export type IdentifiersLinkCasesPrincipal = {
+  kind: 'principal';
+  principalDid: string;
+};
+
+export type IdentifiersLinkCasesNames =
+  | IdentifiersLinkCasesKnowledgeBase
+  | IdentifiersLinkCasesResource
+  | IdentifiersLinkCasesAnnotation
+  | IdentifiersLinkCasesVocabulary
+  | IdentifiersLinkCasesPrincipal;
+
 export type IdentifiersLinkCasesLinksItem = {
   why: string;
   link: string;
   knowledgeBase: string;
-  resourceId: string | null;
-  annotationId: string | null;
+  names: IdentifiersLinkCasesNames;
 };
 
 export type IdentifiersLinkCasesSpellingsItem = {
   why: string;
   spelling: string;
   knowledgeBase: string;
-  resourceId: string | null;
-  annotationId: string | null;
+  names: IdentifiersLinkCasesNames;
 };
 
 export type IdentifiersLinkCasesRefusedItem = {
@@ -6309,30 +6386,87 @@ export type IdentifiersLinkCasesTable = {
   refused: IdentifiersLinkCasesRefusedItem[];
 };
 
+const identifiersLinkCasesKnowledgeBaseShape: Shape = {
+  kinds: ['object'],
+  required: ['kind'],
+  members: {
+    kind: { enum: ['knowledge-base'] },
+  },
+  closed: ['kind'],
+};
+
+const identifiersLinkCasesResourceShape: Shape = {
+  kinds: ['object'],
+  required: ['kind', 'resourceId'],
+  members: {
+    kind: { enum: ['resource'] },
+    resourceId: { kinds: ['string'] },
+  },
+  closed: ['kind', 'resourceId'],
+};
+
+const identifiersLinkCasesAnnotationShape: Shape = {
+  kinds: ['object'],
+  required: ['kind', 'resourceId', 'annotationId'],
+  members: {
+    kind: { enum: ['annotation'] },
+    resourceId: { kinds: ['string'] },
+    annotationId: { kinds: ['string'] },
+  },
+  closed: ['kind', 'resourceId', 'annotationId'],
+};
+
+const identifiersLinkCasesVocabularyShape: Shape = {
+  kinds: ['object'],
+  required: ['kind'],
+  members: {
+    kind: { enum: ['vocabulary'] },
+  },
+  closed: ['kind'],
+};
+
+const identifiersLinkCasesPrincipalShape: Shape = {
+  kinds: ['object'],
+  required: ['kind', 'principalDid'],
+  members: {
+    kind: { enum: ['principal'] },
+    principalDid: { kinds: ['string'] },
+  },
+  closed: ['kind', 'principalDid'],
+};
+
+const identifiersLinkCasesNamesShape: Shape = {
+  oneOf: [
+    identifiersLinkCasesKnowledgeBaseShape,
+    identifiersLinkCasesResourceShape,
+    identifiersLinkCasesAnnotationShape,
+    identifiersLinkCasesVocabularyShape,
+    identifiersLinkCasesPrincipalShape,
+  ],
+};
+
 const identifiersLinkCasesLinksItemShape: Shape = {
   kinds: ['object'],
-  required: ['why', 'link', 'knowledgeBase', 'resourceId', 'annotationId'],
+  required: ['why', 'link', 'knowledgeBase', 'names'],
   members: {
     why: { kinds: ['string'] },
     link: { kinds: ['string'] },
     knowledgeBase: { kinds: ['string'] },
-    resourceId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
-    annotationId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    names: identifiersLinkCasesNamesShape,
   },
-  closed: ['why', 'link', 'knowledgeBase', 'resourceId', 'annotationId'],
+  closed: ['why', 'link', 'knowledgeBase', 'names'],
 };
 
 const identifiersLinkCasesSpellingsItemShape: Shape = {
   kinds: ['object'],
-  required: ['why', 'spelling', 'knowledgeBase', 'resourceId', 'annotationId'],
+  required: ['why', 'spelling', 'knowledgeBase', 'names'],
   members: {
     why: { kinds: ['string'] },
     spelling: { kinds: ['string'] },
     knowledgeBase: { kinds: ['string'] },
-    resourceId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
-    annotationId: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    names: identifiersLinkCasesNamesShape,
   },
-  closed: ['why', 'spelling', 'knowledgeBase', 'resourceId', 'annotationId'],
+  closed: ['why', 'spelling', 'knowledgeBase', 'names'],
 };
 
 const identifiersLinkCasesRefusedItemShape: Shape = {
@@ -13025,14 +13159,20 @@ export function signInStoreOwnerOnly(
   );
 }
 
+const smelterAppliedBusRegistryKindShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'vocabulary', 'principal'],
+};
+
 const smelterAppliedTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'events'],
+  required: ['$comment', 'follows', 'events'],
   members: {
     $comment: { kinds: ['string'] },
+    follows: { kinds: ['array'], items: smelterAppliedBusRegistryKindShape },
     events: { kinds: ['array'], items: { kinds: ['string'] } },
   },
-  closed: ['$comment', 'events'],
+  closed: ['$comment', 'follows', 'events'],
 };
 
 /** protocol/specs/src/smelter/applied.json, read as its table's model. */
@@ -15688,14 +15828,20 @@ export function weaverFoldCases(root: string): WeaverFoldCasesTable {
   );
 }
 
+const weaverFoldedBusRegistryKindShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'vocabulary', 'principal'],
+};
+
 const weaverFoldedTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'events'],
+  required: ['$comment', 'follows', 'events'],
   members: {
     $comment: { kinds: ['string'] },
+    follows: { kinds: ['array'], items: weaverFoldedBusRegistryKindShape },
     events: { kinds: ['array'], items: { kinds: ['string'] } },
   },
-  closed: ['$comment', 'events'],
+  closed: ['$comment', 'follows', 'events'],
 };
 
 /** protocol/specs/src/weaver/folded.json, read as its table's model. */
@@ -17439,6 +17585,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ArchivistMessages.json',
   'https://xynolog.org/protocol/ArchivistShardCases.json',
   'https://xynolog.org/protocol/ArchivistStream.json',
+  'https://xynolog.org/protocol/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json',
   'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json',
@@ -17635,6 +17782,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/FileEntry.json',
   'https://xynolog.org/protocol/FragmentSelector.json',
   'https://xynolog.org/protocol/FrameAddEntityTypeCommand.json',
+  'https://xynolog.org/protocol/FrameAddOk.json',
+  'https://xynolog.org/protocol/FrameAddOkResponse.json',
   'https://xynolog.org/protocol/FrameAddTagSchemaCommand.json',
   'https://xynolog.org/protocol/GatherAnnotationComplete.json',
   'https://xynolog.org/protocol/GatherAnnotationOptions.json',
@@ -17782,6 +17931,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/PdfClass.json',
   'https://xynolog.org/protocol/PdfTextItem.json',
   'https://xynolog.org/protocol/PersistedEventId.json',
+  'https://xynolog.org/protocol/PrincipalDid.json',
   'https://xynolog.org/protocol/PrincipalProfileCommand.json',
   'https://xynolog.org/protocol/PrincipalProfiledPayload.json',
   'https://xynolog.org/protocol/Profile.json',
@@ -18138,6 +18288,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistShardCases.json',
   'https://xynolog.org/protocol/ArchivistStream.json':
     'specs/src/archivist/ArchivistStream.json',
+  'https://xynolog.org/protocol/ArchivistStreamName.json':
+    'specs/src/archivist/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json':
     'specs/src/archivist/ArchivistStreamsResponse.json',
   'https://xynolog.org/protocol/RepresentationNotFound.json':
@@ -18530,6 +18682,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/FragmentSelector.json',
   'https://xynolog.org/protocol/FrameAddEntityTypeCommand.json':
     'specs/src/components/schemas/FrameAddEntityTypeCommand.json',
+  'https://xynolog.org/protocol/FrameAddOk.json':
+    'specs/src/components/schemas/FrameAddOk.json',
+  'https://xynolog.org/protocol/FrameAddOkResponse.json':
+    'specs/src/components/schemas/FrameAddOkResponse.json',
   'https://xynolog.org/protocol/FrameAddTagSchemaCommand.json':
     'specs/src/components/schemas/FrameAddTagSchemaCommand.json',
   'https://xynolog.org/protocol/GatherAnnotationComplete.json':
@@ -18824,6 +18980,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/PdfTextItem.json',
   'https://xynolog.org/protocol/PersistedEventId.json':
     'specs/src/components/schemas/PersistedEventId.json',
+  'https://xynolog.org/protocol/PrincipalDid.json':
+    'specs/src/components/schemas/PrincipalDid.json',
   'https://xynolog.org/protocol/PrincipalProfileCommand.json':
     'specs/src/components/schemas/PrincipalProfileCommand.json',
   'https://xynolog.org/protocol/PrincipalProfiledPayload.json':
@@ -19538,6 +19696,7 @@ export const SDK_SUITE = [
   'retry-once',
   'scope-by-observation',
   'second-observation',
+  'vocabulary-added',
   'write-while-fetching',
 ] as const;
 
@@ -19652,6 +19811,7 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'retry-once': 'conformance/sdk/live/retry-once.json',
   'scope-by-observation': 'conformance/sdk/live/scope-by-observation.json',
   'second-observation': 'conformance/sdk/live/second-observation.json',
+  'vocabulary-added': 'conformance/sdk/live/vocabulary-added.json',
   'write-while-fetching': 'conformance/sdk/live/write-while-fetching.json',
 };
 

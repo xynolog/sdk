@@ -25,8 +25,8 @@ var (
 	BrowseProfilesRequested          = Operation[api.BrowseProfilesRequest, api.BrowseProfilesResult, api.CommandError]{"browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed"}
 	BrowseKbRequested                = Operation[api.BrowseKbRequest, api.BrowseKbResult, api.CommandError]{"browse:kb-requested", "browse:kb-result", "browse:kb-failed"}
 	BrowseDirectoryRequested         = Operation[api.BrowseDirectoryRequest, api.BrowseDirectoryResult, api.BrowseDirectoryFailed]{"browse:directory-requested", "browse:directory-result", "browse:directory-failed"}
-	FrameAddEntityType               = Operation[api.FrameAddEntityTypeCommand, Empty, api.CommandError]{"frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed"}
-	FrameAddTagSchema                = Operation[api.FrameAddTagSchemaCommand, Empty, api.CommandError]{"frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed"}
+	FrameAddEntityType               = Operation[api.FrameAddEntityTypeCommand, api.FrameAddOk, api.CommandError]{"frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed"}
+	FrameAddTagSchema                = Operation[api.FrameAddTagSchemaCommand, api.FrameAddOk, api.CommandError]{"frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed"}
 	GatherRequested                  = Operation[api.GatherAnnotationRequest, api.GatherAnnotationComplete, api.GatherFailed]{"gather:requested", "gather:complete", "gather:failed"}
 	GatherResourceRequested          = Operation[api.GatherResourceRequest, api.GatherResourceComplete, api.GatherResourceFailed]{"gather:resource-requested", "gather:resource-complete", "gather:resource-failed"}
 	GatherSummaryRequested           = Operation[api.GatherSummaryRequest, Response[api.ContextualSummaryResponse], api.CommandError]{"gather:summary-requested", "gather:summary-result", "gather:summary-failed"}

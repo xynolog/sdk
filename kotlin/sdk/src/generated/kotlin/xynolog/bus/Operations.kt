@@ -36,6 +36,7 @@ import xynolog.types.CommandError
 import xynolog.types.ContextualSummaryResponse
 import xynolog.types.EmptyObject
 import xynolog.types.FrameAddEntityTypeCommand
+import xynolog.types.FrameAddOk
 import xynolog.types.FrameAddTagSchemaCommand
 import xynolog.types.GatherAnnotationComplete
 import xynolog.types.GatherAnnotationRequest
@@ -138,11 +139,11 @@ public object Operations {
         Operation(Channels.BROWSE_DIRECTORY_REQUESTED, Channels.BROWSE_DIRECTORY_RESULT, Channels.BROWSE_DIRECTORY_FAILED, emptyList(), listOf("path"))
 
     @JvmField
-    public val FRAME_ADD_ENTITY_TYPE: Operation<FrameAddEntityTypeCommand, EmptyObject, CommandError> =
+    public val FRAME_ADD_ENTITY_TYPE: Operation<FrameAddEntityTypeCommand, FrameAddOk, CommandError> =
         Operation(Channels.FRAME_ADD_ENTITY_TYPE, Channels.FRAME_ENTITY_TYPE_ADD_OK, Channels.FRAME_ENTITY_TYPE_ADD_FAILED, emptyList(), emptyList())
 
     @JvmField
-    public val FRAME_ADD_TAG_SCHEMA: Operation<FrameAddTagSchemaCommand, EmptyObject, CommandError> =
+    public val FRAME_ADD_TAG_SCHEMA: Operation<FrameAddTagSchemaCommand, FrameAddOk, CommandError> =
         Operation(Channels.FRAME_ADD_TAG_SCHEMA, Channels.FRAME_TAG_SCHEMA_ADD_OK, Channels.FRAME_TAG_SCHEMA_ADD_FAILED, emptyList(), emptyList())
 
     @JvmField

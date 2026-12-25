@@ -482,6 +482,13 @@ module Worker_vitals : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Archivist_stream_name : sig
+  type t = Archivist_stream_name of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Binary : sig
   type t = Binary of string
 
@@ -1240,6 +1247,16 @@ module Fragment_selector : sig
 
   val to_model :
     t -> ([ `FragmentSelector ] Models.t, Models.decode_error) result
+end
+
+module Frame_add_ok_response : sig
+  type t = { changed : bool }
+
+  val of_model : [ `FrameAddOkResponse ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `FrameAddOkResponse ] Models.t, Models.decode_error) result
 end
 
 module Gather_annotation_options : sig
@@ -2792,7 +2809,7 @@ module Archivist_health : sig
 end
 
 module Archivist_stream : sig
-  type t = { resource_id : string; last_sequence : int }
+  type t = { name : Archivist_stream_name.t; last_sequence : int }
 
   val of_model : [ `ArchivistStream ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -4838,6 +4855,14 @@ module Extracted_text : sig
   val of_model : [ `ExtractedText ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `ExtractedText ] Models.t, Models.decode_error) result
+end
+
+module Frame_add_ok : sig
+  type t = { response : Frame_add_ok_response.t }
+
+  val of_model : [ `FrameAddOk ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `FrameAddOk ] Models.t, Models.decode_error) result
 end
 
 module Gather_annotation_request : sig

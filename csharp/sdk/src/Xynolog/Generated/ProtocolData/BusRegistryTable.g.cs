@@ -82,6 +82,21 @@ public sealed record BusRegistryEnvelope
     [global::Xynolog.Serialization.Wire("schemaDocs")] public required global::Xynolog.Protocol.BusRegistryDocs SchemaDocs { get; init; }
 }
 
+[global::Xynolog.Serialization.WireEnum]
+public enum BusRegistryKind
+{
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("resource")] Resource,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("vocabulary")] Vocabulary,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("principal")] Principal,
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record BusRegistryStream
+{
+    [global::Xynolog.Serialization.Wire("kind")] public required global::Xynolog.Protocol.BusRegistryKind Kind { get; init; }
+    [global::Xynolog.Serialization.Wire("namedBy")] public string? NamedBy { get; init; }
+}
+
 [global::Xynolog.Serialization.WireObject]
 public sealed record BusRegistryStoredEvent
 {
@@ -90,7 +105,7 @@ public sealed record BusRegistryStoredEvent
     [global::Xynolog.Serialization.Wire("event")] public required string Event { get; init; }
     [global::Xynolog.Serialization.Wire("payload")] public required string Payload { get; init; }
     [global::Xynolog.Serialization.Wire("enriched")] public bool? Enriched { get; init; }
-    [global::Xynolog.Serialization.Wire("system")] public bool? System { get; init; }
+    [global::Xynolog.Serialization.Wire("stream")] public required global::Xynolog.Protocol.BusRegistryStream Stream { get; init; }
     [global::Xynolog.Serialization.Wire("validate")] public required string? Validate { get; init; }
     [global::Xynolog.Serialization.Wire("docs")] public required global::Xynolog.Protocol.BusRegistryDocs Docs { get; init; }
     [global::Xynolog.Serialization.Wire("schemaDocs")] public required global::Xynolog.Protocol.BusRegistryDocs SchemaDocs { get; init; }
@@ -119,7 +134,7 @@ public sealed record BusRegistryEmpty
 [global::Xynolog.Serialization.WireUnion(typeof(BusRegistryChannelsItem.Schema), typeof(BusRegistryChannelsItem.Envelope), typeof(BusRegistryChannelsItem.StoredEvent), typeof(BusRegistryChannelsItem.Void), typeof(BusRegistryChannelsItem.Empty))]
 public closed record BusRegistryChannelsItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("schema")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("envelope")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "event", "payload", "validate", "docs", "schemaDocs"], ["channel", "shape", "event", "payload", "enriched", "system", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("storedEvent")]), new("enriched", [new global::Xynolog.Serialization.Literal.Boolean(true)]), new("system", [new global::Xynolog.Serialization.Literal.Boolean(true)])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "validate", "docs", "schemaDocs"], ["channel", "shape", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("void")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "validate", "docs", "schemaDocs"], ["channel", "shape", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("empty")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("schema")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], ["channel", "shape", "schema", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("envelope")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "event", "payload", "stream", "validate", "docs", "schemaDocs"], ["channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("storedEvent")]), new("enriched", [new global::Xynolog.Serialization.Literal.Boolean(true)])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "validate", "docs", "schemaDocs"], ["channel", "shape", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("void")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["channel", "shape", "validate", "docs", "schemaDocs"], ["channel", "shape", "validate", "docs", "schemaDocs"], [new("shape", [new global::Xynolog.Serialization.Literal.Text("empty")])], null)]];
     public sealed record Schema(global::Xynolog.Protocol.BusRegistrySchema Value) : BusRegistryChannelsItem;
     public sealed record Envelope(global::Xynolog.Protocol.BusRegistryEnvelope Value) : BusRegistryChannelsItem;
     public sealed record StoredEvent(global::Xynolog.Protocol.BusRegistryStoredEvent Value) : BusRegistryChannelsItem;
@@ -166,7 +181,7 @@ public sealed record BusRegistryInProcess
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record BusRegistryKind
+public sealed record BusRegistryBusRegistryKind
 {
     [global::Xynolog.Serialization.Wire("doc")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.BusRegistryEventNameItem> Doc { get; init; }
     [global::Xynolog.Serialization.Wire("command")] public required global::System.Collections.Generic.IReadOnlyList<string> Command { get; init; }
@@ -247,7 +262,7 @@ public sealed record BusRegistryTable
     [global::Xynolog.Serialization.Wire("operations")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.BusRegistryOperationsItem> Operations { get; init; }
     [global::Xynolog.Serialization.Wire("docs")] public required global::Xynolog.Protocol.BusRegistryBusRegistryDocs Docs { get; init; }
     [global::Xynolog.Serialization.Wire("inProcess")] public required global::Xynolog.Protocol.BusRegistryInProcess InProcess { get; init; }
-    [global::Xynolog.Serialization.Wire("kind")] public required global::Xynolog.Protocol.BusRegistryKind Kind { get; init; }
+    [global::Xynolog.Serialization.Wire("kind")] public required global::Xynolog.Protocol.BusRegistryBusRegistryKind Kind { get; init; }
     [global::Xynolog.Serialization.Wire("audience")] public required global::Xynolog.Protocol.BusRegistryAudience Audience { get; init; }
     [global::Xynolog.Serialization.Wire("effect")] public required global::Xynolog.Protocol.BusRegistryEffect Effect { get; init; }
     [global::Xynolog.Serialization.Wire("mayEmit")] public required global::Xynolog.Protocol.BusRegistryMayEmit MayEmit { get; init; }

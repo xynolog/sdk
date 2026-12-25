@@ -31,7 +31,19 @@ pub const LIST_STREAMS: ArchivistRoute = ArchivistRoute {
 /// `getResourceEvents`.
 pub const GET_RESOURCE_EVENTS: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Get,
-    path: "/events/{resourceId}",
+    path: "/events/resources/{resourceId}",
+};
+
+/// `getVocabularyEvents`.
+pub const GET_VOCABULARY_EVENTS: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Get,
+    path: "/events/vocabulary",
+};
+
+/// `getPrincipalEvents`.
+pub const GET_PRINCIPAL_EVENTS: ArchivistRoute = ArchivistRoute {
+    method: ArchivistMethod::Get,
+    path: "/events/principals/{principalDid}",
 };
 
 /// `storeResource`.

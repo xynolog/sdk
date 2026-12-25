@@ -3,7 +3,9 @@
 
 let get_health = ("GET", "/health")
 let list_streams = ("GET", "/events")
-let get_resource_events = ("GET", "/events/{resourceId}")
+let get_resource_events = ("GET", "/events/resources/{resourceId}")
+let get_vocabulary_events = ("GET", "/events/vocabulary")
+let get_principal_events = ("GET", "/events/principals/{principalDid}")
 let store_resource = ("POST", "/resources")
 let get_resource_content = ("GET", "/resources/{id}/content")
 let store_representation = ("POST", "/resources/{id}/representations")
