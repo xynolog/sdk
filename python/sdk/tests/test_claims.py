@@ -128,6 +128,7 @@ def running(job_id: str, job_type: str = "mark", *, params: JsonObject, metadata
             "type": job_type,
             "userId": "did:web:kb.example:users:u",
             "created": "2026-01-01T00:00:00.000Z",
+            "revision": 2,
             "retryCount": 0,
             "maxRetries": 1,
             **(metadata or {}),

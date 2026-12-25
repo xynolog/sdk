@@ -1,4 +1,4 @@
-"""Job: a job's lifecycle as it is announced, its status, the open jobs, a job's cancellation, and, for a worker, the claiming of jobs.
+"""Job: a job's lifecycle as it is announced, its status, the queue's jobs, a job's cancellation, and, for a worker, the claiming of jobs.
 
 Creating a job is `mark.delegate` and `yield_.delegate`.
 """
@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Final, final
 
 from xynolog.bus import Typed
-from xynolog.channels import JOB_COMPLETE, JOB_CONCLUDE, JOB_FAIL, JOB_QUEUED, JOB_REPORT_PROGRESS
+from xynolog.channels import JOB_ANNOUNCE, JOB_COMPLETE, JOB_CONCLUDE, JOB_FAIL, JOB_QUEUED, JOB_REPORT_PROGRESS
 from xynolog.claims import Claims
 from xynolog.errors import BusRequestError
 from xynolog.identifiers import JobId
@@ -25,6 +25,7 @@ from xynolog.timing import (
 from xynolog.types import (
     ClaimOptions,
     Job,
+    JobAnnouncement,
     JobCancelled,
     JobCancelRequest,
     JobComplete,
@@ -73,6 +74,14 @@ class JobNamespace:
         """
         return self._links.own.frames(JOB_CONCLUDE)
 
+    def announce(self) -> Typed[JobAnnouncement]:
+        """Every `job:announce` from now on, of every job.
+
+        Each is a job as the queue has it after a change, or, with no `job`,
+        the queue's letting go of one.
+        """
+        return self._links.own.frames(JOB_ANNOUNCE)
+
     async def status(self, job_id: JobId) -> Job:
         """The job as the queue holds it: which of `Job`'s members it is says its status."""
         return (await self._links.request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=job_id))).response
@@ -112,7 +121,12 @@ class JobNamespace:
             raise BusRequestError("bus.timeout", f"Job polling timeout after {within_ms}ms") from None
 
     async def list(self, page: JobListRequest) -> JobListResponse:
-        """One page of the knowledge base's open jobs, those pending or running, or of one resource's, oldest first."""
+        """One page of the jobs the queue has, or of one resource's, oldest first.
+
+        They are the open ones, and each that ended, for as long as the queue
+        keeps it. A page begins `after` the `next` of the one before. An
+        answer with no `next` is the last page, however many jobs it has.
+        """
         return (await self._links.request(JOB_LIST_REQUESTED, page)).response
 
     async def cancel(self, job_id: JobId) -> bool:

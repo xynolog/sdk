@@ -47,6 +47,7 @@ from xynolog.types import (
     JobComplete,
     JobListRequest,
     JobPending,
+    JobPosition,
     JobRunning,
     MatchSearchResult,
     PutRepresentationRequest,
@@ -387,15 +388,24 @@ def test_a_jobs_status_is_asked_for_until_it_has_ended_and_each_answer_is_given_
     run(scenario())
 
 
-def test_the_open_jobs_are_listed_a_page_at_a_time_each_as_the_queue_holds_it() -> None:
+def test_the_queue_s_jobs_are_listed_a_page_at_a_time_each_from_where_the_page_before_says_it_begins() -> None:
     async def scenario() -> None:
         client, transport = world()
+        place: JsonValue = {"created": "2026-10-01T00:00:00.000Z", "id": "job-1"}
         transport.queue_reply(
-            "job:list-requested", [{"jobs": [job_held("running"), job_held("pending")], "total": 5, "offset": 3, "limit": 2}]
+            "job:list-requested",
+            [
+                {"jobs": [job_held("complete"), job_held("running")], "total": 3, "limit": 2, "next": place},
+                {"jobs": [job_held("pending")], "total": 3, "limit": 2},
+            ],
         )
-        page = await soon(client.job.list(JobListRequest(offset=3, limit=2)))
-        assert [type(job) for job in page.jobs] == [JobRunning, JobPending]
-        assert (page.total, page.offset, page.limit) == (5, 3, 2)
+        first = await soon(client.job.list(JobListRequest(limit=2)))
+        assert [type(job) for job in first.jobs] == [JobComplete, JobRunning]
+        assert first.next == JobPosition(created="2026-10-01T00:00:00.000Z", id=JobId("job-1"))
+        last = await soon(client.job.list(JobListRequest(after=first.next, limit=2)))
+        assert [type(job) for job in last.jobs] == [JobPending]
+        assert (last.total, last.limit, last.next) == (3, 2, None)
+        assert [entry.payload for entry in transport.request_log] == [{"limit": 2}, {"after": place, "limit": 2}]
         await client.close()
 
     run(scenario())

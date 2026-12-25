@@ -10,6 +10,7 @@ each unit's own test holds.
 import asyncio
 import re
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
+from dataclasses import dataclass, fields
 from typing import Final, Protocol, TypedDict, final, get_type_hints
 
 import pytest
@@ -23,7 +24,7 @@ from timing_rows import timing_row
 from xynolog import protocol_data
 from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.client import XynologClient
-from xynolog.errors import BusRequestError, JobError, TransportError, XynologError
+from xynolog.errors import BusRequestError, JobError, TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId
 from xynolog.model import WireModel, written
@@ -45,6 +46,7 @@ from xynolog.protocol_data import (
     ClientStateUnitsObject,
     ClientStateUnitsPass,
     ClientStateUnitsQueueReply,
+    ClientStateUnitsReopen,
     ClientStateUnitsSay,
     ClientStateUnitsSearched,
     ClientStateUnitsSentCount,
@@ -58,6 +60,8 @@ from xynolog.state import (
     BeckonStateUnit,
     GatherStateUnit,
     HoverDwell,
+    JobsState,
+    JobsStateUnit,
     MarkStateUnit,
     MatchStateUnit,
     SearchPipeline,
@@ -151,6 +155,7 @@ MAKERS: Final[Mapping[str, Make]] = {
     "search": lambda client, searches, made: search_pipeline(searches, made),
     "yield": lambda client, searches, made: YieldStateUnit(client, locale(made)),
     "mark": lambda client, searches, made: MarkStateUnit(client, resource(made)),
+    "jobs": lambda client, searches, made: JobsStateUnit(client, None if made.resource_id is None else resource(made)),
     "sessionSignals": lambda client, searches, made: SessionSignals(),
 }
 """How this SDK makes each unit, from the client and what the case makes it from."""
@@ -242,19 +247,43 @@ def transport_of(stated: ClientStateUnitsTransport) -> FaultyTransport:
 # ── What a unit holds, as the wire writes it ────────────────────────────
 
 
-def wire(held: object) -> JsonValue:
-    """What a state holds, as the wire writes it. An error is its code and its message."""
+@final
+@dataclass(frozen=True, slots=True)
+class WrittenError:
+    """An error as a case states one: its code and its message."""
+
+    code: str
+    message: str
+
+
+type Written = JsonValue | WrittenError | list[Written] | dict[str, Written]
+
+
+def wire(held: object) -> Written:
+    """What a state holds, as the wire writes it, an error in it as a case states one."""
     if isinstance(held, WireModel):
         return written(held)
     if isinstance(held, JobError | BusRequestError | TransportError):
-        return {"code": held.code, "message": held.message}
+        return WrittenError(held.code, held.message)
+    if isinstance(held, JobsState):
+        # It has no wire form, holding an error: it is written by its fields, a failure it does not have left out.
+        members: dict[str, Written] = {"jobs": [wire(job) for job in held.jobs], "isListed": held.is_listed}
+        if held.failure is not None:
+            members["failure"] = wire(held.failure)
+        return members
     if held is None or isinstance(held, str | bool | int | float):
         return held
     raise AssertionError(f"a state holds {held!r}, which this runner cannot write as the wire does")
 
 
-def matches(expected: JsonValue, actual: JsonValue) -> bool:
-    """Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members."""
+def matches(expected: JsonValue, actual: Written) -> bool:
+    """Whether `actual` is what `expected` states.
+
+    It is exactly that, but where `$has` asks only for some members, and of an error, wherever it is, only what is stated.
+    """
+    if isinstance(actual, WrittenError):
+        error = {"code": actual.code, "message": actual.message}
+        return isinstance(expected, dict) and all(key in error and error[key] == value for key, value in expected.items())
     if isinstance(expected, dict) and list(expected) == ["$has"]:
         has = expected["$has"]
         assert isinstance(has, dict)
@@ -274,16 +303,6 @@ def matches(expected: JsonValue, actual: JsonValue) -> bool:
     if isinstance(expected, bool) or isinstance(actual, bool):
         return expected is actual
     return expected == actual
-
-
-def holds(expected: JsonValue, held: object) -> bool:
-    """Whether a state holds what `expected` states. An error is compared on what the case states of it."""
-    if isinstance(held, XynologError):
-        assert isinstance(expected, dict), f"the state holds an error, {held!r}, and the case states {expected!r}"
-        written_error = wire(held)
-        assert isinstance(written_error, dict)
-        return all(key in written_error and written_error[key] == value for key, value in expected.items())
-    return matches(resolved(expected), wire(held))
 
 
 class Method(Protocol):
@@ -418,6 +437,9 @@ async def perform(
             await settle()
         case ClientStateUnitsDispose():
             units[step.dispose].dispose()
+        case ClientStateUnitsReopen():
+            transport.set_state("reconnecting")
+            transport.set_state("open")
         case ClientStateUnitsAnswerSearch():
             searches.answer(step.answer_search, step.results)
         case ClientStateUnitsSearched():
@@ -426,8 +448,8 @@ async def perform(
         case ClientStateUnitsExpect():
             for name, members in step.expect.items():
                 for member, value in members.items():
-                    held = state_of(units, name, member).value
-                    assert holds(value, held), f"{name}.{member} holds {wire(held)!r}, not {value!r}"
+                    held = wire(state_of(units, name, member).value)
+                    assert matches(resolved(value), held), f"{name}.{member} holds {held!r}, not {value!r}"
         case ClientStateUnitsSentCount():
             sent = sent_on(transport, step.sent)
             assert len(sent) == step.count, f"{len(sent)} requests were sent on {step.sent}, not {step.count}"
@@ -481,6 +503,12 @@ def test_every_case_is_of_a_unit_the_names_table_has() -> None:
 @pytest.mark.parametrize("case", TABLE.cases, ids=[f"{case.unit}: {case.case}" for case in TABLE.cases])
 def test_a_unit_does_what_its_case_says(case: ClientStateUnitsCasesItem) -> None:
     run_still(play(case))
+
+
+def test_the_jobs_state_is_written_with_every_field_it_has() -> None:
+    whole = wire(JobsState(jobs=[], is_listed=True, failure=BusRequestError("bus.timeout", "nobody answered")))
+    assert isinstance(whole, dict)
+    assert {snake(name) for name in whole} == {field.name for field in fields(JobsState)}
 
 
 def test_the_runner_fails_a_case_whose_check_is_wrong() -> None:

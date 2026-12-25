@@ -423,6 +423,7 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
                 "type": "mark",
                 "userId": "did:web:kb.example:users:u",
                 "created": "2026-01-01T00:00:00.000Z",
+                "revision": 2,
                 "retryCount": 0,
                 "maxRetries": 1,
             },
