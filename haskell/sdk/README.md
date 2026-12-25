@@ -662,10 +662,15 @@ are read-only STM actions. The worker's code watches cancellation and calls
 the outcome fails. A mark job's completion accepts only `MarkJobResult`, and a
 yield job's only `YieldJobResult`.
 
-`commit` waits for the record's acknowledgement. If it times out, it probes
-the batch's last annotation once instead of sending the batch again. Settlement
-reports the weakest durability evidence observed. Supply stable annotation ids
-across attempts, and count a unit completed only after its commit is established.
+`commit` returns once the record says it holds the batch. When no answer comes,
+or one that cannot be read, it sends the same batch again, for up to two
+minutes: an annotation is recorded once, by its id. The record's refusal fails
+the commit at once. A commit that fails throws the failure of its last sending,
+and the record may hold the batch all the same. One still waiting when the job
+is settled, or the worker stops, fails as `BusRequestClosed`, and cancelling the
+thread it runs in abandons it: neither sends anything more. A batch of no
+annotations sends nothing. Supply stable annotation ids across attempts, and
+count a unit completed only after its commit returns.
 
 Use the scoped `refused` and `stalled` streams for faults the host must judge,
 and `vitals` for activity snapshots. An empty queue is not a refusal. Each

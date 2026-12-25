@@ -6,12 +6,12 @@
 module HeldCases (heldCases, heldClockCases) where
 
 import ClockCases (Scenario (..), clockCasesFor)
-import Control.Concurrent (yield)
-import Control.Concurrent.Async (async, cancel, concurrently, wait, withAsync)
+import Control.Concurrent (ThreadId, yield)
+import Control.Concurrent.Async (Async, AsyncCancelled (..), async, cancel, concurrently, poll, wait, waitCatch, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
-import Control.Exception (IOException, bracket, finally, try)
-import Control.Monad (foldM, forM, forM_, unless, void, when)
+import Control.Exception (IOException, bracket, finally, fromException, try)
+import Control.Monad (filterM, foldM, forM, forM_, unless, void, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -21,10 +21,12 @@ import Data.Foldable (toList)
 import Data.IORef (readIORef)
 import Data.List (find)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust, isNothing)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
+import GHC.Conc.Sync (ThreadStatus (..), listThreads, threadStatus)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (getContext)
 import OpenTelemetry.Processor.Span (FlushResult (..), ShutdownResult (..), SpanProcessor (..))
@@ -38,13 +40,14 @@ import System.Timeout (timeout)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
 import Xynolog.Channels qualified as Ch
+import Xynolog.Claims (jobCommitChannels)
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..), TransportError (..))
-import Xynolog.Internal.Generated.RoundTrip (enumerationCases)
+import Xynolog.Errors (BusRequestError (..), TransportError (..), requestFailureOf)
 import Xynolog.Internal.Transport qualified as Internal
 import Xynolog.ProtocolData (ClientClockCasesSubject (..))
 import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry (RetryOptions (..))
+import Xynolog.Retry qualified as Retry
 import Xynolog.Telemetry qualified as Telemetry
 import Xynolog.Testing.Transport qualified as Faulty
 import Xynolog.Timing (errorsKeptForFirstReaderCount)
@@ -64,7 +67,7 @@ fixture :: (FromJSON value) => Map.Map Text Value -> Text -> IO value
 fixture values name = maybe (ioError (userError ("missing schema fixture " ++ T.unpack name))) decode (Map.lookup name values)
 
 -- | The worker, its transport's input, each frame it sent with the context it sent it in, the bus clock, and whether
--- sending fails.
+-- sending fails. Its commits have 20 ms: a sending waits 10, and is made again 4 after one that failed otherwise.
 data Rig = Rig Worker.Claims Transport.TransportInput (TQueue (BusFrame, Context.Context)) (TVar Integer) (TVar Bool)
 
 rig :: Map.Map Text Value -> (Rig -> IO result) -> IO result
@@ -91,7 +94,7 @@ rig fixtures action = do
     $ \(carrier, input) -> do
       Transport.setState input Transport.ConnectionStateConnecting
       Transport.setState input Transport.ConnectionStateOpen
-      bracket (Worker.newClaims carrier clockOptions Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [filterValue], claimOptionsHeldJobStallCheckMs = Just 100, claimOptionsHeldJobStallMs = Just 1000, claimOptionsJobClaimTimeoutMs = Just 100, claimOptionsMarkCommitTimeoutMs = Just 10})) Worker.stop $ \worker -> action (Rig worker input sent clock failEmission)
+      bracket (Worker.newClaims carrier clockOptions Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [filterValue], claimOptionsHeldJobStallCheckMs = Just 100, claimOptionsHeldJobStallMs = Just 1000, claimOptionsJobClaimTimeoutMs = Just 100, claimOptionsMarkCommitTimeoutMs = Just 10, claimOptionsMarkCommitAgainMs = Just 4})) Worker.stop $ \worker -> action (Rig worker input sent clock failEmission)
 
 outgoing :: Rig -> Text -> IO BusFrame
 outgoing rigValue expected = fst <$> outgoingIn rigValue expected
@@ -185,14 +188,15 @@ announceJob fixtures (Rig _ input _ _ _) = do
     Object fields -> Transport.receive input (BusFrame (channelName JobQueued) Nothing (BusFramePayload fields) Nothing)
     _ -> ioError (userError "filter was not an object")
 
--- | The held-job cases, a case file's names bound to what bound gives them.
-heldCases :: FilePath -> KM.KeyMap Value -> Map.Map Text Value -> IO ()
-heldCases protocol bound fixtures = do
+-- | The held-job cases, a case file's names bound to what bound gives them. Each of failures is a code a failure reply
+-- states and the one its request fails as.
+heldCases :: FilePath -> KM.KeyMap Value -> [(Text, Code.BusRequestCode)] -> Map.Map Text Value -> IO ()
+heldCases protocol bound failures fixtures = do
   result <-
     timeout
       15000000
       ( lifecycle fixtures
-          >> commits fixtures
+          >> commits failures fixtures
           >> failedSettle fixtures
           >> stopping fixtures
           >> instruments fixtures
@@ -208,7 +212,7 @@ heldCases protocol bound fixtures = do
           >> stallsKept fixtures
       )
   require "held-job liveness deadline expired" (result == Just ())
-  putStrLn "PASS worker lifecycle, cancellation, commit evidence, atomic settlement, scoped shutdown, what each act was done with, and what refusals and stalls keep for a first reader"
+  putStrLn "PASS worker lifecycle, cancellation, commits sent again, ended and abandoned, atomic settlement, scoped shutdown, what each act was done with, and what refusals and stalls keep for a first reader"
 
 lifecycle :: Map.Map Text Value -> IO ()
 lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
@@ -248,51 +252,247 @@ lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
   after <- try (Worker.progress job value)
   require "settled job still reported progress" (after == Left Worker.JobAlreadySettled)
 
--- | What answers a commit's last annotation when nobody acknowledges the commit: the annotation, a failure of the
--- members given, or nothing.
-data Answer = Found | Failed (KM.KeyMap Value) | Silent
+-- | The rig's clock moved to a time, in ms, once every thread has met what came before, and each it wakes let come to
+-- its next wait.
+clockTo :: Rig -> Integer -> IO ()
+clockTo (Rig _ _ _ clock _) time = Time.settle >> atomically (writeTVar clock (time * 1000000)) >> Time.settle
 
-commits :: Map.Map Text Value -> IO ()
-commits fixtures = do
-  let listed = [code | ("CommandErrorCode", code, _, _, _) <- enumerationCases]
-      unconnected = toJSON CommandErrorCodePeerUnavailable
-      failed members = Failed (KM.fromList (("message", String "refused") : members))
-      refused members = (Just (failed members), Just DurabilityEvidenceProbeRefused)
-  require "no failure is listed under peer-unavailable" (unconnected `elem` listed)
-  mapM_
-    (uncurry (commitObserves fixtures))
-    ( [ (Nothing, Nothing),
-        (Just Found, Nothing),
-        (Just Silent, Just DurabilityEvidenceProbeUnreachable),
-        (Just (failed [("code", unconnected)]), Just DurabilityEvidenceProbeUnreachable),
-        refused [],
-        refused [("code", String "not-a-code-yet")]
-      ]
-        ++ [refused [("code", code)] | code <- listed, code /= unconnected]
-    )
+-- | The job's commit of one annotation on its own resource, under way while body runs.
+underCommit :: Map.Map Text Value -> Worker.HeldJob MarkJobResult -> (Async () -> IO ()) -> IO ()
+underCommit fixtures job body = do
+  annotation <- fixture fixtures "Annotation"
+  withAsync (Worker.commit job (Worker.resourceId job) [annotation] Nothing) body
 
--- | A commit acknowledged, or asked after and answered as given, and the durability its job's failure then states.
-commitObserves :: Map.Map Text Value -> Maybe Answer -> Maybe DurabilityEvidence -> IO ()
-commitObserves fixtures answer expected = rig fixtures $ \rigValue@(Rig _ input _ clock _) -> do
+acknowledge :: Map.Map Text Value -> Rig -> BusFrame -> IO ()
+acknowledge fixtures rigValue asked = fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
+
+-- | The gateway's word that nobody who records annotations is connected.
+nobodyConnected :: CommandError
+nobodyConnected = CommandError {commandErrorCode = Just CommandErrorCodePeerUnavailable, commandErrorDetails = Nothing, commandErrorMessage = "nobody answers mark:commit"}
+
+nothingSent :: String -> Rig -> IO ()
+nothingSent label (Rig _ _ sent _ _) = atomically (isEmptyTQueue sent) >>= require (label ++ ": more was sent")
+
+-- | Nothing is sent, though the clock moves past every wait a commit has.
+nothingMore :: String -> Rig -> IO ()
+nothingMore label rigValue = clockTo rigValue 60 >> nothingSent label rigValue
+
+-- | The commit has neither ended nor sent more.
+waitsOn :: String -> Rig -> Async () -> IO ()
+waitsOn label rigValue running = do
+  nothingSent label rigValue
+  poll running >>= require (label ++ ": the commit ended") . isNothing
+
+-- | The commit ends as expected: established, or failed with a request's code.
+endsAs :: String -> Async () -> Either (Maybe RequestFailureCode) () -> IO ()
+endsAs label running expected = do
+  outcome <- either (Left . requestFailureOf) Right <$> waitCatch running
+  require (label ++ ": the commit ended as " ++ show outcome) (outcome == expected)
+
+busFailure :: Code.BusRequestCode -> Either (Maybe RequestFailureCode) ()
+busFailure = Left . Just . RequestFailureCodeBusRequest
+
+-- | A held job commits for itself (WORKER-CONTRACT A1, A4, A5 and L10).
+commits :: [(Text, Code.BusRequestCode)] -> Map.Map Text Value -> IO ()
+commits failures fixtures = do
+  require
+    ("a worker that commits reads " ++ show jobCommitChannels)
+    (jobCommitChannels == ["mark:commit-ok", "mark:commit-failed"] && jobCommitChannels == Bus.replyChannelsFor [SomeOperation MarkCommitOperation])
+  acknowledgedCommit fixtures
+  refusedCommit fixtures
+  unansweredCommit fixtures
+  unreadableCommit fixtures
+  followedCommit failures fixtures
+  spentCommit fixtures
+  endedCommit fixtures
+  abandonedCommit fixtures
+
+-- | A commit cites its job, and is established when the record acknowledges it, and not before.
+acknowledgedCommit :: Map.Map Text Value -> IO ()
+acknowledgedCommit fixtures = rig fixtures $ \rigValue -> do
   job <- acquire fixtures rigValue
   annotation <- fixture fixtures "Annotation"
-  running <- async (Worker.commit job (Worker.resourceId job) [annotation] Nothing)
-  asked <- outgoing rigValue (channelName MarkCommit)
-  case answer of
-    Nothing -> fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
-    Just answered -> do
-      atomically (writeTVar clock 10000000)
-      probe <- outgoing rigValue (channelName BrowseAnnotationRequested)
-      case answered of
-        Found -> fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
-        Failed members -> Transport.receive input (BusFrame (channelName BrowseAnnotationFailed) (busFrameCorrelationId probe) (BusFramePayload members) Nothing)
-        Silent -> atomically (writeTVar clock 20000000)
-  outcome <- try (wait running) :: IO (Either BusRequestError ())
-  require "commit outcome disagrees with its observation" (case outcome of Right () -> expected == Nothing; Left failure -> expected /= Nothing && busRequestErrorCode failure == Code.BusRequestTimeout)
-  Worker.fail job "finished test" Nothing Nothing
+  underCommit fixtures job $ \running -> do
+    asked <- outgoing rigValue (channelName MarkCommit)
+    stated <- decode (Object (busFramePayloadAdditionalProperties (busFramePayload asked)))
+    require
+      ("a commit does not state its job and its batch: " ++ show stated)
+      (stated == MarkCommitCommand {markCommitCommandUserId = Nothing, markCommitCommandRoles = Nothing, markCommitCommandInstrument = Nothing, markCommitCommandJobId = Just (Worker.jobId job), markCommitCommandResourceId = Worker.resourceId job, markCommitCommandAnnotations = [annotation]})
+    clockTo rigValue 9
+    waitsOn "not acknowledged yet" rigValue running
+    acknowledge fixtures rigValue asked
+    endsAs "acknowledged" running (Right ())
+  nothingMore "acknowledged" rigValue
+
+-- | The record's refusal fails a commit at once, with its reason, and the batch is not sent again. So does one whose
+-- code this SDK does not list, which it is given as a refusal without one.
+refusedCommit :: Map.Map Text Value -> IO ()
+refusedCommit fixtures = forM_ [[], [("code", String "not-a-code-yet")]] $ \unlisted -> rig fixtures $ \rigValue@(Rig _ input _ _ _) -> do
+  job <- acquire fixtures rigValue
+  underCommit fixtures job $ \running -> do
+    asked <- outgoing rigValue (channelName MarkCommit)
+    Transport.receive input (BusFrame (channelName MarkCommitFailed) (busFrameCorrelationId asked) (BusFramePayload (KM.fromList (("message", String "the record could not append") : unlisted))) Nothing)
+    outcome <- try (wait running)
+    require
+      ("a refused commit ended as " ++ show outcome)
+      (outcome == Left (BusRequestError Code.BusRequestRejected "the record could not append" (Just (KM.singleton "message" (String "the record could not append")))))
+  nothingMore "refused" rigValue
+
+-- | A commit nobody answers is sent again at once, the same batch as a request of its own, and no third time. An answer
+-- to its first sending is none to its second. The job of one that failed is still held, and fails as any other.
+unansweredCommit :: Map.Map Text Value -> IO ()
+unansweredCommit fixtures = forM_ [True, False] $ \answered -> rig fixtures $ \rigValue -> do
+  job <- acquire fixtures rigValue
+  underCommit fixtures job $ \running -> do
+    first <- outgoing rigValue (channelName MarkCommit)
+    clockTo rigValue 10
+    second <- outgoing rigValue (channelName MarkCommit)
+    require "a batch sent again is another batch" (busFramePayload second == busFramePayload first)
+    require
+      "a batch sent again is no request of its own"
+      (isJust (busFrameCorrelationId first) && isJust (busFrameCorrelationId second) && busFrameCorrelationId second /= busFrameCorrelationId first)
+    if answered
+      then acknowledge fixtures rigValue second >> endsAs "answered at last" running (Right ())
+      else do
+        acknowledge fixtures rigValue first
+        clockTo rigValue 19
+        waitsOn "sent twice" rigValue running
+        clockTo rigValue 20
+        endsAs "never answered" running (busFailure Code.BusRequestTimeout)
+  nothingMore "sent twice" rigValue
+  Worker.fail job "the batch was not saved" Nothing Nothing
   said <- outgoing rigValue (channelName JobFail)
   payload <- decode (Object (busFramePayloadAdditionalProperties (busFramePayload said)))
-  require ("failed job misstated durability or retry budget: " ++ show payload) (jobFailCommandDurability payload == expected && jobFailCommandWillRetry payload == Just True)
+  require ("a job that committed misstated its retry budget: " ++ show payload) (jobFailCommandWillRetry payload == Just True)
+
+-- | An acknowledgement that cannot be read is no yes, and no refusal either: the batch is sent again, once.
+unreadableCommit :: Map.Map Text Value -> IO ()
+unreadableCommit fixtures = forM_ [True, False] $ \readAtLast -> rig fixtures $ \rigValue@(Rig _ input _ _ _) -> do
+  job <- acquire fixtures rigValue
+  let uncounted = KM.singleton "response" (Object (KM.singleton "annotationIds" (Array mempty)))
+      unreadable asked = Transport.receive input (BusFrame (channelName Ch.MarkCommitOk) (busFrameCorrelationId asked) (BusFramePayload uncounted) Nothing)
+  underCommit fixtures job $ \running -> do
+    outgoing rigValue (channelName MarkCommit) >>= unreadable
+    clockTo rigValue 3
+    waitsOn "unreadable once" rigValue running
+    clockTo rigValue 4
+    second <- outgoing rigValue (channelName MarkCommit)
+    if readAtLast
+      then acknowledge fixtures rigValue second >> endsAs "read at last" running (Right ())
+      else unreadable second >> endsAs "unreadable twice" running (Left (Just (RequestFailureCodeTransport Code.TransportError)))
+  nothingMore "unreadable" rigValue
+
+-- | A commit answered with a code is sent again exactly when the follow rule names what its request then failed as.
+followedCommit :: [(Text, Code.BusRequestCode)] -> Map.Map Text Value -> IO ()
+followedCommit failures fixtures = do
+  followed <- forM failures $ \(stated, failure) -> rig fixtures $ \rigValue -> do
+    listed <- decode (String stated)
+    job <- acquire fixtures rigValue
+    let refusal = CommandError {commandErrorCode = Just listed, commandErrorDetails = Nothing, commandErrorMessage = "refused"}
+        named = Retry.retryable Retry.Follow Nothing Nothing False (Just (RequestFailureCodeBusRequest failure))
+    underCommit fixtures job $ \running -> do
+      asked <- outgoing rigValue (channelName MarkCommit)
+      reply rigValue asked MarkCommitFailed refusal
+      if named
+        then do
+          clockTo rigValue 4
+          outgoing rigValue (channelName MarkCommit) >>= acknowledge fixtures rigValue
+          endsAs (show failure) running (Right ())
+        else endsAs (show failure) running (busFailure failure)
+    nothingMore (show failure) rigValue
+    pure named
+  require "the follow rule names every code a commit is answered with, or none" (or followed && not (and followed))
+
+-- | A commit is over, at once and as its last sending failed, when its next would begin at the end of its time or
+-- later. A sending made before then waits only what is left of it.
+spentCommit :: Map.Map Text Value -> IO ()
+spentCommit fixtures = do
+  let answeredAt rigValue times = forM_ times $ \time -> do
+        clockTo rigValue time
+        asked <- outgoing rigValue (channelName MarkCommit)
+        reply rigValue asked MarkCommitFailed nobodyConnected
+  rig fixtures $ \rigValue -> do
+    job <- acquire fixtures rigValue
+    underCommit fixtures job $ \running -> do
+      answeredAt rigValue [0, 4, 8, 12, 16]
+      endsAs "a next sending at the end of its time" running (busFailure Code.BusRequestPeerUnavailable)
+    nothingMore "a next sending at the end of its time" rigValue
+  rig fixtures $ \rigValue -> do
+    job <- acquire fixtures rigValue
+    underCommit fixtures job $ \running -> do
+      answeredAt rigValue [0, 4, 8]
+      clockTo rigValue 12
+      _ <- outgoing rigValue (channelName MarkCommit)
+      clockTo rigValue 19
+      waitsOn "a sending given 8 ms" rigValue running
+      clockTo rigValue 20
+      endsAs "a sending given 8 ms" running (busFailure Code.BusRequestTimeout)
+    nothingMore "a sending given 8 ms" rigValue
+  rig fixtures $ \rigValue -> do
+    job <- acquire fixtures rigValue
+    underCommit fixtures job $ \running -> do
+      answeredAt rigValue [0]
+      clockTo rigValue 25
+      endsAs "a wait that ended past its time" running (busFailure Code.BusRequestPeerUnavailable)
+    nothingMore "a wait that ended past its time" rigValue
+
+-- | What a commit waits for.
+data Awaits = Answer | NextSending deriving (Eq, Show)
+
+-- | The job's commit, a ms into what it awaits, while body runs.
+waitingCommit :: Map.Map Text Value -> Rig -> Worker.HeldJob MarkJobResult -> Awaits -> (Async () -> IO ()) -> IO ()
+waitingCommit fixtures rigValue@(Rig _ input _ _ _) job awaits body = underCommit fixtures job $ \running -> do
+  asked <- outgoing rigValue (channelName MarkCommit)
+  when (awaits == NextSending) (reply rigValue asked MarkCommitFailed nobodyConnected)
+  clockTo rigValue 1
+  waitsOn (show awaits) rigValue running
+  (_, _, replies, _) <- atomically (Transport.subscriptions input)
+  require ("a commit that awaits " ++ show awaits ++ " awaits the replies " ++ show replies) (null replies == (awaits == NextSending))
+  body running
+
+-- | A settle, or a stop of the worker, does not wait with a commit: what it says is sent at once, and the commit fails
+-- as closed and is not sent again (WORKER-CONTRACT L10).
+endedCommit :: Map.Map Text Value -> IO ()
+endedCommit fixtures = do
+  result <- fixture fixtures "MarkJobResult"
+  let endings =
+        [ ("a completion", \_ job -> Worker.complete job result Nothing, [channelName Ch.JobComplete, channelName JobClaim]),
+          ("a failure", \_ job -> Worker.fail job "work failed" Nothing Nothing, [channelName JobFail, channelName JobClaim]),
+          ("a cancel", \_ job -> Worker.cancel job Nothing, [channelName JobCancel, channelName JobClaim]),
+          ("a stop", \worker _ -> Worker.stop worker, [channelName JobFail])
+        ]
+  forM_ ((,) <$> endings <*> [Answer, NextSending]) $ \((ending, settle, says), awaits) -> rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
+    let label = ending ++ " during a commit that awaits " ++ show awaits
+    job <- acquire fixtures rigValue
+    waitingCommit fixtures rigValue job awaits $ \running -> do
+      settle worker job
+      endsAs label running (busFailure Code.BusRequestClosed)
+    mapM_ (outgoing rigValue) says
+    after <- try (Worker.commit job (Worker.resourceId job) [] Nothing)
+    require (label ++ ": the settled job commits") (after == Left Worker.JobAlreadySettled)
+    nothingMore label rigValue
+
+-- | The threads yet to end, once each has come to a wait.
+unfinishedThreads :: IO [ThreadId]
+unfinishedThreads = Time.settle >> listThreads >>= filterM (fmap (`notElem` [ThreadFinished, ThreadDied]) . threadStatus)
+
+-- | A commit whose thread is cancelled ends as cancelled and is not sent again. It leaves no thread and no reply
+-- awaited, and its job held.
+abandonedCommit :: Map.Map Text Value -> IO ()
+abandonedCommit fixtures = forM_ [Answer, NextSending] $ \awaits -> rig fixtures $ \rigValue@(Rig _ input _ _ _) -> do
+  let label = "a commit abandoned as it awaits " ++ show awaits
+  job <- acquire fixtures rigValue
+  before <- unfinishedThreads
+  waitingCommit fixtures rigValue job awaits $ \running -> do
+    cancel running
+    outcome <- waitCatch running
+    require (label ++ " ended as " ++ show outcome) (either ((== Just AsyncCancelled) . fromException) (const False) outcome)
+  left <- filter (`notElem` before) <$> unfinishedThreads
+  require (label ++ " left running " ++ show left) (null left)
+  (_, _, replies, _) <- atomically (Transport.subscriptions input)
+  require (label ++ " left awaited " ++ show replies) (null replies)
+  nothingMore label rigValue
+  atomically (Worker.settled job) >>= require (label ++ " settled its job") . not
 
 failedSettle :: Map.Map Text Value -> IO ()
 failedSettle fixtures = rig fixtures $ \rigValue@(Rig _ _ _ _ broken) -> do
@@ -332,9 +532,9 @@ statesInstrument rigValue expected given = do
   pure frame
 
 -- | A held job's start, commit, complete and fail each state the instrument that call was given, whatever the others
--- were given: none is kept from one for the next. The question a commit asks when nobody acknowledged it states none,
--- and neither does the failure of a job held as the worker stops (WORKER-CONTRACT L9). An empty list is not taken for
--- none: the bus refuses it, as it does every payload that is not its channel's.
+-- were given: none is kept from one for the next. A batch sent again states its commit's, and the failure of a job held
+-- as the worker stops states none (WORKER-CONTRACT L9). An empty list is not taken for none: the bus refuses it, as it
+-- does every payload that is not its channel's.
 instruments :: Map.Map Text Value -> IO ()
 instruments fixtures = do
   annotation <- fixture fixtures "Annotation"
@@ -351,19 +551,18 @@ instruments fixtures = do
         _ <- statesInstrument rigValue (channelName JobStart) starting
         withAsync (Worker.commit job (Worker.resourceId job) [annotation] committing) $ \running -> do
           asked <- statesInstrument rigValue (channelName MarkCommit) committing
-          fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
+          acknowledge fixtures rigValue asked
           wait running
         settle job settling
         void (statesInstrument rigValue settled settling)
-  rig fixtures $ \rigValue@(Rig worker _ _ clock _) -> do
+  rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
     job <- acquire fixtures rigValue
     Worker.start job (madeWith "start")
     _ <- outgoing rigValue (channelName JobStart)
     withAsync (Worker.commit job (Worker.resourceId job) [annotation] (madeWith "commit")) $ \running -> do
       _ <- outgoing rigValue (channelName MarkCommit)
-      atomically (writeTVar clock 10000000)
-      probe <- statesInstrument rigValue (channelName BrowseAnnotationRequested) Nothing
-      fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
+      clockTo rigValue 10
+      statesInstrument rigValue (channelName MarkCommit) (madeWith "commit") >>= acknowledge fixtures rigValue
       wait running
     Worker.stop worker
     void (statesInstrument rigValue (channelName JobFail) Nothing)
@@ -526,10 +725,10 @@ stoppingInTrace fixtures = withCarriedTrace $ \carrier inCarriedTrace -> rig fix
   inCarriedTrace context >>= require "a job held when the worker stopped was not failed in its own trace"
 
 -- | Each message of a held job goes in the job's own trace, the one it states, whatever trace the code sending it runs
--- in (WORKER-CONTRACT T1). Code in a span of another trace sends the job's lifecycle, its commits and the question an
--- unacknowledged commit asks in the job's trace. Code in a span of the job's own trace sends in that span, so a worker's
--- spans for the job still nest. So under no tracer, one that records every span, and one whose sampler drops every
--- span, where a dropped span's child, begun with no span id, is kept too: what is sent in it carries the job's trace.
+-- in (WORKER-CONTRACT T1). Code in a span of another trace sends the job's lifecycle, and its commits each time they are
+-- sent, in the job's trace. Code in a span of the job's own trace sends in that span, so a worker's spans for the job
+-- still nest. So under no tracer, one that records every span, and one whose sampler drops every span, where a dropped
+-- span's child, begun with no span id, is kept too: what is sent in it carries the job's trace.
 heldJobTraces :: Map.Map Text Value -> IO ()
 heldJobTraces fixtures = do
   ambient <- Trace.getGlobalTracerProvider
@@ -561,7 +760,7 @@ heldJobTraces fixtures = do
           (frame, context) <- outgoingIn rigValue channel
           inside <- inSpanOf (Worker.trace job) context
           pure (frame, [T.unpack channel ++ " sent from another trace under " ++ tracerName ++ " was not sent in the job's" | not inside])
-    lifecycleWrong <- rig fixtures $ \rigValue@(Rig _ _ _ clock _) -> do
+    lifecycleWrong <- rig fixtures $ \rigValue -> do
       job <- acquireIn fixtures rigValue (Just jobTrace)
       annotation <- fixture fixtures "Annotation"
       progressValue <- fixture fixtures "JobProgress"
@@ -572,19 +771,18 @@ heldJobTraces fixtures = do
       (_, reported) <- sentElsewhere rigValue job (channelName JobReportProgress)
       elsewhere (Worker.checkpoint job (JobCheckpoint ["done"] Nothing))
       (_, checkpointed) <- sentElsewhere rigValue job (channelName Ch.JobCheckpoint)
-      acknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation] Nothing))
-      (acknowledged, committed) <- sentElsewhere rigValue job (channelName MarkCommit)
-      fixture fixtures "MarkCommitOk" >>= reply rigValue acknowledged Ch.MarkCommitOk
-      wait acknowledging
-      unacknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation] Nothing))
+      running <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation] Nothing))
+      (refused, committed) <- sentElsewhere rigValue job (channelName MarkCommit)
+      reply rigValue refused MarkCommitFailed nobodyConnected
+      clockTo rigValue 4
       (_, recommitted) <- sentElsewhere rigValue job (channelName MarkCommit)
-      atomically (writeTVar clock 10000000)
-      (probe, probed) <- sentElsewhere rigValue job (channelName BrowseAnnotationRequested)
-      fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
-      wait unacknowledging
+      clockTo rigValue 14
+      (answered, committedLast) <- sentElsewhere rigValue job (channelName MarkCommit)
+      acknowledge fixtures rigValue answered
+      wait running
       elsewhere (Worker.complete job result Nothing)
       (_, completed) <- sentElsewhere rigValue job (channelName Ch.JobComplete)
-      pure (concat [started, reported, checkpointed, committed, recommitted, probed, completed])
+      pure (concat [started, reported, checkpointed, committed, recommitted, committedLast, completed])
     settledWrong <- forM [(\job -> Worker.fail job "work failed" Nothing Nothing, channelName JobFail), (\job -> Worker.cancel job Nothing, channelName JobCancel)] $ \(settle, channel) ->
       rig fixtures $ \rigValue -> do
         job <- acquireIn fixtures rigValue (Just jobTrace)
@@ -593,6 +791,7 @@ heldJobTraces fixtures = do
     keptWrong <- rig fixtures $ \rigValue -> do
       job <- acquireIn fixtures rigValue (Just jobTrace)
       progressValue <- fixture fixtures "JobProgress"
+      annotation <- fixture fixtures "Annotation"
       let inJobs = Telemetry.inTrace (Just (Worker.trace job))
           -- What is wrong of the next frame, on the channel named, sent by code whose active span, one of the job's
           -- trace, was called: it was not sent in that span.
@@ -604,7 +803,12 @@ heldJobTraces fixtures = do
       started <- kept "a start made in a span of the job's trace" startedIn (channelName JobStart)
       reportedIn <- inJobs (inSpanNamed "the worker's" (inSpanNamed "a step" (Worker.progress job progressValue >> activeSpan)))
       reported <- kept "a progress made in a span's child, of the job's trace" reportedIn (channelName JobReportProgress)
-      pure (started ++ reported)
+      calledIn <- newEmptyMVar
+      let committing = activeSpan >>= putMVar calledIn >> Worker.commit job (Worker.resourceId job) [annotation] Nothing >> activeSpan
+      committed <- withAsync (inJobs (inSpanNamed "the worker's" committing)) $ \_ -> do
+        committedIn <- takeMVar calledIn
+        kept "a commit made in a span of the job's trace" committedIn (channelName MarkCommit)
+      pure (started ++ reported ++ committed)
     pure (lifecycleWrong ++ concat settledWrong ++ keptWrong)
   require (unlines ("a held job sent a message out of its own trace:" : wrong)) (null wrong)
 
@@ -759,7 +963,7 @@ heldOverTheDouble fixtures = do
       Faulty.refuseWhen over $ \name _ -> do
         pending <- readTVarIO offered
         pure (if name == channelName JobClaim && null pending then Just (KM.fromList [("message", String "No pending job matches"), ("code", String "none-pending")]) else Nothing)
-      bracket (Worker.newClaims (Faulty.carrier over) busClock Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [filterValue], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing})) Worker.stop $ \worker -> do
+      bracket (Worker.newClaims (Faulty.carrier over) busClock Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [filterValue], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing, claimOptionsMarkCommitAgainMs = Nothing})) Worker.stop $ \worker -> do
         received <- timeout 5000000 (Worker.next worker)
         job <- case received of
           Just (Just (Worker.HeldMark value)) -> pure value
@@ -841,7 +1045,7 @@ heldClockCases protocol fixtures = do
     (carrier, input) <- Transport.newTransport (Transport.TransportOptions "local://clock-worker" (Set.fromList channelNames) send (pure ()))
     Transport.setState input Transport.ConnectionStateConnecting
     Transport.setState input Transport.ConnectionStateOpen
-    worker <- Worker.newClaims carrier options Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [accepts], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing})
+    worker <- Worker.newClaims carrier options Settings.protocolClientTiming (ClaimOptions {claimOptionsAccepts = [accepts], claimOptionsHeldJobStallCheckMs = Nothing, claimOptionsHeldJobStallMs = Nothing, claimOptionsJobClaimTimeoutMs = Nothing, claimOptionsMarkCommitTimeoutMs = Nothing, claimOptionsMarkCommitAgainMs = Nothing})
     observer <- async (Worker.stalled worker (Stream.mapM_ (\_ -> atomically (modifyTVar' stalls (+ 1)))))
     reader <- async (Worker.next worker)
     asked <- atomically (readTQueue sent)

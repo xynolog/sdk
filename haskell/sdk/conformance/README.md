@@ -9,7 +9,7 @@ dispatcher with the protocol's complete operation table.
 With `--worker`, it implements the shared
 [worker driver protocol](https://github.com/xynolog/protocol/blob/main/conformance/worker/README.md#the-worker-driver)
 over `Xynolog.Worker`. The transport subscribes to the generated worker channel
-profiles. Claims, lifecycle messages, commit probes, cancellations, stalls and
+profiles. Claims, lifecycle messages, commits, cancellations, stalls and
 vitals all use the public SDK. Each job is run in a span parented by the carrier
 its claim reply brought. An operation given `continuing` runs instead in a span
 of its own, `elsewhere`, parented by that traceparent, as code serving something
