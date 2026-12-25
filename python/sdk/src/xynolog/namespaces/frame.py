@@ -25,9 +25,7 @@ class FrameNamespace:
 
     async def add_entity_type(self, type: str, instrument: Sequence[Instrument] | None = None) -> bool:
         """Add one entity type, and say whether the vocabulary changed: not by one that was there."""
-        added = await self._links.request(
-            FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand(tag=type, instrument=carried(instrument))
-        )
+        added = await self._links.request(FRAME_ADD_ENTITY_TYPE, FrameAddEntityTypeCommand(tag=type, instrument=carried(instrument)))
         return added.response.changed
 
     async def add_entity_types(self, types: Sequence[str], instrument: Sequence[Instrument] | None = None) -> list[str]:
@@ -42,7 +40,5 @@ class FrameNamespace:
 
         One that differs replaces it.
         """
-        added = await self._links.request(
-            FRAME_ADD_TAG_SCHEMA, FrameAddTagSchemaCommand(schema_=schema, instrument=carried(instrument))
-        )
+        added = await self._links.request(FRAME_ADD_TAG_SCHEMA, FrameAddTagSchemaCommand(schema_=schema, instrument=carried(instrument)))
         return added.response.changed

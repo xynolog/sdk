@@ -778,8 +778,10 @@ let module_ (typing : T.t) =
                   @ if dataclasses then [ "final" ] else [] );
               P.From ("pydantic", [ "JsonValue"; "Field" ]);
               P.From ("xynolog.model", [ "WireModel" ]);
-              P.From ("xynolog.identifiers", kinds);
             ]
+          @ (match List.filter (fun kind -> List.mem kind read) kinds with
+            | [] -> []
+            | kinds -> [ P.From ("xynolog.identifiers", kinds) ])
           @
           match T.codes typing with
           | [] -> []
