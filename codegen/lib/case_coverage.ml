@@ -154,6 +154,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "An SVG's size is for drawing a region on it, which is a viewer's; \
              this SDK shows no picture." );
+    ( "archivist/conversation-file-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist chooses where a message's file and a given text's \
+             go; no SDK names or reads either place." );
     ( "archivist/shard-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
