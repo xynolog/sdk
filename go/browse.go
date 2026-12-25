@@ -92,6 +92,30 @@ func (n *browseNamespace) Events(resourceID api.ResourceId) *Cached[[]api.Attrib
 	return keyed(n.links, n.live.events, resourceID, itself[[]api.AttributedEvent], resourceID)
 }
 
+// Conversations is a page of the knowledge base's conversations, among those
+// filters admits: the knowledge base's own page when filters is nil or states
+// none. Every client hears what changes it, so watching it holds no scope.
+func (n *browseNamespace) Conversations(filters *api.BrowseConversationsRequest) *Cached[api.ListConversationsResponse] {
+	var stated api.BrowseConversationsRequest
+	if filters != nil {
+		stated = *filters
+	}
+	return keyed(n.links, n.live.conversations, sentKeyOf(stated), itself[api.ListConversationsResponse], api.ResourceId{})
+}
+
+// Conversation is one conversation: its turns, and the runs over it. Watching
+// it holds no scope.
+func (n *browseNamespace) Conversation(conversationID api.ConversationId) *Cached[api.Conversation] {
+	return keyed(n.links, n.live.conversation, conversationID, itself[api.Conversation], api.ResourceId{})
+}
+
+// ConversationRun is one run over a conversation, step by step. No event says
+// that a run called a tool, so it is asked again when the run ends. Watching
+// it holds no scope.
+func (n *browseNamespace) ConversationRun(conversationID api.ConversationId, runID api.RunId) *Cached[api.ConversationRunDetail] {
+	return keyed(n.links, n.live.conversationRun, runKey{conversation: conversationID, run: runID}, itself[api.ConversationRunDetail], api.ResourceId{})
+}
+
 // ResourceContent is a resource's text, read out of its display by the rule
 // every reader of a resource's text keeps (DecodeRepresentation).
 func (n *browseNamespace) ResourceContent(ctx context.Context, resourceID api.ResourceId) (string, error) {

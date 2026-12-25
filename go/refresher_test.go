@@ -55,8 +55,9 @@ func frameOf(t *testing.T, channel bus.Channel, payload any, envelope api.Envelo
 	return xynolog.Frame{Channel: channel, Envelope: envelope, Payload: encoded}
 }
 
-// eventOf is an event that is trigger, about resource and its annotation of;
-// when is which way a split channel's event comes. An unreadable one is about
+// eventOf is an event that is trigger, about resource and its annotation of,
+// or, where trigger is of a conversation, about c-1 and its run run-1; when is
+// which way a split channel's event comes. An unreadable one is about
 // nothing. One on a channel a resource's scope carries comes on resource's
 // scope, as a gateway sends it.
 func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.CacheRefreshWhen, resource, of string) xynolog.Frame {
@@ -85,6 +86,10 @@ func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.Cac
 		xynolog.CacheRefreshYieldCreated, xynolog.CacheRefreshYieldUpdated, xynolog.CacheRefreshYieldCloned, xynolog.CacheRefreshYieldMoved,
 		xynolog.CacheRefreshYieldRepresentationAdded, xynolog.CacheRefreshYieldRepresentationRemoved:
 		payload = recordedEvent(string(trigger), resource, map[string]any{})
+	case xynolog.CacheRefreshYieldTurnAdded, xynolog.CacheRefreshConversationRunStarted, xynolog.CacheRefreshConversationRunEnded:
+		payload = recordedEvent(string(trigger), "", map[string]any{"conversationId": "c-1", "runId": "run-1"})
+	case xynolog.CacheRefreshMarkConversationNamed:
+		payload = recordedEvent(string(trigger), "", map[string]any{"conversationId": "c-1"})
 	case xynolog.CacheRefreshFrameEntityTypeAdded, xynolog.CacheRefreshFrameTagSchemaAdded:
 		payload = recordedEvent(string(trigger), "", map[string]any{})
 	default:
@@ -96,21 +101,26 @@ func eventOf(t *testing.T, trigger xynolog.CacheRefreshTrigger, when xynolog.Cac
 	return frameOf(t, channel, payload, envelope)
 }
 
-// ofAResource is the queries everything holds two of: one of each resource,
-// or of an annotation of each.
-var ofAResource = []xynolog.CacheQuery{xynolog.CacheQueryResource, xynolog.CacheQueryAnnotations, xynolog.CacheQueryEvents, xynolog.CacheQueryReferencedBy, xynolog.CacheQueryAnnotation}
+// severalHeld is how many everything holds of each query it holds more than
+// one of: one of each resource, or of an annotation of each; one of each
+// conversation; and two runs of one conversation and one of the other.
+var severalHeld = map[xynolog.CacheQuery]int{
+	xynolog.CacheQueryResource: 2, xynolog.CacheQueryAnnotations: 2, xynolog.CacheQueryEvents: 2, xynolog.CacheQueryReferencedBy: 2, xynolog.CacheQueryAnnotation: 2,
+	xynolog.CacheQueryConversation: 2, xynolog.CacheQueryConversationRun: 3,
+}
 
 // expectedAsks is what asking again for queries asks, of everything that
-// everything holds, when the event is about res-1. A row that reaches its
-// subject asks for what is of that resource, and of its annotation: the one
-// the event names, or each one held of the resource when it names none, which
-// here is the same one.
+// everything holds, when the event is about res-1, or about c-1 and its run
+// run-1. A row that reaches its subject asks for what is of that resource, and
+// of its annotation: the one the event names, or each one held of the resource
+// when it names none, which here is the same one; or for that conversation,
+// and the run the event names.
 func expectedAsks(queries []xynolog.CacheQuery, reach xynolog.CacheRefreshReach) map[string]int {
 	asked := map[string]int{}
 	for _, query := range queries {
 		for _, channel := range asks[query] {
-			if reach == xynolog.CacheRefreshReachHeld && slices.Contains(ofAResource, query) {
-				asked[channel] += 2
+			if several, held := severalHeld[query]; held && reach == xynolog.CacheRefreshReachHeld {
+				asked[channel] += several
 			} else {
 				asked[channel]++
 			}
@@ -598,6 +608,31 @@ func TestAnEventThatNamesAnAnnotationAsksForThatOneAndOneThatNamesNoneForEachHel
 		time.Sleep(settling)
 		if named := askedFor(since); !slices.Equal(named, []string{"ann-1", "ann-3"}) {
 			t.Fatalf("asked for %v", named)
+		}
+	})
+}
+
+func TestAnEventThatNamesARunAsksForThatOneAndOneThatNamesNoneForEachHeldOfItsConversation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		for _, held := range [][2]string{{"c-1", "run-1"}, {"c-1", "run-2"}, {"c-2", "run-1"}} {
+			untilReady(t, watch(t, w.client.Browse.ConversationRun(conversationIdOf(t, held[0]), runIdOf(t, held[1]))))
+		}
+		turnAdded := func(payload map[string]any) xynolog.Frame {
+			return frameOf(t, bus.YieldTurnAdded.Channel(), recordedEvent(string(xynolog.CacheRefreshYieldTurnAdded), "", payload), api.Envelope{})
+		}
+		for _, c := range []struct {
+			names map[string]any
+			asks  map[string]int
+		}{
+			{map[string]any{"conversationId": "c-1", "runId": "run-2"}, map[string]int{conversationRunRead: 1}},
+			{map[string]any{"conversationId": "c-1"}, map[string]int{conversationRunRead: 2}},
+			{map[string]any{"conversationId": "c-1", "runId": "run-nobody-holds"}, map[string]int{}},
+			{map[string]any{"conversationId": "c-3"}, map[string]int{}},
+		} {
+			m := w.mark()
+			w.transport.Deliver(turnAdded(c.names))
+			w.asksCome(t, m, c.asks)
 		}
 	})
 }

@@ -55,10 +55,10 @@ func (n *gatherNamespace) Resource(ctx context.Context, resourceID api.ResourceI
 	return gathered.Response, err
 }
 
-// ReferencedBy is a page of the annotations elsewhere that refer to a
-// resource, as filters state it, and the Librarian's own page where they state
-// none. The answer's Total counts them all. Watching it holds the resource's
-// scope.
+// ReferencedBy is a page of what refers to a resource, the annotations
+// elsewhere and the conversations that do, each saying which it is by its kind,
+// as filters state it, and the Librarian's own page where they state none. The
+// answer's Total counts them all. Watching it holds the resource's scope.
 func (n *gatherNamespace) ReferencedBy(resourceID api.ResourceId, filters *api.ReferencedByFilters) *Cached[api.GetReferencedByResponse] {
 	var stated api.ReferencedByFilters
 	if filters != nil {

@@ -1,7 +1,7 @@
 package xynolog
 
 // Yield: creating resources, by upload, by a generation delegated as a job,
-// and by cloning.
+// and by cloning, and adding a turn to a conversation.
 
 import (
 	"context"
@@ -26,7 +26,7 @@ func generationStallDeadline(maxTokens *int) time.Duration {
 	return max(timing.GenerationStallFloor, time.Duration(tokens)*timing.GenerationStallPerToken)
 }
 
-// yieldNamespace is creating resources.
+// yieldNamespace is creating resources, and adding a turn to a conversation.
 type yieldNamespace struct {
 	links   *links
 	content ContentTransport
@@ -42,6 +42,33 @@ func (n *yieldNamespace) Resource(ctx context.Context, data api.PutBinaryRequest
 // upload's progress, and the representation as the resource now holds it.
 func (n *yieldNamespace) Representation(ctx context.Context, resourceID api.ResourceId, data api.PutRepresentationRequest) *Upload[api.AddRepresentationResponse] {
 	return n.content.PutRepresentation(ctx, resourceID, data)
+}
+
+// Message uploads a turn of a conversation, its message with it: the upload's
+// progress, and the resource the message is. A conversation begins with its
+// first turn. The two ids name the turn, so an upload made again under them is
+// the same one.
+func (n *yieldNamespace) Message(ctx context.Context, conversationID api.ConversationId, turnID api.TurnId, data api.PutMessageRequest) *Upload[api.CreateResourceResponse] {
+	return n.content.PutMessage(ctx, conversationID, turnID, data)
+}
+
+// Turn adds a turn to a conversation, its message a resource the knowledge
+// base has. priorTurnID is the turn it comes after, nil for one that comes
+// after none, and runID the model run whose answer it is, which it ends, nil
+// when it is no run's. It is confirmed: it returns when the knowledge base
+// says it is recorded.
+func (n *yieldNamespace) Turn(ctx context.Context, conversationID api.ConversationId, turnID api.TurnId, resourceID api.ResourceId, priorTurnID *api.TurnId, runID *api.RunId, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.YieldAddTurn, api.YieldAddTurnCommand{
+		ConversationId: conversationID, TurnId: turnID, ResourceId: resourceID, PriorTurnId: priorTurnID, RunId: runID, Instrument: instrument,
+	})
+	return err
+}
+
+// GivenText uploads a text a model is given beside a conversation, its
+// instructions or the definitions of its tools: the upload's progress, and the
+// resource it is. The same text is one resource, however often it is uploaded.
+func (n *yieldNamespace) GivenText(ctx context.Context, data api.PutGivenTextRequest) *Upload[api.CreateResourceResponse] {
+	return n.content.PutGivenText(ctx, data)
 }
 
 // Delegate delegates the making of a resource from a gathered context, as a

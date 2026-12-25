@@ -2,13 +2,16 @@ package xynologtest
 
 // A xynolog.ContentTransport with no wire, for tests.
 //
-// It keeps the files PutBinary and PutRepresentation receive and gives them
-// back to a read, and records every call made of it. A read of a resource or
-// of a checksum nobody stored fails as not-found, and so does a file added to
-// a resource nobody stored, as a gateway's would, so a test that forgot to
-// seed its content fails where it forgot rather than on what the double made
-// up. A read of an anchored text nobody seeded fails the same way, though a
-// gateway would answer `unknown`: an answer is a test's to give.
+// It keeps the files its uploads receive and gives them back to a read, and
+// records every call made of it. A turn's message and a text a model is given
+// are each a resource like any other. A read of a resource or of a checksum
+// nobody stored fails as not-found, and so does a file added to a resource
+// nobody stored, as a gateway's would, so a test that forgot to seed its
+// content fails where it forgot rather than on what the double made up. So
+// does a read of a conversation or of a run nobody seeded: what a test puts is
+// recorded, and makes neither. A read of an anchored text nobody seeded fails
+// the same way, though a gateway would answer `unknown`: an answer is a test's
+// to give.
 //
 // No file replaces one, as in a knowledge base: bytes a resource does not hold
 // yet, sent to a StorageUri where a file is already, of any resource or of the
@@ -33,13 +36,14 @@ import (
 )
 
 // ContentCall is one call made of the content transport: its operation, as
-// the surface table names it (putBinary, putRepresentation, getBinary,
-// getBinaryStream, getResourceGraph, getAnnotations, getAnchoredText), and
-// what it was given.
+// the surface table names it (putBinary, putRepresentation, putMessage,
+// putGivenText, getBinary, getBinaryStream, getResourceGraph, getAnnotations,
+// getAnchoredText, getConversation, getConversationRun), and what it was
+// given.
 type ContentCall struct {
 	Operation string
 	// Resource is the resource a read or an upload of one more file names; the
-	// zero ResourceId for an upload of a resource.
+	// zero ResourceId for any other call.
 	Resource api.ResourceId
 	// Checksum is the one a read of a resource's bytes names; nil for a read of
 	// its display, and for any other call.
@@ -49,6 +53,20 @@ type ContentCall struct {
 	// Added is what an upload of one more file was given; nil for any other
 	// call.
 	Added *api.PutRepresentationRequest
+	// Message is what an upload of a turn's message was given; nil for any
+	// other call.
+	Message *api.PutMessageRequest
+	// GivenText is what an upload of a text a model is given was given; nil for
+	// any other call.
+	GivenText *api.PutGivenTextRequest
+	// Conversation is the conversation a read or an upload of a message names;
+	// the zero ConversationId for any other call.
+	Conversation api.ConversationId
+	// Turn is the turn an upload of a message names; the zero TurnId for any
+	// other call.
+	Turn api.TurnId
+	// Run is the run a read names; the zero RunId for any other call.
+	Run api.RunId
 }
 
 // storedFile is a file a resource holds: what a description would say of it,
@@ -81,23 +99,45 @@ func addedFile(request api.PutRepresentationRequest, data []byte) storedFile {
 // InMemoryContent is a content transport that keeps what it is given (see the
 // file's documentation).
 type InMemoryContent struct {
-	mu          sync.Mutex
-	stored      map[api.ResourceId][]storedFile
-	graphs      map[api.ResourceId]api.GetResourceResponse
-	annotations map[api.ResourceId]api.GetAnnotationsResponse
-	anchored    map[api.ResourceId]api.AnchoredTextAnswer
-	calls       []ContentCall
+	mu            sync.Mutex
+	stored        map[api.ResourceId][]storedFile
+	messages      map[turnOf]api.ResourceId
+	givenTexts    map[string]api.ResourceId
+	graphs        map[api.ResourceId]api.GetResourceResponse
+	annotations   map[api.ResourceId]api.GetAnnotationsResponse
+	anchored      map[api.ResourceId]api.AnchoredTextAnswer
+	conversations map[api.ConversationId]api.Conversation
+	runs          map[runOf]api.ConversationRunDetail
+	calls         []ContentCall
 }
+
+// turnOf is a turn, and the conversation it is of.
+type turnOf struct {
+	conversation api.ConversationId
+	turn         api.TurnId
+}
+
+// runOf is a run, and the conversation it is over.
+type runOf struct {
+	conversation api.ConversationId
+	run          api.RunId
+}
+
+func (r runOf) String() string { return r.conversation.String() + "/" + r.run.String() }
 
 var _ xynolog.ContentTransport = (*InMemoryContent)(nil)
 
 // NewInMemoryContent is an InMemoryContent holding nothing.
 func NewInMemoryContent() *InMemoryContent {
 	return &InMemoryContent{
-		stored:      map[api.ResourceId][]storedFile{},
-		graphs:      map[api.ResourceId]api.GetResourceResponse{},
-		annotations: map[api.ResourceId]api.GetAnnotationsResponse{},
-		anchored:    map[api.ResourceId]api.AnchoredTextAnswer{},
+		stored:        map[api.ResourceId][]storedFile{},
+		messages:      map[turnOf]api.ResourceId{},
+		givenTexts:    map[string]api.ResourceId{},
+		graphs:        map[api.ResourceId]api.GetResourceResponse{},
+		annotations:   map[api.ResourceId]api.GetAnnotationsResponse{},
+		anchored:      map[api.ResourceId]api.AnchoredTextAnswer{},
+		conversations: map[api.ConversationId]api.Conversation{},
+		runs:          map[runOf]api.ConversationRunDetail{},
 	}
 }
 
@@ -131,6 +171,20 @@ func (c *InMemoryContent) SeedAnchoredText(resource api.ResourceId, answer api.A
 	c.anchored[resource] = answer
 }
 
+// SeedConversation stores conversation, as a read of it is given it.
+func (c *InMemoryContent) SeedConversation(conversation api.Conversation) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.conversations[conversation.ConversationId] = conversation
+}
+
+// SeedConversationRun stores run, as a read of it is given it.
+func (c *InMemoryContent) SeedConversationRun(run api.ConversationRunDetail) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.runs[runOf{conversation: run.ConversationId, run: run.Run.RunId}] = run
+}
+
 // Calls is every call made, in order.
 func (c *InMemoryContent) Calls() []ContentCall {
 	c.mu.Lock()
@@ -145,20 +199,48 @@ func (c *InMemoryContent) record(call ContentCall) {
 }
 
 // notFound is the refusal of a call that names what nobody stored.
-func notFound(what string, resource api.ResourceId) error {
-	return xynolog.TransportErrorOfStatus(fmt.Sprintf("InMemoryContent: no %s stored for %s", what, resource), http.StatusNotFound, 0, false)
+func notFound(what string, of fmt.Stringer) error {
+	return xynolog.TransportErrorOfStatus(fmt.Sprintf("InMemoryContent: no %s stored for %s", what, of), http.StatusNotFound, 0, false)
 }
 
-// read is what is stored in held for resource, or not found as what.
-func read[T any](c *InMemoryContent, held map[api.ResourceId]T, what string, resource api.ResourceId) (T, error) {
+// read is what is stored in held for of, or not found as what.
+func read[K interface {
+	comparable
+	fmt.Stringer
+}, T any](c *InMemoryContent, held map[K]T, what string, of K) (T, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	value, ok := held[resource]
+	value, ok := held[of]
 	if !ok {
 		var none T
-		return none, notFound(what, resource)
+		return none, notFound(what, of)
 	}
 	return value, nil
+}
+
+// made stores files as those of a resource of this double's making,
+// test-content-<n>. The caller holds c.mu.
+func (c *InMemoryContent) made(files ...storedFile) (api.ResourceId, error) {
+	resource, err := api.ParseResourceId(fmt.Sprintf("test-content-%d", len(c.stored)+1))
+	if err != nil {
+		return api.ResourceId{}, err
+	}
+	c.stored[resource] = files
+	return resource, nil
+}
+
+// madeOnce is the resource made for key, and one made of file where none has
+// been. The caller holds c.mu.
+func madeOnce[K comparable](c *InMemoryContent, resources map[K]api.ResourceId, key K, file storedFile) (api.ResourceId, error) {
+	if resource, found := resources[key]; found {
+		return resource, nil
+	}
+	resource, err := c.made(file)
+	if err != nil {
+		return api.ResourceId{}, err
+	}
+	resources[key] = resource
+	return resource, nil
 }
 
 // hold is files, a resource's, with file among them, and what the resource then
@@ -257,11 +339,10 @@ func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequ
 				return api.CreateResourceResponse{}, err
 			}
 		}
-		resource, err := api.ParseResourceId(fmt.Sprintf("test-content-%d", len(c.stored)+1))
+		resource, err := c.made(held...)
 		if err != nil {
 			return api.CreateResourceResponse{}, err
 		}
-		c.stored[resource] = held
 		return api.CreateResourceResponse{ResourceId: resource}, nil
 	})
 }
@@ -287,6 +368,48 @@ func (c *InMemoryContent) PutRepresentation(_ context.Context, resource api.Reso
 		}
 		c.stored[resource] = held
 		return api.AddRepresentationResponse{Representation: representation}, nil
+	})
+}
+
+// PutMessage receives the upload's file (see receive), and stores it as the
+// message of turn: a resource of this double's making, the same one however
+// often the turn is put.
+func (c *InMemoryContent) PutMessage(_ context.Context, conversation api.ConversationId, turn api.TurnId, request api.PutMessageRequest) *xynolog.Upload[api.CreateResourceResponse] {
+	return xynolog.NewUpload(func(created api.CreateResourceResponse) api.ResourceId { return created.ResourceId }, func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
+		contents, err := receive(xynolog.RouteUploadMessage.Method, resourcepath.OfTurn(xynolog.RouteUploadMessage.Path, conversation, turn), report, request.File)
+		if err != nil {
+			return api.CreateResourceResponse{}, err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.calls = append(c.calls, ContentCall{Operation: "putMessage", Conversation: conversation, Turn: turn, Message: &request})
+		resource, err := madeOnce(c, c.messages, turnOf{conversation: conversation, turn: turn}, fileOf(api.Representation{
+			MediaType: request.Format, Rel: new(api.RepresentationRelDisplay), Instrument: request.Instrument,
+		}, contents[0]))
+		return api.CreateResourceResponse{ResourceId: resource}, err
+	})
+}
+
+// PutGivenText receives the upload's file (see receive), and stores it as a
+// resource of this double's making, the same one however often the text is
+// put. A word a gateway takes no text for fails as the transport fails it.
+func (c *InMemoryContent) PutGivenText(_ context.Context, request api.PutGivenTextRequest) *xynolog.Upload[api.CreateResourceResponse] {
+	return xynolog.NewUpload(func(created api.CreateResourceResponse) api.ResourceId { return created.ResourceId }, func(report func(api.UploadProgress)) (api.CreateResourceResponse, error) {
+		format, err := xynolog.GivenTextFormat(request.MadeAs)
+		if err != nil {
+			return api.CreateResourceResponse{}, &xynolog.TransportError{Code: api.TransportErrorCodeError, Message: fmt.Sprintf("an upload that cannot be written: %v", err)}
+		}
+		contents, err := receive(xynolog.RouteUploadGivenText.Method, xynolog.RouteUploadGivenText.Path, report, request.File)
+		if err != nil {
+			return api.CreateResourceResponse{}, err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.calls = append(c.calls, ContentCall{Operation: "putGivenText", GivenText: &request})
+		resource, err := madeOnce(c, c.givenTexts, string(contents[0]), fileOf(api.Representation{
+			MediaType: format, Rel: new(api.RepresentationRelDisplay),
+		}, contents[0]))
+		return api.CreateResourceResponse{ResourceId: resource}, err
 	})
 }
 
@@ -334,6 +457,16 @@ func (c *InMemoryContent) GetAnnotations(_ context.Context, resource api.Resourc
 func (c *InMemoryContent) GetAnchoredText(_ context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
 	c.record(ContentCall{Operation: "getAnchoredText", Resource: resource})
 	return read(c, c.anchored, "anchored text", resource)
+}
+
+func (c *InMemoryContent) GetConversation(_ context.Context, conversation api.ConversationId) (api.Conversation, error) {
+	c.record(ContentCall{Operation: "getConversation", Conversation: conversation})
+	return read(c, c.conversations, "conversation", conversation)
+}
+
+func (c *InMemoryContent) GetConversationRun(_ context.Context, conversation api.ConversationId, run api.RunId) (api.ConversationRunDetail, error) {
+	c.record(ContentCall{Operation: "getConversationRun", Conversation: conversation, Run: run})
+	return read(c, c.runs, "run", runOf{conversation: conversation, run: run})
 }
 
 // readSource is every byte one opening of source gives, held to the length

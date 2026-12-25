@@ -6,6 +6,7 @@ package sampling
 import (
 	"context"
 	"crypto/rand"
+	"slices"
 	"sync"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -80,12 +81,17 @@ type sampledSpan struct {
 
 func (s sampledSpan) IsRecording() bool { return s.SpanContext().IsSampled() }
 
-// Named is each span the tracer began under name, so far.
-func (s *Tracer) Named(name string) []Span {
+// Begun is each span the tracer began, so far.
+func (s *Tracer) Begun() []Span {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return slices.Clone(s.begun)
+}
+
+// Named is each span the tracer began under name, so far.
+func (s *Tracer) Named(name string) []Span {
 	var named []Span
-	for _, span := range s.begun {
+	for _, span := range s.Begun() {
 		if span.Name == name {
 			named = append(named, span)
 		}

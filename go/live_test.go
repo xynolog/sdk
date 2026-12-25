@@ -31,9 +31,13 @@ import (
 // settling is long enough for what a test waits not to happen.
 const settling = 50 * time.Millisecond
 
-// annotationsRead is the one read of the content transport a live query
-// makes, as surface.json names it.
-const annotationsRead = "getAnnotations"
+// The reads of the content transport a live query makes, as surface.json
+// names them.
+const (
+	annotationsRead     = "getAnnotations"
+	conversationRead    = "getConversation"
+	conversationRunRead = "getConversationRun"
+)
 
 // asks is what each live query asks: the requests it makes, by channel, or the
 // read of the content transport it makes.
@@ -48,6 +52,9 @@ var asks = func() map[xynolog.CacheQuery][]string {
 		xynolog.CacheQueryAnnotation:       {string(bus.BrowseAnnotationRequested.Request().Channel())},
 		xynolog.CacheQueryEvents:           {string(bus.BrowseEventsRequested.Request().Channel())},
 		xynolog.CacheQueryReferencedBy:     {string(bus.GatherReferencedByRequested.Request().Channel())},
+		xynolog.CacheQueryConversations:    {string(bus.BrowseConversationsRequested.Request().Channel())},
+		xynolog.CacheQueryConversation:     {conversationRead},
+		xynolog.CacheQueryConversationRun:  {conversationRunRead},
 		xynolog.CacheQueryResources:        {string(bus.BrowseResourcesRequested.Request().Channel())},
 		xynolog.CacheQueryMatchedResources: {string(bus.MatchResourcesRequested.Request().Channel())},
 		xynolog.CacheQueryEntityTypes:      {string(bus.BrowseEntityTypesRequested.Request().Channel())},
@@ -79,6 +86,24 @@ func annotationIdOf(t *testing.T, text string) api.AnnotationId {
 	return id
 }
 
+func conversationIdOf(t *testing.T, text string) api.ConversationId {
+	t.Helper()
+	id, err := api.ParseConversationId(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func runIdOf(t *testing.T, text string) api.RunId {
+	t.Helper()
+	id, err := api.ParseRunId(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 func resourceAnswer(name string) json.RawMessage {
 	return json.RawMessage(`{"resource":` + describing("res-1", name) + `,"lastSequence":1}`)
 }
@@ -88,15 +113,16 @@ func resourceAnswer(name string) json.RawMessage {
 func knowing() xynologtest.MakeResponse {
 	page := `"resources":[],"total":0,"offset":0,"limit":100`
 	answers := map[bus.Channel]string{
-		bus.BrowseResourceRequested.Request().Channel():     `{"resource":` + describing("res-1", "A resource") + `,"lastSequence":1}`,
-		bus.BrowseAnnotationRequested.Request().Channel():   `{"annotation":` + annotating("ann-1", "res-1", "") + `,"resource":null,"resolvedResource":null}`,
-		bus.BrowseEventsRequested.Request().Channel():       `{"events":[],"total":0,"resourceId":"res-1"}`,
-		bus.GatherReferencedByRequested.Request().Channel(): `{"referencedBy":[],"total":0,"offset":0,"limit":50}`,
-		bus.BrowseResourcesRequested.Request().Channel():    `{` + page + `}`,
-		bus.MatchResourcesRequested.Request().Channel():     `{` + page + `,"matchKind":"lexical"}`,
-		bus.BrowseEntityTypesRequested.Request().Channel():  `{"entityTypes":["Person"]}`,
-		bus.BrowseTagSchemasRequested.Request().Channel():   `{"tagSchemas":[]}`,
-		bus.BrowseEnginesRequested.Request().Channel():      `{"engines":[]}`,
+		bus.BrowseResourceRequested.Request().Channel():      `{"resource":` + describing("res-1", "A resource") + `,"lastSequence":1}`,
+		bus.BrowseAnnotationRequested.Request().Channel():    `{"annotation":` + annotating("ann-1", "res-1", "") + `,"resource":null,"resolvedResource":null}`,
+		bus.BrowseEventsRequested.Request().Channel():        `{"events":[],"total":0,"resourceId":"res-1"}`,
+		bus.GatherReferencedByRequested.Request().Channel():  `{"referencedBy":[],"total":0,"offset":0,"limit":50}`,
+		bus.BrowseConversationsRequested.Request().Channel(): `{"conversations":[],"total":0,"offset":0,"limit":50}`,
+		bus.BrowseResourcesRequested.Request().Channel():     `{` + page + `}`,
+		bus.MatchResourcesRequested.Request().Channel():      `{` + page + `,"matchKind":"lexical"}`,
+		bus.BrowseEntityTypesRequested.Request().Channel():   `{"entityTypes":["Person"]}`,
+		bus.BrowseTagSchemasRequested.Request().Channel():    `{"tagSchemas":[]}`,
+		bus.BrowseEnginesRequested.Request().Channel():       `{"engines":[]}`,
 	}
 	for _, holder := range bus.LimitsOperations {
 		answers[holder.Request().Channel()] = `{"limits":[]}`
@@ -115,29 +141,44 @@ func refusal(channel bus.Channel) json.RawMessage {
 	return json.RawMessage(`{"code":"rejected","message":"the scripted gateway refuses ` + string(channel) + `"}`)
 }
 
-// annotatedContent is a content transport that answers each read of a
-// resource's annotations with ann-1, as res-1's, as often as it is asked; or,
-// silent, answers none, the read waiting until it is let go. A live query
-// makes no other call of it.
-type annotatedContent struct {
+// knownContent is a content transport that answers each read a live query
+// makes, as often as it is asked: a resource's annotations with ann-1, as
+// res-1's, a conversation with one that has one turn, and a run with one that
+// is open; or, silent, answers none, the read waiting until it is let go. A
+// live query makes no other call of it.
+type knownContent struct {
 	*xynologtest.InMemoryContent
 	silent bool
 
-	mu    sync.Mutex
-	reads int
+	mu sync.Mutex
+	// reads is how often each read was made, by its name.
+	reads map[string]int
 }
 
-func (c *annotatedContent) GetAnnotations(ctx context.Context, _ api.ResourceId) (api.GetAnnotationsResponse, error) {
+// known is what c answers read with.
+func known[T any](ctx context.Context, c *knownContent, read, answer string) (T, error) {
 	c.mu.Lock()
-	c.reads++
+	c.reads[read]++
 	c.mu.Unlock()
-	var listed api.GetAnnotationsResponse
+	var value T
 	if c.silent {
 		<-ctx.Done()
-		return listed, ctx.Err()
+		return value, ctx.Err()
 	}
-	err := json.Unmarshal([]byte(`{"annotations":[`+annotating("ann-1", "res-1", "")+`],"total":1}`), &listed)
-	return listed, err
+	err := json.Unmarshal([]byte(answer), &value)
+	return value, err
+}
+
+func (c *knownContent) GetAnnotations(ctx context.Context, _ api.ResourceId) (api.GetAnnotationsResponse, error) {
+	return known[api.GetAnnotationsResponse](ctx, c, annotationsRead, `{"annotations":[`+annotating("ann-1", "res-1", "")+`],"total":1}`)
+}
+
+func (c *knownContent) GetConversation(ctx context.Context, conversation api.ConversationId) (api.Conversation, error) {
+	return known[api.Conversation](ctx, c, conversationRead, `{"conversationId":"`+conversation.String()+`","title":"A conversation","turns":[{"turnId":"t-1","message":{"resourceId":"res-1","contentChecksum":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"added":"2026-10-06T00:00:00.000Z"}],"runs":[]}`)
+}
+
+func (c *knownContent) GetConversationRun(ctx context.Context, conversation api.ConversationId, run api.RunId) (api.ConversationRunDetail, error) {
+	return known[api.ConversationRunDetail](ctx, c, conversationRunRead, `{"conversationId":"`+conversation.String()+`","run":{"runId":"`+run.String()+`","answersTurnId":"t-1","given":[],"shownFromTurnId":"t-1","by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"started":"2026-10-06T00:00:00.000Z","state":"open"},"steps":[]}`)
 }
 
 // liveSetup is how a live world's knowledge base answers, and the waits its
@@ -160,7 +201,7 @@ type liveSetup struct {
 // liveWorld is a client over a scripted knowledge base.
 type liveWorld struct {
 	transport *xynologtest.FaultyTransport
-	content   *annotatedContent
+	content   *knownContent
 	client    *xynolog.Client
 
 	mu sync.Mutex
@@ -183,7 +224,7 @@ func newLiveWorld(t *testing.T, setup liveSetup) *liveWorld {
 	if setup.opening {
 		transport.SetState(api.ConnectionStateInitial)
 	}
-	content := &annotatedContent{InMemoryContent: xynologtest.NewInMemoryContent(), silent: setup.silent}
+	content := &knownContent{InMemoryContent: xynologtest.NewInMemoryContent(), silent: setup.silent, reads: map[string]int{}}
 	timing := xynolog.DefaultClientTiming()
 	timing.InvalidationWindow = setup.window
 	client := xynolog.NewClient(xynolog.ClientConfig{Transport: transport, Content: content, Gateway: &xynologtest.StubGateway{}, Timing: timing, Persistence: setup.persistence})
@@ -211,18 +252,21 @@ func (w *liveWorld) refuse(channel bus.Channel) {
 }
 
 // askedMark is how much had been asked at a moment: the requests made, and
-// the reads of the content transport.
-type askedMark struct{ requests, reads int }
+// the reads of the content transport, by name.
+type askedMark struct {
+	requests int
+	reads    map[string]int
+}
 
 func (w *liveWorld) mark() askedMark {
 	requests := w.transport.RequestLog()
 	w.content.mu.Lock()
 	defer w.content.mu.Unlock()
-	return askedMark{requests: len(requests), reads: w.content.reads}
+	return askedMark{requests: len(requests), reads: maps.Clone(w.content.reads)}
 }
 
 // askedSince is how often each request has been made since m, by channel, and
-// the content transport read, as annotationsRead.
+// each read of the content transport, by name.
 func (w *liveWorld) askedSince(m askedMark) map[string]int {
 	requests := w.transport.RequestLog()
 	asked := map[string]int{}
@@ -231,8 +275,10 @@ func (w *liveWorld) askedSince(m askedMark) map[string]int {
 	}
 	w.content.mu.Lock()
 	defer w.content.mu.Unlock()
-	if reads := w.content.reads - m.reads; reads > 0 {
-		asked[annotationsRead] = reads
+	for read, made := range w.content.reads {
+		if since := made - m.reads[read]; since > 0 {
+			asked[read] = since
+		}
 	}
 	return asked
 }
@@ -327,7 +373,8 @@ func queryOf[T any](name string, q *xynolog.Cached[T]) aQuery {
 }
 
 // everything is every live query: of both resources and an annotation of
-// each, and of the knowledge base.
+// each, of both conversations, two runs of one and one of the other, and of
+// the knowledge base.
 func everything(t *testing.T, c *xynolog.Client) []aQuery {
 	t.Helper()
 	var all []aQuery
@@ -343,6 +390,12 @@ func everything(t *testing.T, c *xynolog.Client) []aQuery {
 	return append(all,
 		queryOf("annotation ann-1", c.Browse.Annotation(resourceOf(t, "res-1"), annotationIdOf(t, "ann-1"))),
 		queryOf("annotation ann-2", c.Browse.Annotation(resourceOf(t, "res-2"), annotationIdOf(t, "ann-2"))),
+		queryOf("conversation c-1", c.Browse.Conversation(conversationIdOf(t, "c-1"))),
+		queryOf("conversation c-2", c.Browse.Conversation(conversationIdOf(t, "c-2"))),
+		queryOf("run-1 of c-1", c.Browse.ConversationRun(conversationIdOf(t, "c-1"), runIdOf(t, "run-1"))),
+		queryOf("run-2 of c-1", c.Browse.ConversationRun(conversationIdOf(t, "c-1"), runIdOf(t, "run-2"))),
+		queryOf("run-1 of c-2", c.Browse.ConversationRun(conversationIdOf(t, "c-2"), runIdOf(t, "run-1"))),
+		queryOf("conversations", c.Browse.Conversations(nil)),
 		queryOf("resources", c.Browse.Resources(nil)),
 		queryOf("a search", c.Match.Resources("a search", nil)),
 		queryOf("entity types", c.Browse.EntityTypes()),
@@ -352,16 +405,20 @@ func everything(t *testing.T, c *xynolog.Client) []aQuery {
 }
 
 // eachQuery is one query of each live query the table names, of res-1 and
-// its annotation ann-1.
+// its annotation ann-1, and of c-1 and its run run-1.
 func eachQuery(t *testing.T, c *xynolog.Client) map[xynolog.CacheQuery]aQuery {
 	t.Helper()
 	resource, annotation := resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")
+	conversation, run := conversationIdOf(t, "c-1"), runIdOf(t, "run-1")
 	return map[xynolog.CacheQuery]aQuery{
 		xynolog.CacheQueryResource:         queryOf("resource", c.Browse.Resource(resource)),
 		xynolog.CacheQueryAnnotations:      queryOf("annotations", c.Browse.Annotations(resource)),
 		xynolog.CacheQueryAnnotation:       queryOf("annotation", c.Browse.Annotation(resource, annotation)),
 		xynolog.CacheQueryEvents:           queryOf("events", c.Browse.Events(resource)),
 		xynolog.CacheQueryReferencedBy:     queryOf("references", c.Gather.ReferencedBy(resource, nil)),
+		xynolog.CacheQueryConversations:    queryOf("conversations", c.Browse.Conversations(nil)),
+		xynolog.CacheQueryConversation:     queryOf("conversation", c.Browse.Conversation(conversation)),
+		xynolog.CacheQueryConversationRun:  queryOf("run", c.Browse.ConversationRun(conversation, run)),
 		xynolog.CacheQueryResources:        queryOf("resources", c.Browse.Resources(nil)),
 		xynolog.CacheQueryMatchedResources: queryOf("a search", c.Match.Resources("text", nil)),
 		xynolog.CacheQueryEntityTypes:      queryOf("entity types", c.Browse.EntityTypes()),
@@ -595,8 +652,11 @@ func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.
 			}
 		}
 
-		// A query of the knowledge base holds no scope, and neither does a read of any query.
+		// A query of the knowledge base or of a conversation holds no scope, and neither does a read of any query.
 		for _, of := range []aQuery{
+			queryOf("conversations", c.Browse.Conversations(nil)),
+			queryOf("conversation", c.Browse.Conversation(conversationIdOf(t, "c-1"))),
+			queryOf("run", c.Browse.ConversationRun(conversationIdOf(t, "c-1"), runIdOf(t, "run-1"))),
 			queryOf("resources", c.Browse.Resources(nil)),
 			queryOf("a search", c.Match.Resources("text", nil)),
 			queryOf("entity types", c.Browse.EntityTypes()),

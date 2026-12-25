@@ -1,7 +1,7 @@
 package xynolog
 
-// Mark: annotations, a resource's own metadata, and the annotating of a
-// resource delegated as a job. Each write is confirmed: it returns when the
+// Mark: annotations, a resource's own metadata, the name of a conversation,
+// and the annotating of a resource delegated as a job. Each write is confirmed: it returns when the
 // knowledge base says it is recorded, and fails with the failure it answered.
 // What changed then arrives on the browse queries. A write's instrument, what
 // its caller did it with, is sent as it is given, and nil is none stated.
@@ -14,8 +14,8 @@ import (
 	"github.com/xynolog/sdk/go/bus"
 )
 
-// markNamespace is annotations, a resource's own metadata, and the
-// annotating of a resource delegated as a job.
+// markNamespace is annotations, a resource's own metadata, the name of a
+// conversation, and the annotating of a resource delegated as a job.
 type markNamespace struct {
 	links *links
 }
@@ -49,6 +49,12 @@ func (n *markNamespace) Unarchive(ctx context.Context, resourceID api.ResourceId
 // it has now, updated the whole set it is to have.
 func (n *markNamespace) UpdateEntityTypes(ctx context.Context, resourceID api.ResourceId, current, updated []string, instrument *[]api.Instrument) error {
 	_, err := Request(ctx, n.links.wire, bus.MarkUpdateEntityTypes, api.MarkUpdateEntityTypesCommand{ResourceId: resourceID, CurrentEntityTypes: current, UpdatedEntityTypes: updated, Instrument: instrument})
+	return err
+}
+
+// NameConversation names a conversation, in place of any name it has.
+func (n *markNamespace) NameConversation(ctx context.Context, conversationID api.ConversationId, name string, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.MarkNameConversation, api.MarkNameConversationCommand{ConversationId: conversationID, Name: name, Instrument: instrument})
 	return err
 }
 

@@ -79,6 +79,7 @@ func (w *wire) Operations() []string {
 		"open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
 		"put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
 		"graph", "annotations", "anchored-text",
+		"put-message", "put-given-text", "conversation", "conversation-run",
 		"health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
 	}
 }
@@ -192,6 +193,12 @@ func (w *wire) Run(ctx context.Context, id uint64, op string, args protocol.Argu
 		return w.get(ctx, args, true)
 	case "graph", "annotations", "anchored-text", "media-token":
 		return w.ofResource(ctx, op, args)
+	case "put-message":
+		return w.putMessage(ctx, args)
+	case "put-given-text":
+		return w.putGivenText(ctx, args)
+	case "conversation", "conversation-run":
+		return w.ofConversation(ctx, op, args)
 	case "health", "status", "current-user", "protected-resource-metadata":
 		return w.gateway(ctx, op)
 	case "sync":
@@ -373,20 +380,6 @@ func (w *wire) request(ctx context.Context, args protocol.Arguments) (any, error
 		return map[string]any{}, nil
 	}
 	return map[string]any{"response": response}, nil
-}
-
-// resource is the argument name, a resource's id; one the kind refuses is the
-// suite's mistake, since an application could not have made it.
-func resource(args protocol.Arguments, name string) (api.ResourceId, error) {
-	text, err := protocol.Text(args, name)
-	if err != nil {
-		return api.ResourceId{}, err
-	}
-	id, err := api.ParseResourceId(text)
-	if err != nil {
-		return api.ResourceId{}, protocol.Misused("%s: %v", name, err)
-	}
-	return id, nil
 }
 
 // origin is the argument name, a resource's origin, nil when it is not given.
@@ -599,7 +592,7 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 		request.EntityTypes = &entityTypes
 	}
 	if _, given := args["sourceResourceId"]; given {
-		source, err := resource(args, "sourceResourceId")
+		source, err := protocol.ID(args, "sourceResourceId", api.ParseResourceId)
 		if err != nil {
 			return nil, err
 		}
@@ -643,7 +636,65 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 			}
 		}
 	}
-	created, err := upload.Wait(ctx)
+	return resourceMade(upload.Wait(ctx))
+}
+
+// putMessage is an upload of a turn of a conversation, its message with it.
+func (w *wire) putMessage(ctx context.Context, args protocol.Arguments) (any, error) {
+	c, err := w.current()
+	if err != nil {
+		return nil, err
+	}
+	conversation, err := protocol.ID(args, "conversation", api.ParseConversationId)
+	if err != nil {
+		return nil, err
+	}
+	turn, err := protocol.ID(args, "turn", api.ParseTurnId)
+	if err != nil {
+		return nil, err
+	}
+	content, err := base64Bytes(args)
+	if err != nil {
+		return nil, err
+	}
+	request := api.PutMessageRequest{File: api.ByteSourceOf(content)}
+	for name, field := range map[string]*string{"name": &request.Name, "format": &request.Format} {
+		if *field, err = protocol.Text(args, name); err != nil {
+			return nil, err
+		}
+	}
+	if request.PriorTurnId, err = protocol.OptionalID(args, "priorTurnId", api.ParseTurnId); err != nil {
+		return nil, err
+	}
+	if request.RunId, err = protocol.OptionalID(args, "runId", api.ParseRunId); err != nil {
+		return nil, err
+	}
+	if request.Instrument, err = protocol.Instrument(args); err != nil {
+		return nil, err
+	}
+	return resourceMade(c.content.PutMessage(ctx, conversation, turn, request).Wait(ctx))
+}
+
+// putGivenText is an upload of a text a model is given.
+func (w *wire) putGivenText(ctx context.Context, args protocol.Arguments) (any, error) {
+	c, err := w.current()
+	if err != nil {
+		return nil, err
+	}
+	madeAs, err := protocol.Text(args, "madeAs")
+	if err != nil {
+		return nil, err
+	}
+	content, err := base64Bytes(args)
+	if err != nil {
+		return nil, err
+	}
+	return resourceMade(c.content.PutGivenText(ctx, api.PutGivenTextRequest{MadeAs: api.GivenTextKind(madeAs), File: api.ByteSourceOf(content)}).Wait(ctx))
+}
+
+// resourceMade is an upload's answer as the driver says it: the resource it
+// made.
+func resourceMade(created api.CreateResourceResponse, err error) (any, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -657,7 +708,7 @@ func (w *wire) putRepresentation(ctx context.Context, args protocol.Arguments) (
 	if err != nil {
 		return nil, err
 	}
-	id, err := resource(args, "resource")
+	id, err := protocol.ID(args, "resource", api.ParseResourceId)
 	if err != nil {
 		return nil, err
 	}
@@ -673,7 +724,7 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 	if err != nil {
 		return nil, err
 	}
-	id, err := resource(args, "resource")
+	id, err := protocol.ID(args, "resource", api.ParseResourceId)
 	if err != nil {
 		return nil, err
 	}
@@ -710,7 +761,7 @@ func (w *wire) ofResource(ctx context.Context, op string, args protocol.Argument
 	if err != nil {
 		return nil, err
 	}
-	id, err := resource(args, "resource")
+	id, err := protocol.ID(args, "resource", api.ParseResourceId)
 	if err != nil {
 		return nil, err
 	}
@@ -723,6 +774,27 @@ func (w *wire) ofResource(ctx context.Context, op string, args protocol.Argument
 		return c.content.GetAnchoredText(ctx, id)
 	}
 	return c.transport.GetMediaToken(ctx, id)
+}
+
+// ofConversation is a read of one conversation, or of one run over it: what
+// the gateway answered.
+func (w *wire) ofConversation(ctx context.Context, op string, args protocol.Arguments) (any, error) {
+	c, err := w.current()
+	if err != nil {
+		return nil, err
+	}
+	conversation, err := protocol.ID(args, "conversation", api.ParseConversationId)
+	if err != nil {
+		return nil, err
+	}
+	if op == "conversation" {
+		return c.content.GetConversation(ctx, conversation)
+	}
+	run, err := protocol.ID(args, "run", api.ParseRunId)
+	if err != nil {
+		return nil, err
+	}
+	return c.content.GetConversationRun(ctx, conversation, run)
 }
 
 // gateway is one of the gateway's own operations: what it answered.

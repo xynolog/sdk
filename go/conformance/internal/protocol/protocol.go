@@ -90,6 +90,34 @@ func OptionalText(args Arguments, name string) (text string, ok bool, err error)
 	return text, err == nil, err
 }
 
+// ID is the argument name, an id as parse reads it; one its kind refuses is the
+// suite's mistake, since an application could not have made it.
+func ID[T any](args Arguments, name string, parse func(string) (T, error)) (T, error) {
+	var none T
+	text, err := Text(args, name)
+	if err != nil {
+		return none, err
+	}
+	id, err := parse(text)
+	if err != nil {
+		return none, Misused("%s: %v", name, err)
+	}
+	return id, nil
+}
+
+// OptionalID is the argument name, an id as ID reads it, nil when it is not
+// given.
+func OptionalID[T any](args Arguments, name string, parse func(string) (T, error)) (*T, error) {
+	if _, given := args[name]; !given {
+		return nil, nil
+	}
+	id, err := ID(args, name, parse)
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
+}
+
 // Flag is the argument name, a boolean, false when it is not given.
 func Flag(args Arguments, name string) (bool, error) {
 	raw, given := args[name]

@@ -370,23 +370,23 @@ attention. Each is a namespace of the client, a field of `*xynolog.Client`.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `Yield` | Introduce a resource, uploaded or generated from gathered context | `Yield.Resource`, `Yield.Representation`, `Yield.Delegate` |
-| | `Mark` | Annotate a resource | `Mark.Annotation`, `Mark.Delegate`, `Mark.UpdateEntityTypes`, `Mark.Archive` |
+| Writing | `Yield` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `Yield.Resource`, `Yield.Representation`, `Yield.Message`, `Yield.Delegate` |
+| | `Mark` | Annotate a resource, and name a conversation | `Mark.Annotation`, `Mark.Delegate`, `Mark.UpdateEntityTypes`, `Mark.Archive` |
 | | `Bind` | Resolve an ambiguous reference to a specific resource | `Bind.Body`, `Bind.Initiate` |
 | | `Frame` | Define and grow the schema vocabulary | `Frame.AddEntityTypes`, `Frame.AddTagSchema` |
-| Reading | `Browse` | Navigate, read and observe, including the knowledge base's engines | `Browse.Resource`, `Browse.Annotations`, `Browse.Engines`, `Browse.Click` |
+| Reading | `Browse` | Navigate, read and observe, including conversations and the knowledge base's engines | `Browse.Resource`, `Browse.Annotations`, `Browse.Conversations`, `Browse.Engines`, `Browse.Click` |
 | | `Match` | Search the corpus: resources by text, and candidates for a reference | `Match.Resources`, `Match.Search` |
 | | `Gather` | Assemble grounding context around a resource or an annotation, and list what refers to a resource | `Gather.Resource`, `Gather.Annotation`, `Gather.ReferencedBy` |
 | Attention | `Beckon` | Direct attention across participants | `Beckon.Hover`, `Beckon.Sparkle`, `Beckon.OpenResource` |
 
-Beside the eight are `Job`, `Auth` and `System`. What each flow means is in
-[protocol/contract/flows][flows].
+Beside the eight are `Job`, `Conversation`, `Auth` and `System`. What each flow
+means is in [protocol/contract/flows][flows].
 
 ## The client
 
-A client is eleven namespaces over one transport: the
+A client is twelve namespaces over one transport: the
 [eight verbs](#eight-verbs), one per [flow of the protocol][protocol], and
-`Job`, `Auth` and `System` beside them. Each method is a row of
+`Job`, `Conversation`, `Auth` and `System` beside them. Each method is a row of
 [`protocol/definitions/tables/client/surface.ml`][surface], the table every Xynolog SDK is
 held to.
 
@@ -485,7 +485,8 @@ Every method returns one of nine shapes, and the table says which:
   with a `Name`, and maybe a `Provider`, a `Version` and `Settings`. It is the
   last argument of `Frame.AddEntityType`, `Frame.AddEntityTypes`,
   `Frame.AddTagSchema`, `Mark.Annotation`, `Mark.Delete`, `Mark.Archive`,
-  `Mark.Unarchive`, `Mark.UpdateEntityTypes` and `Bind.Body`, nil for none; an
+  `Mark.Unarchive`, `Mark.UpdateEntityTypes`, `Mark.NameConversation`,
+  `Yield.Turn`, `Bind.Body` and each method of `Conversation`, nil for none; an
   upload states its own in its request, and a held job one with each act
   ([A worker](#a-worker)). It is the caller's own word, which the knowledge
   base records beside who acted, and never checks. Who acted is never sent: the
@@ -508,9 +509,67 @@ Every method returns one of nine shapes, and the table says which:
 Why the shapes are these, in every SDK, is
 [the reactive model][reactive-model].
 
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two
+turns after one are two branches. A message is a resource, which people and
+software annotate and refer to as any other. The caller makes the ids: a
+conversation begins with its first turn, and a message sent again under one
+turn's id is that turn.
+
+```go
+import (
+	"context"
+
+	xynolog "github.com/xynolog/sdk/go"
+	"github.com/xynolog/sdk/go/api"
+)
+
+// Converse keeps a question and a model's answer to it as the first two turns
+// of a conversation, and what the model was given to answer it.
+func Converse(ctx context.Context, client *xynolog.Client, conversation api.ConversationId, asked, answered api.TurnId, run api.RunId, question, answer []byte) error {
+	// A conversation begins with its first turn.
+	first := api.PutMessageRequest{Name: "Where does it begin?", File: api.ByteSourceOf(question), Format: "text/markdown"}
+	if _, err := client.Yield.Message(ctx, conversation, asked, first).Wait(ctx); err != nil {
+		return err
+	}
+
+	// What a model is given is recorded before the model is asked.
+	given, err := client.Yield.GivenText(ctx, api.PutGivenTextRequest{
+		MadeAs: api.GivenTextKindInstructions, File: api.ByteSourceOf([]byte("Answer in one sentence.")),
+	}).Wait(ctx)
+	if err != nil {
+		return err
+	}
+	model := &[]api.Instrument{{Name: "gemma3:27b"}}
+	if err := client.Conversation.StartRun(ctx, conversation, run, asked, asked, []api.ResourceId{given.ResourceId}, nil, model); err != nil {
+		return err
+	}
+
+	// Its answer is a turn after the question, and ends the run.
+	second := api.PutMessageRequest{
+		Name: "In the hills", File: api.ByteSourceOf(answer), Format: "text/markdown",
+		PriorTurnId: &asked, RunId: &run, Instrument: model,
+	}
+	_, err = client.Yield.Message(ctx, conversation, answered, second).Wait(ctx)
+	return err
+}
+```
+
+A run is one time a model is asked. `Conversation.StartRun` records what it is
+given and shown before it is asked, `Conversation.CallTools` each tool it calls
+before that is run, and `Conversation.ReturnTool` what came of the call. The
+turn that has its answer ends the run, and `Conversation.EndRun` ends one that
+has none. A call's arguments are an `api.ToolArguments`, any JSON a tool takes,
+sent as it is. `Yield.Turn` adds a turn whose message the knowledge base has
+already, and `Mark.NameConversation` names the conversation.
+`Browse.Conversations`, `Browse.Conversation` and `Browse.ConversationRun` are
+[live queries](#live-queries) as the others are. No event says that a run called
+a tool, so a run is read again when it ends.
+
 ## Live queries
 
-A query is one of ten reads
+A query is one of thirteen reads
 ([`protocol/definitions/tables/client/refresh.ml`][refresh] names them) that answer from the
 client's cache. Read once, it asks the knowledge base now. Watched, it is its
 state now, and each state after it, until the context is done or the client
@@ -953,9 +1012,11 @@ func ATitleIsItsResourcesNameInCapitals(t *testing.T) {
   back, and is kept in `Emitted`, with `Trace` the trace it was sent in,
   written as W3C trace context, as a gateway stamps it; `Deliver` carries a
   frame in as the bus would; `SetState` drops the stream and brings it back.
-- **`InMemoryContent`** keeps what is uploaded and what a test seeds, and
-  **`StubGateway`** answers the gateway's own operations as a test scripted
-  them. Each records the calls made of it.
+- **`InMemoryContent`** keeps what is uploaded and what a test seeds, a turn's
+  message and a text a model is given among it, each one resource however often
+  it is put. A conversation and a run are read as `SeedConversation` and
+  `SeedConversationRun` stored them. **`StubGateway`** answers the gateway's own
+  operations as a test scripted them. Each records the calls made of it.
 - **A double refuses what nobody scripted, by name.** A request with no
   answer scripted fails naming its operation, and a read of content nobody
   stored fails naming the resource. None answers with a value of its own
@@ -1165,9 +1226,12 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   gateway answers, each once. It reports its size before any bytes are
   sent, when each of its sources states its length, how much is sent as it
   goes, and the resource it is of, once the gateway has answered; an upload
-  that fails reports no resource, and `Wait` gives its failure. It carries an
-  `Idempotency-Key`, so one that got no answer, or a status that promises
-  recovery, is sent once more, with the same key, its sources opened again.
+  that fails reports no resource, and `Wait` gives its failure. An upload of a
+  resource or of a file carries an `Idempotency-Key`, and a message's path names
+  its turn, so one of these that got no answer, or a status that promises
+  recovery, is sent once more, its sources opened again. A text a model is given
+  has neither: a program that wants it sent again uploads it again, and the same
+  text is one resource.
 - **A resource can hold several files**, each a representation whose `Rel`
   says what it is for. Its content is its display, the file it is created
   with, which is what `xynolog.PrimaryRepresentation` gives of its
@@ -1180,6 +1244,11 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   `api.PutBinaryRequest`'s is the display's, and an
   `api.PutRepresentationRequest`'s that file's alone. An
   `api.CreateFromTokenOptions`' is the clone's.
+- **A turn's message and a text a model is given** are uploaded by `PutMessage`
+  and `PutGivenText`, which `client.Yield.Message` and `client.Yield.GivenText`
+  call, and a conversation and a run over one are read by `GetConversation` and
+  `GetConversationRun` ([Conversations](#conversations)). A given text's media
+  type follows from the word for which text it is (`xynolog.GivenTextFormat`).
 - **What is read is what was stored**, byte for byte, with its media type:
   the resource's display, or, given a `checksum`, the representation whose
   description states it. `client.Browse.ResourceRepresentation` takes one
@@ -1266,7 +1335,7 @@ log keeps) is written as `[withheld]`.
 
 | Package | Holds | Generated from |
 |---|---|---|
-| `xynolog` | The client (`Client`, `NewClient`) and its eleven namespaces; `Cached`, `Running`, `Delegation` and `Upload`; the cache, its refresher and what it keeps (`Cache`, `CachePersistence`, `SessionStorage`, `MemoryStorage`, `CoupledBookmarks`); `Claims` and the held jobs; `HTTPTransport`, `HTTPContentTransport`, `Wire` and the client's own `EventBus`; signing in (`SessionFromKept`, `ResumeSession`, `SignInWithDevice`, `SignOut`, `SignInAgent`, `NewServiceToken`, with a `SecretCredential` or a `KeyCredential`) and `Session`; a person's sign-in by a page redirect (`BeginAuthorization`, `CompleteAuthorization`, `DescribeConnection`); the sign-in store (`SignInStore`, `StateDir`); `SessionSignals`, `StateUnit`, `Variable` and `Watched`; the readers of a resource (`PrimaryRepresentation`, `PrimaryMediaType`, `ResourceEntityTypes`, `DecodeRepresentation`); how a knowledge base and its principals are named (`KbDid`, `PersonDid`, `AgentDid` and the rest); `GatewayURL`; and the generated tables: the retry rules (`retry_gen.go`), the gateway's routes, headers and media-token query (`gatewayhttp_gen.go`), the environment variables a service reads (`serviceenvironment_gen.go`), the Archivist's routes and waits (`archivisthttp_gen.go`), what a caller may set of the timing (`timing_gen.go`; every row's value is `internal/timing`'s), the refresh table (`refresh_gen.go`), the telemetry names (`telemetry_gen.go`), the sign-in store's entry (`signin_gen.go`), the modes and the directory's and a file's access lists that keep the store and the launcher's state home to their owner (`owneronly_gen.go`: `OwnerOnlyDirMode`, `OwnerOnlyFileMode`, `OwnerOnlyDirAccessList`, `OwnerOnlyFileAccessList`), the OAuth clients (`oauthclients_gen.go`) and the Encoding Standard's labels (`encodings_gen.go`) | hand-written; [`protocol/definitions/tables/retry/rules.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/retry/rules.ml); [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml)'s paths; [`protocol/definitions/tables/service_environment/variables.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/service_environment/variables.ml); [`protocol/definitions/archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml)'s paths; [`protocol/definitions/tables/errors/codes.ml`][codes]; [`protocol/definitions/tables/client/timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml); [`protocol/definitions/tables/client/refresh.ml`][refresh]; [`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry]; [`protocol/definitions/schemas/sign_in_store/sign_in.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/sign_in.ml); [`protocol/definitions/tables/sign_in_store/owner_only.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/sign_in_store/owner_only.ml); [`protocol/definitions/tables/session/oauth.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/oauth.ml) |
+| `xynolog` | The client (`Client`, `NewClient`) and its twelve namespaces; `Cached`, `Running`, `Delegation` and `Upload`; the cache, its refresher and what it keeps (`Cache`, `CachePersistence`, `SessionStorage`, `MemoryStorage`, `CoupledBookmarks`); `Claims` and the held jobs; `HTTPTransport`, `HTTPContentTransport`, `Wire` and the client's own `EventBus`; signing in (`SessionFromKept`, `ResumeSession`, `SignInWithDevice`, `SignOut`, `SignInAgent`, `NewServiceToken`, with a `SecretCredential` or a `KeyCredential`) and `Session`; a person's sign-in by a page redirect (`BeginAuthorization`, `CompleteAuthorization`, `DescribeConnection`); the sign-in store (`SignInStore`, `StateDir`); `SessionSignals`, `StateUnit`, `Variable` and `Watched`; the readers of a resource (`PrimaryRepresentation`, `PrimaryMediaType`, `ResourceEntityTypes`, `DecodeRepresentation`); how a knowledge base and its principals are named (`KbDid`, `PersonDid`, `AgentDid` and the rest); `GatewayURL`; and the generated tables: the retry rules (`retry_gen.go`), the gateway's routes, headers and media-token query (`gatewayhttp_gen.go`), the environment variables a service reads (`serviceenvironment_gen.go`), the Archivist's routes and waits (`archivisthttp_gen.go`), what a caller may set of the timing (`timing_gen.go`; every row's value is `internal/timing`'s), the refresh table (`refresh_gen.go`), the telemetry names (`telemetry_gen.go`), the sign-in store's entry (`signin_gen.go`), the modes and the directory's and a file's access lists that keep the store and the launcher's state home to their owner (`owneronly_gen.go`: `OwnerOnlyDirMode`, `OwnerOnlyFileMode`, `OwnerOnlyDirAccessList`, `OwnerOnlyFileAccessList`), the OAuth clients (`oauthclients_gen.go`) and the Encoding Standard's labels (`encodings_gen.go`) | hand-written; [`protocol/definitions/tables/retry/rules.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/retry/rules.ml); [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml)'s paths; [`protocol/definitions/tables/service_environment/variables.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/service_environment/variables.ml); [`protocol/definitions/archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml)'s paths; [`protocol/definitions/tables/errors/codes.ml`][codes]; [`protocol/definitions/tables/client/timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml); [`protocol/definitions/tables/client/refresh.ml`][refresh]; [`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry]; [`protocol/definitions/schemas/sign_in_store/sign_in.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/sign_in.ml); [`protocol/definitions/tables/sign_in_store/owner_only.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/sign_in_store/owner_only.ml); [`protocol/definitions/tables/session/oauth.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/oauth.ml) |
 | `api` | `types_gen.go`: a Go type for every component schema of the spec, and for every record Protocol states in its tables: a registry's types (`SignedIn`, `SignInOutcome`, `KbReadVerdict`, `TabCheck`, `KbSessionStatus` and the rest), the state units' notices (`SessionEnded`, `PermissionDenied`, `KbIdentityConflict`), why a session ended (`SessionEndReason`) and the stored session (`StoredSession`); each type that holds a list its schema requires writes it as `[]` where Go holds it as nil, so a caller may leave an empty list nil. `errorcodes_gen.go`: the failure codes, from [`protocol/definitions/tables/errors/codes.ml`][codes]. `ids_gen.go`: the kinds of id, each a type made only through its kind's rule (`ParseResourceId` and the others). `union.go` and `written.go`: how a union and an object that keeps the members its schema does not name are read and written | [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml), bundled; [`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml); each component schema's `required`; the records of [`protocol/definitions/tables/client/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/registry.ml), [`protocol/definitions/tables/client/state_units.ml`][state-units-cases], [`protocol/definitions/tables/session/cases.ml`][session-cases] and [`protocol/definitions/tables/session/stored.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/stored.ml) |
 | `control` | The launcher's control API: each method a `Method[P, R]` and each notification a `Notification[P]`, typed by `api`'s types of their schemas, with whether a method is exclusive, what it may send, who sends a notification and the `$id` of each schema a message is read against; every row (`Methods`, `Notifications`) and the error data's schema (`ErrorDataSchema`) | [`protocol/definitions/tables/control/methods.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/control/methods.ml), through `api` |
 | `schematexts` | The texts a service or the launcher validates against, each JSON as Protocol states it: the gateway's and the Archivist's OpenAPI documents (`GatewayOpenAPI`, `ArchivistOpenAPI`), the component schemas as JSON Schema draft 7 (`ServiceSchemas`), and the schemas of the control API's messages and of the stack's documents by their `$id` (`ControlSchemas`, `StackSchemas`, `StackKindSchemas`) | [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml), [`archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml), [`tables/control/methods.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/control/methods.ml) and [`schemas/stack`](https://github.com/xynolog/protocol/tree/main/definitions/schemas/stack), each with the schemas it reaches |
