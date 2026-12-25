@@ -1190,11 +1190,6 @@ let cache_refresh (refresh : Tables.Client_refresh.t) ~channels =
         | On _ | Stream _ -> ());
         if not (List.mem trigger !triggers) then
           triggers := !triggers @ [ trigger ];
-        let names =
-          Option.value (R.names_of row)
-            ~default:
-              { Tables.Client_refresh.resource = None; annotation = None }
-        in
         let listed key (queries_named : string list option) =
           arg key
             (S.Array
@@ -1207,25 +1202,28 @@ let cache_refresh (refresh : Tables.Client_refresh.t) ~channels =
                    (Option.value queries_named ~default:[]) ))
         in
         labelled (name "CacheRefreshRow")
-          [
-            arg "trigger" (case trigger);
-            arg "when"
-              (match R.when_of row with
-              | None -> S.Nil
-              | Some Enriched -> case "enriched"
-              | Some Unenriched -> case "unenriched");
-            arg "reach"
-              (case
-                 (match R.reach_of row with
-                 | None | Some Subject -> "subject"
-                 | Some Held -> "held"));
-            arg "resource" (way names.resource);
-            arg "annotation" (way names.annotation);
-            arg "carries" (way (R.carries_of row));
-            listed "refetches" (R.refetches_of row);
-            listed "writes" (R.writes_of row);
-            listed "removes" (R.removes_of row);
-          ])
+          ([
+             arg "trigger" (case trigger);
+             arg "when"
+               (match R.when_of row with
+               | None -> S.Nil
+               | Some Enriched -> case "enriched"
+               | Some Unenriched -> case "unenriched");
+             arg "reach"
+               (case
+                  (match R.reach_of row with
+                  | None | Some Subject -> "subject"
+                  | Some Held -> "held"));
+           ]
+          @ List.map
+              (fun (word, _, text) -> arg word (way text))
+              (R.ways_of (R.names_of row))
+          @ [
+              arg "carries" (way (R.carries_of row));
+              listed "refetches" (R.refetches_of row);
+              listed "writes" (R.writes_of row);
+              listed "removes" (R.removes_of row);
+            ]))
       refresh.refresh
   in
   let triggers = !triggers in
@@ -1247,12 +1245,11 @@ let cache_refresh (refresh : Tables.Client_refresh.t) ~channels =
       decl
         ~doc:
           [
-            "What one trigger does to the cache. `resource` and `annotation` \
-             are the ways into its";
-            "event's payload to the keys a `subject` row reaches, and \
-             `carries` the way to the value";
-            "it writes: each the names of the members it is within, and its \
-             own.";
+            "What one trigger does to the cache. Each way is into its event's \
+             payload, the names of the";
+            "members it is within and its own: `carries` to the value the row \
+             writes, and every other to";
+            "a key a `subject` row reaches, by what it is.";
           ]
         [ "internal" ]
         (S.Struct
@@ -1266,13 +1263,16 @@ let cache_refresh (refresh : Tables.Client_refresh.t) ~channels =
                  field "trigger" (S.Named "CacheRefreshTrigger");
                  field "when" (S.Optional (S.Named "CacheRefreshWhen"));
                  field "reach" (S.Named "CacheRefreshReach");
-                 field "resource" ways;
-                 field "annotation" ways;
-                 field "carries" ways;
-                 field "refetches" query_list;
-                 field "writes" query_list;
-                 field "removes" query_list;
-               ];
+               ]
+               @ List.map
+                   (fun (word, _) -> field word ways)
+                   Cache_refresh.Table.named
+               @ [
+                   field "carries" ways;
+                   field "refetches" query_list;
+                   field "writes" query_list;
+                   field "removes" query_list;
+                 ];
            });
       constant [ "internal" ] "cacheRefresh"
         (Some (S.Array_of (S.Named "CacheRefreshRow")))
@@ -1335,8 +1335,11 @@ let kept models ~shapes (refresh : Tables.Client_refresh.t)
             | None -> "WholeKey"
             | Some Resource -> "ResourceId"
             | Some Annotation -> "AnnotationId"
-            | Some (Filters | Resource_filters) ->
-                refuse "%s is persisted per filters, which keeps nothing" name
+            | Some
+                ((Filters | Resource_filters | Conversation | Conversation_run)
+                 as per) ->
+                refuse "%s is persisted per %s, which keeps nothing" name
+                  (Tables.Client_refresh.per_value per)
           in
           Some (name, key, stored_type models ~of_:name value.target))
       refresh.queries

@@ -239,7 +239,11 @@ let derive (spec : Spec.t) ~(refresh : Cache_refresh.Table.t) =
                 (match q.per with
                 | Some Resource -> Some "ResourceId"
                 | Some Annotation -> Some "AnnotationId"
-                | Some (Filters | Resource_filters) | None -> None);
+                | Some
+                    ( Filters | Resource_filters | Conversation
+                    | Conversation_run )
+                | None ->
+                    None);
               value = members;
             })
       refresh.queries
@@ -464,8 +468,12 @@ let ocaml t =
          (match k.per with
          | Some Resource -> "Resource_id"
          | Some Annotation -> "Annotation_id"
-         | Some (Filters | Resource_filters) ->
-             invalid_arg "Stored.ocaml: a query per filters is not kept"
+         | Some
+             ((Filters | Resource_filters | Conversation | Conversation_run) as
+              per) ->
+             invalid_arg
+               (Printf.sprintf "Stored.ocaml: a query per %s is not kept"
+                  (Tables.Client_refresh.per_value per))
          | None -> "Whole"))
   in
   let var = O.type_var in

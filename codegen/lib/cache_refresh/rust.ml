@@ -82,7 +82,7 @@ let row (r : Table.row) =
         ( "names",
           R.Struct
             ( [ "RefreshNames" ],
-              [ ("resource", way r.resource); ("annotation", way r.annotation) ],
+              List.map (fun (word, w) -> (word, way w)) r.names,
               None ) );
         ("carries", way r.carries);
         ("refetches", slice (List.map query r.refetches));
