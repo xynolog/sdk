@@ -25,11 +25,13 @@ from pydantic import JsonValue
 from xynolog._connection_states import CONNECTION_STATE_MAY_BECOME
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Broadcast, Events
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.types import (
     AddRepresentationResponse,
     AnchoredTextAnswer,
     ConnectionState,
+    Conversation,
+    ConversationRunDetail,
     CreateResourceResponse,
     FrameRefusal,
     GetAnnotationsResponse,
@@ -39,6 +41,8 @@ from xynolog.types import (
     ProducedBytes,
     ProtectedResourceMetadata,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
@@ -429,7 +433,11 @@ class Upload[T]:
 
 
 class ContentTransport(Protocol):
-    """Bytes, which never ride the bus, a resource's description as linked data, its annotations, and its anchored text."""
+    """Bytes, which never ride the bus, and what is read beside them.
+
+    That is a resource's description as linked data, its annotations and its
+    anchored text, and a conversation and its runs.
+    """
 
     def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
         """Upload `request`'s bytes, and those of its further files, as a new resource."""
@@ -437,6 +445,14 @@ class ContentTransport(Protocol):
 
     def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
         """Upload `request`'s bytes as one more file of a resource."""
+        ...
+
+    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
+        """Upload a message as a turn of a conversation: the two ids name the upload, so one sent again is the same turn."""
+        ...
+
+    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
+        """Upload a text a model is given beside a conversation. The same text is one resource, whoever sends it."""
         ...
 
     async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
@@ -457,6 +473,14 @@ class ContentTransport(Protocol):
 
     async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
         """A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none."""
+        ...
+
+    async def get_conversation(self, conversation_id: ConversationId) -> Conversation:
+        """A conversation: its turns, and the runs of models over it."""
+        ...
+
+    async def get_conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> ConversationRunDetail:
+        """One run over a conversation, with each tool it called and what came of the call."""
         ...
 
 

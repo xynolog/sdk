@@ -7,7 +7,7 @@ wire.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Hashable
+from collections.abc import AsyncIterator, Callable, Hashable, Sequence
 from typing import Final, Self, final, override
 
 from xynolog._option_defaults import BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT
@@ -15,10 +15,10 @@ from xynolog.cache import Cache
 from xynolog.cached import Cached, Keyed, Source, itself, shown
 from xynolog.channels import BROWSE_CLICK, BROWSE_RESOURCE_OPEN, BROWSE_RESOURCE_VIEWED
 from xynolog.errors import XynologError
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
 from xynolog.model import stated
 from xynolog.namespaces.links import Links
-from xynolog.namespaces.live import LIMITS_HOLDERS, Live
+from xynolog.namespaces.live import LIMITS_HOLDERS, ConversationsAsked, Live
 from xynolog.operations import BROWSE_ANNOTATION_HISTORY_REQUESTED, BROWSE_DIRECTORY_REQUESTED, BROWSE_KB_REQUESTED
 from xynolog.resources import decode_representation
 from xynolog.stored import WHOLE_KEY
@@ -30,6 +30,7 @@ from xynolog.types import (
     AttributedEvent,
     BrowseAnnotationHistoryRequest,
     BrowseClickEvent,
+    BrowseConversationsRequest,
     BrowseDirectoryRequest,
     BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse,
@@ -39,6 +40,8 @@ from xynolog.types import (
     BrowseResourceViewedEvent,
     CacheState,
     CacheStateReady,
+    Conversation,
+    ConversationRunDetail,
     EngineEntry,
     EngineLimits,
     EnginesWithLimits,
@@ -47,6 +50,7 @@ from xynolog.types import (
     GetAnnotationsResponse,
     GetResourceResponse,
     KbDescription,
+    ListConversationsResponse,
     ListResourcesResponse,
     ResourceDescriptor,
     ResourceRepresentation,
@@ -185,17 +189,27 @@ class BrowseNamespace:
         return self._of(resource_id, self._live.resource, resource_id, itself)
 
     def resources(
-        self, *, archived: bool | None = None, entity_type: str | None = None, offset: int | None = None, limit: int | None = None
+        self,
+        *,
+        archived: bool | None = None,
+        entity_type: str | None = None,
+        made_for_conversation: bool | None = None,
+        offset: int | None = None,
+        limit: int | None = None,
     ) -> Cached[ListResourcesResponse]:
         """A page of the resources the filters admit: the knowledge base's own page when none is stated.
 
+        `made_for_conversation` admits those made for a conversation alone,
+        its messages and the texts models were given, or all but those.
         `offset` of them are passed over before the page begins.
 
         It is kept true by what every client hears and by the events of the
         resources this client holds the scope of, and by nothing else.
         Finding resources by text is `match.resources`.
         """
-        request = BrowseResourcesRequest(archived=archived, entity_type=entity_type, offset=offset, limit=limit)
+        request = BrowseResourcesRequest(
+            archived=archived, entity_type=entity_type, made_for_conversation=made_for_conversation, offset=offset, limit=limit
+        )
         return self._live.query(Keyed(self._live.lists, request, itself))
 
     def annotations(self, resource_id: ResourceId) -> Cached[list[Annotation]]:
@@ -227,6 +241,35 @@ class BrowseNamespace:
     def events(self, resource_id: ResourceId) -> Cached[list[AttributedEvent]]:
         """A resource's events, each with who it is attributed to."""
         return self._of(resource_id, self._live.events, resource_id, itself)
+
+    def conversations(
+        self, *, conversation_ids: Sequence[ConversationId] | None = None, offset: int | None = None, limit: int | None = None
+    ) -> Cached[ListConversationsResponse]:
+        """A page of the conversations the filters admit, the one last added to first: the knowledge base's own page when none is stated.
+
+        `conversation_ids` says which to list: every one when it is not
+        given. `offset` of them are passed over before the page begins.
+        """
+        request = BrowseConversationsRequest(
+            conversation_ids=None if conversation_ids is None else list(conversation_ids), offset=offset, limit=limit
+        )
+        return self._live.query(Keyed(self._live.conversations, ConversationsAsked(request), itself))
+
+    def conversation(self, conversation_id: ConversationId) -> Cached[Conversation]:
+        """A conversation: its turns, each naming the one it comes after, and the runs of models over it.
+
+        It is read as content is, and not over the bus.
+        """
+        return self._live.query(Keyed(self._live.conversation, conversation_id, itself))
+
+    def conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> Cached[ConversationRunDetail]:
+        """One run over a conversation.
+
+        What the model was given and shown, each tool it called, what came of
+        the call, and how the run ended. It is read as content is, and not
+        over the bus.
+        """
+        return self._live.query(Keyed(self._live.conversation_run, (conversation_id, run_id), itself))
 
     # ── One-shot reads ──────────────────────────────────────────────────
 

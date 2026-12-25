@@ -6,7 +6,8 @@ on any method, once its refresher has given a token other than the one
 refused: it was refused, not processed. Otherwise it is made a second time when
 that is worth it and safe (`xynolog.retry.TRANSPORT`): a status that promises
 recovery, or no answer at all, when a repeat cannot cause a second effect: its
-method cannot, or it carries an `Idempotency-Key`, as an upload does.
+method cannot, as a message's `PUT` cannot, or it carries an `Idempotency-Key`,
+as an upload whose route takes one does.
 A request whose answer has not begun by its deadline fails as one that got no
 answer, and is not made again: the gateway has the request, and may yet act on
 it. Every failure is reported on the transport's error stream as it is raised

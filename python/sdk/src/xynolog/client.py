@@ -1,4 +1,4 @@
-"""A client of one knowledge base: its eleven namespaces over a transport, the bytes that never ride the bus, and the gateway's own answers.
+"""A client of one knowledge base: its twelve namespaces over a transport, the bytes that never ride the bus, and the gateway's own answers.
 
 A client owns a bus of its own (`bus`). Its transport delivers into that bus
 every frame it receives, each once the client's refresher has taken it, and
@@ -35,6 +35,7 @@ from xynolog.namespaces.auth import AuthNamespace
 from xynolog.namespaces.beckon import BeckonNamespace
 from xynolog.namespaces.bind import BindNamespace
 from xynolog.namespaces.browse import BrowseNamespace
+from xynolog.namespaces.conversation import ConversationNamespace
 from xynolog.namespaces.frame import FrameNamespace
 from xynolog.namespaces.gather import GatherNamespace
 from xynolog.namespaces.job import JobNamespace
@@ -119,7 +120,7 @@ class XynologClient[T: Transport]:
         self.browse: Final[_surface.BrowseNamespace] = BrowseNamespace(self._links, content, self._live)
         """Reads, and this viewer's own signals."""
         self.mark: Final[_surface.MarkNamespace] = MarkNamespace(self._links)
-        """Annotations, a resource's own metadata, and the annotating of a resource delegated as a job."""
+        """Annotations, a resource's own metadata, a conversation's name, and the annotating of a resource delegated as a job."""
         self.bind: Final[_surface.BindNamespace] = BindNamespace(self._links)
         """Linking a reference to what it refers to."""
         self.gather: Final[_surface.GatherNamespace] = GatherNamespace(self._links, self._live)
@@ -127,11 +128,13 @@ class XynologClient[T: Transport]:
         self.match: Final[_surface.MatchNamespace] = MatchNamespace(self._links, self._live)
         """Searching: for what a reference could refer to, and for resources by text."""
         self.yield_: Final[_surface.YieldNamespace] = YieldNamespace(self._links, content)
-        """Creating resources."""
+        """Creating resources, and adding turns to a conversation."""
         self.beckon: Final[_surface.BeckonNamespace] = BeckonNamespace(self._links)
         """Attention: driving the other participants' viewers."""
         self.job: Final[_surface.JobNamespace] = JobNamespace(self._links)
         """Jobs: their lifecycle, their status, the list of those the queue has, their cancellation, and a worker's claiming of them."""
+        self.conversation: Final[_surface.ConversationNamespace] = ConversationNamespace(self._links)
+        """Running a model over a conversation: what is recorded of the run."""
         self.auth: Final[_surface.AuthNamespace] = AuthNamespace(gateway)
         """The gateway's view of who is signed in."""
         self.system: Final[_surface.SystemNamespace] = SystemNamespace(gateway)

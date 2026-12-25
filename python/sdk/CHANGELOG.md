@@ -119,6 +119,40 @@ the coming release's, and gathers its changes as they land.
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `archivist_messages_logged_directory_not_flushed_fields_directory`
   (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `client.yield_.message` uploads one as a turn,
+  `client.yield_.turn` makes a resource the knowledge base has a turn, and
+  `client.mark.name_conversation` names the conversation. Their ids are kinds
+  of their own among `xynolog.identifiers`, `ConversationId`, `TurnId`, `RunId`
+  and `CallId`, and the caller makes them.
+- `client.conversation`: what is recorded of a model run over a conversation
+  (protocol#303). `start_run` says what the model is given and shown,
+  `call_tools` each tool it calls, with its arguments, a
+  `xynolog.types.ToolArguments` of any JSON, `return_tool` what came of one,
+  and `end_run` that the run ended with no answer. `client.yield_.given_text`
+  keeps a text a model is given, its instructions or the definitions of its
+  tools: the same text is one resource.
+- `client.browse.conversations`, `client.browse.conversation` and
+  `client.browse.conversation_run`: live queries of the conversations a
+  knowledge base has, of one, as a `xynolog.types.Conversation`, and of one run
+  over it, as a `xynolog.types.ConversationRunDetail` (protocol#303). They are
+  asked again when a turn is added, a conversation is named, and a run starts
+  or ends.
+- `xynolog.types.ResourceDescriptor` and `ResourceCreatedPayload` have
+  `made_as`, which says that a resource was made as a `message`, as
+  `instructions` or as `tool-definitions`, and `client.browse.resources` takes
+  `made_for_conversation`, which admits those alone, or none of them
+  (protocol#303).
+- `xynolog.http.gateway_http.GatewayRoute` says whether an operation takes an
+  `Idempotency-Key`, as `keyed`, and `GIVEN_TEXT_FORMATS` there is the media
+  type of each text a model is given.
+- `xynolog.testing.InMemoryContent` keeps a message and a given text as
+  resources, and gives a conversation and a run as `seed_conversation` and
+  `seed_conversation_run` stored them. `PutMessage`, `PutGivenText`,
+  `GetConversation` and `GetConversationRun` are what it records of a call.
+- The sdk conformance drivers take `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observe the three queries.
 
 ### Changed
 
@@ -295,6 +329,22 @@ the coming release's, and gathers its changes as they land.
   does not hold yet, sent to a `storage_uri` where a file is already, fail as
   `conflict`, as they do at a gateway, and nothing of that upload is stored. A
   test that uploads twice gives each upload a `storage_uri` of its own.
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `referenced_by` of a
+  `xynolog.types.GetReferencedByResponse` is of `IncomingReference`s, each an
+  `AnnotationReference`, which takes the place of
+  `GetReferencedByResponseReferencedByItem`, or a `ConversationReference`. Each
+  says which it is by its `kind`, and a reply whose references have none is
+  refused.
+- **Breaking:** a `ContentTransport` has further methods to implement:
+  `put_message`, `put_given_text`, `get_conversation` and
+  `get_conversation_run`. A `match` that lists every
+  `xynolog.refresh.CacheQuery` or every `xynolog.testing.ContentCall` states
+  the new ones.
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other; a text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential.
 
 ## 0.8.4
 

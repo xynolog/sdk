@@ -31,6 +31,7 @@ from xynolog.errors import (
     UnknownKbError,
     XynologError,
 )
+from xynolog.identifiers import InvalidIdentifier
 from xynolog.model import json_text, json_value, stated
 from xynolog.required import fault_of
 from xynolog.timing import ClientTiming, TransportTiming
@@ -61,6 +62,7 @@ __all__ = [
     "exporting",
     "failure",
     "flag",
+    "identifier",
     "instrument_of",
     "object_of",
     "optional_text",
@@ -108,6 +110,14 @@ def text(args: Arguments, name: str) -> str:
     if not isinstance(value, str):
         raise Misuse(f"{name} must be a string")
     return value
+
+
+def identifier[I](args: Arguments, name: str, kind: Callable[[str], I]) -> I:
+    """The argument `name`, which is an id of `kind`."""
+    try:
+        return kind(text(args, name))
+    except InvalidIdentifier as error:
+        raise Misuse(f"{name}: {error}") from error
 
 
 def optional_text(args: Arguments, name: str) -> str | None:

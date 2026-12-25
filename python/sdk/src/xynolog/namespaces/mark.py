@@ -1,4 +1,4 @@
-"""Mark: annotations, a resource's own metadata, and the annotating of a resource delegated as a job.
+"""Mark: annotations, a resource's own metadata, a conversation's name, and the annotating of a resource delegated as a job.
 
 Each write is confirmed: it resolves when the knowledge base says it is
 recorded, and fails with the failure it answered. What changed then arrives
@@ -11,11 +11,18 @@ from typing import Final, final
 
 from xynolog._instrument import carried
 from xynolog.channels import MARK_DELETE_ERROR, MARK_REQUESTED, MARK_SUBMIT
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId
 from xynolog.model import stated
 from xynolog.namespaces.follow import Delegation, follow
 from xynolog.namespaces.links import Links
-from xynolog.operations import MARK_ARCHIVE, MARK_CREATE_REQUEST, MARK_DELETE, MARK_UNARCHIVE, MARK_UPDATE_ENTITY_TYPES
+from xynolog.operations import (
+    MARK_ARCHIVE,
+    MARK_CREATE_REQUEST,
+    MARK_DELETE,
+    MARK_NAME_CONVERSATION,
+    MARK_UNARCHIVE,
+    MARK_UPDATE_ENTITY_TYPES,
+)
 from xynolog.types import (
     AnnotationSelector,
     CreateAnnotationRequest,
@@ -27,6 +34,7 @@ from xynolog.types import (
     MarkJobCompleteCommand,
     MarkJobCreateCommand,
     MarkJobParams,
+    MarkNameConversationCommand,
     MarkRequestedEvent,
     MarkSubmitEvent,
     MarkUnarchiveCommand,
@@ -81,6 +89,13 @@ class MarkNamespace:
                 updated_entity_types=list(updated),
                 instrument=carried(instrument),
             ),
+        )
+
+    async def name_conversation(self, conversation_id: ConversationId, name: str, instrument: Sequence[Instrument] | None = None) -> None:
+        """Name a conversation: `name` is its title from now on. The last name given it is its name."""
+        await self._links.request(
+            MARK_NAME_CONVERSATION,
+            MarkNameConversationCommand(conversation_id=conversation_id, name=name, instrument=carried(instrument)),
         )
 
     def delegate(self, resource_id: ResourceId, params: MarkJobParams) -> Delegation[MarkJobCompleteCommand]:

@@ -260,24 +260,24 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, and add a file to one | `yield_.resource`, `yield_.representation`, `yield_.delegate` |
-| | `mark` | Annotate a resource | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
+| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield_.resource`, `yield_.representation`, `yield_.message`, `yield_.delegate` |
+| | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.add_entity_types`, `frame.add_tag_schema` |
-| Reading | `browse` | Navigate, read and observe, including the knowledge base's engines | `browse.resource`, `browse.annotations`, `browse.engines`, `browse.click` |
+| Reading | `browse` | Navigate, read and observe, including conversations and the knowledge base's engines | `browse.resource`, `browse.annotations`, `browse.conversations`, `browse.engines`, `browse.click` |
 | | `match` | Search the corpus: resources by text, and candidates for a reference | `match.resources`, `match.search` |
 | | `gather` | Assemble grounding context around a resource or an annotation, and list what refers to a resource | `gather.resource`, `gather.annotation`, `gather.referenced_by` |
 | Attention | `beckon` | Direct attention across participants | `beckon.hover`, `beckon.sparkle`, `beckon.open_resource` |
 
 `yield` is Python's own word, so its namespace is `yield_`. Beside the eight
-are `job`, `auth` and `system`. What each flow means is in
+are `job`, `conversation`, `auth` and `system`. What each flow means is in
 [protocol/contract/flows][flows].
 
 ## The client
 
-A client is eleven namespaces over one transport: the
+A client is twelve namespaces over one transport: the
 [eight verbs](#eight-verbs), one per [flow of the protocol][protocol], and
-`job`, `auth` and `system` beside them. Each method is a
+`job`, `conversation`, `auth` and `system` beside them. Each method is a
 row of [`protocol/definitions/tables/client/surface.ml`][surface], the table every Xynolog SDK
 is held to. `HttpTransport` is the transport this package ships: it reaches a
 knowledge base's gateway, and sends the token it is given.
@@ -370,8 +370,9 @@ Every method returns one of nine shapes, and the table says which:
   as `None` is an option not given, and is not sent: a list's page, a
   context's window and how a search scores are the service's when unstated.
 - **A write says what it was done with**, when you do. Each method of
-  `client.frame`, `client.mark` and `client.bind` that records something takes
-  an `instrument`, last: a list of `Instrument`s, the things it was done with,
+  `client.frame`, `client.mark`, `client.bind` and `client.conversation` that
+  records something takes an `instrument`, last, and so does
+  `client.yield_.turn`: a list of `Instrument`s, the things it was done with,
   such as a model, a text extractor, an application or a pen. Each has a
   `name`, and may have a `provider`, a `version` and `settings`. It is your own
   word, which the knowledge base records beside who acted, and never checks.
@@ -384,7 +385,7 @@ Why the shapes are these eight, in every SDK, is
 
 ## Live queries
 
-A query is one of ten reads
+A query is one of thirteen reads
 ([`protocol/definitions/tables/client/refresh.ml`][refresh] names them) that answer from the
 client's cache. Read once, it asks the knowledge base now. Held with
 `async with`, it is watched: its state now, and each state after it, until
@@ -461,6 +462,59 @@ async def watch(client: XynologClient[Transport], resource: ResourceId) -> None:
 
 The behaviours every SDK's live queries are held to are numbered in
 [the cache's semantics][cache-semantics].
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two
+turns after one are two branches. A message is a resource, which people and
+software annotate and refer to as any other. The caller makes the ids: a
+conversation begins with its first turn, and a message sent again under one
+turn's id is that turn.
+
+```python
+from xynolog.client import XynologClient
+from xynolog.identifiers import ConversationId, RunId, TurnId
+from xynolog.transport import Transport, byte_source_of
+from xynolog.types import Instrument, PutGivenTextRequest, PutMessageRequest
+
+
+async def ask(client: XynologClient[Transport], conversation: ConversationId, question: bytes) -> TurnId:
+    # A conversation begins with its first turn.
+    asked = TurnId("t-1")
+    await client.yield_.message(
+        conversation, asked, PutMessageRequest(name="Where does it begin?", file=byte_source_of(question), format="text/markdown")
+    )
+    return asked
+
+
+async def answer(client: XynologClient[Transport], conversation: ConversationId, asked: TurnId, reply: bytes) -> None:
+    # What a model is given is recorded before the model is asked.
+    given = await client.yield_.given_text(PutGivenTextRequest(made_as="instructions", file=byte_source_of(b"Answer in one sentence.")))
+    run, model = RunId("run-1"), [Instrument(name="gemma3:27b", provider="ollama")]
+    await client.conversation.start_run(conversation, run, asked, asked, [given.resource_id], instrument=model)
+
+    # Its answer is a turn after the question, and ends the run.
+    await client.yield_.message(
+        conversation,
+        TurnId("t-2"),
+        PutMessageRequest(
+            name="In the hills",
+            file=byte_source_of(reply),
+            format="text/markdown",
+            prior_turn_id=asked,
+            run_id=run,
+            instrument=model,
+        ),
+    )
+```
+
+A run is one time a model is asked. `conversation.start_run` records what it is
+given and shown before it is asked, `conversation.call_tools` each tool it
+calls before that is run, and `conversation.return_tool` what came of the call.
+The turn that has its answer ends the run, and `conversation.end_run` ends one
+that has none. `browse.conversations`, `browse.conversation` and
+`browse.conversation_run` are live queries as the others are. No event says
+that a run called a tool, so a run is read again when it ends.
 
 ## State units
 
@@ -945,6 +999,7 @@ async def a_title_is_its_resources_name_in_title_case() -> None:
   and brings it back.
 - **`InMemoryContent`** keeps what is uploaded and what a test seeds, a
   resource's display and the files beside it, each read by its checksum, and
+  gives a conversation and a run as a test seeded them.
   **`StubGateway`** answers the gateway's own operations as a test scripted
   them. Each records the calls made of it.
 - **A double refuses what nobody scripted, by name.** A request with no
@@ -1160,6 +1215,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   already add nothing: it is the representation that held them, whose `rel` and
   `storage_uri` need not be those the upload stated. `client.yield_.resource`
   and `client.yield_.representation` are these two.
+- **A message and a text a model is given are uploads too**: `put_message`
+  puts a turn of a conversation, and `put_given_text` keeps a model's
+  instructions or the definitions of its tools. `client.yield_.message` and
+  `client.yield_.given_text` are these two.
 - **An upload says what its files were made with**: the `instrument` of a
   `PutBinaryRequest` is its display's, and that of each
   `PutRepresentationRequest` is that file's alone. The `instrument` of
@@ -1178,9 +1237,14 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   `client.browse.resource_graph` and `client.browse.resource_anchored_text`
   call. An anchored text is answered as the text with where each run of it is
   on a page, as a stored decline, or as why there is none: an absence is an
-  answer, and no failure.
+  answer, and no failure. A conversation and a run over one are read here as
+  well, by `get_conversation` and `get_conversation_run`, which are what
+  `client.browse.conversation` and `client.browse.conversation_run` ask.
 - **A read is asked a second time** when the gateway says it will recover, or
-  says nothing. A request that may already have had its effect is not.
+  says nothing. A request that may already have had its effect is not. An
+  upload is asked again as a read is: its key, or the turn it is put to, says
+  that it is the same one. A text a model is given has neither, and is sent
+  again only with a renewed token.
 
 ## Ids, and the protocol's shapes
 

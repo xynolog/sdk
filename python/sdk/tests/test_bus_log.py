@@ -28,12 +28,20 @@ from xynolog._bus_log_line import BUS_PARTS, BusPart
 from xynolog.channels import CHANNELS
 from xynolog.errors import XynologError
 from xynolog.http import HttpTransport, TransportTiming
-from xynolog.identifiers import ResourceId
+from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.model import WireModel
 from xynolog.protocol_data import BusLogCasesCasesItem
 from xynolog.service_tables import SERVICE_TELEMETRY_LOG_LINES
 from xynolog.transport import byte_source_of
-from xynolog.types import ProducedBytes, PutBinaryRequest, PutRepresentationRequest, RetryBudget, TraceCarrier
+from xynolog.types import (
+    ProducedBytes,
+    PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
+    PutRepresentationRequest,
+    RetryBudget,
+    TraceCarrier,
+)
 from xynolog.watched import Variable, reached
 
 QUICK: Final = TransportTiming(
@@ -451,6 +459,9 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
             )
             assert created.resource_id == "res-uploaded-1"
             assert (await transport.content.put_representation(RESOURCE, notes)).representation.byte_size == 13
+            asked = PutMessageRequest(name="Asked", file=byte_source_of(b"what is asked"), format="text/plain", prior_turn_id=TurnId("t-1"))
+            await transport.content.put_message(ConversationId("c-1"), TurnId("t-2"), asked)
+            await transport.content.put_given_text(PutGivenTextRequest(made_as="tool-definitions", file=byte_source_of(b"[]")))
             assert (await transport.content.get_binary(RESOURCE)).data == b"what the resource says"
             streamed = await transport.content.get_binary_stream(RESOURCE)
             async with aclosing(streamed.stream) as pieces:
@@ -463,23 +474,32 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
             # A read that is refused was asked for all the same.
             with pytest.raises(XynologError):
                 await transport.content.get_resource_graph(ResourceId("res-absent"))
+            with pytest.raises(XynologError):
+                await transport.content.get_conversation(ConversationId("c-1"))
+            with pytest.raises(XynologError):
+                await transport.content.get_conversation_run(ConversationId("c-1"), RunId("run-1"))
 
     run(scenario())
     captured = capsys.readouterr().err
     assert captured.splitlines() == [
         '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt","sizeBytes":29}',
         '[bus PUT] content {"resourceId":"res-1","format":"text/plain","rel":"source","storageUri":"file://uploads/notes.txt","sizeBytes":13}',
+        '[bus PUT] content {"conversationId":"c-1","turnId":"t-2","name":"Asked","format":"text/plain","sizeBytes":13}',
+        '[bus PUT] content {"madeAs":"tool-definitions","format":"application/json","sizeBytes":2}',
         '[bus GET] content {"resourceId":"res-1"}',
         '[bus GET] content {"resourceId":"res-1","stream":true}',
         '[bus GET] content {"resourceId":"res-1","checksum":"9f86"}',
         '[bus GET] content {"resourceId":"res-1","checksum":"9f86","stream":true}',
         '[bus GET] content {"resourceId":"res-1","anchoredText":true}',
         '[bus GET] content {"resourceId":"res-absent","graph":true}',
+        '[bus GET] content {"conversationId":"c-1"}',
+        '[bus GET] content {"conversationId":"c-1","runId":"run-1"}',
     ]
     # The token a clone is made with goes in the upload, and in no line.
     assert parts_of(CARRIED, captured) == []
     assert "what is uploaded" not in captured
     assert "what is added" not in captured
+    assert "what is asked" not in captured
 
 
 @pytest.mark.usefixtures("logging_the_bus")
@@ -503,11 +523,16 @@ def test_an_upload_one_of_whose_files_states_no_length_is_a_line_that_says_no_si
                 )
             )
             await transport.content.put_representation(RESOURCE, notes)
+            asked = PutMessageRequest(name="Asked", file=notes.file, format="text/plain")
+            await transport.content.put_message(ConversationId("c-1"), TurnId("t-1"), asked)
+            await transport.content.put_given_text(PutGivenTextRequest(made_as="instructions", file=notes.file))
 
     run(scenario())
     assert written(capsys) == [
         '[bus PUT] content {"name":"A name","format":"text/plain","storageUri":"file://uploads/a-name.txt"}',
         '[bus PUT] content {"resourceId":"res-1","format":"text/plain","rel":"source","storageUri":"file://uploads/notes.txt"}',
+        '[bus PUT] content {"conversationId":"c-1","turnId":"t-1","name":"Asked","format":"text/plain"}',
+        '[bus PUT] content {"madeAs":"instructions","format":"text/plain"}',
     ]
 
 

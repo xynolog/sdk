@@ -25,6 +25,7 @@ def driven(driver: str, asked: list[JsonObject]) -> list[JsonObject]:
 
 def test_the_live_driver_answers_each_operation_once_and_disposes_of_its_client_when_its_stdin_ends() -> None:
     resource: JsonObject = {"query": "resource", "resource": "res-1"}
+    conversations: JsonObject = {"query": "conversations"}
     opening: JsonObject = {"op": "open", "baseUrl": "http://127.0.0.1:1", "token": "t"}
     tagging: JsonObject = {"motivation": "tagging", "schemaId": "s1", "categories": ["claim"]}
     said = driven(
@@ -55,11 +56,17 @@ def test_the_live_driver_answers_each_operation_once_and_disposes_of_its_client_
             {"id": 23, "op": "markDelegate", "observer": "e", "resource": "res-1", "params": tagging},
             {"id": 24, "op": "markDelegate", "observer": "f", "resource": "res-1", "params": {**tagging, "tone": "scholarly"}},
             {"id": 25, "op": "yieldDelegate", "observer": "f", "params": tagging, "stallDeadlineMs": 5},
+            {"id": 26, "op": "observe", "observer": "g", "query": {**conversations, "filters": {"conversationIds": ["c-1"], "limit": 5}}},
+            {"id": 27, "op": "observe", "observer": "h", "query": {**conversations, "filters": {"madeForConversation": True}}},
+            {"id": 28, "op": "observe", "observer": "h", "query": {"query": "resources", "filters": {"madeForConversation": True}}},
+            {"id": 29, "op": "observe", "observer": "i", "query": {"query": "conversation", "conversation": "not an id"}},
+            {"id": 30, "op": "observe", "observer": "i", "query": {"query": "conversationRun", "conversation": "c-1"}},
+            {"id": 31, "op": "observe", "observer": "i", "query": {"query": "conversationRun", "conversation": "c-1", "run": "run-1"}},
         ],
     )
     assert said[0] == {"ready": True}
     answers = {line["id"]: {name: value for name, value in line.items() if name != "id"} for line in said if "id" in line}
-    assert sorted(answers, key=str) == sorted(range(1, 26), key=str)
+    assert sorted(answers, key=str) == sorted(range(1, 32), key=str)
     assert answers[1] == {"unsupported": True}
     assert answers[2] == {"misuse": "no client is open"}
     assert answers[3] == {"misuse": "this driver cannot override bogusMs"}
@@ -90,6 +97,13 @@ def test_the_live_driver_answers_each_operation_once_and_disposes_of_its_client_
     assert answers[23] == {"ok": None}
     assert "misuse" in answers[24]
     assert "misuse" in answers[25]
+    # A list takes its own filters and no other's.
+    assert answers[26] == {"ok": None}
+    assert answers[27] == {"misuse": "filters the query does not take: madeForConversation: Extra inputs are not permitted"}
+    assert answers[28] == {"ok": None}
+    assert "misuse" in answers[29]
+    assert answers[30] == {"misuse": "run must be a string"}
+    assert answers[31] == {"ok": None}
 
     emissions = [line["emission"] for line in said if "emission" in line]
     # Nothing answers at that address, so a query waits: pending is a state, and the only one there was.
@@ -121,6 +135,7 @@ def test_the_live_driver_answers_each_operation_once_and_disposes_of_its_client_
 def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transport_when_its_stdin_ends() -> None:
     uploaded: JsonObject = {"name": "n", "format": "image/png", "storageUri": "file://n.png", "bytes": ""}
     further: JsonObject = {"format": "text/plain", "rel": "source", "storageUri": "file://n.txt", "bytes": ""}
+    message: JsonObject = {"conversation": "c-1", "name": "n", "format": "text/plain", "bytes": ""}
     said = driven(
         "wire",
         [
@@ -154,11 +169,16 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
             {"id": 21, "op": "upload", **uploaded, "representations": [{**further, "instrument": "a pen"}]},
             {"id": 22, "op": "put-representation", "resource": "r1", **further, "rel": "display"},
             {"id": 23, "op": "put-representation", "resource": "not an id", **further},
+            {"id": 24, "op": "put-message", **message, "turn": "not an id"},
+            {"id": 25, "op": "put-message", **message, "turn": "t-2", "runId": "not an id"},
+            {"id": 26, "op": "put-given-text", "madeAs": "a-poem", "bytes": ""},
+            {"id": 27, "op": "conversation", "conversation": "not an id"},
+            {"id": 28, "op": "conversation-run", "conversation": "c-1"},
         ],
     )
     assert said[0] == {"ready": True}
     answers = {line["id"]: {name: value for name, value in line.items() if name != "id"} for line in said if "id" in line}
-    assert sorted(answers, key=str) == sorted(range(1, 24), key=str)
+    assert sorted(answers, key=str) == sorted(range(1, 29), key=str)
     assert answers[1] == {"unsupported": True}
     assert answers[2] == {"ok": None}
     assert answers[3] == {"misuse": "no transport is open"}
@@ -188,7 +208,12 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
         (20, "instrument: "),
         (21, "instrument: "),
         (22, "a representation: "),
-        (23, "resource is not a resource's id: "),
+        (23, "resource: "),
+        (24, "turn: "),
+        (25, "runId: "),
+        (26, "madeAs: "),
+        (27, "conversation: "),
+        (28, "run must be a string"),
     ):
         misuse = answers[malformed]["misuse"]
         assert isinstance(misuse, str)

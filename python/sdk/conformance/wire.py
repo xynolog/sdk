@@ -18,7 +18,7 @@ from collections.abc import Callable
 from contextlib import AsyncExitStack, ExitStack, aclosing
 from dataclasses import replace
 from pathlib import Path
-from typing import final
+from typing import Final, final
 
 from protocol import (
     DRIVER_TRACER,
@@ -31,6 +31,7 @@ from protocol import (
     exporting,
     failure,
     flag,
+    identifier,
     instrument_of,
     object_of,
     optional_text,
@@ -41,13 +42,13 @@ from protocol import (
     timing_of,
     transport_timing,
 )
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog.bus import request
 from xynolog.errors import TransportError
 from xynolog.events import Events
 from xynolog.http import HttpTransport, TokenRefresher
-from xynolog.identifiers import AnnotationId, InvalidIdentifier, JobId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId, TurnId
 from xynolog.model import WireModel, stated
 from xynolog.operations import OPERATIONS
 from xynolog.transport import ConnectionState, Frame, ResourceHold, byte_source_of
@@ -60,8 +61,11 @@ from xynolog.types import (
     ConformanceDriverLineProgressProgress,
     ConformanceDriverLineState,
     FrameRefusal,
+    GivenTextKind,
     ProducedBytes,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     RepresentationFields,
     ResourceOrigin,
@@ -69,12 +73,7 @@ from xynolog.types import (
 )
 from xynolog.watched import Variable
 
-
-def _resource(args: Arguments, name: str) -> ResourceId:
-    try:
-        return ResourceId(text(args, name))
-    except InvalidIdentifier as error:
-        raise Misuse(f"{name} is not a resource's id: {error}") from error
+_GIVEN_TEXT_KIND: Final = TypeAdapter[GivenTextKind](GivenTextKind)
 
 
 def _unsized(data: bytes) -> ProducedBytes:
@@ -129,25 +128,29 @@ def _representations(args: Arguments) -> list[PutRepresentationRequest]:
 
 def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
     """The upload `put`, `upload`, `upload-unsized` and `upload-held` are asked for, its display's bytes given as `source` makes them."""
+    return PutBinaryRequest(
+        name=text(args, "name"),
+        file=source(_bytes(args)),
+        format=text(args, "format"),
+        storage_uri=text(args, "storageUri"),
+        entity_types=texts(args, "entityTypes") if "entityTypes" in args else None,
+        language=optional_text(args, "language"),
+        representations=_representations(args) if "representations" in args else None,
+        source_resource_id=None if args.get("sourceResourceId") is None else identifier(args, "sourceResourceId", ResourceId),
+        source_annotation_id=None if args.get("sourceAnnotationId") is None else identifier(args, "sourceAnnotationId", AnnotationId),
+        generation_prompt=optional_text(args, "generationPrompt"),
+        originated_from=_origin(args, "originatedFrom") if "originatedFrom" in args else None,
+        instrument=instrument_of(args),
+        job_id=None if args.get("jobId") is None else identifier(args, "jobId", JobId),
+        is_draft=args.get("isDraft") is True if "isDraft" in args else None,
+    )
+
+
+def _given_text_kind(args: Arguments, name: str) -> GivenTextKind:
     try:
-        return PutBinaryRequest(
-            name=text(args, "name"),
-            file=source(_bytes(args)),
-            format=text(args, "format"),
-            storage_uri=text(args, "storageUri"),
-            entity_types=texts(args, "entityTypes") if "entityTypes" in args else None,
-            language=optional_text(args, "language"),
-            representations=_representations(args) if "representations" in args else None,
-            source_resource_id=None if args.get("sourceResourceId") is None else ResourceId(text(args, "sourceResourceId")),
-            source_annotation_id=None if args.get("sourceAnnotationId") is None else AnnotationId(text(args, "sourceAnnotationId")),
-            generation_prompt=optional_text(args, "generationPrompt"),
-            originated_from=_origin(args, "originatedFrom") if "originatedFrom" in args else None,
-            instrument=instrument_of(args),
-            job_id=None if args.get("jobId") is None else JobId(text(args, "jobId")),
-            is_draft=args.get("isDraft") is True if "isDraft" in args else None,
-        )
-    except InvalidIdentifier as error:
-        raise Misuse(f"an id the upload names is not one: {error}") from error
+        return _GIVEN_TEXT_KIND.validate_python(text(args, name))
+    except ValidationError as error:
+        raise Misuse(f"{name}: {error}") from error
 
 
 def _answered(answer: WireModel) -> JsonValue:
@@ -247,12 +250,12 @@ class Wire:
         return None
 
     async def subscribe_resource(self, _: int, args: Arguments) -> JsonValue:
-        resource = _resource(args, "resource")
+        resource = identifier(args, "resource", ResourceId)
         self._holds.setdefault(resource, []).append(self._opened().subscribe_to_resource(resource))
         return None
 
     async def release_resource(self, _: int, args: Arguments) -> JsonValue:
-        resource = _resource(args, "resource")
+        resource = identifier(args, "resource", ResourceId)
         holds = self._holds.get(resource)
         if not holds:
             raise Misuse(f"nothing holds {resource}")
@@ -272,7 +275,7 @@ class Wire:
             subscribers = await self._opened().emit(
                 text(args, "channel"),
                 object_of(args, "payload"),
-                scope=None if args.get("scope") is None else _resource(args, "scope"),
+                scope=None if args.get("scope") is None else identifier(args, "scope", ResourceId),
                 correlation_id=optional_text(args, "correlationId"),
             )
         return {} if subscribers is None else {"subscribers": subscribers}
@@ -331,26 +334,51 @@ class Wire:
         return {"resourceId": created.resource_id}
 
     async def put_representation(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().content.put_representation(_resource(args, "resource"), _representation(args)))
+        return _answered(await self._opened().content.put_representation(identifier(args, "resource", ResourceId), _representation(args)))
+
+    async def put_message(self, _: int, args: Arguments) -> JsonValue:
+        message = PutMessageRequest(
+            name=text(args, "name"),
+            file=byte_source_of(_bytes(args)),
+            format=text(args, "format"),
+            prior_turn_id=None if args.get("priorTurnId") is None else identifier(args, "priorTurnId", TurnId),
+            run_id=None if args.get("runId") is None else identifier(args, "runId", RunId),
+            instrument=instrument_of(args),
+        )
+        conversation, turn = identifier(args, "conversation", ConversationId), identifier(args, "turn", TurnId)
+        created = await self._opened().content.put_message(conversation, turn, message)
+        return {"resourceId": created.resource_id}
+
+    async def put_given_text(self, _: int, args: Arguments) -> JsonValue:
+        given = PutGivenTextRequest(made_as=_given_text_kind(args, "madeAs"), file=byte_source_of(_bytes(args)))
+        created = await self._opened().content.put_given_text(given)
+        return {"resourceId": created.resource_id}
 
     async def get(self, _: int, args: Arguments) -> JsonValue:
-        content = await self._opened().content.get_binary(_resource(args, "resource"), optional_text(args, "checksum"))
+        content = await self._opened().content.get_binary(identifier(args, "resource", ResourceId), optional_text(args, "checksum"))
         return {"contentType": content.content_type, "bytes": base64.b64encode(content.data).decode()}
 
     async def get_stream(self, _: int, args: Arguments) -> JsonValue:
-        streamed = await self._opened().content.get_binary_stream(_resource(args, "resource"), optional_text(args, "checksum"))
+        streamed = await self._opened().content.get_binary_stream(identifier(args, "resource", ResourceId), optional_text(args, "checksum"))
         async with aclosing(streamed.stream) as pieces:
             data = b"".join([piece async for piece in pieces])
         return {"contentType": streamed.content_type, "bytes": base64.b64encode(data).decode()}
 
     async def graph(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().content.get_resource_graph(_resource(args, "resource")))
+        return _answered(await self._opened().content.get_resource_graph(identifier(args, "resource", ResourceId)))
 
     async def annotations(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().content.get_annotations(_resource(args, "resource")))
+        return _answered(await self._opened().content.get_annotations(identifier(args, "resource", ResourceId)))
 
     async def anchored_text(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().content.get_anchored_text(_resource(args, "resource")))
+        return _answered(await self._opened().content.get_anchored_text(identifier(args, "resource", ResourceId)))
+
+    async def conversation(self, _: int, args: Arguments) -> JsonValue:
+        return _answered(await self._opened().content.get_conversation(identifier(args, "conversation", ConversationId)))
+
+    async def conversation_run(self, _: int, args: Arguments) -> JsonValue:
+        conversation, run = identifier(args, "conversation", ConversationId), identifier(args, "run", RunId)
+        return _answered(await self._opened().content.get_conversation_run(conversation, run))
 
     async def health(self, _: int, __: Arguments) -> JsonValue:
         return _answered(await self._opened().health_check())
@@ -362,7 +390,7 @@ class Wire:
         return _answered(await self._opened().get_current_user())
 
     async def media_token(self, _: int, args: Arguments) -> JsonValue:
-        return _answered(await self._opened().get_media_token(_resource(args, "resource")))
+        return _answered(await self._opened().get_media_token(identifier(args, "resource", ResourceId)))
 
     async def protected_resource_metadata(self, _: int, __: Arguments) -> JsonValue:
         return _answered(await self._opened().get_protected_resource_metadata())
@@ -394,11 +422,15 @@ class Wire:
             "upload-held": Operation(self.upload_held, abandonable=True),
             "resize-held": Operation(self.resize_held, in_turn=True),
             "put-representation": Operation(self.put_representation),
+            "put-message": Operation(self.put_message),
+            "put-given-text": Operation(self.put_given_text),
             "get": Operation(self.get),
             "get-stream": Operation(self.get_stream),
             "graph": Operation(self.graph),
             "annotations": Operation(self.annotations),
             "anchored-text": Operation(self.anchored_text),
+            "conversation": Operation(self.conversation),
+            "conversation-run": Operation(self.conversation_run),
             "health": Operation(self.health),
             "status": Operation(self.status),
             "current-user": Operation(self.current_user),

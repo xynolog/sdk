@@ -140,6 +140,8 @@ class GatewayServer:
         """What a read of each resource's annotations is answered."""
         self.anchored_texts: dict[str, JsonObject] = {}
         """What a read of each resource's anchored text is answered."""
+        self.conversations: dict[str, JsonObject] = {}
+        """What a read of a conversation or of a run over one is answered, by what it asks after `/conversations/`."""
         self.answers: dict[str, JsonObject] = {}
         """What each of the gateway's own operations answers, by its path."""
         self.closed_by_client = asyncio.Event()
@@ -232,6 +234,13 @@ class GatewayServer:
             return Answer(status=202, body=_JSON.dump_json({"resourceId": f"res-uploaded-{len(self.of(method, path))}"}))
         if method == "POST" and path.startswith("/resources/") and path.endswith("/representations"):
             return Answer(status=202, body=_JSON.dump_json({"representation": added(asked)}))
+        if method == "PUT" and path.startswith("/conversations/"):
+            # The turn its path names is the one it is each time it is sent.
+            return Answer(status=202, body=_JSON.dump_json({"resourceId": f"res-of-{path.rpartition('/')[2]}"}))
+        if (method, path) == ("POST", "/given-texts"):
+            return Answer(status=202, body=_JSON.dump_json({"resourceId": f"res-given-{len(self.of(method, path))}"}))
+        if method == "GET" and path.removeprefix("/conversations/") in self.conversations:
+            return Answer(body=_OBJECT.dump_json(self.conversations[path.removeprefix("/conversations/")]))
         if method == "GET" and path.startswith("/resources/"):
             resource, _, what = path.removeprefix("/resources/").partition("/")
             if what == "jsonld" and resource in self.described:

@@ -9,19 +9,33 @@ from pydantic import JsonValue
 
 from xynolog.cache import Runs
 from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId, TurnId
 from xynolog.operations import OPERATIONS
 from xynolog.refresh import CacheQuery, CacheRefreshChannel, CacheRefreshWhen
-from xynolog.testing import ContentCall, DropReply, FaultyTransport, GetAnnotations, InMemoryContent, Refuse, refuse_unscripted_operation
+from xynolog.testing import (
+    ContentCall,
+    DropReply,
+    FaultyTransport,
+    GetAnnotations,
+    GetConversation,
+    GetConversationRun,
+    InMemoryContent,
+    Refuse,
+    refuse_unscripted_operation,
+)
 from xynolog.transport import ContentTransport, Frame, Upload
 from xynolog.types import (
     AddRepresentationResponse,
     AnchoredTextAnswer,
+    Conversation,
+    ConversationRunDetail,
     CreateResourceResponse,
     GetAnnotationsResponse,
     GetResourceResponse,
     JobType,
     PutBinaryRequest,
+    PutGivenTextRequest,
+    PutMessageRequest,
     PutRepresentationRequest,
     ResourceRepresentation,
     ResourceRepresentationStream,
@@ -30,6 +44,9 @@ from xynolog.types import (
 RESOURCE, OTHER = ResourceId("res-1"), ResourceId("res-2")
 ANNOTATION, ELSEWHERE = AnnotationId("ann-1"), AnnotationId("ann-2")
 """An annotation of `RESOURCE`, and one of `OTHER`."""
+CONVERSATION, ANOTHER = ConversationId("c-1"), ConversationId("c-2")
+RUN = RunId("run-1")
+"""A run over `CONVERSATION`, and the id of one over `ANOTHER`: a run's id is its own within its conversation."""
 
 LIMITS: Final = ("gather:limits-requested", "job:limits-requested", "match:limits-requested")
 
@@ -39,6 +56,9 @@ ASKS: Final[dict[CacheQuery, tuple[str, ...]]] = {
     "annotation": ("browse:annotation-requested",),
     "events": ("browse:events-requested",),
     "referencedBy": ("gather:referenced-by-requested",),
+    "conversations": ("browse:conversations-requested",),
+    "conversation": ("getConversation",),
+    "conversationRun": ("getConversationRun",),
     "resources": ("browse:resources-requested",),
     "matchedResources": ("match:resources-requested",),
     "entityTypes": ("browse:entity-types-requested",),
@@ -64,6 +84,35 @@ def annotation(annotation_id: str, resource: str, modified: str | None = None) -
     if modified is not None:
         stated["modified"] = modified
     return stated
+
+
+_ALICE: Final[JsonObject] = {"@type": "Person", "@id": "did:web:example.org:users:alice"}
+
+
+def conversation(conversation_id: str) -> JsonObject:
+    asked: JsonObject = {
+        "turnId": "t-1",
+        "message": {"resourceId": "res-asked", "contentChecksum": "aa"},
+        "by": _ALICE,
+        "added": "2026-10-06T00:00:00.000Z",
+    }
+    return {"conversationId": conversation_id, "title": "Where the river begins", "turns": [asked], "runs": []}
+
+
+def conversation_run(conversation_id: str, run_id: str) -> JsonObject:
+    return {
+        "conversationId": conversation_id,
+        "run": {
+            "runId": run_id,
+            "answersTurnId": "t-1",
+            "given": [],
+            "shownFromTurnId": "t-1",
+            "by": _ALICE,
+            "started": "2026-10-06T00:00:00.000Z",
+            "state": "open",
+        },
+        "steps": [],
+    }
 
 
 _REACHED: Final[Mapping[str, JsonObject]] = {
@@ -102,6 +151,7 @@ _ANSWERS: Final[dict[str, JsonValue]] = {
     "browse:annotation-requested": {"annotation": annotation(ANNOTATION, RESOURCE), "resource": None, "resolvedResource": None},
     "browse:events-requested": {"events": [], "total": 0, "resourceId": RESOURCE},
     "gather:referenced-by-requested": {"referencedBy": [], "total": 0, "offset": 0, "limit": 50},
+    "browse:conversations-requested": {"conversations": [], "total": 0, "offset": 0, "limit": 100},
     "browse:resources-requested": _PAGE,
     "match:resources-requested": {**_PAGE, "matchKind": "lexical"},
     "browse:entity-types-requested": {"entityTypes": ["Person"]},
@@ -123,19 +173,25 @@ def knowing(operation: str, payload: Mapping[str, JsonValue]) -> JsonValue | Non
 
 
 def knowing_content() -> InMemoryContent:
-    """A content transport that answers the annotations of `RESOURCE` and of `OTHER`, each as `RESOURCE`'s, as often as it is asked."""
+    """A content transport that answers what a live query reads, as often as it is asked.
+
+    That is the annotations of `RESOURCE` and of `OTHER`, each as `RESOURCE`'s, and `CONVERSATION` and `ANOTHER`, each with its run.
+    """
     content = InMemoryContent()
     listed = GetAnnotationsResponse.model_validate({"annotations": [annotation(ANNOTATION, RESOURCE)], "total": 1})
     for resource in (RESOURCE, OTHER):
         content.seed_annotations(resource, listed)
+    for held in (CONVERSATION, ANOTHER):
+        content.seed_conversation(Conversation.model_validate(conversation(held)))
+        content.seed_conversation_run(ConversationRunDetail.model_validate(conversation_run(held, RUN)))
     return content
 
 
 @final
 class SilentContent(ContentTransport):
-    """A content transport that hears each read of a resource's annotations and answers none: the read waits until it is cancelled.
+    """A content transport that hears each read a live query makes and answers none: the read waits until it is cancelled.
 
-    A live query makes no other call of the content transport, and one is refused.
+    Any other call of the content transport is refused.
     """
 
     def __init__(self) -> None:
@@ -143,8 +199,13 @@ class SilentContent(ContentTransport):
 
     @property
     def calls(self) -> Sequence[ContentCall]:
-        """Every read of a resource's annotations, in order."""
+        """Every read a live query made, in order."""
         return self._calls
+
+    async def _unanswered[T](self, read: ContentCall, _: type[T]) -> T:
+        self._calls.append(read)
+        unanswered: asyncio.Future[T] = asyncio.get_running_loop().create_future()
+        return await unanswered
 
     @override
     def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
@@ -152,6 +213,14 @@ class SilentContent(ContentTransport):
 
     @override
     def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        raise AssertionError("a live query uploads nothing")
+
+    @override
+    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("a live query uploads nothing")
+
+    @override
+    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
         raise AssertionError("a live query uploads nothing")
 
     @override
@@ -168,13 +237,19 @@ class SilentContent(ContentTransport):
 
     @override
     async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
-        self._calls.append(GetAnnotations(resource_id))
-        unanswered: asyncio.Future[GetAnnotationsResponse] = asyncio.get_running_loop().create_future()
-        return await unanswered
+        return await self._unanswered(GetAnnotations(resource_id), GetAnnotationsResponse)
 
     @override
     async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
         raise AssertionError("a live query reads no anchored text")
+
+    @override
+    async def get_conversation(self, conversation_id: ConversationId) -> Conversation:
+        return await self._unanswered(GetConversation(conversation_id), Conversation)
+
+    @override
+    async def get_conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> ConversationRunDetail:
+        return await self._unanswered(GetConversationRun(conversation_id, run_id), ConversationRunDetail)
 
 
 def silent() -> FaultyTransport:
@@ -226,7 +301,10 @@ def recorded(kind: str, resource: str | None, payload: JsonObject | None = None)
 
 
 def event(trigger: CacheRefreshChannel, when: CacheRefreshWhen | None = None, *, resource: str = RESOURCE, of: str = ANNOTATION) -> Frame:
-    """An event that is `trigger`, about `resource` and its annotation `of`. The stream carries one on its resource's scope."""
+    """An event that is `trigger`, about `resource` and its annotation `of`, or about `CONVERSATION` and `RUN`.
+
+    The stream carries one of a resource on its resource's scope, and one of a conversation on none.
+    """
     scope = ResourceId(resource)
     match trigger:
         case "bus:resume-gap":
@@ -253,6 +331,10 @@ def event(trigger: CacheRefreshChannel, when: CacheRefreshWhen | None = None, *,
         case "yield:created" | "yield:updated" | "yield:cloned" | "yield:moved":
             # Heard by every client, on no scope.
             return Frame(channel=trigger, payload=recorded(trigger, resource))
+        case "yield:turn-added" | "conversation:run-started" | "conversation:run-ended":
+            return Frame(channel=trigger, payload=recorded(trigger, None, {"conversationId": CONVERSATION, "runId": RUN}))
+        case "mark:conversation-named":
+            return Frame(channel=trigger, payload=recorded(trigger, None, {"conversationId": CONVERSATION}))
         case "frame:entity-type-added" | "frame:tag-schema-added":
             return Frame(channel=trigger, payload=recorded(trigger, None))
         case _:
