@@ -118,7 +118,7 @@
     "lib/archivist_default_entity_types.ml": "3b7c243a9329703e98ffe98526560ef2e153b363ba56fc6ab460ef2b16fcbc31",
     "lib/archivist_http.ml": "dbbcf7145066dd324f1bc88a52ff6b2fd5877962841d573e21e33d503c42730d",
     "lib/archivist_layout.ml": "e59aa5f6cda745da750dd564c9f4ae0213a5c0737d5a5af31cd010b4bbcb2c30",
-    "lib/archivist_messages.ml": "1122d0c150790b0bb4eaf8499d57b991379f6a4d0f59a6a74443e8ff3f1db484",
+    "lib/archivist_messages.ml": "5844f11e63855d079bfcf5e554323ee26b4d1101de98b3345aaea52a5c1479df",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -231,7 +231,7 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "d1cba71680b536d0b5fb735c749f8f3a93652764a7dd91bf40a48deb0bf656df",
+    "lib/protocol_data.ml": "1c4991aaa1d3bbc2fce2545f46c0cedcf3b1cfaadc0239c24f51db869832e612",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
     "lib/records.ml": "a3931ee88fce79c16312721d5a32133dd9b1cb85a348d18682e0a6a8687c1a10",
@@ -255,7 +255,7 @@
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
     "lib/schema_shapes.ml": "8b0ae9e2f32abdfca892b4416dcd9bdcc64ff37f6137654c900812a8ad871e01",
-    "lib/schema_texts.ml": "2eafd0756a6428ab6ff7a94d34f499adf2855ea69a7c79ab3d47925f358e1a4f",
+    "lib/schema_texts.ml": "e42b63276adb0758d94e433b085e7251ed0bb75eab35ba595194ad26aa480793",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -268,7 +268,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "3babf50a1282d5d0726917b34c888dce978ffd7225eb4d5d9a22aff0e24225d5",
-    "lib/service_texts.ml": "424aa02f9a071d24708dc26cd97ca37c86e68bcdeda88e7cb8e5f1b7cbffff3b",
+    "lib/service_texts.ml": "c14997c4813014b741ce3529cb3b5e338ad1556b71f016983659650904282a0a",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -49132,6 +49132,74 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases",
+      "declaration": "module Annotations_svg_size_cases :\n  sig\n    type size = { width : float; height : float; }\n    val size_json :\n      size -> [> `Assoc of (string * [> `Float of float ]) list ]\n    val size_of_json : Yojson.Safe.t -> (size, Xynolog__.Fault.t) result\n    type cases_item = {\n      why : string;\n      width : string option;\n      height : string option;\n      view_box : string option;\n      size : size;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `Float of float ]) list\n             | `Null\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of (string * [> `Float of float ]) list\n                        | `Null\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.size",
+      "declaration": "type size = { width : float; height : float; }",
+      "representation": "record",
+      "fields": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.size_json",
+      "declaration": "val size_json : size -> [> `Assoc of (string * [> `Float of float ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.size_of_json",
+      "declaration": "val size_of_json : Yojson.Safe.t -> (size, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.cases_item",
+      "declaration": "type cases_item = {\n  why : string;\n  width : string option;\n  height : string option;\n  view_box : string option;\n  size : size;\n}",
+      "representation": "record",
+      "fields": [
+        "why",
+        "width",
+        "height",
+        "view_box",
+        "size"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.cases_item_json",
+      "declaration": "val cases_item_json :\n  cases_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * [> `Float of float ]) list\n         | `Null\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.cases_item_of_json",
+      "declaration": "val cases_item_of_json :\n  Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.t",
+      "declaration": "type t = { comment : string; cases : cases_item list; }",
+      "representation": "record",
+      "fields": [
+        "comment",
+        "cases"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.t_json",
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string *\n                   [> `Assoc of (string * [> `Float of float ]) list\n                    | `Null\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Annotations_svg_size_cases.t_of_json",
+      "declaration": "val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Protocol_data.Archivist_shard_cases",
       "declaration": "module Archivist_shard_cases :\n  sig\n    type cases_item = { why : string; key : string; shard : string; }\n    val cases_item_json :\n      cases_item -> [> `Assoc of (string * [> `String of string ]) list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of (string * [> `String of string ]) list ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
@@ -68462,6 +68530,11 @@
       "kind": "value",
       "path": "Xynolog.Protocol_data.annotations_region_cases",
       "declaration": "val annotations_region_cases : string -> Annotations_region_cases.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.annotations_svg_size_cases",
+      "declaration": "val annotations_svg_size_cases : string -> Annotations_svg_size_cases.t"
     },
     {
       "kind": "value",

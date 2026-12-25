@@ -59,6 +59,8 @@ interface SvgDrawingCanvasProps {
   hoverDelayMs?: number;
   /** Zoom applied by the resource renderer around this canvas. */
   zoom?: number;
+  /** The image did not load: the browser does not decode it, or was not given it. */
+  onLoadError: () => void;
 }
 
 /**
@@ -82,6 +84,7 @@ export function SvgDrawingCanvas({
   hoveredAnnotationId,
   selectedAnnotationId,
   zoom = 1,
+  onLoadError,
 }: SvgDrawingCanvasProps) {
   const { hoverDelayMs } = useHoverDelay();
   // A person may draw only while the canvas holds the image's text. The quote
@@ -93,10 +96,16 @@ export function SvgDrawingCanvas({
   const drawing = anchoredText.status === 'held' ? drawingMode : null;
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const [imageDimensions, setImageDimensions] = useState<{
+  // The image's own size: what it is shown at, and what a shape is counted in.
+  // It is kept with the resource it was read for. A renewed token makes another
+  // URL of the same image, and another resource has an image of another size.
+  const [imageSize, setImageSize] = useState<{
+    resourceUri: ResourceId;
     width: number;
     height: number;
   } | null>(null);
+  const imageDimensions =
+    imageSize?.resourceUri === resourceUri ? imageSize : null;
   const [displayDimensions, setDisplayDimensions] = useState<{
     width: number;
     height: number;
@@ -111,13 +120,17 @@ export function SvgDrawingCanvas({
   useEffect(() => {
     const img = new Image();
     img.onload = () => {
-      setImageDimensions({
+      setImageSize({
+        resourceUri,
         width: img.naturalWidth,
         height: img.naturalHeight,
       });
     };
     img.src = imageUrl;
-  }, [imageUrl]);
+    return () => {
+      img.onload = null;
+    };
+  }, [imageUrl, resourceUri]);
 
   // Update display dimensions on resize
   useEffect(() => {
@@ -401,13 +414,18 @@ export function SvgDrawingCanvas({
           anchoredText.status === 'held' ? 'false' : 'true'
         }
       >
-        {/* Image */}
+        {/* The image, given the size it has. The canvas is as wide as its
+          image, and an SVG that states a ratio and no size has no width for it
+          to take: it would be laid out 0 by 0. */}
         <img
           ref={imageRef}
           src={imageUrl}
+          width={imageDimensions?.width}
+          height={imageDimensions?.height}
           alt="Annotatable content"
           className="xynolog-svg-drawing-canvas__image"
           draggable={false}
+          onError={onLoadError}
         />
 
         {/* Overlay for annotations and drawing */}

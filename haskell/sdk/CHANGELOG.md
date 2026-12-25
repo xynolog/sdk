@@ -130,6 +130,12 @@ the coming release's, and gathers its changes as they land.
   no code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
   `DurabilityEvidenceProbeUnreachable`, as `peer-unavailable` still is: it says
   that no service is connected to answer.
+- Protocol 9068158 (protocol#282):
+  `Xynolog.ProtocolData.annotationsSvgSizeCases` reads Protocol's new
+  `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a
+  region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK draws no
+  region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO
+  are viewed and annotated as PNG is changes nothing the SDK does.
 
 ## 0.8.4
 

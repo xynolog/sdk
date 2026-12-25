@@ -7,7 +7,7 @@ The `@xynolog/react-ui` package provides **two rendering pipelines** for display
 - **AnnotateView** (curation mode): CodeMirror-based editor with decorations and widgets
 - **BrowseView** (browse mode): ReactMarkdown with DOM Range overlay for annotations
 
-Both support text, image (SVG), and PDF content via MIME-type routing.
+Both show text, images and PDFs. Which viewer a type gets is the media-type registry's `render` (`@xynolog/core`), never its name.
 
 ## Dual Rendering Architecture
 
@@ -32,16 +32,16 @@ Both support text, image (SVG), and PDF content via MIME-type routing.
 ResourceViewer
 ├── AnnotateView (curation mode)
 │   ├── AnnotateToolbar (motivation/click/shape selection)
-│   └── Content area (MIME-routed):
-│       ├── CodeMirrorRenderer (text/*)
-│       ├── PdfAnnotationCanvas (application/pdf)
-│       └── SvgDrawingCanvas (image/*)
+│   └── Content area (routed by the registry's `render`):
+│       ├── CodeMirrorRenderer (`text`)
+│       ├── PdfAnnotationCanvas (`pdf`)
+│       └── SvgDrawingCanvas (`image`)
 └── BrowseView (browse mode)
     ├── AnnotateToolbar (click action only)
-    └── Content area (MIME-routed):
-        ├── MemoizedMarkdown + DOM overlay (text/*)
-        ├── PdfAnnotationCanvas (application/pdf)
-        └── ImageViewer + SvgDrawingCanvas (image/*)
+    └── Content area (routed by the registry's `render`):
+        ├── MemoizedMarkdown + DOM overlay (`text`)
+        ├── PdfAnnotationCanvas (`pdf`)
+        └── SvgDrawingCanvas, read-only (`image`)
 ```
 
 ## Key Components
@@ -52,7 +52,7 @@ ResourceViewer
 
 **Responsibilities**:
 
-- Routes to appropriate viewer based on MIME type category (`text`, `image`, `unsupported`)
+- Mounts the viewer the registry's `render` names (`text`, `image`, `pdf`)
 - Manages text selection for annotation creation: CodeMirror's `posAtDOM()` gives each end's position in the editor's document, and `documentPositions()` its offset into the content
 - Emits `mark:requested` events with dual selectors (`TextPositionSelector` + `TextQuoteSelector`)
 - Subscribes to toolbar events and hover events via `useEventSubscriptions`
@@ -71,6 +71,26 @@ ResourceViewer
 - Builds source→rendered position map, text node index, resolves annotation ranges, and applies highlights
 - Handles hover via delegated events and a `createHoverDwell` with configurable delay
 - Emits `browse:click` and `beckon:hover` events
+
+### What cannot be shown
+
+A type with no viewer, one the registry does not have, and content that does not load get the same from both views: the type and its download, and no toolbar.
+
+The registry says which viewer a type gets, not that every browser decodes every file of it: Chrome shows no TIFF. So both views give their renderer an `onLoadError`, which it calls when its content does not load. The failure is that content's alone (`useLoadError`): a media URL is made anew each time its token is renewed, and the new one is tried, since a refused token fails a load too. `PdfAnnotationCanvas` shows its own error, and does not call it.
+
+### SvgDrawingCanvas
+
+**Location**: `src/components/image-annotation/SvgDrawingCanvas.tsx`
+
+Shows a picture at the size the browser says it has (`naturalWidth` and `naturalHeight`), shrunk to its pane where that is narrower, and counts a shape drawn on it in the browser's size. It works out no size itself.
+
+Protocol's `contract/W3C-SELECTORS.md` says which pixels a region of a picture counts. A browser's size is another in these cases, so a region drawn there lies elsewhere in a reader that follows the contract:
+
+| Picture | The contract | The browser |
+|---|---|---|
+| An SVG with a `viewBox` and no size, less than twice as wide as it is high | 150 high: a square one is 150 by 150 | Firefox makes it 300 wide: 300 by 300 ([bug 2007965](https://bugzilla.mozilla.org/show_bug.cgi?id=2007965)) |
+| A WebP with an orientation tag | Turned as the tag says | Chrome does not turn it |
+| A JPEG whose EXIF size and resolution agree | The pixels it holds | Chrome and Safari scale it by the resolution |
 
 ### CodeMirrorRenderer
 

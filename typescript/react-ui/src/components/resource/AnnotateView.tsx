@@ -22,6 +22,7 @@ import {
 import { translationSourceOf } from '../../lib/translation-source';
 import { EditorView } from '@codemirror/view';
 import { HOVER_DELAY_MS, type XynologSession } from '@xynolog/sdk';
+import { useLoadError } from '../../hooks/useLoadError';
 import { useSessionEventSubscriptions } from '../../hooks/useSessionEventSubscriptions';
 import { scrollAnnotationIntoView } from '../../lib/scroll-utils';
 import {
@@ -111,6 +112,7 @@ function AnnotateViewBody({
   const contentRef = useRef<HTMLDivElement>(null);
 
   const render = renderModeOf(mimeType);
+  const { failed, onLoadError } = useLoadError(content);
 
   // The content's conversions, made once for a content: an offset counts its
   // code points, and a selection is found at a position in the editor's
@@ -310,9 +312,10 @@ function AnnotateViewBody({
   // registry miss — both read as 'none' above — and the browse side answers
   // them the same way, with its own no-preview fallback. Annotating a type
   // nothing here can render is not harmless, so the toolbar is deliberately
-  // absent in this branch. Nor does a resource with no display get one, and
-  // there is nothing of it to download.
-  if (mimeType === undefined || !Renderer) {
+  // absent in this branch. Nor does content its renderer could not show get
+  // one, nor a resource with no display, and of that there is nothing to
+  // download.
+  if (mimeType === undefined || !Renderer || failed) {
     return (
       <div
         ref={containerRef}
@@ -366,6 +369,7 @@ function AnnotateViewBody({
             selectedMotivation={selectedMotivation}
             hoveredAnnotationId={hoveredAnnotationId}
             hoverDelayMs={hoverDelayMs}
+            onLoadError={onLoadError}
             sparkleAnnotationIds={sparkleAnnotationIds}
             scrollToAnnotationId={scrollToAnnotationId}
             showLineNumbers={showLineNumbers}

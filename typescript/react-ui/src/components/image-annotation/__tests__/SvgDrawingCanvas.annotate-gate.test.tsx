@@ -56,6 +56,7 @@ function mount(
       drawingMode="rectangle"
       selectedMotivation="highlighting"
       session={session}
+      onLoadError={vi.fn()}
     />,
   );
   return { request };
@@ -199,6 +200,7 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
         drawingMode={null}
         selectedMotivation={null}
         session={session}
+        onLoadError={vi.fn()}
       />,
     );
 
@@ -218,6 +220,7 @@ describe('SvgDrawingCanvas — annotating waits for the text', () => {
         resourceUri={IMAGE}
         drawingMode="rectangle"
         selectedMotivation="highlighting"
+        onLoadError={vi.fn()}
       />,
     );
 

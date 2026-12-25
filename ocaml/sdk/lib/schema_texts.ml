@@ -181,18 +181,18 @@ let gateway_openapi =
    that `representationFields` describes: a drawing beside its picture. Each \
    is added as `POST /resources/{id}/representations` adds a file, by the same \
    rules, and the upload is answered once all of them are recorded. One that \
-   is refused refuses the upload whole, before anything is stored or \
-   recorded.\\n\\n**A key.** Every upload carries an `Idempotency-Key`: the \
-   uploader's name for it, a new one for each upload and the same on every \
-   attempt at it. The gateway passes it to the Archivist with the upload, \
-   which holds it as long as the resource it made. An upload with a key the \
-   Archivist holds makes no new resource. With the display's fields and bytes \
-   the key was first sent with, it is answered with that resource's id, once \
-   each further file it carries that the resource does not hold is added; with \
-   others, it is refused 422. One that arrives while the first is still being \
-   recorded waits for it. A key is its uploader's: another principal's key of \
-   the same text is another key.\\n\\nBytes travel on this HTTP request, never \
-   on the \
+   is refused, or cannot be stored, refuses the upload whole: no file of it is \
+   kept, and nothing is recorded.\\n\\n**A key.** Every upload carries an \
+   `Idempotency-Key`: the uploader's name for it, a new one for each upload \
+   and the same on every attempt at it. The gateway passes it to the Archivist \
+   with the upload, which holds it as long as the resource it made. An upload \
+   with a key the Archivist holds makes no new resource. With the display's \
+   fields and bytes the key was first sent with, it is answered with that \
+   resource's id, once each further file it carries that the resource does not \
+   hold is added; with others, it is refused 422. One that arrives while the \
+   first is still being recorded waits for it. A key is its uploader's: \
+   another principal's key of the same text is another key.\\n\\nBytes travel \
+   on this HTTP request, never on the \
    bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's own name for this upload: a new one for each upload, and the \
    same on every attempt at it, whether its credential was renewed or not. The \
@@ -208,15 +208,19 @@ let gateway_openapi =
    may be added at; or the upload carries no `Idempotency-Key`, or one that is \
    not 1 to 255 characters. The message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"A \
-   `representation` part's `storageUri` is where another file is, or where \
-   another of this upload is to be. Nothing is stored or recorded. \
+   `representation` part's `storageUri` is where another file is, where a \
+   resource holds one that is gone, or where another of this upload is to be. \
+   Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an upload the Archivist recorded with other fields \
    or other bytes of the display: a key used for two different uploads. \
    Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
-   knowledge base refused to record the resource; the message says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentation\",\"summary\":\"Get \
+   knowledge base could not store a file of the upload, or record the resource \
+   or a further file; the message says why. A resource recorded without a \
+   further file gets it when the upload is sent again under its key, unless \
+   the file's place is taken by \
+   then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentation\",\"summary\":\"Get \
    a resource's stored representation (the pipe)\",\"description\":\"Returns \
    the bytes of the resource's display, verbatim, with the stored media type \
    in Content-Type (`application/octet-stream` when the stored metadata \
@@ -282,8 +286,9 @@ let gateway_openapi =
    not found`: the knowledge base has no such resource, or the path's `{id}` \
    is not a `ResourceId` and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
-   file is at `storageUri`, of this resource, of another or of none. An \
-   addition replaces no file. Nothing is stored or recorded. \
+   file is at `storageUri`, of this resource, of another or of none, or a \
+   resource holds one there that is gone. An addition replaces no file. \
+   Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
    knowledge base could not store or record the representation; the message \
    says \
@@ -2623,8 +2628,9 @@ let gateway_openapi =
    registry \
    has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/components/schemas/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
    the file goes in the working tree (file://...). No part of its path begins \
-   with a `.`, and no other file is there, whether a resource holds it or \
-   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   with a `.`, unless it is `.` alone. No other file is there, and no resource \
+   holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
    language tag (e.g., en, \
    es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
    for yield:representation-removed domain \
@@ -2942,7 +2948,7 @@ let gateway_openapi =
    working tree, as its display or as another of its representations. Written \
    as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
-   one URI of a place in the working tree: `file://` and its path from the \
+   one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
    however the record spells \
    it.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
@@ -3383,14 +3389,16 @@ let archivist_openapi =
    The Archivist stores the bytes at `storageUri`, outside git, and records \
    the resource \226\128\148 as a clone of the token's source when the upload \
    carries `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
-   `representation` part is then added to it as `POST \
-   /resources/{id}/representations` adds a file. It answers once all of them \
-   are recorded. An upload whose `Idempotency-Key` the Archivist holds for the \
-   same principal makes no new resource: with the same fields and bytes of the \
-   display it is answered with the resource that key made, once each further \
-   file it carries that the resource does not hold is added, and with others \
-   it is refused 422. One that arrives while the first is still being recorded \
-   waits for it. The Archivist holds a key as long as the resource it \
+   `representation` part is stored before the resource is recorded, and \
+   recorded after it, by the rules `POST /resources/{id}/representations` adds \
+   a file by. One that is refused, or cannot be stored, refuses the upload \
+   whole. The Archivist answers once every file is recorded. An upload whose \
+   `Idempotency-Key` the Archivist holds for the same principal makes no new \
+   resource: with the same fields and bytes of the display it is answered with \
+   the resource that key made, once each further file it carries that the \
+   resource does not hold is added, and with others it is refused 422. One \
+   that arrives while the first is still being recorded waits for it. The \
+   Archivist holds a key as long as the resource it \
    made.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    DID of the caller the gateway verified. The record attributes the resource \
    to it. Believed because only a service account can call this \
@@ -3410,15 +3418,18 @@ let archivist_openapi =
    part, or gives one a place no file may be added at. The message names what \
    is wrong. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"A \
-   `representation` part's `storageUri` is where another file is, or where \
-   another of this upload is to be. Nothing is stored or \
+   `representation` part's `storageUri` is where another file is, where a \
+   resource holds one that is gone, or where another of this upload is to be. \
+   Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names a resource its principal recorded from other fields \
    or other bytes of the display. Nothing is stored or \
-   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
-   bytes could not be stored, or the record refused the resource; the message \
-   says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"A \
+   file could not be stored, or the record refused the resource or a further \
+   file; the message says why. A resource recorded without a further file gets \
+   it when the upload is sent again under its key, unless the file's place is \
+   taken by \
+   then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
    resource's bytes\",\"description\":\"The bytes of the resource's display, \
    or of the representation `checksum` names, streamed, with the media type \
    the record \
@@ -3469,8 +3480,9 @@ let archivist_openapi =
    record holds no such resource, or the path's `{id}` is not a `ResourceId` \
    and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
-   file is at `storageUri`: one of this resource or of another, or one of the \
-   working tree's that the record does not hold. Nothing is stored or \
+   file is at `storageUri`, one of the working tree's that the record does not \
+   hold among them, or a resource, this one or another, holds one there that \
+   is gone. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
    bytes could not be stored, or the representation recorded; the message says \
    why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"A \
@@ -3975,8 +3987,9 @@ let archivist_openapi =
    registry \
    has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/components/schemas/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
    the file goes in the working tree (file://...). No part of its path begins \
-   with a `.`, and no other file is there, whether a resource holds it or \
-   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   with a `.`, unless it is `.` alone. No other file is there, and no resource \
+   holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
    language tag (e.g., en, \
    es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
    Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
@@ -6768,8 +6781,9 @@ let service_schemas =
    registry \
    has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/definitions/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
    the file goes in the working tree (file://...). No part of its path begins \
-   with a `.`, and no other file is there, whether a resource holds it or \
-   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   with a `.`, unless it is `.` alone. No other file is there, and no resource \
+   holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
    language tag (e.g., en, \
    es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
    Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
@@ -7188,7 +7202,7 @@ let service_schemas =
    working tree, as its display or as another of its representations. Written \
    as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
-   one URI of a place in the working tree: `file://` and its path from the \
+   one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
    however the record spells \
    it.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \

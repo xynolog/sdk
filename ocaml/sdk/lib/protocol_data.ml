@@ -1715,6 +1715,109 @@ module Annotations_region_cases = struct
     | _ -> malformed ""
 end
 
+module Annotations_svg_size_cases = struct
+  type size = { width : float; height : float }
+
+  let size_json (r : size) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("width", (fun f -> `Float f) r.width);
+           Option.Some ("height", (fun f -> `Float f) r.height);
+         ])
+
+  let size_of_json : Yojson.Safe.t -> (size, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "width"; "height" ] members in
+        let* v_width = required float "width" members in
+        let* v_height = required float "height" members in
+        Ok ({ width = v_width; height = v_height } : size)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    width : string option;
+    height : string option;
+    view_box : string option;
+    size : size;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "width",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.width );
+           Option.Some
+             ( "height",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.height );
+           Option.Some
+             ( "viewBox",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.view_box );
+           Option.Some ("size", size_json r.size);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "width"; "height"; "viewBox"; "size" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_width = required (nullable string) "width" members in
+        let* v_height = required (nullable string) "height" members in
+        let* v_view_box = required (nullable string) "viewBox" members in
+        let* v_size = required (record size_of_json) "size" members in
+        Ok
+          ({
+             why = v_why;
+             width = v_width;
+             height = v_height;
+             view_box = v_view_box;
+             size = v_size;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Archivist_shard_cases = struct
   type cases_item = { why : string; key : string; shard : string }
 
@@ -30171,6 +30274,10 @@ let annotations_region_cases root =
   Printed_tree.decoded root "specs/src/annotations/region-cases.json"
     Annotations_region_cases.t_of_json
 
+let annotations_svg_size_cases root =
+  Printed_tree.decoded root "specs/src/annotations/svg-size-cases.json"
+    Annotations_svg_size_cases.t_of_json
+
 let archivist_default_entity_types root =
   Printed_tree.decoded root "specs/src/archivist/default-entity-types.json"
     Archivist_default_entity_types.t_of_json
@@ -30687,6 +30794,15 @@ let tables : table list =
       stated =
         (fun root ->
           Printed_tree.json root "specs/src/annotations/region-cases.json");
+    };
+    {
+      path = "specs/src/annotations/svg-size-cases.json";
+      read =
+        (fun root ->
+          Annotations_svg_size_cases.t_json (annotations_svg_size_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/annotations/svg-size-cases.json");
     };
     {
       path = "specs/src/archivist/default-entity-types.json";
@@ -31572,6 +31688,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnnotationsReaderCases.json";
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json";
     "https://xynolog.org/protocol/AnnotationsRegionCases.json";
+    "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json";
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json";
     "https://xynolog.org/protocol/AnchoredTextEntries.json";
     "https://xynolog.org/protocol/AnchoredTextEntry.json";
@@ -32256,6 +32373,8 @@ let schema root id =
         "specs/src/annotations/AnnotationsReconcileCases.json"
     | "https://xynolog.org/protocol/AnnotationsRegionCases.json" ->
         "specs/src/annotations/AnnotationsRegionCases.json"
+    | "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" ->
+        "specs/src/annotations/AnnotationsSvgSizeCases.json"
     | "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json" ->
         "specs/src/archivist/AnchoredTextDeclinedEntry.json"
     | "https://xynolog.org/protocol/AnchoredTextEntries.json" ->

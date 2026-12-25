@@ -74,7 +74,7 @@ public static class ServiceTexts
     /// <summary>A storage URI that does not begin `file://`: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriScheme(string uri) => global::System.String.Concat("Invalid storage URI (must start with file://): ", uri);
 
-    /// <summary>A storage URI naming a place outside the working tree: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
+    /// <summary>A storage URI that names the working tree's root, or has a `..` part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriOutside(string uri) => global::System.String.Concat("Invalid storage URI (must name a file inside the working tree): ", uri);
 
     /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
@@ -170,7 +170,7 @@ public static class ServiceTexts
     /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
     public static string ArchivistMessagesHttpUploadKeyReused() => "This Idempotency-Key names a resource recorded from other fields or other bytes";
 
-    /// <summary>Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
+    /// <summary>A display whose `storageUri` names no place in the working tree, bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
     public static string ArchivistMessagesHttpUploadRefused(string refusal) => refusal;
 
     /// <summary>A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/19/error.</summary>
@@ -185,25 +185,25 @@ public static class ServiceTexts
     /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/22/error.</summary>
     public static string ArchivistMessagesHttpRepresentationNoResource() => "Resource not found";
 
-    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
+    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
     public static string ArchivistMessagesHttpRepresentationRefused(string refusal) => refusal;
 
     /// <summary>A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/24/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
+    /// <summary>A `representation` part's `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceHidden(string uri) => global::System.String.Concat("Invalid storage URI (must not name a hidden file or directory): ", uri);
 
-    /// <summary>A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
+    /// <summary>A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
     /// <summary>A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/27/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
+    /// <summary>A `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceHidden(string uri) => global::System.String.Concat("Invalid storage URI (must not name a hidden file or directory): ", uri);
 
-    /// <summary>A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
+    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>

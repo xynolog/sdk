@@ -12,7 +12,7 @@ import xynolog.identifiers.ResourceId
 @Generated
 @Serializable
 public data class StorageUriEntry(
-    /** The one URI of a place in the working tree: `file://` and its path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it. */
+    /** The one URI of a path in the working tree: `file://` and the path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it. */
     public val uri: String,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,

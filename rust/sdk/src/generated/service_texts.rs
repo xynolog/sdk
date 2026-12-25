@@ -281,7 +281,7 @@ pub fn archivist_messages_refusals_storage_uri_scheme(uri: &str) -> String {
     ["Invalid storage URI (must start with file://): ", uri].concat()
 }
 
-/// A storage URI naming a place outside the working tree: `{uri}` is the URI.
+/// A storage URI that names the working tree's root, or has a `..` part: `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/12/message.
 pub fn archivist_messages_refusals_storage_uri_outside(uri: &str) -> String {
@@ -541,7 +541,7 @@ pub fn archivist_messages_http_upload_key_reused() -> String {
     .concat()
 }
 
-/// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
+/// A display whose `storageUri` names no place in the working tree, bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/18/error.
 pub fn archivist_messages_http_upload_refused(refusal: &str) -> String {
@@ -580,7 +580,7 @@ pub fn archivist_messages_http_representation_no_resource() -> String {
     "Resource not found".to_owned()
 }
 
-/// Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
+/// Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/23/error.
 pub fn archivist_messages_http_representation_refused(refusal: &str) -> String {
@@ -594,7 +594,7 @@ pub fn archivist_messages_http_upload_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
-/// A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.
+/// A `representation` part's `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/25/error.
 pub fn archivist_messages_http_upload_place_hidden(uri: &str) -> String {
@@ -605,7 +605,7 @@ pub fn archivist_messages_http_upload_place_hidden(uri: &str) -> String {
     .concat()
 }
 
-/// A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
+/// A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/26/error.
 pub fn archivist_messages_http_upload_place_taken(uri: &str) -> String {
@@ -619,7 +619,7 @@ pub fn archivist_messages_http_representation_place_invalid(refusal: &str) -> St
     [refusal].concat()
 }
 
-/// A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.
+/// A `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/28/error.
 pub fn archivist_messages_http_representation_place_hidden(uri: &str) -> String {
@@ -630,7 +630,7 @@ pub fn archivist_messages_http_representation_place_hidden(uri: &str) -> String 
     .concat()
 }
 
-/// A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
+/// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/29/error.
 pub fn archivist_messages_http_representation_place_taken(uri: &str) -> String {

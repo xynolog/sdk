@@ -650,10 +650,12 @@ export function ResourceComposePage({
                           Preview:
                         </p>
                         <div className="xynolog-form__image-preview-container">
+                          {/* Not every browser decodes every picture. */}
                           <img
                             src={filePreviewUrl}
                             alt="Upload preview"
                             className="xynolog-form__image-preview-img"
+                            onError={() => setFilePreviewUrl(null)}
                           />
                         </div>
                       </div>

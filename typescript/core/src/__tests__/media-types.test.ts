@@ -183,6 +183,8 @@ describe('media-types registry', () => {
       expect(MEDIA_TYPES['application/pdf'].anchoring).toBe('spatial');
       expect(MEDIA_TYPES['image/png'].anchoring).toBe('spatial');
       expect(MEDIA_TYPES['image/jpeg'].anchoring).toBe('spatial');
+      expect(MEDIA_TYPES['image/svg+xml'].anchoring).toBe('spatial');
+      expect(MEDIA_TYPES['image/tiff'].anchoring).toBe('spatial');
     });
 
     it('groups text annotation types together', () => {
@@ -192,13 +194,12 @@ describe('media-types registry', () => {
 
     it('leaves storage-tier types unannotatable', () => {
       expect(MEDIA_TYPES['application/zip'].anchoring).toBe('none');
-      expect(MEDIA_TYPES['image/gif'].anchoring).toBe('none');
       expect(MEDIA_TYPES['text/csv'].anchoring).toBe('none');
     });
   });
 
   describe('the rows that carry annotations', () => {
-    it('are exactly the seven with an anchoring model', () => {
+    it('are exactly the thirteen with an anchoring model', () => {
       expect(
         Object.entries(MEDIA_TYPES)
           .filter(([, caps]) => caps.anchoring !== 'none')
@@ -211,6 +212,12 @@ describe('media-types registry', () => {
         'image/png',
         'image/jpeg',
         'application/pdf',
+        'image/gif',
+        'image/webp',
+        'image/svg+xml',
+        'image/bmp',
+        'image/tiff',
+        'image/x-icon',
       ]);
     });
   });

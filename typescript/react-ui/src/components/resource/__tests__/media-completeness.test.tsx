@@ -16,7 +16,7 @@ import {
 } from '../../../test-utils';
 import '@testing-library/jest-dom';
 import type { XynologSession } from '@xynolog/sdk';
-import { EventBus } from '@xynolog/core';
+import { EventBus, MEDIA_TYPES } from '@xynolog/core';
 import type { ResourceId, ResourceDescriptor } from '@xynolog/core';
 import { ResourceViewer } from '../ResourceViewer';
 
@@ -104,11 +104,12 @@ describe('media-completeness sweep — one component, all types, inline, default
     },
   );
 
-  it('image/png renders via the image default', () => {
-    const { container } = mount(
-      'image/png',
-      'https://media.test/img.png?token=t',
-    );
+  it.each(
+    Object.entries(MEDIA_TYPES)
+      .filter(([, caps]) => caps.render === 'image')
+      .map(([type]) => type),
+  )('%s renders via the image default', (mt) => {
+    const { container } = mount(mt, 'https://media.test/res-1?token=t');
     expect(
       container.querySelector('.xynolog-browse-view[data-mime-type="image"]'),
     ).toBeInTheDocument();
