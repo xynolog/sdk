@@ -310,6 +310,13 @@ let field ?(doc = []) ?(attrs = []) ?(vis = Pub) name ty =
 let variant ?(doc = []) ?(attrs = []) ?body name =
   { v_doc = doc; v_attrs = attrs; v_name = name; body }
 
+(* What a function of [params] states where they are more than clippy lets one
+   take: each is what Protocol says its caller gives. *)
+let many_arguments params =
+  if List.length params > 7 then
+    [ List ([ "allow" ], [ Word [ "clippy"; "too_many_arguments" ] ]) ]
+  else []
+
 let fn_ ?(doc = []) ?(attrs = []) ?(vis = Private) ?(const = false)
     ?(generics = []) ?(params = []) ?ret name body =
   {
