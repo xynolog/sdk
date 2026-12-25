@@ -3,8 +3,11 @@ import { map, firstValueFrom, filter, BehaviorSubject } from 'rxjs';
 import {
   ContentFormat,
   EventBus,
+  conversationId,
   resourceId,
   annotationId,
+  runId,
+  turnId,
   userId,
   DEFAULT_CLIENT_TIMING,
   Bus,
@@ -21,6 +24,10 @@ import type {
 import type { Annotation } from '@xynolog/core';
 import type { ResourceDescriptor } from '@xynolog/core';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
+import {
+  mockConversation,
+  mockConversationRun,
+} from '../../__tests__/fixtures/conversation';
 import { madeBy } from '../../__tests__/fixtures/made-by';
 import { keptPersister } from '../../cache-persister';
 import { TestStorage } from '../../session/__tests__/test-storage-helpers';
@@ -171,6 +178,8 @@ function makeContent(): IContentTransport {
   return {
     putBinary: vi.fn(),
     putRepresentation: vi.fn(),
+    putMessage: vi.fn(),
+    putGivenText: vi.fn(),
     getBinary: vi.fn().mockResolvedValue({
       data: new Uint8Array(),
       contentType: 'text/plain',
@@ -184,6 +193,8 @@ function makeContent(): IContentTransport {
       .fn()
       .mockResolvedValue({ annotations: [mockAnnotation('ann-1')], total: 1 }),
     getAnchoredText: vi.fn(),
+    getConversation: vi.fn(),
+    getConversationRun: vi.fn(),
     dispose: vi.fn(),
   };
 }
@@ -304,6 +315,99 @@ describe('Browse', () => {
 
       await firstDefined(browse.resources({ entityType: 'Place' }));
       expect(emitSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks for those made for a conversation, or for none of them, as its filters say', async () => {
+      await firstDefined(browse.resources({ madeForConversation: true }));
+      await firstDefined(browse.resources({ madeForConversation: false }));
+      expect(emitSpy.mock.calls.map(([, asked]) => asked)).toEqual([
+        { madeForConversation: true },
+        { madeForConversation: false },
+      ]);
+    });
+  });
+
+  // ── Conversations ─────────────────────────────────────────────────────
+
+  describe('a conversation and its runs', () => {
+    const TALK = conversationId('c-1');
+    const OTHER = conversationId('c-2');
+    const RUN = runId('run-1');
+    const event = <Type extends string, Payload>(
+      type: Type,
+      payload: Payload,
+    ) => ({
+      ...STORED,
+      type,
+      payload: { conversationId: TALK, ...payload },
+    });
+    /** What was read since it was last asked. */
+    const readAgain = (): string[] => {
+      const read = [
+        ...vi
+          .mocked(content.getConversation)
+          .mock.calls.map(([of]) => String(of)),
+        ...vi
+          .mocked(content.getConversationRun)
+          .mock.calls.map(([of, run]) => `${of}/${run}`),
+      ];
+      vi.mocked(content.getConversation).mockClear();
+      vi.mocked(content.getConversationRun).mockClear();
+      return read;
+    };
+
+    beforeEach(async () => {
+      vi.mocked(content.getConversation).mockImplementation(async (of) =>
+        mockConversation(of),
+      );
+      vi.mocked(content.getConversationRun).mockImplementation(
+        async (of, run) => mockConversationRun(of, run),
+      );
+      await firstDefined(browse.conversation(TALK));
+      await firstDefined(browse.conversation(OTHER));
+      for (const [of, run] of [
+        [TALK, 'run-1'],
+        [TALK, 'run-2'],
+        [OTHER, 'run-1'],
+      ] as const)
+        await firstDefined(browse.conversationRun(of, runId(run)));
+      expect(readAgain()).toEqual([
+        'c-1',
+        'c-2',
+        'c-1/run-1',
+        'c-1/run-2',
+        'c-2/run-1',
+      ]);
+    });
+
+    it('are read once each, from the content transport and not the bus', async () => {
+      expect(await firstDefined(browse.conversation(TALK))).toEqual(
+        mockConversation('c-1'),
+      );
+      expect(await firstDefined(browse.conversationRun(TALK, RUN))).toEqual(
+        mockConversationRun('c-1', 'run-1'),
+      );
+      expect(readAgain()).toEqual([]);
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('an event that names a run has that run read again, and no other of its conversation', () => {
+      eventBus.emit(
+        'conversation:run-ended',
+        event('conversation:run-ended', { runId: RUN, outcome: 'stopped' }),
+      );
+      expect(readAgain()).toEqual(['c-1', 'c-1/run-1']);
+    });
+
+    it('a turn no run made has every run held of its conversation read again', () => {
+      eventBus.emit(
+        'yield:turn-added',
+        event('yield:turn-added', {
+          turnId: turnId('t-2'),
+          message: { resourceId: RID, contentChecksum: 'sha256-test' },
+        }),
+      );
+      expect(readAgain()).toEqual(['c-1', 'c-1/run-1', 'c-1/run-2']);
     });
   });
 

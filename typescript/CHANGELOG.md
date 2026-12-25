@@ -121,6 +121,40 @@ the coming release's, and gathers its changes as they land.
 - `service-texts` gains a function for the path of a directory that the
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `yield.message` uploads one as a turn, `yield.turn` makes a
+  resource the knowledge base has a turn, and `mark.nameConversation` names
+  the conversation. Their ids are kinds of their own, `ConversationId`,
+  `TurnId`, `RunId` and `CallId`, and the caller makes them.
+- `client.conversation`, a `ConversationNamespace`: what is recorded of a model
+  run over a conversation (protocol#303). `startRun` says what the model is
+  given and shown, `callTools` each tool it calls, with its arguments, a
+  `ToolArguments` of any JSON, `returnTool` what came of one, and `endRun` that
+  the run ended with no answer. `yield.givenText` keeps a text a model is
+  given, its instructions or the definitions of its tools: the same text is one
+  resource.
+- `browse.conversations`, `browse.conversation` and `browse.conversationRun`:
+  live queries of the conversations a knowledge base has, of one, as a
+  `Conversation`, and of one run over it, as a `ConversationRunDetail`
+  (protocol#303). They are asked again when a turn is added, a conversation is
+  named, and a run starts or ends.
+- A `ResourceDescriptor` and a `ResourceCreatedPayload` have `madeAs`, which
+  says that a resource was made as a `message`, as `instructions` or as
+  `tool-definitions`, and `browse.resources` takes `madeForConversation`, which
+  admits those alone, or none of them (protocol#303).
+- Each of `gatewayRoutes` says whether it takes an `Idempotency-Key`, as
+  `keyed`, and `givenTextFormats` is the media type of each text a model is
+  given. `repeatable` says whether a request can be sent again without a second
+  effect.
+- `inMemoryContent` keeps a message and a given text as resources, and gives a
+  conversation and a run as its `seedConversation` and `seedConversationRun`
+  stored them: it is an `InMemoryContent`.
+- `@xynolog/react-ui`'s `ReferencesPanel` lists a conversation a resource is
+  part of by its title, beside the annotations that refer to it, and links to no
+  page for it. The history says of each event of a conversation that it is one.
+- The sdk conformance drivers take `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observe the three queries.
 
 ### Changed
 
@@ -315,6 +349,21 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the Archivist's `getResourceEvents` is at
   `GET /events/resources/{resourceId}`, where it was at
   `GET /events/{resourceId}` (protocol#296).
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): the `referencedBy` of a `GetReferencedByResponse` is of
+  `IncomingReference`s, each an `AnnotationReference`, which takes the place of
+  `GetReferencedByResponseReferencedByItem`, or a `ConversationReference`. Each says
+  which it is by its `kind`, and a reply whose references have none is refused.
+- **Breaking:** the interface `IContentTransport` has `putMessage`,
+  `putGivenText`, `getConversation` and `getConversationRun`, and
+  `BrowseNamespace`, `MarkNamespace` and `YieldNamespace` have the methods
+  above, which a class of a caller's own that implements one must have too. A
+  `switch` that must name each `CacheQuery` or `PersistedEventType` needs a case
+  for the new ones.
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other; a text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential.
 - Of the functions of `service-texts`, `archivistLayoutStreamsResourcePath`
   takes the place of `archivistLayoutEventStreamPath`,
   `archivistMessagesHttpResourceEventsBadRequest` that of
@@ -752,7 +801,7 @@ the coming release's, and gathers its changes as they land.
   `x-xynolog-codes` rows hold each code to it.
 - `CONTROL_SERVICE_GROUPS` (`@xynolog/core`), Protocol's
   `control/service-groups.json`: the group each service role is in, as `xynolog
-  status` shows them together and `--group` starts and stops them, each group's
+status` shows them together and `--group` starts and stops them, each group's
   roles in the order status reads them.
 - `binaryText` and `binaryOf` (`@xynolog/core`): a `Binary`'s text in JSON, the
   standard base64 of its bytes, padded, as Protocol's `json/binary-cases.json`

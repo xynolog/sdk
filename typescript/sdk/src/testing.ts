@@ -24,16 +24,24 @@ import type {
   AnchoredTextAnswer,
   ByteSource,
   ClientTiming,
+  Conversation,
+  ConversationId,
+  ConversationRunDetail,
+  CreateResourceResponse,
   GetBinaryOptions,
   IGatewayOperations,
   IContentTransport,
   PutBinaryOptions,
   PutBinaryRequest,
+  PutGivenTextRequest,
+  PutMessageRequest,
   PutRepresentationRequest,
   Representation,
   RepresentationRel,
   ResourceId,
+  RunId,
   TransportTiming,
+  TurnId,
   GetResourceResponse,
   GetAnnotationsResponse,
 } from '@xynolog/core';
@@ -44,6 +52,7 @@ import {
   TransportError,
   archivistMessagesHttpRepresentationPlaceTaken,
   archivistMessagesHttpUploadPlaceTaken,
+  givenTextFormats,
   heldOf,
   lengthOf,
   resourceId as makeResourceId,
@@ -114,6 +123,39 @@ async function received(
   return files;
 }
 
+/** The checksum of `data`, as a representation states one. */
+const checksumOf = (data: Binary): string =>
+  Array.from(sha256(data), (byte) => byte.toString(16).padStart(2, '0')).join(
+    '',
+  );
+
+/**
+ * What a resource says of `data`, a file it holds as `rel` that an upload
+ * states as `stated`, with the checksum and size of its bytes.
+ */
+function representationOf(
+  data: Binary,
+  rel: RepresentationRel,
+  {
+    format,
+    storageUri,
+    language,
+    instrument,
+  }: Pick<Representation, 'storageUri' | 'language' | 'instrument'> & {
+    format: string;
+  },
+): Representation {
+  return {
+    mediaType: format,
+    rel,
+    ...(storageUri === undefined ? {} : { storageUri }),
+    ...(language === undefined ? {} : { language }),
+    ...doneWith(instrument),
+    checksum: checksumOf(data),
+    byteSize: data.length,
+  };
+}
+
 /**
  * The representation of `data` among `files`: the one that holds the same
  * bytes, or, where none does, one made of what the upload states, which
@@ -125,42 +167,41 @@ function heldAs(
   files: HeldFile[],
   data: Binary,
   rel: RepresentationRel,
-  {
-    format,
-    storageUri,
-    language,
-    instrument,
-  }: Omit<PutRepresentationRequest, 'file' | 'rel'>,
+  stated: Omit<PutRepresentationRequest, 'file' | 'rel'>,
   stored: Iterable<readonly HeldFile[]>,
   placeTaken: (place: { uri: string }) => string,
 ): Representation {
-  const checksum = Array.from(sha256(data), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-  const same = files.find((file) => file.representation.checksum === checksum);
+  const representation = representationOf(data, rel, stated);
+  const same = files.find(
+    (file) => file.representation.checksum === representation.checksum,
+  );
   if (same) return same.representation;
   const isThere = (file: HeldFile) =>
-    file.representation.storageUri === storageUri;
+    file.representation.storageUri === stated.storageUri;
   if ([files, ...stored].some((held) => held.some(isThere)))
-    throw new TransportError(placeTaken({ uri: storageUri }), 'conflict', {
-      status: 409,
-    });
-  const representation: Representation = {
-    mediaType: format,
-    rel,
-    storageUri,
-    ...(language === undefined ? {} : { language }),
-    ...doneWith(instrument),
-    checksum,
-    byteSize: data.length,
-  };
+    throw new TransportError(
+      placeTaken({ uri: stated.storageUri }),
+      'conflict',
+      { status: 409 },
+    );
   files.push({ representation, data });
   return representation;
 }
 
 /**
- * Minimal in-memory `IContentTransport`. Stores the bytes of each file
- * `putBinary` and `putRepresentation` receive: a `Blob`'s, and a source's,
+ * `inMemoryContent`'s content: every operation of a real one, and what a test
+ * seeds for the reads nothing it uploads makes an answer to.
+ */
+export interface InMemoryContent extends IContentTransport {
+  /** Hold `conversation` as what a read of it gives. */
+  seedConversation(conversation: Conversation): void;
+  /** Hold `run` as what a read of it gives. */
+  seedConversationRun(run: ConversationRunDetail): void;
+}
+
+/**
+ * Minimal in-memory `IContentTransport`. Stores the bytes of each file an
+ * upload brings: a `Blob`'s, and a source's,
  * opened once and read through, and reports all of them as sent, once. It
  * reads a source as the HTTP transport reads one into a `Blob` (`heldOf`), so
  * a source that cannot be opened, fails as it is read, or gives other than
@@ -168,7 +209,8 @@ function heldAs(
  * its cause the source's own, and what it opened is released. A release that
  * fails changes nothing of the upload. Each file is held as a representation
  * made of what the upload states, with the checksum and size of its bytes,
- * and a resource holds the same bytes once.
+ * and a resource holds the same bytes once. A message put to a turn twice is
+ * one resource, and so is a text a model is given, whoever gives it.
  *
  * No file replaces one. Bytes a resource does not hold yet, sent to a
  * `storageUri` where a file is already, of any resource or of the same
@@ -182,11 +224,41 @@ function heldAs(
  * instead of returning fabricated bytes. `getAnchoredText` and
  * `getAnnotations` fail so for every id: nothing here derives text or records
  * annotations, and an answer is a test's to give. A test that needs one
- * passes its own `content`.
+ * passes its own `content`. What an upload says of a conversation is kept
+ * nowhere: a conversation and a run are read as a test seeded them, and one
+ * not seeded fails so too.
  */
-export function inMemoryContent(): IContentTransport {
+export function inMemoryContent(): InMemoryContent {
   const store = new Map<string, HeldFile[]>();
+  /** The resource the message of each turn is, by its conversation's id and its own. */
+  const messages = new Map<string, ResourceId>();
+  /** The resource each text a model is given is, by the text's checksum. */
+  const givenTexts = new Map<string, ResourceId>();
+  const conversations = new Map<ConversationId, Conversation>();
+  const runs = new Map<string, ConversationRunDetail>();
   let seq = 0;
+
+  const stored = (files: HeldFile[]): ResourceId => {
+    const rId = makeResourceId(`test-content-${++seq}`);
+    store.set(rId as string, files);
+    return rId;
+  };
+
+  /** The resource `of` holds under `key`: made of `data`, its display, where it holds none. */
+  const once = (
+    of: Map<string, ResourceId>,
+    key: string,
+    data: Binary,
+    stated: Parameters<typeof representationOf>[2],
+  ): ResourceId => {
+    const held = of.get(key);
+    if (held !== undefined) return held;
+    const made = stored([
+      { representation: representationOf(data, 'display', stated), data },
+    ]);
+    of.set(key, made);
+    return made;
+  };
 
   const filesOf = (rId: ResourceId): HeldFile[] => {
     const files = store.get(rId as string);
@@ -217,9 +289,7 @@ export function inMemoryContent(): IContentTransport {
       hold(display!, 'display', request);
       for (const [at, stated] of (request.representations ?? []).entries())
         hold(further[at]!, stated.rel, stated);
-      const rId = makeResourceId(`test-content-${++seq}`);
-      store.set(rId as string, files);
-      return { resourceId: rId };
+      return { resourceId: stored(files) };
     },
     async putRepresentation(
       rId: ResourceId,
@@ -237,6 +307,31 @@ export function inMemoryContent(): IContentTransport {
           store.values(),
           archivistMessagesHttpRepresentationPlaceTaken,
         ),
+      };
+    },
+    async putMessage(
+      conversationId: ConversationId,
+      turnId: TurnId,
+      { file, format, instrument }: PutMessageRequest,
+      options?: PutBinaryOptions,
+    ): Promise<CreateResourceResponse> {
+      const [data] = await received([file], options);
+      return {
+        resourceId: once(messages, `${conversationId}/${turnId}`, data!, {
+          format,
+          instrument,
+        }),
+      };
+    },
+    async putGivenText(
+      { madeAs, file }: PutGivenTextRequest,
+      options?: PutBinaryOptions,
+    ): Promise<CreateResourceResponse> {
+      const [data] = await received([file], options);
+      return {
+        resourceId: once(givenTexts, checksumOf(data!), data!, {
+          format: givenTextFormats[madeAs],
+        }),
       };
     },
     async getBinary(
@@ -290,8 +385,31 @@ export function inMemoryContent(): IContentTransport {
     async getAnchoredText(rId: ResourceId): Promise<AnchoredTextAnswer> {
       throw notHeld(`no anchored text for ${String(rId)}`);
     },
+    async getConversation(
+      conversationId: ConversationId,
+    ): Promise<Conversation> {
+      const held = conversations.get(conversationId);
+      if (!held) throw notHeld(`no conversation stored for ${conversationId}`);
+      return held;
+    },
+    async getConversationRun(
+      conversationId: ConversationId,
+      runId: RunId,
+    ): Promise<ConversationRunDetail> {
+      const key = `${conversationId}/${runId}`;
+      const held = runs.get(key);
+      if (!held) throw notHeld(`no run stored for ${key}`);
+      return held;
+    },
+    seedConversation(conversation: Conversation): void {
+      conversations.set(conversation.conversationId, conversation);
+    },
+    seedConversationRun(run: ConversationRunDetail): void {
+      runs.set(`${run.conversationId}/${run.run.runId}`, run);
+    },
     dispose(): void {
-      store.clear();
+      for (const held of [store, messages, givenTexts, conversations, runs])
+        held.clear();
     },
   };
 }

@@ -5,8 +5,10 @@ import {
   Refused,
   faultOf,
   isAnnotationId,
+  isConversationId,
   isObject,
   isResourceId,
+  isRunId,
 } from '@xynolog/core';
 import type {
   Annotation,
@@ -17,9 +19,11 @@ import type {
   CacheRefreshTrigger,
   CacheRefreshWay,
   CacheRefreshWhen,
+  ConversationId,
   EventBus,
   ITransport,
   ResourceId,
+  RunId,
 } from '@xynolog/core';
 
 /**
@@ -66,6 +70,8 @@ export interface RefreshSubject {
   when?: CacheRefreshWhen;
   resource?: ResourceId;
   annotation?: AnnotationId;
+  conversation?: ConversationId;
+  run?: RunId;
   written?: Annotation;
 }
 
@@ -99,6 +105,10 @@ const isResource = (value: unknown): value is ResourceId =>
   typeof value === 'string' && isResourceId(value);
 const isAnnotationIdentifier = (value: unknown): value is AnnotationId =>
   typeof value === 'string' && isAnnotationId(value);
+const isConversation = (value: unknown): value is ConversationId =>
+  typeof value === 'string' && isConversationId(value);
+const isRun = (value: unknown): value is RunId =>
+  typeof value === 'string' && isRunId(value);
 const isAnnotation = (value: unknown): value is Annotation =>
   faultOf('Annotation', value) === undefined;
 
@@ -129,11 +139,19 @@ function subjectOf(
       row.names.annotation,
       isAnnotationIdentifier,
     );
+    const conversation = memberAt(
+      event,
+      row.names.conversation,
+      isConversation,
+    );
+    const run = memberAt(event, row.names.run, isRun);
     const written = memberAt(event, row.carries, isAnnotation);
     return {
       ...(row.when === undefined ? {} : { when: row.when }),
       ...(resource === undefined ? {} : { resource }),
       ...(annotation === undefined ? {} : { annotation }),
+      ...(conversation === undefined ? {} : { conversation }),
+      ...(run === undefined ? {} : { run }),
       ...(written === undefined ? {} : { written }),
     };
   } catch (error) {

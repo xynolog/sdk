@@ -32,6 +32,9 @@ interface ShownByQuery {
   events: Shown<ReturnType<BrowseNamespace['events']>>;
   referencedBy: Shown<ReturnType<GatherNamespace['referencedBy']>>;
   resources: Shown<ReturnType<BrowseNamespace['resources']>>;
+  conversations: Shown<ReturnType<BrowseNamespace['conversations']>>;
+  conversation: Shown<ReturnType<BrowseNamespace['conversation']>>;
+  conversationRun: Shown<ReturnType<BrowseNamespace['conversationRun']>>;
   matchedResources: Shown<ReturnType<MatchNamespace['resources']>>;
   entityTypes: Shown<ReturnType<BrowseNamespace['entityTypes']>>;
   tagSchemas: Shown<ReturnType<BrowseNamespace['tagSchemas']>>;

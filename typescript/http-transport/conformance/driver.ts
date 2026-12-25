@@ -25,14 +25,18 @@ import {
   byteSourceOf,
   faultOf,
   isAnnotationId,
+  isConversationId,
   isJobId,
   isObject,
   isResourceId,
+  isRunId,
+  isTurnId,
   type BusOperationKey,
   type ByteSource,
   type ContentFormat,
   type EventMap,
   type GetBinaryOptions,
+  type GivenTextKind,
   type Instrument,
   type PutBinaryRequest,
   type PutRepresentationRequest,
@@ -152,6 +156,9 @@ function instruments(args: Arguments, name: string): Instrument[] {
     throw new Misuse(`${name} must be a list of Instruments`);
   return value;
 }
+
+const isGivenTextKind = (value: unknown): value is GivenTextKind =>
+  faultOf('GivenTextKind', value) === undefined;
 
 const isRepresentationFields = (
   value: unknown,
@@ -509,6 +516,37 @@ const operations: Record<
     );
   },
 
+  'put-message'(args) {
+    return contentTransport().putMessage(
+      identifier(args, 'conversation', isConversationId),
+      identifier(args, 'turn', isTurnId),
+      {
+        name: text(args, 'name'),
+        format: text(args, 'format'),
+        file: byteSourceOf(bytesOf(args)),
+        ...(args['priorTurnId'] === undefined
+          ? {}
+          : { priorTurnId: identifier(args, 'priorTurnId', isTurnId) }),
+        ...(args['runId'] === undefined
+          ? {}
+          : { runId: identifier(args, 'runId', isRunId) }),
+        ...(args['instrument'] === undefined
+          ? {}
+          : { instrument: instruments(args, 'instrument') }),
+      },
+    );
+  },
+
+  'put-given-text'(args) {
+    const madeAs = args['madeAs'];
+    if (!isGivenTextKind(madeAs))
+      throw new Misuse('madeAs must be a GivenTextKind');
+    return contentTransport().putGivenText({
+      madeAs,
+      file: byteSourceOf(bytesOf(args)),
+    });
+  },
+
   async get(args) {
     const { data, contentType } = await contentTransport().getBinary(
       identifier(args, 'resource', isResourceId),
@@ -550,6 +588,19 @@ const operations: Record<
   'anchored-text'(args) {
     return contentTransport().getAnchoredText(
       identifier(args, 'resource', isResourceId),
+    );
+  },
+
+  conversation(args) {
+    return contentTransport().getConversation(
+      identifier(args, 'conversation', isConversationId),
+    );
+  },
+
+  'conversation-run'(args) {
+    return contentTransport().getConversationRun(
+      identifier(args, 'conversation', isConversationId),
+      identifier(args, 'run', isRunId),
     );
   },
 

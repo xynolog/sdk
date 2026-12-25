@@ -223,26 +223,71 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context | `yield.resource`, `yield.representation`, `yield.delegate` |
-| | `mark` | Annotate a resource | `mark.annotation`, `mark.delegate`, `mark.updateEntityTypes`, `mark.archive` |
+| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield.resource`, `yield.representation`, `yield.message`, `yield.delegate` |
+| | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.updateEntityTypes`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.addEntityTypes`, `frame.addTagSchema` |
-| Reading | `browse` | Navigate, read and observe, including the knowledge base's engines | `browse.resource`, `browse.annotations`, `browse.engines`, `browse.click` |
+| Reading | `browse` | Navigate, read and observe, including conversations and the knowledge base's engines | `browse.resource`, `browse.annotations`, `browse.conversations`, `browse.engines`, `browse.click` |
 | | `match` | Search the corpus: resources by text, and candidates for a reference | `match.resources`, `match.search` |
 | | `gather` | Assemble grounding context around a resource or an annotation, and list what refers to a resource | `gather.resource`, `gather.annotation`, `gather.referencedBy` |
 | Attention | `beckon` | Direct attention across participants | `beckon.hover`, `beckon.sparkle`, `beckon.openResource` |
 
-Beside the eight are `job`, and `auth` and `system` when the client has a
-gateway. What each flow means is in
+Beside the eight are `job` and `conversation`, and `auth` and `system` when the
+client has a gateway. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/tree/main/contract/flows).
 
-The calls of `frame`, `mark` and `bind` that record something take an `instrument`, last and
-optional: what it was done with, such as a model, a text extractor, an application or a pen, each
+The calls of `frame`, `mark`, `bind` and `conversation` that record something, and `yield.turn`,
+take an `instrument`, last and optional: what it was done with, such as a model, a text extractor, an application or a pen, each
 an `Instrument` with a `name`, and maybe a `provider`, a `version` and `settings`. An upload
 states its own in its request, and so does each further file it holds. It is your own word, which
 the knowledge base records beside who acted, and never checks. Each call says its own, and none
 is kept for the next. Who acted is never sent: the knowledge base names them, a person or
 software alike, from the account that made the call.
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two
+turns after one are two branches. A message is a resource, which people and
+software annotate and refer to as any other. The caller makes the ids: a
+conversation begins with its first turn, and a message sent again under one
+turn's id is that turn. Given `question` and `answer`, each a `ByteSource`:
+
+```ts
+// A conversation begins with its first turn.
+await client.yield.message(talk, asked, {
+  name: 'Where does it begin?',
+  file: question,
+  format: 'text/markdown',
+});
+
+// What a model is given is recorded before the model is asked.
+const given = await client.yield.givenText({
+  madeAs: 'instructions',
+  file: new Blob(['Answer in one sentence.']),
+});
+const instrument = [{ name: 'gemma3:27b' }];
+await client.conversation.startRun(talk, run, asked, asked, [given.resourceId], undefined, instrument);
+
+// Its answer is a turn after the question, and ends the run.
+await client.yield.message(talk, answered, {
+  name: 'In the hills',
+  file: answer,
+  format: 'text/markdown',
+  priorTurnId: asked,
+  runId: run,
+  instrument,
+});
+```
+
+`talk`, `run`, `asked` and `answered` are ids, made by `conversationId`, `runId` and `turnId`.
+
+A run is one time a model is asked. `conversation.startRun` records what it is
+given and shown before it is asked, `conversation.callTools` each tool it
+calls before that is run, and `conversation.returnTool` what came of the call.
+The turn that has its answer ends the run, and `conversation.endRun` ends one
+that has none. `browse.conversations`, `browse.conversation` and
+`browse.conversationRun` are live queries as the others are. No event says
+that a run called a tool, so a run is read again when it ends.
 
 ## One call, two ways to consume
 
@@ -401,7 +446,7 @@ is what a worker promises the dispatcher.
 ## What is in the package
 
 - **`XynologClient`** — the verb-oriented coordinator: the eight flow namespaces, plus `job`
-  (always present) and `auth`/`system` (present when constructed with gateway operations).
+  and `conversation` (always present) and `auth`/`system` (present when constructed with gateway operations).
 - **Annotation readers** — `getAnnotationExactText`, `getBodySource`, `getTargetSource`,
   `getEntityTypes`, `isStubReference`, `getTagCategory` and their siblings read an
   annotation whose target is an id or an object, whose selector is one or a list, and whose

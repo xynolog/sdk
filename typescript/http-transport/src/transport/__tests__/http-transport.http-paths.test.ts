@@ -10,6 +10,8 @@
  *   - Binary content (`HttpContentTransport.getBinary` + stream)
  *   - A resource's description, its annotations and its anchored text
  *     (`HttpContentTransport.getResourceGraph`, `getAnnotations`, `getAnchoredText`)
+ *   - A conversation and a run over it (`HttpContentTransport.getConversation`,
+ *     `getConversationRun`)
  *   - Multipart upload (`HttpContentTransport.putBinary`)
  *   - `HttpTransport.subscribeToResource` ref-counting (mocks the
  *     local `actor-state-unit` module to assert add/removeChannels)
@@ -23,7 +25,9 @@ import {
   BRIDGED_CHANNELS,
   annotationId,
   baseUrl,
+  conversationId,
   resourceId,
+  runId,
   DEFAULT_TRANSPORT_TIMING,
   type GetBinaryOptions,
 } from '@xynolog/core';
@@ -469,6 +473,88 @@ describe('HttpTransport — HTTP wire shape', () => {
       expect(mockKy.get).toHaveBeenCalledWith(
         `${testBaseUrl}/resources/${testResourceId}/anchored-text`,
         { headers: { Authorization: 'Bearer tok-123' } },
+      );
+    });
+  });
+
+  describe('A conversation and a run over it (HttpContentTransport.getConversation, getConversationRun)', () => {
+    const by = { '@type': 'Person', '@id': 'did:web:localhost:users:u1' };
+    const conversation = {
+      conversationId: 'c-1',
+      title: 'Where does it begin?',
+      turns: [
+        {
+          turnId: 't-1',
+          message: { resourceId: 'res-1', contentChecksum: 'a'.repeat(64) },
+          by,
+          added: '2026-10-31T00:00:00.000Z',
+        },
+      ],
+      runs: [],
+    };
+    const run = {
+      conversationId: 'c-1',
+      run: {
+        runId: 'run-1',
+        answersTurnId: 't-1',
+        given: [],
+        shownFromTurnId: 't-1',
+        by,
+        started: '2026-10-31T00:00:00.000Z',
+        state: 'open',
+      },
+      steps: [],
+    };
+    const answered = (body: unknown): void => {
+      vi.mocked(mockKy.get).mockReturnValue({
+        text: vi.fn().mockResolvedValue(JSON.stringify(body)),
+      } as never);
+    };
+
+    test('GETs /conversations/:conversationId and returns the body as the answer', async () => {
+      answered(conversation);
+
+      await expect(
+        content.getConversation(conversationId('c-1')),
+      ).resolves.toEqual(conversation);
+      await content.getConversation(conversationId('c-1'), {
+        auth: AccessToken('tok-123'),
+      });
+      expect(vi.mocked(mockKy.get).mock.calls).toEqual([
+        [`${testBaseUrl}/conversations/c-1`, { headers: {} }],
+        [
+          `${testBaseUrl}/conversations/c-1`,
+          { headers: { Authorization: 'Bearer tok-123' } },
+        ],
+      ]);
+    });
+
+    test('GETs /conversations/:conversationId/runs/:runId and returns the body as the answer', async () => {
+      answered(run);
+
+      await expect(
+        content.getConversationRun(conversationId('c-1'), runId('run-1')),
+      ).resolves.toEqual(run);
+      await content.getConversationRun(conversationId('c-1'), runId('run-1'), {
+        auth: AccessToken('tok-123'),
+      });
+      expect(vi.mocked(mockKy.get).mock.calls).toEqual([
+        [`${testBaseUrl}/conversations/c-1/runs/run-1`, { headers: {} }],
+        [
+          `${testBaseUrl}/conversations/c-1/runs/run-1`,
+          { headers: { Authorization: 'Bearer tok-123' } },
+        ],
+      ]);
+    });
+
+    test('each id is one segment of the path, whatever text a caller with no type checker hands over', async () => {
+      answered(run);
+
+      // Not ids: their constructors refuse these. JavaScript does not ask.
+      await content.getConversationRun('a/{runId}' as never, '$& #1' as never);
+      expect(mockKy.get).toHaveBeenCalledWith(
+        `${testBaseUrl}/conversations/a%2F%7BrunId%7D/runs/%24%26%20%231`,
+        { headers: {} },
       );
     });
   });

@@ -110,6 +110,19 @@ const job: RetryRule = {
     (listed(SETS.job.statuses, status) || status >= SETS.job.statusFrom),
 };
 
+/**
+ * Whether a repeat of a request cannot cause a second effect: its method is
+ * idempotent, or it carries an `Idempotency-Key`. The transport rule asks this
+ * of a status, and whoever sends a request that got no answer asks it alone.
+ */
+export const repeatable = ({
+  method,
+  keyed,
+}: Pick<RetryFacts, 'method' | 'keyed'>): boolean =>
+  keyed === true ||
+  (method !== undefined &&
+    SETS.transport.idempotentMethods.includes(method.toUpperCase()));
+
 const transport: RetryRule = {
   name: 'transport',
   rationale:
@@ -120,14 +133,10 @@ const transport: RetryRule = {
     'key are enough: no per-endpoint registry. A key makes a repeat harmless, not a refused ' +
     'request acceptable, so a 400 or 422 stays final. A 401 is not retried: a refused ' +
     'credential is renewed before any rule is asked, and the same token gets the same answer.',
-  retryable: ({ status, method, keyed }) => {
-    if (status === undefined) return false;
-    const repeatable =
-      keyed === true ||
-      (method !== undefined &&
-        SETS.transport.idempotentMethods.includes(method.toUpperCase()));
-    return repeatable && listed(SETS.transport.statuses, status);
-  },
+  retryable: ({ status, method, keyed }) =>
+    status !== undefined &&
+    repeatable({ method, keyed }) &&
+    listed(SETS.transport.statuses, status),
 };
 
 const refresh: RetryRule = {

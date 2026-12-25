@@ -7,8 +7,10 @@
  * logged and reported as any other request of the transport.
  *
  * An upload makes a resource, with its further files if it brings any
- * (`putBinary`), or adds one file to a resource (`putRepresentation`). Both
- * are sent by the same code, and what follows is of each.
+ * (`putBinary`), adds one file to a resource (`putRepresentation`), puts a
+ * message to its turn in a conversation (`putMessage`), or keeps a text a
+ * model is given (`putGivenText`). All are sent by the same code, and what
+ * follows is of each.
  *
  * It takes each file's bytes as a `ByteSource`, and opens it afresh for each
  * sending of the upload: a sending again after no answer, and the sending
@@ -45,14 +47,15 @@
  * whose cause is what the source failed with: it is not sent again, and is
  * put on `transport.errors$` as any failure is.
  *
- * An upload carries an `Idempotency-Key`, the same on every attempt at it,
- * and the gateway answers a repeat as it answered the first. So it is sent
- * once more, as a read is, when the gateway gave no answer or a status
- * `RETRY_RULES.transport` retries for a keyed request: after the answer's
- * `Retry-After`, or else `REQUEST_RETRY_PAUSE_MS`. A refused credential is
- * renewed once instead, through the transport, and the upload sent with the
- * token given. Only the failure of its last attempt is put on
- * `transport.errors$`.
+ * An upload carries an `Idempotency-Key` where its route takes one, the same
+ * on every attempt at it, and the gateway answers a repeat as it answered the
+ * first. One with a key, or by a method that is repeatable without one, is
+ * sent once more, as a read is, when the gateway gave no answer or a status
+ * `RETRY_RULES.transport` retries for it: after the answer's `Retry-After`,
+ * or else `REQUEST_RETRY_PAUSE_MS`. Any other is not: nothing says its repeat
+ * is the same upload. A refused credential is renewed once instead, whatever
+ * the route, through the transport, and the upload sent with the token given.
+ * Only the failure of its last attempt is put on `transport.errors$`.
  *
  * An upload has no deadline (`httpRequestTimeoutMs` in
  * `protocol/specs/src/client/timing.json`): how long it takes is how large it is.
@@ -63,10 +66,16 @@ import type {
   AddRepresentationResponse,
   AnchoredTextAnswer,
   ByteSource,
+  Conversation,
+  ConversationId,
+  ConversationRunDetail,
   GetBinaryOptions,
   ResourceId,
+  RunId,
+  TurnId,
   PutBinaryOptions,
   PutBinaryProgress,
+  CreateResourceResponse,
   GetResourceResponse,
   GetAnnotationsResponse,
 } from '@xynolog/core';
@@ -80,10 +89,12 @@ import {
   gatewayRequestHeaders,
   gatewayResponseHeaders,
   gatewayRoutes,
+  givenTextFormats,
   heldOf,
   lengthOf,
   openSource,
   releaseFailure,
+  repeatable,
   sourceFailure,
   sourcesOf,
   uuidV4,
@@ -106,6 +117,8 @@ import type { HttpTransport } from './http-transport';
 import { APIError, refusalBody } from './api-error';
 import { declaredBody, type Schemas } from './declared-body';
 import {
+  givenTextFormOf,
+  messageFormOf,
   representationFormOf,
   resourceFormOf,
   type UploadForm,
@@ -113,6 +126,8 @@ import {
 import type {
   IContentTransport,
   PutBinaryRequest,
+  PutGivenTextRequest,
+  PutMessageRequest,
   PutRepresentationRequest,
   ResourceRepresentation,
   ResourceRepresentationStream,
@@ -122,6 +137,8 @@ import type {
 interface Upload<Answer extends keyof Schemas> {
   readonly method: string;
   readonly path: string;
+  /** Whether its route takes an `Idempotency-Key`. */
+  readonly keyed: boolean;
   /** The schema its answer is read as. */
   readonly answer: Answer;
   /** Media type of the file it is about: a new resource's display, or the one added. */
@@ -140,12 +157,13 @@ export class HttpContentTransport implements IContentTransport {
     request: PutBinaryRequest,
     options?: PutBinaryOptions,
   ): Promise<{ resourceId: ResourceId }> {
-    const { method, path } = gatewayRoutes.uploadResource;
+    const { method, path, keyed } = gatewayRoutes.uploadResource;
     const { name, format, storageUri } = request;
     return this.upload(
       {
         method,
         path,
+        keyed,
         answer: 'CreateResourceResponse',
         format,
         logged: { name, format, storageUri },
@@ -166,7 +184,8 @@ export class HttpContentTransport implements IContentTransport {
     return this.upload(
       {
         method: route.method,
-        path: this.pathOf(route, resourceId),
+        path: pathOf(route.path, { id: resourceId }),
+        keyed: route.keyed,
         answer: 'AddRepresentationResponse',
         format,
         logged: { resourceId, format, rel, storageUri },
@@ -177,9 +196,63 @@ export class HttpContentTransport implements IContentTransport {
     );
   }
 
+  async putMessage(
+    conversationId: ConversationId,
+    turnId: TurnId,
+    request: PutMessageRequest,
+    options?: PutBinaryOptions,
+  ): Promise<CreateResourceResponse> {
+    const route = gatewayRoutes.uploadMessage;
+    const { name, format } = request;
+    return this.upload(
+      {
+        method: route.method,
+        path: pathOf(route.path, { conversationId, turnId }),
+        keyed: route.keyed,
+        answer: 'CreateResourceResponse',
+        format,
+        logged: { conversationId, turnId, name, format },
+        length: lengthOf(request.file),
+        form: () => messageFormOf(request),
+      },
+      options,
+    );
+  }
+
+  async putGivenText(
+    request: PutGivenTextRequest,
+    options?: PutBinaryOptions,
+  ): Promise<CreateResourceResponse> {
+    const { method, path, keyed } = gatewayRoutes.uploadGivenText;
+    const { madeAs, file } = request;
+    const format = givenTextFormats[madeAs];
+    return this.upload(
+      {
+        method,
+        path,
+        keyed,
+        answer: 'CreateResourceResponse',
+        format,
+        logged: { madeAs, format },
+        length: lengthOf(file),
+        form: () => givenTextFormOf(request),
+      },
+      options,
+    );
+  }
+
   /** Sends an upload, again where that is right, and reads its answer. */
   private upload<Answer extends keyof Schemas>(
-    { method, path, answer, format, logged, length, form }: Upload<Answer>,
+    {
+      method,
+      path,
+      keyed,
+      answer,
+      format,
+      logged,
+      length,
+      form,
+    }: Upload<Answer>,
     options: PutBinaryOptions | undefined,
   ): Promise<Schemas[Answer]> {
     return withSpan(
@@ -199,10 +272,12 @@ export class HttpContentTransport implements IContentTransport {
           getActiveTraceparent(),
         );
         const token = options?.auth ?? this.transport.getToken();
-        // One key for this upload, the same on every attempt at it.
+        // A key is one for this upload, the same on every attempt at it.
         const headers = {
           ...this.requestHeaders(token),
-          [gatewayRequestHeaders.idempotencyKey]: uuidV4(),
+          ...(keyed
+            ? { [gatewayRequestHeaders.idempotencyKey]: uuidV4() }
+            : {}),
           'Content-Type': body.contentType,
         };
         const signal = options?.signal;
@@ -233,12 +308,13 @@ export class HttpContentTransport implements IContentTransport {
         };
         const sentAgain = (err: APIError, unanswered: boolean): boolean =>
           !signal?.aborted &&
-          (unanswered ||
-            RETRY_RULES.transport.retryable({
-              status: err.status,
-              method,
-              keyed: true,
-            }));
+          (unanswered
+            ? repeatable({ method, keyed })
+            : RETRY_RULES.transport.retryable({
+                status: err.status,
+                method,
+                keyed,
+              }));
         // One more sending: either a refused credential is renewed once and
         // the upload sent with the token given
         // (protocol/contract/TRANSPORT-CONTRACT.md § A refused credential),
@@ -354,7 +430,7 @@ export class HttpContentTransport implements IContentTransport {
       getActiveTraceparent(),
     );
     const route = gatewayRoutes.getResourceRepresentation;
-    const path = this.pathOf(route, resourceId);
+    const path = pathOf(route.path, { id: resourceId });
     const query =
       checksum === undefined
         ? ''
@@ -394,7 +470,7 @@ export class HttpContentTransport implements IContentTransport {
           getActiveTraceparent(),
         );
         const route = gatewayRoutes.getResourceJsonLd;
-        const path = this.pathOf(route, resourceId);
+        const path = pathOf(route.path, { id: resourceId });
         return this.transport.ask(route.method, path, async (http) =>
           declaredBody(
             'GetResourceResponse',
@@ -434,7 +510,7 @@ export class HttpContentTransport implements IContentTransport {
           getActiveTraceparent(),
         );
         const route = gatewayRoutes.getResourceAnnotations;
-        const path = this.pathOf(route, resourceId);
+        const path = pathOf(route.path, { id: resourceId });
         return this.transport.ask(route.method, path, async (http) =>
           declaredBody(
             'GetAnnotationsResponse',
@@ -478,7 +554,7 @@ export class HttpContentTransport implements IContentTransport {
           getActiveTraceparent(),
         );
         const route = gatewayRoutes.getResourceAnchoredText;
-        const path = this.pathOf(route, resourceId);
+        const path = pathOf(route.path, { id: resourceId });
         return this.transport.ask(route.method, path, async (http) =>
           declaredBody(
             'AnchoredTextAnswer',
@@ -498,18 +574,75 @@ export class HttpContentTransport implements IContentTransport {
     );
   }
 
-  dispose(): void {
-    // HttpContentTransport has no resources of its own; HttpTransport owns
-    // the ky instance and token subject. No-op is correct here.
+  /**
+   * A conversation, from the gateway's `GET /conversations/:conversationId`:
+   * the body is the answer.
+   */
+  async getConversation(
+    conversationId: ConversationId,
+    options?: { auth?: AccessToken },
+  ): Promise<Conversation> {
+    const route = gatewayRoutes.getConversation;
+    return this.read(
+      'Conversation',
+      route.method,
+      pathOf(route.path, { conversationId }),
+      { conversationId },
+      options?.auth,
+    );
   }
 
   /**
-   * Where a resource is read: the route's path, its id as one segment of
-   * it. A `ResourceId` needs no encoding, by its rule; a caller with no type
-   * checker can hand over any text, and that text is one segment too.
+   * A run over a conversation, from the gateway's
+   * `GET /conversations/:conversationId/runs/:runId`: the body is the answer.
    */
-  private pathOf(route: { path: string }, resourceId: ResourceId): string {
-    return route.path.replace('{id}', encodeURIComponent(resourceId));
+  async getConversationRun(
+    conversationId: ConversationId,
+    runId: RunId,
+    options?: { auth?: AccessToken },
+  ): Promise<ConversationRunDetail> {
+    const route = gatewayRoutes.getConversationRun;
+    return this.read(
+      'ConversationRunDetail',
+      route.method,
+      pathOf(route.path, { conversationId, runId }),
+      { conversationId, runId },
+      options?.auth,
+    );
+  }
+
+  /** Asks for `path`, and reads the body as `answer`. `logged` is what the bus log says it is a read of. */
+  private read<Answer extends keyof Schemas>(
+    answer: Answer,
+    method: string,
+    path: string,
+    logged: Record<string, unknown>,
+    auth: AccessToken | undefined,
+  ): Promise<Schemas[Answer]> {
+    busLog(
+      'GET',
+      'content',
+      logged,
+      undefined,
+      undefined,
+      getActiveTraceparent(),
+    );
+    return this.transport.ask(method, path, async (http) =>
+      declaredBody(
+        answer,
+        method,
+        path,
+        await http.get(`${this.transport.baseUrl}${path}`, {
+          headers: this.requestHeaders(auth),
+        }),
+        (failure) => this.transport.pushError(failure),
+      ),
+    );
+  }
+
+  dispose(): void {
+    // HttpContentTransport has no resources of its own; HttpTransport owns
+    // the ky instance and token subject. No-op is correct here.
   }
 
   /** Auth header + W3C trace propagation for the active span. */
@@ -525,6 +658,27 @@ export class HttpContentTransport implements IContentTransport {
     }
     return headers;
   }
+}
+
+/** The parameters a route's path names, each as `{name}`. */
+type PathParameters<Path extends string> =
+  Path extends `${string}{${infer Name}}${infer Rest}`
+    ? Name | PathParameters<Rest>
+    : never;
+
+/**
+ * A route's path, each parameter it names filled with an id as one segment of
+ * it. An id needs no encoding, by its kind's rule; a caller with no type
+ * checker can hand over any text, and that text is one segment too.
+ */
+function pathOf<Path extends string>(
+  path: Path,
+  ids: Readonly<Record<PathParameters<Path>, string>>,
+): string {
+  const segments: Readonly<Record<string, string>> = ids;
+  return path.replace(/\{(\w+)\}/g, (_, name: string) =>
+    encodeURIComponent(segments[name]!),
+  );
 }
 
 /**
@@ -763,7 +917,7 @@ const UPLOAD_PIECE_BYTES = 64 * 1024;
 
 /**
  * One sending outside a browser (Node, as a worker, a script or the CLI runs
- * it): a POST through the transport's `fetch`, its body streamed
+ * it): a request through the transport's `fetch`, its body streamed
  * (`streamedBody`). When every source states its length, the whole body's is
  * stated in `Content-Length`, as it is for a body that is not streamed; when
  * one states none, the body is sent chunked. A refusal (4xx/5xx) is the
@@ -853,7 +1007,7 @@ async function uploadViaFetch<Answer extends keyof Schemas>(
 }
 
 /**
- * One sending in a browser page: a POST through `XMLHttpRequest`, for its
+ * One sending in a browser page: a request through `XMLHttpRequest`, for its
  * `upload.onprogress`, the only count of bytes sent every browser has. Its
  * body is a `Blob` of the form's bytes around the files', which the browser
  * reads as it sends; progress is the part of that count that is the files'.

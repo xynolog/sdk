@@ -3,7 +3,9 @@ import { CacheObservable } from '../awaitable';
 import type {
   CacheState,
   GetResourceResponse,
+  ListConversationsResponse,
   ListResourcesResponse,
+  BrowseConversationsRequest,
   BrowseResourcesRequest,
   EngineLimits,
 } from '@xynolog/core';
@@ -18,6 +20,10 @@ import type {
   AnchorRect,
   AnnotationId,
   AttributedEvent,
+  Conversation,
+  ConversationId,
+  ConversationRunDetail,
+  RunId,
   TagSchema,
   EngineEntry,
   KbDescription,
@@ -77,6 +83,9 @@ export const BROWSE_QUERIES = [
   'annotation',
   'events',
   'resources',
+  'conversations',
+  'conversation',
+  'conversationRun',
   'entityTypes',
   'tagSchemas',
   'engines',
@@ -99,6 +108,10 @@ function joinLimits(
     }),
   );
 }
+
+/** What a run is kept under: its conversation's id and its own, neither of which can hold a `/`. */
+const runKey = (conversationId: ConversationId, runId: RunId): string =>
+  `${conversationId}/${runId}`;
 
 export class Browse implements BrowseNamespace {
   // ── Caches, backed by the RxJS-native `Cache<K, V>` primitive ───────────
@@ -142,11 +155,35 @@ export class Browse implements BrowseNamespace {
     ResourceId,
     CacheValues['events']
   >;
+  private readonly conversationListCache: Cache<
+    string,
+    CacheValues['conversations']
+  >;
+  private readonly conversationCache: Cache<
+    ConversationId,
+    CacheValues['conversation']
+  >;
+  private readonly conversationRunCache: Cache<
+    string,
+    CacheValues['conversationRun']
+  >;
 
   /** Filter-blob memory so `invalidateResourceLists` can replay per-key. */
   private readonly resourceListFilters = new Map<
     string,
     BrowseResourcesRequest
+  >();
+
+  /** What each key of `conversationListCache` asks, so a refetch can ask it again. */
+  private readonly conversationListFilters = new Map<
+    string,
+    BrowseConversationsRequest
+  >();
+
+  /** The run each key of `conversationRunCache` is, so a refetch can ask for it again, and an event can find its conversation's. */
+  private readonly runsAsked = new Map<
+    string,
+    { conversationId: ConversationId; runId: RunId }
   >();
 
   /**
@@ -199,6 +236,20 @@ export class Browse implements BrowseNamespace {
     events: (rId: ResourceId) =>
       this.refresher.held(this.resourceEventsCache, rId, `events/${rId}`, () =>
         this.invalidateResourceEvents(rId),
+      ),
+    conversation: (cId: ConversationId) =>
+      this.refresher.held(
+        this.conversationCache,
+        cId,
+        `conversation/${cId}`,
+        () => this.conversationCache.invalidate(cId),
+      ),
+    conversationRun: (run: string) =>
+      this.refresher.held(
+        this.conversationRunCache,
+        run,
+        `conversation-run/${run}`,
+        () => this.conversationRunCache.invalidate(run),
       ),
   };
 
@@ -257,15 +308,9 @@ export class Browse implements BrowseNamespace {
 
     this.resourceListCache = createCache<string, CacheValues['resources']>(
       async (key) => {
-        const filters = this.resourceListFilters.get(key) ?? {};
         const { response: result } = await this.wire.request(
           'browse:resources-requested',
-          {
-            archived: filters.archived,
-            entityType: filters.entityType,
-            limit: filters.limit,
-            offset: filters.offset,
-          },
+          this.resourceListFilters.get(key) ?? {},
         );
         // Brand the wire type (unbranded @id: string) to the SDK's ResourceDescriptor
         // (@id: ResourceId) at the boundary — same as resourceCache above.
@@ -401,6 +446,35 @@ export class Browse implements BrowseNamespace {
       },
     );
 
+    this.conversationListCache = createCache<
+      string,
+      CacheValues['conversations']
+    >(async (key) => {
+      const filters = this.conversationListFilters.get(key);
+      if (!filters)
+        throw new Error(
+          `Cannot list conversations for ${key}: nothing asked it`,
+        );
+      return (
+        await this.wire.request('browse:conversations-requested', filters)
+      ).response;
+    });
+
+    this.conversationCache = createCache<
+      ConversationId,
+      CacheValues['conversation']
+    >((conversationId) => this.content.getConversation(conversationId));
+
+    this.conversationRunCache = createCache<
+      string,
+      CacheValues['conversationRun']
+    >(async (key) => {
+      const asked = this.runsAsked.get(key);
+      if (!asked)
+        throw new Error(`Cannot fetch the run ${key}: nothing asked for it`);
+      return this.content.getConversationRun(asked.conversationId, asked.runId);
+    });
+
     this.refresher = new CacheRefresher<BrowseQuery>(
       this.transport,
       this.bus,
@@ -523,6 +597,50 @@ export class Browse implements BrowseNamespace {
       this.scoped.of(resourceId, this.resourceEventsCache.observe(resourceId)),
       () => this.resourceEventsCache.fetch(resourceId),
       () => this.resourceEventsCache.invalidate(resourceId),
+    );
+  }
+
+  /**
+   * A page of the conversations the knowledge base holds, the one last added
+   * to first, or of those the filters name. Asked of the bus: a list says
+   * nothing of what was said.
+   */
+  conversations(
+    filters: BrowseConversationsRequest = {},
+  ): CacheObservable<ListConversationsResponse> {
+    const key = JSON.stringify(filters);
+    this.conversationListFilters.set(key, filters);
+    return CacheObservable.from(
+      this.conversationListCache.observe(key),
+      () => this.conversationListCache.fetch(key),
+      () => this.conversationListCache.invalidate(key),
+    );
+  }
+
+  /**
+   * A conversation: its turns, and the runs over it. It grows without a
+   * bound, so it is a read of content and never a bus message. No resource's
+   * scope feeds it, so watching it holds none.
+   */
+  conversation(conversationId: ConversationId): CacheObservable<Conversation> {
+    return CacheObservable.from(
+      this.conversationCache.observe(conversationId),
+      () => this.conversationCache.fetch(conversationId),
+      () => this.conversationCache.invalidate(conversationId),
+    );
+  }
+
+  /** A run over a conversation, with each tool it called and what came of it: read as the conversation is, and kept fresh the same way. */
+  conversationRun(
+    conversationId: ConversationId,
+    runId: RunId,
+  ): CacheObservable<ConversationRunDetail> {
+    const key = runKey(conversationId, runId);
+    this.runsAsked.set(key, { conversationId, runId });
+    return CacheObservable.from(
+      this.conversationRunCache.observe(key),
+      () => this.conversationRunCache.fetch(key),
+      () => this.conversationRunCache.invalidate(key),
     );
   }
 
@@ -818,9 +936,14 @@ export class Browse implements BrowseNamespace {
     this.enginesCache.dispose();
     this.limitsCache.dispose();
     this.resourceEventsCache.dispose();
+    this.conversationListCache.dispose();
+    this.conversationCache.dispose();
+    this.conversationRunCache.dispose();
     this.refresher.dispose();
     this.annotationResources.clear();
     this.resourceListFilters.clear();
+    this.conversationListFilters.clear();
+    this.runsAsked.clear();
     this.annotationListObs.clear();
   }
 
@@ -903,6 +1026,28 @@ export class Browse implements BrowseNamespace {
             this.invalidateResourceLists(),
           ),
       },
+      // As `resources`.
+      conversations: {
+        refetch: () =>
+          this.refresher.windowed('conversation-lists', () =>
+            this.conversationListCache.invalidateAll(),
+          ),
+      },
+      conversation: {
+        refetch: ({ conversation }, reach) =>
+          (reach === 'held'
+            ? this.conversationCache.keys()
+            : conversation
+              ? [conversation]
+              : []
+          ).forEach(this.refetchKey.conversation),
+      },
+      conversationRun: {
+        refetch: (subject, reach) =>
+          this.runsReached(subject, reach).forEach(
+            this.refetchKey.conversationRun,
+          ),
+      },
       entityTypes: {
         refetch: () =>
           this.refresher.held(
@@ -939,6 +1084,19 @@ export class Browse implements BrowseNamespace {
     if (annotation) return [annotation];
     return [...this.annotationResources].flatMap(([held, of]) =>
       of === resource ? [held] : [],
+    );
+  }
+
+  /** The key of the run the event names; when it names none, of each one held of the conversation it names. */
+  private runsReached(
+    { conversation, run }: RefreshSubject,
+    reach: CacheRefresh['reach'],
+  ): string[] {
+    if (reach === 'held') return this.conversationRunCache.keys();
+    if (!conversation) return [];
+    if (run) return [runKey(conversation, run)];
+    return [...this.runsAsked].flatMap(([key, asked]) =>
+      asked.conversationId === conversation ? [key] : [],
     );
   }
 }

@@ -1,17 +1,21 @@
 /**
  * An upload's multipart body, as the gateway's schemas name its members:
  * `ResourceUpload`'s for a new resource, `RepresentationUpload`'s for a file
- * added to one. It is the form's own bytes, encoded as the runtime's
+ * added to one, `MessageUpload`'s for a message, and `GivenTextUpload`'s for a
+ * text a model is given. It is the form's own bytes, encoded as the runtime's
  * `FormData` encodes a form, around each file's. A file's bytes go between,
  * opened afresh for each sending, so the form is never sent without them.
  */
 
 import {
   TransportError,
+  givenTextFormats,
   refuseNonFinite,
   uuidV4,
   type ByteSource,
   type PutBinaryRequest,
+  type PutGivenTextRequest,
+  type PutMessageRequest,
   type PutRepresentationRequest,
   type components,
 } from '@xynolog/core';
@@ -22,6 +26,12 @@ type ResourceUploadField = keyof components['schemas']['ResourceUpload'];
 /** The members of an upload that adds a file to a resource. */
 type RepresentationUploadField =
   keyof components['schemas']['RepresentationUpload'];
+
+/** The members of an upload that makes a message. */
+type MessageUploadField = keyof components['schemas']['MessageUpload'];
+
+/** The members of an upload that keeps a text a model is given. */
+type GivenTextUploadField = keyof components['schemas']['GivenTextUpload'];
 
 /** What an upload states of a file beside the display. */
 type RepresentationField = keyof components['schemas']['RepresentationFields'];
@@ -105,6 +115,22 @@ const RESOURCE_FORM: Members<ResourceUploadField, PutBinaryRequest> = {
     request.representations?.map(representationPartOf),
 };
 
+/** A message's file is named by its `name`, and is of its `format`: the upload states both, so a `File`'s own are neither. */
+const MESSAGE_FORM: Members<MessageUploadField, PutMessageRequest> = {
+  name: (request) => request.name,
+  file: ({ name, format, file }) => [partOf(name, format, file)],
+  format: (request) => request.format,
+  priorTurnId: (request) => request.priorTurnId,
+  runId: (request) => request.runId,
+  instrument: (request) => asJson(request.instrument),
+};
+
+/** A given text's file is named by what it is made as, and is of the format Protocol gives that kind. */
+const GIVEN_TEXT_FORM: Members<GivenTextUploadField, PutGivenTextRequest> = {
+  madeAs: (request) => request.madeAs,
+  file: ({ madeAs, file }) => [partOf(madeAs, givenTextFormats[madeAs], file)],
+};
+
 /** What an upload states of `request`'s file, by its members' names: one it does not state is left out as JSON is written. */
 function representationFieldsOf(
   request: PutRepresentationRequest,
@@ -125,26 +151,38 @@ function representationPartOf(request: PutRepresentationRequest): FilePart {
 
 /**
  * The part of a file: a `File`'s own name and type, and for any other bytes
- * `name` and the format the upload states. A format that holds a line break
- * would write a header of its own in the part, and is refused; the type of a
- * `File` can hold none.
+ * `name` and the format the upload states.
  */
 function filePartOf(
   { file, format }: { file: ByteSource; format: string },
   name: string,
 ): FilePart {
-  if (/[\r\n]/.test(format))
-    throw new TransportError(
-      `the format of an upload's file holds a line break: ${JSON.stringify(format)}`,
-      'error',
-    );
+  const stated = partOf(name, format, file);
   return typeof File !== 'undefined' && file instanceof File
     ? {
         filename: file.name,
         type: file.type || 'application/octet-stream',
         source: file,
       }
-    : { filename: name, type: format, source: file };
+    : stated;
+}
+
+/**
+ * A file part of the name and the format an upload states. A format that
+ * holds a line break would write a header of its own in the part, and is
+ * refused; the type of a `File` can hold none.
+ */
+function partOf(
+  filename: string,
+  format: string,
+  source: ByteSource,
+): FilePart {
+  if (/[\r\n]/.test(format))
+    throw new TransportError(
+      `the format of an upload's file holds a line break: ${JSON.stringify(format)}`,
+      'error',
+    );
+  return { filename, type: format, source };
 }
 
 /** A file an upload brings, and the form's bytes that go before its own. */
@@ -179,6 +217,14 @@ export const resourceFormOf = (request: PutBinaryRequest): UploadForm =>
 export const representationFormOf = (
   request: PutRepresentationRequest,
 ): UploadForm => formOf(REPRESENTATION_FORM, request);
+
+/** The multipart body of the upload that makes the message `request` states. */
+export const messageFormOf = (request: PutMessageRequest): UploadForm =>
+  formOf(MESSAGE_FORM, request);
+
+/** The multipart body of the upload that keeps the text `request` gives. */
+export const givenTextFormOf = (request: PutGivenTextRequest): UploadForm =>
+  formOf(GIVEN_TEXT_FORM, request);
 
 function formOf<Request>(
   members: Members<string, Request>,

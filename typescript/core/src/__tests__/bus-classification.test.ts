@@ -73,7 +73,7 @@ describe('channel classification (generated)', () => {
     }
   });
 
-  test('a recorded event has a position only when it is delivered on a scope — pinned by the six that are not', () => {
+  test('a recorded event has a position only when it is delivered on a scope — pinned by the ten that are not', () => {
     // Recorded, and heard by every client on no scope: nothing replays these
     // to a client whose stream was down. A client asks again for what they
     // feed when its stream reopens (protocol/specs/src/client/refresh.json, `reopened`).
@@ -84,11 +84,15 @@ describe('channel classification (generated)', () => {
         (BRIDGED_CHANNELS as readonly string[]).includes(ch),
     );
     expect(passingAndBridged.sort()).toEqual([
+      'conversation:run-ended',
+      'conversation:run-started',
       'frame:entity-type-added',
       'frame:tag-schema-added',
+      'mark:conversation-named',
       'yield:cloned',
       'yield:created',
       'yield:moved',
+      'yield:turn-added',
       'yield:updated',
     ]);
   });
@@ -140,8 +144,8 @@ describe('channel classification (generated)', () => {
     }
   });
 
-  test('recorded and audience are independent — pinned by the six channels that are both', () => {
-    // The six persisted AND auto-subscribed channels, pinned BY NAME so a
+  test('recorded and audience are independent — pinned by the ten channels that are both', () => {
+    // The ten persisted AND auto-subscribed channels, pinned BY NAME so a
     // later reader cannot "fix" the overlap away: recorded and delivered are
     // two true facts about one channel, not a conflict. Expressed on the
     // audience axis, which states who receives a channel; `delivery` has no
@@ -151,11 +155,15 @@ describe('channel classification (generated)', () => {
       .filter((ch) => attrs(ch).recorded && everyone.has(ch))
       .sort();
     expect(both).toEqual([
+      'conversation:run-ended',
+      'conversation:run-started',
       'frame:entity-type-added',
       'frame:tag-schema-added',
+      'mark:conversation-named',
       'yield:cloned',
       'yield:created',
       'yield:moved',
+      'yield:turn-added',
       'yield:updated',
     ]);
   });

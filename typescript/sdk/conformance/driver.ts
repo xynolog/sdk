@@ -19,7 +19,9 @@ import {
   AccessToken,
   annotationId,
   baseUrl,
+  conversationId,
   resourceId,
+  runId,
   type ClientTiming,
   type GenerationJobParams,
   type MarkJobParams,
@@ -160,6 +162,7 @@ function follow(observer: string, job: () => Observable<unknown>): void {
 function live(query: Arguments): CacheObservable<unknown> {
   const { browse, gather, match } = opened();
   const resource = () => resourceId(text(query, 'resource'));
+  const conversation = () => conversationId(text(query, 'conversation'));
   switch (text(query, 'query')) {
     case 'resource':
       return browse.resource(resource());
@@ -181,6 +184,14 @@ function live(query: Arguments): CacheObservable<unknown> {
       return browse.resources(
         query['filters'] === undefined ? undefined : object(query, 'filters'),
       );
+    case 'conversations':
+      return browse.conversations(
+        query['filters'] === undefined ? undefined : object(query, 'filters'),
+      );
+    case 'conversation':
+      return browse.conversation(conversation());
+    case 'conversationRun':
+      return browse.conversationRun(conversation(), runId(text(query, 'run')));
     case 'matchedResources':
       return match.resources(
         text(query, 'search'),

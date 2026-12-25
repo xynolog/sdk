@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { RETRY_RULES } from '../retry-rules';
+import { RETRY_RULES, repeatable } from '../retry-rules';
 import { RETRY_RULES as SETS } from '../retry-sets';
 
 describe('RETRY_RULES', () => {
@@ -136,6 +136,15 @@ describe('RETRY_RULES', () => {
       expect(
         RETRY_RULES.transport.retryable({ status: 504, method: 'PATCH' }),
       ).toBe(false);
+    });
+
+    it('one asked with no answer, which has no status for the rule, is repeatable by the same method and key', () => {
+      expect(repeatable({ method: 'GET' })).toBe(true);
+      expect(repeatable({ method: 'put' })).toBe(true);
+      expect(repeatable({ method: 'POST' })).toBe(false);
+      expect(repeatable({ method: 'POST', keyed: false })).toBe(false);
+      expect(repeatable({ method: 'POST', keyed: true })).toBe(true);
+      expect(repeatable({})).toBe(false);
     });
 
     it('treats an unstated method as unsafe', () => {

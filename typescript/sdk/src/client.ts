@@ -37,6 +37,7 @@ import { Yield } from './namespaces/yield';
 import { Beckon } from './namespaces/beckon';
 import { Frame } from './namespaces/frame';
 import { Job } from './namespaces/job';
+import { Conversation } from './namespaces/conversation';
 import { Auth } from './namespaces/auth';
 import { System } from './namespaces/system';
 import { ownBrowse, ownTiming } from './namespaces/owned';
@@ -45,6 +46,7 @@ import type {
   BeckonNamespace,
   BindNamespace,
   BrowseNamespace,
+  ConversationNamespace,
   FrameNamespace,
   GatherNamespace,
   JobNamespace,
@@ -127,9 +129,9 @@ export class XynologClient {
 
   // ── Verb-oriented namespace API ──────────────────────────────────────────
   //
-  // The first nine namespaces are bus-driven and always present. `frame`
-  // is the schema-layer flow's surface (eighth flow); the other eight are
-  // content-layer flows plus `job`. `auth` and `system` are gateway-ops
+  // The first ten namespaces are bus-driven and always present. `frame`
+  // is the schema-layer flow's surface (eighth flow); the other nine are
+  // content-layer flows plus `job` and `conversation`. `auth` and `system` are gateway-ops
   // namespaces — they're only constructed when the caller passes an
   // `IGatewayOperations` instance to the constructor. A `XynologClient`
   // over a transport-only setup has
@@ -143,6 +145,7 @@ export class XynologClient {
   public readonly yield: YieldNamespace;
   public readonly beckon: BeckonNamespace;
   public readonly job: JobNamespace;
+  public readonly conversation: ConversationNamespace;
   public readonly auth: AuthNamespace | undefined;
   public readonly system: SystemNamespace | undefined;
 
@@ -224,6 +227,7 @@ export class XynologClient {
     this.yield = new Yield(this.wire, this.bus, this.content, timing);
     this.beckon = new Beckon(this.wire, this.bus);
     this.job = new Job(this.transport, this.wire, this.bus, timing);
+    this.conversation = new Conversation(this.wire);
     this.auth = gateway ? new Auth(gateway) : undefined;
     this.system = gateway ? new System(gateway) : undefined;
   }
