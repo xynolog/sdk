@@ -120,6 +120,11 @@
  (libraries protocol_root xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test
+ (name handoff_behavior)
+ (modules handoff_behavior)
+ (libraries xynolog served_body eio.mock mtime yojson alcotest))
+
+(test
  (name frame_behavior)
  (modules frame_behavior)
  (libraries xynolog eio.mock yojson alcotest))
