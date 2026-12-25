@@ -20,18 +20,19 @@ import {
   Refused,
   errorCodeOf,
   AccessToken,
-  annotationId,
   baseUrl,
   binaryText,
   byteSourceOf,
   faultOf,
+  isAnnotationId,
+  isJobId,
   isObject,
-  jobId,
-  resourceId,
+  isResourceId,
   type BusOperationKey,
   type ByteSource,
   type ContentFormat,
   type EventMap,
+  type GetBinaryOptions,
   type Instrument,
   type PutBinaryRequest,
   type PutRepresentationRequest,
@@ -71,6 +72,17 @@ function text(args: Arguments, name: string): string {
 
 function optionalText(args: Arguments, name: string): string | undefined {
   return args[name] === undefined ? undefined : text(args, name);
+}
+
+/** The argument `name`, which is an id of the kind `is` tells. */
+function identifier<Id extends string>(
+  args: Arguments,
+  name: string,
+  is: (value: string) => value is Id,
+): Id {
+  const value = text(args, name);
+  if (!is(value)) throw new Misuse(`${name} is no id of its kind: ${value}`);
+  return value;
 }
 
 function flag(args: Arguments, name: string): boolean {
@@ -146,30 +158,39 @@ const isRepresentationFields = (
 ): value is RepresentationFields =>
   faultOf('RepresentationFields', value) === undefined;
 
-/** A resource's further files, each its `bytes` and what the upload states of them, its `instrument` as the list the form writes as text. */
+/** A file beside a resource's display: its `bytes`, and what its upload states of them, its `instrument` as the list the form writes as text. */
+function furtherFile(file: unknown): PutRepresentationRequest {
+  if (!isObject(file)) throw new Misuse('a further file must be an object');
+  const { instrument, ...stated } = file;
+  if (!isRepresentationFields(stated))
+    throw new Misuse('a further file must be a RepresentationFields');
+  const { format, rel, storageUri, language } = stated;
+  return {
+    file: byteSourceOf(bytesOf(stated)),
+    format,
+    rel,
+    storageUri,
+    ...(language === undefined ? {} : { language }),
+    ...(instrument === undefined
+      ? {}
+      : { instrument: instruments(file, 'instrument') }),
+  };
+}
+
 function furtherFiles(
   args: Arguments,
   name: string,
 ): PutRepresentationRequest[] {
   const value = args[name];
   if (!Array.isArray(value)) throw new Misuse(`${name} must be a list`);
-  return value.map((further: unknown) => {
-    if (!isObject(further)) throw new Misuse(`${name} must each be an object`);
-    const { instrument, ...stated } = further;
-    if (!isRepresentationFields(stated))
-      throw new Misuse(`${name} must each be a RepresentationFields`);
-    const { format, rel, storageUri, language } = stated;
-    return {
-      file: byteSourceOf(bytesOf(stated)),
-      format,
-      rel,
-      storageUri,
-      ...(language === undefined ? {} : { language }),
-      ...(instrument === undefined
-        ? {}
-        : { instrument: instruments(further, 'instrument') }),
-    };
-  });
+  return value.map(furtherFile);
+}
+
+/** Which representation a read is of: the one whose `checksum` is given, or the display. */
+function readOf(args: Arguments): GetBinaryOptions {
+  return args['checksum'] === undefined
+    ? {}
+    : { checksum: text(args, 'checksum') };
 }
 
 /** A failure as the protocol carries it: the SDK's code, and the status when a server stated one. */
@@ -273,10 +294,18 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
       : { language: text(args, 'language') }),
     ...(args['sourceResourceId'] === undefined
       ? {}
-      : { sourceResourceId: resourceId(text(args, 'sourceResourceId')) }),
+      : {
+          sourceResourceId: identifier(args, 'sourceResourceId', isResourceId),
+        }),
     ...(args['sourceAnnotationId'] === undefined
       ? {}
-      : { sourceAnnotationId: annotationId(text(args, 'sourceAnnotationId')) }),
+      : {
+          sourceAnnotationId: identifier(
+            args,
+            'sourceAnnotationId',
+            isAnnotationId,
+          ),
+        }),
     ...(args['generationPrompt'] === undefined
       ? {}
       : { generationPrompt: text(args, 'generationPrompt') }),
@@ -288,7 +317,7 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
       : { instrument: instruments(args, 'instrument') }),
     ...(args['jobId'] === undefined
       ? {}
-      : { jobId: jobId(text(args, 'jobId')) }),
+      : { jobId: identifier(args, 'jobId', isJobId) }),
     ...(args['isDraft'] === undefined
       ? {}
       : { isDraft: args['isDraft'] === true }),
@@ -390,8 +419,8 @@ const operations: Record<
   },
 
   'subscribe-resource'(args) {
-    const resource = text(args, 'resource');
-    const release = opened().subscribeToResource(resourceId(resource));
+    const resource = identifier(args, 'resource', isResourceId);
+    const release = opened().subscribeToResource(resource);
     held.set(resource, [...(held.get(resource) ?? []), release]);
   },
 
@@ -404,14 +433,17 @@ const operations: Record<
 
   async emit(args) {
     const correlationId = optionalText(args, 'correlationId');
-    const scope = optionalText(args, 'scope');
+    const scope =
+      args['scope'] === undefined
+        ? undefined
+        : identifier(args, 'scope', isResourceId);
     const subscribers = await madeIn(args, () =>
       opened().emit(
         text(args, 'channel') as keyof EventMap,
         object(args, 'payload') as EventMap[keyof EventMap],
         {
           ...(correlationId === undefined ? {} : { correlationId }),
-          ...(scope === undefined ? {} : { scope: resourceId(scope) }),
+          ...(scope === undefined ? {} : { scope }),
         },
       ),
     );
@@ -470,9 +502,17 @@ const operations: Record<
     writeFileSync(heldFile(args), bytesOf(args));
   },
 
+  'put-representation'(args) {
+    return contentTransport().putRepresentation(
+      identifier(args, 'resource', isResourceId),
+      furtherFile(args),
+    );
+  },
+
   async get(args) {
     const { data, contentType } = await contentTransport().getBinary(
-      resourceId(text(args, 'resource')),
+      identifier(args, 'resource', isResourceId),
+      readOf(args),
     );
     return {
       contentType,
@@ -482,7 +522,8 @@ const operations: Record<
 
   async 'get-stream'(args) {
     const { stream, contentType } = await contentTransport().getBinaryStream(
-      resourceId(text(args, 'resource')),
+      identifier(args, 'resource', isResourceId),
+      readOf(args),
     );
     const chunks: Uint8Array[] = [];
     const reader = stream.getReader();
@@ -496,19 +537,19 @@ const operations: Record<
 
   graph(args) {
     return contentTransport().getResourceGraph(
-      resourceId(text(args, 'resource')),
+      identifier(args, 'resource', isResourceId),
     );
   },
 
   annotations(args) {
     return contentTransport().getAnnotations(
-      resourceId(text(args, 'resource')),
+      identifier(args, 'resource', isResourceId),
     );
   },
 
   'anchored-text'(args) {
     return contentTransport().getAnchoredText(
-      resourceId(text(args, 'resource')),
+      identifier(args, 'resource', isResourceId),
     );
   },
 
@@ -525,7 +566,7 @@ const operations: Record<
   },
 
   'media-token'(args) {
-    return opened().getMediaToken(resourceId(text(args, 'resource')));
+    return opened().getMediaToken(identifier(args, 'resource', isResourceId));
   },
 
   'protected-resource-metadata'() {

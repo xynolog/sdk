@@ -18257,6 +18257,10 @@ const SCHEMAS: &[(&str, &str)] = &[
 const SDK_SUITE: &[(&str, &str)] = &[
     ("attach-gate", "conformance/sdk/wire/attach-gate.json"),
     ("chunked-stream", "conformance/sdk/wire/chunked-stream.json"),
+    (
+        "content-add-representation",
+        "conformance/sdk/wire/content-add-representation.json",
+    ),
     ("content-read", "conformance/sdk/wire/content-read.json"),
     ("content-upload", "conformance/sdk/wire/content-upload.json"),
     (
@@ -18333,6 +18337,14 @@ const SDK_SUITE: &[(&str, &str)] = &[
     (
         "read-unanswered",
         "conformance/sdk/wire/read-unanswered.json",
+    ),
+    (
+        "representation-answer-lost",
+        "conformance/sdk/wire/representation-answer-lost.json",
+    ),
+    (
+        "representation-refused",
+        "conformance/sdk/wire/representation-refused.json",
     ),
     (
         "request-abandoned",

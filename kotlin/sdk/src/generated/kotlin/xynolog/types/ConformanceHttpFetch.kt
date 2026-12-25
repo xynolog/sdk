@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import xynolog.Generated
 
-/** A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path carries. The stand-in Archivist answers it from what the case seeded. */
+/** A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path and its query carry. The stand-in Archivist answers it from what the case seeded. */
 @Generated
 @Serializable
 public data class ConformanceHttpFetch(

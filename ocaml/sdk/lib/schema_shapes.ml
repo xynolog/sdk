@@ -5583,6 +5583,7 @@ let shape_123 () =
                         `Stringlit "\"annotations\"";
                         `Stringlit "\"anchored-text\"";
                         `Stringlit "\"uploaded\"";
+                        `Stringlit "\"added\"";
                         `Stringlit "\"refuse\"";
                         `Stringlit "\"unanswered\"";
                         `Stringlit "\"answer-lost\"";

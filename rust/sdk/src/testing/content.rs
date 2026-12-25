@@ -7,10 +7,16 @@
 //! than on bytes the double made up. A read of an anchored text nobody seeded
 //! fails the same way, though a gateway would answer `unknown`: an answer is
 //! a test's to give. A resource holds the same bytes once, as it does in a
-//! knowledge base.
+//! knowledge base, and no file replaces one: bytes a resource does not hold
+//! yet, sent to a `storage_uri` where a file is already, of any resource or
+//! of the same upload, fail as `conflict`, and nothing of that upload is
+//! stored.
 
 use crate::errors::TransportError;
 use crate::locked;
+use crate::service_texts::{
+    archivist_messages_http_representation_place_taken, archivist_messages_http_upload_place_taken,
+};
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
     AddRepresentationResponse, AddedRepresentationRole, AnchoredTextAnswer, Binary, ByteSource,
@@ -108,25 +114,39 @@ impl Files {
         }
     }
 
+    fn all(&self) -> impl Iterator<Item = &Held> {
+        std::iter::once(&self.display).chain(&self.further)
+    }
+
     /// The display, or the file whose bytes have `checksum`.
     fn named(&self, checksum: Option<&str>) -> Option<&Held> {
         match checksum {
             None => Some(&self.display),
-            Some(_) => std::iter::once(&self.display)
-                .chain(&self.further)
+            Some(_) => self
+                .all()
                 .find(|held| held.representation.checksum.as_deref() == checksum),
         }
     }
 
+    /// Whether one of them is at `place`.
+    fn are_at(&self, place: &str) -> bool {
+        self.all()
+            .any(|held| held.representation.storage_uri.as_deref() == Some(place))
+    }
+
     /// Hold `file`, and give what the resource then says of it: of bytes it
-    /// holds already, what it said of them, and nothing is stored.
-    fn hold(&mut self, file: Held) -> Representation {
+    /// holds already, what it said of them, and nothing is stored. None, and
+    /// nothing is stored, where its place `is_taken` by another.
+    fn hold(&mut self, file: Held, is_taken: bool) -> Option<Representation> {
         if let Some(held) = self.named(file.representation.checksum.as_deref()) {
-            return held.representation.clone();
+            return Some(held.representation.clone());
+        }
+        if is_taken {
+            return None;
         }
         let representation = file.representation.clone();
         self.further.push(file);
-        representation
+        Some(representation)
     }
 }
 
@@ -155,6 +175,10 @@ fn not_found(what: &str, resource_id: &ResourceId) -> TransportError {
         404,
         None,
     )
+}
+
+fn conflict(message: String) -> TransportError {
+    TransportError::of_status(message, 409, None)
 }
 
 /// See the module's documentation.
@@ -312,27 +336,37 @@ impl ContentTransport for InMemoryContent {
         self.upload(files, move |inner, mut files| {
             let representations = files.split_off(1);
             let bytes = files.remove(0);
+            // Held as the call is recorded too, so that uploads are recorded in
+            // the order they are stored.
             let mut stored = locked(&inner.stored);
-            let resource_id: ResourceId =
-                super::as_id(&format!("test-content-{}", stored.len() + 1));
+            locked(&inner.calls).push(ContentCall::PutBinary {
+                request: Box::new(request.clone()),
+                bytes: bytes.clone(),
+                representations: representations.clone(),
+            });
+            let is_taken = |place: &str| stored.values().any(|files| files.are_at(place));
+            let refused = |place: &str| conflict(archivist_messages_http_upload_place_taken(place));
+            if is_taken(&request.storage_uri) {
+                return Err(refused(&request.storage_uri));
+            }
             let display = Representation {
                 rel: Some(RepresentationRel::Display),
-                storage_uri: Some(request.storage_uri.clone()),
-                language: request.language.clone(),
-                instrument: request.instrument.clone(),
-                ..Representation::new(request.format.clone())
+                storage_uri: Some(request.storage_uri),
+                language: request.language,
+                instrument: request.instrument,
+                ..Representation::new(request.format)
             };
-            let mut held = Files::of(Held::of(display, bytes.clone()));
-            let further = request.representations.iter().flatten().cloned();
-            for (further, bytes) in further.zip(representations.iter().cloned()) {
-                held.hold(Held::added(further, bytes));
+            let mut held = Files::of(Held::of(display, bytes));
+            let further = request.representations.into_iter().flatten();
+            for (further, bytes) in further.zip(representations) {
+                let place = further.storage_uri.clone();
+                let is_taken = held.are_at(&place) || is_taken(&place);
+                held.hold(Held::added(further, bytes), is_taken)
+                    .ok_or_else(|| refused(&place))?;
             }
+            let resource_id: ResourceId =
+                super::as_id(&format!("test-content-{}", stored.len() + 1));
             stored.insert(resource_id.clone(), held);
-            locked(&inner.calls).push(ContentCall::PutBinary {
-                request: Box::new(request),
-                bytes,
-                representations,
-            });
             let created = CreateResourceResponse {
                 resource_id: resource_id.clone(),
             };
@@ -350,15 +384,21 @@ impl ContentTransport for InMemoryContent {
         let resource_id = resource_id.clone();
         self.upload(vec![request.file.clone()], move |inner, mut files| {
             let bytes = files.remove(0);
+            let mut stored = locked(&inner.stored);
             locked(&inner.calls).push(ContentCall::PutRepresentation {
                 resource_id: resource_id.clone(),
                 request: Box::new(request.clone()),
                 bytes: bytes.clone(),
             });
-            let representation = locked(&inner.stored)
+            let place = request.storage_uri.clone();
+            let is_taken = stored.values().any(|files| files.are_at(&place));
+            let representation = stored
                 .get_mut(&resource_id)
                 .ok_or_else(|| not_found("content", &resource_id))?
-                .hold(Held::added(request, bytes));
+                .hold(Held::added(request, bytes), is_taken)
+                .ok_or_else(|| {
+                    conflict(archivist_messages_http_representation_place_taken(&place))
+                })?;
             Ok((resource_id, AddRepresentationResponse { representation }))
         })
     }

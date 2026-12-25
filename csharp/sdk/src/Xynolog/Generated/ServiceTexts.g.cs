@@ -80,40 +80,43 @@ public static class ServiceTexts
     /// <summary>A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/9/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriHidden(string uri) => global::System.String.Concat("Invalid storage URI (must not name a hidden file or directory): ", uri);
 
-    /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/10/message.</summary>
+    /// <summary>A new resource at a place a resource holds, by whatever name of the place, though that resource be archived or its file be gone: `{uri}` is the URI the command names. protocol/specs/src/archivist/messages.json, /refusals/10/message.</summary>
+    public static string ArchivistMessagesRefusalsStorageUriTaken(string uri) => global::System.String.Concat("Another resource is at this storage URI: ", uri);
+
+    /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
     public static string ArchivistMessagesRefusalsChecksumMismatch(string uri, string expected, string actual) => global::System.String.Concat("Checksum mismatch for ", uri, ": expected ", expected, "... but got ", actual, "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?");
 
-    /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
+    /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
     public static string ArchivistMessagesRefusalsEntityTypeNotRegistered(string types) => global::System.String.Concat("Entity type not registered: ", types);
 
-    /// <summary>A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
+    /// <summary>A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
     public static string ArchivistMessagesRefusalsResourceNotFound() => "Resource not found";
 
-    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
+    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotatedResourceNotFound(string resourceId) => global::System.String.Concat("Resource ", resourceId, " not found in view storage");
 
-    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
+    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotationNotFound() => "Annotation not found";
 
-    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
+    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
     public static string ArchivistMessagesRefusalsPathEscapes() => "path escapes project root";
 
-    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
+    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
     public static string ArchivistMessagesRefusalsPathNotFound() => "path not found";
 
-    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
+    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
     public static string ArchivistMessagesRefusalsCloneSourceNotFound() => "Resource not found";
 
-    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
+    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
     public static string ArchivistMessagesRefusalsCloneContentNotFound() => "Resource content not found";
 
-    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
+    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
     public static string ArchivistMessagesRefusalsInvalidToken() => "Invalid or expired token";
 
-    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
+    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
     public static string ArchivistMessagesRefusalsTokenExpired() => "Token expired";
 
-    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
+    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
     public static string ArchivistMessagesRefusalsTokenSourceNotFound() => "Source resource not found";
 
     /// <summary>A listing of the log's streams that failed. protocol/specs/src/archivist/messages.json, /http/0/error.</summary>
@@ -206,14 +209,20 @@ public static class ServiceTexts
     /// <summary>The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error.</summary>
+    /// <summary>The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
-    /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/31/error.</summary>
+    /// <summary>The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/31/error.</summary>
+    public static string ArchivistMessagesHttpUploadPlaceEmpty(string uri) => global::System.String.Concat("An empty file is at this storage URI: ", uri);
+
+    /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/32/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/32/error.</summary>
+    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/33/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
+
+    /// <summary>A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/34/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationPlaceEmpty(string uri) => global::System.String.Concat("An empty file is at this storage URI: ", uri);
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>
     public static string ArchivistMessagesLoggedNotAnEventFieldsWhat(string path, string line) => global::System.String.Concat(path, " line ", line, " is not an event");

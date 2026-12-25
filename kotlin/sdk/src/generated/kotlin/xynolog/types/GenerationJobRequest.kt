@@ -15,7 +15,7 @@ import xynolog.Generated
 public data class GenerationJobRequest(
     /** Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is. */
     public val title: String,
-    /** Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made. */
+    /** Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made. */
     public val storageUri: String,
     /** Refining instruction, composed with `task` (task = what, prompt = how). */
     public val prompt: String? = null,

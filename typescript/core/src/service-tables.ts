@@ -220,8 +220,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       operations: [
         'yield:create',
         'yield:clone-persist',
-        'yield:update',
         'yield:clone-create',
+        'yield:update',
       ],
       situation:
         'A storage URI that does not begin `file://`: `{uri}` is the URI.',
@@ -232,8 +232,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       operations: [
         'yield:create',
         'yield:clone-persist',
-        'yield:update',
         'yield:clone-create',
+        'yield:update',
       ],
       situation:
         "A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI.",
@@ -245,8 +245,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       operations: [
         'yield:create',
         'yield:clone-persist',
-        'yield:update',
         'yield:clone-create',
+        'yield:update',
       ],
       situation:
         "A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI.",
@@ -254,12 +254,19 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
+      name: 'storage-uri-taken',
+      operations: ['yield:create', 'yield:clone-persist', 'yield:clone-create'],
+      situation:
+        'A new resource at a place a resource holds, by whatever name of the place, though that resource be archived or its file be gone: `{uri}` is the URI the command names.',
+      message: 'Another resource is at this storage URI: {uri}',
+    },
+    {
       name: 'checksum-mismatch',
       operations: [
         'yield:create',
         'yield:clone-persist',
-        'yield:update',
         'yield:clone-create',
+        'yield:update',
       ],
       situation:
         "Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.",
@@ -627,8 +634,17 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(409),
       situation:
-        "A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.",
+        "The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.",
       error: 'Another file is at this storage URI: {uri}',
+    },
+    {
+      name: 'upload-place-empty',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(409),
+      situation:
+        "The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.",
+      error: 'An empty file is at this storage URI: {uri}',
     },
     {
       name: 'representation-place-invalid',
@@ -645,8 +661,17 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/representations',
       status: HttpStatus(409),
       situation:
-        'A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.',
+        'A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.',
       error: 'Another file is at this storage URI: {uri}',
+    },
+    {
+      name: 'representation-place-empty',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(409),
+      situation:
+        'A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.',
+      error: 'An empty file is at this storage URI: {uri}',
     },
   ],
   logged: [

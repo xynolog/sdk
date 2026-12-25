@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.ResourceId
+import xynolog.services.ServiceTexts
 import xynolog.telemetry.futureOf
 import xynolog.transport.ContentTransport
 import xynolog.transport.Events
@@ -83,11 +84,26 @@ private class HeldFile(val representation: Representation, val data: Binary)
 private fun heldFile(bytes: ByteArray, stated: Representation): HeldFile =
     HeldFile(stated.copy(byteSize = bytes.size.toLong(), checksum = checksumOf(bytes)), Binary(bytes))
 
+/** `bytes`, as the file `request` adds to a resource. */
+private fun addedFile(request: PutRepresentationRequest, bytes: ByteArray): HeldFile {
+    val stated = Representation(
+        mediaType = request.format,
+        storageUri = request.storageUri,
+        language = request.language?.takeIf { it.isNotEmpty() },
+        rel = RepresentationRel.entries.single { it.value == request.rel.value },
+        instrument = request.instrument,
+    )
+    return heldFile(bytes, stated)
+}
+
 /**
  * A `ContentTransport` with no wire, for tests. It keeps what an upload
  * brings and gives it back to a read, by its checksum or, for a resource's
  * display, without one, and records every call made of it. A resource holds
- * the same bytes once, as it does at a gateway.
+ * the same bytes once, as it does at a gateway. No file replaces one: bytes a
+ * resource does not hold yet, sent to a `storageUri` where a file is already,
+ * of any resource or of the same upload, fail as `conflict`, and nothing of
+ * that upload is stored.
  * A read of a resource nobody stored, or a file added to one, fails as
  * `not-found`, as a gateway's would, so a test that forgot to seed its
  * content fails where it forgot, not on bytes the double made up; a read of
@@ -138,7 +154,7 @@ public class InMemoryContent : ContentTransport {
     override fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse> {
         val beside = request.representations.orEmpty()
         return uploaded(listOf(request.file) + beside.map { it.file }, { it.resourceId }) { files ->
-            val resourceId = ResourceId("test-content-${resources.size + 1}")
+            made += PutBinary(request)
             val display = Representation(
                 mediaType = request.format,
                 storageUri = request.storageUri,
@@ -146,9 +162,10 @@ public class InMemoryContent : ContentTransport {
                 rel = RepresentationRel.Display,
                 instrument = request.instrument,
             )
-            resources[resourceId] = listOf(heldFile(files.first(), display))
-            beside.zip(files.drop(1)).forEach { (added, bytes) -> heldAs(resourceId, added, bytes) }
-            made += PutBinary(request)
+            val brought = listOf(heldFile(files.first(), display)) + beside.zip(files.drop(1)) { added, bytes -> addedFile(added, bytes) }
+            val held = brought.fold(emptyList<HeldFile>()) { held, file -> (held + heldAs(held, file, ServiceTexts::archivistMessagesHttpUploadPlaceTaken)).distinct() }
+            val resourceId = ResourceId("test-content-${resources.size + 1}")
+            resources[resourceId] = held
             CreateResourceResponse(resourceId = resourceId)
         }
     }
@@ -162,23 +179,18 @@ public class InMemoryContent : ContentTransport {
     override fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse> =
         uploaded(listOf(request.file), { resourceId }) { files ->
             made += PutRepresentation(resourceId, request)
-            AddRepresentationResponse(representation = heldAs(resourceId, request, files.single()))
+            val held = resources[resourceId] ?: throw notFound("content", resourceId)
+            val file = heldAs(held, addedFile(request, files.single()), ServiceTexts::archivistMessagesHttpRepresentationPlaceTaken)
+            resources[resourceId] = (held + file).distinct()
+            AddRepresentationResponse(representation = file.representation)
         }
 
-    /** The representation of `bytes` among the files of `resourceId`: the one that has them, or, where none does, one of what `added` states, which the resource then holds. */
-    private fun heldAs(resourceId: ResourceId, added: PutRepresentationRequest, bytes: ByteArray): Representation {
-        val held = resources[resourceId] ?: throw notFound("content", resourceId)
-        val stated = Representation(
-            mediaType = added.format,
-            storageUri = added.storageUri,
-            language = added.language?.takeIf { it.isNotEmpty() },
-            rel = RepresentationRel.entries.single { it.value == added.rel.value },
-            instrument = added.instrument,
-        )
-        val file = heldFile(bytes, stated)
-        held.firstOrNull { it.representation.checksum == file.representation.checksum }?.let { return it.representation }
-        resources[resourceId] = held + file
-        return file.representation
+    /** The file of `held`, a resource's, that has the bytes of `file`, or `file` where none does: refused, in the words of `placeTaken`, where one of them or of any resource is at its place. */
+    private fun heldAs(held: List<HeldFile>, file: HeldFile, placeTaken: (String) -> String): HeldFile {
+        held.firstOrNull { it.representation.checksum == file.representation.checksum }?.let { return it }
+        val place = file.representation.storageUri!!
+        if ((resources.values.flatten() + held).any { it.representation.storageUri == place }) throw TransportError(TransportErrorCode.Conflict, placeTaken(place), 409)
+        return file
     }
 
     /**
@@ -207,8 +219,8 @@ public class InMemoryContent : ContentTransport {
             val stated = totalOf(opened.map { it.stated })
             progress.trySend(UploadProgressStarted(totalBytes = stated))
             val files = opened.map { it.whole() }
-            val answer = synchronized(this) { store(files) }
             progress.trySend(UploadProgressProgress(bytesUploaded = files.sumOf { it.size.toLong() }, totalBytes = stated))
+            val answer = synchronized(this) { store(files) }
             progress.trySend(UploadProgressFinished(resourceId = resourceOf(answer)))
             sending.complete(answer)
         } catch (failed: SourceFailed) {

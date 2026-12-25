@@ -118,7 +118,8 @@ export function createComposePageStateUnit(
   const save = async (saveParams: SaveResourceParams): Promise<string> => {
     if (saveParams.mode === 'clone') {
       const { storageUri } = saveParams;
-      // An upload replaces the file at its place, which may be the source's.
+      // The Archivist refuses a taken place too, but only once the whole
+      // upload has arrived, and it calls a folder a file.
       const held = await entryAt(client, storageUri.replace('file://', ''));
       if (held !== undefined) {
         throw new Error(

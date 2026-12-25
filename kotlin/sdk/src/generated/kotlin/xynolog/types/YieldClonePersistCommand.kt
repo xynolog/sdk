@@ -12,7 +12,7 @@ import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
 /**
- * Command: stow an already-uploaded clone's bytes and append `yield:cloned`.
+ * Command: take a clone's file, which is in the working tree already, into the record and append `yield:cloned`.
  *
  * The INNER half of the clone flow. `yield:clone-create` reaches the CloneTokenManager, which alone can validate the token and read the source's entity types; it then emits this so the Stower — the only appendEvent caller — writes the domain event.
  *
@@ -31,7 +31,7 @@ public data class YieldClonePersistCommand(
     /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
     public val name: String,
-    /** The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI. */
+    /** The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI. */
     public val storageUri: String,
     public val contentChecksum: String,
     public val byteSize: Long,

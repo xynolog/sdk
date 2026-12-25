@@ -2985,8 +2985,10 @@ let tools : tool list =
          image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
          the content lives (file://... for local). Required \226\128\148 the \
          client names the location; the server does not derive one. No part of \
-         its path begins with a `.`, unless it is `.` \
-         alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO \
+         its path begins with a `.`, unless it is `.` alone. No other file is \
+         there, and no resource holds one there, by whatever name of the \
+         place, though the file be \
+         gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO \
          639-1 language \
          code\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"description\":\"Bytes \
          held whole: all of them at once, read as often as wanted. In JSON, \
@@ -3032,8 +3034,9 @@ let tools : tool list =
          the worker writes exactly here and never derives a location from the \
          title. Not empty, and there is no fallback: the gateway refuses a \
          `job:create` whose storageUri is. No part of its path begins with a \
-         `.`, unless it is `.` alone. The Archivist refuses the content \
-         otherwise, once it is \
+         `.`, unless it is `.` alone. No other file is there, and no resource \
+         holds one there, by whatever name of the place, though the file be \
+         gone. The Archivist refuses the content otherwise, once it is \
          made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
          instruction, composed with `task` (task = what, prompt = \
          how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \

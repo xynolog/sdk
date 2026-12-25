@@ -118,7 +118,7 @@
     "lib/archivist_default_entity_types.ml": "1d65b05109e8c22cf5047474f8385a42dc1485a1545e6637d331defc54df6400",
     "lib/archivist_http.ml": "af40ea74526ca9872dd9c66d660ef5699f48c685b48ba1256714b67f6cf32657",
     "lib/archivist_layout.ml": "50a170e99767eec93cb9728f7db11db0cb0148d6c12b85ffa9bed5a7337fa7eb",
-    "lib/archivist_messages.ml": "545128abd747599cfc6f4b5dbe5d0b910df51925b894cb4598ac84f92f571c7c",
+    "lib/archivist_messages.ml": "f174a77b26e50d7a53e86ce314efc9ddc352de3f59c45a709a4b062af5c2191e",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -219,7 +219,7 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "2e25af0a3f714ae319352f1616e6ce5037ec396b3c5e489a2a00f535cba20dc6",
+    "lib/mcp_tools.ml": "3ec0125a2225161276df5d34f1808ab481bb9ee4220488ef9294270108946be7",
     "lib/media_facts.ml": "6a711323b0446fcec1e794435208d90161e96871e769bd3a3fb445e81bd75d75",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
     "lib/media_types.mli": "7be8e0b1bb37da703176f1b865b55ae67849a7325cb9187cbdf8a23f1e269ce4",
@@ -233,12 +233,12 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "10f18fb4c9bfc38e6b844d3631e5301229bb344660e2c5e061edb8a38f374b3b",
+    "lib/protocol_data.ml": "7930ba561a5ac1552adb7133ba0f06aaf384a7256cf68b03f7857a3a885ee0c9",
     "lib/queued_job.ml": "5d046d147e63729114abc4567dc2ee15c2b0bd2e3648014ae56c52a90e7f9bb8",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "9b8e47c5f3a2f23a5ce306207973ba092d7cb6c118714f7afc8bfd8869fcddd1",
-    "lib/records.mli": "dbfcc5d571504c8f360975607f5b3adecf26464764b9b7482a73aaf9ae496316",
+    "lib/records.ml": "be03627022616fc92fcc735c8190b8030be5530a5ff96a028a72d28507453e66",
+    "lib/records.mli": "352a65d047450b5287c0390f1b167bce70834af1b20ab4ad0c25c74acda5f7f6",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -257,8 +257,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "16e0b7a7e84f01a84ef79d880acd65a6616cf3d7b90a2099670fe4ef7b0f76cc",
-    "lib/schema_texts.ml": "6e0505f6def956a469a4d5c536d7a61bb06bdd4a0e87b51aa828df5f5f322548",
+    "lib/schema_shapes.ml": "e554f665a3c77025800665719adea507f62e952d14f28967b107da894c3fc561",
+    "lib/schema_texts.ml": "fd5c9ed4fa773f760e64fc1d8e6d67096bb79ddfc3ea41ffc474e7c6c7286409",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -271,7 +271,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "adbf96e1063f99064c44f1677818cb3931f9ee7efd4cc94a8e563a689c6767c9",
-    "lib/service_texts.ml": "d9324af7407464554c6790ea4936f93d182815a654b04c8a00da7eaf86961f22",
+    "lib/service_texts.ml": "2bcdc02f7a49d1e4685975ab6d299f67e4608907033a8a07cb7ff86c650ff3ba",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -31418,17 +31418,17 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_step_backend",
-      "declaration": "module Conformance_step_backend :\n  sig\n    module Backend :\n      sig\n        type t =\n            Listen\n          | Emit\n          | Record\n          | Content\n          | Description\n          | Annotations\n          | Anchored_text\n          | Uploaded\n          | Refuse\n          | Unanswered\n          | Answer_lost\n          | Hold\n          | Release\n          | Rechunk\n          | Carry\n          | Cut\n          | Down\n          | Up\n          | Archivist\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      backend : Backend.t;\n      with_ : (string * Yojson.Raw.t) list option;\n      turned_away : Conformance_step_backend_turned_away.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "declaration": "module Conformance_step_backend :\n  sig\n    module Backend :\n      sig\n        type t =\n            Listen\n          | Emit\n          | Record\n          | Content\n          | Description\n          | Annotations\n          | Anchored_text\n          | Uploaded\n          | Added\n          | Refuse\n          | Unanswered\n          | Answer_lost\n          | Hold\n          | Release\n          | Rechunk\n          | Carry\n          | Cut\n          | Down\n          | Up\n          | Archivist\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      backend : Backend.t;\n      with_ : (string * Yojson.Raw.t) list option;\n      turned_away : Conformance_step_backend_turned_away.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "module",
       "path": "Xynolog.Records.Conformance_step_backend.Backend",
-      "declaration": "module Backend :\n  sig\n    type t =\n        Listen\n      | Emit\n      | Record\n      | Content\n      | Description\n      | Annotations\n      | Anchored_text\n      | Uploaded\n      | Refuse\n      | Unanswered\n      | Answer_lost\n      | Hold\n      | Release\n      | Rechunk\n      | Carry\n      | Cut\n      | Down\n      | Up\n      | Archivist\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Backend :\n  sig\n    type t =\n        Listen\n      | Emit\n      | Record\n      | Content\n      | Description\n      | Annotations\n      | Anchored_text\n      | Uploaded\n      | Added\n      | Refuse\n      | Unanswered\n      | Answer_lost\n      | Hold\n      | Release\n      | Rechunk\n      | Carry\n      | Cut\n      | Down\n      | Up\n      | Archivist\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Conformance_step_backend.Backend.t",
-      "declaration": "type t =\n    Listen\n  | Emit\n  | Record\n  | Content\n  | Description\n  | Annotations\n  | Anchored_text\n  | Uploaded\n  | Refuse\n  | Unanswered\n  | Answer_lost\n  | Hold\n  | Release\n  | Rechunk\n  | Carry\n  | Cut\n  | Down\n  | Up\n  | Archivist",
+      "declaration": "type t =\n    Listen\n  | Emit\n  | Record\n  | Content\n  | Description\n  | Annotations\n  | Anchored_text\n  | Uploaded\n  | Added\n  | Refuse\n  | Unanswered\n  | Answer_lost\n  | Hold\n  | Release\n  | Rechunk\n  | Carry\n  | Cut\n  | Down\n  | Up\n  | Archivist",
       "representation": "variant",
       "constructors": [
         "Listen",
@@ -31439,6 +31439,7 @@
         "Annotations",
         "Anchored_text",
         "Uploaded",
+        "Added",
         "Refuse",
         "Unanswered",
         "Answer_lost",
@@ -31489,6 +31490,11 @@
         },
         {
           "name": "Uploaded",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Added",
           "fields": [],
           "unit": true
         },
@@ -70001,6 +70007,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_storage_uri_taken",
+      "declaration": "val archivist_messages_refusals_storage_uri_taken : uri:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_refusals_checksum_mismatch",
       "declaration": "val archivist_messages_refusals_checksum_mismatch :\n  uri:string -> expected:string -> actual:string -> string"
     },
@@ -70216,6 +70227,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_upload_place_empty",
+      "declaration": "val archivist_messages_http_upload_place_empty : uri:string -> string"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_http_representation_place_invalid",
       "declaration": "val archivist_messages_http_representation_place_invalid :\n  refusal:string -> string"
     },
@@ -70223,6 +70239,11 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_http_representation_place_taken",
       "declaration": "val archivist_messages_http_representation_place_taken : uri:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_representation_place_empty",
+      "declaration": "val archivist_messages_http_representation_place_empty : uri:string -> string"
     },
     {
       "kind": "value",

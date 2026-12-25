@@ -135,8 +135,12 @@ internal sealed class WireDriver : IDisposable
                 case "resize-held":
                     File.WriteAllBytes(HeldFile(args).FullName, args.GetProperty("bytes").GetBytesFromBase64());
                     break;
+                case "put-representation":
+                    HoldTo(AddedRepresentationArguments, args);
+                    answer = await new HttpContentTransport(Current).PutRepresentationAsync(ResourceId.Parse(Text(args, "resource")), Representation(args), cancellation: cancellation.Token);
+                    break;
                 case "get-stream":
-                    var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), cancellation: cancellation.Token);
+                    var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), TextIfStated(args, "checksum"), cancellation.Token);
                     using (read.Stream)
                     using (var destination = new MemoryStream())
                     {
@@ -146,7 +150,7 @@ internal sealed class WireDriver : IDisposable
                     break;
                 case "get":
                     var content = new HttpContentTransport(Current);
-                    var bytes = await content.GetBinaryAsync(ResourceId.Parse(Text(args, "resource")), cancellation: cancellation.Token);
+                    var bytes = await content.GetBinaryAsync(ResourceId.Parse(Text(args, "resource")), TextIfStated(args, "checksum"), cancellation.Token);
                     answer = new { contentType = bytes.ContentType, bytes = Convert.ToBase64String(bytes.Data.Value) };
                     break;
                 case "abandon":
@@ -212,6 +216,7 @@ internal sealed class WireDriver : IDisposable
         ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "isDraft", "representations"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
     private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language", "instrument"];
+    private static readonly string[] AddedRepresentationArguments = ["id", "op", "resource", .. RepresentationArguments];
 
     // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
     private FileInfo HeldFile(JsonElement args)
@@ -233,11 +238,9 @@ internal sealed class WireDriver : IDisposable
     internal static T? ReadIfStated<T>(JsonElement args, string name) where T : class =>
         args.TryGetProperty(name, out var stated) ? stated.Deserialize<T>() ?? throw new InvalidOperationException(name + " is null") : null;
 
-    // A further file of an upload, of the arguments the driver protocol states for one.
-    private static PutRepresentationRequest Representation(JsonElement args)
-    {
-        HoldTo(RepresentationArguments, args);
-        return new PutRepresentationRequest
+    // A file beside a resource's display.
+    private static PutRepresentationRequest Representation(JsonElement args) =>
+        new()
         {
             File = ByteSources.ByteSourceOf(args.GetProperty("bytes").GetBytesFromBase64()),
             Format = Text(args, "format"),
@@ -246,6 +249,12 @@ internal sealed class WireDriver : IDisposable
             Language = TextIfStated(args, "language"),
             Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
         };
+
+    // A further file of an upload, of the arguments the driver protocol states for one.
+    private static PutRepresentationRequest FurtherFile(JsonElement args)
+    {
+        HoldTo(RepresentationArguments, args);
+        return Representation(args);
     }
 
     // An upload of the arguments the driver protocol states for one.
@@ -259,7 +268,7 @@ internal sealed class WireDriver : IDisposable
             Format = Text(args, "format"),
             StorageUri = Text(args, "storageUri"),
             Language = TextIfStated(args, "language"),
-            Representations = args.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(Representation).ToArray() : null,
+            Representations = args.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(FurtherFile).ToArray() : null,
             EntityTypes = ReadIfStated<string[]>(args, "entityTypes"),
             SourceResourceId = TextIfStated(args, "sourceResourceId") is { } resource ? ResourceId.Parse(resource) : null,
             SourceAnnotationId = TextIfStated(args, "sourceAnnotationId") is { } annotation ? AnnotationId.Parse(annotation) : null,

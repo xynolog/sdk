@@ -6894,9 +6894,9 @@ public indirect enum ConformanceStep: Codable, Sendable, Hashable {
             values: [
               .text("listen"), .text("emit"), .text("record"), .text("content"),
               .text("description"), .text("annotations"), .text("anchored-text"), .text("uploaded"),
-              .text("refuse"), .text("unanswered"), .text("answer-lost"), .text("hold"),
-              .text("release"), .text("rechunk"), .text("carry"), .text("cut"), .text("down"),
-              .text("up"), .text("archivist"),
+              .text("added"), .text("refuse"), .text("unanswered"), .text("answer-lost"),
+              .text("hold"), .text("release"), .text("rechunk"), .text("carry"), .text("cut"),
+              .text("down"), .text("up"), .text("archivist"),
             ])
         ], values: nil)
     ],
@@ -7089,6 +7089,7 @@ public enum ConformanceStepBackendBackend: String, Codable, Sendable, CaseIterab
   case annotations = "annotations"
   case anchoredText = "anchored-text"
   case uploaded = "uploaded"
+  case added = "added"
   case refuse = "refuse"
   case unanswered = "unanswered"
   case answerLost = "answer-lost"
@@ -34574,9 +34575,10 @@ internal let requiredSchemas: [String: Shape] = {
             enumeration: [
               .string("listen"), .string("emit"), .string("record"), .string("content"),
               .string("description"), .string("annotations"), .string("anchored-text"),
-              .string("uploaded"), .string("refuse"), .string("unanswered"), .string("answer-lost"),
-              .string("hold"), .string("release"), .string("rechunk"), .string("carry"),
-              .string("cut"), .string("down"), .string("up"), .string("archivist"),
+              .string("uploaded"), .string("added"), .string("refuse"), .string("unanswered"),
+              .string("answer-lost"), .string("hold"), .string("release"), .string("rechunk"),
+              .string("carry"), .string("cut"), .string("down"), .string("up"),
+              .string("archivist"),
             ]),
           "turnedAway": Shape(
             kinds: [.object, .string],
