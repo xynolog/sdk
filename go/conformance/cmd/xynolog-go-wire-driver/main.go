@@ -77,7 +77,8 @@ type wire struct {
 func (w *wire) Operations() []string {
 	return []string{
 		"open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-		"put", "upload", "upload-unsized", "upload-held", "resize-held", "get", "get-stream", "graph", "annotations", "anchored-text",
+		"put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
+		"graph", "annotations", "anchored-text",
 		"health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
 	}
 }
@@ -183,6 +184,8 @@ func (w *wire) Run(ctx context.Context, id uint64, op string, args protocol.Argu
 		return w.put(ctx, args, true, id, w.heldSource)
 	case "resize-held":
 		return w.resizeHeld(args)
+	case "put-representation":
+		return w.putRepresentation(ctx, args)
 	case "get":
 		return w.get(ctx, args, false)
 	case "get-stream":
@@ -425,34 +428,50 @@ func representations(args protocol.Arguments) (*[]api.PutRepresentationRequest, 
 				return nil, protocol.Misused("a representation states no %q", name)
 			}
 		}
-		file := &files[i]
-		content, err := base64Bytes(stated)
+		file, err := representation(stated)
 		if err != nil {
 			return nil, err
 		}
-		file.File = api.ByteSourceOf(content)
-		rel, err := protocol.Text(stated, "rel")
-		if err != nil {
-			return nil, err
-		}
-		if file.Rel = api.AddedRepresentationRole(rel); !file.Rel.Valid() {
-			return nil, protocol.Misused("rel: %q is nothing an added file is for", rel)
-		}
-		for name, field := range map[string]*string{"format": &file.Format, "storageUri": &file.StorageUri} {
-			if *field, err = protocol.Text(stated, name); err != nil {
-				return nil, err
-			}
-		}
-		if language, ok, err := protocol.OptionalText(stated, "language"); err != nil {
-			return nil, err
-		} else if ok {
-			file.Language = &language
-		}
-		if file.Instrument, err = protocol.Instrument(stated); err != nil {
-			return nil, err
-		}
+		files[i] = file
 	}
 	return &files, nil
+}
+
+// representation is the file beside a resource's display that args state, a
+// source that states its length.
+func representation(args protocol.Arguments) (api.PutRepresentationRequest, error) {
+	var file api.PutRepresentationRequest
+	content, err := base64Bytes(args)
+	if err != nil {
+		return file, err
+	}
+	file.File = api.ByteSourceOf(content)
+	rel, err := protocol.Text(args, "rel")
+	if err != nil {
+		return file, err
+	}
+	if file.Rel = api.AddedRepresentationRole(rel); !file.Rel.Valid() {
+		return file, protocol.Misused("rel: %q is nothing an added file is for", rel)
+	}
+	for name, field := range map[string]*string{"format": &file.Format, "storageUri": &file.StorageUri} {
+		if *field, err = protocol.Text(args, name); err != nil {
+			return file, err
+		}
+	}
+	if file.Language, err = given(args, "language"); err != nil {
+		return file, err
+	}
+	file.Instrument, err = protocol.Instrument(args)
+	return file, err
+}
+
+// given is args' text name, nil when it is not given.
+func given(args protocol.Arguments, name string) (*string, error) {
+	text, ok, err := protocol.OptionalText(args, name)
+	if err != nil || !ok {
+		return nil, err
+	}
+	return &text, nil
 }
 
 // sourcing is how an upload gives the SDK its bytes, content, as a source.
@@ -559,10 +578,8 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 		return nil, err
 	}
 	for name, field := range map[string]**string{"language": &request.Language, "generationPrompt": &request.GenerationPrompt} {
-		if text, ok, err := protocol.OptionalText(args, name); err != nil {
+		if *field, err = given(args, name); err != nil {
 			return nil, err
-		} else if ok {
-			*field = &text
 		}
 	}
 	if request.Representations, err = representations(args); err != nil {
@@ -633,6 +650,24 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 	return map[string]any{"resourceId": created.ResourceId.String()}, nil
 }
 
+// putRepresentation adds a file to a resource, beside its display: what the
+// gateway answered.
+func (w *wire) putRepresentation(ctx context.Context, args protocol.Arguments) (any, error) {
+	c, err := w.current()
+	if err != nil {
+		return nil, err
+	}
+	id, err := resource(args, "resource")
+	if err != nil {
+		return nil, err
+	}
+	file, err := representation(args)
+	if err != nil {
+		return nil, err
+	}
+	return c.content.PutRepresentation(ctx, id, file).Wait(ctx)
+}
+
 func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) (any, error) {
 	c, err := w.current()
 	if err != nil {
@@ -642,10 +677,14 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 	if err != nil {
 		return nil, err
 	}
+	checksum, err := given(args, "checksum")
+	if err != nil {
+		return nil, err
+	}
 	var contentType string
 	var bytes []byte
 	if asStream {
-		stream, err := c.content.GetBinaryStream(ctx, id, nil)
+		stream, err := c.content.GetBinaryStream(ctx, id, checksum)
 		if err != nil {
 			return nil, err
 		}
@@ -655,7 +694,7 @@ func (w *wire) get(ctx context.Context, args protocol.Arguments, asStream bool) 
 		}
 		contentType = stream.ContentType
 	} else {
-		content, err := c.content.GetBinary(ctx, id, nil)
+		content, err := c.content.GetBinary(ctx, id, checksum)
 		if err != nil {
 			return nil, err
 		}

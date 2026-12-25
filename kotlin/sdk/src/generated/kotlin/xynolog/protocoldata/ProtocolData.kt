@@ -1997,6 +1997,7 @@ public object ProtocolData {
         listOf(
             CorpusCase("attach-gate", readJson(root, "conformance/sdk/wire/attach-gate.json")),
             CorpusCase("chunked-stream", readJson(root, "conformance/sdk/wire/chunked-stream.json")),
+            CorpusCase("content-add-representation", readJson(root, "conformance/sdk/wire/content-add-representation.json")),
             CorpusCase("content-read", readJson(root, "conformance/sdk/wire/content-read.json")),
             CorpusCase("content-upload", readJson(root, "conformance/sdk/wire/content-upload.json")),
             CorpusCase("content-upload-representations", readJson(root, "conformance/sdk/wire/content-upload-representations.json")),
@@ -2026,6 +2027,8 @@ public object ProtocolData {
             CorpusCase("passing-across-handoff", readJson(root, "conformance/sdk/wire/passing-across-handoff.json")),
             CorpusCase("pending-replies", readJson(root, "conformance/sdk/wire/pending-replies.json")),
             CorpusCase("read-unanswered", readJson(root, "conformance/sdk/wire/read-unanswered.json")),
+            CorpusCase("representation-answer-lost", readJson(root, "conformance/sdk/wire/representation-answer-lost.json")),
+            CorpusCase("representation-refused", readJson(root, "conformance/sdk/wire/representation-refused.json")),
             CorpusCase("request-abandoned", readJson(root, "conformance/sdk/wire/request-abandoned.json")),
             CorpusCase("request-abandoned-waiting", readJson(root, "conformance/sdk/wire/request-abandoned-waiting.json")),
             CorpusCase("request-closed", readJson(root, "conformance/sdk/wire/request-closed.json")),

@@ -8,7 +8,9 @@ fails where it forgot rather than on bytes the double made up, and so does a
 file added to a resource nobody stored. A read of an anchored text nobody
 seeded fails the same way, though a gateway would answer `unknown`: an answer
 is a test's to give. A resource holds the same bytes once, as it does in a
-knowledge base.
+knowledge base, and no file replaces one: bytes a resource does not hold yet,
+sent to a `storage_uri` where a file is already, of any resource or of the same
+upload, fail as `conflict`, and nothing of that upload is stored.
 """
 
 import asyncio
@@ -18,6 +20,7 @@ from contextlib import closing, suppress
 from dataclasses import dataclass
 from typing import Final, final, override
 
+from xynolog import service_texts
 from xynolog._instrument import carried
 from xynolog._produced import SourceFailed, opening, produced, read, unsent
 from xynolog.errors import TransportError
@@ -211,6 +214,11 @@ def _held(
     )
 
 
+def _added(request: PutRepresentationRequest, data: bytes) -> _Held:
+    """`data` as the file `request` adds to a resource."""
+    return _held(data, request.format, request.rel, request.storage_uri, request.language, request.instrument)
+
+
 @final
 class InMemoryContent(ContentTransport):
     """See the module's documentation."""
@@ -258,45 +266,62 @@ class InMemoryContent(ContentTransport):
             raise _not_found("content" if checksum is None else f"content with the checksum {checksum}", resource_id)
         return ResourceRepresentation(data=held.data, content_type=held.representation.media_type)
 
-    def _add(self, resource_id: ResourceId, request: PutRepresentationRequest, data: bytes) -> Representation:
-        """Store a file beside its resource's display: the representation it is, as its upload states it.
-
-        Of bytes the resource holds already, the representation that holds
-        them, and nothing is stored.
-        """
-        checksum = _checksum_of(data)
-        held = self._file(resource_id, checksum)
-        if held is None:
-            held = _held(data, request.format, request.rel, request.storage_uri, request.language, request.instrument)
-            self._further[resource_id, checksum] = held
-        return held.representation
+    def _refuse_taken(self, storage_uri: str, refusal: str, *beside: _Held) -> None:
+        """Fail as `conflict`, saying `refusal`, where a file of any resource or one of `beside` is at `storage_uri`."""
+        if any(held.representation.storage_uri == storage_uri for held in (*self._displays.values(), *self._further.values(), *beside)):
+            raise TransportError.of_status(refusal, 409, None)
 
     @override
     def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
-        """Stored, with its further files, under an id of this double's making, `test-content-<n>`, or not at all when a source fails."""
+        """Stored, with its further files, under an id of this double's making, `test-content-<n>`.
+
+        Nothing is stored when a source fails, or a file is already where one
+        of them would go.
+        """
 
         async def put(report: Callable[[UploadProgress], None]) -> CreateResourceResponse:
             further = request.representations or []
             data, *others = await _uploaded(request.name, [request.file, *(each.file for each in further)], report)
-            resource_id = ResourceId(f"test-content-{len(self._displays) + 1}")
-            self._displays[resource_id] = _held(data, request.format, "display", request.storage_uri, request.language, request.instrument)
-            for each, its in zip(further, others, strict=True):
-                self._add(resource_id, each, its)
             self._calls.append(PutBinary(request, data, tuple(others)))
+            place_taken = service_texts.archivist_messages_http_upload_place_taken
+            self._refuse_taken(request.storage_uri, place_taken(uri=request.storage_uri))
+            display = _held(data, request.format, "display", request.storage_uri, request.language, request.instrument)
+            beside: dict[str, _Held] = {}
+            for each, its in zip(further, others, strict=True):
+                checksum = _checksum_of(its)
+                if checksum != display.representation.checksum and checksum not in beside:
+                    self._refuse_taken(each.storage_uri, place_taken(uri=each.storage_uri), display, *beside.values())
+                    beside[checksum] = _added(each, its)
+            resource_id = ResourceId(f"test-content-{len(self._displays) + 1}")
+            self._displays[resource_id] = display
+            self._further.update({(resource_id, checksum): held for checksum, held in beside.items()})
             return CreateResourceResponse(resource_id=resource_id)
 
         return Upload(lambda report: asyncio.ensure_future(put(report)), lambda created: created.resource_id)
 
     @override
     def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
-        """Stored beside the display of `resource_id`, or not at all when its source fails or no display is stored there."""
+        """Stored beside the display of `resource_id`.
+
+        Nothing is stored when its source fails, no display is stored there, or
+        a file is already at its `storage_uri`.
+
+        Of bytes the resource holds already nothing is stored, and the answer
+        is the representation that holds them.
+        """
 
         async def put(report: Callable[[UploadProgress], None]) -> AddRepresentationResponse:
             [data] = await _uploaded(request.storage_uri, [request.file], report)
             self._calls.append(PutRepresentation(resource_id, request, data))
             if resource_id not in self._displays:
                 raise _not_found("content", resource_id)
-            return AddRepresentationResponse(representation=self._add(resource_id, request, data))
+            checksum = _checksum_of(data)
+            held = self._file(resource_id, checksum)
+            if held is None:
+                place_taken = service_texts.archivist_messages_http_representation_place_taken
+                self._refuse_taken(request.storage_uri, place_taken(uri=request.storage_uri))
+                held = self._further[resource_id, checksum] = _added(request, data)
+            return AddRepresentationResponse(representation=held.representation)
 
         return Upload(lambda report: asyncio.ensure_future(put(report)), lambda _: resource_id)
 

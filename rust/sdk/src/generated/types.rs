@@ -6435,7 +6435,7 @@ member!(ConformanceHeldJobDescription::GenerationJobParams(
     GenerationJobParams,
 ));
 
-/// A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path carries. The stand-in Archivist answers it from what the case seeded.
+/// A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path and its query carry. The stand-in Archivist answers it from what the case seeded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConformanceHttpFetch {
@@ -6696,6 +6696,7 @@ impl ConformanceStep {
                     Literal::Text("annotations"),
                     Literal::Text("anchored-text"),
                     Literal::Text("uploaded"),
+                    Literal::Text("added"),
                     Literal::Text("refuse"),
                     Literal::Text("unanswered"),
                     Literal::Text("answer-lost"),
@@ -6903,6 +6904,8 @@ pub enum ConformanceStepBackendBackend {
     AnchoredText,
     #[serde(rename = "uploaded")]
     Uploaded,
+    #[serde(rename = "added")]
+    Added,
     #[serde(rename = "refuse")]
     Refuse,
     #[serde(rename = "unanswered")]
@@ -6939,6 +6942,7 @@ impl ConformanceStepBackendBackend {
             ConformanceStepBackendBackend::Annotations => "annotations",
             ConformanceStepBackendBackend::AnchoredText => "anchored-text",
             ConformanceStepBackendBackend::Uploaded => "uploaded",
+            ConformanceStepBackendBackend::Added => "added",
             ConformanceStepBackendBackend::Refuse => "refuse",
             ConformanceStepBackendBackend::Unanswered => "unanswered",
             ConformanceStepBackendBackend::AnswerLost => "answer-lost",
@@ -7781,7 +7785,7 @@ pub struct CreateFromTokenOptions {
     pub name: String,
     /// The clone's text, uploaded as its content.
     pub content: String,
-    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.
+    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
@@ -10837,7 +10841,7 @@ impl GatheredContextSemanticContext {
 pub struct GenerationJobParams {
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
     pub title: String,
-    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.
+    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// Refining instruction, composed with `task` (task = what, prompt = how).
@@ -10912,7 +10916,7 @@ held!(GenerationJobParams);
 pub struct GenerationJobRequest {
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
     pub title: String,
-    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.
+    /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// Refining instruction, composed with `task` (task = what, prompt = how).
@@ -19358,7 +19362,7 @@ pub struct PutBinaryRequest {
     pub file: ByteSource,
     /// Media type of the content (e.g. text/plain, text/markdown, image/png)
     pub format: String,
-    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.
+    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     pub storage_uri: String,
     /// ISO 639-1 language code
     pub language: Option<String>,
@@ -20905,7 +20909,7 @@ pub struct ResourceUpload {
     pub representation_fields: Option<String>,
     /// Media type of the content (e.g. text/plain, text/markdown, image/png)
     pub format: String,
-    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.
+    /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     /// ISO 639-1 language code
@@ -27574,7 +27578,7 @@ impl WorkloadStatusQueue {
     }
 }
 
-/// Bus command to create a cloned resource from a clone token. Bytes are stored by the upload path BEFORE this command is emitted, because bytes travel over HTTP and never over the bus — the command carries the storage coordinates, never content.
+/// Bus command to create a cloned resource from a clone token. The copy's bytes are a file of the working tree BEFORE this command is emitted, because bytes never travel over the bus — the command carries the storage coordinates, never content. A copy whose bytes are uploaded is made by the upload, which carries the token.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldCloneCreateCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
@@ -27586,7 +27590,7 @@ pub struct YieldCloneCreateCommand {
     pub instrument: Option<Vec<Instrument>>,
     pub token: String,
     pub name: String,
-    /// Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported.
+    /// Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     #[serde(rename = "contentChecksum")]
@@ -27635,7 +27639,7 @@ pub struct YieldCloneCreated {
 schema!(YieldCloneCreated);
 held!(YieldCloneCreated);
 
-/// Command: stow an already-uploaded clone's bytes and append `yield:cloned`.
+/// Command: take a clone's file, which is in the working tree already, into the record and append `yield:cloned`.
 ///
 /// The INNER half of the clone flow. `yield:clone-create` reaches the CloneTokenManager, which alone can validate the token and read the source's entity types; it then emits this so the Stower — the only appendEvent caller — writes the domain event.
 ///
@@ -27652,7 +27656,7 @@ pub struct YieldClonePersistCommand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
     pub name: String,
-    /// The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI.
+    /// The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     #[serde(rename = "contentChecksum")]
@@ -27746,7 +27750,7 @@ pub struct YieldCreateCommand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<JobId>,
     pub name: String,
-    /// The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).
+    /// The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
     #[serde(rename = "contentChecksum")]

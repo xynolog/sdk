@@ -16,7 +16,9 @@ use std::time::Duration;
 use xynolog::bus::{self, operation};
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientOptions, ClientTiming};
-use xynolog::errors::{SessionError, SessionErrorCode, SessionSaid, TransportError, XynologError};
+use xynolog::errors::{
+    SessionError, SessionErrorCode, SessionSaid, TransportError, TransportErrorCode, XynologError,
+};
 use xynolog::prelude::*;
 use xynolog::protocol_data;
 use xynolog::session::{SessionFactory, SessionFactoryOptions, SessionSignals, store_session};
@@ -863,6 +865,109 @@ async fn a_file_of_bytes_a_resource_holds_is_answered_with_what_holds_them_and_n
     }
 }
 
+/// No file replaces one. Bytes a resource does not hold yet are refused at a
+/// place where a file is already, another resource's, the resource's own or
+/// one of the same upload, and nothing of that upload is stored.
+#[tokio::test]
+async fn a_file_at_a_place_another_has_is_refused_with_its_whole_upload() {
+    let content = InMemoryContent::new();
+    let beside = |bytes: &'static str, place: &str| {
+        PutRepresentationRequest::new(
+            byte_source_of(bytes),
+            "text/plain",
+            AddedRepresentationRole::Other,
+            place,
+        )
+    };
+    let put = |bytes: &'static str, place: &str, further: Vec<PutRepresentationRequest>| {
+        PutBinaryRequest {
+            representations: (!further.is_empty()).then_some(further),
+            ..PutBinaryRequest::new("Notes", byte_source_of(bytes), "text/plain", place)
+        }
+    };
+    let made = content
+        .put_binary(put(
+            "notes",
+            "file://a.txt",
+            vec![beside("outline", "file://a.md")],
+        ))
+        .await
+        .expect("it was stored")
+        .resource_id;
+
+    let is_refused = |refused: TransportError, place: &str| {
+        assert_eq!(refused.code, TransportErrorCode::Conflict);
+        assert_eq!(refused.status, Some(409));
+        assert_eq!(
+            refused.message,
+            format!("Another file is at this storage URI: {place}")
+        );
+    };
+    for (request, place) in [
+        // The bytes the other resource has there are no reason to share its
+        // file.
+        (put("notes", "file://a.txt", vec![]), "file://a.txt"),
+        (put("other", "file://a.md", vec![]), "file://a.md"),
+        (
+            put("other", "file://b.txt", vec![beside("more", "file://a.md")]),
+            "file://a.md",
+        ),
+        (
+            put(
+                "other",
+                "file://b.txt",
+                vec![beside("more", "file://b.txt")],
+            ),
+            "file://b.txt",
+        ),
+    ] {
+        is_refused(
+            content
+                .put_binary(request)
+                .await
+                .expect_err("a file is there"),
+            place,
+        );
+    }
+    is_refused(
+        content
+            .put_representation(&made, beside("more", "file://a.txt"))
+            .await
+            .expect_err("a file is there"),
+        "file://a.txt",
+    );
+    // Each was made, as a call that is answered is.
+    assert_eq!(content.calls().len(), 6);
+
+    // Nothing of a refused upload was stored: its own place is free, and its
+    // id. Its further file has the display's bytes, which the resource holds
+    // already.
+    let next = content
+        .put_binary(put(
+            "other",
+            "file://b.txt",
+            vec![beside("other", "file://a.txt")],
+        ))
+        .await
+        .expect("it was stored");
+    assert_eq!(next.resource_id, "test-content-2");
+    is_refused(
+        content
+            .put_representation(&made, beside("more", "file://b.txt"))
+            .await
+            .expect_err("a file is there"),
+        "file://b.txt",
+    );
+    let held = content
+        .put_representation(&made, beside("outline", "file://b.txt"))
+        .await
+        .expect("it holds them");
+    assert_eq!(
+        held.representation.storage_uri.as_deref(),
+        Some("file://a.md")
+    );
+}
+
 /// A file is added for one of the roles the protocol states, and its
 /// representation says the same one.
 #[tokio::test]
@@ -892,7 +997,7 @@ async fn a_file_added_for_any_role_is_a_representation_for_that_role() {
                     byte_source_of(role.as_str()),
                     "text/plain",
                     role,
-                    "file://a.txt",
+                    format!("file://{}.txt", role.as_str()),
                 ),
             )
             .await
@@ -980,12 +1085,8 @@ fn counted(
 #[tokio::test]
 async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
     let piece = || Ok(bytes::Bytes::from_static(b"some notes"));
-    let disk_failed = || {
-        TransportError::without_response(
-            "the disk failed",
-            xynolog::errors::TransportErrorCode::Error,
-        )
-    };
+    let disk_failed =
+        || TransportError::without_response("the disk failed", TransportErrorCode::Error);
     let failing = [
         (
             "read",
@@ -1007,11 +1108,7 @@ async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
             .await
             .expect_err(case);
 
-        assert_eq!(
-            failed.code,
-            xynolog::errors::TransportErrorCode::Error,
-            "{case}"
-        );
+        assert_eq!(failed.code, TransportErrorCode::Error, "{case}");
         assert!(
             failed.message.starts_with("the upload's source failed: "),
             "{case}: {}",
@@ -1051,7 +1148,7 @@ async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
             [UploadProgress::Started(UploadProgressStarted::new())],
             "{held:?} begins stating no length"
         );
-        assert_eq!(unopened.code, xynolog::errors::TransportErrorCode::Error);
+        assert_eq!(unopened.code, TransportErrorCode::Error);
         if held == missing {
             assert!(
                 unopened.cause.is_some_and(|cause| cause

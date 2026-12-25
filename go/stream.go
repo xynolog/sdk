@@ -856,7 +856,7 @@ func (s *stream) read(ctx context.Context, conn uint64, token string, body api.B
 // the gateway stated, which nothing waits out: it is renewed, never retried.
 // Any other refusal's status decides its code.
 func refusal(message string, status int, wait time.Duration, hasWait bool, body []byte) *TransportError {
-	refused := transportErrorOfStatus(message, status, wait, hasWait)
+	refused := TransportErrorOfStatus(message, status, wait, hasWait)
 	if code, ok := limitRefusalTransportCode(status, body); ok {
 		refused.Code = code
 	}

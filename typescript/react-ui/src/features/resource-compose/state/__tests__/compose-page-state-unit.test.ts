@@ -202,7 +202,7 @@ describe('createComposePageStateUnit', () => {
     stateUnit.dispose();
   });
 
-  it('a clone is not sent to a place that is taken, whose file it would replace', async () => {
+  it('a clone is not sent to a place that is taken, where it would be refused', async () => {
     const createFromToken = vi.fn();
     const stateUnit = createComposePageStateUnit(
       sessionOf(

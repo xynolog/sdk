@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -302,6 +303,67 @@ func TestAResourceInMemoryHoldsSeveralFilesEachReadByItsChecksum(t *testing.T) {
 	}
 }
 
+// No file replaces one. Bytes a resource does not hold yet are refused at a
+// place where a file is already, another resource's, the resource's own or one
+// of the same upload, and nothing of that upload is stored.
+func TestAFileInMemoryAtAPlaceAnotherHasIsRefusedWithItsWholeUpload(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	beside := func(file, place string) api.PutRepresentationRequest {
+		return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte(file)), Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: place}
+	}
+	put := func(file, place string, further ...api.PutRepresentationRequest) (api.CreateResourceResponse, error) {
+		request := api.PutBinaryRequest{Name: "Notes", File: api.ByteSourceOf([]byte(file)), Format: "text/plain", StorageUri: place}
+		if len(further) > 0 {
+			request.Representations = &further
+		}
+		return content.PutBinary(ctx, request).Wait(ctx)
+	}
+	made, err := put("notes", "file://a.txt", beside("outline", "file://a.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	isRefused := func(err error, place string) {
+		t.Helper()
+		var refused *xynolog.TransportError
+		if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeConflict || refused.Message != "Another file is at this storage URI: "+place {
+			t.Fatalf("the upload ended with %v, want the code %q, of %s", err, api.TransportErrorCodeConflict, place)
+		}
+		if status, ok := refused.Status(); !ok || status != http.StatusConflict {
+			t.Errorf("the refusal says the status %d (%t), want %d", status, ok, http.StatusConflict)
+		}
+	}
+	// The bytes the other resource has there are no reason to share its file.
+	_, err = put("notes", "file://a.txt")
+	isRefused(err, "file://a.txt")
+	_, err = put("other", "file://a.md")
+	isRefused(err, "file://a.md")
+	_, err = put("other", "file://b.txt", beside("more", "file://a.md"))
+	isRefused(err, "file://a.md")
+	_, err = put("other", "file://b.txt", beside("more", "file://b.txt"))
+	isRefused(err, "file://b.txt")
+	_, err = content.PutRepresentation(ctx, made.ResourceId, beside("more", "file://a.txt")).Wait(ctx)
+	isRefused(err, "file://a.txt")
+	// Each was made, as a call that is answered is.
+	if calls := content.Calls(); len(calls) != 6 {
+		t.Errorf("the double recorded %d calls, want the 6 made", len(calls))
+	}
+
+	// Nothing of a refused upload was stored: its own place is free, and its id.
+	// Its further file has the display's bytes, which the resource holds already.
+	next, err := put("other", "file://b.txt", beside("other", "file://a.txt"))
+	if err != nil || next.ResourceId.String() != "test-content-2" {
+		t.Errorf("the upload after those refused made %v (%v), want test-content-2", next.ResourceId, err)
+	}
+	_, err = content.PutRepresentation(ctx, made.ResourceId, beside("more", "file://b.txt")).Wait(ctx)
+	isRefused(err, "file://b.txt")
+	held, err := content.PutRepresentation(ctx, made.ResourceId, beside("outline", "file://b.txt")).Wait(ctx)
+	if err != nil || *held.Representation.StorageUri != "file://a.md" {
+		t.Errorf("bytes the resource holds are answered with %+v (%v), want the file at file://a.md", held.Representation, err)
+	}
+}
+
 // A file added to a resource nobody stored is refused as not-found, as a
 // gateway refuses it, and is recorded, as a read of one is; none of it is
 // stored.
@@ -317,7 +379,10 @@ func TestAFileAddedInMemoryToAResourceNobodyStoredIsNotFound(t *testing.T) {
 	}).Wait(ctx)
 	var refused *xynolog.TransportError
 	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound {
-		t.Errorf("the upload ended with %v, want the code %q", err, api.TransportErrorCodeNotFound)
+		t.Fatalf("the upload ended with %v, want the code %q", err, api.TransportErrorCodeNotFound)
+	}
+	if status, ok := refused.Status(); !ok || status != http.StatusNotFound {
+		t.Errorf("the refusal says the status %d (%t), want %d", status, ok, http.StatusNotFound)
 	}
 	if calls := content.Calls(); len(calls) != 1 || calls[0].Operation != "putRepresentation" || calls[0].Resource != unknown || calls[0].Added == nil {
 		t.Errorf("the double recorded %+v, want the one upload", calls)

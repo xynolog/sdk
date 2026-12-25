@@ -42,6 +42,8 @@ import {
   BRIDGED_CHANNELS,
   Binary,
   TransportError,
+  archivistMessagesHttpRepresentationPlaceTaken,
+  archivistMessagesHttpUploadPlaceTaken,
   heldOf,
   lengthOf,
   resourceId as makeResourceId,
@@ -115,7 +117,9 @@ async function received(
 /**
  * The representation of `data` among `files`: the one that holds the same
  * bytes, or, where none does, one made of what the upload states, which
- * `files` then holds.
+ * `files` then holds. Where a file of `files` or of `stored` is at its place
+ * already, it fails with `placeTaken`'s words, as a real transport fails a
+ * 409, and `files` holds what it did.
  */
 function heldAs(
   files: HeldFile[],
@@ -127,12 +131,20 @@ function heldAs(
     language,
     instrument,
   }: Omit<PutRepresentationRequest, 'file' | 'rel'>,
+  stored: Iterable<readonly HeldFile[]>,
+  placeTaken: (place: { uri: string }) => string,
 ): Representation {
   const checksum = Array.from(sha256(data), (byte) =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
   const same = files.find((file) => file.representation.checksum === checksum);
   if (same) return same.representation;
+  const isThere = (file: HeldFile) =>
+    file.representation.storageUri === storageUri;
+  if ([files, ...stored].some((held) => held.some(isThere)))
+    throw new TransportError(placeTaken({ uri: storageUri }), 'conflict', {
+      status: 409,
+    });
   const representation: Representation = {
     mediaType: format,
     rel,
@@ -157,6 +169,11 @@ function heldAs(
  * fails changes nothing of the upload. Each file is held as a representation
  * made of what the upload states, with the checksum and size of its bytes,
  * and a resource holds the same bytes once.
+ *
+ * No file replaces one. Bytes a resource does not hold yet, sent to a
+ * `storageUri` where a file is already, of any resource or of the same
+ * upload, fail as a real transport fails a 409, with a `TransportError` coded
+ * `conflict`, and nothing of that upload is stored.
  *
  * `getBinary` answers the display, or the representation with the `checksum`
  * asked for. Where there is none it fails as a real transport fails a 404,
@@ -184,9 +201,22 @@ export function inMemoryContent(): IContentTransport {
     ): Promise<{ resourceId: ResourceId }> {
       const [display, ...further] = await received(sourcesOf(request), options);
       const files: HeldFile[] = [];
-      heldAs(files, display!, 'display', request);
+      const hold = (
+        data: Binary,
+        rel: RepresentationRel,
+        stated: Omit<PutRepresentationRequest, 'file' | 'rel'>,
+      ) =>
+        heldAs(
+          files,
+          data,
+          rel,
+          stated,
+          store.values(),
+          archivistMessagesHttpUploadPlaceTaken,
+        );
+      hold(display!, 'display', request);
       for (const [at, stated] of (request.representations ?? []).entries())
-        heldAs(files, further[at]!, stated.rel, stated);
+        hold(further[at]!, stated.rel, stated);
       const rId = makeResourceId(`test-content-${++seq}`);
       store.set(rId as string, files);
       return { resourceId: rId };
@@ -198,7 +228,16 @@ export function inMemoryContent(): IContentTransport {
     ): Promise<AddRepresentationResponse> {
       const files = filesOf(rId);
       const [data] = await received([request.file], options);
-      return { representation: heldAs(files, data!, request.rel, request) };
+      return {
+        representation: heldAs(
+          files,
+          data!,
+          request.rel,
+          request,
+          store.values(),
+          archivistMessagesHttpRepresentationPlaceTaken,
+        ),
+      };
     },
     async getBinary(
       rId: ResourceId,

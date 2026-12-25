@@ -9,6 +9,10 @@ package xynologtest
 // seed its content fails where it forgot rather than on what the double made
 // up. A read of an anchored text nobody seeded fails the same way, though a
 // gateway would answer `unknown`: an answer is a test's to give.
+//
+// No file replaces one, as in a knowledge base: bytes a resource does not hold
+// yet, sent to a StorageUri where a file is already, of any resource or of the
+// same upload, fail as conflict, and nothing of that upload is stored.
 
 import (
 	"bytes"
@@ -17,6 +21,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"net/http"
 	"slices"
 	"sync"
 
@@ -24,6 +29,7 @@ import (
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/opening"
 	"github.com/xynolog/sdk/go/internal/resourcepath"
+	"github.com/xynolog/sdk/go/servicetexts"
 )
 
 // ContentCall is one call made of the content transport: its operation, as
@@ -140,7 +146,7 @@ func (c *InMemoryContent) record(call ContentCall) {
 
 // notFound is the refusal of a call that names what nobody stored.
 func notFound(what string, resource api.ResourceId) error {
-	return &xynolog.TransportError{Code: api.TransportErrorCodeNotFound, Message: fmt.Sprintf("InMemoryContent: no %s stored for %s", what, resource)}
+	return xynolog.TransportErrorOfStatus(fmt.Sprintf("InMemoryContent: no %s stored for %s", what, resource), http.StatusNotFound, 0, false)
 }
 
 // read is what is stored in held for resource, or not found as what.
@@ -155,17 +161,29 @@ func read[T any](c *InMemoryContent, held map[api.ResourceId]T, what string, res
 	return value, nil
 }
 
-// hold stores file as one of resource's, and is what resource then says of it.
-// A resource holds the same bytes once: of bytes it holds already, that is
-// what it said of them, and nothing is stored. The caller holds c.mu.
-func (c *InMemoryContent) hold(resource api.ResourceId, file storedFile) api.Representation {
-	for _, held := range c.stored[resource] {
+// hold is files, a resource's, with file among them, and what the resource then
+// says of it. A resource holds the same bytes once: of bytes it holds already,
+// that is what it said of them, and files are as they were. Where one of files
+// or of any resource is at file's place, file is refused as conflict in
+// placeTaken's words. The caller holds c.mu.
+func (c *InMemoryContent) hold(files []storedFile, file storedFile, placeTaken func(uri string) string) ([]storedFile, api.Representation, error) {
+	for _, held := range files {
 		if *held.representation.Checksum == *file.representation.Checksum {
-			return held.representation
+			return files, held.representation, nil
 		}
 	}
-	c.stored[resource] = append(c.stored[resource], file)
-	return file.representation
+	place := *file.representation.StorageUri
+	isThere := func(held storedFile) bool {
+		return held.representation.StorageUri != nil && *held.representation.StorageUri == place
+	}
+	isTaken := slices.ContainsFunc(files, isThere)
+	for _, others := range c.stored {
+		isTaken = isTaken || slices.ContainsFunc(others, isThere)
+	}
+	if isTaken {
+		return nil, api.Representation{}, xynolog.TransportErrorOfStatus(placeTaken(place), http.StatusConflict, 0, false)
+	}
+	return append(files, file), file.representation, nil
 }
 
 // receive opens each source of an upload by method to path once, reads it as
@@ -225,18 +243,25 @@ func (c *InMemoryContent) PutBinary(_ context.Context, request api.PutBinaryRequ
 		}
 		c.mu.Lock()
 		defer c.mu.Unlock()
+		c.calls = append(c.calls, ContentCall{Operation: "putBinary", Put: &request})
+		brought := []storedFile{fileOf(api.Representation{
+			MediaType: request.Format, Rel: new(api.RepresentationRelDisplay), StorageUri: &request.StorageUri, Language: request.Language,
+			Instrument: request.Instrument,
+		}, contents[0])}
+		for i, added := range further {
+			brought = append(brought, addedFile(added, contents[i+1]))
+		}
+		var held []storedFile
+		for _, file := range brought {
+			if held, _, err = c.hold(held, file, servicetexts.ArchivistMessagesHttpUploadPlaceTaken); err != nil {
+				return api.CreateResourceResponse{}, err
+			}
+		}
 		resource, err := api.ParseResourceId(fmt.Sprintf("test-content-%d", len(c.stored)+1))
 		if err != nil {
 			return api.CreateResourceResponse{}, err
 		}
-		c.hold(resource, fileOf(api.Representation{
-			MediaType: request.Format, Rel: new(api.RepresentationRelDisplay), StorageUri: &request.StorageUri, Language: request.Language,
-			Instrument: request.Instrument,
-		}, contents[0]))
-		for i, added := range further {
-			c.hold(resource, addedFile(added, contents[i+1]))
-		}
-		c.calls = append(c.calls, ContentCall{Operation: "putBinary", Put: &request})
+		c.stored[resource] = held
 		return api.CreateResourceResponse{ResourceId: resource}, nil
 	})
 }
@@ -256,7 +281,12 @@ func (c *InMemoryContent) PutRepresentation(_ context.Context, resource api.Reso
 		if len(c.stored[resource]) == 0 {
 			return api.AddRepresentationResponse{}, notFound("content", resource)
 		}
-		return api.AddRepresentationResponse{Representation: c.hold(resource, addedFile(request, contents[0]))}, nil
+		held, representation, err := c.hold(c.stored[resource], addedFile(request, contents[0]), servicetexts.ArchivistMessagesHttpRepresentationPlaceTaken)
+		if err != nil {
+			return api.AddRepresentationResponse{}, err
+		}
+		c.stored[resource] = held
+		return api.AddRepresentationResponse{Representation: representation}, nil
 	})
 }
 

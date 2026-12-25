@@ -106,8 +106,9 @@ func (e *TransportError) Status() (int, bool) { return e.status, e.hasStatus }
 // RetryAfter is the wait the refusal stated; ok is false when it stated none.
 func (e *TransportError) RetryAfter() (time.Duration, bool) { return e.retryAfter, e.hasRetryAfter }
 
-// transportErrorOfStatus is a refusal, its code the one its status becomes.
-func transportErrorOfStatus(message string, status int, retryAfter time.Duration, hasRetryAfter bool) *TransportError {
+// TransportErrorOfStatus is a refusal, its code the one its status becomes. The
+// SDK's content transports, over HTTP and its test double, refuse with it.
+func TransportErrorOfStatus(message string, status int, retryAfter time.Duration, hasRetryAfter bool) *TransportError {
 	return &TransportError{
 		Code: api.TransportErrorCodeOfStatus(status), Message: message,
 		status: status, hasStatus: true,

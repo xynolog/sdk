@@ -2509,6 +2509,9 @@ public enum ProtocolData: Sendable {
         name: "chunked-stream",
         json: try readTable(root, "conformance/sdk/wire/chunked-stream.json")),
       CorpusCase(
+        name: "content-add-representation",
+        json: try readTable(root, "conformance/sdk/wire/content-add-representation.json")),
+      CorpusCase(
         name: "content-read", json: try readTable(root, "conformance/sdk/wire/content-read.json")),
       CorpusCase(
         name: "content-upload",
@@ -2584,6 +2587,12 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "read-unanswered",
         json: try readTable(root, "conformance/sdk/wire/read-unanswered.json")),
+      CorpusCase(
+        name: "representation-answer-lost",
+        json: try readTable(root, "conformance/sdk/wire/representation-answer-lost.json")),
+      CorpusCase(
+        name: "representation-refused",
+        json: try readTable(root, "conformance/sdk/wire/representation-refused.json")),
       CorpusCase(
         name: "request-abandoned",
         json: try readTable(root, "conformance/sdk/wire/request-abandoned.json")),

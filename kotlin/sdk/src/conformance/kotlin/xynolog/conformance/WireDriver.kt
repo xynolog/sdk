@@ -76,7 +76,8 @@ private class Client(val token: MutableStateFlow<String?>, val transport: HttpTr
 private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     override val operations = setOf(
         "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-        "put", "upload", "upload-unsized", "upload-held", "resize-held", "get", "get-stream", "graph", "annotations", "anchored-text",
+        "put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
+        "graph", "annotations", "anchored-text",
         "health", "status", "current-user", "media-token", "protected-resource-metadata", "sync",
     )
     override val inTurn = emptySet<String>()
@@ -131,6 +132,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             val file = synchronized(files) { files[name] } ?: throw Misuse("no upload-held wrote $name")
             Files.write(file, decoded(args))
         }
+        "put-representation" -> answered(current().content.putRepresentation(resource(args.text("resource"), "resource"), further(args)).await())
         "get", "get-stream" -> get(args, op == "get-stream")
         "graph" -> answered(current().content.getResourceGraph(resource(args.text("resource"), "resource")))
         "annotations" -> answered(current().content.getAnnotations(resource(args.text("resource"), "resource")))
@@ -239,7 +241,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         return file
     }
 
-    /** A further file of an upload's resource, as `stated` has it. */
+    /** A file beside a resource's display, as `stated` has it. */
     private fun further(stated: JsonObject): PutRepresentationRequest {
         val fields = Stated.representation(stated)
         return PutRepresentationRequest(
@@ -289,13 +291,14 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
 
     private suspend fun get(args: JsonObject, asStream: Boolean): JsonElement {
         val id = resource(args.text("resource"), "resource")
+        val checksum = args.optionalText("checksum")
         val (contentType, bytes) = if (asStream) {
-            val stream = current().content.getBinaryStream(id)
+            val stream = current().content.getBinaryStream(id, checksum)
             val read = java.io.ByteArrayOutputStream()
             stream.stream.collect { read.write(it) }
             stream.contentType to read.toByteArray()
         } else {
-            val content = current().content.getBinary(id)
+            val content = current().content.getBinary(id, checksum)
             content.contentType to content.data.value
         }
         return JsonObject(mapOf("contentType" to JsonPrimitive(contentType), "bytes" to JsonPrimitive(Base64.getEncoder().encodeToString(bytes))))

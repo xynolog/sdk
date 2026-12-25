@@ -33,6 +33,7 @@ __all__ = [
     "archivist_messages_refusals_storage_uri_scheme",
     "archivist_messages_refusals_storage_uri_outside",
     "archivist_messages_refusals_storage_uri_hidden",
+    "archivist_messages_refusals_storage_uri_taken",
     "archivist_messages_refusals_checksum_mismatch",
     "archivist_messages_refusals_entity_type_not_registered",
     "archivist_messages_refusals_resource_not_found",
@@ -76,8 +77,10 @@ __all__ = [
     "archivist_messages_http_representation_refused",
     "archivist_messages_http_upload_place_invalid",
     "archivist_messages_http_upload_place_taken",
+    "archivist_messages_http_upload_place_empty",
     "archivist_messages_http_representation_place_invalid",
     "archivist_messages_http_representation_place_taken",
+    "archivist_messages_http_representation_place_empty",
     "archivist_messages_logged_not_an_event_fields_what",
     "dispatcher_messages_refusals_create_without_user",
     "dispatcher_messages_refusals_entity_type_not_registered",
@@ -599,10 +602,18 @@ def archivist_messages_refusals_storage_uri_hidden(*, uri: str) -> str:
     return "Invalid storage URI (must not name a hidden file or directory): " + uri
 
 
+def archivist_messages_refusals_storage_uri_taken(*, uri: str) -> str:
+    """A new resource at a place a resource holds, by whatever name of the place, though that
+    resource be archived or its file be gone: `{uri}` is the URI the command names.
+    protocol/specs/src/archivist/messages.json, /refusals/10/message.
+    """
+    return "Another resource is at this storage URI: " + uri
+
+
 def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, actual: str) -> str:
     """Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}`
     the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
-    protocol/specs/src/archivist/messages.json, /refusals/10/message.
+    protocol/specs/src/archivist/messages.json, /refusals/11/message.
     """
     return (
         "Checksum mismatch for "
@@ -618,7 +629,7 @@ def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, ac
 def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str:
     """Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the
     command names them, joined by `, `. protocol/specs/src/archivist/messages.json,
-    /refusals/11/message.
+    /refusals/12/message.
     """
     return "Entity type not registered: " + types
 
@@ -626,70 +637,70 @@ def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str
 def archivist_messages_refusals_resource_not_found() -> str:
     """A resource with no events; and, for `mark:create-request`, a target whose resource the
     Archivist holds no view of, or whose view holds no display, so names no media type to
-    annotate. protocol/specs/src/archivist/messages.json, /refusals/12/message.
+    annotate. protocol/specs/src/archivist/messages.json, /refusals/13/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_annotated_resource_not_found(*, resource_id: str) -> str:
     """An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the
-    resource's id. protocol/specs/src/archivist/messages.json, /refusals/13/message.
+    resource's id. protocol/specs/src/archivist/messages.json, /refusals/14/message.
     """
     return "Resource " + resource_id + " not found in view storage"
 
 
 def archivist_messages_refusals_annotation_not_found() -> str:
     """An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json,
-    /refusals/14/message.
+    /refusals/15/message.
     """
     return "Annotation not found"
 
 
 def archivist_messages_refusals_path_escapes() -> str:
     """A path outside the working tree. protocol/specs/src/archivist/messages.json,
-    /refusals/15/message.
+    /refusals/16/message.
     """
     return "path escapes project root"
 
 
 def archivist_messages_refusals_path_not_found() -> str:
     """A path of the working tree that is not there. protocol/specs/src/archivist/messages.json,
-    /refusals/16/message.
+    /refusals/17/message.
     """
     return "path not found"
 
 
 def archivist_messages_refusals_clone_source_not_found() -> str:
     """A token asked for a resource with no view. protocol/specs/src/archivist/messages.json,
-    /refusals/17/message.
+    /refusals/18/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_clone_content_not_found() -> str:
     """A token asked for a resource whose content is not in the working tree.
-    protocol/specs/src/archivist/messages.json, /refusals/18/message.
+    protocol/specs/src/archivist/messages.json, /refusals/19/message.
     """
     return "Resource content not found"
 
 
 def archivist_messages_refusals_invalid_token() -> str:
     """A token the Archivist did not issue, or has forgotten or spent.
-    protocol/specs/src/archivist/messages.json, /refusals/19/message.
+    protocol/specs/src/archivist/messages.json, /refusals/20/message.
     """
     return "Invalid or expired token"
 
 
 def archivist_messages_refusals_token_expired() -> str:
     """A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json,
-    /refusals/20/message.
+    /refusals/21/message.
     """
     return "Token expired"
 
 
 def archivist_messages_refusals_token_source_not_found() -> str:
     """A token whose resource is no longer held. protocol/specs/src/archivist/messages.json,
-    /refusals/21/message.
+    /refusals/22/message.
     """
     return "Source resource not found"
 
@@ -904,30 +915,46 @@ def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
 
 
 def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
-    """A `representation` part's `storageUri` where another file is, by whatever name of the place:
-    the storage-uri index has an entry for it, or the working tree has something there that is
-    not a file of these bytes, or a file or a link to nothing where one of its directories would
-    be. Another file of the same upload that is to be there, inside it or around it, is such a
-    file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error.
+    """The display's, or a `representation` part's, `storageUri` where another file is, by whatever
+    name of the place: the storage-uri index has an entry for it, or the working tree has
+    something there that is neither a file of these bytes nor an empty one, or a file or a link
+    to nothing where one of its directories would be. Another file of the same upload that is to
+    be there, inside it or around it, is such a file too. `{uri}` is the URI.
+    protocol/specs/src/archivist/messages.json, /http/30/error.
     """
     return "Another file is at this storage URI: " + uri
+
+
+def archivist_messages_http_upload_place_empty(*, uri: str) -> str:
+    """The display's, or a `representation` part's, `storageUri` where an empty file is that no
+    resource holds, and the bytes sent are not empty. `{uri}` is the URI.
+    protocol/specs/src/archivist/messages.json, /http/31/error.
+    """
+    return "An empty file is at this storage URI: " + uri
 
 
 def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str:
     """A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as
     `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
-    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/31/error.
+    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/32/error.
     """
     return refusal
 
 
 def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     """A `storageUri` where another file is, by whatever name of the place: the storage-uri index
-    has an entry for it, or the working tree has something there that is not a file of these
-    bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the
-    URI. protocol/specs/src/archivist/messages.json, /http/32/error.
+    has an entry for it, or the working tree has something there that is neither a file of these
+    bytes nor an empty one, or a file or a link to nothing where one of its directories would
+    be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/33/error.
     """
     return "Another file is at this storage URI: " + uri
+
+
+def archivist_messages_http_representation_place_empty(*, uri: str) -> str:
+    """A `storageUri` where an empty file is that no resource holds, and the bytes sent are not
+    empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/34/error.
+    """
+    return "An empty file is at this storage URI: " + uri
 
 
 def archivist_messages_logged_not_an_event_fields_what(*, path: str, line: str) -> str:

@@ -1816,6 +1816,7 @@ let unions =
                     Text_value "annotations";
                     Text_value "anchored-text";
                     Text_value "uploaded";
+                    Text_value "added";
                     Text_value "refuse";
                     Text_value "unanswered";
                     Text_value "answer-lost";

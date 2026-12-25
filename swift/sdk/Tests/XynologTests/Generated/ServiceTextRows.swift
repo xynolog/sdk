@@ -128,45 +128,49 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["refusals", "9", "message"],
     filled: archivistMessagesRefusalsStorageUriHidden(uri: "{uri}")),
   ServiceTextRow(
-    function: "archivistMessagesRefusalsChecksumMismatch", table: "archivist/messages.json",
+    function: "archivistMessagesRefusalsStorageUriTaken", table: "archivist/messages.json",
     place: ["refusals", "10", "message"],
+    filled: archivistMessagesRefusalsStorageUriTaken(uri: "{uri}")),
+  ServiceTextRow(
+    function: "archivistMessagesRefusalsChecksumMismatch", table: "archivist/messages.json",
+    place: ["refusals", "11", "message"],
     filled: archivistMessagesRefusalsChecksumMismatch(
       uri: "{uri}", expected: "{expected}", actual: "{actual}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsEntityTypeNotRegistered", table: "archivist/messages.json",
-    place: ["refusals", "11", "message"],
+    place: ["refusals", "12", "message"],
     filled: archivistMessagesRefusalsEntityTypeNotRegistered(types: "{types}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsResourceNotFound", table: "archivist/messages.json",
-    place: ["refusals", "12", "message"], filled: archivistMessagesRefusalsResourceNotFound()),
+    place: ["refusals", "13", "message"], filled: archivistMessagesRefusalsResourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsAnnotatedResourceNotFound",
-    table: "archivist/messages.json", place: ["refusals", "13", "message"],
+    table: "archivist/messages.json", place: ["refusals", "14", "message"],
     filled: archivistMessagesRefusalsAnnotatedResourceNotFound(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsAnnotationNotFound", table: "archivist/messages.json",
-    place: ["refusals", "14", "message"], filled: archivistMessagesRefusalsAnnotationNotFound()),
+    place: ["refusals", "15", "message"], filled: archivistMessagesRefusalsAnnotationNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsPathEscapes", table: "archivist/messages.json",
-    place: ["refusals", "15", "message"], filled: archivistMessagesRefusalsPathEscapes()),
+    place: ["refusals", "16", "message"], filled: archivistMessagesRefusalsPathEscapes()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsPathNotFound", table: "archivist/messages.json",
-    place: ["refusals", "16", "message"], filled: archivistMessagesRefusalsPathNotFound()),
+    place: ["refusals", "17", "message"], filled: archivistMessagesRefusalsPathNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsCloneSourceNotFound", table: "archivist/messages.json",
-    place: ["refusals", "17", "message"], filled: archivistMessagesRefusalsCloneSourceNotFound()),
+    place: ["refusals", "18", "message"], filled: archivistMessagesRefusalsCloneSourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsCloneContentNotFound", table: "archivist/messages.json",
-    place: ["refusals", "18", "message"], filled: archivistMessagesRefusalsCloneContentNotFound()),
+    place: ["refusals", "19", "message"], filled: archivistMessagesRefusalsCloneContentNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsInvalidToken", table: "archivist/messages.json",
-    place: ["refusals", "19", "message"], filled: archivistMessagesRefusalsInvalidToken()),
+    place: ["refusals", "20", "message"], filled: archivistMessagesRefusalsInvalidToken()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsTokenExpired", table: "archivist/messages.json",
-    place: ["refusals", "20", "message"], filled: archivistMessagesRefusalsTokenExpired()),
+    place: ["refusals", "21", "message"], filled: archivistMessagesRefusalsTokenExpired()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsTokenSourceNotFound", table: "archivist/messages.json",
-    place: ["refusals", "21", "message"], filled: archivistMessagesRefusalsTokenSourceNotFound()),
+    place: ["refusals", "22", "message"], filled: archivistMessagesRefusalsTokenSourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpStreamListingFailed", table: "archivist/messages.json",
     place: ["http", "0", "error"], filled: archivistMessagesHttpStreamListingFailed()),
@@ -269,13 +273,20 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "archivistMessagesHttpUploadPlaceTaken", table: "archivist/messages.json",
     place: ["http", "30", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
+    function: "archivistMessagesHttpUploadPlaceEmpty", table: "archivist/messages.json",
+    place: ["http", "31", "error"], filled: archivistMessagesHttpUploadPlaceEmpty(uri: "{uri}")),
+  ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceInvalid", table: "archivist/messages.json",
-    place: ["http", "31", "error"],
+    place: ["http", "32", "error"],
     filled: archivistMessagesHttpRepresentationPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "32", "error"],
+    place: ["http", "33", "error"],
     filled: archivistMessagesHttpRepresentationPlaceTaken(uri: "{uri}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationPlaceEmpty", table: "archivist/messages.json",
+    place: ["http", "34", "error"],
+    filled: archivistMessagesHttpRepresentationPlaceEmpty(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesLoggedNotAnEventFieldsWhat", table: "archivist/messages.json",
     place: ["logged", "0", "fields", "what"],

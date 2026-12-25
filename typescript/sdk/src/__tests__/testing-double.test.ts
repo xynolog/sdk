@@ -347,6 +347,83 @@ describe('inMemoryContent', () => {
     ).rejects.toThrow('no content stored for res-unknown');
   });
 
+  it('refuses a file at a place another has, as a real transport fails a 409, and stores nothing of its upload', async () => {
+    const content = inMemoryContent();
+    const at = (storageUri: string, text: string) => ({
+      ...upload(byteSourceOf(bytes(text))),
+      storageUri,
+    });
+    const beside = (storageUri: string, text: string) => ({
+      ...DRAWING,
+      file: byteSourceOf(bytes(text)),
+      storageUri,
+    });
+    const { resourceId: stored } = await content.putBinary({
+      ...at('file://a.png', 'picture'),
+      representations: [beside('file://a.drawing', 'strokes')],
+    });
+
+    for (const [asked, place] of [
+      // The bytes the other resource has there are no reason to share its file.
+      [() => content.putBinary(at('file://a.png', 'picture')), 'file://a.png'],
+      [
+        () => content.putBinary(at('file://a.drawing', 'other')),
+        'file://a.drawing',
+      ],
+      [
+        () =>
+          content.putBinary({
+            ...at('file://b.png', 'other'),
+            representations: [beside('file://a.drawing', 'more')],
+          }),
+        'file://a.drawing',
+      ],
+      [
+        () =>
+          content.putBinary({
+            ...at('file://b.png', 'other'),
+            representations: [beside('file://b.png', 'more')],
+          }),
+        'file://b.png',
+      ],
+      [
+        () => content.putRepresentation(stored, beside('file://a.png', 'more')),
+        'file://a.png',
+      ],
+    ] as const) {
+      const failure = await asked().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(TransportError);
+      expect(failure).toMatchObject({
+        code: 'conflict',
+        message: `Another file is at this storage URI: ${place}`,
+        details: { status: 409 },
+      });
+    }
+
+    // Nothing of a refused upload was stored: its own place is free, and its id.
+    const next = await content.putBinary({
+      ...at('file://b.png', 'other'),
+      // The display's bytes again, which the resource holds already.
+      representations: [beside('file://a.png', 'other')],
+    });
+    expect(next).toEqual({ resourceId: 'test-content-2' });
+    await expect(
+      content.putRepresentation(stored, beside('file://b.png', 'more')),
+    ).rejects.toMatchObject({
+      code: 'conflict',
+      message: 'Another file is at this storage URI: file://b.png',
+    });
+    expect(
+      (
+        await content.putRepresentation(
+          stored,
+          beside('file://b.png', 'strokes'),
+        )
+      ).representation.storageUri,
+    ).toBe('file://a.drawing');
+  });
+
   it('fails what it does not hold as a real transport fails a 404, and reads nothing of a file for a resource it does not hold', async () => {
     const content = inMemoryContent();
     const { resourceId: stored } = await content.putBinary(

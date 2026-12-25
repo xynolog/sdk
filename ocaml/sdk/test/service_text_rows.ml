@@ -285,12 +285,23 @@ let rows : row list =
           ~uri:"{uri}";
     };
     {
-      function_ = "archivist_messages_refusals_checksum_mismatch";
+      function_ = "archivist_messages_refusals_storage_uri_taken";
       table = "archivist/messages.json";
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
       place = [ "refusals"; "10"; "message" ];
+      filled =
+        Xynolog.Service_texts.archivist_messages_refusals_storage_uri_taken
+          ~uri:"{uri}";
+    };
+    {
+      function_ = "archivist_messages_refusals_checksum_mismatch";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "refusals"; "11"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_checksum_mismatch
           ~uri:"{uri}" ~expected:"{expected}" ~actual:"{actual}";
@@ -301,7 +312,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "11"; "message" ];
+      place = [ "refusals"; "12"; "message" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_refusals_entity_type_not_registered ~types:"{types}";
@@ -312,7 +323,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "12"; "message" ];
+      place = [ "refusals"; "13"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_resource_not_found ();
     };
@@ -322,7 +333,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "13"; "message" ];
+      place = [ "refusals"; "14"; "message" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_refusals_annotated_resource_not_found
@@ -334,7 +345,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "14"; "message" ];
+      place = [ "refusals"; "15"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_annotation_not_found
           ();
@@ -345,7 +356,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "15"; "message" ];
+      place = [ "refusals"; "16"; "message" ];
       filled = Xynolog.Service_texts.archivist_messages_refusals_path_escapes ();
     };
     {
@@ -354,7 +365,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "16"; "message" ];
+      place = [ "refusals"; "17"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_path_not_found ();
     };
@@ -364,7 +375,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "17"; "message" ];
+      place = [ "refusals"; "18"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_clone_source_not_found
           ();
@@ -375,7 +386,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "18"; "message" ];
+      place = [ "refusals"; "19"; "message" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_refusals_clone_content_not_found ();
@@ -386,7 +397,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "19"; "message" ];
+      place = [ "refusals"; "20"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_invalid_token ();
     };
@@ -396,7 +407,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "20"; "message" ];
+      place = [ "refusals"; "21"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_token_expired ();
     };
@@ -406,7 +417,7 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "refusals"; "21"; "message" ];
+      place = [ "refusals"; "22"; "message" ];
       filled =
         Xynolog.Service_texts.archivist_messages_refusals_token_source_not_found
           ();
@@ -746,12 +757,23 @@ let rows : row list =
           ~uri:"{uri}";
     };
     {
-      function_ = "archivist_messages_http_representation_place_invalid";
+      function_ = "archivist_messages_http_upload_place_empty";
       table = "archivist/messages.json";
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
       place = [ "http"; "31"; "error" ];
+      filled =
+        Xynolog.Service_texts.archivist_messages_http_upload_place_empty
+          ~uri:"{uri}";
+    };
+    {
+      function_ = "archivist_messages_http_representation_place_invalid";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "http"; "32"; "error" ];
       filled =
         Xynolog.Service_texts
         .archivist_messages_http_representation_place_invalid
@@ -763,9 +785,20 @@ let rows : row list =
       json =
         Xynolog.Service_tables.Archivist_messages.t_json
           Xynolog.Service_tables.Archivist_messages.table;
-      place = [ "http"; "32"; "error" ];
+      place = [ "http"; "33"; "error" ];
       filled =
         Xynolog.Service_texts.archivist_messages_http_representation_place_taken
+          ~uri:"{uri}";
+    };
+    {
+      function_ = "archivist_messages_http_representation_place_empty";
+      table = "archivist/messages.json";
+      json =
+        Xynolog.Service_tables.Archivist_messages.t_json
+          Xynolog.Service_tables.Archivist_messages.table;
+      place = [ "http"; "34"; "error" ];
+      filled =
+        Xynolog.Service_texts.archivist_messages_http_representation_place_empty
           ~uri:"{uri}";
     };
     {

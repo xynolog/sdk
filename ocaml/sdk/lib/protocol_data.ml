@@ -34002,6 +34002,12 @@ let sdk_suite : string -> corpus_case list =
       json = Printed_tree.json root "conformance/sdk/wire/chunked-stream.json";
     };
     {
+      name = "content-add-representation";
+      json =
+        Printed_tree.json root
+          "conformance/sdk/wire/content-add-representation.json";
+    };
+    {
       name = "content-read";
       json = Printed_tree.json root "conformance/sdk/wire/content-read.json";
     };
@@ -34134,6 +34140,18 @@ let sdk_suite : string -> corpus_case list =
     {
       name = "read-unanswered";
       json = Printed_tree.json root "conformance/sdk/wire/read-unanswered.json";
+    };
+    {
+      name = "representation-answer-lost";
+      json =
+        Printed_tree.json root
+          "conformance/sdk/wire/representation-answer-lost.json";
+    };
+    {
+      name = "representation-refused";
+      json =
+        Printed_tree.json root
+          "conformance/sdk/wire/representation-refused.json";
     };
     {
       name = "request-abandoned";

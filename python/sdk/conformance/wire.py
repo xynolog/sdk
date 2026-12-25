@@ -97,15 +97,13 @@ def _origin(args: Arguments, name: str) -> ResourceOrigin:
         raise Misuse(f"{name}: {error}") from error
 
 
-def _representation(stated: JsonValue) -> PutRepresentationRequest:
-    """A further file of an upload: its bytes a source that states its length, and what the upload states of it."""
-    if not isinstance(stated, dict):
-        raise Misuse("representations must be a list of objects")
+def _representation(stated: Arguments) -> PutRepresentationRequest:
+    """A file beside a resource's display: its bytes a source that states its length, and what the upload states of it."""
     try:
         # A case states an instrument as its list, which the form's field holds the JSON text of.
         fields = RepresentationFields.model_validate({name: value for name, value in stated.items() if name != "instrument"}, strict=True)
     except ValidationError as error:
-        raise Misuse(f"representations: {error}") from error
+        raise Misuse(f"a representation: {error}") from error
     return PutRepresentationRequest(
         file=byte_source_of(_bytes(stated)),
         format=fields.format,
@@ -121,7 +119,12 @@ def _representations(args: Arguments) -> list[PutRepresentationRequest]:
     stated = args["representations"]
     if not isinstance(stated, list):
         raise Misuse("representations must be a list of objects")
-    return [_representation(each) for each in stated]
+    found: list[PutRepresentationRequest] = []
+    for each in stated:
+        if not isinstance(each, dict):
+            raise Misuse("representations must be a list of objects")
+        found.append(_representation(each))
+    return found
 
 
 def _upload_of(args: Arguments, source: Callable[[bytes], ByteSource]) -> PutBinaryRequest:
@@ -327,12 +330,15 @@ class Wire:
         created = await upload
         return {"resourceId": created.resource_id}
 
+    async def put_representation(self, _: int, args: Arguments) -> JsonValue:
+        return _answered(await self._opened().content.put_representation(_resource(args, "resource"), _representation(args)))
+
     async def get(self, _: int, args: Arguments) -> JsonValue:
-        content = await self._opened().content.get_binary(_resource(args, "resource"))
+        content = await self._opened().content.get_binary(_resource(args, "resource"), optional_text(args, "checksum"))
         return {"contentType": content.content_type, "bytes": base64.b64encode(content.data).decode()}
 
     async def get_stream(self, _: int, args: Arguments) -> JsonValue:
-        streamed = await self._opened().content.get_binary_stream(_resource(args, "resource"))
+        streamed = await self._opened().content.get_binary_stream(_resource(args, "resource"), optional_text(args, "checksum"))
         async with aclosing(streamed.stream) as pieces:
             data = b"".join([piece async for piece in pieces])
         return {"contentType": streamed.content_type, "bytes": base64.b64encode(data).decode()}
@@ -387,6 +393,7 @@ class Wire:
             "upload-unsized": Operation(self.upload_unsized, abandonable=True),
             "upload-held": Operation(self.upload_held, abandonable=True),
             "resize-held": Operation(self.resize_held, in_turn=True),
+            "put-representation": Operation(self.put_representation),
             "get": Operation(self.get),
             "get-stream": Operation(self.get_stream),
             "graph": Operation(self.graph),

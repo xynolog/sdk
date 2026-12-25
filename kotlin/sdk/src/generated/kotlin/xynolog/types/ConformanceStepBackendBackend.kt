@@ -38,6 +38,9 @@ public enum class ConformanceStepBackendBackend(
     @SerialName("uploaded")
     Uploaded("uploaded"),
 
+    @SerialName("added")
+    Added("added"),
+
     @SerialName("refuse")
     Refuse("refuse"),
 

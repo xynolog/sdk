@@ -83,40 +83,43 @@ public object ServiceTexts {
     /** A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/9/message. */
     public fun archivistMessagesRefusalsStorageUriHidden(uri: String): String = "Invalid storage URI (must not name a hidden file or directory): " + uri
 
-    /** Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/10/message. */
+    /** A new resource at a place a resource holds, by whatever name of the place, though that resource be archived or its file be gone: `{uri}` is the URI the command names. protocol/specs/src/archivist/messages.json, /refusals/10/message. */
+    public fun archivistMessagesRefusalsStorageUriTaken(uri: String): String = "Another resource is at this storage URI: " + uri
+
+    /** Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/11/message. */
     public fun archivistMessagesRefusalsChecksumMismatch(uri: String, expected: String, actual: String): String = "Checksum mismatch for " + uri + ": expected " + expected + "... but got " + actual + "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?"
 
-    /** Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/11/message. */
+    /** Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/12/message. */
     public fun archivistMessagesRefusalsEntityTypeNotRegistered(types: String): String = "Entity type not registered: " + types
 
-    /** A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/12/message. */
+    /** A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/13/message. */
     public fun archivistMessagesRefusalsResourceNotFound(): String = "Resource not found"
 
-    /** An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/13/message. */
+    /** An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/14/message. */
     public fun archivistMessagesRefusalsAnnotatedResourceNotFound(resourceId: String): String = "Resource " + resourceId + " not found in view storage"
 
-    /** An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/14/message. */
+    /** An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/15/message. */
     public fun archivistMessagesRefusalsAnnotationNotFound(): String = "Annotation not found"
 
-    /** A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/15/message. */
+    /** A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/16/message. */
     public fun archivistMessagesRefusalsPathEscapes(): String = "path escapes project root"
 
-    /** A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/16/message. */
+    /** A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/17/message. */
     public fun archivistMessagesRefusalsPathNotFound(): String = "path not found"
 
-    /** A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/17/message. */
+    /** A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/18/message. */
     public fun archivistMessagesRefusalsCloneSourceNotFound(): String = "Resource not found"
 
-    /** A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/18/message. */
+    /** A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/19/message. */
     public fun archivistMessagesRefusalsCloneContentNotFound(): String = "Resource content not found"
 
-    /** A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/19/message. */
+    /** A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/20/message. */
     public fun archivistMessagesRefusalsInvalidToken(): String = "Invalid or expired token"
 
-    /** A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/20/message. */
+    /** A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/21/message. */
     public fun archivistMessagesRefusalsTokenExpired(): String = "Token expired"
 
-    /** A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/21/message. */
+    /** A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/22/message. */
     public fun archivistMessagesRefusalsTokenSourceNotFound(): String = "Source resource not found"
 
     /** A listing of the log's streams that failed. protocol/specs/src/archivist/messages.json, /http/0/error. */
@@ -209,14 +212,20 @@ public object ServiceTexts {
     /** The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/29/error. */
     public fun archivistMessagesHttpUploadPlaceInvalid(refusal: String): String = refusal
 
-    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error. */
+    /** The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error. */
     public fun archivistMessagesHttpUploadPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
-    /** A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/31/error. */
+    /** The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/31/error. */
+    public fun archivistMessagesHttpUploadPlaceEmpty(uri: String): String = "An empty file is at this storage URI: " + uri
+
+    /** A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/32/error. */
     public fun archivistMessagesHttpRepresentationPlaceInvalid(refusal: String): String = refusal
 
-    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/32/error. */
+    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/33/error. */
     public fun archivistMessagesHttpRepresentationPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
+
+    /** A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/34/error. */
+    public fun archivistMessagesHttpRepresentationPlaceEmpty(uri: String): String = "An empty file is at this storage URI: " + uri
 
     /** A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what. */
     public fun archivistMessagesLoggedNotAnEventFieldsWhat(path: String, line: String): String = path + " line " + line + " is not an event"

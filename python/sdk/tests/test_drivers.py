@@ -152,11 +152,13 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
             {"id": 19, "op": "put", **uploaded, "representations": [{"rel": "source", "bytes": ""}]},
             {"id": 20, "op": "put", **uploaded, "instrument": [{"provider": "ollama"}]},
             {"id": 21, "op": "upload", **uploaded, "representations": [{**further, "instrument": "a pen"}]},
+            {"id": 22, "op": "put-representation", "resource": "r1", **further, "rel": "display"},
+            {"id": 23, "op": "put-representation", "resource": "not an id", **further},
         ],
     )
     assert said[0] == {"ready": True}
     answers = {line["id"]: {name: value for name, value in line.items() if name != "id"} for line in said if "id" in line}
-    assert sorted(answers, key=str) == sorted(range(1, 22), key=str)
+    assert sorted(answers, key=str) == sorted(range(1, 24), key=str)
     assert answers[1] == {"unsupported": True}
     assert answers[2] == {"ok": None}
     assert answers[3] == {"misuse": "no transport is open"}
@@ -180,11 +182,13 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
     # A further file that is not one, or an instrument, is the suite's mistake: nothing is uploaded.
     assert answers[15] == answers[16] == {"misuse": "representations must be a list of objects"}
     for malformed, said_of_it in (
-        (17, "representations: "),
+        (17, "a representation: "),
         (18, "bytes is not base64: "),
-        (19, "representations: "),
+        (19, "a representation: "),
         (20, "instrument: "),
         (21, "instrument: "),
+        (22, "a representation: "),
+        (23, "resource is not a resource's id: "),
     ):
         misuse = answers[malformed]["misuse"]
         assert isinstance(misuse, str)
