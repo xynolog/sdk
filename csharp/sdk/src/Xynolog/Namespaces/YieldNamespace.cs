@@ -8,7 +8,8 @@ using static Xynolog.Resources.ResourceReaders;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them.</summary>
+/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them; and
+/// adding to a conversation, whose messages are resources.</summary>
 internal sealed class YieldNamespace : IYieldNamespace
 {
     private readonly JobFollower follower;
@@ -34,6 +35,32 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// id. Awaited, it gives the representation as the resource holds it.</summary>
     public Upload<AddRepresentationResponse> Representation(ResourceId resourceId, PutRepresentationRequest data, CancellationToken cancellation = default) =>
         new((progress, stopping) => content.PutRepresentationAsync(resourceId, data, progress, stopping), cancellation);
+
+    /// <summary>Uploads a message and adds it to a conversation as the turn <paramref name="turnId"/>, reporting its progress
+    /// and then the id of the resource the message is. The caller makes the turn's id, and the conversation's before its
+    /// first turn. An upload sent again under them is the same turn.</summary>
+    public Upload<CreateResourceResponse> Message(ConversationId conversationId, TurnId turnId, PutMessageRequest data, CancellationToken cancellation = default) =>
+        new((progress, stopping) => content.UploadAsync(conversationId, turnId, data, progress, stopping), cancellation);
+
+    /// <summary>Adds a resource the knowledge base has to a conversation as a turn: the resource is the turn's
+    /// message.</summary>
+    public Task TurnAsync(ConversationId conversationId, TurnId turnId, ResourceId resourceId, TurnId? priorTurnId = null, RunId? runId = null,
+        IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
+        wire.RequestAsync(BusOperations.YieldAddTurn, new YieldAddTurnCommand
+        {
+            ConversationId = conversationId,
+            TurnId = turnId,
+            ResourceId = resourceId,
+            PriorTurnId = priorTurnId,
+            RunId = runId,
+            Instrument = instrument,
+        }, cancellation: cancellation);
+
+    /// <summary>Uploads a text a model is given beside a conversation, its instructions or the definitions of its tools,
+    /// reporting its progress and then the id of the resource that holds the text, which
+    /// <see cref="ConversationNamespace.StartRunAsync"/> takes.</summary>
+    public Upload<CreateResourceResponse> GivenText(PutGivenTextRequest data, CancellationToken cancellation = default) =>
+        new((progress, stopping) => content.UploadAsync(data, progress, stopping), cancellation);
 
     /// <summary>Asks for a token, good until it expires, from which the resource can be cloned.</summary>
     public async Task<CloneResourceWithTokenResponse> CloneTokenAsync(ResourceId resourceId, CancellationToken cancellation = default) =>

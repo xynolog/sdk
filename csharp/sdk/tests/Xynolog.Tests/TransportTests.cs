@@ -1570,7 +1570,7 @@ public sealed partial class TransportTests
         Assert.False(HeldOpen(held.File));
     }
 
-    /// <summary>What an upload sends of its request is written by hand, so each member of either request and of either form
+    /// <summary>What an upload sends of its request is written by hand, so each member of every request and of every form
     /// is held to here: one a schema gains fails this until it is stated and sent.</summary>
     [Fact]
     public async Task AFormSendsEveryMemberOfItsUploadUnderItsOwnName()
@@ -1638,6 +1638,21 @@ public sealed partial class TransportTests
         Assert.Equal(addedForm, sentAdded.Select(part => part.Name));
         Assert.Equal(["application/vnd.apple.drawing", "source", "file://a.drawing", "es", """[{"name":"Apple Pencil"}]"""],
             sentAdded.Where(part => part.FileName is null).Select(part => part.Text));
+
+        var message = Message(ByteSources.ByteSourceOf(SampleBytes));
+        var messageForm = MembersOf(typeof(MessageUploadField));
+        Assert.Equal(messageForm.Order(), StatedOf(message).Order());
+        var sentMessage = await SentAsync(content => content.PutMessageAsync(Talk, Turn, message), "{\"resourceId\":\"r-message\"}");
+        Assert.Equal(messageForm.Order(), sentMessage.Select(part => part.Name).Order());
+        Assert.Equal(["In the hills", "text/markdown", "t-1", "run_1-c", """[{"name":"gemma3:27b"}]"""],
+            sentMessage.Where(part => part.FileName is null).Select(part => part.Text));
+
+        var given = Instructions(SampleBytes);
+        var givenForm = MembersOf(typeof(GivenTextUploadField));
+        Assert.Equal(givenForm.Order(), StatedOf(given).Order());
+        var sentGiven = await SentAsync(content => content.PutGivenTextAsync(given), "{\"resourceId\":\"r-given\"}");
+        Assert.Equal(givenForm.Order(), sentGiven.Select(part => part.Name).Order());
+        Assert.Equal("instructions", Assert.Single(sentGiven, part => part.FileName is null).Text);
 
         static string[] MembersOf(Type form) => form.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
             .Select(field => Assert.IsType<string>(field.GetRawConstantValue())).ToArray();

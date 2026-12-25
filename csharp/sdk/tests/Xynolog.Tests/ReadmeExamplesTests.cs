@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
+using Xynolog.Identifiers;
 using Xynolog.SignIn;
 using Xynolog.Testing;
 using Xynolog.Types;
@@ -62,6 +63,46 @@ public sealed partial class TransportTests
         });
         Assert.Equal(done, await pending);
         Assert.Equal(new[] { gathered, create }, gateway.RequestLog.Select(entry => entry.Channel));
+    }
+
+    /// <summary>The example records what the model is given before it is asked, and its answer after.</summary>
+    [Fact]
+    public async Task ReadmeExampleRecordsARunBetweenTheTwoTurnsOfAConversation()
+    {
+        var start = BusOperations.ConversationStartRun.Request.Name;
+        var happened = new List<string>();
+        var answer = new List<SentPart>();
+        using var gateway = new FaultyTransport(respond: (operation, _) =>
+        {
+            happened.Add(operation);
+            return null;
+        })
+        {
+            Other = async (request, cancellation) =>
+            {
+                happened.Add(request.Method + " " + request.RequestUri?.AbsolutePath);
+                answer = await ReadPartsAsync(request, cancellation);
+                return new HttpResponseMessage(HttpStatusCode.Accepted) { Content = JsonContent.Create(new CreateResourceResponse { ResourceId = ResourceId.Parse("res-" + happened.Count) }) };
+            },
+        };
+        using var http = new HttpClient(gateway, disposeHandler: false);
+        using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "test", http);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await RecordConversation.RunAsync(client, ConversationId.Parse("c-1"), TurnId.Parse("t-1"), RunId.Parse("run-1"), TurnId.Parse("t-2"),
+            "Where does the river begin?", (instructions, question, _) =>
+            {
+                happened.Add("asked");
+                Assert.Equal(("Answer in one sentence.", "Where does the river begin?"), (instructions, question));
+                return Task.FromResult("It begins in the hills.");
+            }, deadline.Token);
+
+        Assert.Equal(["PUT /conversations/c-1/turns/t-1", "POST /given-texts", start, "asked", "PUT /conversations/c-1/turns/t-2"], happened);
+        using var expected = JsonDocument.Parse("""
+            {"conversationId":"c-1","runId":"run-1","answersTurnId":"t-1","shownFromTurnId":"t-1","givenResourceIds":["res-2"],"instrument":[{"name":"gemma3:27b"}]}
+            """);
+        Assert.True(JsonElement.DeepEquals(expected.RootElement, Assert.Single(gateway.RequestLog).Payload));
+        Assert.Equal([("priorTurnId", "t-1"), ("runId", "run-1"), ("instrument", """[{"name":"gemma3:27b"}]"""), ("file", "It begins in the hills.")],
+            answer.Where(part => part.Name is not ("name" or "format")).Select(part => (part.Name, part.Text)));
     }
 
     [Fact]

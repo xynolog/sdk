@@ -152,6 +152,7 @@ internal sealed class LiveDriver : IDisposable
     private IQuery QueryOf(JsonElement args)
     {
         ResourceId Resource() => ResourceId.Parse(Text(args, "resource"));
+        ConversationId Conversation() => ConversationId.Parse(Text(args, "conversation"));
         T? Filters<T>() where T : class => args.TryGetProperty("filters", out _) ? Required<T>(args, "filters") : null;
         return Text(args, "query") switch
         {
@@ -161,6 +162,9 @@ internal sealed class LiveDriver : IDisposable
             "annotation" => Query(Client.Browse.Annotation(Resource(), AnnotationId.Parse(Text(args, "annotation")))),
             "events" => Query(Client.Browse.Events(Resource())),
             "referencedBy" => Query(Client.Gather.ReferencedBy(Resource(), Filters<ReferencedByFilters>())),
+            "conversations" => Query(Client.Browse.Conversations(Filters<BrowseConversationsRequest>())),
+            "conversation" => Query(Client.Browse.Conversation(Conversation())),
+            "conversationRun" => Query(Client.Browse.ConversationRun(Conversation(), RunId.Parse(Text(args, "run")))),
             "matchedResources" => Query(Client.Match.Resources(Text(args, "search"), Filters<ResourceSearchFilters>())),
             "entityTypes" => Query(Client.Browse.EntityTypes()),
             "tagSchemas" => Query(Client.Browse.TagSchemas()),

@@ -49,6 +49,20 @@ internal sealed class BrowseNamespace : IBrowseNamespace
     /// <summary>A live query of the events recorded against the resource.</summary>
     public Cached<IReadOnlyList<AttributedEvent>> Events(ResourceId resourceId) => live.Events.Observe(resourceId);
 
+    /// <summary>A live query of a page of the conversations the filters admit, the one last added to first: the page they
+    /// name, and the service's own when they name none.</summary>
+    public Cached<ListConversationsResponse> Conversations(BrowseConversationsRequest? filters = null) =>
+        live.Conversations.Observe(LiveQueries.ConversationsKey.Of(filters ?? new BrowseConversationsRequest()));
+
+    /// <summary>A live query of a conversation: its turns, each naming the one it comes after, and the runs of models over
+    /// it. It is read as content is, and not over the bus.</summary>
+    public Cached<Conversation> Conversation(ConversationId conversationId) => live.Conversation.Observe(conversationId);
+
+    /// <summary>A live query of one run over a conversation: what the model was given and shown, each tool it called, what
+    /// came of the call, and how the run ended. It is read as content is, and not over the bus.</summary>
+    public Cached<ConversationRunDetail> ConversationRun(ConversationId conversationId, RunId runId) =>
+        live.ConversationRun.Observe(new LiveQueries.RunKey(conversationId, runId));
+
     /// <summary>Fetches the resource's display and decodes it as text, by the charset it was served with.</summary>
     public async Task<string> ResourceContentAsync(ResourceId resourceId, CancellationToken cancellation = default)
     {

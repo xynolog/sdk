@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
 using Xynolog.Types;
@@ -82,6 +83,7 @@ public sealed partial class TransportTests
     [InlineData("yield", "cloneToken")]
     [InlineData("yield", "fromToken")]
     [InlineData("yield", "createFromToken")]
+    [InlineData("yield", "turn")]
     public async Task BrowseAndYieldRequestsFollowTheirSurfaceCases(string space, string method)
     {
         using var server = new Handler();
@@ -182,6 +184,12 @@ public sealed partial class TransportTests
                     Assert.Equal(copied, clone.ResourceId);
                     Assert.Equal(1, uploads);
                     break;
+                case "turn":
+                    server.Answer = sent => Reply(server, sent, BusOperations.YieldAddTurn.Result.Name, new EmptyBusPayload());
+                    await client.Yield.TurnAsync(args.GetProperty("conversationId").Deserialize<ConversationId>(), args.GetProperty("turnId").Deserialize<TurnId>(),
+                        args.GetProperty("resourceId").Deserialize<ResourceId>(), args.GetProperty("priorTurnId").Deserialize<TurnId>(),
+                        args.GetProperty("runId").Deserialize<RunId>(), SurfaceInstrument(args), deadline.Token);
+                    break;
                 default: throw new InvalidOperationException("Unknown request " + method);
             }
             await ExpectRequestAsync(server, row, example, deadline.Token);
@@ -241,6 +249,8 @@ public sealed partial class TransportTests
     [Theory]
     [InlineData("resource")]
     [InlineData("representation")]
+    [InlineData("message")]
+    [InlineData("givenText")]
     public async Task AYieldUploadStartsImmediatelyReportsItsProgressOnceAndGivesItsAnswer(string method)
     {
         using var server = new Handler();
@@ -275,13 +285,13 @@ public sealed partial class TransportTests
             Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(answer), JsonSerializer.SerializeToElement(await upload)));
         }
 
+        var created = ResourceId.Parse("uploaded");
         foreach (var example in SurfaceStated("yield", method).Cases)
         {
             var data = example.Args.GetProperty("data");
             switch (method)
             {
                 case "resource":
-                    var created = ResourceId.Parse("uploaded");
                     await VerifyAsync(example, () => client.Yield.Resource(new PutBinaryRequest
                     {
                         Name = Text(data, "name"),
@@ -296,6 +306,25 @@ public sealed partial class TransportTests
                     var resource = example.Args.GetProperty("resourceId").Deserialize<ResourceId>();
                     await VerifyAsync(example, () => client.Yield.Representation(resource, RepresentationOf(data), deadline.Token), resource,
                         new AddRepresentationResponse { Representation = new Representation { MediaType = Text(data, "format"), Rel = RepresentationRel.Source, Checksum = "9f86d081" } });
+                    break;
+                case "message":
+                    await VerifyAsync(example, () => client.Yield.Message(example.Args.GetProperty("conversationId").Deserialize<ConversationId>(),
+                        example.Args.GetProperty("turnId").Deserialize<TurnId>(), new PutMessageRequest
+                        {
+                            Name = Text(data, "name"),
+                            File = FileOf(data),
+                            Format = Text(data, "format"),
+                            PriorTurnId = data.TryGetProperty("priorTurnId", out var prior) ? prior.Deserialize<TurnId>() : null,
+                            RunId = data.TryGetProperty("runId", out var run) ? run.Deserialize<RunId>() : null,
+                            Instrument = SurfaceInstrument(data),
+                        }, deadline.Token), created, new CreateResourceResponse { ResourceId = created });
+                    break;
+                case "givenText":
+                    await VerifyAsync(example, () => client.Yield.GivenText(new PutGivenTextRequest
+                    {
+                        MadeAs = data.GetProperty("madeAs").Deserialize<GivenTextKind>(),
+                        File = FileOf(data),
+                    }, deadline.Token), created, new CreateResourceResponse { ResourceId = created });
                     break;
                 default: throw new InvalidOperationException("Unknown upload " + method);
             }
@@ -338,14 +367,24 @@ public sealed partial class TransportTests
 
     /// <summary>Holds an upload to what a surface case says it sends: the text members under their own names, an
     /// instrument as the JSON its text is, each file's bytes as <c>content</c> beside what is stated of it, and the
-    /// resource a file is added to by its id.</summary>
+    /// resource a file is added to, or the conversation and the turn a message is of, by the ids its path names.</summary>
     private static async Task VerifyUploadAsync(HttpRequestMessage request, JsonElement expected, CancellationToken cancellation)
     {
-        Assert.Equal(HttpMethod.Post, request.Method);
         var actual = new JsonObject();
         var path = request.RequestUri?.AbsolutePath ?? throw new InvalidOperationException("No address");
-        if (Regex.Match(path, "^/resources/([^/]+)/representations$") is { Success: true } added) actual["resourceId"] = added.Groups[1].Value;
-        else Assert.Equal("/resources", path);
+        GivenTextKind? given = expected.TryGetProperty("madeAs", out var madeAs) ? madeAs.Deserialize<GivenTextKind>() : null;
+        if (Regex.Match(path, "^/conversations/([^/]+)/turns/([^/]+)$") is { Success: true } turn)
+        {
+            Assert.Equal(HttpMethod.Put, request.Method);
+            actual["conversationId"] = turn.Groups[1].Value;
+            actual["turnId"] = turn.Groups[2].Value;
+        }
+        else
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            if (Regex.Match(path, "^/resources/([^/]+)/representations$") is { Success: true } added) actual["resourceId"] = added.Groups[1].Value;
+            else Assert.Equal(given is null ? "/resources" : "/given-texts", path);
+        }
         var parts = await ReadPartsAsync(request, cancellation);
         var further = new Queue<SentPart>(parts.Where(part => part.Name == "representation"));
         foreach (var part in parts)
@@ -353,7 +392,7 @@ public sealed partial class TransportTests
             switch (part.Name)
             {
                 case "file":
-                    Assert.Equal(Text(expected, "format"), part.MediaType);
+                    Assert.Equal(given is { } kind ? GivenTextFormat.Of(kind) : Text(expected, "format"), part.MediaType);
                     actual["content"] = part.Text;
                     break;
                 case "representation": break;

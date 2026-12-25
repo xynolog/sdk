@@ -16,8 +16,8 @@ internal sealed class GatherNamespace : IGatherNamespace
         this.live = live;
     }
 
-    /// <summary>A live query of the annotations elsewhere that refer to the resource, a page at a time: the page the filters
-    /// name, and the service's own when they name none. The answer's total counts them all.</summary>
+    /// <summary>A live query of what elsewhere refers to the resource, annotations and conversations, a page at a time: the
+    /// page the filters name, and the service's own when they name none. The answer's total counts them all.</summary>
     public Cached<GetReferencedByResponse> ReferencedBy(ResourceId resourceId, ReferencedByFilters? filters = null) =>
         live.ReferencedBy.Observe(new GatherReferencedByRequest
         {

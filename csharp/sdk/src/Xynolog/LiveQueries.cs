@@ -10,6 +10,17 @@ namespace Xynolog;
 internal sealed class LiveQueries : IDisposable
 {
     internal readonly record struct AnnotationKey(ResourceId Resource, AnnotationId Annotation);
+    internal readonly record struct RunKey(ConversationId Conversation, RunId Run);
+
+    /// <summary>A request for conversations, as its JSON: a record compares the ids it lists by reference, and who listed
+    /// them can change them.</summary>
+    internal readonly record struct ConversationsKey(string Json)
+    {
+        internal static ConversationsKey Of(BrowseConversationsRequest request) => new(JsonSerializer.Serialize(request));
+
+        internal BrowseConversationsRequest Request => JsonSerializer.Deserialize<BrowseConversationsRequest>(Json)
+            ?? throw new InvalidOperationException("A request for conversations is null.");
+    }
 
     internal static readonly IReadOnlyList<string> PersistedQueries = Array.AsReadOnly(ProtocolTables.ClientRefresh.Queries
         .Where(KeptTable.Persisted).Select(KeptTable.Name).ToArray());
@@ -29,6 +40,9 @@ internal sealed class LiveQueries : IDisposable
     internal Cache<AnnotationKey, Annotation> Annotation { get; }
     internal Cache<ResourceId, IReadOnlyList<AttributedEvent>> Events { get; }
     internal Cache<GatherReferencedByRequest, GetReferencedByResponse> ReferencedBy { get; }
+    internal Cache<ConversationsKey, ListConversationsResponse> Conversations { get; }
+    internal Cache<ConversationId, Conversation> Conversation { get; }
+    internal Cache<RunKey, ConversationRunDetail> ConversationRun { get; }
     internal Cache<MatchResourcesRequest, MatchResourcesResponse> MatchedResources { get; }
     internal CacheEntry<IReadOnlyList<string>> EntityTypes { get; }
     internal CacheEntry<IReadOnlyList<TagSchema>> TagSchemas { get; }
@@ -57,6 +71,10 @@ internal sealed class LiveQueries : IDisposable
             new BrowseEventsRequest { ResourceId = id }, cancellation: token).ConfigureAwait(Spawning.Captures)).Response.Events, transport.SubscribeToResource, clock, window);
         ReferencedBy = new(async (request, token) => (await wire.RequestAsync(BusOperations.GatherReferencedByRequested, request,
             cancellation: token).ConfigureAwait(Spawning.Captures)).Response, request => transport.SubscribeToResource(request.ResourceId), clock, window);
+        Conversations = new(async (key, token) => (await wire.RequestAsync(BusOperations.BrowseConversationsRequested, key.Request,
+            cancellation: token).ConfigureAwait(Spawning.Captures)).Response, null, clock, window);
+        Conversation = new(content.GetConversationAsync, null, clock, window);
+        ConversationRun = new((key, token) => content.GetConversationRunAsync(key.Conversation, key.Run, token), null, clock, window);
         MatchedResources = new(async (request, token) => (await wire.RequestAsync(BusOperations.MatchResourcesRequested, request,
             cancellation: token).ConfigureAwait(Spawning.Captures)).Response, null, clock, window);
 
@@ -70,7 +88,7 @@ internal sealed class LiveQueries : IDisposable
         Engines = listed;
         EnginesWithLimits = new CachedPart<IReadOnlyList<EngineEntry>, EnginesWithLimits>(listed, WithLimits);
 
-        caches = [ResourcesById, Resources, Annotations, Annotation, Events, ReferencedBy, MatchedResources, entityTypes, tagSchemas, engines];
+        caches = [ResourcesById, Resources, Annotations, Annotation, Events, ReferencedBy, Conversations, Conversation, ConversationRun, MatchedResources, entityTypes, tagSchemas, engines];
         queries = new(StringComparer.Ordinal)
         {
             [CacheQuery.Resource] = new(Refetch(ResourcesById, ResourceMatches)),
@@ -79,6 +97,9 @@ internal sealed class LiveQueries : IDisposable
             [CacheQuery.Annotation] = new(Refetch(Annotation, AnnotationMatches), WriteAnnotation, RemoveAnnotation),
             [CacheQuery.Events] = new(Refetch(Events, ResourceMatches)),
             [CacheQuery.ReferencedBy] = new(Refetch(ReferencedBy, (request, subject) => ResourceMatches(request.ResourceId, subject))),
+            [CacheQuery.Conversations] = new(Refetch(Conversations, (_, _) => true)),
+            [CacheQuery.Conversation] = new(Refetch(Conversation, (conversation, subject) => subject.Conversation == conversation)),
+            [CacheQuery.ConversationRun] = new(Refetch(ConversationRun, RunMatches)),
             [CacheQuery.MatchedResources] = new(Refetch(MatchedResources, (_, _) => true)),
             [CacheQuery.EntityTypes] = new((_, _) => EntityTypes.Refresh()),
             [CacheQuery.TagSchemas] = new((_, _) => TagSchemas.Refresh()),
@@ -155,6 +176,9 @@ internal sealed class LiveQueries : IDisposable
     private static bool AnnotationMatches(AnnotationKey key, Subject subject) =>
         subject.Annotation is { } annotation ? annotation == key.Annotation && (subject.Resource is null || subject.Resource == key.Resource)
             : subject.Resource == key.Resource;
+
+    private static bool RunMatches(RunKey key, Subject subject) =>
+        subject.Conversation == key.Conversation && (subject.Run is null || subject.Run == key.Run);
 
     private static Action<Subject, bool> Refetch<TKey, T>(Cache<TKey, T> cache, Func<TKey, Subject, bool> matches) where TKey : notnull =>
         (subject, all) =>
@@ -243,6 +267,8 @@ internal sealed class LiveQueries : IDisposable
             return new Subject(
                 Resource: MemberAt(payload, row.Names?.Resource)?.Deserialize<ResourceId>(),
                 Annotation: MemberAt(payload, row.Names?.Annotation)?.Deserialize<AnnotationId>(),
+                Conversation: MemberAt(payload, row.Names?.Conversation)?.Deserialize<ConversationId>(),
+                Run: MemberAt(payload, row.Names?.Run)?.Deserialize<RunId>(),
                 Written: MemberAt(payload, row.Carries)?.Deserialize<Annotation>(),
                 When: row.When);
         }
@@ -314,6 +340,6 @@ internal sealed class LiveQueries : IDisposable
         foreach (var cache in caches) cache.Dispose();
     }
 
-    private sealed record Subject(ResourceId? Resource = null, AnnotationId? Annotation = null, Annotation? Written = null, ClientRefreshRefreshItemOnWhen? When = null);
+    private sealed record Subject(ResourceId? Resource = null, AnnotationId? Annotation = null, ConversationId? Conversation = null, RunId? Run = null, Annotation? Written = null, ClientRefreshRefreshItemOnWhen? When = null);
     private sealed record Query(Action<Subject, bool> Refetch, Action<Subject>? Write = null, Action<Subject>? Remove = null);
 }

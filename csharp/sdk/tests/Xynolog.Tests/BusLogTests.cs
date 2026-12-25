@@ -134,6 +134,8 @@ public sealed class BusLogTests
                 "/resources/r1" => "the bytes",
                 "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
+                "/conversations/c-1" => TransportTests.ConversationAnswer,
+                "/conversations/c-1/runs/run-1" => TransportTests.ConversationRunAnswer,
                 var path => throw new InvalidOperationException("Unexpected path " + path),
             }),
         });
@@ -149,6 +151,8 @@ public sealed class BusLogTests
             (await content.GetBinaryStreamAsync(resource, "9f86d081")).Stream.Dispose();
             await content.GetResourceGraphAsync(resource);
             await content.GetAnnotationsAsync(resource);
+            await content.GetConversationAsync(ConversationId.Parse("c-1"));
+            await content.GetConversationRunAsync(ConversationId.Parse("c-1"), RunId.Parse("run-1"));
         });
 
         Assert.Equal(
@@ -158,8 +162,35 @@ public sealed class BusLogTests
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081","stream":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","graph":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","annotations":true}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"conversationId":"c-1"}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"conversationId":"c-1","runId":"run-1"}""",
             ],
             written);
+    }
+
+    /// <summary>Protocol names no span for a read of a conversation or of a run, so the SDK opens none.</summary>
+    [Fact]
+    public async Task AConversationIsReadInNoSpanOfTheSdks()
+    {
+        var spans = new List<string>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "xynolog",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStarted = activity => spans.Add(activity.OperationName),
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var server = new TransportTests.Handler();
+        server.Other = (request, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(request.RequestUri?.AbsolutePath == "/conversations/c-1" ? TransportTests.ConversationAnswer : TransportTests.ConversationRunAnswer),
+        });
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client);
+        using var content = new HttpContentTransport(transport);
+        await content.GetConversationAsync(ConversationId.Parse("c-1"));
+        await content.GetConversationRunAsync(ConversationId.Parse("c-1"), RunId.Parse("run-1"));
+        Assert.Empty(spans);
     }
 
     [Fact]
@@ -235,9 +266,9 @@ public sealed class BusLogTests
         using var server = new TransportTests.Handler();
         server.Other = (request, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted)
         {
-            Content = new StringContent(request.RequestUri?.AbsolutePath == "/resources"
-                ? "{\"resourceId\":\"res-2\"}"
-                : "{\"representation\":{\"mediaType\":\"text/plain\"}}"),
+            Content = new StringContent(request.RequestUri?.AbsolutePath == "/resources/res-2/representations"
+                ? "{\"representation\":{\"mediaType\":\"text/plain\"}}"
+                : "{\"resourceId\":\"res-2\"}"),
         });
         using var client = new HttpClient(server);
         using var transport = new HttpTransport("http://unit.test", "token", ["beckon:focus"], new TransportTiming(), httpClient: client);
@@ -257,6 +288,9 @@ public sealed class BusLogTests
             File = ByteSources.ByteSourceOf("words"u8.ToArray()),
         };
         var unsized = words with { File = new ByteSource.Produced(() => new MemoryStream("words"u8.ToArray()), null) };
+        var (conversation, turn) = (ConversationId.Parse("c-1"), TurnId.Parse("t-2"));
+        var message = new PutMessageRequest { Name = "In the hills", Format = "text/markdown", File = words.File, PriorTurnId = TurnId.Parse("t-1"), RunId = RunId.Parse("run-1") };
+        var given = new PutGivenTextRequest { MadeAs = GivenTextKind.ToolDefinitions, File = words.File };
 
         var written = await WrittenAsync(async () =>
         {
@@ -264,6 +298,10 @@ public sealed class BusLogTests
             await content.PutBinaryAsync(picture with { Representations = [words, unsized] });
             await content.PutRepresentationAsync(ResourceId.Parse("res-2"), words);
             await content.PutRepresentationAsync(ResourceId.Parse("res-2"), unsized);
+            await content.PutMessageAsync(conversation, turn, message);
+            await content.PutMessageAsync(conversation, turn, message with { File = unsized.File });
+            await content.PutGivenTextAsync(given);
+            await content.PutGivenTextAsync(given with { File = unsized.File });
         });
 
         string[] shown =
@@ -272,10 +310,19 @@ public sealed class BusLogTests
             """{"name":"A sketch","format":"image/png","storageUri":"file://uploads/sketch.png"}""",
             """{"resourceId":"res-2","format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","sizeBytes":5}""",
             """{"resourceId":"res-2","format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt"}""",
+            """{"conversationId":"c-1","turnId":"t-2","name":"In the hills","format":"text/markdown","sizeBytes":5}""",
+            """{"conversationId":"c-1","turnId":"t-2","name":"In the hills","format":"text/markdown"}""",
+            """{"madeAs":"tool-definitions","format":"application/json","sizeBytes":5}""",
+            """{"madeAs":"tool-definitions","format":"application/json"}""",
         ];
         Assert.Equal(shown, written.Where(line => line.StartsWith(Head(ServiceTelemetryLogLinesBusOpsItem.PUT, "content"), StringComparison.Ordinal))
             .Select(line => line[line.IndexOf('{', StringComparison.Ordinal)..]));
-        Assert.Equal([("image/png", 26L), ("image/png", null), ("text/plain", 5L), ("text/plain", null)], spans);
+        Assert.Equal(
+            [
+                ("image/png", 26L), ("image/png", null), ("text/plain", 5L), ("text/plain", null),
+                ("text/markdown", 5L), ("text/markdown", null), ("application/json", 5L), ("application/json", null),
+            ],
+            spans);
     }
 
     private static string Head(ServiceTelemetryLogLinesBusOpsItem op, string channel) => Table.Line

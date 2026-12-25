@@ -17,6 +17,7 @@ public sealed partial class TransportTests
     [InlineData("archive")]
     [InlineData("unarchive")]
     [InlineData("updateEntityTypes")]
+    [InlineData("nameConversation")]
     public async Task MarkCommandsFollowTheirSurfaceCases(string method)
     {
         using var server = new Handler();
@@ -58,6 +59,10 @@ public sealed partial class TransportTests
                     server.Answer = sent => Reply(server, sent, BusOperations.MarkUpdateEntityTypes.Result.Name, new EmptyBusPayload());
                     await client.Mark.UpdateEntityTypesAsync(resource, Required<string[]>(args.GetProperty("current")),
                         Required<string[]>(args.GetProperty("updated")), instrument, deadline.Token);
+                    break;
+                case "nameConversation":
+                    server.Answer = sent => Reply(server, sent, BusOperations.MarkNameConversation.Result.Name, new EmptyBusPayload());
+                    await client.Mark.NameConversationAsync(args.GetProperty("conversationId").Deserialize<ConversationId>(), Text(args, "name"), instrument, deadline.Token);
                     break;
                 default: throw new InvalidOperationException("Unknown Mark command: " + method);
             }

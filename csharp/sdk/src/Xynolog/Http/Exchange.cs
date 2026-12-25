@@ -54,10 +54,10 @@ public sealed partial class HttpTransport
         }
     }
 
-    internal async Task<HttpResponseMessage> ExchangeAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays)
+    internal async Task<HttpResponseMessage> ExchangeAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, bool keyed = false, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays)
     {
-        var key = upload ? Guid.NewGuid().ToString() : null;
-        var repeatable = resend != Resend.Never && ProtocolFacts.RetryTransport(503, method.Method, keyed: key is not null);
+        var key = keyed ? Guid.NewGuid().ToString() : null;
+        var repeatable = resend != Resend.Never && ProtocolFacts.RetryTransport(503, method.Method, keyed);
         var renewed = false;
         var sent = authenticated ? Token() : null;
         for (var attempt = 0; ; attempt++)
@@ -102,7 +102,7 @@ public sealed partial class HttpTransport
                     continue;
                 }
             }
-            if (resend == Resend.AsTheRuleSays && attempt == 0 && ProtocolFacts.RetryTransport((int)response.StatusCode, method.Method, keyed: key is not null) && failure.Code != TransportErrorCode.Unauthorized)
+            if (resend == Resend.AsTheRuleSays && attempt == 0 && ProtocolFacts.RetryTransport((int)response.StatusCode, method.Method, keyed) && failure.Code != TransportErrorCode.Unauthorized)
             {
                 var delay = Math.Max(RetryAfter(response), Timings.RequestRetryPauseMs);
                 response.Dispose();
