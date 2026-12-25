@@ -146,6 +146,18 @@ describe('event-formatting', () => {
       );
     });
 
+    it.each([
+      'yield:turn-added',
+      'mark:conversation-named',
+      'conversation:run-started',
+      'conversation:tools-called',
+      'conversation:tool-returned',
+      'conversation:run-ended',
+    ])('says that %s is a conversation’s', (type) => {
+      expect(formatEventType(type, t)).toBe('conversationEvent');
+      expect(getEventEmoji(type)).toBe('💬');
+    });
+
     it('returns raw type for unknown event types', () => {
       expect(formatEventType('custom.event', t)).toBe('custom.event');
     });

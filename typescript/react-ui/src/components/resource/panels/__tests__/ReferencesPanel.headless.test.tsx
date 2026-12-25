@@ -19,7 +19,12 @@ import type {
   LinkComponentProps,
 } from '../../../../contexts/RoutingContext';
 import { ReferencesPanel } from '../ReferencesPanel';
-import { annotationId, resourceId, EventBus } from '@xynolog/core';
+import {
+  annotationId,
+  conversationId,
+  resourceId,
+  EventBus,
+} from '@xynolog/core';
 
 function fakeSession() {
   const client = {
@@ -171,6 +176,7 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
           referencedBy={{
             referencedBy: [
               {
+                kind: 'annotation',
                 id: annotationId('ann-elsewhere'),
                 resourceName: 'A page that refers',
                 target: {
@@ -187,6 +193,31 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
       );
       expect(heading()).toContain('(120)');
       expect(screen.getAllByText('A page that refers')).toHaveLength(1);
+    });
+
+    it('shows a conversation by its title, and links to no page for it', () => {
+      renderInEnglish(
+        <ReferencesPanel
+          {...base()}
+          referencedBy={{
+            referencedBy: [
+              {
+                kind: 'conversation',
+                conversationId: conversationId('c-1'),
+                title: 'Where the river begins',
+              },
+              { kind: 'conversation', conversationId: conversationId('c-2') },
+            ],
+            total: 2,
+            offset: 0,
+            limit: 50,
+          }}
+        />,
+      );
+      expect(screen.getByText('Where the river begins')).toBeInTheDocument();
+      expect(screen.getByText('Untitled Conversation')).toBeInTheDocument();
+      expect(screen.getAllByText('Conversation')).toHaveLength(2);
+      expect(screen.queryByTitle('Open')).not.toBeInTheDocument();
     });
   });
 

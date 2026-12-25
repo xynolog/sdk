@@ -169,6 +169,14 @@ export function formatEventType(
     case 'principal:profiled':
       return t('displayNameUpdated');
 
+    case 'yield:turn-added':
+    case 'mark:conversation-named':
+    case 'conversation:run-started':
+    case 'conversation:tools-called':
+    case 'conversation:tool-returned':
+    case 'conversation:run-ended':
+      return t('conversationEvent');
+
     default: {
       const unreachable: never = type;
       return unreachable;
@@ -231,6 +239,14 @@ export function getEventEmoji(type: string, payload?: unknown): string {
     case 'frame:tag-schema-added':
     case 'principal:profiled':
       return '📝';
+
+    case 'yield:turn-added':
+    case 'mark:conversation-named':
+    case 'conversation:run-started':
+    case 'conversation:tools-called':
+    case 'conversation:tool-returned':
+    case 'conversation:run-ended':
+      return '💬';
 
     default: {
       const unreachable: never = type;
@@ -342,6 +358,12 @@ export function getEventDisplayContent(
     case 'job:completed':
     case 'job:failed':
     case 'job:cancelled':
+    case 'yield:turn-added':
+    case 'mark:conversation-named':
+    case 'conversation:run-started':
+    case 'conversation:tools-called':
+    case 'conversation:tool-returned':
+    case 'conversation:run-ended':
       return null;
 
     default: {

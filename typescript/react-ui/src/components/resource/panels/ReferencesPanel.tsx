@@ -591,10 +591,22 @@ export function ReferencesPanel({
             </p>
           ) : referencedBy && referencedBy.referencedBy.length > 0 ? (
             <div className="xynolog-panel__list">
-              {referencedBy.referencedBy.map((ref) => {
-                const resourceId = ref.target.source;
-
-                return (
+              {referencedBy.referencedBy.map((ref) =>
+                ref.kind === 'conversation' ? (
+                  <div
+                    key={ref.conversationId}
+                    className="xynolog-reference-item xynolog-reference-item--incoming"
+                  >
+                    <div className="xynolog-reference-item__header">
+                      <span className="xynolog-reference-item__title">
+                        {ref.title || t('untitledConversation')}
+                      </span>
+                    </div>
+                    <span className="xynolog-reference-item__excerpt">
+                      {t('conversation')}
+                    </span>
+                  </div>
+                ) : (
                   <div
                     key={ref.id}
                     className="xynolog-reference-item xynolog-reference-item--incoming"
@@ -604,7 +616,7 @@ export function ReferencesPanel({
                         {ref.resourceName || t('untitledResource')}
                       </span>
                       <Link
-                        href={routes.resourceDetail(resourceId)}
+                        href={routes.resourceDetail(ref.target.source)}
                         className="xynolog-reference-item__link"
                         title={t('open')}
                       >
@@ -615,8 +627,8 @@ export function ReferencesPanel({
                       "{ref.target.selector?.exact || t('noText')}"
                     </span>
                   </div>
-                );
-              })}
+                ),
+              )}
             </div>
           ) : (
             <p className="xynolog-panel__empty-message xynolog-panel__empty-message--small">
