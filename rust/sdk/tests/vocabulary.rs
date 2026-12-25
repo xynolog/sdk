@@ -2,6 +2,7 @@
 //! changed. What each method sends is held by `surface.rs`.
 
 use serde_json::{Value, json};
+use std::sync::Arc;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
@@ -14,8 +15,8 @@ const ADD_SCHEMA: &str = "frame:add-tag-schema";
 
 /// A client whose gateway says, of as many requests of `operation`, whether
 /// each changed the vocabulary.
-fn saying(operation: &str, changed: &[bool]) -> (XynologClient, FaultyTransport) {
-    let transport = FaultyTransport::new(&BRIDGED_CHANNELS, vec![]);
+fn saying(operation: &str, changed: &[bool]) -> (Arc<XynologClient>, FaultyTransport) {
+    let transport = FaultyTransport::new(BRIDGED_CHANNELS, vec![]);
     transport.queue_reply(
         operation,
         changed
@@ -40,7 +41,10 @@ fn asked(transport: &FaultyTransport) -> Vec<Value> {
 }
 
 fn given(types: &[&str]) -> Vec<String> {
-    types.iter().map(|&entity_type| entity_type.to_owned()).collect()
+    types
+        .iter()
+        .map(|&entity_type| entity_type.to_owned())
+        .collect()
 }
 
 #[tokio::test]

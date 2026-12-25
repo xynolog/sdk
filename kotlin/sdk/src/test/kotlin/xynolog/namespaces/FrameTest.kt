@@ -1,5 +1,6 @@
 package xynolog.namespaces
 
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -19,7 +20,7 @@ private val ADD_SCHEMA = Operations.FRAME_ADD_TAG_SCHEMA.request.name
 class FrameTest {
     /** Runs `act` with a client whose gateway says, of as many requests of `operation`, whether each changed the vocabulary. */
     private fun saying(operation: String, vararg changed: Boolean, act: suspend (TestClient) -> Unit) = runTest {
-        val made = TestClient(ClientTiming())
+        val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource)
         made.transport.queueReply(operation, changed.map { obj("changed" to JsonPrimitive(it)) })
         try {
             act(made)

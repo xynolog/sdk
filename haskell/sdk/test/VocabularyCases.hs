@@ -51,7 +51,7 @@ vocabularyCases = do
 
 -- | A frame namespace whose gateway says, of as many requests on @channel@,
 -- whether each changed the vocabulary.
-saying :: Channel.Channel -> [Bool] -> (Faulty.FaultyTransport -> Frame.FrameNamespace -> IO result) -> IO result
+saying :: Channel.Channel scope payload -> [Bool] -> (Faulty.FaultyTransport -> Frame.FrameNamespace -> IO result) -> IO result
 saying channel changed act = do
   ids <- newIORef (0 :: Integer)
   let waits _ = atomically retry

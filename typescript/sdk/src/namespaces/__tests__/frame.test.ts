@@ -162,12 +162,9 @@ describe('Frame', () => {
   );
 
   it('addEntityTypes() gives the types that were new, in the order they were given', async () => {
-    const added = await answered(
-      true,
-      false,
-      true,
-      false,
-    ).frame.addEntityTypes(['Place', 'Person', 'Event', 'Place']);
+    const added = await answered(true, false, true, false).frame.addEntityTypes(
+      ['Place', 'Person', 'Event', 'Place'],
+    );
     expect(added).toEqual(['Place', 'Event']);
   });
 
