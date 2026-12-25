@@ -154,7 +154,7 @@ func (n *jobNamespace) Cancel(ctx context.Context, jobID api.JobId) (bool, error
 // must name JobClaimChannels, and JobCommitChannels for a worker that
 // commits. Each wait options leaves out (nil) is
 // protocol/specs/src/client/timing.json's: jobClaimTimeoutMs, heldJobStallMs,
-// heldJobStallCheckMs and markCommitTimeoutMs.
+// heldJobStallCheckMs, markCommitTimeoutMs and markCommitAgainMs.
 func (n *jobNamespace) Claim(options api.ClaimOptions) *Claims {
 	return newClaims(n.links, options)
 }

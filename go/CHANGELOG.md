@@ -165,12 +165,18 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: an
   `api.JobEventFailed` when the queue will try the job again, and `job.failed`
   with its `FailureClass` when it will not.
-- A commit nobody acknowledged is `probe-refused` when the question whether its
-  last annotation is recorded is answered with any failure but
-  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
-  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
-  `probe-unreachable`, as `peer-unavailable` still is: it says that no service
-  is connected to answer.
+- **Breaking:** a held job sends a batch again when the record's answer is lost
+  (protocol#302), for up to twice `MarkCommitTimeoutMs`, where it asked the
+  record whether the batch's last annotation was there. The record's refusal
+  fails the commit at once. An `api.ClaimOptions` states how long it waits
+  before most sendings, as `MarkCommitAgainMs`. `api.DurabilityEvidence` is
+  gone, and the `Durability` of a completion and of a failure with it, and
+  `JobCommitChannels` names the replies of `mark:commit` alone: a worker that
+  asks for an annotation names `browse:annotation-requested`'s itself.
+- A `mark:commit-ok` that cannot be read establishes no commit, where any did.
+  The batch is sent again, once.
+- `Complete`, `Fail`, `Cancel` and `Claims.Close` end a commit that waits for
+  the record, which fails as `bus.closed`, where it went on waiting.
 - Protocol 9068158 (protocol#282): `protocoldata.LoadAnnotationsSvgSizeCases`
   reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
   whose pixels a region of it is counted, as

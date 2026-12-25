@@ -394,12 +394,19 @@ func Request[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F
 // requestAsking is Request, calling asking, when it is not nil, as the
 // request is sent.
 func requestAsking[Q, R, F any](ctx context.Context, w *Wire, op bus.Operation[Q, R, F], payload Q, asking func()) (R, error) {
-	var none R
 	object, refused := payloadOf(payload)
 	if refused != nil {
+		var none R
 		return none, refused
 	}
-	reply, err := result(ctx, w.transport, op.Request().Channel(), op.Replies(), object, w.timing.BusRequestTimeout, asking)
+	return requestWithin(ctx, w.transport, op, object, w.timing.BusRequestTimeout, asking)
+}
+
+// requestWithin is requestAsking over transport, of a payload as the wire
+// carries it, waiting up to within for the reply.
+func requestWithin[Q, R, F any](ctx context.Context, transport Transport, op bus.Operation[Q, R, F], payload map[string]any, within time.Duration, asking func()) (R, error) {
+	var none R
+	reply, err := result(ctx, transport, op.Request().Channel(), op.Replies(), payload, within, asking)
 	if err != nil {
 		return none, err
 	}
