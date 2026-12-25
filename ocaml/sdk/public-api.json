@@ -251,7 +251,7 @@
     "lib/resources.ml": "7b2101a7d49e0f6e329efacf3fcca24ebb2140842be15850a9fa64361da38999",
     "lib/resources.mli": "744200b663dd9927f9a136223385b9fa8dec0a8560f9227a9c5f8dd8624970ec",
     "lib/retry.ml": "14358245b4525ec83d89e549ed4cf08ecfdb71a0ccee41f8913ed63e051e8ecd",
-    "lib/retry.mli": "e329ee866bf22805536a6844e756a78de589e4a812ceef8ec3c2b4fc2ffff207",
+    "lib/retry.mli": "396ae82104ae66965f031b168bfcb4e962b8f1abacdc627da95600408569a3eb",
     "lib/retry_rules.ml": "6de7a6f8ea42b72ad12452eb80565c6beeaac53a49f9f8568109cb1f8d2de9a5",
     "lib/running.ml": "d1e491aa088ca534f4668aa784ce843b98aea9c83b0dfe42c8f679dbb8c0cb03",
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",

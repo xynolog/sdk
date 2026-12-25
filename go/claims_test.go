@@ -1582,47 +1582,48 @@ func sayingEveryKindOfMessage(t *testing.T, ctx context.Context, job *HeldMarkJo
 	}
 }
 
-// heldUnacknowledged is a mark job held in the trace its reply arrived in,
-// whose first commit's answer is lost, with a commit's wait a test can sit
-// out.
-func heldUnacknowledged(t *testing.T) (*claimWorld, *HeldMarkJob) {
+// unacknowledged runs test with a mark job held in the trace its reply arrived
+// in, whose first commit's answer is lost.
+func unacknowledged(t *testing.T, test func(t *testing.T, w *claimWorld, job *HeldMarkJob)) {
 	t.Helper()
-	w := newClaimWorld(t)
-	w.wire.replyTrace = &api.TraceCarrier{Traceparent: "00-11111111111111111111111111111111-1111111111111111-01"}
-	w.commits = []committed{lost}
-	w.offer(running("job-1", "mark", "", highlighting))
-	options := claiming(t, everything)
-	options.MarkCommitTimeoutMs = new(100)
-	claims := w.client.Job.Claim(options)
-	t.Cleanup(claims.Close)
-	return w, pulling(t, claims).held(t).(*HeldMarkJob)
+	synctest.Test(t, func(t *testing.T) {
+		w := newClaimWorld(t)
+		w.wire.replyTrace = &api.TraceCarrier{Traceparent: "00-11111111111111111111111111111111-1111111111111111-01"}
+		w.commits = []committed{lost}
+		w.offer(running("job-1", "mark", "", highlighting))
+		claims := w.client.Job.Claim(claiming(t, everything))
+		defer claims.Close()
+		test(t, w, pulling(t, claims).held(t).(*HeldMarkJob))
+	})
 }
 
 // WORKER-CONTRACT T1: a held job sends every message in its own trace. Code
 // serving something else, in a span of another trace, has the job send each
 // kind of message: each goes in the job's trace, continuing its carrier.
 func TestAHeldJobSendsInItsOwnTraceUnderASpanOfAnother(t *testing.T) {
-	w, job := heldUnacknowledged(t)
-	other := api.TraceCarrier{Traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
-	elsewhere, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &other), "elsewhere")
-	defer span.End()
-	sayingEveryKindOfMessage(t, elsewhere, job)
-	if sent := sentInTrace(t, w.wire, job.Trace()); !slices.Equal(sent, everyKindOfMessage) {
-		t.Errorf("sent %v", sent)
-	}
+	unacknowledged(t, func(t *testing.T, w *claimWorld, job *HeldMarkJob) {
+		other := api.TraceCarrier{Traceparent: "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}
+		elsewhere, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &other), "elsewhere")
+		defer span.End()
+		sayingEveryKindOfMessage(t, elsewhere, job)
+		if sent := sentInTrace(t, w.wire, job.Trace()); !slices.Equal(sent, everyKindOfMessage) {
+			t.Errorf("sent %v", sent)
+		}
+	})
 }
 
 // WORKER-CONTRACT T1: a worker's own span for a job, in the job's trace, is
 // kept: what the job sends under it is sent in that span.
 func TestAHeldJobSendsInTheWorkersSpanForIt(t *testing.T) {
-	w, job := heldUnacknowledged(t)
-	stated := job.Trace()
-	forTheJob, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &stated), "job:mark")
-	defer span.End()
-	sayingEveryKindOfMessage(t, forTheJob, job)
-	if sent := sentInTrace(t, w.wire, *wiretrace.Active(forTheJob)); !slices.Equal(sent, everyKindOfMessage) {
-		t.Errorf("sent %v", sent)
-	}
+	unacknowledged(t, func(t *testing.T, w *claimWorld, job *HeldMarkJob) {
+		stated := job.Trace()
+		forTheJob, span := (&sampling.Tracer{}).Start(Continuing(context.Background(), &stated), "job:mark")
+		defer span.End()
+		sayingEveryKindOfMessage(t, forTheJob, job)
+		if sent := sentInTrace(t, w.wire, *wiretrace.Active(forTheJob)); !slices.Equal(sent, everyKindOfMessage) {
+			t.Errorf("sent %v", sent)
+		}
+	})
 }
 
 // WORKER-CONTRACT T1: a held job states a trace all the same when the

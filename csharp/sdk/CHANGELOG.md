@@ -192,15 +192,15 @@ the coming release's, and gathers its changes as they land.
   last annotation was recorded (protocol#302). A sending waits
   `ClaimOptions.MarkCommitTimeoutMs`, and the commit twice that; the new
   `ClaimOptions.MarkCommitAgainMs` is how long after any other failure it is
-  sent again. An answer that cannot be read is no longer a yes: the commit is
-  sent again once, and then fails with `error`. Settling the job, or stopping
-  the worker, does not wait for a commit, and one still waiting fails with
-  `BusRequestErrorCode.Closed`, `bus.closed`. `DurabilityEvidence` is gone, with
-  the `Durability` of `MarkJobCompleteCommand`, `YieldJobCompleteCommand`,
-  `JobFailCommand`, `JobCompletedPayload` and `JobFailedPayload`.
-  `WorkerRules.JobCommitChannels` are only the replies of `mark:commit`: a
-  worker that asks for an annotation itself names the replies of
-  `browse:annotation-requested` too.
+  sent again. An answer that cannot be read is still no yes: the commit is sent
+  again once, where it failed at once, and then fails with `error`. Settling the
+  job, or stopping the worker, does not wait for a commit, and one still waiting
+  fails with `BusRequestErrorCode.Closed`, `bus.closed`. `DurabilityEvidence` is
+  gone, with the `Durability` of `MarkJobCompleteCommand`,
+  `YieldJobCompleteCommand`, `JobFailCommand`, `JobCompletedPayload` and
+  `JobFailedPayload`. `WorkerRules.JobCommitChannels` are only the replies of
+  `mark:commit`: a worker that asks for an annotation itself names the replies
+  of `browse:annotation-requested` too.
 - The name a clone's content is stored under never ends in `.dat`, which no row
   of the registry states: a media type the registry has no row for is an error.
 - Protocol 9068158 (protocol#282): `ProtocolData.AnnotationsSvgSizeCases` reads

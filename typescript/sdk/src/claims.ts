@@ -217,12 +217,12 @@ interface Held<T extends JobType, R> extends Readonly<
    * holds the batch. A batch of no annotations is no commit, and nothing is
    * sent.
    *
-   * While no answer comes, or one that cannot be read, the batch is sent
-   * again, as it was at the call, for up to twice `markCommitTimeoutMs`. It
-   * may be on the record already, and is then recorded once all the same: an
-   * annotation is recorded once, by its `id`. The record's refusal rejects at
-   * once, with its reason. Any other failure is the last sending's own, and
-   * the record may hold the batch in spite of it.
+   * While no answer comes, the batch is sent again, as it was at the call, for
+   * up to twice `markCommitTimeoutMs`. After one that cannot be read, it is
+   * sent again once. It may be on the record already, and is then recorded once
+   * all the same: an annotation is recorded once, by its `id`. The record's
+   * refusal rejects at once, with its reason. Any other failure is the last
+   * sending's own, and the record may hold the batch in spite of it.
    *
    * A commit still waiting when the job is settled, or its worker stops,
    * rejects then, as `bus.closed`. A cancellation asked of the job ends none.

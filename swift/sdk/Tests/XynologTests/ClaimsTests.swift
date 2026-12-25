@@ -795,6 +795,10 @@ private func waitingCommit(betweenTwo: Bool)
   let commit = Task {
     try await job.commit(resourceId: job.resourceId, annotations: [annotation])
   }
+  // Its wait may begin before it is sent.
+  try await until {
+    transport.requestLog.contains { $0.channel == Operations.markCommit.request.name }
+  }
   try await reach(commitTimeoutMs, on: clock)
   #expect(try await failure(of: commit) == nil)
   let sent = transport.requestLog.filter { $0.channel == Operations.markCommit.request.name }

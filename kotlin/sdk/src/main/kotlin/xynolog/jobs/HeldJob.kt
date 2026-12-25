@@ -249,13 +249,14 @@ public sealed class HeldJob(
      * (WORKER-CONTRACT A4). A batch of no annotations is no commit, and
      * nothing is sent.
      *
-     * While the record has not answered, or has answered what cannot be read,
-     * the batch is sent again, as it was at the call, for up to twice the
-     * claims' `markCommitTimeoutMs` (A5). It may be on the record already, and
-     * is then recorded once all the same: an annotation is recorded once, by
-     * its `id`. The record's refusal fails the commit at once, with its
-     * reason. Any other failure is the last sending's own, a `BusRequestError`
-     * or a `TransportError`, and the record may hold the batch in spite of it.
+     * While the record has not answered, the batch is sent again, as it was at
+     * the call, for up to twice the claims' `markCommitTimeoutMs`, and after an
+     * answer that cannot be read it is sent again once (A5). It may be on the
+     * record already, and is then recorded once all the same: an annotation is
+     * recorded once, by its `id`. The record's refusal fails the commit at
+     * once, with its reason. Any other failure is the last sending's own, a
+     * `BusRequestError` or a `TransportError`, and the record may hold the
+     * batch in spite of it.
      *
      * A commit still waiting when the job is settled, or its worker stops,
      * ends then, as `bus.closed` (L10); a cancellation asked of the job ends

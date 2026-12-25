@@ -406,8 +406,7 @@ impl Worker {
                 run_in(span, continuing, job.checkpoint(checkpoint)).await?;
                 Ok(Value::Null)
             }
-            // The held job commits for itself: it cites its own id, and
-            // remembers what the commit observed for its settle. A case
+            // The held job commits for itself: it cites its own id. A case
             // states an annotation as the wire carries one.
             "commit" => {
                 let resource: ResourceId = identifier(&args, "resourceId")?;

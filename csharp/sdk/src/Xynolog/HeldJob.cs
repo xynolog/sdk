@@ -35,10 +35,10 @@ public partial interface IHeldJob
     public Task CheckpointAsync(JobCheckpoint checkpoint, CancellationToken cancellation = default);
     /// <summary>Writes annotations the job made to a resource, and returns once the record has answered that it holds
     /// them. The batch is the one given at the call, whatever is done with its list after. A batch of none sends nothing.
-    /// <para>While the record has not answered, or answers with what cannot be read, the same batch is sent again, for up
-    /// to twice <see cref="ClaimOptions.MarkCommitTimeoutMs"/> from the call: an annotation is recorded once, by its id.
-    /// The record's refusal fails the commit at once, with its reason. Any other failure is the last sending's own, and
-    /// the record may hold the batch in spite of it.</para>
+    /// <para>While the record has not answered, the same batch is sent again, for up to twice
+    /// <see cref="ClaimOptions.MarkCommitTimeoutMs"/> from the call: an annotation is recorded once, by its id. After an
+    /// answer that cannot be read it is sent again once. The record's refusal fails the commit at once, with its reason.
+    /// Any other failure is the last sending's own, and the record may hold the batch in spite of it.</para>
     /// <para>A commit still waiting when the job is settled, or its worker stops, fails then with
     /// <see cref="BusRequestErrorCode.Closed"/>. One whose <paramref name="cancellation"/> is cancelled ends as an
     /// <see cref="OperationCanceledException"/>. Neither is sent again.</para></summary>

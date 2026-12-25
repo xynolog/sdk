@@ -394,7 +394,7 @@ public sealed partial class TransportTests
         await holding.Worker.StopAsync().WaitAsync(holding.Deadline);
 
         Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => committing.WaitAsync(holding.Deadline))).Code);
-        holding.Clock.Advance(3 * Holding.Each);
+        await holding.NoCommitWaitsAsync();
         var failed = await ReadJobRequestAsync(holding.Server, BusChannels.JobFail.Name, holding.Deadline);
         Assert.Equal("The worker stopped while it held the job", Text(failed.GetProperty("payload"), "error"));
         Assert.False(holding.Server.Emits.Reader.TryPeek(out _), "the batch is not sent again");
@@ -494,9 +494,11 @@ public sealed partial class TransportTests
         private readonly HttpClient http;
         private readonly XynologClient client;
         private readonly CancellationTokenSource deadline;
+        private readonly TimeSpan again;
 
-        private Holding(Handler server, HttpClient http, TestClock clock, XynologClient client, CancellationTokenSource deadline, Claims worker, HeldMarkJob job)
+        private Holding(TimeSpan again, Handler server, HttpClient http, TestClock clock, XynologClient client, CancellationTokenSource deadline, Claims worker, HeldMarkJob job)
         {
+            this.again = again;
             Server = server;
             this.http = http;
             Clock = clock;
@@ -534,7 +536,7 @@ public sealed partial class TransportTests
             var next = worker.NextAsync(deadline.Token);
             var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
             Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-            return new Holding(server, http, clock, client, deadline, worker, Assert.IsType<HeldMarkJob>(await next));
+            return new Holding(again, server, http, clock, client, deadline, worker, Assert.IsType<HeldMarkJob>(await next));
         }
 
         /// <summary>The next message the worker sent, which is a commit.</summary>
@@ -569,11 +571,19 @@ public sealed partial class TransportTests
             await Clock.WaitForAsync(Again);
         }
 
-        /// <summary>Fails the job, which is the next the gateway hears of the worker: whatever else a commit of it would
-        /// have sent by the end of its time would come first.</summary>
+        /// <summary>Returns once nothing of a commit waits, for an answer or to be sent again: no later moment has it
+        /// send more.</summary>
+        internal async Task NoCommitWaitsAsync()
+        {
+            await Clock.WaitForNoneAsync(Each);
+            await Clock.WaitForNoneAsync(again);
+        }
+
+        /// <summary>Fails the job, once nothing of a commit waits, which is the next the gateway hears of the
+        /// worker.</summary>
         internal async Task FailAsync()
         {
-            Clock.Advance(3 * Each);
+            await NoCommitWaitsAsync();
             await Job.FailAsync("the batch was not saved", cancellation: Deadline);
             await SettledAsync(BusChannels.JobFail.Name);
         }
@@ -583,7 +593,7 @@ public sealed partial class TransportTests
         internal async Task SettledAsync(string outcome)
         {
             await ReadJobRequestAsync(Server, outcome, Deadline);
-            Clock.Advance(3 * Each);
+            await NoCommitWaitsAsync();
             var (claim, _) = await Server.Emits.Reader.ReadAsync(Deadline);
             Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
             Reply(Server, claim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });

@@ -183,11 +183,11 @@ the coming release's, and gathers its changes as they land.
   whether the batch's last annotation was on the record (protocol#302). The new
   `claimOptionsMarkCommitAgainMs` states how long it waits before it sends one
   again after a failure other than a timeout. A `mark:commit-ok` that cannot be
-  read is no longer a yes: the batch is sent again, once. `Worker.complete`,
-  `Worker.fail`, `Worker.cancel` and `Worker.stop` end a commit that waits, which
-  fails as `BusRequestClosed`, where they waited for it. `DurabilityEvidence` is
-  gone, and with it the `durability` members, such as
-  `markJobCompleteCommandDurability` and `jobFailCommandDurability`.
+  read is still no yes: the batch is sent again, once, where the commit failed
+  at once. `Worker.complete`, `Worker.fail`, `Worker.cancel` and `Worker.stop`
+  end a commit that waits, which fails as `BusRequestClosed`, where they waited
+  for it. `DurabilityEvidence` is gone, and with it the `durability` members,
+  such as `markJobCompleteCommandDurability` and `jobFailCommandDurability`.
   `jobCommitChannels` names the replies of `mark:commit` alone, so a worker that
   asks for an annotation names `browse:annotation-result` and
   `browse:annotation-failed` itself.

@@ -273,9 +273,13 @@ nobodyConnected = CommandError {commandErrorCode = Just CommandErrorCodePeerUnav
 nothingSent :: String -> Rig -> IO ()
 nothingSent label (Rig _ _ sent _ _) = atomically (isEmptyTQueue sent) >>= require (label ++ ": more was sent")
 
--- | Nothing is sent, though the clock moves past every wait a commit has.
+-- | Nothing is sent, though the clock moves past every wait a commit has. It moves a ms at a time: a commit that woke
+-- to find its time spent would send nothing.
 nothingMore :: String -> Rig -> IO ()
-nothingMore label rigValue = clockTo rigValue 60 >> nothingSent label rigValue
+nothingMore label rigValue@(Rig _ _ _ clock _) = do
+  passed <- (`div` 1000000) <$> readTVarIO clock
+  forM_ [passed + 1 .. 60] (clockTo rigValue)
+  nothingSent label rigValue
 
 -- | The commit has neither ended nor sent more.
 waitsOn :: String -> Rig -> Async () -> IO ()
