@@ -118,7 +118,7 @@
     "lib/archivist_default_entity_types.ml": "3b7c243a9329703e98ffe98526560ef2e153b363ba56fc6ab460ef2b16fcbc31",
     "lib/archivist_http.ml": "dbbcf7145066dd324f1bc88a52ff6b2fd5877962841d573e21e33d503c42730d",
     "lib/archivist_layout.ml": "e59aa5f6cda745da750dd564c9f4ae0213a5c0737d5a5af31cd010b4bbcb2c30",
-    "lib/archivist_messages.ml": "5844f11e63855d079bfcf5e554323ee26b4d1101de98b3345aaea52a5c1479df",
+    "lib/archivist_messages.ml": "8d5faf35970beb8aeead4d6aff2c219b212bf43c7d86ac8bff73a9b47746ea39",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -209,7 +209,7 @@
     "lib/live_query.mli": "e1c16b290cfa21d2581d0bf1a413aa1aee95610fa5e5b43d386ca5c460a50ef3",
     "lib/lock.ml": "41abbcfe407c2e8ebe40e565d3f4f0212d2535944d6a6132f8dae44470e5b61a",
     "lib/log_facts.ml": "775e51ac731cdeaebea7eb1deb2d96957d3073a7586f8d97ef743e3edb4fbcd1",
-    "lib/mark.ml": "d6c01d771e5ba4ce447f58e8594b9e5a27effc40933ce864182b5b061f4ddfaf",
+    "lib/mark.ml": "605f35967ebf8965c2a95bc5901e55be7fd8f59fc79c7ae674d05c4e76580b2d",
     "lib/mark.mli": "07b44ef4eb06c7b5cd17534ed6fead7106c47877b1ab4ea4c87e286c1cf590fe",
     "lib/mark_state.ml": "4bc51d3c2557a3f5cafe719074b9d759ff00d8a6d9950b4ea31426f07f719bae",
     "lib/mark_state.mli": "261879a8371e0a22d70b325d428729ebfebebd8ddc4d5bd333527344ad6c1345",
@@ -217,7 +217,7 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "94b8c7a58a8fee8ddd6655a8393d944ee2f7222e4383da424396dfa6541e85de",
+    "lib/mcp_tools.ml": "290fcc1bd827046950f2eeb6f58fc948c64f1951ca2da97d00466fcf23ac48bb",
     "lib/media_facts.ml": "6a711323b0446fcec1e794435208d90161e96871e769bd3a3fb445e81bd75d75",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
     "lib/media_types.mli": "90accb26e8fc2de4216f2cc8b1345cde8c33810503853d84850c30f4129d93da",
@@ -234,8 +234,8 @@
     "lib/protocol_data.ml": "1c4991aaa1d3bbc2fce2545f46c0cedcf3b1cfaadc0239c24f51db869832e612",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "a3931ee88fce79c16312721d5a32133dd9b1cb85a348d18682e0a6a8687c1a10",
-    "lib/records.mli": "ebc3780e01cdc897daffe5ccdfec036b1de72b260d1a06d5f4ce1657cebcf4b7",
+    "lib/records.ml": "06745c95f1c8758e8abfcdb4b7b00d307aeb02ee8818478505965f07b791715d",
+    "lib/records.mli": "ac263d828437961f8afffa5cbf6d96d4171094fa52a7d16ac15a9fdd5f60535c",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -254,8 +254,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "8b0ae9e2f32abdfca892b4416dcd9bdcc64ff37f6137654c900812a8ad871e01",
-    "lib/schema_texts.ml": "e42b63276adb0758d94e433b085e7251ed0bb75eab35ba595194ad26aa480793",
+    "lib/schema_shapes.ml": "4a357344e4339638536e1e2943892b681b29b664b2fc9595100e626fcfa52281",
+    "lib/schema_texts.ml": "43959ee7e1dd2943ff1cf4996dc7b7843e12e651c6a56235a9389ba68f639986",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -267,8 +267,8 @@
     "lib/service_tables.ml": "2ab6af4d4cb32736f132b39d1cc55758a46d7b8d61c409cfdfe7a907a3b63baf",
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
-    "lib/service_telemetry_telemetry.ml": "3babf50a1282d5d0726917b34c888dce978ffd7225eb4d5d9a22aff0e24225d5",
-    "lib/service_texts.ml": "c14997c4813014b741ce3529cb3b5e338ad1556b71f016983659650904282a0a",
+    "lib/service_telemetry_telemetry.ml": "adbf96e1063f99064c44f1677818cb3931f9ee7efd4cc94a8e563a689c6767c9",
+    "lib/service_texts.ml": "ab5935b03c41a2334a68bf7d836961c44d6a8bfbd73b42cbdf1d8a219f5ecba0",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -15635,18 +15635,16 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Mark_archive_command",
-      "declaration": "module Mark_archive_command :\n  sig\n    type t = {\n      field_user_id : string option;\n      resource_id : string;\n      storage_uri : string option;\n      keep_file : bool option;\n    }\n    val of_model : [ `MarkArchiveCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MarkArchiveCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Mark_archive_command :\n  sig\n    type t = { field_user_id : string option; resource_id : string; }\n    val of_model : [ `MarkArchiveCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MarkArchiveCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Mark_archive_command.t",
-      "declaration": "type t = {\n  field_user_id : string option;\n  resource_id : string;\n  storage_uri : string option;\n  keep_file : bool option;\n}",
+      "declaration": "type t = { field_user_id : string option; resource_id : string; }",
       "representation": "record",
       "fields": [
         "field_user_id",
-        "resource_id",
-        "storage_uri",
-        "keep_file"
+        "resource_id"
       ]
     },
     {
@@ -15727,17 +15725,16 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Mark_unarchive_command",
-      "declaration": "module Mark_unarchive_command :\n  sig\n    type t = {\n      field_user_id : string option;\n      resource_id : string;\n      storage_uri : string option;\n    }\n    val of_model : [ `MarkUnarchiveCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MarkUnarchiveCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Mark_unarchive_command :\n  sig\n    type t = { field_user_id : string option; resource_id : string; }\n    val of_model : [ `MarkUnarchiveCommand ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MarkUnarchiveCommand ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Mark_unarchive_command.t",
-      "declaration": "type t = {\n  field_user_id : string option;\n  resource_id : string;\n  storage_uri : string option;\n}",
+      "declaration": "type t = { field_user_id : string option; resource_id : string; }",
       "representation": "record",
       "fields": [
         "field_user_id",
-        "resource_id",
-        "storage_uri"
+        "resource_id"
       ]
     },
     {
@@ -69280,13 +69277,13 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_refusals_checksum_mismatch",
-      "declaration": "val archivist_messages_refusals_checksum_mismatch :\n  uri:string -> expected:string -> actual:string -> string"
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_storage_uri_hidden",
+      "declaration": "val archivist_messages_refusals_storage_uri_hidden : uri:string -> string"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_refusals_unarchive_without_file",
-      "declaration": "val archivist_messages_refusals_unarchive_without_file : uri:string -> string"
+      "path": "Xynolog.Service_texts.archivist_messages_refusals_checksum_mismatch",
+      "declaration": "val archivist_messages_refusals_checksum_mismatch :\n  uri:string -> expected:string -> actual:string -> string"
     },
     {
       "kind": "value",
@@ -69470,11 +69467,6 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_http_upload_place_hidden",
-      "declaration": "val archivist_messages_http_upload_place_hidden : uri:string -> string"
-    },
-    {
-      "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_http_upload_place_taken",
       "declaration": "val archivist_messages_http_upload_place_taken : uri:string -> string"
     },
@@ -69482,11 +69474,6 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_http_representation_place_invalid",
       "declaration": "val archivist_messages_http_representation_place_invalid :\n  refusal:string -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_http_representation_place_hidden",
-      "declaration": "val archivist_messages_http_representation_place_hidden :\n  uri:string -> string"
     },
     {
       "kind": "value",

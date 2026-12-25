@@ -136,6 +136,19 @@ the coming release's, and gathers its changes as they land.
   region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK draws no
   region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO
   are viewed and annotated as PNG is changes nothing the SDK does.
+- **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
+  name no file. `MarkArchiveCommand` has no `markArchiveCommandStorageUri` and
+  no `markArchiveCommandKeepFile`, and `MarkUnarchiveCommand` has no
+  `markUnarchiveCommandStorageUri`. `Mark.archive` and `Mark.unarchive` never
+  sent one. The service text `archivistMessagesRefusalsUnarchiveWithoutFile` is
+  gone with them.
+- Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
+  place, one whose path has a part that begins with a `.` and is not `.` alone.
+  `Yield.resource` fails for such a place, and a generation that names one fails
+  once its content is made. `Yield.createFromToken` fails for a title with no
+  letter a to z and no digit, whose clone would be stored under the extension
+  alone, such as `.md`. `Xynolog.ServiceTexts` gains the words of the refusal,
+  `archivistMessagesRefusalsStorageUriHidden`.
 
 ## 0.8.4
 

@@ -66,8 +66,6 @@ impl MarkNamespace for Mark {
             .request::<MarkArchive>(&MarkArchiveCommand {
                 _user_id: None,
                 resource_id: resource_id.clone(),
-                storage_uri: None,
-                keep_file: None,
             })
             .await?;
         Ok(())
@@ -78,7 +76,6 @@ impl MarkNamespace for Mark {
             .request::<MarkUnarchive>(&MarkUnarchiveCommand {
                 _user_id: None,
                 resource_id: resource_id.clone(),
-                storage_uri: None,
             })
             .await?;
         Ok(())
