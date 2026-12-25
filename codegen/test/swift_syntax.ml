@@ -282,6 +282,11 @@ let snippets =
                                      result = S.Named "Void";
                                    }));
                          ];
+                       requirement "settle"
+                         [
+                           parameter "failure"
+                             (S.Optional (S.Any (S.Named "Error")));
+                         ];
                      ];
                  }) );
           ( S.Blank,
@@ -375,6 +380,7 @@ public protocol Mark: Sendable {
   func delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: [Instrument]?)
     async throws
   func each(work: @escaping @Sendable (ResourceId, [String]) async throws -> Void) async throws
+  func settle(failure: (any Error)?) async throws
 }
 
 extension Mark {

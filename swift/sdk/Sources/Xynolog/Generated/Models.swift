@@ -15897,8 +15897,8 @@ public struct JobsBudgetsBudgetsItem: Codable, Sendable, Hashable {
 public struct JobsState: Sendable {
   public var jobs: [Job]
   public var isListed: Bool
-  public var failure: any Error?
-  public init(jobs: [Job], isListed: Bool, failure: any Error? = nil) {
+  public var failure: (any Error)?
+  public init(jobs: [Job], isListed: Bool, failure: (any Error)? = nil) {
     self.jobs = jobs
     self.isListed = isListed
     self.failure = failure
