@@ -36,15 +36,15 @@ use xynolog::protocol_data::{
     ClientStateUnitsDispose, ClientStateUnitsEnded, ClientStateUnitsExpect,
     ClientStateUnitsFixtures, ClientStateUnitsHeard, ClientStateUnitsHeardItem,
     ClientStateUnitsInvoke, ClientStateUnitsMadeValue, ClientStateUnitsObject,
-    ClientStateUnitsPass, ClientStateUnitsQueueReply, ClientStateUnitsSay,
+    ClientStateUnitsPass, ClientStateUnitsQueueReply, ClientStateUnitsReopen, ClientStateUnitsSay,
     ClientStateUnitsSearched, ClientStateUnitsSentCount, ClientStateUnitsSentPayloads,
     ClientStateUnitsStepsItem, ClientStateUnitsStepsItemPass, ClientStateUnitsStepsItemString,
     ClientStateUnitsTransport, ClientSurface, ClientTimingItemValue,
 };
 use xynolog::session::SessionSignals;
 use xynolog::state::{
-    BeckonStateUnit, GatherStateUnit, HoverDwell, MarkStateUnit, MatchStateUnit, SearchPipeline,
-    SearchPipelineOptions, YieldStateUnit,
+    BeckonStateUnit, GatherStateUnit, HoverDwell, JobsStateUnit, MarkStateUnit, MatchStateUnit,
+    SearchPipeline, SearchPipelineOptions, YieldStateUnit,
 };
 use xynolog::state_unit::StateUnit;
 use xynolog::testing::{
@@ -52,9 +52,9 @@ use xynolog::testing::{
 };
 use xynolog::transport::{Frame, Lagged};
 use xynolog::types::FrameRefusal;
-use xynolog::types::{BusFrame, Envelope};
+use xynolog::types::{BusFrame, ConnectionState, Envelope};
 use xynolog::types::{
-    GatherAnnotationOptions, GatherResourceOptions, GenerationJobParams, MarkJobParams,
+    GatherAnnotationOptions, GatherResourceOptions, GenerationJobParams, JobsState, MarkJobParams,
 };
 use xynolog::types::{KbIdentityConflict, SessionEndReason};
 
@@ -303,6 +303,7 @@ enum Unit {
     Search(SearchPipeline<String>),
     Yield(YieldStateUnit),
     Mark(MarkStateUnit),
+    Jobs(JobsStateUnit),
     SessionSignals(SessionSignals),
 }
 
@@ -320,6 +321,7 @@ impl Unit {
             Unit::Search(unit) => unit,
             Unit::Yield(unit) => unit,
             Unit::Mark(unit) => unit,
+            Unit::Jobs(unit) => unit,
             Unit::SessionSignals(unit) => unit,
         }
     }
@@ -367,6 +369,13 @@ impl Unit {
         match self {
             Unit::Mark(unit) => Ok(unit),
             _ => Err(not_a("mark")),
+        }
+    }
+
+    fn as_jobs(&self) -> Result<&JobsStateUnit, String> {
+        match self {
+            Unit::Jobs(unit) => Ok(unit),
+            _ => Err(not_a("jobs")),
         }
     }
 
@@ -464,6 +473,20 @@ fn makers() -> Vec<Maker> {
                 Ok(Unit::Mark(MarkStateUnit::new(
                     client.clone(),
                     &parsed(stated(&made.resource_id, "resourceId")?, "resourceId")?,
+                )))
+            },
+        },
+        Maker {
+            unit: "jobs",
+            make: |client, _, made| {
+                let resource_id = made
+                    .resource_id
+                    .as_deref()
+                    .map(|given| parsed(given, "resourceId"))
+                    .transpose()?;
+                Ok(Unit::Jobs(JobsStateUnit::new(
+                    client.clone(),
+                    resource_id.as_ref(),
                 )))
             },
         },
@@ -707,17 +730,43 @@ fn adapter(unit: &str, method: &str) -> Result<Adapter, String> {
 
 // ── The members a case reads, as the wire writes them ───────────────────
 
-/// What a member holds: a value as the wire writes it, or an error, which a
-/// case compares on its code and its message.
+/// What a member holds: a value as the wire writes it, but that an error,
+/// wherever in it one is, is known for one, by its code and its message.
 enum Reading {
-    Value(Value),
-    Error { code: String, message: String },
+    /// Neither an object nor an array.
+    Plain(Value),
+    Items(Vec<Reading>),
+    Members(BTreeMap<String, Reading>),
+    Error {
+        code: String,
+        message: String,
+    },
+}
+
+impl From<Value> for Reading {
+    fn from(value: Value) -> Reading {
+        match value {
+            Value::Array(items) => Reading::Items(items.into_iter().map(Reading::from).collect()),
+            Value::Object(members) => Reading::Members(
+                members
+                    .into_iter()
+                    .map(|(name, member)| (name, Reading::from(member)))
+                    .collect(),
+            ),
+            plain => Reading::Plain(plain),
+        }
+    }
 }
 
 impl Reading {
     fn written(&self) -> Value {
         match self {
-            Reading::Value(value) => value.clone(),
+            Reading::Plain(value) => value.clone(),
+            Reading::Items(items) => items.iter().map(Reading::written).collect(),
+            Reading::Members(members) => members
+                .iter()
+                .map(|(name, member)| (name.clone(), member.written()))
+                .collect(),
             Reading::Error { code, message } => json!({ "code": code, "message": message }),
         }
     }
@@ -740,16 +789,13 @@ fn member<T>(
 
 fn model<T: Serialize>(held: &T) -> Result<Reading, String> {
     serde_json::to_value(held)
-        .map(Reading::Value)
+        .map(Reading::from)
         .map_err(|wrong| format!("it holds what the wire cannot write: {wrong}"))
 }
 
 /// A failure a unit holds, by its code and its message. A registry's refusal
 /// of a knowledge base it does not hold is no unit's.
-fn failure(held: &Option<XynologError>) -> Result<Reading, String> {
-    let Some(error) = held else {
-        return Ok(Reading::Value(Value::Null));
-    };
+fn failure(error: &XynologError) -> Result<Reading, String> {
     let (code, message) = match error {
         XynologError::Bus(error) => (error.code.as_str(), &error.message),
         XynologError::Transport(error) => (error.code.as_str(), &error.message),
@@ -765,11 +811,15 @@ fn failure(held: &Option<XynologError>) -> Result<Reading, String> {
     })
 }
 
+/// A member that holds an error, or nothing.
+fn maybe<E>(
+    write: fn(&E) -> Result<Reading, String>,
+) -> impl FnOnce(&Option<E>) -> Result<Reading, String> {
+    move |held| held.as_ref().map_or(Ok(Reading::Plain(Value::Null)), write)
+}
+
 /// A delegated job's failure a unit holds, by its code and its message.
-fn delegation_failure(held: &Option<DelegationFailure>) -> Result<Reading, String> {
-    let Some(failure) = held else {
-        return Ok(Reading::Value(Value::Null));
-    };
+fn delegation_failure(failure: &DelegationFailure) -> Result<Reading, String> {
     let message = match failure {
         DelegationFailure::Job(error) => &error.message,
         DelegationFailure::Bus(error) => &error.message,
@@ -779,6 +829,27 @@ fn delegation_failure(held: &Option<DelegationFailure>) -> Result<Reading, Strin
         code: failure.code().as_str().to_owned(),
         message: message.clone(),
     })
+}
+
+/// The jobs' state, which has no wire form: it holds an error. It is written
+/// by its members, and one that holds nothing is left out.
+fn jobs_state(held: &JobsState) -> Result<Reading, String> {
+    let JobsState {
+        jobs,
+        is_listed,
+        failure: failed,
+    } = held;
+    let mut members = BTreeMap::from([
+        ("jobs".to_owned(), model(jobs)?),
+        ("isListed".to_owned(), model(is_listed)?),
+    ]);
+    if let Some(failed) = failed {
+        let error = failed
+            .downcast_ref::<XynologError>()
+            .ok_or_else(|| format!("its failure is no error of the SDK's: {failed}"))?;
+        members.insert("failure".to_owned(), failure(error)?);
+    }
+    Ok(Reading::Members(members))
 }
 
 type Read = fn(&Unit) -> Result<Member, String>;
@@ -810,7 +881,7 @@ fn readers() -> Vec<Reader> {
         Reader {
             unit: "gather",
             member: "error",
-            read: |unit| member(unit.as_gather()?.error(), failure),
+            read: |unit| member(unit.as_gather()?.error(), maybe(failure)),
         },
         Reader {
             unit: "gather",
@@ -830,7 +901,7 @@ fn readers() -> Vec<Reader> {
         Reader {
             unit: "gather",
             member: "resourceError",
-            read: |unit| member(unit.as_gather()?.resource_error(), failure),
+            read: |unit| member(unit.as_gather()?.resource_error(), maybe(failure)),
         },
         Reader {
             unit: "search",
@@ -860,7 +931,7 @@ fn readers() -> Vec<Reader> {
         Reader {
             unit: "yield",
             member: "failure",
-            read: |unit| member(unit.as_yield()?.failure(), delegation_failure),
+            read: |unit| member(unit.as_yield()?.failure(), maybe(delegation_failure)),
         },
         Reader {
             unit: "yield",
@@ -890,12 +961,17 @@ fn readers() -> Vec<Reader> {
         Reader {
             unit: "mark",
             member: "failure",
-            read: |unit| member(unit.as_mark()?.failure(), delegation_failure),
+            read: |unit| member(unit.as_mark()?.failure(), maybe(delegation_failure)),
         },
         Reader {
             unit: "mark",
             member: "jobId",
             read: |unit| member(unit.as_mark()?.job_id(), model),
+        },
+        Reader {
+            unit: "jobs",
+            member: "state",
+            read: |unit| member(unit.as_jobs()?.state(), jobs_state),
         },
         Reader {
             unit: "sessionSignals",
@@ -923,51 +999,37 @@ fn reader(unit: &str, member: &str) -> Result<Reader, String> {
 }
 
 /// Whether `actual` is what `expected` states: exactly, but where `$has` asks
-/// only for some members.
-fn matches(expected: &Value, actual: &Value) -> bool {
+/// only for some members, and of an error, wherever it is, only what is
+/// stated.
+fn matches(expected: &Value, actual: &Reading) -> bool {
     match (expected, actual) {
-        (Value::Object(stated), _) if stated.len() == 1 && stated.contains_key("$has") => {
-            match (stated.get("$has"), actual) {
-                (Some(Value::Object(has)), Value::Object(actual)) => has
-                    .iter()
-                    .all(|(key, value)| actual.get(key).is_some_and(|other| matches(value, other))),
+        (Value::Object(stated), Reading::Error { code, message }) => {
+            stated.iter().all(|(name, value)| match name.as_str() {
+                "code" => value == code,
+                "message" => value == message,
                 _ => false,
-            }
+            })
         }
-        (Value::Object(stated), Value::Object(actual)) => {
-            stated.len() == actual.len()
-                && stated
+        (Value::Object(stated), Reading::Members(actual)) => {
+            let holds = |stated: &Map<String, Value>| {
+                stated
                     .iter()
                     .all(|(key, value)| actual.get(key).is_some_and(|other| matches(value, other)))
+            };
+            match stated.get("$has") {
+                Some(Value::Object(some)) if stated.len() == 1 => holds(some),
+                _ => stated.len() == actual.len() && holds(stated),
+            }
         }
-        (Value::Array(stated), Value::Array(actual)) => {
+        (Value::Array(stated), Reading::Items(actual)) => {
             stated.len() == actual.len()
                 && stated
                     .iter()
                     .zip(actual)
                     .all(|(one, other)| matches(one, other))
         }
-        _ => expected == actual,
-    }
-}
-
-/// Whether a member holds what `expected` states. An error is compared on
-/// what the case states of it.
-fn holds(expected: &Value, reading: &Reading) -> Result<bool, String> {
-    match reading {
-        Reading::Error { .. } => {
-            let stated = expected.as_object().ok_or_else(|| {
-                format!(
-                    "it holds an error, {}, and the case states {expected}",
-                    reading.written()
-                )
-            })?;
-            let written = reading.written();
-            Ok(stated
-                .iter()
-                .all(|(key, value)| written.get(key) == Some(value)))
-        }
-        Reading::Value(value) => Ok(matches(&resolved(expected)?, value)),
+        (_, Reading::Plain(actual)) => expected == actual,
+        _ => false,
     }
 }
 
@@ -983,6 +1045,7 @@ fn jobs(operation: &str, _asked: &Map<String, Value>) -> Result<Option<Value>, S
                 "type": "mark",
                 "userId": "did:web:example.org:users:alice",
                 "created": "2026-10-01T00:00:00.000Z",
+                "revision": 2,
                 "retryCount": 0,
                 "maxRetries": 1,
             },
@@ -1167,6 +1230,10 @@ impl World {
             ClientStateUnitsStepsItem::Dispose(ClientStateUnitsDispose { dispose }) => {
                 self.unit(dispose)?.dispose();
             }
+            ClientStateUnitsStepsItem::Reopen(ClientStateUnitsReopen { .. }) => {
+                self.transport.set_state(ConnectionState::Reconnecting);
+                self.transport.set_state(ConnectionState::Open);
+            }
             ClientStateUnitsStepsItem::AnswerSearch(ClientStateUnitsAnswerSearch {
                 answer_search,
                 results,
@@ -1184,7 +1251,7 @@ impl World {
                 for (name, members) in expect {
                     for (member, value) in members {
                         let reading = self.read(name, member)?.reading;
-                        if !holds(value, &reading)? {
+                        if !matches(&resolved(value)?, &reading) {
                             return Err(format!(
                                 "{name}.{member} holds {}, not {value}",
                                 reading.written()
@@ -1214,8 +1281,9 @@ impl World {
                     .iter()
                     .map(resolved)
                     .collect::<Result<Vec<_>, _>>()?;
+                let sent = Reading::from(sent);
                 if !matches(&Value::Array(payloads), &sent) {
-                    return Err(format!("sent on {channel}: {sent}"));
+                    return Err(format!("sent on {channel}: {}", sent.written()));
                 }
             }
             ClientStateUnitsStepsItem::NothingSent(_) => {
@@ -1300,7 +1368,10 @@ impl World {
             };
             let payload = resolved(&wanted.payload)?;
             if frame.bus_frame.channel != wanted.channel
-                || !matches(&payload, &Value::Object(frame.bus_frame.payload.clone()))
+                || !matches(
+                    &payload,
+                    &Reading::from(Value::Object(frame.bus_frame.payload.clone())),
+                )
                 || frame.bus_frame.correlation_id != expected_id
             {
                 return Err(format!("heard {got}"));

@@ -835,6 +835,7 @@ async fn every_method_does_what_its_row_says() {
                             ("job", "complete") => heard!(world.client.job.complete()),
                             ("job", "fail") => heard!(world.client.job.fail()),
                             ("job", "conclude") => heard!(world.client.job.conclude()),
+                            ("job", "announce") => heard!(world.client.job.announce()),
                             _ => panic!("this SDK's surface test has no call for {name}.{method}"),
                         };
                         same(&heard, &sends, &format!("{why}: what was heard"));

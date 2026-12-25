@@ -31,6 +31,7 @@ fn retry_cases() {
             r#type: JobType::Mark,
             user_id: as_id("did:web:example.org:users:alice"),
             created: "2026-09-30T00:00:00.000Z".to_owned(),
+            revision: 2,
             retry_count: u64::try_from(case.retry_count).expect("retryCount"),
             max_retries: u64::try_from(case.max_retries).expect("maxRetries"),
             completed_units: None,

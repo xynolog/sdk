@@ -5125,7 +5125,8 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
         "status": "running",
         "metadata": {
             "id": "job-1", "type": "mark", "userId": "did:web:kb.example:users:u",
-            "created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1,
+            "created": "2026-01-01T00:00:00.000Z", "revision": 2, "retryCount": 0,
+            "maxRetries": 1,
         },
         "params": { "resourceId": "res-1", "motivation": "highlighting" },
         "startedAt": "2026-01-01T00:00:01.000Z",

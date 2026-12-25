@@ -8,24 +8,28 @@
 //! hang it.
 
 use serde_json::{Map, Value, json};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::mpsc;
+use tokio::time::Instant;
 use tokio_stream::wrappers::UnboundedReceiverStream;
-use xynolog::channels::BRIDGED_CHANNELS;
+use xynolog::channels::{BRIDGED_CHANNELS, Channel, JobAnnounce};
 use xynolog::client::{ClientTiming, XynologClient};
+use xynolog::errors::{BusRequestErrorCode, XynologError};
 use xynolog::prelude::*;
 use xynolog::state::{
-    BeckonStateUnit, GatherStateUnit, HoverDwell, MarkStateUnit, MatchStateUnit, SearchPipeline,
-    SearchPipelineOptions, YieldStateUnit,
+    BeckonStateUnit, GatherStateUnit, HoverDwell, JobsStateUnit, MarkStateUnit, MatchStateUnit,
+    SearchPipeline, SearchPipelineOptions, YieldStateUnit,
 };
 use xynolog::testing::as_id;
 use xynolog::testing::axioms::{AxiomSubject, Fresh, Surface, assert_state_unit_axioms};
 use xynolog::testing::{FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::HOVER_DELAY;
+use xynolog::transport::STREAM_BACKLOG;
 use xynolog::types::{
-    AnnotationSelector, GatherAnnotationOptions, GatherResourceOptions, GenerationJobParams,
-    MarkJobParams, Motivation, PendingAnnotation,
+    AnnotationSelector, ConnectionState, Envelope, GatherAnnotationOptions, GatherResourceOptions,
+    GenerationJobParams, MarkJobParams, Motivation, PendingAnnotation,
 };
 
 const RES: &str = "res-1";
@@ -345,6 +349,156 @@ impl AxiomSubject for Marks {
 #[test]
 fn mark_keeps_the_state_unit_axioms() {
     assert_eq!(assert_state_unit_axioms(&Marks), Ok(()));
+}
+
+// ── The jobs ────────────────────────────────────────────────────────────
+
+const LIST: &str = "job:list-requested";
+
+/// How long a client here waits to list again: not the default, which a unit
+/// that did not ask the client would wait.
+const WAIT: Duration = Duration::from_secs(17);
+
+/// A queue that has no job, and its client, which waits `WAIT`.
+fn queue() -> (Arc<XynologClient>, FaultyTransport) {
+    let transport =
+        FaultyTransport::answering(BRIDGED_CHANNELS, vec![], |operation, _| match operation {
+            LIST => Ok(Some(json!({ "jobs": [], "limit": 200, "total": 0 }))),
+            other => Err(format!("{other} is refused here")),
+        });
+    let client = create_test_client(TestClientOptions {
+        transport: Some(transport.clone()),
+        ..TestClientOptions::new(ClientTiming {
+            job_status_poll: WAIT,
+            ..ClientTiming::default()
+        })
+    })
+    .client;
+    (client, transport)
+}
+
+/// Have the queue's `refused` first requests met by nobody there to answer
+/// them, which may yet succeed.
+fn nobody_answers_the_first(transport: &FaultyTransport, refused: usize) {
+    let asked = AtomicUsize::new(0);
+    transport.refuse_when(move |_, _| {
+        (asked.fetch_add(1, Ordering::SeqCst) < refused)
+            .then(|| json!({ "code": "peer-unavailable", "message": "no dispatcher is there" }))
+    });
+}
+
+fn asked_to_list(transport: &FaultyTransport) -> usize {
+    transport
+        .request_log()
+        .iter()
+        .filter(|entry| entry.channel == LIST)
+        .count()
+}
+
+struct Jobs;
+
+impl AxiomSubject for Jobs {
+    type Unit = JobsStateUnit;
+
+    fn setup(&self) -> Fresh<JobsStateUnit> {
+        let (client, _transport) = queue();
+        Fresh::of(JobsStateUnit::new(client.clone(), None)).given(client)
+    }
+
+    fn surfaces(&self, unit: &JobsStateUnit) -> Vec<Box<dyn Surface>> {
+        vec![Box::new(unit.state())]
+    }
+}
+
+#[test]
+fn jobs_keeps_the_state_unit_axioms() {
+    assert_eq!(assert_state_unit_axioms(&Jobs), Ok(()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn jobs_made_while_the_stream_is_down_are_listed_once_it_opens() {
+    let (client, transport) = queue();
+    transport.set_state(ConnectionState::Reconnecting);
+    let unit = JobsStateUnit::new(client, None);
+    settle().await;
+    assert_eq!(asked_to_list(&transport), 0);
+    assert!(!unit.state().borrow().is_listed);
+
+    transport.set_state(ConnectionState::Open);
+    settle().await;
+    assert_eq!(asked_to_list(&transport), 1);
+    assert!(unit.state().borrow().is_listed);
+}
+
+#[tokio::test(start_paused = true)]
+async fn jobs_are_listed_again_once_the_clients_own_job_status_poll_has_passed() {
+    let (client, transport) = queue();
+    nobody_answers_the_first(&transport, 1);
+    let unit = JobsStateUnit::new(client, None);
+    let mut state = unit.state();
+    state.changed().await.expect("the listing fails");
+    let failed = Instant::now();
+    {
+        let state = state.borrow_and_update();
+        let failure = state.failure.as_ref().expect("a failure");
+        assert!(matches!(
+            failure.downcast_ref::<XynologError>(),
+            Some(XynologError::Bus(refused))
+                if refused.code == BusRequestErrorCode::PeerUnavailable
+        ));
+    }
+
+    tokio::time::sleep_until(failed + WAIT - Duration::from_millis(1)).await;
+    assert_eq!(asked_to_list(&transport), 1);
+
+    state.changed().await.expect("the jobs are listed");
+    assert_eq!(failed.elapsed(), WAIT);
+    assert_eq!(asked_to_list(&transport), 2);
+    let state = state.borrow();
+    assert!(state.is_listed);
+    assert!(state.failure.is_none());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stream_that_opens_again_ends_the_wait_and_nothing_is_listed_when_it_would_have_run_out()
+{
+    let (client, transport) = queue();
+    nobody_answers_the_first(&transport, 1);
+    let unit = JobsStateUnit::new(client, None);
+    settle().await;
+    assert_eq!(asked_to_list(&transport), 1);
+    assert!(unit.state().borrow().failure.is_some());
+
+    transport.set_state(ConnectionState::Reconnecting);
+    settle().await;
+    transport.set_state(ConnectionState::Open);
+    settle().await;
+    assert_eq!(asked_to_list(&transport), 2);
+    assert!(unit.state().borrow().is_listed);
+
+    tokio::time::sleep(WAIT * 2).await;
+    assert_eq!(asked_to_list(&transport), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn jobs_are_listed_again_when_announcements_were_missed_by_falling_behind() {
+    let (client, transport) = queue();
+    let unit = JobsStateUnit::new(client.clone(), None);
+    settle().await;
+    assert_eq!(asked_to_list(&transport), 1);
+
+    // More announcements than a reader may fall behind by, before it reads
+    // any.
+    for _ in 0..(STREAM_BACKLOG + 10) {
+        client.bus().emit(
+            JobAnnounce::NAME,
+            object(json!({ "jobId": "job-1" })),
+            Envelope::default(),
+        );
+    }
+    settle().await;
+    assert_eq!(asked_to_list(&transport), 2);
+    assert!(unit.state().borrow().is_listed);
 }
 
 // ── The search pipeline ─────────────────────────────────────────────────
