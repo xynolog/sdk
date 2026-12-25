@@ -111,7 +111,7 @@ func TestACloneTakesTheFormatTheTableSays(t *testing.T) {
 	}
 }
 
-func TestContentIsStoredUnderTheNameTheTableSays(t *testing.T) {
+func TestATitleMakesTheFileNameTheTableSays(t *testing.T) {
 	for _, stated := range readCases(t).StorageFileName {
 		format, ok := CapabilitiesOf(stated.Format)
 		if !ok {
@@ -119,9 +119,6 @@ func TestContentIsStoredUnderTheNameTheTableSays(t *testing.T) {
 		}
 		if got := StorageFileName(stated.Name, format); got != stated.FileName {
 			t.Errorf("%s: StorageFileName(%q) = %q, want %q", stated.Why, stated.Name, got, stated.FileName)
-		}
-		if got := StorageURI(stated.Name, format); got != "file://"+stated.FileName {
-			t.Errorf("%s: StorageURI(%q) = %q, want file://%s", stated.Why, stated.Name, got, stated.FileName)
 		}
 	}
 }

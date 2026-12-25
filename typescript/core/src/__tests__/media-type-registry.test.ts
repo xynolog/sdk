@@ -20,7 +20,7 @@ import {
   textSourceOf,
   yieldsGeometryOf,
 } from '../media-types';
-import { deriveStorageUri, storageFileName } from '../storage-uri';
+import { storageFileName } from '../storage-uri';
 import * as protocolData from '../protocol-data';
 
 const cases = protocolData.mediaTypesCases(inject('protocol'));
@@ -40,7 +40,6 @@ describe('the rules read from the registry, as every SDK runs them', () => {
       if (!isSupportedMediaType(format))
         throw new Error(`the case's format ${format} has no row`);
       expect(storageFileName(name, format)).toBe(fileName);
-      expect(deriveStorageUri(name, format)).toBe(`file://${fileName}`);
     },
   );
 

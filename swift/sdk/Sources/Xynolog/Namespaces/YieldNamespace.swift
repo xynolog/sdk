@@ -25,13 +25,10 @@ struct YieldNamespace: YieldNamespaceProtocol {
     let source = try await fromToken(options.token)
     try Task.checkCancellation()
     let format = cloneFormat(primaryMediaType(source))
-    guard let storageUri = storageURI(options.name, format: format) else {
-      throw TransportError(.error, "The registry has no media type \(format)")
-    }
     let upload = content.putBinary(
       PutBinaryRequest(
         name: options.name, file: byteSourceOf(Data(options.content.utf8)), format: format,
-        storageUri: storageUri, instrument: options.instrument,
+        storageUri: options.storageUri, instrument: options.instrument,
         cloneToken: options.token, archiveOriginal: options.archiveOriginal))
     return try await upload.completed()
   }

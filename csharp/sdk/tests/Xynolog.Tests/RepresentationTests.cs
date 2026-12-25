@@ -78,7 +78,7 @@ public sealed partial class TransportTests
             Assert.Equal(row.Format, MediaTypes.CloneFormat(row.Source));
         foreach (var row in cases.StorageFileName)
             Assert.Equal(row.FileName, MediaTypes.StorageFileName(row.Name, row.Format));
-        Assert.Throws<KeyNotFoundException>(() => MediaTypes.StorageFileName("Notes", "application/x-proprietary"));
+        Assert.Null(MediaTypes.StorageFileName("Notes", "application/x-proprietary"));
         foreach (var row in cases.TextSource)
         {
             var source = MediaTypes.TextSource(row.Format);

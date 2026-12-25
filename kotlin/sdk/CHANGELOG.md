@@ -101,6 +101,11 @@ the coming release's, and gathers its changes as they land.
   `start`, `commit`, `complete` and `fail` take one.
 - The bus registry states which commands may say what they were done with
   (protocol#279): `xynolog.protocoldata.BusRegistryTable` gains `instrument`.
+- `cloneFormat` and `storageFileName` of `xynolog.mediatypes`, which were
+  internal: the format a clone is stored in, by its source's media type, and a
+  file name made from a title in a format, or null for a format the registry has
+  no row for. They are for a program that proposes a place, as
+  `yield.createFromToken` asks for one. Java calls them on `MediaTypes`.
 
 ### Changed
 
@@ -196,11 +201,9 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsUnarchiveWithoutFile` is gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `yield.resource` fails for such a place, and a generation that names one fails
-  once its content is made. `yield.createFromToken` fails for a title with no
-  letter a to z and no digit, whose clone would be stored under the extension
-  alone, such as `.md`. `ServiceTexts` gains the words of the refusal,
-  `archivistMessagesRefusalsStorageUriHidden`.
+  `yield.resource` and `yield.createFromToken` fail for such a place, and a
+  generation that names one fails once its content is made. `ServiceTexts` gains
+  the words of the refusal, `archivistMessagesRefusalsStorageUriHidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `ServiceTexts` gains the words of the refusal,
@@ -245,6 +248,12 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsGeneratorNotExecutor`,
   `archivistMessagesRefusalsMultiAgentAnnotation` and
   `archivistMessagesRefusalsMultiAgentCreate`.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `CreateFromTokenOptions` requires a `storageUri`, after
+  `content`, as its `builder` does, and `yield.createFromToken` sends it as it
+  is given. The SDK made the place from the clone's title, at the root of the
+  working tree, so two clones with one title shared a file, and a title with no
+  letter a to z and no digit failed.
 
 ### Fixed
 

@@ -45,20 +45,18 @@ internal sealed class YieldNamespace : IYieldNamespace
         (await wire.RequestAsync(BusOperations.YieldCloneResourceRequested, new YieldCloneResourceRequest { Token = token },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response.SourceResource;
 
-    /// <summary>Creates a clone of the token's resource with the name and content given, in the source's format, archiving the
-    /// source when asked.</summary>
+    /// <summary>Creates a clone of the token's resource with the name and content given, at the place given, in the format
+    /// <see cref="MediaTypes.CloneFormat"/> says, archiving the source when asked.</summary>
     public async Task<CreateResourceResponse> CreateFromTokenAsync(CreateFromTokenOptions options, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(options);
         var source = await FromTokenAsync(options.Token, cancellation).ConfigureAwait(Spawning.Captures);
-        var mediaType = PrimaryMediaType(source);
-        var format = MediaTypes.CloneFormat(mediaType);
         return await content.UploadAsync(new PutBinaryRequest
         {
             Name = options.Name,
             File = ByteSources.ByteSourceOf(Encoding.UTF8.GetBytes(options.Content)),
-            Format = format,
-            StorageUri = "file://" + MediaTypes.StorageFileName(options.Name, format),
+            Format = MediaTypes.CloneFormat(PrimaryMediaType(source)),
+            StorageUri = options.StorageUri,
             CloneToken = options.Token,
             ArchiveOriginal = options.ArchiveOriginal,
             Instrument = options.Instrument,

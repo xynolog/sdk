@@ -4,7 +4,7 @@ from typing import Final, final
 
 from xynolog.channels import YIELD_CLONE
 from xynolog.identifiers import ResourceId
-from xynolog.media_types import clone_format, storage_uri
+from xynolog.media_types import clone_format
 from xynolog.model import Empty, stated
 from xynolog.namespaces.follow import Delegation, follow
 from xynolog.namespaces.links import Links
@@ -83,10 +83,10 @@ class YieldNamespace:
         """Create a resource as a clone of the one `options.token` was made from.
 
         The source is read first. The clone's content then goes by the upload
-        path, in the format its source's allows
-        (`xynolog.media_types.clone_format`) and under a name made from its
-        own. `options.archive_original` archives the source once the clone
-        exists, and `options.instrument` says what the clone was made with.
+        path to `options.storage_uri`, in the format its source's allows
+        (`xynolog.media_types.clone_format`). `options.archive_original`
+        archives the source once the clone exists, and `options.instrument`
+        says what the clone was made with.
         """
         source = await self.from_token(options.token)
         format_ = clone_format(primary_media_type(source))
@@ -95,7 +95,7 @@ class YieldNamespace:
                 name=options.name,
                 file=byte_source_of(options.content.encode()),
                 format=format_.media_type,
-                storage_uri=storage_uri(options.name, format_),
+                storage_uri=options.storage_uri,
                 instrument=options.instrument,
                 clone_token=options.token,
                 archive_original=options.archive_original,

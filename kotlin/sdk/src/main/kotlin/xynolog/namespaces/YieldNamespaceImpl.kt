@@ -8,7 +8,6 @@ import xynolog.bus.Operations
 import xynolog.channels.Channels
 import xynolog.identifiers.ResourceId
 import xynolog.mediatypes.cloneFormat
-import xynolog.mediatypes.storageUri
 import xynolog.resources.primaryMediaType
 import xynolog.transport.ContentTransport
 import xynolog.transport.Upload
@@ -75,17 +74,17 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
     /**
      * Create a resource as a clone of the one `options.token` was made from.
      * The source is read first; the clone's content then goes by the upload
-     * path, in the format its source's allows and under a name made from its
-     * own, with the `instrument` the options state. `archiveOriginal` archives
-     * the source once the clone exists.
+     * path to the options' `storageUri`, in the format its source's allows
+     * (`cloneFormat`), with the `instrument` the options state.
+     * `archiveOriginal` archives the source once the clone exists.
      */
     override suspend fun createFromToken(options: CreateFromTokenOptions): CreateResourceResponse {
-        val format = cloneFormat(primaryMediaType(fromToken(options.token)))
+        val source = fromToken(options.token)
         val clone = PutBinaryRequest(
             name = options.name,
             file = byteSourceOf(options.content.toByteArray()),
-            format = format.mediaType,
-            storageUri = storageUri(options.name, format),
+            format = cloneFormat(primaryMediaType(source)),
+            storageUri = options.storageUri,
             cloneToken = options.token,
             archiveOriginal = options.archiveOriginal,
             instrument = options.instrument,

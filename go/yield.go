@@ -93,8 +93,8 @@ func (n *yieldNamespace) FromToken(ctx context.Context, token string) (api.Resou
 
 // CreateFromToken creates a resource as a clone of the one options.Token was
 // made from. The source is read first. The clone's content then goes by the
-// upload path, in the format its source's allows (mediatypes.CloneFormat)
-// and under a name made from its own, stating the options' instrument.
+// upload path to options.StorageUri, in the format its source's allows
+// (mediatypes.CloneFormat), stating the options' instrument.
 func (n *yieldNamespace) CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error) {
 	source, err := n.FromToken(ctx, options.Token)
 	if err != nil {
@@ -112,7 +112,7 @@ func (n *yieldNamespace) CreateFromToken(ctx context.Context, options api.Create
 		Name:            options.Name,
 		File:            api.ByteSourceOf([]byte(options.Content)),
 		Format:          format.MediaType,
-		StorageUri:      mediatypes.StorageURI(options.Name, format),
+		StorageUri:      options.StorageUri,
 		CloneToken:      &options.Token,
 		ArchiveOriginal: options.ArchiveOriginal,
 		Instrument:      options.Instrument,

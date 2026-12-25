@@ -12,7 +12,6 @@ from xynolog.media_types import (
     clone_format,
     derives_text_of,
     storage_file_name,
-    storage_uri,
     text_source_of,
     yields_geometry_of,
 )
@@ -28,11 +27,10 @@ def test_a_clone_takes_the_format_the_table_says(row: MediaTypesCasesCloneFormat
 
 
 @pytest.mark.parametrize("row", TABLE.storage_file_name, ids=lambda row: row.why)
-def test_content_is_stored_under_the_name_the_table_says(row: MediaTypesCasesStorageFileNameItem) -> None:
+def test_a_title_makes_the_file_name_the_table_says(row: MediaTypesCasesStorageFileNameItem) -> None:
     kind = capabilities_of(row.format)
     assert kind is not None
     assert storage_file_name(row.name, kind) == row.file_name
-    assert storage_uri(row.name, kind) == f"file://{row.file_name}"
 
 
 @pytest.mark.parametrize("row", TABLE.text_source, ids=lambda row: row.why)

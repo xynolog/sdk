@@ -1008,6 +1008,7 @@ let through_a_client () =
          token = "t1";
          name = "A copy";
          content = "copied";
+         storage_uri = "file://drafts/second.md";
          instrument = None;
          archive_original = None;
        }

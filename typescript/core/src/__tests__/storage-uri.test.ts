@@ -1,70 +1,38 @@
 /**
- * Storage URI Derivation Tests
+ * Tests of the storage paths a form proposes
  *
  * Extension-mapping coverage lives with the registry in the media-types
- * tests; this file covers name-slugging, URI assembly, and the folder
- * arithmetic the compose and generation forms do with the result.
+ * tests; this file covers name-slugging, and the folder arithmetic the
+ * compose and generation forms do with the result.
  * Moved here with the function, which lives in core so a browser form can
  * compute it.
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  deriveStorageUri,
-  storageFileName,
-  folderOf,
-  proposeStoragePath,
-} from '../storage-uri';
+import { storageFileName, folderOf, proposeStoragePath } from '../storage-uri';
 
-describe('deriveStorageUri', () => {
+describe('storageFileName — the fragment the form composes with', () => {
   it('should slugify the name and append the registry extension', () => {
-    expect(deriveStorageUri('My Document', 'text/markdown')).toBe(
-      'file://my-document.md',
+    expect(storageFileName('My Document', 'text/markdown')).toBe(
+      'my-document.md',
     );
   });
 
   it('should collapse runs of non-alphanumeric characters into single hyphens', () => {
     expect(
-      deriveStorageUri('Q3 — Sales & Marketing (final)', 'application/pdf'),
-    ).toBe('file://q3-sales-marketing-final.pdf');
+      storageFileName('Q3 — Sales & Marketing (final)', 'application/pdf'),
+    ).toBe('q3-sales-marketing-final.pdf');
   });
 
   it('should strip leading and trailing hyphens from the slug', () => {
-    expect(deriveStorageUri('  (draft)  ', 'text/plain')).toBe(
-      'file://draft.txt',
-    );
+    expect(storageFileName('  (draft)  ', 'text/plain')).toBe('draft.txt');
   });
 
   it('should use the canonical registry extension for non-text types', () => {
-    expect(deriveStorageUri('Team Photo', 'image/jpeg')).toBe(
-      'file://team-photo.jpg',
+    expect(storageFileName('Team Photo', 'image/jpeg')).toBe('team-photo.jpg');
+    expect(storageFileName('Release Bundle', 'application/zip')).toBe(
+      'release-bundle.zip',
     );
-    expect(deriveStorageUri('Release Bundle', 'application/zip')).toBe(
-      'file://release-bundle.zip',
-    );
-  });
-});
-
-describe('storageFileName — the fragment the form composes with', () => {
-  it('is deriveStorageUri without the scheme', () => {
-    expect(storageFileName('My Document', 'text/markdown')).toBe(
-      'my-document.md',
-    );
-    expect(deriveStorageUri('My Document', 'text/markdown')).toBe(
-      `file://${storageFileName('My Document', 'text/markdown')}`,
-    );
-  });
-
-  it('carries no file:// prefix — the form renders that as a chip beside the input', () => {
-    expect(storageFileName('Report', 'application/pdf')).not.toContain(
-      'file://',
-    );
-  });
-
-  it('slugs and extends exactly as the URI form does', () => {
-    expect(
-      storageFileName('Q3 — Sales & Marketing (final)', 'application/pdf'),
-    ).toBe('q3-sales-marketing-final.pdf');
   });
 });
 

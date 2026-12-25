@@ -816,6 +816,11 @@ public final class xynolog/librarian/KnowledgeGraphViewsKt {
 	public static final fun deriveViews-qYb7wTs (Lxynolog/types/KnowledgeGraph;Ljava/lang/String;)Lxynolog/types/KnowledgeGraphViews;
 }
 
+public final class xynolog/mediatypes/MediaTypes {
+	public static final fun cloneFormat (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun storageFileName (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
 public abstract interface class xynolog/namespaces/AuthNamespace {
 	public abstract fun me (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun meFuture ()Ljava/util/concurrent/CompletableFuture;

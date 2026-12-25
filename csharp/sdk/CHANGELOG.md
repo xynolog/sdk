@@ -101,6 +101,11 @@ the coming release's, and gathers its changes as they land.
   `start`, `commit`, `complete` and `fail` take one.
 - The bus registry states which commands may say what they were done with
   (protocol#279): `Xynolog.Protocol.BusRegistryTable` gains `Instrument`.
+- `MediaTypes`, which was internal. `MediaTypes.CloneFormat` is the format a
+  clone is stored in, by its source's media type, and
+  `MediaTypes.StorageFileName` a file name made from a title in a format, or
+  null for a format the registry has no row for. They are for a program that
+  proposes a place, as `Yield.CreateFromTokenAsync` asks for one.
 
 ### Changed
 
@@ -182,11 +187,9 @@ the coming release's, and gathers its changes as they land.
   `ArchivistMessagesRefusalsUnarchiveWithoutFile` is gone with them.
 - Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
   place, one whose path has a part that begins with a `.` and is not `.` alone.
-  `Yield.Resource` fails for such a place, and a generation that names one fails
-  once its content is made. `Yield.CreateFromTokenAsync` fails for a title with
-  no letter a to z and no digit, whose clone would be stored under the extension
-  alone, such as `.md`. `ServiceTexts` gains the words of the refusal,
-  `ArchivistMessagesRefusalsStorageUriHidden`.
+  `Yield.Resource` and `Yield.CreateFromTokenAsync` fail for such a place, and a
+  generation that names one fails once its content is made. `ServiceTexts` gains
+  the words of the refusal, `ArchivistMessagesRefusalsStorageUriHidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `ServiceTexts` gains the words of the refusal,
@@ -225,6 +228,12 @@ the coming release's, and gathers its changes as they land.
   `ArchivistMessagesRefusalsGeneratorNotExecutor`,
   `ArchivistMessagesRefusalsMultiAgentAnnotation` and
   `ArchivistMessagesRefusalsMultiAgentCreate`.
+- **Breaking:** Protocol 31b32cb (protocol#298): whoever makes a clone says
+  where its file goes. `CreateFromTokenOptions` requires a `StorageUri`, and
+  `Yield.CreateFromTokenAsync` sends it as it is given. The SDK made the place
+  from the clone's title, at the root of the working tree, so two clones with
+  one title shared a file, and a title with no letter a to z and no digit
+  failed.
 
 ## 0.8.4
 

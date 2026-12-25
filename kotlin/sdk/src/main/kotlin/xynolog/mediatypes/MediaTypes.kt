@@ -1,10 +1,12 @@
+@file:JvmName("MediaTypes")
+
 package xynolog.mediatypes
 
 /*
  * The rules read from the media types a knowledge base admits, as every SDK
  * reads them (protocol/specs/src/media-types/cases.json): the format a clone takes,
- * the name content is stored under, and where a type's text comes from, with
- * what follows from that. The table is media-types/registry.json's.
+ * the file name a title makes, and where a type's text comes from, with what
+ * follows from that. The table is media-types/registry.json's.
  */
 
 private val BY_MEDIA_TYPE: Map<String, MediaType> = MEDIA_TYPES.associateBy { it.mediaType }
@@ -18,25 +20,27 @@ internal fun baseMediaType(format: String): String = format.substringBefore(';')
 internal fun capabilitiesOf(format: String): MediaType? = BY_MEDIA_TYPE[baseMediaType(format)]
 
 /** The format a clone of a resource takes: its source's, when that is one a person can author, and plain text otherwise. A clone opens where a person writes. */
-internal fun cloneFormat(source: String?): MediaType = source?.let(::capabilitiesOf)?.takeIf { it.authorable } ?: PLAIN_TEXT
+public fun cloneFormat(source: String?): String = (source?.let(::capabilitiesOf)?.takeIf { it.authorable } ?: PLAIN_TEXT).mediaType
 
 /**
- * The name a resource's content is stored under: its title in lower case,
- * every run of characters that are not a to z or 0 to 9 made one hyphen, none
- * at either end, and then the format's extension.
+ * A file name made from a resource's title, for whoever proposes where its
+ * content goes: the title in lower case, every run of characters that are not
+ * a to z or 0 to 9 made one hyphen, none at either end, and then the format's
+ * extension. Null for a format the registry has no row for. A title with
+ * nothing to keep gives the extension alone, a hidden file's name, which a
+ * knowledge base refuses.
  */
-internal fun storageFileName(name: String, format: MediaType): String = buildString {
-    for (character in name.lowercase()) {
-        if (character in 'a'..'z' || character in '0'..'9') {
-            append(character)
-        } else if (isEmpty() || last() != '-') {
-            append('-')
+public fun storageFileName(name: String, format: String): String? = capabilitiesOf(format)?.let { row ->
+    buildString {
+        for (character in name.lowercase()) {
+            if (character in 'a'..'z' || character in '0'..'9') {
+                append(character)
+            } else if (isEmpty() || last() != '-') {
+                append('-')
+            }
         }
-    }
-}.trim('-') + format.extension
-
-/** The `file://` URI of `storageFileName`: where the content is stored, at the root of the working tree. */
-internal fun storageUri(name: String, format: MediaType): String = "file://${storageFileName(name, format)}"
+    }.trim('-') + row.extension
+}
 
 /**
  * Where the text of a resource of `format` comes from. A type the registry has

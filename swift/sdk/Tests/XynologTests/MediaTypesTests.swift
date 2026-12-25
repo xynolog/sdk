@@ -28,7 +28,6 @@ import Testing
   for format in ["application/x-proprietary", ""] {
     #expect(extensionForMediaType(format) == nil)
     #expect(storageFileName("Notes", format: format) == nil)
-    #expect(storageURI("Notes", format: format) == nil)
   }
 }
 

@@ -6,8 +6,8 @@ mod protocol;
 
 use serde_json::json;
 use xynolog::media_types::{
-    MEDIA_TYPES, PLAIN_TEXT, base_media_type, capabilities_of, clone_format, derive_storage_uri,
-    derives_text_of, storage_file_name, text_source_of, yields_geometry_of,
+    MEDIA_TYPES, PLAIN_TEXT, base_media_type, capabilities_of, clone_format, derives_text_of,
+    storage_file_name, text_source_of, yields_geometry_of,
 };
 use xynolog::protocol_data::{self, MediaTypesCases};
 use xynolog::types::SupportedMediaType;
@@ -31,17 +31,13 @@ fn a_clone_takes_the_format_each_case_states() {
 }
 
 #[test]
-fn content_is_stored_under_the_name_each_case_states() {
+fn a_title_makes_the_file_name_each_case_states() {
     let cases = cases().storage_file_name;
     assert!(!cases.is_empty(), "storageFileName has no case");
     for case in &cases {
         let format = capabilities_of(&case.format).expect("a case's format has a row");
         let file_name = storage_file_name(&case.name, format);
         assert_eq!(file_name, case.file_name, "{}", case.why);
-        assert_eq!(
-            derive_storage_uri(&case.name, format),
-            format!("file://{file_name}")
-        );
     }
 }
 
