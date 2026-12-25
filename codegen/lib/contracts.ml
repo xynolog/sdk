@@ -1169,12 +1169,21 @@ let state_unit_files = function
   | Sdk.Go ->
       List.map
         (fun f -> "go/state/" ^ f ^ ".go")
-        [ "beckon"; "gather"; "hover"; "mark"; "match"; "search"; "yield" ]
+        [
+          "beckon";
+          "gather";
+          "hover";
+          "jobs";
+          "mark";
+          "match";
+          "search";
+          "yield";
+        ]
       @ [ "go/cache.go"; "go/session.go"; "go/session_signals.go" ]
   | Typescript ->
       List.map
         (fun f -> "typescript/sdk/src/state/flows/" ^ f ^ "-state-unit.ts")
-        [ "beckon"; "gather"; "mark"; "match"; "yield" ]
+        [ "beckon"; "gather"; "jobs"; "mark"; "match"; "yield" ]
       @ [
           "typescript/sdk/src/state/lib/search-pipeline.ts";
           "typescript/sdk/src/session/session-signals.ts";
@@ -1184,14 +1193,32 @@ let state_unit_files = function
   | Python ->
       List.map
         (fun f -> "python/sdk/src/xynolog/state/" ^ f ^ ".py")
-        [ "beckon"; "gather"; "hover"; "mark"; "match"; "search"; "yield_" ]
+        [
+          "beckon";
+          "gather";
+          "hover";
+          "jobs";
+          "mark";
+          "match";
+          "search";
+          "yield_";
+        ]
       @ List.map
           (fun f -> "python/sdk/src/xynolog/" ^ f ^ ".py")
           [ "cache"; "session"; "session_signals" ]
   | Rust ->
       List.map
         (fun f -> "rust/sdk/src/state/" ^ f ^ ".rs")
-        [ "beckon"; "gather"; "hover"; "mark"; "match_"; "search"; "yield_" ]
+        [
+          "beckon";
+          "gather";
+          "hover";
+          "jobs";
+          "mark";
+          "match_";
+          "search";
+          "yield_";
+        ]
       @ [
           "rust/sdk/src/cache.rs";
           "rust/sdk/src/session/signals.rs";
@@ -1205,6 +1232,7 @@ let state_unit_files = function
           "Cache";
           "GatherStateUnit";
           "HoverDwell";
+          "JobsStateUnit";
           "MarkStateUnit";
           "MatchStateUnit";
           "SearchPipeline";
@@ -1219,6 +1247,7 @@ let state_unit_files = function
           "state/BeckonStateUnit";
           "state/GatherStateUnit";
           "state/HoverDwell";
+          "state/JobsStateUnit";
           "state/MarkStateUnit";
           "state/MatchStateUnit";
           "state/SearchPipeline";
@@ -1233,6 +1262,7 @@ let state_unit_files = function
         [
           "State/Attention";
           "State/GatherStateUnit";
+          "State/JobsStateUnit";
           "State/MarkStateUnit";
           "State/MatchStateUnit";
           "State/SearchPipeline";
@@ -1248,6 +1278,7 @@ let state_unit_files = function
           "Beckon";
           "Gather";
           "HoverDwell";
+          "Jobs";
           "Mark";
           "Match";
           "Search";

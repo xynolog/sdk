@@ -61,6 +61,7 @@ const j1 = (type: JobType): Pick<JobPending, 'metadata' | 'params'> => ({
     type,
     userId: UID,
     created: '2026-01-01T00:00:00.000Z',
+    revision: 1,
     retryCount: 0,
     maxRetries: 1,
   },

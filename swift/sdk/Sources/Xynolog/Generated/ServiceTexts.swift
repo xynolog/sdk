@@ -452,7 +452,7 @@ public func archivistMessagesHttpUploadPlaceInvalid(refusal: String) -> String {
   return [refusal].joined()
 }
 
-/// A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
+/// A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/26/error.
 public func archivistMessagesHttpUploadPlaceTaken(uri: String) -> String {
@@ -466,7 +466,7 @@ public func archivistMessagesHttpRepresentationPlaceInvalid(refusal: String) -> 
   return [refusal].joined()
 }
 
-/// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
+/// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/28/error.
 public func archivistMessagesHttpRepresentationPlaceTaken(uri: String) -> String {
@@ -536,26 +536,16 @@ public func dispatcherMessagesRefusalsCancelWithoutUser() -> String {
   return "job:cancel-requested missing _userId (gateway injection)"
 }
 
-/// A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention.
+/// A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
 public func dispatcherMessagesRefusalsJobNotFound() -> String {
   return "Job not found"
 }
 
-/// A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less.
+/// A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
-public func dispatcherMessagesRefusalsListTooLarge(bytes: String, maxBodyBytes: String) -> String {
-  return [
-    "The page could not be sent: it is ", bytes, " bytes, and a bus message may be ", maxBodyBytes,
-    ". Ask for fewer jobs",
-  ].joined()
-}
-
-/// Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why.
-///
-/// protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
 public func dispatcherMessagesRefusalsListNotSent(why: String) -> String {
   return ["The page could not be sent: ", why].joined()
 }

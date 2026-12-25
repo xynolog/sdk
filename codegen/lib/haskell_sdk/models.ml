@@ -760,11 +760,7 @@ and stated state at original (ty : T.ty) =
   | Stream -> Ok stream
   | Source _ ->
       Error (at ^ ": a source of bytes stated in place, which no schema names")
-  | Sdk_error ->
-      Error
-        (at
-       ^ " holds the SDK's own error, which only a generic union its tag tells \
-          apart holds")
+  | Sdk_error -> Ok (H.T_name "SomeException")
 
 (* The map [original] states, its members named by [key] and each of
    [value]: a [Map] by a named key's type, else a [KM.KeyMap]. *)
@@ -1037,7 +1033,6 @@ and tagged state name original (u : T.union) (tag : T.tag) ~params =
                     let* t =
                       match ty with
                       | Parameter { name; _ } -> Ok (H.T_name (lower name))
-                      | Sdk_error -> Ok (H.T_name "SomeException")
                       | ty ->
                           let* stated = property state at part m.wire in
                           let* beside = beside_null at stated in

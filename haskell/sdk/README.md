@@ -8,7 +8,7 @@ live queries and durable caches, typed delegation, uploads, claims, held jobs an
 durable worker commits. Device, redirect, kept-grant and service-account sign-in
 share real sessions with token renewal and late-refusal handling.
 
-The SDK also provides the knowledge-base registry, all ten state units, launcher
+The SDK also provides the knowledge-base registry, all eleven state units, launcher
 and HTTP discovery, annotation readers/builders, principal identity helpers and
 consumer testing tools. The shared live, wire and worker conformance suites run
 against its public API.
@@ -450,7 +450,9 @@ Query behavior follows the
 `Xynolog.State.Mark`, `Yield`, `Gather`, `Match` and `Beckon` coordinate the
 client signals and expose read-only state. `HoverDwell` waits for a pointer to
 rest; `Search` debounces typed queries and joins the search it replaces.
-`SessionSignals` holds host notices beside a session. The cache and session
+`SessionSignals` holds host notices beside a session. `Jobs` holds every job of a
+knowledge base, or of one of its resources, whoever asked for it: the open ones,
+and each that ended, for as long as the queue keeps it. The cache and session
 are state units too. Each has an idempotent `dispose` that joins its work and
 ends its observations without disposing the borrowed client. See
 [State units](https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md).

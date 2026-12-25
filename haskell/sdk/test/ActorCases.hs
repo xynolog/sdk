@@ -4,13 +4,13 @@
 module ActorCases (actorCases) where
 
 import Control.Concurrent.STM
-import Control.Exception (bracket, finally, throwIO)
+import Control.Exception (SomeException, bracket, finally, fromException, throwIO)
 import Control.Monad (forM_, unless, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
-import Data.Foldable (toList)
+import Data.Foldable (asum, toList)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe)
 import Data.Set qualified as Set
@@ -33,6 +33,7 @@ import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Retry (RetryOptions (..))
 import Xynolog.State.Beckon qualified as Beckon
 import Xynolog.State.Gather qualified as Gather
+import Xynolog.State.Jobs qualified as Jobs
 import Xynolog.State.Mark qualified as Mark
 import Xynolog.State.Match qualified as Match
 import Xynolog.State.Yield qualified as Yield
@@ -62,6 +63,7 @@ runningJob identity =
             "type" .= ("mark" :: Text),
             "userId" .= ("did:web:example.org:users:alice" :: Text),
             "created" .= ("2026-10-01T00:00:00.000Z" :: Text),
+            "revision" .= (2 :: Integer),
             "retryCount" .= (0 :: Integer),
             "maxRetries" .= (1 :: Integer)
           ],
@@ -100,18 +102,23 @@ acts step = case step of
   ProtocolData.ClientStateUnitsStepsItemAnswer _ -> True
   ProtocolData.ClientStateUnitsStepsItemQueueReply _ -> True
   ProtocolData.ClientStateUnitsStepsItemDispose _ -> True
+  ProtocolData.ClientStateUnitsStepsItemReopen _ -> True
   _ -> False
 
 data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Value -> IO ()) (IO ())
 
 property :: (ToJSON value) => Text -> State.StateValue value -> (Text, STM Value, IO Bool)
-property name value = (name, toJSON <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
+property name value = (name, toJSON <$> State.current value, ends value)
 
 requestProperty :: Text -> State.StateValue (Maybe RequestFailure) -> (Text, STM Value, IO Bool)
-requestProperty name value = (name, maybe Null requestValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
+requestProperty name value = (name, maybe Null requestValue <$> State.current value, ends value)
 
 delegationProperty :: Text -> State.StateValue (Maybe Delegation.DelegationFailure) -> (Text, STM Value, IO Bool)
-delegationProperty name value = (name, maybe Null delegationValue <$> State.current value, State.watch value (fmap (const True) . Stream.toList_))
+delegationProperty name value = (name, maybe Null delegationValue <$> State.current value, ends value)
+
+-- | Reads what is observed to its end.
+ends :: State.StateValue value -> IO Bool
+ends value = State.watch value (fmap (const True) . Stream.toList_)
 
 requestValue :: RequestFailure -> Value
 requestValue (RequestFailureBusRequest failed) = requestCarried (RequestFailureCodeBusRequest (busRequestErrorCode failed)) (busRequestValue failed)
@@ -135,18 +142,34 @@ delegationCarried (DelegationFailureCodeJob _) value = value
 delegationCarried (DelegationFailureCodeBusRequest _) value = value
 delegationCarried (DelegationFailureCodeTransport _) value = value
 
+-- | The jobs as a case states them: with a failure only where there is one.
+jobsValue :: JobsState -> Value
+jobsValue held =
+  object
+    ( ["jobs" .= jobsStateJobs held, "isListed" .= jobsStateIsListed held]
+        ++ ["failure" .= requestValue (requestFailure problem) | Just problem <- [jobsStateFailure held]]
+    )
+
+requestFailure :: SomeException -> RequestFailure
+requestFailure problem =
+  fromMaybe
+    (error ("a listing failed as no request does: " ++ show problem))
+    (asum [RequestFailureBusRequest <$> fromException problem, RequestFailureTransport <$> fromException problem])
+
+-- | An error observed, marked as one wherever it sits: a case states only some
+-- of its members.
+errorValue :: [(Key.Key, Value)] -> Value
+errorValue members = object [("$error", object members)]
+
 busRequestValue :: BusRequestError -> Value
-busRequestValue failed = object ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
+busRequestValue failed = errorValue ["code" .= Code.busRequestCode (busRequestErrorCode failed), "message" .= busRequestErrorMessage failed]
 
 transportValue :: TransportError -> Value
-transportValue failed = object ["code" .= Code.transportCode (transportErrorCode failed), "message" .= transportErrorMessage failed]
+transportValue failed = errorValue ["code" .= Code.transportCode (transportErrorCode failed), "message" .= transportErrorMessage failed]
 
 jobValue :: Delegation.JobError -> Value
 jobValue failed =
-  Object
-    ( KM.fromList
-        ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
-    )
+  errorValue ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
 
 unitOf :: [(Text, STM Value, IO Bool)] -> (Text -> Value -> IO ()) -> IO () -> Unit
 unitOf properties invoke close = Unit (Map.fromList [(name, value) | (name, value, _) <- properties]) (Map.fromList [(name, end) | (name, _, end) <- properties]) invoke close
@@ -221,6 +244,9 @@ makeUnit client time kind inputs = case kind of
           )
           (Mark.dispose unit)
       )
+  "jobs" -> do
+    unit <- traverse (decode . String) (ProtocolData.clientStateUnitsMadeValueResourceId inputs) >>= Jobs.newJobsStateUnit client
+    pure (unitOf [("state", jobsValue <$> State.current (Jobs.state unit), ends (Jobs.state unit))] (\_ _ -> unknown) (Jobs.dispose unit))
   _ -> unknown
   where
     unknown :: IO result
@@ -234,6 +260,7 @@ expand fixtures value = case value of
   _ -> value
 
 matches :: Value -> Value -> Bool
+matches stated (Object actual) | Just observed <- KM.lookup "$error" actual = subset stated observed
 matches (Object fields) actual | Just expected <- KM.lookup "$has" fields = subset expected actual
 matches (Object expected) (Object actual) = KM.keys expected == KM.keys actual && all (\(key, value) -> maybe False (matches value) (KM.lookup key actual)) (KM.toList expected)
 matches (Array expected) (Array actual) = length expected == length actual && and (zipWith matches (toList expected) (toList actual))
@@ -310,7 +337,7 @@ actorCases protocol = do
   table <- ProtocolData.clientStateUnits protocol
   let fixtures = objectFields (toJSON (ProtocolData.clientStateUnitsTableFixtures table))
       expanded = expand fixtures
-      rows = [row | row <- ProtocolData.clientStateUnitsTableCases table, ProtocolData.clientStateUnitsCasesItemUnit row `elem` ["mark", "yield", "gather", "match", "beckon"]]
+      rows = [row | row <- ProtocolData.clientStateUnitsTableCases table, ProtocolData.clientStateUnitsCasesItemUnit row `elem` ["mark", "yield", "gather", "match", "beckon", "jobs"]]
   forM_ rows $ \row -> do
     let named = ProtocolData.clientStateUnitsCasesItemCase row
     result <- timeout 20000000 $ do
@@ -366,6 +393,8 @@ actorCases protocol = do
                     modifyTVar'
                       queued
                       (Map.insertWith (flip (++)) (ProtocolData.clientStateUnitsQueueReplyQueueReply queuedReply) [expanded (ProtocolData.clientStateUnitsQueueReplyResponse queuedReply)])
+                ProtocolData.ClientStateUnitsStepsItemReopen _ ->
+                  mapM_ (Transport.setState input) [Transport.ConnectionStateReconnecting, Transport.ConnectionStateConnecting, Transport.ConnectionStateOpen]
                 ProtocolData.ClientStateUnitsStepsItemDispose disposed -> lookupUnit (ProtocolData.clientStateUnitsDisposeDispose disposed) >>= \(Unit _ _ _ end) -> end
                 ProtocolData.ClientStateUnitsStepsItemExpect expected -> forM_ (KM.toList (ProtocolData.clientStateUnitsExpectExpect expected)) $ \(name, properties) -> do
                   Unit values _ _ _ <- lookupUnit (Key.toText name)
@@ -375,11 +404,9 @@ actorCases protocol = do
                     actual <- atomically $ do
                       observed <- getter
                       afterSettle <- readTVar settled
-                      let agrees = if Key.toText key `elem` ["error", "resourceError", "failure"] then subset value observed else matches value observed
-                      when afterSettle (check agrees)
+                      when afterSettle (check (matches value observed))
                       pure observed
-                    let agrees = if Key.toText key `elem` ["error", "resourceError", "failure"] then subset value actual else matches value actual
-                    require ("actor observation mismatch " ++ show named ++ " " ++ show key ++ ": " ++ show actual ++ " /= " ++ show value) agrees
+                    require ("actor observation mismatch " ++ show named ++ " " ++ show key ++ ": " ++ show actual ++ " /= " ++ show value) (matches value actual)
                 ProtocolData.ClientStateUnitsStepsItemEnded ended -> forM_ (KM.toList (ProtocolData.clientStateUnitsEndedEnded ended)) $ \(name, properties) -> do
                   Unit _ endings _ _ <- lookupUnit (Key.toText name)
                   forM_ properties $ \propertyName -> do
@@ -422,4 +449,4 @@ actorCases protocol = do
                 _ -> ioError (userError ("unimplemented actor case step " ++ show step))
         run `finally` (closeUnits `finally` Tasks.dispose tasks)
     require ("actor case did not settle: " ++ show named) (result == Just ())
-  putStrLn "PASS every shared mark, yield, gather, match and beckon state-unit case"
+  putStrLn "PASS every shared mark, yield, gather, match, beckon and jobs state-unit case"

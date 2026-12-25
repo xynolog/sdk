@@ -41,7 +41,7 @@ internal val TAGGING_PARAMS: JsonObject = obj("motivation" to "tagging", "schema
 internal fun running(jobId: String, jobType: String = "mark", metadata: JsonObject = obj(), params: JsonObject = HIGHLIGHTING_PARAMS): JsonObject = obj(
     "status" to "running",
     "metadata" to JsonObject(
-        obj("id" to jobId, "type" to jobType, "userId" to "did:web:kb.example:users:u", "created" to "2026-01-01T00:00:00.000Z", "retryCount" to 0, "maxRetries" to 1) + metadata,
+        obj("id" to jobId, "type" to jobType, "userId" to "did:web:kb.example:users:u", "created" to "2026-01-01T00:00:00.000Z", "revision" to 2, "retryCount" to 0, "maxRetries" to 1) + metadata,
     ),
     "params" to JsonObject(obj("resourceId" to "res-1") + params),
     "startedAt" to "2026-01-01T00:00:01.000Z",

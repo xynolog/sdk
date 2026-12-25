@@ -500,6 +500,7 @@ __all__ = [
     "IssuerSpecDatabaseExternal",
     "JanusGraphConfig",
     "Job",
+    "JobAnnouncement",
     "JobAssignCommand",
     "JobAssignedPayload",
     "JobCancelCommand",
@@ -540,6 +541,7 @@ __all__ = [
     "JobParams",
     "JobPending",
     "JobPollOptions",
+    "JobPosition",
     "JobProgress",
     "JobProgressAnalyzing",
     "JobProgressAnalyzingTags",
@@ -575,6 +577,7 @@ __all__ = [
     "JobType",
     "JobsBudgets",
     "JobsBudgetsBudgetsItem",
+    "JobsState",
     "JobsStorage",
     "JobsStorageBucket",
     "JobsStorageConsumer",
@@ -2091,7 +2094,7 @@ class ArchivistMessagesUnsentItem(WireModel, frozen=True, extra="forbid"):
 type CommandErrorCode = Annotated[
     Literal["peer-unavailable", "not-found", "unauthorized", "none-pending"],
     Field(
-        description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+        description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
     ),
 ]
 
@@ -2632,7 +2635,7 @@ class CommandError(WireModel, frozen=True):
     code: Annotated[
         CommandErrorCode | None,
         Field(
-            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
         ),
     ] = None
     message: Annotated[str, Field(description="Human-readable error message")]
@@ -3649,6 +3652,7 @@ type ChannelName = Annotated[
         "job:cancel-requested",
         "job:cancel",
         "job:conclude",
+        "job:announce",
         "job:limits-requested",
         "job:limits-result",
         "job:limits-failed",
@@ -4833,10 +4837,17 @@ class ConformanceDriverLineCompleted(WireModel, frozen=True, extra="forbid"):
 
 class JobParams(WireModel, frozen=True, extra="allow"):
     """
-    A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
+    A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
     """
 
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    annotation_id: Annotated[
+        AnnotationId | None,
+        Field(
+            alias="annotationId",
+            description="The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every `mark` job.",
+        ),
+    ] = None
     schema_: Annotated[
         TagSchema | None,
         Field(
@@ -5019,7 +5030,7 @@ type SupportedMediaType = Annotated[
 
 class GenerationJobRequest(WireModel, frozen=True):
     """
-    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
+    What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
     """
 
     title: Annotated[
@@ -5974,7 +5985,7 @@ class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="tickMs",
-            description="How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch.",
+            description="How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch.",
         ),
     ]
     stale_running_ms: Annotated[
@@ -5995,17 +6006,21 @@ class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="retentionMs",
-            description="How long a concluded job is kept before it is deleted, and how long after its last write a job record that does not decode is.",
+            description="How long the queue keeps a job once it has ended, and a job record that does not decode after its last write. Past it no list and no status gives the job.",
         ),
     ]
     retention_sweep_ms: Annotated[
-        int, Field(alias="retentionSweepMs", description="How often the jobs and records past `retentionMs` are deleted.")
+        int,
+        Field(
+            alias="retentionSweepMs",
+            description="How often the jobs and records past `retentionMs` are announced as let go of, and deleted.",
+        ),
     ]
     progress_write_interval_ms: Annotated[
         int,
         Field(
             alias="progressWriteIntervalMs",
-            description="The least time between two progress writes for one job; reports closer together than this are not written.",
+            description="The least time between two progress writes for one job. A report that comes sooner waits, in place of any that waits already, and is written when this has passed.",
         ),
     ]
     boot_deadline_ms: Annotated[
@@ -6059,7 +6074,7 @@ class DispatcherMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
     code: Annotated[
         CommandErrorCode | None,
         Field(
-            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
         ),
     ] = None
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
@@ -6313,7 +6328,7 @@ class ErrorsCodesBusRequestCodesItem(WireModel, frozen=True, extra="forbid"):
     wire: Annotated[
         CommandErrorCode | None,
         Field(
-            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
         ),
     ] = None
 
@@ -7597,6 +7612,12 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
     type: JobType
     user_id: Annotated[UserId, Field(alias="userId", description="The DID of the principal whose `job:create` created the job.")]
     created: Annotated[str, Field(description="When the job was created, as an ISO 8601 timestamp.")]
+    revision: Annotated[
+        int,
+        Field(
+            description="How many times the job has been written: 1 when it is created, and one more at every write after. Of two copies of a job, the one with the higher revision is the later, whichever arrived last."
+        ),
+    ]
     retry_count: Annotated[int, Field(alias="retryCount")]
     max_retries: Annotated[
         int,
@@ -8025,10 +8046,28 @@ class JobCancelled(WireModel, frozen=True, extra="forbid"):
 type Job = Annotated[
     JobPending | JobRunning | JobComplete | JobFailed | JobCancelled,
     Field(
-        description="A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer (`job:status-result`, `job:list-result`), a `yield` job's params there without their `context`.",
+        description="A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer and an announcement tells (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's params there without their `context`.",
         discriminator="status",
     ),
 ]
+
+
+class JobAnnouncement(WireModel, frozen=True):
+    """
+    How a job stands, which the dispatcher tells every client each time it has written a change of one: created, claimed, its progress recorded, asked to stop, put back to `pending`, or ended; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it.
+    """
+
+    user_id: Annotated[
+        UserId | None,
+        Field(alias="_userId", description="The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    job_id: Annotated[JobId, Field(alias="jobId", description="The job's id, its `metadata.id`.")]
+    job: Annotated[
+        Job | None,
+        Field(
+            description="The job as `job:status-result` gives it: a `yield` job's params are without their `context`. Absent: the queue has let go of the job, and has it no longer."
+        ),
+    ] = None
 
 
 class JobAssignCommand(WireModel, frozen=True):
@@ -8093,7 +8132,7 @@ class JobAssignedPayload(WireModel, frozen=True):
 
 class JobCancelCommand(WireModel, frozen=True):
     """
-    A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker announcing it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
+    A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker saying it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
     """
 
     user_id: Annotated[
@@ -8217,7 +8256,7 @@ class JobCheckpointCommand(WireModel, frozen=True):
 
 class JobClaimCommand(WireModel, frozen=True):
     """
-    Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued announcement is a WAKE-UP, not a reservation: the claimed job may differ from the announced one, and two claims after one announcement both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
+    Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued is a WAKE-UP, not a reservation: the claimed job may differ from the one it names, and two claims after one wake-up both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
     """
 
     accepts: Annotated[
@@ -8366,7 +8405,7 @@ class JobCompletedPayload(WireModel, frozen=True):
 type JobConclusion = Annotated[
     CancelledJobConclusion | FailedJobConclusion,
     Field(
-        description="What the dispatcher announces when it concludes a job itself, where no worker's `job:complete` or `job:fail` says so: a cancellation, or the dead-worker sweep's conclusion. It is emitted once the transition is written, reaches every client, and is recorded in the job's resource's stream, as `job:cancelled` or `job:failed`.",
+        description="What the dispatcher says when it concludes a job itself, where no worker's `job:complete` or `job:fail` says so: a cancellation, or the dead-worker sweep's conclusion. It is emitted once the transition is written, reaches every client, and is recorded in the job's resource's stream, as `job:cancelled` or `job:failed`.",
         discriminator="outcome",
     ),
 ]
@@ -8600,9 +8639,18 @@ class JobFailure(WireModel, frozen=True, extra="forbid"):
     failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
 
 
+class JobPosition(WireModel, frozen=True, extra="forbid"):
+    """
+    A place in the order jobs are listed in, just after one job: oldest `metadata.created` first, and by id among equals. It stays where it is whatever becomes of that job.
+    """
+
+    created: Annotated[str, Field(description="The job's `metadata.created`.")]
+    id: Annotated[JobId, Field(description="The job's `metadata.id`.")]
+
+
 class JobListRequest(WireModel, frozen=True, extra="forbid"):
     """
-    Asks for one page of the knowledge base's open jobs, those `pending` or `running`, oldest first.
+    Asks for one page of the jobs the queue has, oldest first: the open ones, and each that ended, for as long as the queue keeps it.
     """
 
     resource_id: Annotated[
@@ -8612,13 +8660,18 @@ class JobListRequest(WireModel, frozen=True, extra="forbid"):
             description="Only the jobs asked for of this resource, their `params.resourceId`. Absent: the whole knowledge base's.",
         ),
     ] = None
-    offset: Annotated[int, Field(description="How many of the open jobs are passed over before the page begins.")]
+    after: Annotated[
+        JobPosition | None,
+        Field(
+            description="Where the page begins: with the first job after this place, the `next` of the page before. Absent: with the oldest job."
+        ),
+    ] = None
     limit: Annotated[int, Field(description="The most jobs the page has.")]
 
 
 class JobListResponse(WireModel, frozen=True, extra="forbid"):
     """
-    One page of the knowledge base's open jobs.
+    One page of the jobs the queue has.
     """
 
     jobs: Annotated[
@@ -8626,11 +8679,15 @@ class JobListResponse(WireModel, frozen=True, extra="forbid"):
         Field(description="The page: each job as `job:status-result` gives it, oldest `metadata.created` first, and by id among equals."),
     ]
     total: Annotated[
-        int,
-        Field(description="How many open jobs there were, of the resource the request names where it names one, when the page was read."),
+        int, Field(description="How many jobs the queue had, of the resource the request names where it names one, when the page was read.")
     ]
-    offset: Annotated[int, Field(description="The request's.")]
     limit: Annotated[int, Field(description="The request's.")]
+    next: Annotated[
+        JobPosition | None,
+        Field(
+            description="Where the next page begins, for its request's `after`: the place of the last job this page gives or passes over. Absent: no job comes after it. A page with a `next` may have fewer jobs than its `limit`, or none."
+        ),
+    ] = None
 
 
 class JobListResult(WireModel, frozen=True):
@@ -8659,7 +8716,7 @@ class JobPollOptions(WireModel, frozen=True, extra="forbid"):
 
 class MarkJobQueuedEvent(WireModel, frozen=True):
     """
-    A pending `mark` job, announced with its parameters as it was created.
+    What wakes workers for a pending `mark` job: its parameters as it was created.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -8671,7 +8728,7 @@ class MarkJobQueuedEvent(WireModel, frozen=True):
 
 class YieldJobQueuedEvent(WireModel, frozen=True):
     """
-    A pending `yield` job, announced with what it is asked to make and without its `context`.
+    What wakes workers for a pending `yield` job: what it is asked to make, without its `context`.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -8684,7 +8741,7 @@ class YieldJobQueuedEvent(WireModel, frozen=True):
 type JobQueuedEvent = Annotated[
     MarkJobQueuedEvent | YieldJobQueuedEvent,
     Field(
-        description="A pending job, announced when it is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is a wake-up and not an offer of this job: a claim is answered with the next pending job it matches.",
+        description="What wakes workers for a pending job: sent when the job is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is no offer of this job: a claim is answered with the next pending job it matches.",
         discriminator="job_type",
     ),
 ]
@@ -8811,7 +8868,7 @@ class JobStatusRequest(WireModel, frozen=True):
 
 class JobStatusResult(WireModel, frozen=True):
     """
-    The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`, as an announcement gives them.
+    The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`.
     """
 
     response: Job
@@ -8835,6 +8892,21 @@ class JobsBudgets(WireModel, frozen=True, extra="forbid"):
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     budgets: Annotated[list[JobsBudgetsBudgetsItem], Field(description="One row for each job type.")]
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JobsState:
+    """
+    The jobs of a knowledge base, or of one of its resources, as a client that follows them all knows them: every job the queue has, the open ones and each that ended, for as long as the queue keeps it.
+    """
+
+    jobs: list[Job]
+    """The jobs, whoever asked for them: oldest `metadata.created` first, and by id among equals."""
+    is_listed: bool
+    """Whether the jobs have been listed yet. Until they have, `jobs` holds only what the client has learned of so far, and says nothing of the rest. True once a first listing is whole, and from then on."""
+    failure: Exception | None = None
+    """Why the client last failed to list the jobs: the SDK's own error. `jobs` may be out of date meanwhile. Absent once a listing is whole."""
 
 
 class JobsStorageStream(WireModel, frozen=True, extra="forbid"):
@@ -12874,7 +12946,7 @@ class StatusSnapshotResult(WireModel, frozen=True, extra="forbid"):
 
 class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
     """
-    One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the state directory. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
+    One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
     """
 
     uri: Annotated[
@@ -13117,6 +13189,7 @@ type UnscopedChannelName = Annotated[
         "job:cancel-requested",
         "job:cancel",
         "job:conclude",
+        "job:announce",
         "job:limits-requested",
         "job:limits-result",
         "job:limits-failed",

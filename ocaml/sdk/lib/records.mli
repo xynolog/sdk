@@ -304,6 +304,14 @@ module Job_reached : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Jobs_state : sig
+  type t = {
+    jobs : [ `Job ] Models.t list;
+    is_listed : bool;
+    failure : Request_failure.t option;
+  }
+end
+
 module Kb_identity_conflict : sig
   type t = {
     expected_did : Identifiers.Kb_did.t;
@@ -1797,12 +1805,12 @@ module Principal_profiled_payload : sig
     t -> ([ `PrincipalProfiledPayload ] Models.t, Models.decode_error) result
 end
 
-module Job_list_request : sig
-  type t = { resource_id : string option; offset : int; limit : int }
+module Job_position : sig
+  type t = { created : string; id : string }
 
-  val of_model : [ `JobListRequest ] Models.t -> t
+  val of_model : [ `JobPosition ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `JobListRequest ] Models.t, Models.decode_error) result
+  val to_model : t -> ([ `JobPosition ] Models.t, Models.decode_error) result
 end
 
 module Job_status_request : sig
@@ -4906,6 +4914,18 @@ module Job_checkpoint_command : sig
     t -> ([ `JobCheckpointCommand ] Models.t, Models.decode_error) result
 end
 
+module Job_list_request : sig
+  type t = {
+    resource_id : string option;
+    after : Job_position.t option;
+    limit : int;
+  }
+
+  val of_model : [ `JobListRequest ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobListRequest ] Models.t, Models.decode_error) result
+end
+
 module Knowledge_graph_views : sig
   type t = {
     connections : Graph_connection.t list;
@@ -5032,6 +5052,7 @@ module Job_metadata : sig
     type_ : Enums.Job_type.t;
     user_id : string;
     created : string;
+    revision : int;
     retry_count : int;
     max_retries : int;
     completed_units : string list option;
@@ -6730,6 +6751,7 @@ end
 module Job_params : sig
   type t = {
     resource_id : string;
+    annotation_id : string option;
     schema : Tag_schema.t option;
     extra : (string * Yojson.Raw.t) list;
   }
@@ -8950,8 +8972,27 @@ module Create_annotation_request : sig
     t -> ([ `CreateAnnotationRequest ] Models.t, Models.decode_error) result
 end
 
+module Job_announcement : sig
+  type t = {
+    field_user_id : string option;
+    job_id : string;
+    job : Job.t option;
+  }
+
+  val of_model : [ `JobAnnouncement ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `JobAnnouncement ] Models.t, Models.decode_error) result
+end
+
 module Job_list_response : sig
-  type t = { jobs : Job.t list; total : int; offset : int; limit : int }
+  type t = {
+    jobs : Job.t list;
+    total : int;
+    limit : int;
+    next : Job_position.t option;
+  }
 
   val of_model : [ `JobListResponse ] Models.t -> t
   val to_json : t -> Yojson.Raw.t

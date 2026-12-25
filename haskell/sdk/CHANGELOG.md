@@ -22,10 +22,22 @@ the coming release's, and gathers its changes as they land.
   `CancelledJobConclusion`, or a `FailedJobConclusion` of a job whose worker
   went silent. A resource's scope carries the recorded cancellation,
   `job:cancelled`, whose payload is a `JobCancelledPayload`.
-- `Job.list`: one page of a knowledge base's open jobs, or of one resource's,
-  oldest first (protocol#274). Its `JobListRequest` states
-  `jobListRequestOffset` and `jobListRequestLimit`, 1 to 200; neither has a
-  default.
+- `Xynolog.State.Jobs`: every job of a knowledge base, or of one of its
+  resources, as one `JobsState` a program reads and watches: this client's own
+  and everyone else's, the open ones and each that ended in the last day
+  (protocol#290). It lists them each time the stream opens and takes each
+  change as the dispatcher announces it.
+- `Job.list`: one page of the jobs a knowledge base's queue has, or of one
+  resource's, oldest first, the ended among them (protocol#274 and
+  protocol#290). Its `JobListRequest` states a `jobListRequestLimit`, 1 to 200,
+  and the place the page begins, `jobListRequestAfter`: the
+  `jobListResponseNext` of the page before. A page with no
+  `jobListResponseNext` is the last.
+- `Job.announce`: every `job:announce`, a job as the queue has it after a
+  change, or the id of one the queue has let go of (protocol#290).
+- A job's metadata has a `jobMetadataRevision`, which each change of the job
+  raises, and the params of a job of one annotation name it, as
+  `jobParamsAnnotationId` (protocol#290).
 - Who asked for a cancellation, where the queue knows (protocol#273 and
   protocol#276): `jobCancelledCancelledBy`,
   `cancelledJobConclusionCancelledBy` and `jobCancelledPayloadCancelledBy`, and

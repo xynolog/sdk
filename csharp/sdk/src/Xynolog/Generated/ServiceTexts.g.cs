@@ -182,13 +182,13 @@ public static class ServiceTexts
     /// <summary>The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
+    /// <summary>A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
     /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/27/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
+    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>
@@ -218,13 +218,10 @@ public static class ServiceTexts
     /// <summary>A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.</summary>
     public static string DispatcherMessagesRefusalsCancelWithoutUser() => "job:cancel-requested missing _userId (gateway injection)";
 
-    /// <summary>A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
+    /// <summary>A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
     public static string DispatcherMessagesRefusalsJobNotFound() => "Job not found";
 
-    /// <summary>A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
-    public static string DispatcherMessagesRefusalsListTooLarge(string bytes, string maxBodyBytes) => global::System.String.Concat("The page could not be sent: it is ", bytes, " bytes, and a bus message may be ", maxBodyBytes, ". Ask for fewer jobs");
-
-    /// <summary>Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/10/message.</summary>
+    /// <summary>A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
     public static string DispatcherMessagesRefusalsListNotSent(string why) => global::System.String.Concat("The page could not be sent: ", why);
 
     /// <summary>The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole. protocol/specs/src/dispatcher/messages.json, /errors/0/error.</summary>

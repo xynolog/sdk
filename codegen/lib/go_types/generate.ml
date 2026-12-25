@@ -3,9 +3,9 @@
    enumeration, with a constant per value, a defined type per named string,
    number, list or map, a named string per code of several vocabularies, made
    from a code of each, and a union per [oneOf] or [anyOf]. A field is a
-   pointer where its schema leaves it out or admits null, but one of any
-   type, which holds nil itself. It spells what [Typing] decides, and refuses
-   a form Go has no spelling for.
+   pointer where its schema leaves it out or admits null, but one of any type
+   and one of the SDK's own error, which hold nil themselves. It spells what
+   [Typing] decides, and refuses a form Go has no spelling for.
 
    A union holds its value as the wire carries it, in the hand-written
    generic [union] (go/api/union.go), whose [From] and [As] take only one of
@@ -545,8 +545,9 @@ and structure st name ~parameters ~wire ~told (members : T.member list)
         let field = Text.pascal m.wire in
         let t = type_of st (m.owner ^ "." ^ m.wire) m.ty in
         let nullable = match m.ty with T.Nullable _ -> true | _ -> false in
+        let holds_nil = t = any || m.ty = T.Sdk_error in
         let held =
-          if (m.required && not nullable) || t = any then t else G.Pointer t
+          if (m.required && not nullable) || holds_nil then t else G.Pointer t
         in
         let tag =
           if not wire then None

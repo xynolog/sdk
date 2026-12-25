@@ -19,6 +19,7 @@ data JobMetadata = JobMetadata
     jobMetadataType :: JobType,
     jobMetadataUserId :: UserId,
     jobMetadataCreated :: Text,
+    jobMetadataRevision :: Integer,
     jobMetadataRetryCount :: Integer,
     jobMetadataMaxRetries :: Integer,
     jobMetadataCompletedUnits :: Maybe [Text],
@@ -26,8 +27,8 @@ data JobMetadata = JobMetadata
   }
   deriving (Eq, Show)
 
-instance FromJSON JobMetadata where parseJSON = checked "JobMetadata" $ withObject "JobMetadata" (\fields -> JobMetadata <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "userId") <*> (fields .: "created") <*> (fields .: "retryCount") <*> (fields .: "maxRetries") <*> optional fields "completedUnits" <*> optional fields "unitCursors")
+instance FromJSON JobMetadata where parseJSON = checked "JobMetadata" $ withObject "JobMetadata" (\fields -> JobMetadata <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "userId") <*> (fields .: "created") <*> (fields .: "revision") <*> (fields .: "retryCount") <*> (fields .: "maxRetries") <*> optional fields "completedUnits" <*> optional fields "unitCursors")
 
-instance ToJSON JobMetadata where toJSON value = Object (KM.fromList (concat [[("id", toJSON (jobMetadataId value))], [("type", toJSON (jobMetadataType value))], [("userId", toJSON (jobMetadataUserId value))], [("created", toJSON (jobMetadataCreated value))], [("retryCount", toJSON (jobMetadataRetryCount value))], [("maxRetries", toJSON (jobMetadataMaxRetries value))], optionalPair "completedUnits" (jobMetadataCompletedUnits value), optionalPair "unitCursors" (jobMetadataUnitCursors value)]))
+instance ToJSON JobMetadata where toJSON value = Object (KM.fromList (concat [[("id", toJSON (jobMetadataId value))], [("type", toJSON (jobMetadataType value))], [("userId", toJSON (jobMetadataUserId value))], [("created", toJSON (jobMetadataCreated value))], [("revision", toJSON (jobMetadataRevision value))], [("retryCount", toJSON (jobMetadataRetryCount value))], [("maxRetries", toJSON (jobMetadataMaxRetries value))], optionalPair "completedUnits" (jobMetadataCompletedUnits value), optionalPair "unitCursors" (jobMetadataUnitCursors value)]))
 
 instance Held JobMetadata where heldAs _ = Component "JobMetadata"

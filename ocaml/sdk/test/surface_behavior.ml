@@ -468,7 +468,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         C.Beckon.hover client (given "annotationId" annotation_id)
     | "beckon.sparkle" -> C.Beckon.sparkle client (annotation ())
     | "job.queued" | "job.progress" | "job.complete" | "job.fail"
-    | "job.conclude" ->
+    | "job.conclude" | "job.announce" ->
         let channel = Option.get observed in
         let _release =
           match name with
@@ -484,9 +484,12 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
           | "job.fail" ->
               C.Job.fail client
                 (notify channel Records.Job_fail_command.to_json)
-          | _ ->
+          | "job.conclude" ->
               C.Job.conclude client
                 (notify channel Records.Job_conclusion.to_json)
+          | _ ->
+              C.Job.announce client
+                (notify channel Records.Job_announcement.to_json)
         in
         await_open client;
         frame channel None sends

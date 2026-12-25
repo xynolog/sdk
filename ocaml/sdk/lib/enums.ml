@@ -902,6 +902,7 @@ module Channel_name = struct
     | Job_cancel_requested
     | Job_cancel
     | Job_conclude
+    | Job_announce
     | Job_limits_requested
     | Job_limits_result
     | Job_limits_failed
@@ -1097,6 +1098,7 @@ module Channel_name = struct
     | Job_cancel_requested -> "job:cancel-requested"
     | Job_cancel -> "job:cancel"
     | Job_conclude -> "job:conclude"
+    | Job_announce -> "job:announce"
     | Job_limits_requested -> "job:limits-requested"
     | Job_limits_result -> "job:limits-result"
     | Job_limits_failed -> "job:limits-failed"
@@ -1294,6 +1296,7 @@ module Channel_name = struct
     | "job:cancel-requested" -> Some Job_cancel_requested
     | "job:cancel" -> Some Job_cancel
     | "job:conclude" -> Some Job_conclude
+    | "job:announce" -> Some Job_announce
     | "job:limits-requested" -> Some Job_limits_requested
     | "job:limits-result" -> Some Job_limits_result
     | "job:limits-failed" -> Some Job_limits_failed
@@ -1778,6 +1781,7 @@ module Unscoped_channel_name = struct
     | Job_cancel_requested
     | Job_cancel
     | Job_conclude
+    | Job_announce
     | Job_limits_requested
     | Job_limits_result
     | Job_limits_failed
@@ -1959,6 +1963,7 @@ module Unscoped_channel_name = struct
     | Job_cancel_requested -> "job:cancel-requested"
     | Job_cancel -> "job:cancel"
     | Job_conclude -> "job:conclude"
+    | Job_announce -> "job:announce"
     | Job_limits_requested -> "job:limits-requested"
     | Job_limits_result -> "job:limits-result"
     | Job_limits_failed -> "job:limits-failed"
@@ -2142,6 +2147,7 @@ module Unscoped_channel_name = struct
     | "job:cancel-requested" -> Some Job_cancel_requested
     | "job:cancel" -> Some Job_cancel
     | "job:conclude" -> Some Job_conclude
+    | "job:announce" -> Some Job_announce
     | "job:limits-requested" -> Some Job_limits_requested
     | "job:limits-result" -> Some Job_limits_result
     | "job:limits-failed" -> Some Job_limits_failed

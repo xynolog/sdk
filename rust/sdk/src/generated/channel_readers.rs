@@ -637,6 +637,10 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::JobConclude>),
     ),
     (
+        "job:announce",
+        Reader::Frame(frame::<crate::channels::JobAnnounce>),
+    ),
+    (
         "job:limits-requested",
         Reader::Frame(frame::<crate::channels::JobLimitsRequested>),
     ),

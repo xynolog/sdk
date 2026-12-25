@@ -269,7 +269,7 @@ func running(jobID, jobType, metadata, params string) string {
 		params = ", " + params
 	}
 	return `{"status": "running", "metadata": {"id": "` + jobID + `", "type": "` + jobType + `", "userId": "did:web:kb.example:users:u",
-		"created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1` + metadata + `},
+		"created": "2026-01-01T00:00:00.000Z", "revision": 2, "retryCount": 0, "maxRetries": 1` + metadata + `},
 		"params": {"resourceId": "res-1"` + params + `}, "startedAt": "2026-01-01T00:00:01.000Z", "progress": {}}`
 }
 

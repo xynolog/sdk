@@ -11,6 +11,7 @@ import kotlin.Unit;
 import kotlinx.coroutines.flow.FlowKt;
 import kotlinx.coroutines.flow.StateFlowKt;
 import kotlinx.serialization.json.Json;
+import kotlinx.serialization.json.JsonElement;
 import kotlinx.serialization.json.JsonElementKt;
 import org.junit.jupiter.api.Test;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -36,6 +37,7 @@ import xynolog.session.XynologSession;
 import xynolog.state.BeckonStateUnit;
 import xynolog.state.GatherStateUnit;
 import xynolog.state.HoverDwell;
+import xynolog.state.JobsStateUnit;
 import xynolog.state.MarkStateUnit;
 import xynolog.state.MatchStateUnit;
 import xynolog.state.SearchPipeline;
@@ -50,6 +52,7 @@ import xynolog.types.CacheState;
 import xynolog.types.GatheredContext;
 import xynolog.types.GenerationJobParams;
 import xynolog.types.HighlightingJobParams;
+import xynolog.types.JobsState;
 import xynolog.types.KbIdentityConflict;
 import xynolog.types.PermissionDenied;
 import xynolog.types.SearchState;
@@ -290,6 +293,30 @@ final class StateUnitsTest {
         }
         client.close();
         transport.close();
+    }
+
+    @Test
+    void theJobsOfAKnowledgeBaseAndOfAResourceAreFollowedFromJava() throws Exception {
+        TestClient made = new TestClient(new ClientTiming());
+        JsonElement noJobs = Json.Default.parseToJsonElement("{\"jobs\":[],\"limit\":200,\"total\":0}");
+        made.getTransport().queueReply("job:list-requested", List.of(noJobs, noJobs));
+        Reading<Optional<JobsState>> everyJob;
+        try (JobsStateUnit every = new JobsStateUnit(made.getClient());
+                JobsStateUnit ofOne = new JobsStateUnit(made.getClient(), new ResourceId("res-1"))) {
+            everyJob = new Reading<>(every.getState().asPublisher());
+            assertEquals(JobsState.builder(List.of(), true).build(), listed(everyJob));
+            assertEquals(List.of(), listed(new Reading<>(ofOne.getState().asPublisher())).getJobs());
+        }
+        everyJob.ended.get(10, SECONDS);
+        made.getClient().close();
+        made.getTransport().close();
+    }
+
+    /** The first state in which the jobs have been listed. */
+    private static JobsState listed(Reading<Optional<JobsState>> states) throws InterruptedException {
+        JobsState state = states.next().orElseThrow();
+        while (!state.isListed()) state = states.next().orElseThrow();
+        return state;
     }
 
     @Test

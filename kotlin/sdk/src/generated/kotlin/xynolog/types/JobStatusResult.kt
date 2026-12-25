@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`, as an announcement gives them. */
+/** The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

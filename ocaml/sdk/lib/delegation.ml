@@ -99,14 +99,6 @@ let request t operation payload =
 
 let safe value = Yojson.Safe.from_string (Yojson.Raw.to_string value)
 
-let metadata : Records.Job.t -> Records.Job_metadata.t = function
-  | JobPending { metadata; _ }
-  | JobRunning { metadata; _ }
-  | JobComplete { metadata; _ }
-  | JobFailed { metadata; _ }
-  | JobCancelled { metadata; _ } ->
-      metadata
-
 (* The completion a complete job stands for: that job's, of its type, about the
    resource its params name, with the result its worker reported. A job
    completed without a result is stored with an empty one, which stands for
@@ -257,7 +249,7 @@ let start_open t ~command ?stall_ms ~completion ~on_report ~on_failure ~on_close
   let status_heard id answer =
     decoded Models.job ~unread answer (fun model ->
         let job = Records.Job.of_model model in
-        if (metadata job).id <> id then
+        if (Queued_job.metadata job).id <> id then
           refuse "The status is not the followed job's."
         else
           match job with

@@ -21,9 +21,21 @@ the coming release's, and gathers its changes as they land.
   `CancelledJobConclusion`, or a `FailedJobConclusion` of a job whose worker
   went silent. A resource's scope carries the recorded cancellation,
   `job:cancelled`, whose payload is a `JobCancelledPayload`.
-- `Job.ListAsync`: one page of a knowledge base's open jobs, or of one
-  resource's, oldest first (protocol#274). Its `JobListRequest` states `Offset`
-  and `Limit`, 1 to 200; neither has a default.
+- `Xynolog.State.JobsStateUnit`: every job of a knowledge base, or of one of its
+  resources, as one `JobsState` a program reads and watches: this client's own
+  and everyone else's, the open ones and each that ended in the last day
+  (protocol#290). It lists them each time the stream opens and takes each
+  change as the dispatcher announces it.
+- `Job.ListAsync`: one page of the jobs a knowledge base's queue has, or of one
+  resource's, oldest first, the ended among them (protocol#274 and
+  protocol#290). Its `JobListRequest` states a `Limit`, 1 to 200, and the place
+  the page begins `After`: the `Next` of the page before. A page with no `Next`
+  is the last.
+- `Job.Announce`: every `job:announce`, a job as the queue has it after a
+  change, or the id of one the queue has let go of (protocol#290).
+- A job's `Metadata` has a `Revision`, which each change of the job raises, and
+  the `Params` of a job of one annotation name it, as `AnnotationId`
+  (protocol#290).
 - Who asked for a cancellation, where the queue knows (protocol#273 and
   protocol#276): `CancelledBy` of a `JobCancelled`, a `CancelledJobConclusion`
   and a `JobCancelledPayload`, and `CancelRequestedBy` of a `JobRunning`. Null
@@ -110,8 +122,8 @@ the coming release's, and gathers its changes as they land.
   `CitationsDropped`, those the model wrote that were not (protocol#271). Both
   are `required`, so an initializer that leaves one out does not compile, and a
   completion without them is refused.
-- **Breaking:** `IJobNamespace` has `Conclude` and `ListAsync`, which a class of
-  a caller's own that implements it must have too.
+- **Breaking:** `IJobNamespace` has `Conclude`, `Announce` and `ListAsync`, which
+  a class of a caller's own that implements it must have too.
 - **Breaking:** a representation's `Rel` says only what it is for
   (protocol#277). `RepresentationRel` is `Display`, `Source`, `Thumbnail`,
   `Preview`, `Optimized`, `AnchoredText` or `Other`; `Original` and `Derived`

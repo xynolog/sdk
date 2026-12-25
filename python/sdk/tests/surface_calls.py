@@ -389,6 +389,10 @@ def job_conclude(client: Client) -> Awaitable[JsonObject]:
     return first_payload(client.job.conclude())
 
 
+def job_announce(client: Client) -> Awaitable[JsonObject]:
+    return first_payload(client.job.announce())
+
+
 def job_status(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.status(job_id=given(args, "jobId", JOB_ID))
 
@@ -506,4 +510,5 @@ EVENTS: Final[dict[tuple[str, str], Callable[[Client], Awaitable[JsonObject]]]] 
     ("job", "complete"): job_complete,
     ("job", "fail"): job_fail,
     ("job", "conclude"): job_conclude,
+    ("job", "announce"): job_announce,
 }

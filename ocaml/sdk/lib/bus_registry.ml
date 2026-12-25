@@ -1781,6 +1781,16 @@ module Channels = struct
       in_process = false;
     }
 
+  let job_announce =
+    {
+      name = "job:announce";
+      payload = Component "JobAnnouncement";
+      delivery = Some Passing;
+      emittable = true;
+      audience = Some Everyone;
+      in_process = false;
+    }
+
   let job_limits_requested =
     {
       name = "job:limits-requested";
@@ -2686,6 +2696,7 @@ let channels =
     Channel Channels.job_cancel_requested;
     Channel Channels.job_cancel;
     Channel Channels.job_conclude;
+    Channel Channels.job_announce;
     Channel Channels.job_limits_requested;
     Channel Channels.job_limits_result;
     Channel Channels.job_limits_failed;
@@ -2856,6 +2867,7 @@ let bridged_channels =
     Channel Channels.job_complete;
     Channel Channels.job_fail;
     Channel Channels.job_conclude;
+    Channel Channels.job_announce;
     Channel Channels.smelt_settled;
     Channel Channels.frame_entity_type_added;
     Channel Channels.frame_tag_schema_added;
@@ -3036,6 +3048,7 @@ let channel_schemas =
     ("job:cancel-requested", Some "JobCancelRequest");
     ("job:cancel", Some "JobCancelCommand");
     ("job:conclude", Some "JobConclusion");
+    ("job:announce", Some "JobAnnouncement");
     ("job:limits-requested", Some "InferenceLimitsRequest");
     ("job:limits-result", Some "InferenceLimitsResult");
     ("job:limits-failed", None);

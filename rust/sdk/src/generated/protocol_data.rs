@@ -2632,6 +2632,17 @@ pub struct ClientStateUnitsSearched {
     pub searched: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ClientStateUnitsReopenReopen;
+
+constant!(ClientStateUnitsReopenReopen, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientStateUnitsReopen {
+    pub reopen: ClientStateUnitsReopenReopen,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum ClientStateUnitsStepsItemString {
     #[serde(rename = "settle")]
@@ -2663,6 +2674,7 @@ pub enum ClientStateUnitsStepsItem {
     Ended(ClientStateUnitsEnded),
     BusDestroyed(ClientStateUnitsBusDestroyed),
     Searched(ClientStateUnitsSearched),
+    Reopen(ClientStateUnitsReopen),
 }
 
 impl ClientStateUnitsStepsItem {
@@ -2787,6 +2799,13 @@ impl ClientStateUnitsStepsItem {
             fixed: &[],
             values: None,
         }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["reopen"],
+            allowed: Some(&["reopen"]),
+            fixed: &[("reopen", &[Literal::Boolean(true)])],
+            values: None,
+        }],
     ];
 }
 
@@ -2809,6 +2828,7 @@ union!(
     Ended,
     BusDestroyed,
     Searched,
+    Reopen,
 );
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15696,6 +15716,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/JobReached.json",
     ),
     (
+        "https://xynolog.org/protocol/JobsState.json",
+        "specs/src/client/types/JobsState.json",
+    ),
+    (
         "https://xynolog.org/protocol/KbIdentityConflict.json",
         "specs/src/client/types/KbIdentityConflict.json",
     ),
@@ -16380,6 +16404,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/Job.json",
     ),
     (
+        "https://xynolog.org/protocol/JobAnnouncement.json",
+        "specs/src/components/schemas/JobAnnouncement.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobAssignCommand.json",
         "specs/src/components/schemas/JobAssignCommand.json",
     ),
@@ -16494,6 +16522,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobPending.json",
         "specs/src/components/schemas/JobPending.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobPosition.json",
+        "specs/src/components/schemas/JobPosition.json",
     ),
     (
         "https://xynolog.org/protocol/JobProgress.json",

@@ -23,10 +23,22 @@ the coming release's, and gathers its changes as they land.
   `FailedJobConclusion` of a job whose worker went silent. A resource's scope
   carries the recorded cancellation, `job:cancelled`, whose payload is a
   `Records.Job_cancelled_payload.t`.
-- `Client.Job.list`: one page of a knowledge base's open jobs, or of one
-  resource's, oldest first, a `Records.Job_list_response.t` (protocol#274). Its
-  `Records.Job_list_request.t` states `offset` and `limit`, 1 to 200; neither
-  has a default.
+- `State_units.Jobs`: every job of a knowledge base, or of one of its resources,
+  as one `Records.Jobs_state.t` a program reads and observes: this client's own
+  and everyone else's, the open ones and each that ended in the last day
+  (protocol#290). It lists them each time the stream opens and takes each change
+  as the dispatcher announces it.
+- `Client.Job.list`: one page of the jobs a knowledge base's queue has, or of
+  one resource's, oldest first, the ended among them, a
+  `Records.Job_list_response.t` (protocol#274 and protocol#290). Its
+  `Records.Job_list_request.t` states a `limit`, 1 to 200, and the place the
+  page begins `after`: the `next` of the page before. A page with no `next` is
+  the last.
+- `Client.Job.announce`: every `job:announce`, a job as the queue has it after a
+  change, or the id of one the queue has let go of (protocol#290).
+- A job's `metadata` has a `revision`, which each change of the job raises, and
+  the `params` of a job of one annotation name it, as `annotation_id`
+  (protocol#290).
 - Who asked for a cancellation, where the queue knows (protocol#273 and
   protocol#276): `cancelled_by` of a `Records.Job_cancelled.t`, a
   `Records.Cancelled_job_conclusion.t` and a `Records.Job_cancelled_payload.t`,
@@ -261,6 +273,9 @@ the coming release's, and gathers its changes as they land.
 - `Client.Yield.resource` and `Client.Yield.create_from_token` give the new
   resource's id. The `resource_id` they gave was the whole text of the
   gateway's answer, `{"resourceId":"..."}`.
+- A client whose stream drops while a replacement for it is opening reads its
+  views again, however soon the replacement opens. When it opened at once, the
+  drop went unseen, and what was said during it was missed.
 
 ## 0.8.4
 

@@ -277,6 +277,7 @@ val issued_tokens : [ `IssuedTokens ] descriptor
 val issuer : [ `Issuer ] descriptor
 val janus_graph_config : [ `JanusGraphConfig ] descriptor
 val job : [ `Job ] descriptor
+val job_announcement : [ `JobAnnouncement ] descriptor
 val job_assign_command : [ `JobAssignCommand ] descriptor
 val job_assigned_payload : [ `JobAssignedPayload ] descriptor
 val job_cancel_command : [ `JobCancelCommand ] descriptor
@@ -311,6 +312,7 @@ val job_metadata : [ `JobMetadata ] descriptor
 val job_params : [ `JobParams ] descriptor
 val job_pending : [ `JobPending ] descriptor
 val job_poll_options : [ `JobPollOptions ] descriptor
+val job_position : [ `JobPosition ] descriptor
 val job_progress : [ `JobProgress ] descriptor
 val job_progress_analyzing : [ `JobProgressAnalyzing ] descriptor
 val job_progress_analyzing_tags : [ `JobProgressAnalyzingTags ] descriptor

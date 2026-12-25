@@ -104,6 +104,8 @@ For a durable cache, pass a `Storage_persister.persistence` to `Client.connect`:
 
 Use `Client.Mark.delegate` or `Client.Yield.delegate` with the client. The client already connects the follower to its subscription. Supply the job's parameters as their record and callbacks for reports, terminal failures, and closure. The returned function releases the follower.
 
+`State_units.Jobs.make` gives every job of the knowledge base as one state, or, with a `~resource`, those of one resource, whoever asked for them: the open ones, and each that ended, for as long as the queue keeps it. `State_units.Jobs.state` holds a `Records.Jobs_state.t`: the jobs, oldest first, each a model `Records.Job.of_model` reads; whether they have been listed yet; and why the last listing failed. Read it with `State_value.get`, watch it with `State_value.observe`, and end the unit with `State_units.Jobs.dispose`.
+
 ## Run a worker
 
 Use `Client.Job.claim` with a `Records.Claim_options.t` and `Claims.next` to take a job, then use `Worker` to start it, report progress, checkpoint, and settle it. A claimed job whose params are not its job type's is failed at once and never handed out, and `Claims.next` claims again. Include `Claims.job_claim_channels` in the client's subscription and add `Claims.job_commit_channels` for annotation commits. `Claims.refused` and `Claims.stalled` say each claim refused and each held job that stalls: the first reader of each is first given the latest said before it came, in order, and a reader who comes after `Claims.stop` hears only the end.

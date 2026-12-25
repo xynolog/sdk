@@ -58,6 +58,7 @@ import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
 import xynolog.types.Instrument;
 import xynolog.types.InstrumentSettingsValue;
+import xynolog.types.JobAnnouncement;
 import xynolog.types.JobConclusion;
 import xynolog.types.JobFailCommand;
 import xynolog.types.JobListRequest;
@@ -351,30 +352,34 @@ final class NamespacesTest {
         assertEquals("job:status-requested", asked(client.getJob().pollUntilCompleteFuture(JOB, JobPollOptions.builder().everyMs(10L).withinMs(1_000L).build(), statuses::add)));
         // The first ask was refused, so no status was told.
         assertEquals(List.of(), statuses);
-        assertEquals("job:list-requested", asked(client.getJob().listFuture(JobListRequest.builder(0, 50).resourceId(RESOURCE).build())));
+        assertEquals("job:list-requested", asked(client.getJob().listFuture(JobListRequest.builder(50).resourceId(RESOURCE).build())));
         assertEquals("job:cancel-requested", asked(client.getJob().cancelFuture(JOB)));
     }
 
     @Test
-    void jobReadsWhatIsQueuedReportedFailedAndConcluded() throws Exception {
+    void jobReadsWhatIsQueuedReportedFailedConcludedAndAnnounced() throws Exception {
         try (Typed<JobQueuedEvent> queued = client.getJob().queued();
                 Typed<JobReportProgressCommand> progress = client.getJob().progress();
                 Typed<JobFailCommand> failed = client.getJob().fail();
-                Typed<JobConclusion> concluded = client.getJob().conclude()) {
-            CompletableFuture<Heard<JobQueuedEvent>> announced = first(queued.asPublisher());
+                Typed<JobConclusion> concluded = client.getJob().conclude();
+                Typed<JobAnnouncement> announced = client.getJob().announce()) {
+            CompletableFuture<Heard<JobQueuedEvent>> queueing = first(queued.asPublisher());
             CompletableFuture<Heard<JobReportProgressCommand>> reported = first(progress.asPublisher());
             CompletableFuture<Heard<JobFailCommand>> failure = first(failed.asPublisher());
             CompletableFuture<Heard<JobConclusion>> conclusion = first(concluded.asPublisher());
+            CompletableFuture<Heard<JobAnnouncement>> announcement = first(announced.asPublisher());
             transport.deliver(new Frame("job:queued", json("{\"jobId\":\"job-1\",\"jobType\":\"mark\",\"resourceId\":\"res-1\",\"userId\":\"did:web:kb.example:users:u\","
                     + "\"params\":{\"motivation\":\"highlighting\"}}"), null, (ResourceId) null, null));
             transport.deliver(new Frame("job:report-progress", json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\",\"percentage\":50}"), null, (ResourceId) null, null));
             transport.deliver(new Frame("job:fail", json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\",\"error\":\"it broke\"}"), null, (ResourceId) null, null));
             transport.deliver(new Frame("job:conclude", json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\",\"outcome\":\"cancelled\","
                     + "\"requester\":\"did:web:kb.example:users:u\"}"), null, (ResourceId) null, null));
-            assertEquals(JOB, assertInstanceOf(MarkJobQueuedEvent.class, delivered(announced.get(10, SECONDS)).getPayload()).getJobId());
+            transport.deliver(new Frame("job:announce", json("{\"jobId\":\"job-1\"}"), null, (ResourceId) null, null));
+            assertEquals(JOB, assertInstanceOf(MarkJobQueuedEvent.class, delivered(queueing.get(10, SECONDS)).getPayload()).getJobId());
             assertEquals(50.0, delivered(reported.get(10, SECONDS)).getPayload().getPercentage());
             assertEquals("it broke", delivered(failure.get(10, SECONDS)).getPayload().getError());
             assertEquals(JOB, assertInstanceOf(CancelledJobConclusion.class, delivered(conclusion.get(10, SECONDS)).getPayload()).getJobId());
+            assertEquals(JOB, delivered(announcement.get(10, SECONDS)).getPayload().getJobId());
         }
     }
 }

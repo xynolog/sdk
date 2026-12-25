@@ -460,15 +460,9 @@ internal object ServiceTextRows {
             filled = ServiceTexts.dispatcherMessagesRefusalsJobNotFound(),
         ),
         ServiceTextRow(
-            function = "dispatcherMessagesRefusalsListTooLarge",
-            table = "dispatcher/messages.json",
-            place = listOf("refusals", "9", "message"),
-            filled = ServiceTexts.dispatcherMessagesRefusalsListTooLarge(bytes = "{bytes}", maxBodyBytes = "{maxBodyBytes}"),
-        ),
-        ServiceTextRow(
             function = "dispatcherMessagesRefusalsListNotSent",
             table = "dispatcher/messages.json",
-            place = listOf("refusals", "10", "message"),
+            place = listOf("refusals", "9", "message"),
             filled = ServiceTexts.dispatcherMessagesRefusalsListNotSent(why = "{why}"),
         ),
         ServiceTextRow(

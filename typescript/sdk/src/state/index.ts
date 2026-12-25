@@ -4,7 +4,8 @@
 //
 //   flows/   — wrap the long-running content flows in stateful machines
 //              (loading/error/pending observables, awaitable + reactive).
-//              Currently five state units (mark, gather, match, yield, beckon).
+//              Currently six state units (mark, gather, match, yield, beckon,
+//              and jobs, which holds every job of a knowledge base).
 //              The eighth flow, Frame, has no state unit — its MVP methods
 //              are atomic `Promise<void>` writes with no progress
 //              observables; a Frame state unit lands when the surface earns one.
@@ -49,5 +50,10 @@ export {
   type MarkStateUnit,
 } from './flows/mark-state-unit';
 export type { PendingAnnotation } from '@xynolog/core';
+export {
+  createJobsStateUnit,
+  type JobsStateUnit,
+} from './flows/jobs-state-unit';
+export type { JobsState } from '@xynolog/core';
 
 export type { ConnectionState } from '@xynolog/core';

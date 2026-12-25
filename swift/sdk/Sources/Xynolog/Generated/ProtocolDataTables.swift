@@ -3087,6 +3087,18 @@ extension ProtocolData {
       try c.encode(self.searched, as: "searched")
     }
   }
+  /// `reopen` of the model `client_state_units`.
+  public struct ClientStateUnitsReopen: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["reopen"], in: "ProtocolData.ClientStateUnitsReopen")
+      try c.fixed("reopen", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(true, as: "reopen")
+    }
+  }
   /// `steps_item` of the model `client_state_units`: one of its members, read as the one UnionSignature finds.
   public indirect enum ClientStateUnitsStepsItem: Codable, Sendable, Hashable {
     case string
@@ -3106,6 +3118,7 @@ extension ProtocolData {
     case ended(ClientStateUnitsEnded)
     case busDestroyed(ClientStateUnitsBusDestroyed)
     case searched(ClientStateUnitsSearched)
+    case reopen(ClientStateUnitsReopen)
     static let members: [[UnionSignature]] = [
       [
         UnionSignature(
@@ -3184,6 +3197,11 @@ extension ProtocolData {
         UnionSignature(
           kind: .object, required: ["searched"], allowed: ["searched"], fixed: [], values: nil)
       ],
+      [
+        UnionSignature(
+          kind: .object, required: ["reopen"], allowed: ["reopen"],
+          fixed: [.init(property: "reopen", values: [.boolean(true)])], values: nil)
+      ],
     ]
     public init(from decoder: any Decoder) throws {
       self = try UnionSignature.decode(
@@ -3223,6 +3241,7 @@ extension ProtocolData {
             { decoder in try Self.busDestroyed(ClientStateUnitsBusDestroyed(from: decoder)) }
           ),
           ("searched", { decoder in try Self.searched(ClientStateUnitsSearched(from: decoder)) }),
+          ("reopen", { decoder in try Self.reopen(ClientStateUnitsReopen(from: decoder)) }),
         ])
     }
     public func encode(to encoder: any Encoder) throws {
@@ -3246,6 +3265,7 @@ extension ProtocolData {
       case .ended(let value): try value.encode(to: encoder)
       case .busDestroyed(let value): try value.encode(to: encoder)
       case .searched(let value): try value.encode(to: encoder)
+      case .reopen(let value): try value.encode(to: encoder)
       }
     }
   }

@@ -489,11 +489,12 @@ let archivist_messages_http_upload_place_taken ~uri =
   String.concat "" [ "Another file is at this storage URI: "; uri ]
 [@@ocaml.doc
   "A `representation` part's `storageUri` where another file is, by whatever \
-   name of the place: the storage-uri index has an entry for it; the working \
-   tree has something there that is not a file of these bytes, or a file or a \
-   link to nothing where one of its directories would be; or another file of \
-   the same upload is to be there, inside it or around it. `\\{uri\\}` is the \
-   URI. protocol/specs/src/archivist/messages.json, /http/26/error."]
+   name of the place: the storage-uri index has an entry for it, or the \
+   working tree has something there that is not a file of these bytes, or a \
+   file or a link to nothing where one of its directories would be. Another \
+   file of the same upload that is to be there, inside it or around it, is \
+   such a file too. `\\{uri\\}` is the URI. \
+   protocol/specs/src/archivist/messages.json, /http/26/error."]
 
 let archivist_messages_http_representation_place_invalid ~refusal =
   String.concat "" [ refusal ]
@@ -507,10 +508,9 @@ let archivist_messages_http_representation_place_taken ~uri =
   String.concat "" [ "Another file is at this storage URI: "; uri ]
 [@@ocaml.doc
   "A `storageUri` where another file is, by whatever name of the place: the \
-   storage-uri index has an entry for it; the working tree has something there \
-   that is not a file of these bytes, or a file or a link to nothing where one \
-   of its directories would be; or another file of the same upload is to be \
-   there, inside it or around it. `\\{uri\\}` is the URI. \
+   storage-uri index has an entry for it, or the working tree has something \
+   there that is not a file of these bytes, or a file or a link to nothing \
+   where one of its directories would be. `\\{uri\\}` is the URI. \
    protocol/specs/src/archivist/messages.json, /http/28/error."]
 
 let archivist_messages_logged_not_an_event_fields_what ~path ~line =
@@ -584,32 +584,16 @@ let dispatcher_messages_refusals_cancel_without_user () =
 
 let dispatcher_messages_refusals_job_not_found () = "Job not found"
 [@@ocaml.doc
-  "A `job:status-requested` naming a job the queue holds no record of: never \
-   created, or deleted by retention. \
-   protocol/specs/src/dispatcher/messages.json, /refusals/8/message."]
-
-let dispatcher_messages_refusals_list_too_large ~bytes ~max_body_bytes =
-  String.concat ""
-    [
-      "The page could not be sent: it is ";
-      bytes;
-      " bytes, and a bus message may be ";
-      max_body_bytes;
-      ". Ask for fewer jobs";
-    ]
-[@@ocaml.doc
-  "A `job:list-requested` whose reply's JSON is larger than a bus message may \
-   be: `\\{bytes\\}` is its size in bytes, and `\\{maxBodyBytes\\}` `POST \
-   /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A \
-   smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, \
-   /refusals/9/message."]
+  "A `job:status-requested` naming a job the queue holds no record of, never \
+   created or deleted by retention, or one it keeps no longer and has yet to \
+   delete. protocol/specs/src/dispatcher/messages.json, /refusals/8/message."]
 
 let dispatcher_messages_refusals_list_not_sent ~why =
   String.concat "" [ "The page could not be sent: "; why ]
 [@@ocaml.doc
-  "Any other page that cannot be sent, as one within that size whose frame is \
-   not, once the transport gives up: `\\{why\\}` is why. \
-   protocol/specs/src/dispatcher/messages.json, /refusals/10/message."]
+  "A page of a `job:list-requested` that could not be sent, once the transport \
+   gives up: `\\{why\\}` is why. protocol/specs/src/dispatcher/messages.json, \
+   /refusals/9/message."]
 
 let dispatcher_messages_errors_presumed_dead ~minutes =
   String.concat ""

@@ -26,7 +26,7 @@ export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes
 /** protocol/specs/src/archivist/layout.json, as `ArchivistLayout` types it. */
 export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
   $comment:
-    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{uriHash}` the SHA-256 of a storage URI's UTF-8 bytes in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the URI, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each projection of what the `__system__` stream adds up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
+    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{uriHash}` the SHA-256 of a storage-uri entry's `uri`, its UTF-8 bytes, in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the entry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each projection of what the `__system__` stream adds up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
   eventStream: {
     tree: 'root',
     path: '.xynolog/events/{shard}/{resourceId}',
@@ -577,7 +577,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(409),
       situation:
-        "A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.",
+        "A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.",
       error: 'Another file is at this storage URI: {uri}',
     },
     {
@@ -595,7 +595,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/representations',
       status: HttpStatus(409),
       situation:
-        'A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.',
+        'A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.',
       error: 'Another file is at this storage URI: {uri}',
     },
   ],
@@ -696,23 +696,16 @@ export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
     {
       name: 'job-not-found',
       operation: 'job:status-requested',
+      code: 'not-found',
       situation:
-        'A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention.',
+        'A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete.',
       message: 'Job not found',
-    },
-    {
-      name: 'list-too-large',
-      operation: 'job:list-requested',
-      situation:
-        "A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less.",
-      message:
-        'The page could not be sent: it is {bytes} bytes, and a bus message may be {maxBodyBytes}. Ask for fewer jobs',
     },
     {
       name: 'list-not-sent',
       operation: 'job:list-requested',
       situation:
-        'Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why.',
+        'A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why.',
       message: 'The page could not be sent: {why}',
     },
   ],

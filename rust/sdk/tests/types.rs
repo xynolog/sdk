@@ -28,6 +28,7 @@ fn metadata() -> Value {
         "type": "mark",
         "userId": "did:web:example.org:users:alice",
         "created": "2026-09-30T12:00:00.000Z",
+        "revision": 2,
         "retryCount": 0,
         "maxRetries": 1
     })

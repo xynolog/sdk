@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Identifiers;
@@ -12,7 +14,12 @@ namespace Xynolog.Tests;
 
 public sealed partial class TransportTests
 {
-    private static readonly JsonSerializerOptions StateJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions StateJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new StatedError() },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { StatedError.LeaveOutNone } },
+    };
 
     public static IEnumerable<object[]> StateUnitCases() =>
         ProtocolData.ClientStateUnits(ProtocolTree.Root).Cases.Select(row => new object[] { row.Unit, row.Case });
@@ -84,7 +91,8 @@ public sealed partial class TransportTests
                 unanswered.Enqueue(request);
             };
             http = new HttpClient(gateway);
-            client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http, timeProvider: clock);
+            // A stream that drops is opened again at once, so reopening spends none of the case's time.
+            client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming { ReconnectMs = 0 }, "token", http, timeProvider: clock);
             listening = client.Bus.Listen(row.Listen is { } channels ? [.. channels] : []);
         }
 
@@ -114,6 +122,7 @@ public sealed partial class TransportTests
             "yield" => new YieldStateUnit(client, options.Locale ?? throw new InvalidOperationException("Missing locale")),
             "mark" => new MarkStateUnit(client, ResourceId.Parse(options.ResourceId ?? throw new InvalidOperationException("Missing resourceId"))),
             "sessionSignals" => new SessionSignals(),
+            "jobs" => new JobsStateUnit(client, options.ResourceId is { } resource ? ResourceId.Parse(resource) : null),
             _ => throw new InvalidOperationException("Unknown unit " + name),
         };
 
@@ -188,6 +197,13 @@ public sealed partial class TransportTests
                     var target = clock.GetTimestamp() + Duration(pass.Pass).Ticks;
                     while (clock.FireNext(target)) await SettleAsync();
                     await SettleAsync();
+                    break;
+                case ClientStateUnitsStepsItem.Reopen:
+                    var dropped = gateway.Stream;
+                    dropped.Finish();
+                    await context.DrainAsync();
+                    Assert.NotSame(dropped, gateway.Stream);
+                    Assert.Equal(ConnectionState.Open, client.Transport.State);
                     break;
                 case ClientStateUnitsStepsItem.Dispose(var disposed): units[disposed.Dispose].Dispose(); break;
                 case ClientStateUnitsStepsItem.AnswerSearch(var answered):
@@ -340,15 +356,13 @@ public sealed partial class TransportTests
 
         private static void CheckValue(JsonElement expected, object? value, string label)
         {
-            var actual = value is XynologError error
-                ? JsonSerializer.SerializeToElement(new { code = Coded.Of(error), message = error.Message })
-                : JsonSerializer.SerializeToElement(value, StateJson);
-            var matched = value is XynologError ? Subset(expected, actual) : Matches(expected, actual);
-            Assert.True(matched, $"{label} holds {actual}, expected {expected}");
+            var actual = JsonSerializer.SerializeToElement(value, StateJson);
+            Assert.True(Matches(expected, actual), $"{label} holds {actual}, expected {expected}");
         }
 
         private static bool Matches(JsonElement expected, JsonElement actual)
         {
+            if (StatedError.In(actual) is { } error) return Subset(expected, error);
             if (expected.ValueKind == JsonValueKind.Object && expected.TryGetProperty("$has", out var subset))
                 return Subset(subset, actual);
             if (expected.ValueKind == JsonValueKind.Object)
@@ -378,6 +392,40 @@ public sealed partial class TransportTests
             http.Dispose();
             lifetime.Cancel();
             lifetime.Dispose();
+        }
+    }
+
+    /// <summary>How a state's error is written to be compared, wherever it sits: marked as one, since a case states only
+    /// some of its members.</summary>
+    private sealed class StatedError : JsonConverter<Exception>
+    {
+        private const string Marker = "$error";
+
+        /// <summary>The error <paramref name="written"/> is, or null when it is another value.</summary>
+        internal static JsonElement? In(JsonElement written) =>
+            written.ValueKind == JsonValueKind.Object && written.TryGetProperty(Marker, out var error) ? error : null;
+
+        /// <summary>Leaves out a member that holds no error, as the cases leave it out.</summary>
+        internal static void LeaveOutNone(JsonTypeInfo type)
+        {
+            foreach (var member in type.Properties)
+                if (member.PropertyType.IsAssignableTo(typeof(Exception))) member.ShouldSerialize = (_, error) => error is not null;
+        }
+
+        public override bool CanConvert(Type typeToConvert) => typeToConvert.IsAssignableTo(typeof(Exception));
+
+        public override Exception Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            throw new NotSupportedException("A case states an error; it never makes one.");
+
+        public override void Write(Utf8JsonWriter writer, Exception value, JsonSerializerOptions options)
+        {
+            var error = Assert.IsAssignableFrom<XynologError>(value);
+            writer.WriteStartObject();
+            writer.WriteStartObject(Marker);
+            writer.WriteString("code", Coded.Of(error));
+            writer.WriteString("message", error.Message);
+            writer.WriteEndObject();
+            writer.WriteEndObject();
         }
     }
 }

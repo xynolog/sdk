@@ -3,7 +3,6 @@ package xynolog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -35,6 +34,7 @@ import xynolog.transport.ReplyRouter
 import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
 import xynolog.transport.Upload
+import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
@@ -99,7 +99,7 @@ internal class Recording :
     }
 
     override val baseUrl: String = "http://kb.test"
-    override val state: Watched<ConnectionState> = Watched(MutableStateFlow(ConnectionState.Open)) { it == ConnectionState.Closed }
+    override val state: Watched<ConnectionState> = Variable(ConnectionState.Open).reading()
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
         saw("emit", channel, payload)

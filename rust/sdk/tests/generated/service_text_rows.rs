@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 357] {
+pub fn rows() -> [Row; 356] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -483,15 +483,9 @@ pub fn rows() -> [Row; 357] {
             filled: dispatcher_messages_refusals_job_not_found(),
         },
         Row {
-            function: "dispatcher_messages_refusals_list_too_large",
-            table: "dispatcher/messages.json",
-            place: &["refusals", "9", "message"],
-            filled: dispatcher_messages_refusals_list_too_large("{bytes}", "{maxBodyBytes}"),
-        },
-        Row {
             function: "dispatcher_messages_refusals_list_not_sent",
             table: "dispatcher/messages.json",
-            place: &["refusals", "10", "message"],
+            place: &["refusals", "9", "message"],
             filled: dispatcher_messages_refusals_list_not_sent("{why}"),
         },
         Row {

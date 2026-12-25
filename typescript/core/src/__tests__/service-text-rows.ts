@@ -74,7 +74,6 @@ import {
   dispatcherMessagesRefusalsClaimWithoutUser,
   dispatcherMessagesRefusalsCancelWithoutUser,
   dispatcherMessagesRefusalsJobNotFound,
-  dispatcherMessagesRefusalsListTooLarge,
   dispatcherMessagesRefusalsListNotSent,
   dispatcherMessagesErrorsPresumedDead,
   gatewayMediaTokenClaimsIss,
@@ -882,18 +881,9 @@ export const ROWS: readonly Row[] = [
     filled: dispatcherMessagesRefusalsJobNotFound(),
   },
   {
-    function: 'dispatcherMessagesRefusalsListTooLarge',
-    table: 'dispatcher/messages.json',
-    place: ['refusals', '9', 'message'],
-    filled: dispatcherMessagesRefusalsListTooLarge({
-      bytes: '{bytes}',
-      maxBodyBytes: '{maxBodyBytes}',
-    }),
-  },
-  {
     function: 'dispatcherMessagesRefusalsListNotSent',
     table: 'dispatcher/messages.json',
-    place: ['refusals', '10', 'message'],
+    place: ['refusals', '9', 'message'],
     filled: dispatcherMessagesRefusalsListNotSent({ why: '{why}' }),
   },
   {

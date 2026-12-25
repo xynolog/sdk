@@ -286,6 +286,42 @@ let () =
               "data State v = StateReady v | StateFailed SomeException \
                deriving (Show, Functor)";
             ];
+          case "a record that holds the SDK's own error is Show and has no JSON"
+            (fun () ->
+              let haskell =
+                written
+                  [
+                    ( "Row",
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [ ("id", Author.schema ~type_:[ String ] ()) ]
+                        ~required:[ "id" ] () );
+                    ( "Table",
+                      Author.schema ~type_:[ Object ]
+                        ~properties:
+                          [
+                            ( "rows",
+                              Author.schema ~type_:[ Array ]
+                                ~items:
+                                  (Author.schema ~ref_:(Fixture.r "Row.json") ())
+                                () );
+                            ("isRead", Author.schema ~type_:[ Boolean ] ());
+                            ("failure", Author.schema ~sdk_error:() ());
+                          ]
+                        ~required:[ "rows"; "isRead" ]
+                        ~additional_properties:(Boolean_schema false) () );
+                  ]
+              in
+              List.iter
+                (fun part ->
+                  if not (contains haskell part) then
+                    Alcotest.failf "no %S in:\n%s" part haskell)
+                [ "tableRows :: [Row]"; "tableFailure :: Maybe SomeException" ];
+              List.iter
+                (fun part ->
+                  if contains haskell part then
+                    Alcotest.failf "%S in:\n%s" part haskell)
+                [ "FromJSON Table"; "ToJSON Table"; "checked \"Table\"" ]);
           case "a type of no wire form that holds bytes to read is not Show"
             (fun () ->
               let haskell =

@@ -299,6 +299,10 @@ revalidated when first read.
 State units in `Xynolog.State` expose read-only `StateValue<T>` properties.
 Read `Value` for a snapshot or enumerate the property to receive the current
 value followed by updates. Dispose the unit to stop its work and end its streams.
+`JobsStateUnit` holds every job of a knowledge base, or of one of its resources,
+whoever asked for it: the open ones, and each that ended, for as long as the queue
+keeps it. Its `State` says too whether they have been listed yet, and why the last
+listing failed.
 `XynologSession` owns the kept-session lifecycle and leaves its client with its caller.
 See the [state-unit contract](https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md).
 

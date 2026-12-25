@@ -12,6 +12,8 @@ module Xynolog.Internal.Delegation
     DelegationFailure (..),
     delegationFailureOf,
     deriveStallDeadlineMs,
+    metadataOf,
+    asksAgainAfter,
   )
 where
 
@@ -151,6 +153,10 @@ metadataOf job = case job of
   JobJobFailed held -> jobFailedMetadata held
   JobJobCancelled held -> jobCancelledMetadata held
 
+-- | Whether the follow rule asks again after a request that failed so.
+asksAgainAfter :: SomeException -> Bool
+asksAgainAfter = Retry.retryable Retry.Follow Nothing Nothing False . requestFailureOf
+
 -- | How the follower of a job ends once the job was cancelled, whether it
 -- heard so or learned it from the job's status.
 cancelledJob :: JobId -> JobError
@@ -285,7 +291,7 @@ follow (Follower wire local clock timing lifetime) command verb stallMs = do
                   -- when the follow rule names its code; any other ends the
                   -- follower with it, and the job is left to run.
                   Left problem
-                    | Retry.retryable Retry.Follow Nothing Nothing False (requestFailureOf problem) -> loop known held
+                    | asksAgainAfter problem -> loop known held
                     | otherwise -> throwIO problem
                   Right job
                     | Just identity <- known,

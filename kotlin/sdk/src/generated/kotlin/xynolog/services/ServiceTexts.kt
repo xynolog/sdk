@@ -185,13 +185,13 @@ public object ServiceTexts {
     /** The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/25/error. */
     public fun archivistMessagesHttpUploadPlaceInvalid(refusal: String): String = refusal
 
-    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error. */
+    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error. */
     public fun archivistMessagesHttpUploadPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
     /** A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/27/error. */
     public fun archivistMessagesHttpRepresentationPlaceInvalid(refusal: String): String = refusal
 
-    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error. */
+    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error. */
     public fun archivistMessagesHttpRepresentationPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
     /** A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what. */
@@ -221,13 +221,10 @@ public object ServiceTexts {
     /** A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/7/message. */
     public fun dispatcherMessagesRefusalsCancelWithoutUser(): String = "job:cancel-requested missing _userId (gateway injection)"
 
-    /** A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/8/message. */
+    /** A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete. protocol/specs/src/dispatcher/messages.json, /refusals/8/message. */
     public fun dispatcherMessagesRefusalsJobNotFound(): String = "Job not found"
 
-    /** A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, /refusals/9/message. */
-    public fun dispatcherMessagesRefusalsListTooLarge(bytes: String, maxBodyBytes: String): String = "The page could not be sent: it is " + bytes + " bytes, and a bus message may be " + maxBodyBytes + ". Ask for fewer jobs"
-
-    /** Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/10/message. */
+    /** A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/9/message. */
     public fun dispatcherMessagesRefusalsListNotSent(why: String): String = "The page could not be sent: " + why
 
     /** The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole. protocol/specs/src/dispatcher/messages.json, /errors/0/error. */

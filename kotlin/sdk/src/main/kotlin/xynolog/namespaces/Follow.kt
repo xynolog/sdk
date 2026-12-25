@@ -112,6 +112,16 @@ private fun jobOf(said: Any): JobId? = when (said) {
     else -> null
 }
 
+/** Whether what failed so is asked again: the follow rule names the code a request failed with, and what is no request's failure has none. */
+internal fun isAskedAgain(failure: Throwable): Boolean {
+    val code: RequestFailureCode = when (failure) {
+        is BusRequestError -> failure.reason
+        is TransportError -> failure.reason
+        else -> return false
+    }
+    return FOLLOW.retryable(RetryFacts(keyed = false, code = code))
+}
+
 /**
  * Create a job and follow it to the completion its verb's jobs give
  * (protocol/contract/JOBS.md, Following a job). `completion` is that
@@ -214,9 +224,7 @@ private class Follower<C : JobCompleteCommand>(
                             // A status that could not be had is asked for again at the next poll when the follow rule
                             // names its code. Any other failure ends the follower with its code, and the job is not
                             // cancelled: the follower is what ends.
-                            is BusRequestError -> askedAgain(failure, failure.reason)
-                            is TransportError -> askedAgain(failure, failure.reason)
-                            else -> throw failure
+                            else -> if (!isAskedAgain(failure)) throw failure
                         }
                     }
                     Woke.Due -> Unit
@@ -270,11 +278,6 @@ private class Follower<C : JobCompleteCommand>(
             arriving.cancel()
             frames.close()
         }
-    }
-
-    /** Go on to the next poll after an ask for the status that failed with `code`, when the follow rule says to; else end with `failure`. */
-    private fun askedAgain(failure: XynologError, code: RequestFailureCode) {
-        if (!FOLLOW.retryable(RetryFacts(keyed = false, code = code))) throw failure
     }
 
     /**

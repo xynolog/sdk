@@ -134,6 +134,7 @@ pub struct XynologClient {
     /// The bus over the transport.
     wire: Bus,
     own: EventBus,
+    timing: ClientTiming,
     /// What keeps the queries of `browse`, `gather` and `match_` true, and
     /// notes each place the stream reaches in the places coupled to the
     /// client.
@@ -165,8 +166,8 @@ pub struct XynologClient {
     /// Attention: driving the other participants' viewers.
     /// Its methods are [`BeckonNamespace`](crate::prelude::BeckonNamespace)'s.
     pub beckon: Beckon,
-    /// Jobs: their lifecycle, their status, the list of the open ones and
-    /// their cancellation.
+    /// Jobs: their lifecycle, their status, the list of those the queue has,
+    /// their cancellation, and a worker's claiming of them.
     /// Its methods are [`JobNamespace`](crate::prelude::JobNamespace)'s.
     pub job: Job,
     /// The gateway's view of who is signed in.
@@ -206,6 +207,7 @@ impl XynologClient {
             transport,
             wire,
             own,
+            timing: options.timing,
             refresher: Refresher::new(&links, &browse, &gather, &match_),
             frame: Frame::new(links.clone()),
             browse,
@@ -250,6 +252,11 @@ impl XynologClient {
     /// The connection's state: the current value, and each change after it.
     pub fn state(&self) -> watch::Receiver<ConnectionState> {
         self.transport.state()
+    }
+
+    /// The timing the client was built with.
+    pub(crate) fn timing(&self) -> &ClientTiming {
+        &self.timing
     }
 
     /// Whether every cache the client's storage keeps is at rest: none is

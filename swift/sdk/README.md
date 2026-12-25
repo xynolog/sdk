@@ -237,14 +237,16 @@ running. A generation's stall deadline grows with its
 requested length unless supplied explicitly. Stalling asks for job cancellation;
 cancelling the follower itself stops observing and leaves the job running.
 
-`job.queued`, `progress`, `complete`, `fail` and `conclude` are independent typed
-listeners that start when asked for. `job.status` gives the `Job` as the queue
-holds it, whose case is its status, and `job.list` one page of the open jobs,
-oldest first. `pollUntilComplete` gives the job as it ended, reports each answer
-through its optional callback and bounds requests and sleeps by the caller's
-deadline. Named no `everyMs` in its `JobPollOptions`, it asks every `jobPollMs`;
-named no `withinMs`, it fails as timed out `jobPollTimeoutMs` after its first
-ask, as `protocol/specs/src/client/timing.json` states them.
+`job.queued`, `progress`, `complete`, `fail`, `conclude` and `announce` are
+independent typed listeners that start when asked for. `job.status` gives the
+`Job` as the queue holds it, whose case is its status, and `job.list` one page
+of the jobs the queue has, the ended among them, oldest first: a page begins
+`after` the `next` of the one before, and the last has none. `pollUntilComplete`
+gives the job as it ended, reports each answer through its optional callback and
+bounds requests and sleeps by the caller's deadline. Named no `everyMs` in its
+`JobPollOptions`, it asks every `jobPollMs`; named no `withinMs`, it fails as
+timed out `jobPollTimeoutMs` after its first ask, as
+`protocol/specs/src/client/timing.json` states them.
 
 Workers configure their HTTP transport with `jobClaimChannels` and add
 `jobCommitChannels` when they write annotations. Iterate `client.job.claim`
@@ -300,9 +302,11 @@ State units expose read-only `Watched` values for a viewer or application.
 Use `MarkStateUnit` to compose annotations and follow delegated work,
 `YieldStateUnit` for generation, `GatherStateUnit` for annotation and resource
 context, and `MatchStateUnit` for searches requested on the local bus.
-`BeckonStateUnit`, `HoverDwell`, and `SearchPipeline` hold attention and
-search input. `SessionSignals` carries session notices. `Cache` offers the
-same read-through queries for app data, with an optional `StoragePersister`.
+`JobsStateUnit` follows every job of the knowledge base, or of one resource,
+whoever asked for it. `BeckonStateUnit`, `HoverDwell`, and `SearchPipeline`
+hold attention and search input. `SessionSignals` carries session notices.
+`Cache` offers the same read-through queries for app data, with an optional
+`StoragePersister`.
 
 Call `dispose()` on a state unit to cancel its work and finish its streams.
 The app owns the client it handed the unit. Await `XynologBrowser.close()`

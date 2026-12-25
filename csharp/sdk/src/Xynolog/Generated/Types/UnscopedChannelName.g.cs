@@ -153,6 +153,7 @@ public enum UnscopedChannelName
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:cancel-requested")] JobCancelRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:cancel")] JobCancel,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:conclude")] JobConclude,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:announce")] JobAnnounce,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:limits-requested")] JobLimitsRequested,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:limits-result")] JobLimitsResult,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:limits-failed")] JobLimitsFailed,

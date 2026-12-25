@@ -55,6 +55,7 @@ import xynolog.transport.Refused
 import xynolog.transport.ReplyRouter
 import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
+import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.CommentingJobParams
 import xynolog.types.ConnectionState
@@ -110,7 +111,7 @@ private class Queue(createdIds: List<String>, private val scheduler: TestCorouti
     /** The wire's code a status request is refused under once the statuses are spent: by default one the follow rule asks again at. */
     var statusRefusal: String? = "peer-unavailable"
     private val router = ReplyRouter(Dispatchers.Unconfined)
-    private val now = MutableStateFlow(ConnectionState.Open)
+    private val now = Variable(ConnectionState.Open)
 
     fun statuses(vararg answers: JsonObject) = synchronized(statuses) { statuses.addAll(answers) }
 
@@ -124,7 +125,7 @@ private class Queue(createdIds: List<String>, private val scheduler: TestCorouti
     fun reply(channel: String, payload: JsonObject, correlationId: String?) = router.route(Frame(channel, payload, correlationId))
 
     override val baseUrl: String = "http://kb.test"
-    override val state: Watched<ConnectionState> = Watched(now) { it == ConnectionState.Closed }
+    override val state: Watched<ConnectionState> = now.reading()
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
         log.update { it + Asked(channel, payload, correlationId, scheduler.currentTime) }
@@ -162,7 +163,8 @@ private class Queue(createdIds: List<String>, private val scheduler: TestCorouti
     override fun trackReply(correlationId: String, replyChannels: Collection<String>): PendingReply = router.track(correlationId, replyChannels)
 
     override fun close() {
-        now.value = ConnectionState.Closed
+        now.set(ConnectionState.Closed)
+        now.end()
         router.close()
     }
 }
@@ -218,7 +220,7 @@ private fun status(of: String, vararg more: Pair<String, JsonElement>, verb: Str
     return JsonObject(
         mapOf(
             "status" to JsonPrimitive(of),
-            "metadata" to json("""{"id":"job-1","type":"$verb","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1}"""),
+            "metadata" to json("""{"id":"job-1","type":"$verb","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":1,"retryCount":0,"maxRetries":1}"""),
             "params" to json("""{"resourceId":"res-1"}"""),
         ) + state + more,
     )

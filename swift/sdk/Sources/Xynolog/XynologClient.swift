@@ -20,6 +20,7 @@ public final class XynologClient: Sendable {
   public var state: Watched<ConnectionState> { transport.state }
   public var baseUrl: String { transport.baseUrl }
   let clock: any Clock<Duration>
+  let timing: ClientTiming
   private let lifetime = Lifetime()
   private let disposed = Mutex(false)
   let keeping: KeptQueries?
@@ -30,6 +31,7 @@ public final class XynologClient: Sendable {
     persistence: CachePersistence? = nil, clock: any Clock<Duration> = ContinuousClock()
   ) async throws {
     self.clock = clock
+    self.timing = timing
     let keeping = persistence.map { KeptQueries($0, clock: clock) }
     self.keeping = keeping
     var places: LastEventIds?

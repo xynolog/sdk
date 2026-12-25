@@ -1,6 +1,6 @@
 package xynolog
 
-// Job: a job's lifecycle as it is announced, its status, the open jobs, a
+// Job: a job's lifecycle as it is announced, its status, the queue's jobs, a
 // job's cancellation, and, for a worker, the claiming of jobs. Creating a job is Mark.Delegate
 // and Yield.Delegate.
 
@@ -15,8 +15,8 @@ import (
 	"github.com/xynolog/sdk/go/internal/timing"
 )
 
-// jobNamespace is jobs: their lifecycle, their status, the list of the open
-// ones, their cancellation, and a worker's claiming of them.
+// jobNamespace is jobs: their lifecycle, their status, the list of those the
+// queue has, their cancellation, and a worker's claiming of them.
 type jobNamespace struct {
 	links *links
 }
@@ -52,6 +52,12 @@ func (n *jobNamespace) Conclude(ctx context.Context) iter.Seq2[api.Delivered[api
 	return Published(ctx, n.links.own, bus.JobConclude)
 }
 
+// Announce is every job:announce from now on, until ctx is done: a job as the
+// queue has it after a change, or, with no job, the queue's letting go of one.
+func (n *jobNamespace) Announce(ctx context.Context) iter.Seq2[api.Delivered[api.JobAnnouncement], error] {
+	return Published(ctx, n.links.own, bus.JobAnnounce)
+}
+
 // Status is the job as the queue holds it: which of Job's members it is says
 // its status.
 func (n *jobNamespace) Status(ctx context.Context, jobID api.JobId) (api.Job, error) {
@@ -59,8 +65,10 @@ func (n *jobNamespace) Status(ctx context.Context, jobID api.JobId) (api.Job, er
 	return answer.Response, err
 }
 
-// List is one page of the knowledge base's open jobs, those pending or
-// running, or of one resource's, oldest first.
+// List is one page of the jobs the queue has, or of one resource's, oldest
+// first: the open ones, and each that ended, for as long as the queue keeps
+// it. page.After is the Next of the page before; an answer with no Next is the
+// last page, however many jobs it has.
 func (n *jobNamespace) List(ctx context.Context, page api.JobListRequest) (api.JobListResponse, error) {
 	answer, err := Request(ctx, n.links.wire, bus.JobListRequested, page)
 	return answer.Response, err

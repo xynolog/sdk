@@ -7,18 +7,19 @@ module Xynolog.Internal.Generated.Models.JobListRequest (JobListRequest (..)) wh
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.JobPosition
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobListRequest = JobListRequest
   { jobListRequestResourceId :: Maybe ResourceId,
-    jobListRequestOffset :: Integer,
+    jobListRequestAfter :: Maybe JobPosition,
     jobListRequestLimit :: Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON JobListRequest where parseJSON = checked "JobListRequest" $ withObject "JobListRequest" (\fields -> JobListRequest <$> optional fields "resourceId" <*> (fields .: "offset") <*> (fields .: "limit"))
+instance FromJSON JobListRequest where parseJSON = checked "JobListRequest" $ withObject "JobListRequest" (\fields -> JobListRequest <$> optional fields "resourceId" <*> optional fields "after" <*> (fields .: "limit"))
 
-instance ToJSON JobListRequest where toJSON value = Object (KM.fromList (concat [optionalPair "resourceId" (jobListRequestResourceId value), [("offset", toJSON (jobListRequestOffset value))], [("limit", toJSON (jobListRequestLimit value))]]))
+instance ToJSON JobListRequest where toJSON value = Object (KM.fromList (concat [optionalPair "resourceId" (jobListRequestResourceId value), optionalPair "after" (jobListRequestAfter value), [("limit", toJSON (jobListRequestLimit value))]]))
 
 instance Held JobListRequest where heldAs _ = Component "JobListRequest"

@@ -29,6 +29,7 @@ public sealed class XynologClient : IDisposable
         ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(timing);
         Transport = transport;
+        Timing = timing;
         Wire = new Bus(transport, timing);
         Bus = new EventBus();
         content = new HttpContentTransport(transport);
@@ -83,6 +84,9 @@ public sealed class XynologClient : IDisposable
     public IAuthNamespace Auth { get; }
     /// <summary>Asks for the gateway's health and status.</summary>
     public ISystemNamespace System { get; }
+
+    /// <summary>The timing the client was given.</summary>
+    internal ClientTiming Timing { get; }
 
     /// <summary>What the client's closing save still writes once it is disposed: complete when that save has written what
     /// it could.</summary>

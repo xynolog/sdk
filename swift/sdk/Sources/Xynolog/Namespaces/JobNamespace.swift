@@ -15,9 +15,15 @@ struct JobNamespace: JobNamespaceProtocol {
   func complete() -> Typed<JobCompleteCommand> { bus.frames(Channels.jobComplete) }
   func fail() -> Typed<JobFailCommand> { bus.frames(Channels.jobFail) }
   func conclude() -> Typed<JobConclusion> { bus.frames(Channels.jobConclude) }
+  /// Every `job:announce` from now on: a job as the queue has it after a change, or, with no `job`,
+  /// the queue's letting go of one.
+  func announce() -> Typed<JobAnnouncement> { bus.frames(Channels.jobAnnounce) }
   func status(_ jobId: JobId) async throws -> Job {
     try await wire.request(Operations.jobStatusRequested, JobStatusRequest(jobId: jobId)).response
   }
+  /// One page of the jobs the queue has, or of one resource's, oldest first: the open ones, and each
+  /// that ended, for as long as the queue keeps it. A page begins `after` the `next` of the one
+  /// before; an answer with no `next` is the last page, however many jobs it has.
   func list(_ page: JobListRequest) async throws -> JobListResponse {
     try await wire.request(Operations.jobListRequested, page).response
   }

@@ -815,6 +815,11 @@ export const CHANNEL_ATTRS = {
     direction: 'inbound',
     delivery: 'passing',
   },
+  'job:announce': {
+    recorded: false,
+    direction: 'inbound',
+    delivery: 'passing',
+  },
   'job:limits-requested': {
     recorded: false,
     direction: 'outbound',

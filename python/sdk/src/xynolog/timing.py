@@ -319,7 +319,7 @@ class ClientTiming:
     job_silence_ms: int = 10000
     """How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again."""
     job_status_poll_ms: int = 5000
-    """How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end."""
+    """How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed."""
 
 
 @final

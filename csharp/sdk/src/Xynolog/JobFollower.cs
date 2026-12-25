@@ -232,7 +232,7 @@ internal sealed class JobFollower(Bus wire, EventBus bus, JobNamespace jobs, Tim
             Trace = delivered.Trace,
         });
 
-    private static JobMetadata MetadataOf(Job job) => job switch
+    internal static JobMetadata MetadataOf(Job job) => job switch
     {
         Job.JobPending(var pending) => pending.Metadata,
         Job.JobRunning(var running) => running.Metadata,

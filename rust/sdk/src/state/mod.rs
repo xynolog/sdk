@@ -17,6 +17,7 @@
 mod beckon;
 mod gather;
 mod hover;
+mod jobs;
 mod mark;
 mod match_;
 mod search;
@@ -25,6 +26,7 @@ mod yield_;
 pub use beckon::BeckonStateUnit;
 pub use gather::GatherStateUnit;
 pub use hover::HoverDwell;
+pub use jobs::JobsStateUnit;
 pub use mark::MarkStateUnit;
 pub use match_::MatchStateUnit;
 pub use search::{SearchPipeline, SearchPipelineOptions};

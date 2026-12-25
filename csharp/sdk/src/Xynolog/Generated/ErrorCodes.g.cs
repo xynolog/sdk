@@ -12,7 +12,7 @@ public static class BusRequestErrorCode
     public const string Rejected = "bus.rejected";
     /// <summary>The bus stopped before a reply came: its client was disposed, or its transport closed.</summary>
     public const string Closed = "bus.closed";
-    /// <summary>The peer says the resource, or the annotation, it was asked for does not exist in its knowledge base.</summary>
+    /// <summary>The peer says that what it was asked for is not there: a resource, or an annotation, its knowledge base does not have, or a job the queue has no record of.</summary>
     public const string NotFound = "bus.not-found";
     /// <summary>THIS transport is not subscribed to the reply channel: a local misconfiguration, caught before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite end.</summary>
     public const string Unsubscribed = "bus.unsubscribed";

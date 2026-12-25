@@ -1,11 +1,11 @@
-//! Job: a job's lifecycle as it is announced, its status, the open jobs, a
+//! Job: a job's lifecycle as it is announced, its status, the queue's jobs, a
 //! job's cancellation, and, for a worker, the claiming of jobs. Creating a
 //! job is `mark.delegate` and `yield_.delegate`.
 
 use crate::bus::Typed;
 use crate::channels::{
-    JobCancelRequested, JobComplete, JobConclude, JobFail, JobListRequested, JobQueued,
-    JobReportProgress, JobStatusRequested,
+    JobAnnounce, JobCancelRequested, JobComplete, JobConclude, JobFail, JobListRequested,
+    JobQueued, JobReportProgress, JobStatusRequested,
 };
 use crate::claims::Claims;
 use crate::client::Links;
@@ -57,6 +57,13 @@ impl JobNamespace for Job {
     /// or the dispatcher's conclusion of a job whose worker went silent.
     fn conclude(&self) -> Typed<JobConclude, BusFrames> {
         self.links.own.stream::<JobConclude>()
+    }
+
+    /// Every `job:announce` from now on, of every job: each a job as the
+    /// queue has it after a change, or, with no `job`, the queue's letting go
+    /// of one.
+    fn announce(&self) -> Typed<JobAnnounce, BusFrames> {
+        self.links.own.stream::<JobAnnounce>()
     }
 
     /// The job as the queue holds it, in the state it is in. A `yield` job's
@@ -117,8 +124,10 @@ impl JobNamespace for Job {
         }
     }
 
-    /// One page of the knowledge base's open jobs, those pending or running,
-    /// or of one resource's, oldest first.
+    /// One page of the jobs the queue has, or of one resource's, oldest
+    /// first: the open ones, and each that ended, for as long as the queue
+    /// keeps it. A page begins `after` the `next` of the one before, and an
+    /// answer with no `next` is the last page, however many jobs it has.
     async fn list(&self, page: JobListRequest) -> Result<JobListResponse, XynologError> {
         let answer = self.links.request::<JobListRequested>(&page).await?;
         Ok(answer.response)

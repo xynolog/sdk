@@ -496,6 +496,9 @@ let run t =
     with
     | `Dropped ->
         begin_outage ();
+        (* The candidate may be open already, which ends the outage at once:
+           whoever waits for the state to change has a turn to see it first. *)
+        Fiber.yield ();
         settle t.timing.reconnect_ms candidate
     | `Ready -> (
         match Promise.await candidate.ready with

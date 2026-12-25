@@ -189,7 +189,7 @@ func TestAJobHeldOverTheDoubleIsInItsRepliesArrivalsTraceAndWhatIsDoneForItIsRec
 	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels})
 	defer transport.Close()
 	transport.QueueReply(bus.JobClaim.Request().Channel(), json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark",`+
-		`"userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},`+
+		`"userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},`+
 		`"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`))
 	client := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: xynolog.DefaultClientTiming()}).Client
 	defer client.Close()

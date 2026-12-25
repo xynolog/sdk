@@ -12,7 +12,7 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** A pending `mark` job, announced with its parameters as it was created. */
+/** What wakes workers for a pending `mark` job: its parameters as it was created. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

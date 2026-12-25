@@ -105,7 +105,7 @@ public class HttpTransport @JvmOverloads constructor(
     private val stream = Stream(this.baseUrl, http, token, refresher, clientId, channels, timing, hub, router, failureStream, scope, bookmarks, clock, random)
     private val holds = mutableMapOf<String, Int>()
 
-    override val state: Watched<ConnectionState> = Watched(stream.state) { it == ConnectionState.Closed }
+    override val state: Watched<ConnectionState> = stream.state
 
     init {
         stream.start()

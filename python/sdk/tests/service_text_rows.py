@@ -481,15 +481,9 @@ ROWS: Final[tuple[Row, ...]] = (
         filled=service_texts.dispatcher_messages_refusals_job_not_found(),
     ),
     Row(
-        function="dispatcher_messages_refusals_list_too_large",
-        table="dispatcher/messages.json",
-        place=("refusals", "9", "message"),
-        filled=service_texts.dispatcher_messages_refusals_list_too_large(bytes="{bytes}", max_body_bytes="{maxBodyBytes}"),
-    ),
-    Row(
         function="dispatcher_messages_refusals_list_not_sent",
         table="dispatcher/messages.json",
-        place=("refusals", "10", "message"),
+        place=("refusals", "9", "message"),
         filled=service_texts.dispatcher_messages_refusals_list_not_sent(why="{why}"),
     ),
     Row(

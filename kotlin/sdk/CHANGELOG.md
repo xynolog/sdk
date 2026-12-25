@@ -23,10 +23,21 @@ the coming release's, and gathers its changes as they land.
   a job whose worker went silent. A resource's scope carries the recorded
   cancellation, `Channels.JOB_CANCELLED`, whose event's payload is a
   `JobCancelledPayload`.
-- `client.job.list(page)`, and `listFuture` for Java: one page of a knowledge
-  base's open jobs, or of one resource's, oldest first (protocol#274). Its
-  `JobListRequest` states `offset`, and a `limit` of 1 to 200; neither has a
-  default. It gives a `JobListResponse`.
+- `JobsStateUnit`: every job of a knowledge base, or of one of its resources,
+  as one `JobsState` a program reads and watches: this client's own and
+  everyone else's, the open ones and each that ended in the last day
+  (protocol#290). It lists them each time the stream opens and takes each
+  change as the dispatcher announces it.
+- `client.job.list(page)`, and `listFuture` for Java: one page of the jobs a
+  knowledge base's queue has, or of one resource's, oldest first, the ended
+  among them (protocol#274 and protocol#290). Its `JobListRequest` states a
+  `limit`, 1 to 200, and the place the page begins `after`: the `next` of the
+  page before. It gives a `JobListResponse`; one with no `next` is the last.
+- `client.job.announce()`: every `job:announce`, a job as the queue has it
+  after a change, or the id of one the queue has let go of (protocol#290).
+- A job's `metadata` has a `revision`, which each change of the job raises, and
+  the `params` of a job of one annotation name it, as `annotationId`
+  (protocol#290).
 - Who asked for a cancellation, where the queue knows (protocol#273 and
   protocol#276): `cancelledBy` of a `JobCancelled`, a `CancelledJobConclusion`
   and a `JobCancelledPayload`, and `cancelRequestedBy` of a `JobRunning`. Null
@@ -156,11 +167,11 @@ the coming release's, and gathers its changes as they land.
   `jobId`, and those of `SpecificResource` take `selector` before `purpose`, so
   code that gives or takes a later member by position no longer compiles or
   reads another member.
-- **Breaking:** the interface `JobNamespace` has `conclude`, `list` and
-  `listFuture`, which a class that implements it must have too. `ChannelName`,
-  `UnscopedChannelName`, `ScopedChannelName` and `OperationName` have the new
-  channels, so a `when` over one that names every value without an `else` no
-  longer compiles.
+- **Breaking:** the interface `JobNamespace` has `announce`, `conclude`, `list`
+  and `listFuture`, which a class that implements it must have too.
+  `ChannelName`, `UnscopedChannelName`, `ScopedChannelName` and `OperationName`
+  have the new channels, so a `when` over one that names every value without an
+  `else` no longer compiles.
 - `mark.delegate` and `yield.delegate` follow `job:conclude` (protocol#273). A
   cancellation ends the delegation with `job.cancelled` when it is announced,
   not at the next ask for the job's status. The conclusion of a job whose
@@ -234,6 +245,13 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsGeneratorNotExecutor`,
   `archivistMessagesRefusalsMultiAgentAnnotation` and
   `archivistMessagesRefusalsMultiAgentCreate`.
+
+### Fixed
+
+- A reader of `HttpTransport.state` is told each time the stream opens again.
+  When a stream dropped while its replacement was opening, and the replacement
+  opened before the reader looked, the reader was told nothing. It is now told
+  `Open` again, without the states between.
 
 ## 0.8.4
 

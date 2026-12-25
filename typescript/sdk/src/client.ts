@@ -39,7 +39,7 @@ import { Frame } from './namespaces/frame';
 import { Job } from './namespaces/job';
 import { Auth } from './namespaces/auth';
 import { System } from './namespaces/system';
-import { ownBrowse } from './namespaces/owned';
+import { ownBrowse, ownTiming } from './namespaces/owned';
 import type {
   AuthNamespace,
   BeckonNamespace,
@@ -197,6 +197,7 @@ export class XynologClient {
     this.bus = new EventBus();
     this.transport.bridgeInto(this.bus);
     const { timing } = options;
+    ownTiming(this, timing);
     this.wire = new Bus(this.transport, timing);
 
     this.frame = new Frame(this.wire);

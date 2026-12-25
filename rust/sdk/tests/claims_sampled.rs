@@ -70,7 +70,8 @@ fn highlighting(id: &str) -> Value {
         "status": "running",
         "metadata": {
             "id": id, "type": "mark", "userId": "did:web:kb.example:users:u",
-            "created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1,
+            "created": "2026-01-01T00:00:00.000Z", "revision": 2, "retryCount": 0,
+            "maxRetries": 1,
         },
         "params": { "resourceId": "res-1", "motivation": "highlighting" },
         "startedAt": "2026-01-01T00:00:01.000Z",

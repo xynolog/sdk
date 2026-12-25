@@ -22,9 +22,21 @@ the coming release's, and gathers its changes as they land.
   an `api.CancelledJobConclusion`, or an `api.FailedJobConclusion` of a job
   whose worker went silent. A resource's scope carries the recorded
   cancellation, `job:cancelled`, an `api.JobCancelledPayload`.
-- `Job.List`: one page of a knowledge base's open jobs, or of one resource's,
-  oldest first (protocol#274). Its `api.JobListRequest` states `Offset` and
-  `Limit`, 1 to 200; neither has a default.
+- `state.JobsStateUnit`: every job of a knowledge base, or of one of its
+  resources, as one `api.JobsState` a program reads and watches: this client's
+  own and everyone else's, the open ones and each that ended in the last day
+  (protocol#290). It lists them each time the stream opens and takes each
+  change as the dispatcher announces it.
+- `Job.List`: one page of the jobs a knowledge base's queue has, or of one
+  resource's, oldest first, the ended among them (protocol#274 and
+  protocol#290). Its `api.JobListRequest` states a `Limit`, 1 to 200, and the
+  place the page begins `After`: the `Next` of the page before. A page with no
+  `Next` is the last.
+- `Job.Announce`: every `job:announce`, a job as the queue has it after a
+  change, or the id of one the queue has let go of (protocol#290).
+- A job's `Metadata` has a `Revision`, which each change of the job raises, and
+  the `Params` of a job of one annotation name it, as `AnnotationId`
+  (protocol#290).
 - Who asked for a cancellation, where the queue knows (protocol#273 and
   protocol#276): `CancelledBy` of an `api.JobCancelled`, an
   `api.CancelledJobConclusion` and an `api.JobCancelledPayload`, and
@@ -102,8 +114,8 @@ the coming release's, and gathers its changes as they land.
   its `CitationsDropped`, those the model wrote that were not (protocol#271). A
   worker that completes a `yield` job states both, and a completion without
   them is refused.
-- **Breaking:** the interface `JobNamespace` has `Conclude` and `List`, which a
-  type of a caller's own that implements it must have too.
+- **Breaking:** the interface `JobNamespace` has `Announce`, `Conclude` and
+  `List`, which a type of a caller's own that implements it must have too.
 - **Breaking:** a representation's `Rel` says only what it is for
   (protocol#277): `display`, what a client shows, which every resource has one
   of, `source`, what the display was made from, `thumbnail`, `preview`,

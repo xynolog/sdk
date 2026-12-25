@@ -531,7 +531,8 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         "status": "running",
         "metadata": {
             "id": "job-1", "type": "mark", "userId": "did:web:kb.example:users:u",
-            "created": "2026-01-01T00:00:00.000Z", "retryCount": 0, "maxRetries": 1,
+            "created": "2026-01-01T00:00:00.000Z", "revision": 2, "retryCount": 0,
+            "maxRetries": 1,
         },
         "params": { "resourceId": case.resource_id, "motivation": "highlighting" },
         "startedAt": "2026-01-01T00:00:01.000Z",

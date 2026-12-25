@@ -44,6 +44,7 @@ if TYPE_CHECKING:
         HealthResponse,
         Instrument,
         Job,
+        JobAnnouncement,
         JobCompleteCommand,
         JobConclusion,
         JobFailCommand,
@@ -278,8 +279,8 @@ class BeckonNamespace(Protocol):
 
 
 class JobNamespace(Protocol):
-    """Jobs: their lifecycle as it is announced, their status, the list of the open ones, their
-    cancellation, and, for a worker, the claiming of them.
+    """Jobs: their lifecycle as it is announced, their status, the list of those the queue has,
+    their cancellation, and, for a worker, the claiming of them.
     """
 
     def queued(self) -> Typed[JobQueuedEvent]: ...
@@ -291,6 +292,8 @@ class JobNamespace(Protocol):
     def fail(self) -> Typed[JobFailCommand]: ...
 
     def conclude(self) -> Typed[JobConclusion]: ...
+
+    def announce(self) -> Typed[JobAnnouncement]: ...
 
     async def status(self, job_id: JobId) -> Job: ...
 

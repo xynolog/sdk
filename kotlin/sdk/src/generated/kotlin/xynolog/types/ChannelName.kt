@@ -494,6 +494,9 @@ public enum class ChannelName(
     @SerialName("job:conclude")
     JobConclude("job:conclude"),
 
+    @SerialName("job:announce")
+    JobAnnounce("job:announce"),
+
     @SerialName("job:limits-requested")
     JobLimitsRequested("job:limits-requested"),
 

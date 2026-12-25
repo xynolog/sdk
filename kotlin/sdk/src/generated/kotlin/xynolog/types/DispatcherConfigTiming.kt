@@ -10,17 +10,17 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class DispatcherConfigTiming(
-    /** How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch. */
+    /** How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch. */
     public val tickMs: Long,
     /** How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead. */
     public val staleRunningMs: Long,
     /** How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message. */
     public val ackWaitMs: Long,
-    /** How long a concluded job is kept before it is deleted, and how long after its last write a job record that does not decode is. */
+    /** How long the queue keeps a job once it has ended, and a job record that does not decode after its last write. Past it no list and no status gives the job. */
     public val retentionMs: Long,
-    /** How often the jobs and records past `retentionMs` are deleted. */
+    /** How often the jobs and records past `retentionMs` are announced as let go of, and deleted. */
     public val retentionSweepMs: Long,
-    /** The least time between two progress writes for one job; reports closer together than this are not written. */
+    /** The least time between two progress writes for one job. A report that comes sooner waits, in place of any that waits already, and is written when this has passed. */
     public val progressWriteIntervalMs: Long,
     /** How long the dispatcher waits at boot for the broker before it exits, so that a restart policy can retry. */
     public val bootDeadlineMs: Long,

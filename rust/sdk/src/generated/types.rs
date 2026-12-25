@@ -1678,7 +1678,7 @@ pub struct ArchivistMessagesRefusalsItem {
     pub name: String,
     /// The operations it refuses: requests of definitions/tables/bus/registry.ml's operations that the Archivist answers. `{channel}` in the message is the one refused.
     pub operations: Vec<String>,
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// When it is written, and what fills each `{name}` of its text.
@@ -2505,7 +2505,7 @@ held!(BrowseClickEvent);
 /// The payload of `browse:directory-failed`: a CommandError that names the directory that could not be read.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseDirectoryFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -3844,6 +3844,8 @@ pub enum ChannelName {
     JobCancel,
     #[serde(rename = "job:conclude")]
     JobConclude,
+    #[serde(rename = "job:announce")]
+    JobAnnounce,
     #[serde(rename = "job:limits-requested")]
     JobLimitsRequested,
     #[serde(rename = "job:limits-result")]
@@ -4074,6 +4076,7 @@ impl ChannelName {
             ChannelName::JobCancelRequested => "job:cancel-requested",
             ChannelName::JobCancel => "job:cancel",
             ChannelName::JobConclude => "job:conclude",
+            ChannelName::JobAnnounce => "job:announce",
             ChannelName::JobLimitsRequested => "job:limits-requested",
             ChannelName::JobLimitsResult => "job:limits-result",
             ChannelName::JobLimitsFailed => "job:limits-failed",
@@ -5319,7 +5322,7 @@ impl CodespaceRootPlacement {
 /// Error response for failed bus commands. Replaces native Error objects on the EventBus so payloads are serializable and OpenAPI-typed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct CommandError {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -5343,7 +5346,7 @@ impl CommandError {
 schema!(CommandError);
 held!(CommandError);
 
-/// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+/// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -8426,7 +8429,7 @@ impl DispatcherConfigQueue {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherConfigTiming {
-    /// How often the queue re-announces pending jobs and sweeps for dead workers. The re-announcement is insurance against a lost wake-up, not dispatch.
+    /// How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch.
     #[serde(rename = "tickMs")]
     pub tick_ms: u64,
     /// How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead.
@@ -8435,13 +8438,13 @@ pub struct DispatcherConfigTiming {
     /// How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message.
     #[serde(rename = "ackWaitMs")]
     pub ack_wait_ms: u64,
-    /// How long a concluded job is kept before it is deleted, and how long after its last write a job record that does not decode is.
+    /// How long the queue keeps a job once it has ended, and a job record that does not decode after its last write. Past it no list and no status gives the job.
     #[serde(rename = "retentionMs")]
     pub retention_ms: u64,
-    /// How often the jobs and records past `retentionMs` are deleted.
+    /// How often the jobs and records past `retentionMs` are announced as let go of, and deleted.
     #[serde(rename = "retentionSweepMs")]
     pub retention_sweep_ms: u64,
-    /// The least time between two progress writes for one job; reports closer together than this are not written.
+    /// The least time between two progress writes for one job. A report that comes sooner waits, in place of any that waits already, and is written when this has passed.
     #[serde(rename = "progressWriteIntervalMs")]
     pub progress_write_interval_ms: u64,
     /// How long the dispatcher waits at boot for the broker before it exits, so that a restart policy can retry.
@@ -8547,7 +8550,7 @@ pub struct DispatcherMessagesRefusalsItem {
     pub name: String,
     /// The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the dispatcher answers.
     pub operation: String,
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// When it is written, and what fills each `{name}` of its text.
@@ -9011,7 +9014,7 @@ pub struct ErrorsCodesBusRequestCodesItem {
     pub code: String,
     /// Its documentation, in prose: what a generated type or member says of it.
     pub docs: String,
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wire: Option<CommandErrorCode>,
 }
@@ -10301,7 +10304,7 @@ held!(GatherAnnotationRequest);
 /// The payload of `gather:failed`: a CommandError that names the annotation whose context could not be gathered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -10385,7 +10388,7 @@ held!(GatherResourceComplete);
 /// The payload of `gather:resource-failed`: a CommandError that names the resource whose context could not be gathered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherResourceFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -10848,7 +10851,7 @@ impl GenerationJobParams {
 schema!(GenerationJobParams);
 held!(GenerationJobParams);
 
-/// What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what an announcement of the job carries.
+/// What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GenerationJobRequest {
     /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
@@ -12142,7 +12145,7 @@ impl JanusGraphConfigType {
     }
 }
 
-/// A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer (`job:status-result`, `job:list-result`), a `yield` job's params there without their `context`.
+/// A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer and an announcement tells (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's params there without their `context`.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum Job {
@@ -12256,6 +12259,35 @@ member!(Job::JobCancelled(JobCancelled));
 schema!(Job);
 held!(Job);
 
+/// How a job stands, which the dispatcher tells every client each time it has written a change of one: created, claimed, its progress recorded, asked to stop, put back to `pending`, or ended; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct JobAnnouncement {
+    /// The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// The job's id, its `metadata.id`.
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The job as `job:status-result` gives it: a `yield` job's params are without their `context`. Absent: the queue has let go of the job, and has it no longer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job: Option<Job>,
+}
+
+impl JobAnnouncement {
+    /// The `JobAnnouncement` that states these and nothing else.
+    pub fn new(job_id: JobId) -> Self {
+        Self {
+            _user_id: None,
+            job_id,
+            job: None,
+        }
+    }
+}
+
+schema!(JobAnnouncement);
+held!(JobAnnouncement);
+
 /// Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobAssignCommand {
@@ -12318,7 +12350,7 @@ pub struct JobAssignedPayload {
 schema!(JobAssignedPayload);
 held!(JobAssignedPayload);
 
-/// A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker announcing it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
+/// A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker saying it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobCancelCommand {
     /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
@@ -12540,7 +12572,7 @@ impl JobCheckpointCommand {
 schema!(JobCheckpointCommand);
 held!(JobCheckpointCommand);
 
-/// Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued announcement is a WAKE-UP, not a reservation: the claimed job may differ from the announced one, and two claims after one announcement both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
+/// Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued is a WAKE-UP, not a reservation: the claimed job may differ from the one it names, and two claims after one wake-up both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobClaimCommand {
     /// The jobs this claim takes. A job is handed over when it matches any one of them.
@@ -12755,7 +12787,7 @@ impl JobCompletedPayload {
 schema!(JobCompletedPayload);
 held!(JobCompletedPayload);
 
-/// What the dispatcher announces when it concludes a job itself, where no worker's `job:complete` or `job:fail` says so: a cancellation, or the dead-worker sweep's conclusion. It is emitted once the transition is written, reaches every client, and is recorded in the job's resource's stream, as `job:cancelled` or `job:failed`.
+/// What the dispatcher says when it concludes a job itself, where no worker's `job:complete` or `job:fail` says so: a cancellation, or the dead-worker sweep's conclusion. It is emitted once the transition is written, reaches every client, and is recorded in the job's resource's stream, as `job:cancelled` or `job:failed`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobConclusion {
@@ -13329,7 +13361,7 @@ impl PartialEq<&str> for JobId {
 schema!(JobId);
 held!(JobId);
 
-/// Asks for one page of the knowledge base's open jobs, those `pending` or `running`, oldest first.
+/// Asks for one page of the jobs the queue has, oldest first: the open ones, and each that ended, for as long as the queue keeps it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobListRequest {
@@ -13337,18 +13369,19 @@ pub struct JobListRequest {
     #[serde(rename = "resourceId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_id: Option<ResourceId>,
-    /// How many of the open jobs are passed over before the page begins.
-    pub offset: u64,
+    /// Where the page begins: with the first job after this place, the `next` of the page before. Absent: with the oldest job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<JobPosition>,
     /// The most jobs the page has.
     pub limit: u16,
 }
 
 impl JobListRequest {
     /// The `JobListRequest` that states these and nothing else.
-    pub fn new(offset: u64, limit: u16) -> Self {
+    pub fn new(limit: u16) -> Self {
         Self {
             resource_id: None,
-            offset,
+            after: None,
             limit,
         }
     }
@@ -13357,18 +13390,31 @@ impl JobListRequest {
 schema!(JobListRequest);
 held!(JobListRequest);
 
-/// One page of the knowledge base's open jobs.
+/// One page of the jobs the queue has.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobListResponse {
     /// The page: each job as `job:status-result` gives it, oldest `metadata.created` first, and by id among equals.
     pub jobs: Vec<Job>,
-    /// How many open jobs there were, of the resource the request names where it names one, when the page was read.
+    /// How many jobs the queue had, of the resource the request names where it names one, when the page was read.
     pub total: u64,
     /// The request's.
-    pub offset: u64,
-    /// The request's.
     pub limit: u16,
+    /// Where the next page begins, for its request's `after`: the place of the last job this page gives or passes over. Absent: no job comes after it. A page with a `next` may have fewer jobs than its `limit`, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<JobPosition>,
+}
+
+impl JobListResponse {
+    /// The `JobListResponse` that states these and nothing else.
+    pub fn new(jobs: Vec<Job>, total: u64, limit: u16) -> Self {
+        Self {
+            jobs,
+            total,
+            limit,
+            next: None,
+        }
+    }
 }
 
 schema!(JobListResponse);
@@ -13395,6 +13441,8 @@ pub struct JobMetadata {
     pub user_id: UserId,
     /// When the job was created, as an ISO 8601 timestamp.
     pub created: String,
+    /// How many times the job has been written: 1 when it is created, and one more at every write after. Of two copies of a job, the one with the higher revision is the later, whichever arrived last.
+    pub revision: u64,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
     /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
@@ -13417,6 +13465,7 @@ impl JobMetadata {
         r#type: JobType,
         user_id: UserId,
         created: impl Into<String>,
+        revision: u64,
         retry_count: u64,
         max_retries: u64,
     ) -> Self {
@@ -13425,6 +13474,7 @@ impl JobMetadata {
             r#type,
             user_id,
             created: created.into(),
+            revision,
             retry_count,
             max_retries,
             completed_units: None,
@@ -13436,11 +13486,15 @@ impl JobMetadata {
 schema!(JobMetadata);
 held!(JobMetadata);
 
-/// A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
+/// A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobParams {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
+    /// The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every `mark` job.
+    #[serde(rename = "annotationId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_id: Option<AnnotationId>,
     /// The tag schema a tagging job's `schemaId` names, as the knowledge base registered it when the job was created. On a tagging job, and on no other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schema: Option<TagSchema>,
@@ -13454,6 +13508,7 @@ impl JobParams {
     pub fn new(resource_id: ResourceId) -> Self {
         Self {
             resource_id,
+            annotation_id: None,
             schema: None,
             rest: serde_json::Map::new(),
         }
@@ -13519,6 +13574,19 @@ pub struct JobPollOptions {
 
 schema!(JobPollOptions);
 held!(JobPollOptions);
+
+/// A place in the order jobs are listed in, just after one job: oldest `metadata.created` first, and by id among equals. It stays where it is whatever becomes of that job.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobPosition {
+    /// The job's `metadata.created`.
+    pub created: String,
+    /// The job's `metadata.id`.
+    pub id: JobId,
+}
+
+schema!(JobPosition);
+held!(JobPosition);
 
 /// Progress report from a running job. The required field is `percentage`; `message` carries the coded phase and the rest are optional job-shape fields. This is the single progress shape for every job type — annotation workers and generation alike. Terminality is signalled on `job:complete` / `job:fail`, not here. A flow that iterates a user-chosen list (entity types for references, categories for tags) reports its position as one `current`/`processed`/`total` triple, the same shape for both, so a client never needs to know which flow it is drawing.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -14240,7 +14308,7 @@ impl JobProgressRequestParamsItemLabel {
     }
 }
 
-/// A pending job, announced when it is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is a wake-up and not an offer of this job: a claim is answered with the next pending job it matches.
+/// What wakes workers for a pending job: sent when the job is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is no offer of this job: a claim is answered with the next pending job it matches.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobQueuedEvent {
@@ -14563,7 +14631,7 @@ pub struct JobStatusRequest {
 schema!(JobStatusRequest);
 held!(JobStatusRequest);
 
-/// The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`, as an announcement gives them.
+/// The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobStatusResult {
     pub response: Job,
@@ -14730,6 +14798,28 @@ pub struct JobsBudgetsBudgetsItem {
     /// How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
+}
+
+/// The jobs of a knowledge base, or of one of its resources, as a client that follows them all knows them: every job the queue has, the open ones and each that ended, for as long as the queue keeps it.
+#[derive(Debug, Clone)]
+pub struct JobsState {
+    /// The jobs, whoever asked for them: oldest `metadata.created` first, and by id among equals.
+    pub jobs: Vec<Job>,
+    /// Whether the jobs have been listed yet. Until they have, `jobs` holds only what the client has learned of so far, and says nothing of the rest. True once a first listing is whole, and from then on.
+    pub is_listed: bool,
+    /// Why the client last failed to list the jobs: the SDK's own error. `jobs` may be out of date meanwhile. Absent once a listing is whole.
+    pub failure: Option<std::sync::Arc<dyn std::error::Error + Send + Sync>>,
+}
+
+impl JobsState {
+    /// The `JobsState` that states these and nothing else.
+    pub fn new(jobs: Vec<Job>, is_listed: bool) -> Self {
+        Self {
+            jobs,
+            is_listed,
+            failure: None,
+        }
+    }
 }
 
 /// definitions/tables/jobs/storage.ml: where the job queue keeps its state on the broker.
@@ -17051,7 +17141,7 @@ member!(MarkJobParams::TaggingJobParams(TaggingJobParams));
 schema!(MarkJobParams);
 held!(MarkJobParams);
 
-/// A pending `mark` job, announced with its parameters as it was created.
+/// What wakes workers for a pending `mark` job: its parameters as it was created.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct MarkJobQueuedEvent {
     #[serde(rename = "jobId")]
@@ -17410,7 +17500,7 @@ held!(MatchResourcesResult);
 /// The payload of `match:search-failed`: a CommandError that names the reference whose candidates could not be searched for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MatchSearchFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named, a resource or an annotation on one, is not in this knowledge base as the Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -24575,7 +24665,7 @@ pub struct StatusSnapshotResult {
 schema!(StatusSnapshotResult);
 held!(StatusSnapshotResult);
 
-/// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the state directory. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
+/// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StorageUriEntry {
@@ -25787,6 +25877,8 @@ pub enum UnscopedChannelName {
     JobCancel,
     #[serde(rename = "job:conclude")]
     JobConclude,
+    #[serde(rename = "job:announce")]
+    JobAnnounce,
     #[serde(rename = "job:limits-requested")]
     JobLimitsRequested,
     #[serde(rename = "job:limits-result")]
@@ -26009,6 +26101,7 @@ impl UnscopedChannelName {
             UnscopedChannelName::JobCancelRequested => "job:cancel-requested",
             UnscopedChannelName::JobCancel => "job:cancel",
             UnscopedChannelName::JobConclude => "job:conclude",
+            UnscopedChannelName::JobAnnounce => "job:announce",
             UnscopedChannelName::JobLimitsRequested => "job:limits-requested",
             UnscopedChannelName::JobLimitsResult => "job:limits-result",
             UnscopedChannelName::JobLimitsFailed => "job:limits-failed",
@@ -27717,7 +27810,7 @@ impl YieldJobFilterJobType {
     }
 }
 
-/// A pending `yield` job, announced with what it is asked to make and without its `context`.
+/// What wakes workers for a pending `yield` job: what it is asked to make, without its `context`.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct YieldJobQueuedEvent {
     #[serde(rename = "jobId")]

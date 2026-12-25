@@ -39,7 +39,8 @@ type ClientTiming struct {
 	JobSilence time.Duration
 	// JobStatusPoll is jobStatusPollMs: How often a client asks for the status
 	// of a job that has been silent for `jobSilenceMs`, until the job says
-	// something or its status is an end.
+	// something or its status is an end; and how long one that follows every job
+	// waits to list them again, when a listing failed that may yet succeed.
 	JobStatusPoll time.Duration
 }
 

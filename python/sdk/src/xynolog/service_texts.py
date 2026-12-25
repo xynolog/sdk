@@ -80,7 +80,6 @@ __all__ = [
     "dispatcher_messages_refusals_claim_without_user",
     "dispatcher_messages_refusals_cancel_without_user",
     "dispatcher_messages_refusals_job_not_found",
-    "dispatcher_messages_refusals_list_too_large",
     "dispatcher_messages_refusals_list_not_sent",
     "dispatcher_messages_errors_presumed_dead",
     "gateway_media_token_claims_iss",
@@ -832,10 +831,10 @@ def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
 
 def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     """A `representation` part's `storageUri` where another file is, by whatever name of the place:
-    the storage-uri index has an entry for it; the working tree has something there that is not
-    a file of these bytes, or a file or a link to nothing where one of its directories would be;
-    or another file of the same upload is to be there, inside it or around it. `{uri}` is the
-    URI. protocol/specs/src/archivist/messages.json, /http/26/error.
+    the storage-uri index has an entry for it, or the working tree has something there that is
+    not a file of these bytes, or a file or a link to nothing where one of its directories would
+    be. Another file of the same upload that is to be there, inside it or around it, is such a
+    file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -850,10 +849,9 @@ def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str
 
 def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     """A `storageUri` where another file is, by whatever name of the place: the storage-uri index
-    has an entry for it; the working tree has something there that is not a file of these bytes,
-    or a file or a link to nothing where one of its directories would be; or another file of the
-    same upload is to be there, inside it or around it. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/28/error.
+    has an entry for it, or the working tree has something there that is not a file of these
+    bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the
+    URI. protocol/specs/src/archivist/messages.json, /http/28/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -930,25 +928,16 @@ def dispatcher_messages_refusals_cancel_without_user() -> str:
 
 
 def dispatcher_messages_refusals_job_not_found() -> str:
-    """A `job:status-requested` naming a job the queue holds no record of: never created, or
-    deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
+    """A `job:status-requested` naming a job the queue holds no record of, never created or deleted
+    by retention, or one it keeps no longer and has yet to delete.
+    protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
     """
     return "Job not found"
 
 
-def dispatcher_messages_refusals_list_too_large(*, bytes: str, max_body_bytes: str) -> str:
-    """A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is
-    its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes`
-    in the gateway's API. A smaller `limit` asks for less.
-    protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
-    """
-    return "The page could not be sent: it is " + bytes + " bytes, and a bus message may be " + max_body_bytes + ". Ask for fewer jobs"
-
-
 def dispatcher_messages_refusals_list_not_sent(*, why: str) -> str:
-    """Any other page that cannot be sent, as one within that size whose frame is not, once the
-    transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json,
-    /refusals/10/message.
+    """A page of a `job:list-requested` that could not be sent, once the transport gives up:
+    `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
     """
     return "The page could not be sent: " + why
 

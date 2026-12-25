@@ -518,6 +518,8 @@ let rec type_ b t =
       let head = tok b (name n) in
       let clause = generic_arguments b args in
       span head clause Other
+  (* Swift before 6.4 refuses [any Error?]. *)
+  | Optional (Any _ as t) -> type_ b (Optional (Tuple_of [ t ]))
   | Optional t ->
       let inner = type_ b t in
       span inner.first (tok b "?") Other

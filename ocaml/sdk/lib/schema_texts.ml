@@ -236,11 +236,10 @@ let gateway_openapi =
    for one range of them (contract/TRANSPORT-HTTP.md \194\167 A range of a \
    resource's bytes).\\n\\nThe resource's JSON-LD description (descriptor + \
    annotations) lives at GET /resources/{id}/jsonld; every content response \
-   advertises it via a `Link: rel=\\\"describedby\\\"` header.\\n\\nResponses \
-   carry `Cache-Control: private, max-age=31536000, immutable`: `private` \
-   because this route is bearer-authenticated. So a cache may go on answering \
-   with the bytes it holds after the resource is given new content. A reader \
-   that must have the new bytes names their \
+   advertises it via a `Link: rel=\\\"describedby\\\"` header.\\n\\nThe \
+   reader's own cache may go on answering with the bytes it holds after the \
+   resource is given new content. A reader that must have the new bytes names \
+   their \
    `checksum`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it. Absent, the display. One that is no representation's, \
@@ -261,10 +260,12 @@ let gateway_openapi =
    recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
    rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
    where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
-   be kept for a year and not asked for again; `private` because this route is \
-   bearer-authenticated and a shared cache must not serve it to anyone \
-   else.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
+   reader's own cache may keep the bytes for a year and not ask for them \
+   again. `private`: no shared cache may keep them, since it answers other \
+   people too, and would give them the bytes once the credential has expired, \
+   or with no credential at \
+   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
    max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
    for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
@@ -274,10 +275,12 @@ let gateway_openapi =
    others.\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
    rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
    where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
-   be kept for a year and not asked for again; `private` because this route is \
-   bearer-authenticated and a shared cache must not serve it to anyone \
-   else.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
+   reader's own cache may keep the bytes for a year and not ask for them \
+   again. `private`: no shared cache may keep them, since it answers other \
+   people too, and would give them the bytes once the credential has expired, \
+   or with no credential at \
+   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
    max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
    for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
@@ -381,10 +384,7 @@ let gateway_openapi =
    Content-Type, Accept never read. Exists only as the auth affordance for \
    `<img>`, media players, PDF.js and download links, which are given an \
    address and nothing else: the `?token=` media token rides along \
-   automatically.\\n\\nResponses carry `Cache-Control: public, \
-   max-age=31536000, immutable` \226\128\148 `public` is safe here, unlike the \
-   bearer-authenticated main route, because the `?token=` is part of the cache \
-   key.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   automatically.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it. Absent, the display. One that is no representation's, \
    or no checksum, names \
@@ -404,10 +404,12 @@ let gateway_openapi =
    recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
    rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
    where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
-   be kept for a year and not asked for again; `public` is safe because the \
-   `?token=` is part of the cache \
-   key.\",\"schema\":{\"type\":\"string\",\"enum\":[\"public, \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
+   reader's own cache may keep the bytes for a year and not ask for them \
+   again. `private`: no shared cache may keep them, since it answers other \
+   people too, and would give them the bytes once the credential has expired, \
+   or with no credential at \
+   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
    max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
    for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
@@ -417,10 +419,12 @@ let gateway_openapi =
    others.\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
    rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
    where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
-   be kept for a year and not asked for again; `public` is safe because the \
-   `?token=` is part of the cache \
-   key.\",\"schema\":{\"type\":\"string\",\"enum\":[\"public, \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
+   reader's own cache may keep the bytes for a year and not ask for them \
+   again. `private`: no shared cache may keep them, since it answers other \
+   people too, and would give them the bytes once the credential has expired, \
+   or with no credential at \
+   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
    max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
    for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
@@ -1008,23 +1012,24 @@ let gateway_openapi =
    command was sent on has no subscriber, i.e. the service that answers it has \
    not connected yet. Transient by nature (a peer still starting), which is \
    what distinguishes it from a refusal: retrying is the correct response. \
-   `not-found` \226\128\148 what this command named, a resource or an \
-   annotation on one, is not in this knowledge base as the Archivist holds it. \
-   A verdict, not a symptom, so unlike `peer-unavailable` retrying is \
-   pointless. Of `browse:resource-requested` it is never the answer of a view \
-   that is missing or behind, so a consumer may act destructively on that one \
-   (the SDK deletes a restored tab). Absence is not denial: a future 'exists, \
-   but not for you' must travel as its own code, never as this one. \
-   `unauthorized` \226\128\148 that code: the caller is authenticated but not \
-   permitted to do what it asked. A verdict about the CALLER, not the \
-   resource, so retrying under the same credential cannot succeed and a \
-   consumer must never spin on it; emitted by `job:claim` for a caller whose \
-   token carries no worker role. `none-pending` \226\128\148 a declined claim, \
-   not an error: the queue holds no pending job of the requested types. \
-   Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to \
-   do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal \
-   carrying neither is unclassified \226\128\148 a malformed record or a \
-   missing injection \226\128\148 and a consumer treats it as 'log it, assume \
+   `not-found` \226\128\148 what this command named is not here: a resource, \
+   or an annotation on one, that this knowledge base as the Archivist holds it \
+   does not have, or a job the queue has no record of. A verdict, not a \
+   symptom, so unlike `peer-unavailable` retrying is pointless. Of \
+   `browse:resource-requested` it is never the answer of a view that is \
+   missing or behind, so a consumer may act destructively on that one (the SDK \
+   deletes a restored tab). Absence is not denial: a future 'exists, but not \
+   for you' must travel as its own code, never as this one. `unauthorized` \
+   \226\128\148 that code: the caller is authenticated but not permitted to do \
+   what it asked. A verdict about the CALLER, not the resource, so retrying \
+   under the same credential cannot succeed and a consumer must never spin on \
+   it; emitted by `job:claim` for a caller whose token carries no worker role. \
+   `none-pending` \226\128\148 a declined claim, not an error: the queue holds \
+   no pending job of the requested types. Nothing went wrong; the one code a \
+   consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by \
+   `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor \
+   `none-pending` is unclassified \226\128\148 a malformed record or a missing \
+   injection \226\128\148 and a consumer treats it as 'log it, assume \
    nothing'.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"unauthorized\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
    error \
    message\",\"type\":\"string\"},\"details\":{\"description\":\"Optional \
@@ -1476,9 +1481,9 @@ let gateway_openapi =
    Under `cite`, the ids its embedding carries are the only valid citation \
    targets.\"}},\"required\":[\"context\"]}]},\"GenerationJobRequest\":{\"description\":\"What \
    a `yield` job is asked to make: every parameter of GenerationJobParams but \
-   its `context`, the input the resource is made from. It is what an \
-   announcement of the job \
-   carries.\",\"type\":\"object\",\"properties\":{\"title\":{\"description\":\"Title \
+   its `context`, the input the resource is made from. It is what `job:queued` \
+   carries of the job's \
+   parameters.\",\"type\":\"object\",\"properties\":{\"title\":{\"description\":\"Title \
    of the generated resource. Not empty: the gateway refuses a `job:create` \
    whose title \
    is.\",\"type\":\"string\",\"minLength\":1},\"storageUri\":{\"description\":\"Storage \
@@ -1677,9 +1682,26 @@ let gateway_openapi =
    job as the dispatcher holds it. Its `status` decides which timestamps and \
    outcome fields it carries. It is what the queue stores, inside a JobRecord, \
    what a claim returns (`job:claimed`, always `running`), and what a status \
-   and a list answer (`job:status-result`, `job:list-result`), a `yield` job's \
-   params there without their \
-   `context`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobPending\"},{\"$ref\":\"#/components/schemas/JobRunning\"},{\"$ref\":\"#/components/schemas/JobComplete\"},{\"$ref\":\"#/components/schemas/JobFailed\"},{\"$ref\":\"#/components/schemas/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/components/schemas/JobPending\",\"running\":\"#/components/schemas/JobRunning\",\"complete\":\"#/components/schemas/JobComplete\",\"failed\":\"#/components/schemas/JobFailed\",\"cancelled\":\"#/components/schemas/JobCancelled\"}}},\"JobAssignCommand\":{\"description\":\"Bus \
+   and a list answer and an announcement tells (`job:status-result`, \
+   `job:list-result`, `job:announce`), a `yield` job's params there without \
+   their \
+   `context`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobPending\"},{\"$ref\":\"#/components/schemas/JobRunning\"},{\"$ref\":\"#/components/schemas/JobComplete\"},{\"$ref\":\"#/components/schemas/JobFailed\"},{\"$ref\":\"#/components/schemas/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/components/schemas/JobPending\",\"running\":\"#/components/schemas/JobRunning\",\"complete\":\"#/components/schemas/JobComplete\",\"failed\":\"#/components/schemas/JobFailed\",\"cancelled\":\"#/components/schemas/JobCancelled\"}}},\"JobAnnouncement\":{\"description\":\"How \
+   a job stands, which the dispatcher tells every client each time it has \
+   written a change of one: created, claimed, its progress recorded, asked to \
+   stop, put back to `pending`, or ended; and when the queue lets go of one. \
+   It says what a status would. One may be said more than once, and two that \
+   carry a job may arrive in either order: the one whose job has the higher \
+   `metadata.revision` is the later. That the queue has let go of a job is the \
+   last said of \
+   it.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
+   set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job's id, its \
+   `metadata.id`.\"},\"job\":{\"$ref\":\"#/components/schemas/Job\",\"description\":\"The \
+   job as `job:status-result` gives it: a `yield` job's params are without \
+   their `context`. Absent: the queue has let go of the job, and has it no \
+   longer.\"}},\"required\":[\"jobId\"]},\"JobAssignCommand\":{\"description\":\"Bus \
    command the dispatcher emits, under its own service identity, immediately \
    after it accepts a job:claim \226\128\148 the correlated job:claimed reply \
    is unchanged. The Stower persists it as job:assigned. It is the one fact \
@@ -1720,7 +1742,7 @@ let gateway_openapi =
    worker's settling of a running job it holds whose work it has stopped for a \
    cancellation \226\128\148 the queue moves the job to cancelled/. Distinct \
    from JobCancelRequest (the client\226\134\146worker REQUEST to stop): this \
-   is the worker announcing it did, so the running job is never yanked to \
+   is the worker saying it did, so the running job is never yanked to \
    cancelled/ out from under a live worker (the roach-motel \
    race).\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -1791,11 +1813,11 @@ let gateway_openapi =
    unit, finished or not: a stale snapshot must never move a cursor \
    backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"jobId\",\"completedUnits\"]},\"JobClaimCommand\":{\"description\":\"Claim \
    the NEXT pending job that matches one of `accepts` (atomic: pending \
-   \226\134\146 running). A job:queued announcement is a WAKE-UP, not a \
-   reservation: the claimed job may differ from the announced one, and two \
-   claims after one announcement both succeed on different jobs instead of \
-   racing for one. job:claimed carries the claimed job; job:claim-failed \
-   reports that nothing matching is \
+   \226\134\146 running). A job:queued is a WAKE-UP, not a reservation: the \
+   claimed job may differ from the one it names, and two claims after one \
+   wake-up both succeed on different jobs instead of racing for one. \
+   job:claimed carries the claimed job; job:claim-failed reports that nothing \
+   matching is \
    pending.\",\"type\":\"object\",\"properties\":{\"accepts\":{\"description\":\"The \
    jobs this claim takes. A job is handed over when it matches any one of \
    them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobFilter\"},\"minItems\":1},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
@@ -1840,7 +1862,7 @@ let gateway_openapi =
    generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
    object for \
    extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
-   the dispatcher announces when it concludes a job itself, where no worker's \
+   the dispatcher says when it concludes a job itself, where no worker's \
    `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
    sweep's conclusion. It is emitted once the transition is written, reaches \
    every client, and is recorded in the job's resource's stream, as \
@@ -1951,25 +1973,29 @@ let gateway_openapi =
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
    rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobListRequest\":{\"description\":\"Asks \
-   for one page of the knowledge base's open jobs, those `pending` or \
-   `running`, oldest \
-   first.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Only \
+   for one page of the jobs the queue has, oldest first: the open ones, and \
+   each that ended, for as long as the queue keeps \
+   it.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Only \
    the jobs asked for of this resource, their `params.resourceId`. Absent: the \
-   whole knowledge base's.\"},\"offset\":{\"description\":\"How many of the \
-   open jobs are passed over before the page \
-   begins.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
-   most jobs the page \
-   has.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResponse\":{\"description\":\"One \
-   page of the knowledge base's open \
-   jobs.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
+   whole knowledge \
+   base's.\"},\"after\":{\"$ref\":\"#/components/schemas/JobPosition\",\"description\":\"Where \
+   the page begins: with the first job after this place, the `next` of the \
+   page before. Absent: with the oldest \
+   job.\"},\"limit\":{\"description\":\"The most jobs the page \
+   has.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"limit\"],\"additionalProperties\":false},\"JobListResponse\":{\"description\":\"One \
+   page of the jobs the queue \
+   has.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
    page: each job as `job:status-result` gives it, oldest `metadata.created` \
    first, and by id among \
    equals.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Job\"}},\"total\":{\"description\":\"How \
-   many open jobs there were, of the resource the request names where it names \
+   many jobs the queue had, of the resource the request names where it names \
    one, when the page was \
-   read.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"The \
-   request's.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
-   request's.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"jobs\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
+   read.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   request's.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"next\":{\"$ref\":\"#/components/schemas/JobPosition\",\"description\":\"Where \
+   the next page begins, for its request's `after`: the place of the last job \
+   this page gives or passes over. Absent: no job comes after it. A page with \
+   a `next` may have fewer jobs than its `limit`, or \
+   none.\"}},\"required\":[\"jobs\",\"total\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
    reply to \
    `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobListResponse\"}},\"required\":[\"response\"]},\"JobMetadata\":{\"description\":\"What \
    the dispatcher records about a job beside its parameters. `completedUnits` \
@@ -1982,8 +2008,11 @@ let gateway_openapi =
    dashes.\"},\"type\":{\"$ref\":\"#/components/schemas/JobType\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
    DID of the principal whose `job:create` created the \
    job.\"},\"created\":{\"description\":\"When the job was created, as an ISO \
-   8601 \
-   timestamp.\",\"type\":\"string\"},\"retryCount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxRetries\":{\"description\":\"How \
+   8601 timestamp.\",\"type\":\"string\"},\"revision\":{\"description\":\"How \
+   many times the job has been written: 1 when it is created, and one more at \
+   every write after. Of two copies of a job, the one with the higher revision \
+   is the later, whichever arrived \
+   last.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retryCount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxRetries\":{\"description\":\"How \
    many transient failures the queue retries: 0 for generation, whose re-run \
    produces different content; 1 for every other \
    type.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completedUnits\":{\"description\":\"The \
@@ -1991,19 +2020,32 @@ let gateway_openapi =
    set.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
    furthest each unit begun got, keyed by unit, with what it had counted \
    there. A finished unit keeps its cursor: where it ended, and its final \
-   counts.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"id\",\"type\",\"userId\",\"created\",\"retryCount\",\"maxRetries\"],\"additionalProperties\":false},\"JobParams\":{\"description\":\"A \
+   counts.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"id\",\"type\",\"userId\",\"created\",\"revision\",\"retryCount\",\"maxRetries\"],\"additionalProperties\":false},\"JobParams\":{\"description\":\"A \
    job's parameters as the Dispatcher holds them: the `params` of its \
    `job:create`, and what the Dispatcher adds. It adds `resourceId`, the \
    resource the job is about: a `mark` job's own, and for a `yield` job the \
-   one its context focuses on. For a tagging job it adds `schema`, the tag \
-   schema its `schemaId` names, so that whoever holds the job needs no \
-   registry. Nothing the caller sent is changed or \
-   removed.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\",\"description\":\"The \
+   one its context focuses on. For a `yield` job whose context focuses on an \
+   annotation it adds `annotationId`, that annotation's id. For a tagging job \
+   it adds `schema`, the tag schema its `schemaId` names, so that whoever \
+   holds the job needs no registry. Nothing the caller sent is changed or \
+   removed.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation a `yield` job's context focuses on: the reference the resource \
+   is generated for. Absent when the context focuses on a resource, and from \
+   every `mark` \
+   job.\"},\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\",\"description\":\"The \
    tag schema a tagging job's `schemaId` names, as the knowledge base \
    registered it when the job was created. On a tagging job, and on no \
    other.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":true},\"JobPending\":{\"description\":\"A \
    job waiting for a worker to claim \
-   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobProgress\":{\"description\":\"Progress \
+   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobPosition\":{\"description\":\"A \
+   place in the order jobs are listed in, just after one job: oldest \
+   `metadata.created` first, and by id among equals. It stays where it is \
+   whatever becomes of that \
+   job.\",\"type\":\"object\",\"properties\":{\"created\":{\"description\":\"The \
+   job's \
+   `metadata.created`.\",\"type\":\"string\"},\"id\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job's \
+   `metadata.id`.\"}},\"required\":[\"created\",\"id\"],\"additionalProperties\":false},\"JobProgress\":{\"description\":\"Progress \
    report from a running job. The required field is `percentage`; `message` \
    carries the coded phase and the rest are optional job-shape fields. This is \
    the single progress shape for every job type \226\128\148 annotation \
@@ -2131,11 +2173,11 @@ let gateway_openapi =
    makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means \
    adding a named variant here and copy in every client, gated by the \
    locale-completeness \
-   check.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobProgressLoading\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzing\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzingTags\"},{\"$ref\":\"#/components/schemas/JobProgressGeneratingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteGenerated\"},{\"$ref\":\"#/components/schemas/JobProgressDetectingEntities\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/components/schemas/JobProgressLoading\",\"analyzing\":\"#/components/schemas/JobProgressAnalyzing\",\"analyzing-tags\":\"#/components/schemas/JobProgressAnalyzingTags\",\"generating-resource\":\"#/components/schemas/JobProgressGeneratingResource\",\"creating-resource\":\"#/components/schemas/JobProgressCreatingResource\",\"complete-generated\":\"#/components/schemas/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/components/schemas/JobProgressDetectingEntities\",\"creating-annotations\":\"#/components/schemas/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/components/schemas/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/components/schemas/JobProgressCompleteCreated\"}}},\"JobQueuedEvent\":{\"description\":\"A \
-   pending job, announced when it is created and again at each tick while it \
-   waits. It carries the job description less the job's input, so that a party \
-   deciding whether to claim reads here what its claim would be matched \
-   against. It is a wake-up and not an offer of this job: a claim is answered \
+   check.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobProgressLoading\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzing\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzingTags\"},{\"$ref\":\"#/components/schemas/JobProgressGeneratingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteGenerated\"},{\"$ref\":\"#/components/schemas/JobProgressDetectingEntities\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/components/schemas/JobProgressLoading\",\"analyzing\":\"#/components/schemas/JobProgressAnalyzing\",\"analyzing-tags\":\"#/components/schemas/JobProgressAnalyzingTags\",\"generating-resource\":\"#/components/schemas/JobProgressGeneratingResource\",\"creating-resource\":\"#/components/schemas/JobProgressCreatingResource\",\"complete-generated\":\"#/components/schemas/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/components/schemas/JobProgressDetectingEntities\",\"creating-annotations\":\"#/components/schemas/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/components/schemas/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/components/schemas/JobProgressCompleteCreated\"}}},\"JobQueuedEvent\":{\"description\":\"What \
+   wakes workers for a pending job: sent when the job is created and again at \
+   each tick while it waits. It carries the job description less the job's \
+   input, so that a party deciding whether to claim reads here what its claim \
+   would be matched against. It is no offer of this job: a claim is answered \
    with the next pending job it \
    matches.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobQueuedEvent\"},{\"$ref\":\"#/components/schemas/YieldJobQueuedEvent\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobQueuedEvent\",\"yield\":\"#/components/schemas/YieldJobQueuedEvent\"}}},\"JobRecord\":{\"description\":\"One \
    job as the queue stores it: the job, and when it last showed life. The \
@@ -2202,9 +2244,8 @@ let gateway_openapi =
    to check the status of a \
    job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
    reply to `job:status-requested`: the job as the queue holds it, but that a \
-   `yield` job's params are given without their `context`, as an announcement \
-   gives \
-   them.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
+   `yield` job's params are given without their \
+   `context`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
    running job's progress as the dispatcher stores it: the last JobProgress \
    its worker reported with `job:report-progress`, or an empty object before \
    the first \
@@ -2493,8 +2534,8 @@ let gateway_openapi =
    parameters of a `mark` job, told apart by `motivation`. Each motivation \
    takes its own parameters and no others: a parameter a job does not take is \
    refused where the job is \
-   created.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/HighlightingJobParams\"},{\"$ref\":\"#/components/schemas/CommentingJobParams\"},{\"$ref\":\"#/components/schemas/AssessingJobParams\"},{\"$ref\":\"#/components/schemas/LinkingJobParams\"},{\"$ref\":\"#/components/schemas/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/components/schemas/HighlightingJobParams\",\"commenting\":\"#/components/schemas/CommentingJobParams\",\"assessing\":\"#/components/schemas/AssessingJobParams\",\"linking\":\"#/components/schemas/LinkingJobParams\",\"tagging\":\"#/components/schemas/TaggingJobParams\"}}},\"MarkJobQueuedEvent\":{\"description\":\"A \
-   pending `mark` job, announced with its parameters as it was \
+   created.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/HighlightingJobParams\"},{\"$ref\":\"#/components/schemas/CommentingJobParams\"},{\"$ref\":\"#/components/schemas/AssessingJobParams\"},{\"$ref\":\"#/components/schemas/LinkingJobParams\"},{\"$ref\":\"#/components/schemas/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/components/schemas/HighlightingJobParams\",\"commenting\":\"#/components/schemas/CommentingJobParams\",\"assessing\":\"#/components/schemas/AssessingJobParams\",\"linking\":\"#/components/schemas/LinkingJobParams\",\"tagging\":\"#/components/schemas/TaggingJobParams\"}}},\"MarkJobQueuedEvent\":{\"description\":\"What \
+   wakes workers for a pending `mark` job: its parameters as it was \
    created.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource the job is \
    about.\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
@@ -3105,10 +3146,11 @@ let gateway_openapi =
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
-   `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the \
-   state directory. It answers which resource holds the file at a place in the \
-   working tree, as its display or as another of its representations. Written \
-   as JSON indented by two spaces, `uri` \
+   `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, \
+   where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It \
+   answers which resource holds the file at a place in the working tree, as \
+   its display or as another of its representations. Written as JSON indented \
+   by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
    one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
@@ -3417,8 +3459,8 @@ let gateway_openapi =
    in the document, or a source the claim had named already. 0 when the job \
    did not ask for \
    `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
-   jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"A \
-   pending `yield` job, announced with what it is asked to make and without \
+   jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"What \
+   wakes workers for a pending `yield` job: what it is asked to make, without \
    its \
    `context`.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource the job is \
@@ -3577,9 +3619,9 @@ let archivist_openapi =
    read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/resources\":{\"post\":{\"operationId\":\"storeResource\",\"summary\":\"Store \
    an upload and record the resource\",\"description\":\"The gateway's `POST \
    /resources`, forwarded untouched, with the principal the gateway verified. \
-   The Archivist stores the bytes at `storageUri`, outside git, and records \
-   the resource \226\128\148 as a clone of the token's source when the upload \
-   carries `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
+   The Archivist stores the bytes at `storageUri` and records the resource \
+   \226\128\148 as a clone of the token's source when the upload carries \
+   `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
    `representation` part is stored before the resource is recorded, and \
    recorded after it, by the rules `POST /resources/{id}/representations` adds \
    a file by. One that is refused, or cannot be stored, refuses the upload \
@@ -5099,23 +5141,24 @@ let service_schemas =
    command was sent on has no subscriber, i.e. the service that answers it has \
    not connected yet. Transient by nature (a peer still starting), which is \
    what distinguishes it from a refusal: retrying is the correct response. \
-   `not-found` \226\128\148 what this command named, a resource or an \
-   annotation on one, is not in this knowledge base as the Archivist holds it. \
-   A verdict, not a symptom, so unlike `peer-unavailable` retrying is \
-   pointless. Of `browse:resource-requested` it is never the answer of a view \
-   that is missing or behind, so a consumer may act destructively on that one \
-   (the SDK deletes a restored tab). Absence is not denial: a future 'exists, \
-   but not for you' must travel as its own code, never as this one. \
-   `unauthorized` \226\128\148 that code: the caller is authenticated but not \
-   permitted to do what it asked. A verdict about the CALLER, not the \
-   resource, so retrying under the same credential cannot succeed and a \
-   consumer must never spin on it; emitted by `job:claim` for a caller whose \
-   token carries no worker role. `none-pending` \226\128\148 a declined claim, \
-   not an error: the queue holds no pending job of the requested types. \
-   Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to \
-   do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal \
-   carrying neither is unclassified \226\128\148 a malformed record or a \
-   missing injection \226\128\148 and a consumer treats it as 'log it, assume \
+   `not-found` \226\128\148 what this command named is not here: a resource, \
+   or an annotation on one, that this knowledge base as the Archivist holds it \
+   does not have, or a job the queue has no record of. A verdict, not a \
+   symptom, so unlike `peer-unavailable` retrying is pointless. Of \
+   `browse:resource-requested` it is never the answer of a view that is \
+   missing or behind, so a consumer may act destructively on that one (the SDK \
+   deletes a restored tab). Absence is not denial: a future 'exists, but not \
+   for you' must travel as its own code, never as this one. `unauthorized` \
+   \226\128\148 that code: the caller is authenticated but not permitted to do \
+   what it asked. A verdict about the CALLER, not the resource, so retrying \
+   under the same credential cannot succeed and a consumer must never spin on \
+   it; emitted by `job:claim` for a caller whose token carries no worker role. \
+   `none-pending` \226\128\148 a declined claim, not an error: the queue holds \
+   no pending job of the requested types. Nothing went wrong; the one code a \
+   consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by \
+   `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor \
+   `none-pending` is unclassified \226\128\148 a malformed record or a missing \
+   injection \226\128\148 and a consumer treats it as 'log it, assume \
    nothing'.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"unauthorized\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
    error \
    message\",\"type\":\"string\"},\"details\":{\"description\":\"Optional \
@@ -5253,8 +5296,8 @@ let service_schemas =
    queue's clocks, in milliseconds. The launcher writes the values a \
    deployment runs with; a test harness shrinks \
    them.\",\"type\":\"object\",\"properties\":{\"tickMs\":{\"description\":\"How \
-   often the queue re-announces pending jobs and sweeps for dead workers. The \
-   re-announcement is insurance against a lost wake-up, not \
+   often the queue wakes workers again for its pending jobs and sweeps for \
+   dead workers. Waking them again is insurance against a lost wake-up, not \
    dispatch.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"staleRunningMs\":{\"description\":\"How \
    long a running job may go without progress, a checkpoint or a claim before \
    its worker is presumed \
@@ -5262,14 +5305,16 @@ let service_schemas =
    long the broker waits, after this dispatcher stops renewing a job's lease, \
    before redelivering its \
    message.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionMs\":{\"description\":\"How \
-   long a concluded job is kept before it is deleted, and how long after its \
-   last write a job record that does not decode \
-   is.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionSweepMs\":{\"description\":\"How \
-   often the jobs and records past `retentionMs` are \
+   long the queue keeps a job once it has ended, and a job record that does \
+   not decode after its last write. Past it no list and no status gives the \
+   job.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionSweepMs\":{\"description\":\"How \
+   often the jobs and records past `retentionMs` are announced as let go of, \
+   and \
    deleted.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"progressWriteIntervalMs\":{\"description\":\"The \
-   least time between two progress writes for one job; reports closer together \
-   than this are not \
-   written.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"bootDeadlineMs\":{\"description\":\"How \
+   least time between two progress writes for one job. A report that comes \
+   sooner waits, in place of any that waits already, and is written when this \
+   has \
+   passed.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"bootDeadlineMs\":{\"description\":\"How \
    long the dispatcher waits at boot for the broker before it exits, so that a \
    restart policy can \
    retry.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"tickMs\",\"staleRunningMs\",\"ackWaitMs\",\"retentionMs\",\"retentionSweepMs\",\"progressWriteIntervalMs\",\"bootDeadlineMs\"],\"additionalProperties\":false},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"kb\",\"gatewayUrl\",\"identity\",\"queue\",\"port\",\"timing\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"DispatcherHealth\":{\"description\":\"The \
@@ -5689,9 +5734,9 @@ let service_schemas =
    Under `cite`, the ids its embedding carries are the only valid citation \
    targets.\"}},\"required\":[\"context\"]}]},\"GenerationJobRequest\":{\"description\":\"What \
    a `yield` job is asked to make: every parameter of GenerationJobParams but \
-   its `context`, the input the resource is made from. It is what an \
-   announcement of the job \
-   carries.\",\"type\":\"object\",\"properties\":{\"title\":{\"description\":\"Title \
+   its `context`, the input the resource is made from. It is what `job:queued` \
+   carries of the job's \
+   parameters.\",\"type\":\"object\",\"properties\":{\"title\":{\"description\":\"Title \
    of the generated resource. Not empty: the gateway refuses a `job:create` \
    whose title \
    is.\",\"type\":\"string\",\"minLength\":1},\"storageUri\":{\"description\":\"Storage \
@@ -5902,9 +5947,26 @@ let service_schemas =
    job as the dispatcher holds it. Its `status` decides which timestamps and \
    outcome fields it carries. It is what the queue stores, inside a JobRecord, \
    what a claim returns (`job:claimed`, always `running`), and what a status \
-   and a list answer (`job:status-result`, `job:list-result`), a `yield` job's \
-   params there without their \
-   `context`.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobPending\"},{\"$ref\":\"#/definitions/JobRunning\"},{\"$ref\":\"#/definitions/JobComplete\"},{\"$ref\":\"#/definitions/JobFailed\"},{\"$ref\":\"#/definitions/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/definitions/JobPending\",\"running\":\"#/definitions/JobRunning\",\"complete\":\"#/definitions/JobComplete\",\"failed\":\"#/definitions/JobFailed\",\"cancelled\":\"#/definitions/JobCancelled\"}}},\"JobAssignCommand\":{\"description\":\"Bus \
+   and a list answer and an announcement tells (`job:status-result`, \
+   `job:list-result`, `job:announce`), a `yield` job's params there without \
+   their \
+   `context`.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobPending\"},{\"$ref\":\"#/definitions/JobRunning\"},{\"$ref\":\"#/definitions/JobComplete\"},{\"$ref\":\"#/definitions/JobFailed\"},{\"$ref\":\"#/definitions/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/definitions/JobPending\",\"running\":\"#/definitions/JobRunning\",\"complete\":\"#/definitions/JobComplete\",\"failed\":\"#/definitions/JobFailed\",\"cancelled\":\"#/definitions/JobCancelled\"}}},\"JobAnnouncement\":{\"description\":\"How \
+   a job stands, which the dispatcher tells every client each time it has \
+   written a change of one: created, claimed, its progress recorded, asked to \
+   stop, put back to `pending`, or ended; and when the queue lets go of one. \
+   It says what a status would. One may be said more than once, and two that \
+   carry a job may arrive in either order: the one whose job has the higher \
+   `metadata.revision` is the later. That the queue has let go of a job is the \
+   last said of \
+   it.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
+   set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job's id, its \
+   `metadata.id`.\"},\"job\":{\"$ref\":\"#/definitions/Job\",\"description\":\"The \
+   job as `job:status-result` gives it: a `yield` job's params are without \
+   their `context`. Absent: the queue has let go of the job, and has it no \
+   longer.\"}},\"required\":[\"jobId\"]},\"JobAssignCommand\":{\"description\":\"Bus \
    command the dispatcher emits, under its own service identity, immediately \
    after it accepts a job:claim \226\128\148 the correlated job:claimed reply \
    is unchanged. The Stower persists it as job:assigned. It is the one fact \
@@ -5945,7 +6007,7 @@ let service_schemas =
    worker's settling of a running job it holds whose work it has stopped for a \
    cancellation \226\128\148 the queue moves the job to cancelled/. Distinct \
    from JobCancelRequest (the client\226\134\146worker REQUEST to stop): this \
-   is the worker announcing it did, so the running job is never yanked to \
+   is the worker saying it did, so the running job is never yanked to \
    cancelled/ out from under a live worker (the roach-motel \
    race).\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -6016,11 +6078,11 @@ let service_schemas =
    unit, finished or not: a stale snapshot must never move a cursor \
    backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"jobId\",\"completedUnits\"]},\"JobClaimCommand\":{\"description\":\"Claim \
    the NEXT pending job that matches one of `accepts` (atomic: pending \
-   \226\134\146 running). A job:queued announcement is a WAKE-UP, not a \
-   reservation: the claimed job may differ from the announced one, and two \
-   claims after one announcement both succeed on different jobs instead of \
-   racing for one. job:claimed carries the claimed job; job:claim-failed \
-   reports that nothing matching is \
+   \226\134\146 running). A job:queued is a WAKE-UP, not a reservation: the \
+   claimed job may differ from the one it names, and two claims after one \
+   wake-up both succeed on different jobs instead of racing for one. \
+   job:claimed carries the claimed job; job:claim-failed reports that nothing \
+   matching is \
    pending.\",\"type\":\"object\",\"properties\":{\"accepts\":{\"description\":\"The \
    jobs this claim takes. A job is handed over when it matches any one of \
    them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
@@ -6065,7 +6127,7 @@ let service_schemas =
    generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
    object for \
    extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
-   the dispatcher announces when it concludes a job itself, where no worker's \
+   the dispatcher says when it concludes a job itself, where no worker's \
    `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
    sweep's conclusion. It is emitted once the transition is written, reaches \
    every client, and is recorded in the job's resource's stream, as \
@@ -6176,25 +6238,29 @@ let service_schemas =
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
    rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobListRequest\":{\"description\":\"Asks \
-   for one page of the knowledge base's open jobs, those `pending` or \
-   `running`, oldest \
-   first.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Only \
+   for one page of the jobs the queue has, oldest first: the open ones, and \
+   each that ended, for as long as the queue keeps \
+   it.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Only \
    the jobs asked for of this resource, their `params.resourceId`. Absent: the \
-   whole knowledge base's.\"},\"offset\":{\"description\":\"How many of the \
-   open jobs are passed over before the page \
-   begins.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
-   most jobs the page \
-   has.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResponse\":{\"description\":\"One \
-   page of the knowledge base's open \
-   jobs.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
+   whole knowledge \
+   base's.\"},\"after\":{\"$ref\":\"#/definitions/JobPosition\",\"description\":\"Where \
+   the page begins: with the first job after this place, the `next` of the \
+   page before. Absent: with the oldest \
+   job.\"},\"limit\":{\"description\":\"The most jobs the page \
+   has.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"limit\"],\"additionalProperties\":false},\"JobListResponse\":{\"description\":\"One \
+   page of the jobs the queue \
+   has.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
    page: each job as `job:status-result` gives it, oldest `metadata.created` \
    first, and by id among \
    equals.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Job\"}},\"total\":{\"description\":\"How \
-   many open jobs there were, of the resource the request names where it names \
+   many jobs the queue had, of the resource the request names where it names \
    one, when the page was \
-   read.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"offset\":{\"description\":\"The \
-   request's.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
-   request's.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200}},\"required\":[\"jobs\",\"total\",\"offset\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
+   read.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"limit\":{\"description\":\"The \
+   request's.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":200},\"next\":{\"$ref\":\"#/definitions/JobPosition\",\"description\":\"Where \
+   the next page begins, for its request's `after`: the place of the last job \
+   this page gives or passes over. Absent: no job comes after it. A page with \
+   a `next` may have fewer jobs than its `limit`, or \
+   none.\"}},\"required\":[\"jobs\",\"total\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
    reply to \
    `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobListResponse\"}},\"required\":[\"response\"]},\"JobMetadata\":{\"description\":\"What \
    the dispatcher records about a job beside its parameters. `completedUnits` \
@@ -6207,8 +6273,11 @@ let service_schemas =
    dashes.\"},\"type\":{\"$ref\":\"#/definitions/JobType\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
    DID of the principal whose `job:create` created the \
    job.\"},\"created\":{\"description\":\"When the job was created, as an ISO \
-   8601 \
-   timestamp.\",\"type\":\"string\"},\"retryCount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxRetries\":{\"description\":\"How \
+   8601 timestamp.\",\"type\":\"string\"},\"revision\":{\"description\":\"How \
+   many times the job has been written: 1 when it is created, and one more at \
+   every write after. Of two copies of a job, the one with the higher revision \
+   is the later, whichever arrived \
+   last.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retryCount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxRetries\":{\"description\":\"How \
    many transient failures the queue retries: 0 for generation, whose re-run \
    produces different content; 1 for every other \
    type.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completedUnits\":{\"description\":\"The \
@@ -6216,19 +6285,32 @@ let service_schemas =
    set.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
    furthest each unit begun got, keyed by unit, with what it had counted \
    there. A finished unit keeps its cursor: where it ended, and its final \
-   counts.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"id\",\"type\",\"userId\",\"created\",\"retryCount\",\"maxRetries\"],\"additionalProperties\":false},\"JobParams\":{\"description\":\"A \
+   counts.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"id\",\"type\",\"userId\",\"created\",\"revision\",\"retryCount\",\"maxRetries\"],\"additionalProperties\":false},\"JobParams\":{\"description\":\"A \
    job's parameters as the Dispatcher holds them: the `params` of its \
    `job:create`, and what the Dispatcher adds. It adds `resourceId`, the \
    resource the job is about: a `mark` job's own, and for a `yield` job the \
-   one its context focuses on. For a tagging job it adds `schema`, the tag \
-   schema its `schemaId` names, so that whoever holds the job needs no \
-   registry. Nothing the caller sent is changed or \
-   removed.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"schema\":{\"$ref\":\"#/definitions/TagSchema\",\"description\":\"The \
+   one its context focuses on. For a `yield` job whose context focuses on an \
+   annotation it adds `annotationId`, that annotation's id. For a tagging job \
+   it adds `schema`, the tag schema its `schemaId` names, so that whoever \
+   holds the job needs no registry. Nothing the caller sent is changed or \
+   removed.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation a `yield` job's context focuses on: the reference the resource \
+   is generated for. Absent when the context focuses on a resource, and from \
+   every `mark` \
+   job.\"},\"schema\":{\"$ref\":\"#/definitions/TagSchema\",\"description\":\"The \
    tag schema a tagging job's `schemaId` names, as the knowledge base \
    registered it when the job was created. On a tagging job, and on no \
    other.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":true},\"JobPending\":{\"description\":\"A \
    job waiting for a worker to claim \
-   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobProgress\":{\"description\":\"Progress \
+   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobPosition\":{\"description\":\"A \
+   place in the order jobs are listed in, just after one job: oldest \
+   `metadata.created` first, and by id among equals. It stays where it is \
+   whatever becomes of that \
+   job.\",\"type\":\"object\",\"properties\":{\"created\":{\"description\":\"The \
+   job's \
+   `metadata.created`.\",\"type\":\"string\"},\"id\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job's \
+   `metadata.id`.\"}},\"required\":[\"created\",\"id\"],\"additionalProperties\":false},\"JobProgress\":{\"description\":\"Progress \
    report from a running job. The required field is `percentage`; `message` \
    carries the coded phase and the rest are optional job-shape fields. This is \
    the single progress shape for every job type \226\128\148 annotation \
@@ -6356,11 +6438,11 @@ let service_schemas =
    makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means \
    adding a named variant here and copy in every client, gated by the \
    locale-completeness \
-   check.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobProgressLoading\"},{\"$ref\":\"#/definitions/JobProgressAnalyzing\"},{\"$ref\":\"#/definitions/JobProgressAnalyzingTags\"},{\"$ref\":\"#/definitions/JobProgressGeneratingResource\"},{\"$ref\":\"#/definitions/JobProgressCreatingResource\"},{\"$ref\":\"#/definitions/JobProgressCompleteGenerated\"},{\"$ref\":\"#/definitions/JobProgressDetectingEntities\"},{\"$ref\":\"#/definitions/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/definitions/JobProgressLoading\",\"analyzing\":\"#/definitions/JobProgressAnalyzing\",\"analyzing-tags\":\"#/definitions/JobProgressAnalyzingTags\",\"generating-resource\":\"#/definitions/JobProgressGeneratingResource\",\"creating-resource\":\"#/definitions/JobProgressCreatingResource\",\"complete-generated\":\"#/definitions/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/definitions/JobProgressDetectingEntities\",\"creating-annotations\":\"#/definitions/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/definitions/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/definitions/JobProgressCompleteCreated\"}}},\"JobQueuedEvent\":{\"description\":\"A \
-   pending job, announced when it is created and again at each tick while it \
-   waits. It carries the job description less the job's input, so that a party \
-   deciding whether to claim reads here what its claim would be matched \
-   against. It is a wake-up and not an offer of this job: a claim is answered \
+   check.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobProgressLoading\"},{\"$ref\":\"#/definitions/JobProgressAnalyzing\"},{\"$ref\":\"#/definitions/JobProgressAnalyzingTags\"},{\"$ref\":\"#/definitions/JobProgressGeneratingResource\"},{\"$ref\":\"#/definitions/JobProgressCreatingResource\"},{\"$ref\":\"#/definitions/JobProgressCompleteGenerated\"},{\"$ref\":\"#/definitions/JobProgressDetectingEntities\"},{\"$ref\":\"#/definitions/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/definitions/JobProgressLoading\",\"analyzing\":\"#/definitions/JobProgressAnalyzing\",\"analyzing-tags\":\"#/definitions/JobProgressAnalyzingTags\",\"generating-resource\":\"#/definitions/JobProgressGeneratingResource\",\"creating-resource\":\"#/definitions/JobProgressCreatingResource\",\"complete-generated\":\"#/definitions/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/definitions/JobProgressDetectingEntities\",\"creating-annotations\":\"#/definitions/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/definitions/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/definitions/JobProgressCompleteCreated\"}}},\"JobQueuedEvent\":{\"description\":\"What \
+   wakes workers for a pending job: sent when the job is created and again at \
+   each tick while it waits. It carries the job description less the job's \
+   input, so that a party deciding whether to claim reads here what its claim \
+   would be matched against. It is no offer of this job: a claim is answered \
    with the next pending job it \
    matches.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobQueuedEvent\"},{\"$ref\":\"#/definitions/YieldJobQueuedEvent\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobQueuedEvent\",\"yield\":\"#/definitions/YieldJobQueuedEvent\"}}},\"JobRecord\":{\"description\":\"One \
    job as the queue stores it: the job, and when it last showed life. The \
@@ -6427,9 +6509,8 @@ let service_schemas =
    to check the status of a \
    job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
    reply to `job:status-requested`: the job as the queue holds it, but that a \
-   `yield` job's params are given without their `context`, as an announcement \
-   gives \
-   them.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
+   `yield` job's params are given without their \
+   `context`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
    running job's progress as the dispatcher stores it: the last JobProgress \
    its worker reported with `job:report-progress`, or an empty object before \
    the first \
@@ -6799,8 +6880,8 @@ let service_schemas =
    parameters of a `mark` job, told apart by `motivation`. Each motivation \
    takes its own parameters and no others: a parameter a job does not take is \
    refused where the job is \
-   created.\",\"oneOf\":[{\"$ref\":\"#/definitions/HighlightingJobParams\"},{\"$ref\":\"#/definitions/CommentingJobParams\"},{\"$ref\":\"#/definitions/AssessingJobParams\"},{\"$ref\":\"#/definitions/LinkingJobParams\"},{\"$ref\":\"#/definitions/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/definitions/HighlightingJobParams\",\"commenting\":\"#/definitions/CommentingJobParams\",\"assessing\":\"#/definitions/AssessingJobParams\",\"linking\":\"#/definitions/LinkingJobParams\",\"tagging\":\"#/definitions/TaggingJobParams\"}}},\"MarkJobQueuedEvent\":{\"description\":\"A \
-   pending `mark` job, announced with its parameters as it was \
+   created.\",\"oneOf\":[{\"$ref\":\"#/definitions/HighlightingJobParams\"},{\"$ref\":\"#/definitions/CommentingJobParams\"},{\"$ref\":\"#/definitions/AssessingJobParams\"},{\"$ref\":\"#/definitions/LinkingJobParams\"},{\"$ref\":\"#/definitions/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/definitions/HighlightingJobParams\",\"commenting\":\"#/definitions/CommentingJobParams\",\"assessing\":\"#/definitions/AssessingJobParams\",\"linking\":\"#/definitions/LinkingJobParams\",\"tagging\":\"#/definitions/TaggingJobParams\"}}},\"MarkJobQueuedEvent\":{\"description\":\"What \
+   wakes workers for a pending `mark` job: its parameters as it was \
    created.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource the job is \
    about.\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
@@ -7555,10 +7636,11 @@ let service_schemas =
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
-   `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the \
-   state directory. It answers which resource holds the file at a place in the \
-   working tree, as its display or as another of its representations. Written \
-   as JSON indented by two spaces, `uri` \
+   `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, \
+   where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It \
+   answers which resource holds the file at a place in the working tree, as \
+   its display or as another of its representations. Written as JSON indented \
+   by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
    one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
@@ -8036,8 +8118,8 @@ let service_schemas =
    in the document, or a source the claim had named already. 0 when the job \
    did not ask for \
    `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
-   jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"A \
-   pending `yield` job, announced with what it is asked to make and without \
+   jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"What \
+   wakes workers for a pending `yield` job: what it is asked to make, without \
    its \
    `context`.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource the job is \

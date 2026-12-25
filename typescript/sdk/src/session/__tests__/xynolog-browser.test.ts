@@ -67,6 +67,7 @@ vi.mock('../../client', async () => {
 vi.mock('../../namespaces/owned', () => ({
   ownBrowse: () => {},
   browseOf: (client: { browse: unknown }) => client.browse,
+  ownTiming: () => {},
 }));
 
 import { HttpTransport } from '@xynolog/http-transport';

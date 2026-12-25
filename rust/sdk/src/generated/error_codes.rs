@@ -12,7 +12,7 @@ pub enum BusRequestErrorCode {
     /// The bus stopped before a reply came: its client was disposed, or its transport closed.
     #[serde(rename = "bus.closed")]
     Closed,
-    /// The peer says the resource, or the annotation, it was asked for does not exist in its knowledge base.
+    /// The peer says that what it was asked for is not there: a resource, or an annotation, its knowledge base does not have, or a job the queue has no record of.
     #[serde(rename = "bus.not-found")]
     NotFound,
     /// THIS transport is not subscribed to the reply channel: a local misconfiguration, caught before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite end.

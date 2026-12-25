@@ -66,15 +66,6 @@ public class Events<T : Any> internal constructor(private val source: Flow<T>, p
  * carrying no null.
  */
 public class Watched<T> internal constructor(private val now: () -> T, private val changes: Flow<T>) : Flow<T> {
-    /** `state`, ending once it has become what `ends` says ends it. */
-    internal constructor(state: StateFlow<T>, ends: (T) -> Boolean) : this(
-        { state.value },
-        state.transformWhile {
-            emit(it)
-            !ends(it)
-        },
-    )
-
     /**
      * `state`, ending once `ended` holds: a reader that has been told something
      * is not told the end again, and one that has been told nothing is told the

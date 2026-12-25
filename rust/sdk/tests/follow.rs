@@ -115,6 +115,7 @@ fn status_of_a(verb: &str, of: &str, more: Value) -> Option<Value> {
             "type": verb,
             "userId": "did:web:example.org:users:alice",
             "created": "2026-10-01T00:00:00.000Z",
+            "revision": 2,
             "retryCount": 0,
             "maxRetries": 1,
         },

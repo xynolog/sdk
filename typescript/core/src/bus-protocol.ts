@@ -339,6 +339,7 @@ export type StatedEventMap = {
   'job:cancel-requested': components['schemas']['JobCancelRequest'];
   'job:cancel': components['schemas']['JobCancelCommand'];
   'job:conclude': components['schemas']['JobConclusion'];
+  'job:announce': components['schemas']['JobAnnouncement'];
   'job:limits-requested': components['schemas']['InferenceLimitsRequest'];
   'job:limits-result': components['schemas']['InferenceLimitsResult'];
   'job:limits-failed': components['schemas']['CommandError'];
@@ -683,6 +684,7 @@ export const CHANNEL_SCHEMAS = {
   'job:cancel-requested': 'JobCancelRequest',
   'job:cancel': 'JobCancelCommand',
   'job:conclude': 'JobConclusion',
+  'job:announce': 'JobAnnouncement',
   'job:limits-requested': 'InferenceLimitsRequest',
   'job:limits-result': 'InferenceLimitsResult',
   'job:limits-failed': null,
@@ -900,6 +902,7 @@ export const CHANNEL_STAMPS = {
   'job:cancel-requested': ['_userId'],
   'job:cancel': ['_userId'],
   'job:conclude': ['_userId'],
+  'job:announce': ['_userId'],
   'job:limits-requested': [],
   'job:limits-result': [],
   'job:limits-failed': [],
@@ -1107,6 +1110,7 @@ export const CHANNEL_PAYLOADS = {
   'job:cancel-requested': { payload: 'JobCancelRequest' },
   'job:cancel': { payload: 'JobCancelCommand' },
   'job:conclude': { payload: 'JobConclusion' },
+  'job:announce': { payload: 'JobAnnouncement' },
   'job:limits-requested': { payload: 'InferenceLimitsRequest' },
   'job:limits-result': { payload: 'InferenceLimitsResult' },
   'job:limits-failed': { payload: 'CommandError' },

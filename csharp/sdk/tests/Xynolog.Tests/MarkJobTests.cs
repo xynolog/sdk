@@ -128,6 +128,7 @@ public sealed partial class TransportTests
     [InlineData("complete")]
     [InlineData("fail")]
     [InlineData("conclude")]
+    [InlineData("announce")]
     public async Task JobEventsFollowTheirSurfaceCases(string method)
     {
         using var server = new Handler();
@@ -159,6 +160,7 @@ public sealed partial class TransportTests
             case "complete": await VerifyAsync(client.Job.Complete()); break;
             case "fail": await VerifyAsync(client.Job.Fail()); break;
             case "conclude": await VerifyAsync(client.Job.Conclude()); break;
+            case "announce": await VerifyAsync(client.Job.Announce()); break;
             default: throw new InvalidOperationException("Unknown Job event: " + method);
         }
     }
@@ -193,9 +195,9 @@ public sealed partial class TransportTests
                     var listed = new JobListResponse
                     {
                         Jobs = [new Job.JobRunning(RunningMarkJob())],
-                        Total = page.Offset + 1,
-                        Offset = page.Offset,
+                        Total = 2,
                         Limit = page.Limit,
+                        Next = new JobPosition { Created = "2026-01-01T00:00:01Z", Id = JobId.Parse("job-2") },
                     };
                     server.Answer = sent => Reply(server, sent, BusOperations.JobListRequested.Result.Name, new JobListResult { Response = listed });
                     AssertWrittenAlike(listed, await client.Job.ListAsync(page, deadline.Token));

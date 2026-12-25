@@ -90,6 +90,7 @@ pub const BRIDGED_CHANNELS: &[&str] = &[
     "job:complete",
     "job:fail",
     "job:conclude",
+    "job:announce",
     "smelt:settled",
     "frame:entity-type-added",
     "frame:tag-schema-added",
@@ -1803,6 +1804,16 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
         },
     ),
     (
+        "job:announce",
+        ChannelAttributes {
+            recorded: false,
+            direction: ChannelDirection::Inbound,
+            writes: None,
+            delivery: Some(ChannelDelivery::Passing),
+            may_emit: MayEmit::Role("xynolog-service"),
+        },
+    ),
+    (
         "job:limits-requested",
         ChannelAttributes {
             recorded: false,
@@ -2322,6 +2333,7 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("job:cancel-requested", Some("JobCancelRequest")),
     ("job:cancel", Some("JobCancelCommand")),
     ("job:conclude", Some("JobConclusion")),
+    ("job:announce", Some("JobAnnouncement")),
     ("job:limits-requested", Some("InferenceLimitsRequest")),
     ("job:limits-result", Some("InferenceLimitsResult")),
     ("job:limits-failed", None),
@@ -3767,6 +3779,14 @@ impl Channel for JobConclude {
     type Payload = crate::types::JobConclusion;
 }
 impl Unscoped for JobConclude {}
+/// `job:announce`
+pub struct JobAnnounce;
+impl Channel for JobAnnounce {
+    const NAME: &'static str = "job:announce";
+    const STAMPS: &'static [&'static str] = &["_userId"];
+    type Payload = crate::types::JobAnnouncement;
+}
+impl Unscoped for JobAnnounce {}
 /// `job:limits-requested`
 pub struct JobLimitsRequested;
 impl Channel for JobLimitsRequested {
@@ -4860,6 +4880,10 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             reference: Some("JobConclusion"),
             ..NONE
         },
+        "job:announce" => &Shape {
+            reference: Some("JobAnnouncement"),
+            ..NONE
+        },
         "job:limits-requested" => &Shape {
             reference: Some("InferenceLimitsRequest"),
             ..NONE
@@ -5165,6 +5189,7 @@ pub(crate) fn payload_stamps(channel: &str) -> &'static [&'static str] {
         "job:cancel-requested" => <JobCancelRequested as Channel>::STAMPS,
         "job:cancel" => <JobCancel as Channel>::STAMPS,
         "job:conclude" => <JobConclude as Channel>::STAMPS,
+        "job:announce" => <JobAnnounce as Channel>::STAMPS,
         "job:limits-requested" => <JobLimitsRequested as Channel>::STAMPS,
         "job:limits-result" => <JobLimitsResult as Channel>::STAMPS,
         "job:limits-failed" => <JobLimitsFailed as Channel>::STAMPS,

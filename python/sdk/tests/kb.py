@@ -86,6 +86,7 @@ def job_held(status: str, of: JobType = "mark", /, **more: JsonValue) -> JsonObj
             "type": of,
             "userId": "did:web:example.org:users:alice",
             "created": "2026-10-01T00:00:00.000Z",
+            "revision": 2,
             "retryCount": 0,
             "maxRetries": 1,
         },
