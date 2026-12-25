@@ -1,14 +1,24 @@
 package xynolog.http
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -26,6 +36,11 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /** A gateway that accepts every connection, reads the request line of each, and never answers. */
@@ -106,6 +121,45 @@ private class Answering(private val answer: String) : AutoCloseable {
     }
 }
 
+/** A stream that says nothing, and ends once `ended`. */
+private class SilentUntil(private val ended: CountDownLatch) : Source {
+    override fun read(sink: Buffer, byteCount: Long): Long {
+        ended.await()
+        return -1
+    }
+
+    override fun timeout(): Timeout = Timeout.NONE
+
+    override fun close() {
+        // It ends when the test says, whether anybody reads it or not.
+    }
+}
+
+/** A network of two streams: the first is open at once and ends once `firstEnds`, and the second opens once `secondOpens`. */
+private class Handoff {
+    val firstEnds = CountDownLatch(1)
+    val secondOpens = CountDownLatch(1)
+    val secondEnds = CountDownLatch(1)
+
+    /** How many streams have been asked for. */
+    val asked = AtomicInteger()
+
+    val http: OkHttpClient = OkHttpClient.Builder().addInterceptor(
+        Interceptor { chain ->
+            val first = asked.incrementAndGet() == 1
+            if (!first) secondOpens.await()
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("")
+                .addHeader("content-type", "text/event-stream")
+                .body(SilentUntil(if (first) firstEnds else secondEnds).buffer().asResponseBody())
+                .build()
+        },
+    ).build()
+}
+
 /** A refusal with status 503: `body`, after a head that says the body is `length` bytes. */
 private fun unavailable(body: String, length: Int): String =
     "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: $length\r\nConnection: close\r\n\r\n$body"
@@ -143,6 +197,45 @@ class HttpTransportTest {
                 }
             }
         }
+    }
+
+    // The stream leaves `open` and reaches it again before a reader has run, so the states between are none it can be told.
+    @Test
+    fun aReaderIsToldOpenAgainWhenADropIsOverBeforeItLooks() = runBlocking {
+        val waiting = LinkedBlockingQueue<Runnable>()
+        val thread = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, waiting)
+        val context = thread.asCoroutineDispatcher()
+        val network = Handoff()
+        val told = CopyOnWriteArrayList<ConnectionState>()
+        suspend fun once(holds: () -> Boolean) = withTimeout(5_000) { while (!holds()) delay(5) }
+
+        HttpTransport("http://localhost:4000", MutableStateFlow("token"), listOf("beckon:focus"), TransportTiming(), http = network.http, context = context).use { transport ->
+            val reading = launch(context) { transport.state.collect { told += it } }
+            once { ConnectionState.Open in told }
+            transport.subscribeToResource(ResourceId("res-1")).use {
+                once { network.asked.get() == 2 }
+
+                // The transport's one thread is held, so it finds the end and the opening both waiting for it.
+                val held = CountDownLatch(1)
+                val letGo = CountDownLatch(1)
+                thread.execute {
+                    held.countDown()
+                    letGo.await()
+                }
+                held.await()
+                network.firstEnds.countDown()
+                once { waiting.size == 1 }
+                network.secondOpens.countDown()
+                once { waiting.size == 2 }
+                letGo.countDown()
+
+                once { told.count { it == ConnectionState.Open } == 2 }
+                assertEquals(listOf(ConnectionState.Open, ConnectionState.Open), told.takeLast(2))
+            }
+            reading.cancel()
+        }
+        network.secondEnds.countDown()
+        thread.shutdown()
     }
 
     @Test

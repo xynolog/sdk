@@ -246,6 +246,13 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsMultiAgentAnnotation` and
   `archivistMessagesRefusalsMultiAgentCreate`.
 
+### Fixed
+
+- A reader of `HttpTransport.state` is told each time the stream opens again.
+  When a stream dropped while its replacement was opening, and the replacement
+  opened before the reader looked, the reader was told nothing. It is now told
+  `Open` again, without the states between.
+
 ## 0.8.4
 
 ### Added

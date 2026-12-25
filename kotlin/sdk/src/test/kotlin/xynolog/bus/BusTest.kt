@@ -2,7 +2,6 @@ package xynolog.bus
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -49,6 +48,7 @@ import xynolog.transport.Refused
 import xynolog.transport.ReplyRouter
 import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
+import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.BrowseProfilesRequest
@@ -101,8 +101,8 @@ private data class Emitted(val channel: String, val payload: JsonObject, val sco
 /** A transport that delivers what a test gives it, and answers an emit as the test says. */
 private class Wire(private val subscribed: Set<String>) : Transport {
     override val baseUrl: String = "http://kb.test"
-    private val now = MutableStateFlow(ConnectionState.Open)
-    override val state: Watched<ConnectionState> = Watched(now) { it == ConnectionState.Closed }
+    private val now = Variable(ConnectionState.Open)
+    override val state: Watched<ConnectionState> = now.reading()
     val emitted = mutableListOf<Emitted>()
     var answer: (Emitted) -> Unit = {}
     private val channels = mutableMapOf<String, Broadcast<Carried>>()
@@ -140,7 +140,8 @@ private class Wire(private val subscribed: Set<String>) : Transport {
     override fun trackReply(correlationId: String, replyChannels: Collection<String>): PendingReply = router.track(correlationId, replyChannels)
 
     override fun close() {
-        now.value = ConnectionState.Closed
+        now.set(ConnectionState.Closed)
+        now.end()
         router.close()
     }
 }

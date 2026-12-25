@@ -6,7 +6,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
@@ -45,6 +44,8 @@ import xynolog.transport.FrameSink
 import xynolog.transport.Place
 import xynolog.transport.Refused
 import xynolog.transport.ReplyRouter
+import xynolog.transport.Variable
+import xynolog.transport.Watched
 import xynolog.transport.mayBecome
 import xynolog.transport.scope
 import xynolog.types.BusEventMessageEvent
@@ -183,8 +184,8 @@ internal class Stream(
 
     private class Connection(val job: Job, val token: String, val keepPrevious: Boolean, val previous: List<Int>)
 
-    private val stateFlow = MutableStateFlow(ConnectionState.Initial)
-    val state: StateFlow<ConnectionState> get() = stateFlow
+    private val streamState = Variable(ConnectionState.Initial)
+    val state: Watched<ConnectionState> = streamState.reading()
     private val reports = Channel<Report>(Channel.UNLIMITED)
     private var running = false
 
@@ -237,7 +238,8 @@ internal class Stream(
 
     private fun closed() {
         running = false
-        stateFlow.value = ConnectionState.Closed
+        streamState.set(ConnectionState.Closed)
+        streamState.end()
         hub.close()
         router.close()
     }
@@ -295,11 +297,11 @@ internal class Stream(
     private fun currentToken(): String? = token.value?.takeIf { it.isNotEmpty() }
 
     private fun transition(to: ConnectionState, now: Long) {
-        val current = stateFlow.value
+        val current = streamState.value
         if (to == current || !current.mayBecome(to)) return
         // A stream that stays down is degraded once it has been reconnecting for the threshold.
         degradedAt = if (to == ConnectionState.Reconnecting) now + Timings.DEGRADED_THRESHOLD_MS else null
-        stateFlow.value = to
+        streamState.set(to)
     }
 
     private fun scheduleRetry(afterMs: Long, keepPrevious: Boolean, now: Long) {
@@ -496,7 +498,7 @@ internal class Stream(
     private fun tokenChanged(now: Long) {
         if (!running) {
             // The stream starts when there is a token to open it with.
-            if (stateFlow.value == ConnectionState.Initial && currentToken() != null) {
+            if (streamState.value == ConnectionState.Initial && currentToken() != null) {
                 running = true
                 connect(false, now)
             }
@@ -515,7 +517,7 @@ internal class Stream(
         degradedAt?.let { at ->
             if (at <= now) {
                 degradedAt = null
-                if (stateFlow.value == ConnectionState.Reconnecting) stateFlow.value = ConnectionState.Degraded
+                if (streamState.value == ConnectionState.Reconnecting) streamState.set(ConnectionState.Degraded)
             }
         }
         val over = lingering.filter { it.first <= now }

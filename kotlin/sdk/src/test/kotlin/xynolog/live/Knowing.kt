@@ -10,7 +10,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -44,6 +43,7 @@ import xynolog.transport.ReplyRouter
 import xynolog.transport.ResourceHold
 import xynolog.transport.Transport
 import xynolog.transport.Upload
+import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
@@ -127,7 +127,7 @@ internal class Kb(private val answered: Boolean = true) : Transport {
     val emitted = CopyOnWriteArrayList<Frame>()
     private val router = ReplyRouter(Dispatchers.Unconfined)
     private var sink: FrameSink? = null
-    private val now = MutableStateFlow(ConnectionState.Open)
+    private val now = Variable(ConnectionState.Open)
     private val holds = ConcurrentHashMap<ResourceId, Int>()
     private val queued = ConcurrentHashMap<String, ArrayDeque<JsonElement>>()
     private val refused = ConcurrentHashMap.newKeySet<String>()
@@ -158,7 +158,7 @@ internal class Kb(private val answered: Boolean = true) : Transport {
     fun scopes(): List<ResourceId> = holds.filterValues { it > 0 }.keys.sortedBy { it.value }
 
     fun setState(state: ConnectionState) {
-        now.value = state
+        now.set(state)
     }
 
     /** Deliver a frame as the bus would: to the client, published to everyone there whatever scope it came on, as a transport bridges it, and to the request it answers. */
@@ -183,7 +183,7 @@ internal class Kb(private val answered: Boolean = true) : Transport {
     }
 
     override val baseUrl: String = "http://kb.test"
-    override val state: Watched<ConnectionState> = Watched(now) { it == ConnectionState.Closed }
+    override val state: Watched<ConnectionState> = now.reading()
 
     override suspend fun emit(channel: String, payload: JsonObject, scope: ResourceId?, correlationId: String?): Long? {
         val request = Frame(channel, payload, correlationId, scope)
@@ -220,7 +220,8 @@ internal class Kb(private val answered: Boolean = true) : Transport {
     override fun trackReply(correlationId: String, replyChannels: Collection<String>): PendingReply = router.track(correlationId, replyChannels)
 
     override fun close() {
-        now.value = ConnectionState.Closed
+        now.set(ConnectionState.Closed)
+        now.end()
         router.close()
     }
 }
