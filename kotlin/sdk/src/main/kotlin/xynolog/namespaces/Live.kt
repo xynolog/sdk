@@ -13,24 +13,29 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
 import xynolog.registry.WHOLE_KEY
 import xynolog.storage.CachePersistence
 import xynolog.transport.ContentTransport
 import xynolog.types.Annotation
 import xynolog.types.AttributedEvent
 import xynolog.types.BrowseAnnotationRequest
+import xynolog.types.BrowseConversationsRequest
 import xynolog.types.BrowseEnginesRequest
 import xynolog.types.BrowseEntityTypesRequest
 import xynolog.types.BrowseEventsRequest
 import xynolog.types.BrowseResourceRequest
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.BrowseTagSchemasRequest
+import xynolog.types.ConversationRunDetail
 import xynolog.types.EngineLimits
 import xynolog.types.GatherReferencedByRequest
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetReferencedByResponse
 import xynolog.types.InferenceLimitsRequest
+import xynolog.types.ListConversationsResponse
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MatchResourcesRequest
 import xynolog.types.MatchResourcesResponse
@@ -47,6 +52,8 @@ internal data class Subject(
     val whenIs: CacheRefreshWhen? = null,
     val resource: ResourceId? = null,
     val annotation: AnnotationId? = null,
+    val conversation: ConversationId? = null,
+    val run: RunId? = null,
     val written: Annotation? = null,
 )
 
@@ -73,8 +80,29 @@ internal class Live(private val links: Links, private val content: ContentTransp
     val events = Cache(::eventsOf, links.scope)
     val referencedBy = Cache(::referencedByOf, links.scope)
     val matchedResources = Cache(::searchOf, links.scope)
+    val conversations = Cache(::conversationsOf, links.scope)
+    val conversation = Cache(content::getConversation, links.scope)
 
-    private val caches: List<Cache<*, *>> = listOf(resource, resources, annotations, annotation, entityTypes, tagSchemas, engines, limits, events, referencedBy, matchedResources)
+    /** Each run by its conversation's id and its own. */
+    val conversationRun = Cache(::runOf, links.scope)
+
+    private val caches: List<Cache<*, *>> =
+        listOf(
+            resource,
+            resources,
+            annotations,
+            annotation,
+            entityTypes,
+            tagSchemas,
+            engines,
+            limits,
+            events,
+            referencedBy,
+            matchedResources,
+            conversations,
+            conversation,
+            conversationRun,
+        )
 
     /** The caches of the queries a client with a storage keeps. */
     private val keptCaches: List<Cache<*, *>> = PERSISTED_QUERIES.map { it.cacheIn(this) }
@@ -131,6 +159,11 @@ internal class Live(private val links: Links, private val content: ContentTransp
 
     private suspend fun searchOf(request: MatchResourcesRequest): MatchResourcesResponse =
         links.request(Operations.MATCH_RESOURCES_REQUESTED, request).response
+
+    private suspend fun conversationsOf(request: BrowseConversationsRequest): ListConversationsResponse =
+        links.request(Operations.BROWSE_CONVERSATIONS_REQUESTED, request).response
+
+    private suspend fun runOf(run: Pair<ConversationId, RunId>): ConversationRunDetail = content.getConversationRun(run.first, run.second)
 
     // What an event does.
 

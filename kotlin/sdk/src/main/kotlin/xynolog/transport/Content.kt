@@ -2,9 +2,14 @@ package xynolog.transport
 
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.future.asCompletableFuture
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
@@ -12,6 +17,8 @@ import xynolog.types.HealthResponse
 import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
@@ -46,13 +53,19 @@ public class Upload<T : Any> internal constructor(
     override fun close(): Unit = sending.cancel()
 }
 
-/** Content over whatever carries it: bytes, which never ride the bus, and a resource's description, annotations and anchored text. */
+/** Content over whatever carries it: bytes, which never ride the bus, a resource's description, annotations and anchored text, and a conversation and its runs. */
 public interface ContentTransport : AutoCloseable {
     /** Upload a resource, and its further files with it. */
     public fun putBinary(request: PutBinaryRequest): Upload<CreateResourceResponse>
 
     /** Upload one more file of a resource, beside its display. */
     public fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse>
+
+    /** Upload a message as a turn of a conversation. The two ids name the upload, so one sent again is the same turn. */
+    public fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse>
+
+    /** Upload a text a model is given beside a conversation. The same text is one resource, whoever sends it. */
+    public fun putGivenText(request: PutGivenTextRequest): Upload<CreateResourceResponse>
 
     /** A resource's bytes, whole: its display's, or, given `checksum`, those of its representation that has it. */
     public suspend fun getBinary(resourceId: ResourceId, checksum: String? = null): ResourceRepresentation
@@ -83,6 +96,18 @@ public interface ContentTransport : AutoCloseable {
 
     /** `getAnchoredText`, for Java. */
     public fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer>
+
+    /** A conversation: its turns, and the runs of models over it. */
+    public suspend fun getConversation(conversationId: ConversationId): Conversation
+
+    /** `getConversation`, for Java. */
+    public fun getConversationFuture(conversationId: ConversationId): CompletableFuture<Conversation>
+
+    /** One run over a conversation, with each tool it called and what came of the call. */
+    public suspend fun getConversationRun(conversationId: ConversationId, runId: RunId): ConversationRunDetail
+
+    /** `getConversationRun`, for Java. */
+    public fun getConversationRunFuture(conversationId: ConversationId, runId: RunId): CompletableFuture<ConversationRunDetail>
 }
 
 /** What a gateway answers of itself. A transport with no gateway behind it does not implement this. */

@@ -31,7 +31,10 @@ import xynolog.bus.BusPart
 import xynolog.bus.UNDECODED
 import xynolog.bus.said
 import xynolog.channels.Channels
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.protocoldata.ProtocolData
 import xynolog.services.ServiceEnvironmentVariable
 import xynolog.transport.Frame
@@ -39,7 +42,10 @@ import xynolog.types.AddedRepresentationRole
 import xynolog.types.BusEventMessageEvent
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
+import xynolog.types.GivenTextKind
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.ServiceTelemetryLogLinesBusOpsItem
 import xynolog.types.byteSourceOf
@@ -62,6 +68,14 @@ private const val SENT_WITH = "sent "
 /** Where [TracedSending] adds a file to its resource, and where it reads that file. */
 private val ADDED_TO = UPLOAD_REPRESENTATION.path.replace("{id}", RESOURCE)
 private val READ_FROM = GET_RESOURCE_REPRESENTATION.path.replace("{id}", RESOURCE)
+
+/** The turn [TracedSending] puts a message to, and where it reads the turn's conversation and a run over it. */
+private const val CONVERSATION = "c-1"
+private const val TURN = "t-1"
+private const val RUN = "run-1"
+private val PUT_TO = UPLOAD_MESSAGE.path.replace("{conversationId}", CONVERSATION).replace("{turnId}", TURN)
+private val CONVERSATION_FROM = GET_CONVERSATION.path.replace("{conversationId}", CONVERSATION)
+private val RUN_FROM = GET_CONVERSATION_RUN.path.replace("{conversationId}", CONVERSATION).replace("{runId}", RUN)
 
 /** The channel [TracedSending] emits on. */
 private val HOVERED = Channels.BECKON_HOVER.name
@@ -208,9 +222,11 @@ private object Dropped : SpanExporter {
 /**
  * Emits a frame, uploads a resource of sixteen bytes with a further file of seven, uploads that file
  * alone, and again from a source that states no length, and reads the resource's bytes by a checksum
- * and by none, all of a gateway in this process, which accepts each, with OpenTelemetry installed as
- * an application installs it, so that each is sent in its span's trace. Says on its standard output,
- * for each, in the order they were sent, the path it was sent to and the traceparent it carried.
+ * and by none. Puts a message to a turn and uploads a text a model is given, each again from a source
+ * that states no length, and reads the conversation and a run over it. All of it is of a gateway in
+ * this process, which accepts each, with OpenTelemetry installed as an application installs it, so
+ * that each that has a span is sent in its trace. Says on its standard output, for each, in the order
+ * they were sent, the path it was sent to and the traceparent it carried.
  */
 internal object TracedSending {
     @JvmStatic
@@ -227,6 +243,12 @@ internal object TracedSending {
             UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""",
             ADDED_TO to """{"representation":{"mediaType":"application/vnd.apple.drawing"}}""",
             READ_FROM to "strokes",
+            PUT_TO to """{"resourceId":"res-3"}""",
+            UPLOAD_GIVEN_TEXT.path to """{"resourceId":"res-4"}""",
+            CONVERSATION_FROM to """{"conversationId":"c-1","title":"A name","turns":[{"turnId":"t-1","message":{"resourceId":"res-1","contentChecksum":"9f86d081"},""" +
+                """"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"added":"2026-10-06T00:00:00.000Z"}],"runs":[]}""",
+            RUN_FROM to """{"conversationId":"c-1","run":{"runId":"run-1","answersTurnId":"t-1","given":[],"shownFromTurnId":"t-1",""" +
+                """"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"started":"2026-10-06T00:00:00.000Z","state":"open"},"steps":[]}""",
         )
         for ((path, answer) in answers) {
             gateway.createContext(path) { exchange ->
@@ -262,6 +284,15 @@ internal object TracedSending {
                         content.putRepresentation(ResourceId(RESOURCE), drawing.copy(file = ByteSource.Produced({ "strokes".byteInputStream() }, null))).use { it.await() }
                         content.getBinary(ResourceId(RESOURCE), "9f86d081")
                         content.getBinary(ResourceId(RESOURCE))
+                        val conversation = ConversationId(CONVERSATION)
+                        val sized = byteSourceOf("the words".toByteArray())
+                        val unsized = ByteSource.Produced({ "the words".byteInputStream() }, null)
+                        for (file in listOf(sized, unsized)) {
+                            content.putMessage(conversation, TurnId(TURN), PutMessageRequest(name = "A name", file = file, format = "text/markdown")).use { it.await() }
+                            content.putGivenText(PutGivenTextRequest(GivenTextKind.ToolDefinitions, file)).use { it.await() }
+                        }
+                        content.getConversation(conversation)
+                        content.getConversationRun(conversation, RunId(RUN))
                     }
                 }
             }
@@ -325,11 +356,14 @@ class BusLogTransportTest {
     }
 
     @Test
-    fun whatIsSentIsWrittenOnceInTheTraceItIsSentWith() {
+    fun whatIsSentIsWrittenOnceInTheTraceItIsSentWithAndUntracedWhereItHasNoSpan() {
         val (said, lines) = logged(TracedSending)
         val sentWith = said.filter { it.startsWith(SENT_WITH) }.map { it.removePrefix(SENT_WITH).split(' ', limit = 2) }
         val placeholder = "{${BusPart.TraceId.text}}"
         val traced = bus.parts.single { placeholder in it.text }
+
+        /** The payload of a line that begins `tag`, its members in the order they are written. */
+        fun payloadOf(line: String, tag: String): String = Json.parseToJsonElement(line.removePrefix(tag)).toString()
 
         /** The payload, its members in the order they are written, of the one line of `op` on `channel` written in the trace of each traceparent sent to `path`, in the order they were sent. */
         fun written(op: ServiceTelemetryLogLinesBusOpsItem, channel: String, path: String): List<String> = sentWith.filter { it[0] == path }.map { (_, traceparent) ->
@@ -339,7 +373,7 @@ class BusLogTransportTest {
             val tag = "${head(op, channel)}${traced.text.replace(placeholder, shownOfIt)} "
             val of = lines.filter { it.startsWith(tag) }
             assertEquals(1, of.size, "how many lines begin $tag: $lines")
-            Json.parseToJsonElement(of.single().removePrefix(tag)).toString()
+            payloadOf(of.single(), tag)
         }
 
         assertEquals(sentWith.size, lines.size, "$lines")
@@ -358,6 +392,24 @@ class BusLogTransportTest {
         assertEquals(
             listOf("""{"resourceId":"res-1","checksum":"9f86d081"}""", """{"resourceId":"res-1"}"""),
             written(ServiceTelemetryLogLinesBusOpsItem.GET, "content", READ_FROM),
+        )
+        assertEquals(
+            listOf(
+                """{"conversationId":"c-1","turnId":"t-1","name":"A name","format":"text/markdown","sizeBytes":9}""",
+                """{"conversationId":"c-1","turnId":"t-1","name":"A name","format":"text/markdown"}""",
+            ),
+            written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", PUT_TO),
+        )
+        assertEquals(
+            listOf("""{"madeAs":"tool-definitions","format":"application/json","sizeBytes":9}""", """{"madeAs":"tool-definitions","format":"application/json"}"""),
+            written(ServiceTelemetryLogLinesBusOpsItem.PUT, "content", UPLOAD_GIVEN_TEXT.path),
+        )
+        // The reads of a conversation have no span: each was sent with no traceparent, and its line names no trace.
+        assertEquals(listOf(listOf(CONVERSATION_FROM, "null"), listOf(RUN_FROM, "null")), sentWith.filter { it[0] == CONVERSATION_FROM || it[0] == RUN_FROM })
+        val untraced = "${head(ServiceTelemetryLogLinesBusOpsItem.GET, "content")} "
+        assertEquals(
+            listOf("""{"conversationId":"c-1"}""", """{"conversationId":"c-1","runId":"run-1"}"""),
+            lines.filter { it.startsWith("$untraced{") }.map { payloadOf(it, untraced) },
         )
     }
 }

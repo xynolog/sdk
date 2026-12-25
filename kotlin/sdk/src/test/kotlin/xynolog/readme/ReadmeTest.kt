@@ -6,6 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -19,15 +20,27 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.ClientTiming
+import xynolog.channels.BRIDGED_CHANNELS
 import xynolog.http.HttpTransport
 import xynolog.http.Realm
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
+import xynolog.testing.Delay
+import xynolog.testing.FaultyTransport
 import xynolog.testing.GetAnnotations
 import xynolog.testing.InMemoryContent
+import xynolog.testing.PutGivenText
+import xynolog.testing.PutMessage
 import xynolog.testing.TestClient
 import xynolog.transport.Frame
 import xynolog.types.GetAnnotationsResponse
+import xynolog.types.Instrument
+import xynolog.types.PutMessageRequest
+import xynolog.types.byteSourceOf
+import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -143,5 +156,28 @@ class ReadmeTest {
         watching.cancel()
         made.client.close()
         made.transport.close()
+    }
+
+    @Test
+    fun aConversationRecordsWhatTheModelIsGivenBetweenItsTwoTurns() = runTest(timeout = 10.seconds) {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val transport = FaultyTransport(BRIDGED_CHANNELS, listOf(Delay(50)), context = dispatcher)
+        transport.queueReply("conversation:start-run", listOf(null))
+        val made = TestClient(ClientTiming(), dispatcher, testScheduler.timeSource, transport)
+        val (conversation, asked, answered) = Triple(ConversationId("c-1"), TurnId("t-1"), TurnId("t-2"))
+        val (question, answer) = byteSourceOf("Where does it begin?".toByteArray()) to byteSourceOf("In the hills.".toByteArray())
+        val running = async { aConversation(made.client, conversation, asked, RunId("run-1"), answered, question, answer) }
+        runCurrent()
+        // The answer is not sent until the record has the run it is of.
+        assertEquals(listOf(PutMessage::class, PutGivenText::class), made.content.calls.map { it::class })
+        val started = """{"conversationId":"c-1","runId":"run-1","answersTurnId":"t-1","shownFromTurnId":"t-1","givenResourceIds":["test-content-2"],"instrument":[{"name":"gemma3:27b"}]}"""
+        assertEquals("conversation:start-run" to jsonOf(started), transport.requestLog.single().let { it.channel to it.payload })
+        advanceTimeBy(51)
+        running.await()
+        val written = PutMessageRequest("In the hills", answer, "text/markdown", asked, RunId("run-1"), listOf(Instrument(name = "gemma3:27b")))
+        assertEquals(PutMessage(conversation, answered, written), made.content.calls.last())
+        assertEquals(3, made.content.calls.size)
+        made.client.close()
+        transport.close()
     }
 }

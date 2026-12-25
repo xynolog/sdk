@@ -13,10 +13,18 @@ internal enum class CacheRefreshReach { Subject, Held }
 /** Which of a split channel's two kinds of event a row is for. */
 internal enum class CacheRefreshWhen { Enriched, Unenriched }
 
-/** Where in an event (the frame's payload) a `Subject` row finds the resource it names (a ResourceId) and the annotation (an AnnotationId): each a way, the names of the members it is within and its own; null where the row names none. */
+/**
+ * Where in an event (the frame's payload) a `Subject` row finds what it names:
+ * the resource (a ResourceId), the annotation (an AnnotationId), the
+ * conversation (a ConversationId) and the run (a RunId, one of that
+ * conversation's). Each is a way, the names of the members it is within and
+ * its own; null where the row names none.
+ */
 internal data class CacheRefreshNames(
     val resource: List<String>?,
     val annotation: List<String>?,
+    val conversation: List<String>?,
+    val run: List<String>?,
 )
 
 /** What one trigger does to the cache: what it asks for again, what it writes with the value the event carries (an Annotation, at the way `carries`), and what it says is gone. */

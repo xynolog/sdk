@@ -20,7 +20,10 @@ import xynolog.errors.SpanRefusedError
 import xynolog.errors.TransportError
 import xynolog.errors.UnknownKbError
 import xynolog.errors.XynologError
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.transport.Broadcast
 import xynolog.transport.Carried
 import xynolog.transport.ContentTransport
@@ -40,6 +43,8 @@ import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
@@ -48,6 +53,8 @@ import xynolog.types.Instrument
 import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
@@ -181,6 +188,35 @@ internal class Recording :
         return Upload(CompletableDeferred(), Events(emptyFlow()) {})
     }
 
+    override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> {
+        saw(
+            "content",
+            "putMessage",
+            obj(
+                "conversationId" to JsonPrimitive(conversationId.value),
+                "turnId" to JsonPrimitive(turnId.value),
+                "name" to JsonPrimitive(request.name),
+                "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8)),
+                "format" to JsonPrimitive(request.format),
+                *listOfNotNull(
+                    request.priorTurnId?.let { "priorTurnId" to JsonPrimitive(it.value) },
+                    request.runId?.let { "runId" to JsonPrimitive(it.value) },
+                    request.instrument?.let(::madeWith),
+                ).toTypedArray(),
+            ),
+        )
+        return Upload(CompletableDeferred(), Events(emptyFlow()) {})
+    }
+
+    override fun putGivenText(request: PutGivenTextRequest): Upload<CreateResourceResponse> {
+        saw(
+            "content",
+            "putGivenText",
+            obj("madeAs" to JsonPrimitive(request.madeAs.value), "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8))),
+        )
+        return Upload(CompletableDeferred(), Events(emptyFlow()) {})
+    }
+
     private fun added(request: PutRepresentationRequest) = obj(
         "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8)),
         "format" to JsonPrimitive(request.format),
@@ -214,6 +250,16 @@ internal class Recording :
     override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = asked("content", "getAnchoredText", resource(resourceId))
 
     override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+
+    override suspend fun getConversation(conversationId: ConversationId): Conversation =
+        asked("content", "getConversation", obj("conversationId" to JsonPrimitive(conversationId.value)))
+
+    override fun getConversationFuture(conversationId: ConversationId): CompletableFuture<Conversation> = unasked()
+
+    override suspend fun getConversationRun(conversationId: ConversationId, runId: RunId): ConversationRunDetail =
+        asked("content", "getConversationRun", obj("conversationId" to JsonPrimitive(conversationId.value), "runId" to JsonPrimitive(runId.value)))
+
+    override fun getConversationRunFuture(conversationId: ConversationId, runId: RunId): CompletableFuture<ConversationRunDetail> = unasked()
 }
 
 /** A source that counts its openings and their closings, each opening reading `first` and then throwing `thrown`, or ending, with none, and stating `length`. */

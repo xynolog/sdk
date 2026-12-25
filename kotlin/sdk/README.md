@@ -93,24 +93,25 @@ A transport keeps a `TransportTiming` and a client a `ClientTiming`: the waits o
 
 ## The verbs
 
-A client's namespaces are the protocol's eight verbs, and three of its own:
+A client's namespaces are the protocol's eight verbs, and four of its own:
 
 | Namespace | What it does |
 |---|---|
 | `frame` | the vocabulary: what kinds of things exist |
-| `browse` | reads, as live queries, and this viewer's own signals |
-| `mark` | annotations, and annotating a resource delegated as a job |
+| `browse` | reads, as live queries, conversations among them, and this viewer's own signals |
+| `mark` | annotations, naming a conversation, and annotating a resource delegated as a job |
 | `bind` | linking a reference to what it refers to |
 | `gather` | the context a model is given, and what refers to a resource |
 | `match` | searching, for what a reference could refer to and for resources |
-| `yield` | creating resources, adding files to them, and generating one delegated as a job |
+| `yield` | creating resources, adding files to them and turns to a conversation, and generating a resource delegated as a job |
 | `beckon` | attention: driving the other participants' viewers |
 | `job` | jobs: their lifecycle, their status, the list of those the queue has, each change of one, cancelling one, and claiming work |
+| `conversation` | a model run over a conversation: what the model is given, each tool it calls, and a run that ends with no answer |
 | `auth`, `system` | who is signed in, and what the knowledge base says of itself |
 
 Kotlin calls a `suspend` member and collects a `Flow`. Java calls the member's twin that returns a `CompletableFuture` (`awaitFuture`, `…Future`) and reads a stream as a `java.util.concurrent.Flow.Publisher` (`asPublisher()`). `yield` is no keyword in Kotlin; Java calls it as `getYield()`.
 
-The calls of `frame`, `mark` and `bind` that record something take an `instrument`, last and optional: what it was done with, such as a model, a text extractor, an application or a pen, each an `Instrument` with a `name`, and maybe a `provider`, a `version` and `settings`. It is your own word, which the knowledge base records beside who acted, and never checks. Each call says its own, and none is kept for the next. Who acted is never sent: the knowledge base names them, a person or software alike, from the account that made the call. Java, which sees no default, passes `null` for no instrument.
+The calls of `frame`, `mark`, `bind` and `conversation` that record something, and `yield.turn`, take an `instrument`, last and optional: what it was done with, such as a model, a text extractor, an application or a pen, each an `Instrument` with a `name`, and maybe a `provider`, a `version` and `settings`. It is your own word, which the knowledge base records beside who acted, and never checks. Each call says its own, and none is kept for the next. Who acted is never sent: the knowledge base names them, a person or software alike, from the account that made the call. Java, which sees no default, passes `null` for no instrument.
 
 ## Gathering, then delegating
 
@@ -138,6 +139,35 @@ GenerationJobParams params = GenerationJobParams.builder("A summary", "file://su
 YieldJobCompleteCommand done = client.getYield().delegate(params, null).awaitFuture().get();
 System.out.println("made " + done.getResult());
 ```
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two turns after one are two branches. A message is a resource, which people and software annotate and refer to as any other. The caller makes the ids: a conversation begins with its first turn, and a message sent again under one turn's id is that turn. Given `question` and `answer`, each a `ByteSource`:
+
+<!-- readme: a-conversation -->
+```kotlin
+// A conversation begins with its first turn.
+client.yield.message(conversation, asked, PutMessageRequest("Where does it begin?", question, "text/markdown")).await()
+
+// What a model is given is recorded before the model is asked.
+val instructions = byteSourceOf("Answer in one sentence.".toByteArray())
+val given = client.yield.givenText(PutGivenTextRequest(GivenTextKind.Instructions, instructions)).await()
+val model = listOf(Instrument(name = "gemma3:27b"))
+client.conversation.startRun(
+    conversation,
+    run,
+    answersTurnId = asked,
+    shownFromTurnId = asked,
+    givenResourceIds = listOf(given.resourceId),
+    instrument = model,
+)
+
+// Its answer is a turn after the question, and ends the run.
+val message = PutMessageRequest("In the hills", answer, "text/markdown", priorTurnId = asked, runId = run, instrument = model)
+client.yield.message(conversation, answered, message).await()
+```
+
+A run is one time a model is asked. `conversation.startRun` records what it is given and shown before it is asked, `conversation.callTools` each tool it calls before that is run, and `conversation.returnTool` what came of the call. The turn that has its answer ends the run, and `conversation.endRun` ends one that has none. `browse.conversations`, `browse.conversation` and `browse.conversationRun` are live queries as the others are. No event says that a run called a tool, so a run is read again when it ends.
 
 ## Watching live
 
@@ -223,7 +253,7 @@ Java reaches the ids as their own types, not as text, through Kotlin's `@JvmExpo
 
 ## The wire
 
-`xynolog.http.HttpTransport` is the bus over HTTP: emits to `POST /bus/emit` and one event stream from `POST /bus/subscribe` (protocol/contract/TRANSPORT-HTTP.md). It reads its token from a `StateFlow` its owner feeds, and asks a `TokenRefresher` for another when the gateway refuses it, telling it the token refused: a session or an agent that holds another by then gives it and renews nothing. `HttpContentTransport` carries what never rides the bus: uploads, and a resource's bytes, description, annotations and anchored text. An upload's bytes are a `ByteSource`: a file the host holds, `ByteSource.Held(path)`, whose length is its size when the upload begins, or `ByteSource.Produced(open, length)`, which states its length or not. Either is opened afresh for each sending of them, and `byteSourceOf(bytes)` makes one of bytes held whole. A held file found another size as a sending begins fails the upload, and is not sent again. A resource's further files, such as the drawing its picture was made from, go up with it as `PutBinaryRequest.representations`, or later, each by `putRepresentation`, which `yield.representation` calls; each states in `rel` what it is for. What a file was made with is the `instrument` of its own request: `PutBinaryRequest`'s is the display's, and each `PutRepresentationRequest`'s that file's alone. `CreateFromTokenOptions`' is what a clone was made with. A read of a resource's bytes gives its display's, or, given a `checksum`, those of its representation that has it. `xynolog.resources.primaryRepresentation(resource)` reads the display from a resource's description, its `checksum`, size and place with it, and `primaryMediaType(resource)` its media type; each gives null for a resource with no display, and nothing stands in for it. Java calls both on the class `Resources`.
+`xynolog.http.HttpTransport` is the bus over HTTP: emits to `POST /bus/emit` and one event stream from `POST /bus/subscribe` (protocol/contract/TRANSPORT-HTTP.md). It reads its token from a `StateFlow` its owner feeds, and asks a `TokenRefresher` for another when the gateway refuses it, telling it the token refused: a session or an agent that holds another by then gives it and renews nothing. `HttpContentTransport` carries what never rides the bus: uploads, a resource's bytes, description, annotations and anchored text, and a conversation and a run over it. An upload's bytes are a `ByteSource`: a file the host holds, `ByteSource.Held(path)`, whose length is its size when the upload begins, or `ByteSource.Produced(open, length)`, which states its length or not. Either is opened afresh for each sending of them, and `byteSourceOf(bytes)` makes one of bytes held whole. A held file found another size as a sending begins fails the upload, and is not sent again. A resource's further files, such as the drawing its picture was made from, go up with it as `PutBinaryRequest.representations`, or later, each by `putRepresentation`, which `yield.representation` calls; each states in `rel` what it is for. What a file was made with is the `instrument` of its own request: `PutBinaryRequest`'s is the display's, and each `PutRepresentationRequest`'s that file's alone. `CreateFromTokenOptions`' is what a clone was made with. A read of a resource's bytes gives its display's, or, given a `checksum`, those of its representation that has it. `xynolog.resources.primaryRepresentation(resource)` reads the display from a resource's description, its `checksum`, size and place with it, and `primaryMediaType(resource)` its media type; each gives null for a resource with no display, and nothing stands in for it. Java calls both on the class `Resources`.
 
 `xynolog.bus.Bus` is the bus typed by channel. A channel is a constant of `Channels`, typed by the payload its frames carry, and an operation a constant of `Operations`, typed by what it sends and what each reply carries: `emit`, `frames`, `request` and `answer` each take one, and the compiler refuses a payload that is not its channel's.
 

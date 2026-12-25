@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.flowOf
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
+import xynolog.http.givenTextFormat
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.services.ServiceTexts
 import xynolog.telemetry.futureOf
 import xynolog.transport.ContentTransport
@@ -22,6 +26,8 @@ import xynolog.types.AddRepresentationResponse
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Binary
 import xynolog.types.ByteSource
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
@@ -30,6 +36,8 @@ import xynolog.types.MediaTokenResponse
 import xynolog.types.Opening
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.Representation
 import xynolog.types.RepresentationRel
@@ -56,6 +64,16 @@ public data class PutBinary(public val request: PutBinaryRequest) : ContentCall
 /** A call of `putRepresentation`, with what it was given. */
 public data class PutRepresentation(@get:JvmExposeBoxed public val resourceId: ResourceId, public val request: PutRepresentationRequest) : ContentCall
 
+/** A call of `putMessage`, with what it was given. */
+public data class PutMessage(
+    @get:JvmExposeBoxed public val conversationId: ConversationId,
+    @get:JvmExposeBoxed public val turnId: TurnId,
+    public val request: PutMessageRequest,
+) : ContentCall
+
+/** A call of `putGivenText`, with what it was given. */
+public data class PutGivenText(public val request: PutGivenTextRequest) : ContentCall
+
 /** A call of `getBinary`, with the checksum it was given, null for the display's bytes. */
 public data class GetBinary(@get:JvmExposeBoxed public val resourceId: ResourceId, public val checksum: String?) : ContentCall
 
@@ -71,8 +89,13 @@ public data class GetAnnotations(@get:JvmExposeBoxed public val resourceId: Reso
 /** A call of `getAnchoredText`. */
 public data class GetAnchoredText(@get:JvmExposeBoxed public val resourceId: ResourceId) : ContentCall
 
-private fun notFound(what: String, resourceId: ResourceId): TransportError =
-    TransportError(TransportErrorCode.NotFound, "InMemoryContent: no $what stored for ${resourceId.value}", 404)
+/** A call of `getConversation`. */
+public data class GetConversation(@get:JvmExposeBoxed public val conversationId: ConversationId) : ContentCall
+
+/** A call of `getConversationRun`. */
+public data class GetConversationRun(@get:JvmExposeBoxed public val conversationId: ConversationId, @get:JvmExposeBoxed public val runId: RunId) : ContentCall
+
+private fun notFound(what: String, of: String): TransportError = TransportError(TransportErrorCode.NotFound, "InMemoryContent: no $what stored for $of", 404)
 
 /** The checksum a representation of `bytes` states: their SHA-256, in lowercase hexadecimal. */
 private fun checksumOf(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
@@ -103,12 +126,15 @@ private fun addedFile(request: PutRepresentationRequest, bytes: ByteArray): Held
  * the same bytes once, as it does at a gateway. No file replaces one: bytes a
  * resource does not hold yet, sent to a `storageUri` where a file is already,
  * of any resource or of the same upload, fail as `conflict`, and nothing of
- * that upload is stored.
+ * that upload is stored. A message put to a turn twice is one resource, and so
+ * is a text a model is given, whoever gives it. What an upload says of a
+ * conversation is kept nowhere but in `calls`: a conversation and a run are
+ * read as a test seeded them.
  * A read of a resource nobody stored, or a file added to one, fails as
  * `not-found`, as a gateway's would, so a test that forgot to seed its
  * content fails where it forgot, not on bytes the double made up; a read of
- * an anchored text nobody seeded fails the same way. Nothing it does waits: a
- * future of it runs on the thread that asks.
+ * an anchored text, a conversation or a run nobody seeded fails the same way.
+ * Nothing it does waits: a future of it runs on the thread that asks.
  */
 public class InMemoryContent : ContentTransport {
     /** The files each resource holds, its display among them. */
@@ -116,6 +142,14 @@ public class InMemoryContent : ContentTransport {
     private val graphs = mutableMapOf<ResourceId, GetResourceResponse>()
     private val annotations = mutableMapOf<ResourceId, GetAnnotationsResponse>()
     private val anchoredTexts = mutableMapOf<ResourceId, AnchoredTextAnswer>()
+
+    /** The resource each turn's message is. */
+    private val messages = mutableMapOf<Pair<ConversationId, TurnId>, ResourceId>()
+
+    /** The resource each text a model is given is, by its bytes. */
+    private val givenTexts = mutableMapOf<Binary, ResourceId>()
+    private val conversations = mutableMapOf<ConversationId, Conversation>()
+    private val conversationRuns = mutableMapOf<Pair<ConversationId, RunId>, ConversationRunDetail>()
     private val made = mutableListOf<ContentCall>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
@@ -138,6 +172,12 @@ public class InMemoryContent : ContentTransport {
     /** Store `answer` as what a read of `resourceId`'s anchored text is answered. */
     @JvmExposeBoxed
     public fun seedAnchoredText(resourceId: ResourceId, answer: AnchoredTextAnswer): Unit = synchronized(this) { anchoredTexts[resourceId] = answer }
+
+    /** Store `conversation` as what a read of it gives. */
+    public fun seedConversation(conversation: Conversation): Unit = synchronized(this) { conversations[conversation.conversationId] = conversation }
+
+    /** Store `run` as what a read of it gives. */
+    public fun seedConversationRun(run: ConversationRunDetail): Unit = synchronized(this) { conversationRuns[run.conversationId to run.run.runId] = run }
 
     /** Every call made, in order. */
     public val calls: List<ContentCall> get() = synchronized(this) { made.toList() }
@@ -164,11 +204,13 @@ public class InMemoryContent : ContentTransport {
             )
             val brought = listOf(heldFile(files.first(), display)) + beside.zip(files.drop(1)) { added, bytes -> addedFile(added, bytes) }
             val held = brought.fold(emptyList<HeldFile>()) { held, file -> (held + heldAs(held, file, ServiceTexts::archivistMessagesHttpUploadPlaceTaken)).distinct() }
-            val resourceId = ResourceId("test-content-${resources.size + 1}")
-            resources[resourceId] = held
-            CreateResourceResponse(resourceId = resourceId)
+            CreateResourceResponse(resourceId = newResource(held))
         }
     }
+
+    /** A resource of this double's making, `test-content-<n>`, that holds `files`, its display first. */
+    private fun newResource(files: List<HeldFile>): ResourceId =
+        ResourceId("test-content-${resources.size + 1}").also { resources[it] = files }
 
     /**
      * Stored beside the resource's display, and answered with the
@@ -179,10 +221,27 @@ public class InMemoryContent : ContentTransport {
     override fun putRepresentation(resourceId: ResourceId, request: PutRepresentationRequest): Upload<AddRepresentationResponse> =
         uploaded(listOf(request.file), { resourceId }) { files ->
             made += PutRepresentation(resourceId, request)
-            val held = resources[resourceId] ?: throw notFound("content", resourceId)
+            val held = resources[resourceId] ?: throw notFound("content", resourceId.value)
             val file = heldAs(held, addedFile(request, files.single()), ServiceTexts::archivistMessagesHttpRepresentationPlaceTaken)
             resources[resourceId] = (held + file).distinct()
             AddRepresentationResponse(representation = file.representation)
+        }
+
+    /** Answered with the resource the turn's message is: one of this double's making, or the one put there before. */
+    @JvmExposeBoxed
+    override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> =
+        uploaded(listOf(request.file), { it.resourceId }) { files ->
+            made += PutMessage(conversationId, turnId, request)
+            val display = Representation(mediaType = request.format, rel = RepresentationRel.Display, instrument = request.instrument)
+            CreateResourceResponse(resourceId = messages.getOrPut(conversationId to turnId) { newResource(listOf(heldFile(files.single(), display))) })
+        }
+
+    /** Answered with the resource that holds the text: one of this double's making, or the one that held it before. */
+    override fun putGivenText(request: PutGivenTextRequest): Upload<CreateResourceResponse> =
+        uploaded(listOf(request.file), { it.resourceId }) { files ->
+            made += PutGivenText(request)
+            val display = Representation(mediaType = givenTextFormat(request.madeAs), rel = RepresentationRel.Display)
+            CreateResourceResponse(resourceId = givenTexts.getOrPut(Binary(files.single())) { newResource(listOf(heldFile(files.single(), display))) })
         }
 
     /** The file of `held`, a resource's, that has the bytes of `file`, or `file` where none does: refused, in the words of `placeTaken`, where one of them or of any resource is at its place. */
@@ -238,7 +297,7 @@ public class InMemoryContent : ContentTransport {
     private fun bytesOf(resourceId: ResourceId, checksum: String?): ResourceRepresentation {
         val found = resources[resourceId].orEmpty().firstOrNull {
             if (checksum == null) it.representation.rel == RepresentationRel.Display else it.representation.checksum == checksum
-        } ?: throw notFound("content", resourceId)
+        } ?: throw notFound("content", resourceId.value)
         return ResourceRepresentation(data = found.data, contentType = found.representation.mediaType)
     }
 
@@ -257,22 +316,35 @@ public class InMemoryContent : ContentTransport {
         scope.futureOf { getBinaryStream(resourceId, checksum) }
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse =
-        called(GetResourceGraph(resourceId)) { graphs[resourceId] ?: throw notFound("description", resourceId) }
+        called(GetResourceGraph(resourceId)) { graphs[resourceId] ?: throw notFound("description", resourceId.value) }
 
     @JvmExposeBoxed
     override fun getResourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = scope.futureOf { getResourceGraph(resourceId) }
 
     override suspend fun getAnnotations(resourceId: ResourceId): GetAnnotationsResponse =
-        called(GetAnnotations(resourceId)) { annotations[resourceId] ?: throw notFound("annotations", resourceId) }
+        called(GetAnnotations(resourceId)) { annotations[resourceId] ?: throw notFound("annotations", resourceId.value) }
 
     @JvmExposeBoxed
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = scope.futureOf { getAnnotations(resourceId) }
 
     override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer =
-        called(GetAnchoredText(resourceId)) { anchoredTexts[resourceId] ?: throw notFound("anchored text", resourceId) }
+        called(GetAnchoredText(resourceId)) { anchoredTexts[resourceId] ?: throw notFound("anchored text", resourceId.value) }
 
     @JvmExposeBoxed
     override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = scope.futureOf { getAnchoredText(resourceId) }
+
+    override suspend fun getConversation(conversationId: ConversationId): Conversation =
+        called(GetConversation(conversationId)) { conversations[conversationId] ?: throw notFound("conversation", conversationId.value) }
+
+    @JvmExposeBoxed
+    override fun getConversationFuture(conversationId: ConversationId): CompletableFuture<Conversation> = scope.futureOf { getConversation(conversationId) }
+
+    override suspend fun getConversationRun(conversationId: ConversationId, runId: RunId): ConversationRunDetail =
+        called(GetConversationRun(conversationId, runId)) { conversationRuns[conversationId to runId] ?: throw notFound("run", "${conversationId.value}/${runId.value}") }
+
+    @JvmExposeBoxed
+    override fun getConversationRunFuture(conversationId: ConversationId, runId: RunId): CompletableFuture<ConversationRunDetail> =
+        scope.futureOf { getConversationRun(conversationId, runId) }
 
     override fun close(): Unit = Unit
 }

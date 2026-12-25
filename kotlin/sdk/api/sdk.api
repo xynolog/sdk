@@ -117,6 +117,7 @@ public final class xynolog/XynologClient : java/lang/AutoCloseable {
 	public final fun getBind ()Lxynolog/namespaces/BindNamespaceImpl;
 	public final fun getBrowse ()Lxynolog/namespaces/BrowseNamespaceImpl;
 	public final fun getBus ()Lxynolog/bus/EventBus;
+	public final fun getConversation ()Lxynolog/namespaces/ConversationNamespaceImpl;
 	public final fun getFrame ()Lxynolog/namespaces/FrameNamespaceImpl;
 	public final fun getGather ()Lxynolog/namespaces/GatherNamespaceImpl;
 	public final fun getJob ()Lxynolog/namespaces/JobNamespaceImpl;
@@ -572,10 +573,19 @@ public final class xynolog/http/HttpContentTransport : xynolog/transport/Content
 	public fun getBinaryStream-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getBinaryStreamFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getBinaryStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversation-DOL0abM (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConversationFuture (Lxynolog/identifiers/ConversationId;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversationFuture-8Vu6Whs (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversationRun-nYR1QyQ (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConversationRunFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversationRunFuture-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getResourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public fun putGivenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
+	public fun putMessage (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/TurnId;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
+	public fun putMessage-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public fun putRepresentation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 }
@@ -908,6 +918,10 @@ public abstract interface class xynolog/namespaces/BrowseNamespace {
 	public abstract fun annotations-n-VWWI8 (Ljava/lang/String;)Lxynolog/cache/Cached;
 	public abstract fun click-KjjMSAs (Ljava/lang/String;Lxynolog/types/AnchorRect;)V
 	public static synthetic fun click-KjjMSAs$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/AnchorRect;ILjava/lang/Object;)V
+	public abstract fun conversation-8Vu6Whs (Ljava/lang/String;)Lxynolog/cache/Cached;
+	public abstract fun conversationRun-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Lxynolog/cache/Cached;
+	public abstract fun conversations (Lxynolog/types/BrowseConversationsRequest;)Lxynolog/cache/Cached;
+	public static synthetic fun conversations$default (Lxynolog/namespaces/BrowseNamespace;Lxynolog/types/BrowseConversationsRequest;ILjava/lang/Object;)Lxynolog/cache/Cached;
 	public abstract fun engines ()Lxynolog/cache/Cached;
 	public abstract fun entityTypes ()Lxynolog/cache/Cached;
 	public abstract fun events-n-VWWI8 (Ljava/lang/String;)Lxynolog/cache/Cached;
@@ -943,6 +957,7 @@ public abstract interface class xynolog/namespaces/BrowseNamespace {
 
 public final class xynolog/namespaces/BrowseNamespace$DefaultImpls {
 	public static synthetic fun click-KjjMSAs$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/AnchorRect;ILjava/lang/Object;)V
+	public static synthetic fun conversations$default (Lxynolog/namespaces/BrowseNamespace;Lxynolog/types/BrowseConversationsRequest;ILjava/lang/Object;)Lxynolog/cache/Cached;
 	public static synthetic fun files$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/BrowseDirectoryRequestSort;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun filesFuture$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Lxynolog/types/BrowseDirectoryRequestSort;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun resourceRepresentation-e71mPsk$default (Lxynolog/namespaces/BrowseNamespace;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -962,6 +977,11 @@ public final class xynolog/namespaces/BrowseNamespaceImpl : xynolog/namespaces/B
 	public fun annotations-n-VWWI8 (Ljava/lang/String;)Lxynolog/cache/Cached;
 	public fun click (Lxynolog/identifiers/AnnotationId;Lxynolog/types/AnchorRect;)V
 	public fun click-KjjMSAs (Ljava/lang/String;Lxynolog/types/AnchorRect;)V
+	public fun conversation (Lxynolog/identifiers/ConversationId;)Lxynolog/cache/Cached;
+	public fun conversation-8Vu6Whs (Ljava/lang/String;)Lxynolog/cache/Cached;
+	public fun conversationRun (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;)Lxynolog/cache/Cached;
+	public fun conversationRun-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Lxynolog/cache/Cached;
+	public fun conversations (Lxynolog/types/BrowseConversationsRequest;)Lxynolog/cache/Cached;
 	public fun engines ()Lxynolog/cache/Cached;
 	public fun entityTypes ()Lxynolog/cache/Cached;
 	public fun events (Lxynolog/identifiers/ResourceId;)Lxynolog/cache/Cached;
@@ -996,6 +1016,51 @@ public final class xynolog/namespaces/BrowseNamespaceImpl : xynolog/namespaces/B
 	public fun resourceViewed-n-VWWI8 (Ljava/lang/String;)V
 	public fun resources (Lxynolog/types/BrowseResourcesRequest;)Lxynolog/cache/Cached;
 	public fun tagSchemas ()Lxynolog/cache/Cached;
+}
+
+public abstract interface class xynolog/namespaces/ConversationNamespace {
+	public abstract fun callTools-B_YyD-U (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun callTools-B_YyD-U$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun callToolsFuture-vhNSKDw (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun callToolsFuture-vhNSKDw$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun endRun-B_YyD-U (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun endRun-B_YyD-U$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun endRunFuture-vhNSKDw (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun endRunFuture-vhNSKDw$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun returnTool-TwVaHMY (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun returnTool-TwVaHMY$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun returnToolFuture-LiTDRz8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun returnToolFuture-LiTDRz8$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun startRun-e--eHR8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun startRun-e--eHR8$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun startRunFuture-kB15xaU (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun startRunFuture-kB15xaU$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+}
+
+public final class xynolog/namespaces/ConversationNamespace$DefaultImpls {
+	public static synthetic fun callTools-B_YyD-U$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun callToolsFuture-vhNSKDw$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun endRun-B_YyD-U$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun endRunFuture-vhNSKDw$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun returnTool-TwVaHMY$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun returnToolFuture-LiTDRz8$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun startRun-e--eHR8$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun startRunFuture-kB15xaU$default (Lxynolog/namespaces/ConversationNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+}
+
+public final class xynolog/namespaces/ConversationNamespaceImpl : xynolog/namespaces/ConversationNamespace {
+	public fun callTools-B_YyD-U (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun callToolsFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun callToolsFuture-vhNSKDw (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun endRun-B_YyD-U (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun endRunFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun endRunFuture-vhNSKDw (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/RunEnd;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun returnTool-TwVaHMY (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun returnToolFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;Lxynolog/identifiers/CallId;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun returnToolFuture-LiTDRz8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/ToolCallOutcome;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun startRun-e--eHR8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun startRunFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;Lxynolog/identifiers/TurnId;Lxynolog/identifiers/TurnId;Ljava/util/List;Lxynolog/identifiers/TurnId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun startRunFuture-kB15xaU (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract interface class xynolog/namespaces/FrameNamespace {
@@ -1119,6 +1184,10 @@ public abstract interface class xynolog/namespaces/MarkNamespace {
 	public static synthetic fun delete-cMjPUdA$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun deleteFuture-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun deleteFuture-1QMA0MI$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun nameConversation-oFNgJGc (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun nameConversation-oFNgJGc$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun nameConversationFuture-iKt2w_c (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun nameConversationFuture-iKt2w_c$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun reportDeleteError (Lxynolog/types/ResourceErrorEvent;)V
 	public abstract fun request-e71mPsk (Ljava/lang/String;Lxynolog/types/AnnotationSelector;Lxynolog/types/Motivation;)V
 	public abstract fun submit (Lxynolog/types/MarkSubmitEvent;)V
@@ -1139,6 +1208,8 @@ public final class xynolog/namespaces/MarkNamespace$DefaultImpls {
 	public static synthetic fun archiveFuture-Tz_IDJk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun delete-cMjPUdA$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun deleteFuture-1QMA0MI$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun nameConversation-oFNgJGc$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun nameConversationFuture-iKt2w_c$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun unarchive-e71mPsk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun unarchiveFuture-Tz_IDJk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun updateEntityTypes-1OSvbmY$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1156,6 +1227,9 @@ public final class xynolog/namespaces/MarkNamespaceImpl : xynolog/namespaces/Mar
 	public fun delete-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteFuture (Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public fun deleteFuture-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun nameConversation-oFNgJGc (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun nameConversationFuture (Lxynolog/identifiers/ConversationId;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun nameConversationFuture-iKt2w_c (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public fun reportDeleteError (Lxynolog/types/ResourceErrorEvent;)V
 	public fun request (Lxynolog/identifiers/ResourceId;Lxynolog/types/AnnotationSelector;Lxynolog/types/Motivation;)V
 	public fun request-e71mPsk (Ljava/lang/String;Lxynolog/types/AnnotationSelector;Lxynolog/types/Motivation;)V
@@ -1212,12 +1286,20 @@ public abstract interface class xynolog/namespaces/YieldNamespace {
 	public static synthetic fun delegate$default (Lxynolog/namespaces/YieldNamespace;Lxynolog/types/GenerationJobParams;Ljava/lang/Long;ILjava/lang/Object;)Lxynolog/Delegation;
 	public abstract fun fromToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun fromTokenFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun givenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
+	public abstract fun message-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public abstract fun representation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public abstract fun resource (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public abstract fun turn-FYPf-Bw (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun turn-FYPf-Bw$default (Lxynolog/namespaces/YieldNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun turnFuture-2lG4_VQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun turnFuture-2lG4_VQ$default (Lxynolog/namespaces/YieldNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/namespaces/YieldNamespace$DefaultImpls {
 	public static synthetic fun delegate$default (Lxynolog/namespaces/YieldNamespace;Lxynolog/types/GenerationJobParams;Ljava/lang/Long;ILjava/lang/Object;)Lxynolog/Delegation;
+	public static synthetic fun turn-FYPf-Bw$default (Lxynolog/namespaces/YieldNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun turnFuture-2lG4_VQ$default (Lxynolog/namespaces/YieldNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/namespaces/YieldNamespaceImpl : xynolog/namespaces/YieldNamespace {
@@ -1230,9 +1312,15 @@ public final class xynolog/namespaces/YieldNamespaceImpl : xynolog/namespaces/Yi
 	public fun delegate (Lxynolog/types/GenerationJobParams;Ljava/lang/Long;)Lxynolog/Delegation;
 	public fun fromToken (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun fromTokenFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun givenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
+	public fun message (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/TurnId;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
+	public fun message-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public fun representation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public fun representation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public fun resource (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public fun turn-FYPf-Bw (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun turnFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/TurnId;Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/TurnId;Lxynolog/identifiers/RunId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun turnFuture-2lG4_VQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/protocoldata/CorpusCase {
@@ -1760,6 +1848,33 @@ public final class xynolog/testing/GetBinaryStream : xynolog/testing/ContentCall
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class xynolog/testing/GetConversation : xynolog/testing/ContentCall {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-gNMaql0 ()Ljava/lang/String;
+	public final fun copy-8Vu6Whs (Ljava/lang/String;)Lxynolog/testing/GetConversation;
+	public static synthetic fun copy-8Vu6Whs$default (Lxynolog/testing/GetConversation;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetConversation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Lxynolog/identifiers/ConversationId;
+	public final fun getConversationId-gNMaql0 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/testing/GetConversationRun : xynolog/testing/ContentCall {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-gNMaql0 ()Ljava/lang/String;
+	public final fun component2-hODF5qs ()Ljava/lang/String;
+	public final fun copy-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Lxynolog/testing/GetConversationRun;
+	public static synthetic fun copy-jZvGvnw$default (Lxynolog/testing/GetConversationRun;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetConversationRun;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Lxynolog/identifiers/ConversationId;
+	public final fun getConversationId-gNMaql0 ()Ljava/lang/String;
+	public final fun getRunId ()Lxynolog/identifiers/RunId;
+	public final fun getRunId-hODF5qs ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class xynolog/testing/GetResourceGraph : xynolog/testing/ContentCall {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-mMrHYc8 ()Ljava/lang/String;
@@ -1788,10 +1903,19 @@ public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTr
 	public fun getBinaryStreamFuture (Lxynolog/identifiers/ResourceId;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getBinaryStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public final fun getCalls ()Ljava/util/List;
+	public fun getConversation-DOL0abM (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConversationFuture (Lxynolog/identifiers/ConversationId;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversationFuture-8Vu6Whs (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversationRun-nYR1QyQ (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConversationRunFuture (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/RunId;)Ljava/util/concurrent/CompletableFuture;
+	public fun getConversationRunFuture-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getResourceGraphFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public fun putGivenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
+	public fun putMessage (Lxynolog/identifiers/ConversationId;Lxynolog/identifiers/TurnId;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
+	public fun putMessage-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public fun putRepresentation (Lxynolog/identifiers/ResourceId;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 	public final fun seed (Lxynolog/identifiers/ResourceId;Lxynolog/types/ResourceRepresentation;)V
@@ -1800,6 +1924,8 @@ public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTr
 	public final fun seedAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/AnchoredTextAnswer;)V
 	public final fun seedAnnotations (Lxynolog/identifiers/ResourceId;Lxynolog/types/GetAnnotationsResponse;)V
 	public final fun seedAnnotations-Tz_IDJk (Ljava/lang/String;Lxynolog/types/GetAnnotationsResponse;)V
+	public final fun seedConversation (Lxynolog/types/Conversation;)V
+	public final fun seedConversationRun (Lxynolog/types/ConversationRunDetail;)V
 	public final fun seedGraph (Lxynolog/identifiers/ResourceId;Lxynolog/types/GetResourceResponse;)V
 	public final fun seedGraph-Tz_IDJk (Ljava/lang/String;Lxynolog/types/GetResourceResponse;)V
 }
@@ -1819,6 +1945,34 @@ public final class xynolog/testing/PutBinary : xynolog/testing/ContentCall {
 	public static synthetic fun copy$default (Lxynolog/testing/PutBinary;Lxynolog/types/PutBinaryRequest;ILjava/lang/Object;)Lxynolog/testing/PutBinary;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getRequest ()Lxynolog/types/PutBinaryRequest;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/testing/PutGivenText : xynolog/testing/ContentCall {
+	public fun <init> (Lxynolog/types/PutGivenTextRequest;)V
+	public final fun component1 ()Lxynolog/types/PutGivenTextRequest;
+	public final fun copy (Lxynolog/types/PutGivenTextRequest;)Lxynolog/testing/PutGivenText;
+	public static synthetic fun copy$default (Lxynolog/testing/PutGivenText;Lxynolog/types/PutGivenTextRequest;ILjava/lang/Object;)Lxynolog/testing/PutGivenText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequest ()Lxynolog/types/PutGivenTextRequest;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class xynolog/testing/PutMessage : xynolog/testing/ContentCall {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-gNMaql0 ()Ljava/lang/String;
+	public final fun component2-HvpNSCI ()Ljava/lang/String;
+	public final fun component3 ()Lxynolog/types/PutMessageRequest;
+	public final fun copy-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/testing/PutMessage;
+	public static synthetic fun copy-VzeOZQ0$default (Lxynolog/testing/PutMessage;Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;ILjava/lang/Object;)Lxynolog/testing/PutMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Lxynolog/identifiers/ConversationId;
+	public final fun getConversationId-gNMaql0 ()Ljava/lang/String;
+	public final fun getRequest ()Lxynolog/types/PutMessageRequest;
+	public final fun getTurnId ()Lxynolog/identifiers/TurnId;
+	public final fun getTurnId-HvpNSCI ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1969,9 +2123,15 @@ public abstract interface class xynolog/transport/ContentTransport : java/lang/A
 	public static synthetic fun getBinaryStream-e71mPsk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getBinaryStreamFuture-Tz_IDJk (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public static synthetic fun getBinaryStreamFuture-Tz_IDJk$default (Lxynolog/transport/ContentTransport;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun getConversation-DOL0abM (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getConversationFuture-8Vu6Whs (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun getConversationRun-nYR1QyQ (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getConversationRunFuture-jZvGvnw (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getResourceGraph-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getResourceGraphFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun putBinary (Lxynolog/types/PutBinaryRequest;)Lxynolog/transport/Upload;
+	public abstract fun putGivenText (Lxynolog/types/PutGivenTextRequest;)Lxynolog/transport/Upload;
+	public abstract fun putMessage-VzeOZQ0 (Ljava/lang/String;Ljava/lang/String;Lxynolog/types/PutMessageRequest;)Lxynolog/transport/Upload;
 	public abstract fun putRepresentation-Tz_IDJk (Ljava/lang/String;Lxynolog/types/PutRepresentationRequest;)Lxynolog/transport/Upload;
 }
 

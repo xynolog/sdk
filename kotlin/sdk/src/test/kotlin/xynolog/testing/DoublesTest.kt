@@ -32,15 +32,23 @@ import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
+import xynolog.identifiers.TurnId
 import xynolog.transport.Carried
 import xynolog.transport.Frame
 import xynolog.types.AddedRepresentationRole
 import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
+import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.PutBinaryRequest
+import xynolog.types.PutGivenTextRequest
+import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.Representation
 import xynolog.types.RepresentationRel
@@ -69,6 +77,12 @@ private val STROKES = "strokes".toByteArray()
 
 private val DRAWING =
     PutRepresentationRequest(file = byteSourceOf(STROKES), format = "application/vnd.apple.drawing", rel = AddedRepresentationRole.Source, storageUri = "file://sketch.drawing")
+
+private val CONVERSATION = ConversationId("c-1")
+private val TURN = TurnId("t-1")
+private val RUN = RunId("run-1")
+
+private val ASKED = PutMessageRequest(name = "Asked", file = byteSourceOf(WORDS), format = "text/markdown")
 
 /** The SHA-256 of [WORDS], and of [STROKES]. */
 private const val WORDS_CHECKSUM = "6ad71a0b2081adc8a0730fab6c56be70cdf99fac2a7e27aa8ff5d49a92490abf"
@@ -469,6 +483,97 @@ class DoublesTest {
             ),
             content.putRepresentation(made, again.copy(file = byteSourceOf(WORDS))).await().representation,
         )
+    }
+
+    @Test
+    fun aTurnsMessageIsOneResourceHoweverOftenItIsPutAndAnotherTurnsIsAnother() = runTest(timeout = 10.seconds) {
+        val made = TestClient(ClientTiming())
+        val upload = made.client.yield.message(CONVERSATION, TURN, ASKED)
+        val asked = upload.await().resourceId
+        val size = WORDS.size.toLong()
+        assertEquals(
+            listOf(UploadProgressStarted(totalBytes = size), UploadProgressProgress(bytesUploaded = size, totalBytes = size), UploadProgressFinished(resourceId = asked)),
+            upload.progress.toList(),
+        )
+        assertEquals(asked, made.client.yield.message(CONVERSATION, TURN, ASKED).await().resourceId)
+        // A turn's id is its conversation's own, so another conversation's turn of the same id is another turn.
+        val others = listOf(CONVERSATION to TurnId("t-2"), ConversationId("c-2") to TURN).map { (conversation, turn) -> made.client.yield.message(conversation, turn, ASKED).await().resourceId }
+        assertEquals(listOf("test-content-1", "test-content-2", "test-content-3"), (listOf(asked) + others).map { it.value })
+        val read = made.client.browse.resourceRepresentation(asked)
+        assertEquals("the words" to "text/markdown", String(read.data.value) to read.contentType)
+        assertEquals(
+            listOf(
+                PutMessage(CONVERSATION, TURN, ASKED),
+                PutMessage(CONVERSATION, TURN, ASKED),
+                PutMessage(CONVERSATION, TurnId("t-2"), ASKED),
+                PutMessage(ConversationId("c-2"), TURN, ASKED),
+                GetBinary(asked, null),
+            ),
+            made.content.calls,
+        )
+        made.client.close()
+        made.transport.close()
+    }
+
+    @Test
+    fun aTextAModelIsGivenIsOneResourceHoweverOftenItIsGivenInTheFormatOfWhatItIs() = runTest(timeout = 10.seconds) {
+        val made = TestClient(ClientTiming())
+        suspend fun given(madeAs: GivenTextKind, text: String) = made.client.yield.givenText(PutGivenTextRequest(madeAs, byteSourceOf(text.toByteArray()))).await().resourceId
+        val instructions = given(GivenTextKind.Instructions, "Answer in one sentence.")
+        assertEquals(instructions, given(GivenTextKind.Instructions, "Answer in one sentence."))
+        val tools = given(GivenTextKind.ToolDefinitions, "[]")
+        assertEquals(listOf("test-content-1", "test-content-2"), listOf(instructions, tools).map { it.value })
+        assertEquals(
+            listOf("Answer in one sentence." to "text/plain", "[]" to "application/json"),
+            listOf(instructions, tools).map { made.client.browse.resourceRepresentation(it) }.map { String(it.data.value) to it.contentType },
+        )
+        made.client.close()
+        made.transport.close()
+    }
+
+    @Test
+    fun aMessageThatFailsToBeReadIsNoTurnsUntilItIsPutAgain() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        val failing = Failing(STROKES, IOException("the disk went away"), null)
+        assertEquals(TransportErrorCode.Error, assertThrows<TransportError> { content.putMessage(CONVERSATION, TURN, ASKED.copy(file = failing.source)).await() }.reason)
+        assertEquals(1 to 1, failing.opened.get() to failing.closed.get())
+        assertTrue(content.calls.isEmpty())
+        val put = content.putMessage(CONVERSATION, TURN, ASKED).await().resourceId
+        assertEquals("the words", String(content.getBinary(put).data.value))
+    }
+
+    @Test
+    fun aConversationAndARunOverItAreReadAsTheTestSeededThemAndOneNobodySeededIsNotFound() = runTest(timeout = 10.seconds) {
+        val made = TestClient(ClientTiming())
+        val browse = made.client.browse
+        val missing = listOf(
+            assertThrows<TransportError> { browse.conversation(CONVERSATION).fresh() },
+            assertThrows<TransportError> { browse.conversationRun(CONVERSATION, RUN).fresh() },
+        )
+        assertEquals(
+            listOf(
+                Triple(TransportErrorCode.NotFound, 404, "InMemoryContent: no conversation stored for c-1"),
+                Triple(TransportErrorCode.NotFound, 404, "InMemoryContent: no run stored for c-1/run-1"),
+            ),
+            missing.map { Triple(it.reason, it.status, it.message) },
+        )
+        val conversation = wireJson.decodeFromString(
+            Conversation.serializer(),
+            """{"conversationId":"c-1","title":"Asked","turns":[{"turnId":"t-1","message":{"resourceId":"res-1","contentChecksum":"9f86d081"},"by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"added":"2026-10-06T00:00:00.000Z"}],"runs":[]}""",
+        )
+        val run = wireJson.decodeFromString(
+            ConversationRunDetail.serializer(),
+            """{"conversationId":"c-1","run":{"runId":"run-1","answersTurnId":"t-1","given":[],"shownFromTurnId":"t-1","by":{"@type":"Person","@id":"did:web:example.org:users:alice"},"started":"2026-10-06T00:00:00.000Z","state":"open"},"steps":[]}""",
+        )
+        made.content.seedConversation(conversation)
+        made.content.seedConversationRun(run)
+        assertEquals(conversation, browse.conversation(CONVERSATION).fresh())
+        assertEquals(run, browse.conversationRun(CONVERSATION, RUN).fresh())
+        assertEquals(listOf(GetConversation(CONVERSATION), GetConversationRun(CONVERSATION, RUN)), made.content.calls.takeLast(2))
+        // Read as content is, and asked of nobody over the bus.
+        assertEquals(emptyList<Frame>(), made.transport.emitted)
+        made.client.close()
+        made.transport.close()
     }
 
     @Test

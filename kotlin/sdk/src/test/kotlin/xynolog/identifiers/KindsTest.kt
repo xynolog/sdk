@@ -19,12 +19,27 @@ class KindsTest {
 
     /** How each kind is made and parsed: a census of the kinds, held to the table below. */
     private val made: Map<String, (String) -> Any> =
-        mapOf("ResourceId" to ::ResourceId, "AnnotationId" to ::AnnotationId, "JobId" to ::JobId, "UserId" to ::UserId, "PrincipalDid" to ::PrincipalDid, "KbDid" to ::KbDid)
+        mapOf(
+            "ResourceId" to ::ResourceId,
+            "AnnotationId" to ::AnnotationId,
+            "JobId" to ::JobId,
+            "ConversationId" to ::ConversationId,
+            "TurnId" to ::TurnId,
+            "RunId" to ::RunId,
+            "CallId" to ::CallId,
+            "UserId" to ::UserId,
+            "PrincipalDid" to ::PrincipalDid,
+            "KbDid" to ::KbDid,
+        )
     private val parsed: Map<String, (String) -> Any?> =
         mapOf(
             "ResourceId" to ResourceId::parse,
             "AnnotationId" to AnnotationId::parse,
             "JobId" to JobId::parse,
+            "ConversationId" to ConversationId::parse,
+            "TurnId" to TurnId::parse,
+            "RunId" to RunId::parse,
+            "CallId" to CallId::parse,
             "UserId" to UserId::parse,
             "PrincipalDid" to PrincipalDid::parse,
             "KbDid" to KbDid::parse,

@@ -30,13 +30,16 @@ import xynolog.errors.XynologError
 import xynolog.http.HttpContentTransport
 import xynolog.http.HttpTransport
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.RunId
 import xynolog.kind
 import xynolog.registry.personKey
 import xynolog.storage.CachePersistence
 import xynolog.storage.MemoryStorage
 import xynolog.types.Annotation
 import xynolog.types.AttributedEvent
+import xynolog.types.BrowseConversationsRequest
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.CacheState
 import xynolog.types.ConformanceDriverLineCompleted
@@ -49,6 +52,8 @@ import xynolog.types.ConformanceDriverLineEmissionEmissionStateReady
 import xynolog.types.ConformanceDriverLineErrorStream
 import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
+import xynolog.types.Conversation
+import xynolog.types.ConversationRunDetail
 import xynolog.types.EnginesWithLimits
 import xynolog.types.GenerationJobParams
 import xynolog.types.GetReferencedByResponse
@@ -57,6 +62,7 @@ import xynolog.types.JobCreatedResultResponse
 import xynolog.types.JobEvent
 import xynolog.types.JobFailCommand
 import xynolog.types.JobProgress
+import xynolog.types.ListConversationsResponse
 import xynolog.types.ListResourcesResponse
 import xynolog.types.MarkJobParams
 import xynolog.types.MatchResourcesResponse
@@ -177,6 +183,10 @@ private class LiveDriver : Driver {
 
     private fun annotation(text: String): AnnotationId = AnnotationId.parse(text) ?: throw Misuse("$text is not an annotation's id")
 
+    private fun conversation(text: String): ConversationId = ConversationId.parse(text) ?: throw Misuse("$text is not a conversation's id")
+
+    private fun run(text: String): RunId = RunId.parse(text) ?: throw Misuse("$text is not a run's id")
+
     private fun open(args: JsonObject): JsonElement {
         synchronized(this) {
             if (opened?.client?.let { !it.bus.isDestroyed } == true) throw Misuse("a client is already open")
@@ -222,6 +232,9 @@ private class LiveDriver : Driver {
             "engines" -> Query(client.browse.engines(), EnginesWithLimits.serializer())
             "resources" -> Query(client.browse.resources(filters(stated, BrowseResourcesRequest.serializer())), ListResourcesResponse.serializer())
             "matchedResources" -> Query(client.match.resources(stated.text("search"), filters(stated, ResourceSearchFilters.serializer())), MatchResourcesResponse.serializer())
+            "conversations" -> Query(client.browse.conversations(filters(stated, BrowseConversationsRequest.serializer())), ListConversationsResponse.serializer())
+            "conversation" -> Query(client.browse.conversation(conversation(stated.text("conversation"))), Conversation.serializer())
+            "conversationRun" -> Query(client.browse.conversationRun(conversation(stated.text("conversation")), run(stated.text("run"))), ConversationRunDetail.serializer())
             else -> throw Misuse("$name is no query of client/refresh.json")
         }
     }

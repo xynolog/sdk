@@ -7,6 +7,7 @@ import xynolog.namespaces.AuthNamespaceImpl
 import xynolog.namespaces.BeckonNamespaceImpl
 import xynolog.namespaces.BindNamespaceImpl
 import xynolog.namespaces.BrowseNamespaceImpl
+import xynolog.namespaces.ConversationNamespaceImpl
 import xynolog.namespaces.FrameNamespaceImpl
 import xynolog.namespaces.GatherNamespaceImpl
 import xynolog.namespaces.JobNamespaceImpl
@@ -107,7 +108,7 @@ public class XynologClient @JvmOverloads constructor(
     /** Reads, and this viewer's own signals. */
     public val browse: BrowseNamespaceImpl = BrowseNamespaceImpl(links, content, live)
 
-    /** Annotations, a resource's own metadata, and the annotating of a resource delegated as a job. */
+    /** Annotations, a resource's own metadata, a conversation's name, and the annotating of a resource delegated as a job. */
     public val mark: MarkNamespaceImpl = MarkNamespaceImpl(links)
 
     /** Linking a reference to what it refers to. */
@@ -119,7 +120,7 @@ public class XynologClient @JvmOverloads constructor(
     /** Searching: for what a reference could refer to, and for resources by text. */
     public val match: MatchNamespaceImpl = MatchNamespaceImpl(links, live)
 
-    /** Creating resources. `yield` is no keyword in Kotlin; Java calls it as a member, which its contextual `yield` does not touch. */
+    /** Creating resources, and a conversation's turns. `yield` is no keyword in Kotlin; Java calls it as a member, which its contextual `yield` does not touch. */
     public val yield: YieldNamespaceImpl = YieldNamespaceImpl(links, content)
 
     /** Attention: driving the other participants' viewers. */
@@ -127,6 +128,9 @@ public class XynologClient @JvmOverloads constructor(
 
     /** Jobs: their lifecycle, their status, the list of those the queue has, their cancellation, and a worker's claiming of them. */
     public val job: JobNamespaceImpl = JobNamespaceImpl(links)
+
+    /** Running a model over a conversation: what is recorded of the run. */
+    public val conversation: ConversationNamespaceImpl = ConversationNamespaceImpl(links)
 
     /** The gateway's view of who is signed in. */
     public val auth: AuthNamespaceImpl = AuthNamespaceImpl(links, gateway)

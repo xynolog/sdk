@@ -6,6 +6,7 @@ import xynolog.Delegation
 import xynolog.bus.Operations
 import xynolog.channels.Channels
 import xynolog.identifiers.AnnotationId
+import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.types.AnnotationSelector
 import xynolog.types.CreateAnnotationRequest
@@ -17,6 +18,7 @@ import xynolog.types.MarkDeleteCommand
 import xynolog.types.MarkJobCompleteCommand
 import xynolog.types.MarkJobCreateCommand
 import xynolog.types.MarkJobParams
+import xynolog.types.MarkNameConversationCommand
 import xynolog.types.MarkRequestedEvent
 import xynolog.types.MarkSubmitEvent
 import xynolog.types.MarkUnarchiveCommand
@@ -26,9 +28,9 @@ import xynolog.types.ResourceErrorEvent
 import java.util.concurrent.CompletableFuture
 
 /**
- * Annotations, a resource's own metadata, and the annotating of a resource
- * delegated as a job. A call that records something sends the `instrument` it
- * is given, what it was done with, as it is given.
+ * Annotations, a resource's own metadata, a conversation's name, and the
+ * annotating of a resource delegated as a job. A call that records something
+ * sends the `instrument` it is given, what it was done with, as it is given.
  */
 public class MarkNamespaceImpl internal constructor(private val links: Links) : MarkNamespace {
     /** Create an annotation on the resource its target names: the annotation as the knowledge base made it. Its `instrument` goes beside it, never in it. */
@@ -79,6 +81,16 @@ public class MarkNamespaceImpl internal constructor(private val links: Links) : 
     @JvmExposeBoxed
     override fun updateEntityTypesFuture(resourceId: ResourceId, current: List<String>, updated: List<String>, instrument: List<Instrument>?): CompletableFuture<Unit> =
         links.future { updateEntityTypes(resourceId, current, updated, instrument) }
+
+    /** Name a conversation: its title from now on. The last name given it is its name. */
+    override suspend fun nameConversation(conversationId: ConversationId, name: String, instrument: List<Instrument>?) {
+        links.request(Operations.MARK_NAME_CONVERSATION, MarkNameConversationCommand(conversationId = conversationId, name = name, instrument = instrument))
+    }
+
+    /** `nameConversation`, for Java. */
+    @JvmExposeBoxed
+    override fun nameConversationFuture(conversationId: ConversationId, name: String, instrument: List<Instrument>?): CompletableFuture<Unit> =
+        links.future { nameConversation(conversationId, name, instrument) }
 
     /**
      * Delegate the annotating of a resource, as a `mark` job: its progress,
