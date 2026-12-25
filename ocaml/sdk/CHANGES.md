@@ -127,6 +127,10 @@ the coming release's, and gathers its changes as they land.
   `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`
   and `sdk/wire/representation-refused` (protocol#301).
   `Records.Conformance_step_backend.Backend.t` gains `Added`.
+- `Service_texts` gains a function for the path of a directory that the
+  Archivist's storage cannot flush, which the Archivist logs when it starts,
+  `archivist_messages_logged_directory_not_flushed_fields_directory`
+  (protocol#300).
 
 ### Changed
 

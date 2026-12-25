@@ -114,6 +114,9 @@ the coming release's, and gathers its changes as they land.
   and `sdk/wire/representation-refused` (protocol#301).
   `api.ConformanceStepBackendBackend` gains
   `ConformanceStepBackendBackendAdded`.
+- `servicetexts` gains a function for the path of a directory that the
+  Archivist's storage cannot flush, which the Archivist logs when it starts,
+  `ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
 
 ### Changed
 
