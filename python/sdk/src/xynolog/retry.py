@@ -123,7 +123,10 @@ never the job (`protocol/contract/JOBS.md` § Following a job). And a listing of
 every job (`xynolog.state.JobsStateUnit`), asked the same: one that failed with
 such a code is begun again after the same wait, and after any other the jobs
 are listed at the stream's next opening, or the next announcement that cannot
-be read (§ Following every job)."""
+be read (§ Following every job). And a held job's commit
+(`xynolog.claims.HeldJob`), asked the same of each sending of its batch: one
+that failed with such a code is followed by another
+(`protocol/contract/WORKER-CONTRACT.md` A5)."""
 
 RETRY_RULES: Final[Mapping[str, RetryRule]] = MappingProxyType({rule.name: rule for rule in (BOOT, FOLLOW, JOB, REFRESH, TRANSPORT)})
 """Every rule this SDK keeps, by its name in the table."""

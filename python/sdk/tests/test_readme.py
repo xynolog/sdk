@@ -504,13 +504,8 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
                 {"type": "TextPositionSelector", "start": 0, "end": 12},
                 {"type": "TextQuoteSelector", "exact": "Ada Lovelace", "suffix": "\nwrote the first algorithm.\n"},
             ]
-            # And it reports what it proposed and what the record holds, established by the record's acknowledgement.
-            assert complete["payload"] == {
-                **identity,
-                "result": {"found": 1, "persisted": 1},
-                "durability": "acknowledged",
-                "instrument": used,
-            }
+            # And it reports what it proposed and what the record holds.
+            assert complete["payload"] == {**identity, "result": {"found": 1, "persisted": 1}, "instrument": used}
             # The other job's resource cannot be read: its failure says what the work that failed was done with.
             assert failed["payload"] == {
                 "resourceId": "res-2",

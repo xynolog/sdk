@@ -297,7 +297,7 @@ class Worker:
         return None
 
     async def commit(self, _: int, args: Arguments) -> JsonValue:
-        """The held job commits for itself: it cites its own id, and remembers what the commit observed for its settle.
+        """The held job commits for itself: it cites its own id, and sends the batch until the record answers for it.
 
         A case states an annotation as the wire carries one.
         """

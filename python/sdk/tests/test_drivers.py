@@ -200,7 +200,14 @@ def test_the_wire_driver_answers_each_operation_once_and_disposes_of_its_transpo
 def test_the_worker_driver_answers_each_operation_once_and_fails_nothing_when_its_stdin_ends() -> None:
     opening: JsonObject = {"op": "open", "baseUrl": "http://127.0.0.1:1", "token": "t"}
     highlighting: JsonObject = {"jobType": "mark", "params": {"motivation": "highlighting"}}
-    waits: JsonObject = {"reconnectMs": 5, "jobClaimTimeoutMs": 50, "heldJobStallMs": 100, "heldJobStallCheckMs": 10}
+    waits: JsonObject = {
+        "reconnectMs": 5,
+        "jobClaimTimeoutMs": 50,
+        "heldJobStallMs": 100,
+        "heldJobStallCheckMs": 10,
+        "markCommitTimeoutMs": 50,
+        "markCommitAgainMs": 5,
+    }
     said = driven(
         "worker",
         [

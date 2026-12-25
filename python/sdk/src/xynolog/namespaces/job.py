@@ -20,6 +20,7 @@ from xynolog.timing import (
     JOB_CLAIM_TIMEOUT_MS,
     JOB_POLL_MS,
     JOB_POLL_TIMEOUT_MS,
+    MARK_COMMIT_AGAIN_MS,
     MARK_COMMIT_TIMEOUT_MS,
 )
 from xynolog.types import (
@@ -146,7 +147,7 @@ class JobNamespace:
         settles once (protocol/contract/WORKER-CONTRACT.md). The transport's
         stream must name `xynolog.claims.JOB_CLAIM_CHANNELS`, and
         `xynolog.claims.JOB_COMMIT_CHANNELS` for a worker that commits. The
-        four waits are the values of protocol/specs/src/client/timing.json unless a
+        five waits are the values of protocol/specs/src/client/timing.json unless a
         caller that must not wait them out states others.
         """
 
@@ -162,4 +163,5 @@ class JobNamespace:
             held_job_stall_ms=wait(options.held_job_stall_ms, HELD_JOB_STALL_MS),
             held_job_stall_check_ms=wait(options.held_job_stall_check_ms, HELD_JOB_STALL_CHECK_MS),
             mark_commit_timeout_ms=wait(options.mark_commit_timeout_ms, MARK_COMMIT_TIMEOUT_MS),
+            mark_commit_again_ms=wait(options.mark_commit_again_ms, MARK_COMMIT_AGAIN_MS),
         )
