@@ -102,26 +102,38 @@ private let workersSpanForTheJob = TraceCarrier(
 private let workersSpanElsewhere = TraceCarrier(
   traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-53995c3f42cd8ad8-01")
 
+/// A highlight of the whole of `resource`.
+private func highlight(_ id: String, of resource: ResourceId) throws -> Annotation {
+  Annotation(
+    id: try AnnotationId(id), motivation: .highlighting, target: .resourceId(resource),
+    created: "2026-11-04T00:00:00Z")
+}
+
+/// The record's answer that it holds a batch of ann-1.
+private func acknowledgement() throws -> [String: JSONValue] {
+  try wirePayload(
+    MarkCommitOk(
+      response: MarkCommitOkResponse(persisted: 1, annotationIds: [AnnotationId("ann-1")])))
+}
+
 /// A gateway's stream to a worker that annotates: it answers each claim with the next of
-/// `claimed`, then with nothing pending, leaves every commit unacknowledged, and answers the
-/// question a commit asks then with the annotation asked for.
-private func leavingCommitsUnacknowledged(_ claimed: [[String: JSONValue]]) -> ProbeTransport {
+/// `claimed`, then with nothing pending, and leaves the first sending of each commit unanswered, so
+/// that every commit is sent twice.
+private func answeringSecondSendings(_ claimed: [[String: JSONValue]]) -> ProbeTransport {
   let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
   let answers = Answers()
-  probe.handle { name, payload in
+  let commits = Answers()
+  probe.handle { name, _ in
     switch name {
     case Operations.jobClaim.request.name:
       let answer = answers.next()
       guard answer <= claimed.count else { throw nonePending() }
       return claimed[answer - 1]
     case Operations.markCommit.request.name:
-      throw BusRequestError(.busTimeout, "mark:commit was never acknowledged")
-    case Operations.browseAnnotationRequested.request.name:
-      let request = try decoded(BrowseAnnotationRequest.self, .object(payload))
-      return try annotationReply(
-        Annotation(
-          id: request.annotationId, motivation: .highlighting,
-          target: .resourceId(request.resourceId), created: "2026-11-04T00:00:00Z"))
+      guard commits.next().isMultiple(of: 2) else {
+        throw BusRequestError(.busTimeout, "nobody answered mark:commit")
+      }
+      return try acknowledgement()
     default:
       throw ShapeFailure.shape("Unscripted request: \(name)")
     }
@@ -130,11 +142,10 @@ private func leavingCommitsUnacknowledged(_ claimed: [[String: JSONValue]]) -> P
 }
 
 /// What the one job a worker holds, claimed in `jobsTrace`, sends with its code in `sentFrom`'s
-/// span, or in none: its start, a progress, a checkpoint, a commit `mark:commit` leaves
-/// unacknowledged and the question it asks then, and its completion, each by its channel and the
-/// trace it was sent in.
+/// span, or in none: its start, a progress, a checkpoint and its completion, then a commit, sent
+/// twice, each by its channel and the trace it was sent in.
 private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentTrace] {
-  let probe = leavingCommitsUnacknowledged([try jobClaimedFixture()])
+  let probe = answeringSecondSendings([try jobClaimedFixture()])
   probe.answerIn(jobsTrace)
   let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
@@ -145,9 +156,7 @@ private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentT
   }
   let held = try #require(try await withinTestDeadline { await reading.value } as? any HeldMarkJob)
   #expect(held.trace == jobsTrace)
-  let annotation = Annotation(
-    id: try AnnotationId("ann-1"), motivation: .highlighting, target: .resourceId(held.resourceId),
-    created: "2026-11-04T00:00:00Z")
+  let annotation = try highlight("ann-1", of: held.resourceId)
   try await continuing(sentFrom) {
     try await held.start()
     try await held.progress(JobProgress(percentage: 50))
@@ -160,83 +169,20 @@ private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentT
     + probe.requestTraces.filter { $0.channel != Operations.jobClaim.request.name }
 }
 
-/// Each message a held job sends, `sentByAHeldJob`'s.
+/// Each message a held job sends, `sentByAHeldJob`'s, each sending of its commit among them.
 private let heldJobsMessages = [
   Channels.jobStart.name, Channels.jobReportProgress.name, Channels.jobCheckpoint.name,
   Channels.jobComplete.name, Operations.markCommit.request.name,
-  Operations.browseAnnotationRequested.request.name,
+  Operations.markCommit.request.name,
 ]
 
-/// What the failure of a job says of a commit nobody acknowledged, whose question, whether its last
-/// annotation is there, failed with `failure`.
-private func durabilityOfACommit(whoseQuestionFailsWith failure: any Error) async throws
-  -> JSONValue?
-{
-  let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
-  let claimed = Answers()
-  probe.handle { name, _ in
-    switch name {
-    case Operations.jobClaim.request.name:
-      if claimed.next() > 1 { throw nonePending() }
-      return try jobClaimedFixture()
-    case Operations.markCommit.request.name:
-      throw BusRequestError(.busTimeout, "mark:commit was never acknowledged")
-    case Operations.browseAnnotationRequested.request.name:
-      throw failure
-    default:
-      throw ShapeFailure.shape("Unscripted request: \(name)")
-    }
-  }
-  let client = try await XynologClient(transport: probe, timing: ClientTiming())
-  defer { client.dispose() }
-  let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
-  var jobs = claims.makeAsyncIterator()
-  let held = try #require(await jobs.next())
-  let annotation = Annotation(
-    id: try AnnotationId("ann-1"), motivation: .highlighting, target: .resourceId(held.resourceId),
-    created: "2026-11-04T00:00:00Z")
-  do {
-    try await held.commit(resourceId: held.resourceId, annotations: [annotation])
-    Issue.record("A commit nobody acknowledged was established")
-  } catch let error as BusRequestError { #expect(error.reason == .busTimeout) }
-  try await held.fail("a commit was not established", failure: nil)
-  let failed = try #require(probe.calls.first { $0.name == Channels.jobFail.name })
-  await claims.stop()
-  return failed.payload["durability"]
-}
-
-// A failure reply answers the question without the annotation, under any code, one from a later
-// peer among them, or none. `peer-unavailable` alone says that no service is connected to answer.
-@Test(arguments: CommandErrorCode.allCases.map(\.rawValue) + ["not-a-code-yet", nil])
-func aQuestionAnsweredWithAFailureIsRefusedWhenAServiceAnswered(code: String?) async throws {
-  let question = try #require(wireOperations[Operations.browseAnnotationRequested.request.name])
-  var reply: [String: JSONValue] = ["message": .string("refused")]
-  if let code { reply["code"] = .string(code) }
-  let failure = projectFailure(reply, on: question.failure, stamps: question.failureStamps)
-  let unconnected = code == CommandErrorCode.peerUnavailable.rawValue
-  #expect(
-    try await durabilityOfACommit(whoseQuestionFailsWith: failure)
-      == .string(unconnected ? "probe-unreachable" : "probe-refused"))
-}
-
-@Test(arguments: [
-  BusRequestError(.busTimeout, "no reply came") as any Error,
-  BusRequestError(.busClosed, "the transport closed"),
-  BusRequestError(.busUnsubscribed, "the stream does not carry the reply"),
-  TransportError(.notFound, "the gateway did not take the question"),
-])
-func aQuestionThatFailsWithNoReplyIsOneNobodyAnswered(failure: any Error) async throws {
-  #expect(
-    try await durabilityOfACommit(whoseQuestionFailsWith: failure) == .string("probe-unreachable"))
-}
-
 // WORKER-CONTRACT T1: every message a held job sends is in its trace. Code in a span of the job's
-// own trace keeps that span: each lifecycle message, a commit and the question an unacknowledged
-// commit asks is sent as its child, so the transport's `bus.emit` span for it is that span's.
+// own trace keeps that span: each lifecycle message and each sending of a commit is sent as its
+// child, so the transport's `bus.emit` span for it is that span's.
 @Test func aHeldJobSendsEachMessageAsAChildOfASpanOfItsOwnTraceItsCodeIsIn() async throws {
   #expect(workersSpanForTheJob.traceparent != jobsTrace.traceparent)
   let sent = try await sentByAHeldJob(from: workersSpanForTheJob)
-  #expect(Set(sent.map(\.channel)) == Set(heldJobsMessages), "\(sent)")
+  #expect(sent.map(\.channel) == heldJobsMessages, "\(sent)")
   for message in sent {
     #expect(message.trace == workersSpanForTheJob, "\(message.channel)")
   }
@@ -249,7 +195,7 @@ func aHeldJobSendsEachMessageInItsOwnTraceFromCodeInAnotherOrNone(_ sentFrom: Tr
   async throws
 {
   let sent = try await sentByAHeldJob(from: sentFrom)
-  #expect(Set(sent.map(\.channel)) == Set(heldJobsMessages), "\(sent)")
+  #expect(sent.map(\.channel) == heldJobsMessages, "\(sent)")
   for message in sent {
     #expect(message.trace == jobsTrace, "\(message.channel)")
   }
@@ -434,12 +380,12 @@ private func claimsAnswering(
 }
 
 // WORKER-CONTRACT L9: each of a held job's four calls says the instrument it was given, an empty
-// one too, and nothing when it was given none, whatever the call before it was given. What else the
-// job says, and the question a commit asks when nobody acknowledged it, carries none.
+// one too, and nothing when it was given none, whatever the call before it was given. Each sending
+// of a commit says the commit's. What else the job says carries none.
 @Test func eachCallOfAHeldJobSaysItsOwnInstrumentAndNoneIsKeptForTheNext() async throws {
   func used(_ name: String) -> [Instrument] { [Instrument(name: name)] }
   let summary = generation(.object(try wirePayload(contextFixture())))
-  let probe = leavingCommitsUnacknowledged([
+  let probe = answeringSecondSendings([
     try jobClaimedFixture("job-1"), try jobClaimedFixture("job-2", type: .yield, params: summary),
     try jobClaimedFixture("job-3"), try jobClaimedFixture("job-4"),
   ])
@@ -449,9 +395,7 @@ private func claimsAnswering(
   var jobs = claims.makeAsyncIterator()
 
   let marking = try #require(await jobs.next() as? any HeldMarkJob)
-  let annotation = Annotation(
-    id: try AnnotationId("ann-1"), motivation: .highlighting,
-    target: .resourceId(marking.resourceId), created: "2026-11-04T00:00:00Z")
+  let annotation = try highlight("ann-1", of: marking.resourceId)
   let marked = MarkJobResult.markJobDone(MarkJobDone(found: 1, persisted: 1))
   try await marking.start(instrument: used("to start"))
   try await marking.progress(JobProgress(percentage: 50))
@@ -483,9 +427,9 @@ private func claimsAnswering(
     (Channels.jobReportProgress.name, nil),
     (Channels.jobCheckpoint.name, nil),
     (Operations.markCommit.request.name, used("to commit")),
-    (Operations.browseAnnotationRequested.request.name, nil),
+    (Operations.markCommit.request.name, used("to commit")),
     (Operations.markCommit.request.name, nil),
-    (Operations.browseAnnotationRequested.request.name, nil),
+    (Operations.markCommit.request.name, nil),
     (Channels.jobComplete.name, used("to mark")),
     (Channels.jobStart.name, []),
     (Channels.jobComplete.name, used("to generate")),
@@ -610,6 +554,402 @@ private func claimsAnswering(
     try await everyRefusal(refusals) == [
       "a payload on job:claimed is not that channel's: \(fault.said)"
     ])
+}
+
+// ── A held job commits for itself ───────────────────────────────────────
+//
+// WORKER-CONTRACT § Committing annotations (A1, A4 and A5), and L10. Each worker here keeps its
+// waits on a clock that only its test moves, so a commit that waited where its test does not say so
+// would never end.
+
+/// How long one sending of a commit waits for its answer. The commit has twice this.
+private let commitTimeoutMs = 100
+/// How long after a failure a commit is sent again, where it did not fail by waiting.
+private let commitAgainMs = 60
+
+/// What one sending of a commit is answered with.
+private enum CommitAnswer: Sendable {
+  case acknowledged
+  /// A `mark:commit-ok` that is not that channel's.
+  case unreadable
+  case failure(any Error)
+  case nothing
+}
+
+/// What ends a held job.
+enum JobEnding: CaseIterable {
+  case complete, fail, cancel, stop
+}
+
+/// A worker that holds job-1.
+private struct CommittingWorker: Sendable {
+  let probe: ProbeTransport
+  let client: XynologClient
+  let claims: Claims
+  let job: any HeldMarkJob
+  let clock: TestClock
+
+  /// How many times a commit was sent.
+  var sendings: Int { probe.calls.filter { $0.name == Operations.markCommit.request.name }.count }
+  /// The channel of each message the job sent, its commits aside.
+  var said: [String] { probe.calls.filter { $0.via == "emit" }.map(\.name) }
+
+  /// A commit of ann-1, under way while the test moves the clock.
+  func commit() -> Task<Void, any Error> {
+    Task {
+      try await job.commit(
+        resourceId: job.resourceId, annotations: [highlight("ann-1", of: job.resourceId)])
+    }
+  }
+
+  /// Ends the job by `ending`. The channel that says so.
+  func end(by ending: JobEnding) async throws -> String {
+    switch ending {
+    case .complete:
+      try await job.complete(.markJobDone(MarkJobDone(found: 1, persisted: 1)))
+      return Channels.jobComplete.name
+    case .fail:
+      try await job.fail("the model timed out", failure: nil)
+      return Channels.jobFail.name
+    case .cancel:
+      try await job.cancel(nil)
+      return Channels.jobCancel.name
+    case .stop:
+      await claims.stop()
+      return Channels.jobFail.name
+    }
+  }
+}
+
+/// The claims of a worker over `transport`, and the job they are answered with first.
+private func holdingAJob(over transport: any Transport, againMs: Int, on clock: TestClock)
+  async throws -> (client: XynologClient, claims: Claims, job: any HeldMarkJob)
+{
+  let client = try await XynologClient(transport: transport, timing: ClientTiming(), clock: clock)
+  let claims = client.job.claim(
+    ClaimOptions(
+      accepts: try accepted(), markCommitTimeoutMs: commitTimeoutMs, markCommitAgainMs: againMs))
+  var jobs = claims.makeAsyncIterator()
+  let job = try #require(await jobs.next() as? any HeldMarkJob)
+  return (client, claims, job)
+}
+
+/// A worker that holds job-1, and whose commit is answered with `answers`, one for each sending.
+private func committingWorker(answering answers: [CommitAnswer], againMs: Int = commitAgainMs)
+  async throws -> CommittingWorker
+{
+  let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
+  let claimed = Answers()
+  let commits = Answers()
+  probe.handle { name, _ in
+    switch name {
+    case Operations.jobClaim.request.name:
+      if claimed.next() > 1 { throw nonePending() }
+      return try jobClaimedFixture()
+    case Operations.markCommit.request.name:
+      let commit = commits.next()
+      guard commit <= answers.count else {
+        throw ShapeFailure.shape("The commit was sent \(commit) times")
+      }
+      switch answers[commit - 1] {
+      case .acknowledged: return try acknowledgement()
+      case .unreadable: return ["response": .object([:])]
+      case .failure(let error): throw error
+      case .nothing:
+        try await Task.sleep(for: .seconds(3600))
+        throw ShapeFailure.shape("A sending nobody answers was never given up")
+      }
+    default:
+      throw ShapeFailure.shape("Unscripted request: \(name)")
+    }
+  }
+  let clock = TestClock()
+  let (client, claims, job) = try await holdingAJob(over: probe, againMs: againMs, on: clock)
+  return CommittingWorker(probe: probe, client: client, claims: claims, job: job, clock: clock)
+}
+
+/// The instant `ms` after a test's clock began, which is when its commit is called.
+private func at(_ ms: Int) -> TestClock.Instant { TestClock.Instant(offset: .milliseconds(ms)) }
+
+/// Moves `clock` to `ms`, once something waits until then.
+private func reach(_ ms: Int, on clock: TestClock) async throws {
+  try await sleeping(clock, until: at(ms))
+  clock.advance(by: clock.now.duration(to: at(ms)))
+}
+
+/// What `commit` fails with, or nil once it is established. One that hangs is abandoned.
+private func failure(of commit: Task<Void, any Error>) async throws -> (any Error)? {
+  let result = try await withinTestDeadline {
+    await withTaskCancellationHandler {
+      await commit.result
+    } onCancel: {
+      commit.cancel()
+    }
+  }
+  switch result {
+  case .success: return nil
+  case .failure(let error): return error
+  }
+}
+
+/// What the gateway says while nobody who records annotations is connected.
+private func nobodyConnected() -> BusRequestError {
+  BusRequestError(.busPeerUnavailable, "nobody answers mark:commit")
+}
+
+/// A commit that waits, until `end`: for the answer to its first sending, or, `betweenTwo`, to be
+/// sent again after the first failed.
+private func waitingCommit(betweenTwo: Bool)
+  async throws -> (worker: CommittingWorker, commit: Task<Void, any Error>, end: TestClock.Instant)
+{
+  let worker = try await committingWorker(
+    answering: [betweenTwo ? .failure(nobodyConnected()) : .nothing])
+  let commit = worker.commit()
+  let end = at(betweenTwo ? commitAgainMs : commitTimeoutMs)
+  try await sleeping(worker.clock, until: end)
+  try await until { worker.sendings == 1 }
+  return (worker, commit, end)
+}
+
+@Test func theChannelsAWorkersStreamNamesForItsCommitsAreACommitsReplies() {
+  #expect(jobCommitChannels == ["mark:commit-ok", "mark:commit-failed"])
+  #expect(jobCommitChannels == replyChannelsFor([Operations.markCommit.request.name]))
+}
+
+@Test func aCommitCitesTheJobAndIsEstablishedWhenTheRecordAcknowledgesItAndNotBefore()
+  async throws
+{
+  let worker = try await committingWorker(answering: [])
+  defer { worker.client.dispose() }
+  let answer = Watched(false)
+  worker.probe.handle { _, _ in
+    for await given in answer where given { break }
+    return try acknowledgement()
+  }
+  // A job commits on more than one resource: here, on one that is not its own.
+  let elsewhere = try ResourceId("res-new")
+  let batch = [try highlight("ann-1", of: elsewhere), try highlight("ann-2", of: elsewhere)]
+  let established = Watched(false)
+  let commit = Task {
+    try await worker.job.commit(resourceId: elsewhere, annotations: batch)
+    established.set(true)
+  }
+  try await until { worker.sendings == 1 }
+  #expect(!established.value)
+  answer.set(true)
+  #expect(try await failure(of: commit) == nil)
+  let annotations = try batch.map { JSONValue.object(try wirePayload($0)) }
+  #expect(
+    worker.probe.calls.last
+      == Call(
+        via: "request", name: Operations.markCommit.request.name,
+        payload: [
+          "jobId": .string("job-1"), "resourceId": .string("res-new"),
+          "annotations": .array(annotations),
+        ]))
+  #expect(worker.said == [], "a commit is no lifecycle message")
+  // The start is still the job's first.
+  try await worker.job.start()
+}
+
+@Test func aBatchOfNoAnnotationsIsNoCommit() async throws {
+  let worker = try await committingWorker(answering: [])
+  defer { worker.client.dispose() }
+  try await worker.job.commit(resourceId: worker.job.resourceId, annotations: [])
+  #expect(worker.sendings == 0)
+}
+
+@Test func aSettledJobCommitsNothing() async throws {
+  let worker = try await committingWorker(answering: [])
+  defer { worker.client.dispose() }
+  try await worker.job.fail("done", failure: nil)
+  let failed = try await failure(of: worker.commit()) as? BusRequestError
+  #expect(failed?.reason == .busRejected)
+  #expect(worker.sendings == 0)
+}
+
+@Test func aCommitTheRecordRefusesFailsAtOnceWithTheRecordsReasonAndIsNotSentAgain() async throws {
+  let failures = Operations.markCommit.failure
+  let refusal = projectFailure(
+    ["message": .string("the record could not append")], on: failures.name, stamps: failures.stamps)
+  let worker = try await committingWorker(answering: [.failure(refusal)])
+  defer { worker.client.dispose() }
+  let failed = try await failure(of: worker.commit()) as? BusRequestError
+  #expect(failed?.reason == .busRejected)
+  #expect(failed?.description == "the record could not append")
+  #expect(worker.sendings == 1)
+}
+
+@Test func aCommitNobodyAnswersIsSentAgainAtOnceAsARequestOfItsOwn() async throws {
+  let clock = TestClock()
+  // The first request is the claim.
+  let transport = ScriptedTransport(
+    channels: jobClaimChannels + jobCommitChannels, schedule: [.deliver, .dropReply], clock: clock
+  ) { operation, _ in
+    try operation == Operations.jobClaim.request.name ? jobClaimedFixture() : acknowledgement()
+  }
+  let (client, claims, job) = try await holdingAJob(
+    over: transport, againMs: commitAgainMs, on: clock)
+  defer { client.dispose() }
+  let annotation = try highlight("ann-1", of: job.resourceId)
+  let commit = Task {
+    try await job.commit(resourceId: job.resourceId, annotations: [annotation])
+  }
+  try await reach(commitTimeoutMs, on: clock)
+  #expect(try await failure(of: commit) == nil)
+  let sent = transport.requestLog.filter { $0.channel == Operations.markCommit.request.name }
+  #expect(sent.map(\.action) == [.dropReply, .deliver])
+  #expect(Set(sent.map(\.payload)).count == 1, "the same batch")
+  #expect(Set(sent.map(\.correlationId)).count == 2, "each a request of its own")
+  await claims.stop()
+}
+
+@Test func aCommitNobodyEverAnswersFailsAsItsSecondSendingDid() async throws {
+  let worker = try await committingWorker(answering: [.nothing, .nothing])
+  defer { worker.client.dispose() }
+  let commit = worker.commit()
+  try await reach(commitTimeoutMs, on: worker.clock)
+  try await reach(2 * commitTimeoutMs, on: worker.clock)
+  let failed = try await failure(of: commit) as? BusRequestError
+  #expect(failed?.reason == .busTimeout)
+  #expect(worker.sendings == 2)
+}
+
+// An answer that cannot be read is no yes, and no refusal either.
+@Test func aCommitAnsweredWithWhatCannotBeReadIsSentAgain() async throws {
+  let worker = try await committingWorker(answering: [.unreadable, .acknowledged])
+  defer { worker.client.dispose() }
+  let commit = worker.commit()
+  try await reach(commitAgainMs, on: worker.clock)
+  #expect(try await failure(of: commit) == nil)
+  #expect(worker.sendings == 2)
+}
+
+@Test func aCommitAnsweredTwiceWithWhatCannotBeReadFailsWhateverCameBetween() async throws {
+  let worker = try await committingWorker(
+    answering: [.unreadable, .failure(nobodyConnected()), .unreadable])
+  defer { worker.client.dispose() }
+  let commit = worker.commit()
+  try await reach(commitAgainMs, on: worker.clock)
+  try await reach(2 * commitAgainMs, on: worker.clock)
+  let failed = try await failure(of: commit) as? TransportError
+  #expect(failed?.reason == .error)
+  #expect(worker.sendings == 3)
+}
+
+/// Every code a request fails with.
+private let requestFailureCodes =
+  BusRequestErrorCode.allCases.map { RequestFailureCode($0) }
+  + TransportErrorCode.allCases.map { RequestFailureCode($0) }
+
+@Test(arguments: requestFailureCodes)
+func aCommitIsSentAgainAfterAnErrorAndAfterAFailureTheFollowRuleNamesAndAfterNoOther(
+  code: RequestFailureCode
+) async throws {
+  let refusal: any Error =
+    switch code {
+    case .busRequest(let reason): BusRequestError(reason, "refused")
+    case .transport(let reason): TransportError(reason, "refused")
+    }
+  let worker = try await committingWorker(answering: [.failure(refusal), .acknowledged])
+  defer { worker.client.dispose() }
+  let again =
+    code == .transport(.error)
+    || RetryContext.follow.retryable(status: nil, method: nil, keyed: false, code: code)
+  let commit = worker.commit()
+  // One that timed out has waited already.
+  if again, code != .busRequest(.busTimeout) { try await reach(commitAgainMs, on: worker.clock) }
+  let failed = try await failure(of: commit)
+  #expect((failed == nil) == again)
+  #expect(worker.sendings == (again ? 2 : 1))
+}
+
+// The commit has 200 ms. Its sendings are `againMs` apart, and each fails as it is made.
+@Test(arguments: [(60, 4), (199, 2), (200, 1)])
+func aCommitIsOverWhenItsNextSendingWouldBeginAtTheEndOfItsTimeOrLater(
+  againMs: Int, sendings: Int
+) async throws {
+  let answers = (1...sendings).map {
+    CommitAnswer.failure(BusRequestError(.busPeerUnavailable, "sending \($0)"))
+  }
+  let worker = try await committingWorker(answering: answers, againMs: againMs)
+  defer { worker.client.dispose() }
+  let commit = worker.commit()
+  for sent in 1..<sendings { try await reach(sent * againMs, on: worker.clock) }
+  let failed = try await failure(of: commit) as? BusRequestError
+  #expect(failed?.description == "sending \(sendings)", "it fails as its last sending did")
+  #expect(worker.sendings == sendings)
+}
+
+// A wait can end late, as on a machine that slept.
+@Test func aCommitIsNotSentAgainWhenItsWaitEndsAfterItsTime() async throws {
+  let (worker, commit, _) = try await waitingCommit(betweenTwo: true)
+  defer { worker.client.dispose() }
+  worker.clock.advance(by: .milliseconds(2 * commitTimeoutMs))
+  let failed = try await failure(of: commit) as? BusRequestError
+  #expect(failed?.reason == .busPeerUnavailable, "it fails as its last sending did")
+  #expect(worker.sendings == 1)
+}
+
+@Test func aSendingIsGivenNoMoreThanWhatIsLeftOfItsCommitsTime() async throws {
+  let worker = try await committingWorker(
+    answering: [
+      .failure(nobodyConnected()), .failure(nobodyConnected()), .failure(nobodyConnected()),
+      .nothing,
+    ])
+  defer { worker.client.dispose() }
+  let commit = worker.commit()
+  for sent in 1...3 { try await reach(sent * commitAgainMs, on: worker.clock) }
+  // The fourth is sent at 180 of the commit's 200 ms.
+  try await reach(2 * commitTimeoutMs, on: worker.clock)
+  let failed = try await failure(of: commit) as? BusRequestError
+  #expect(failed?.reason == .busTimeout)
+  #expect(failed?.description == "Bus request timed out after 20ms on mark:commit-ok")
+  #expect(worker.sendings == 4)
+}
+
+@Test(arguments: JobEnding.allCases, [false, true])
+func whatEndsAJobDoesNotWaitForItsCommitWhichFailsAsClosed(ending: JobEnding, betweenTwo: Bool)
+  async throws
+{
+  let (worker, commit, end) = try await waitingCommit(betweenTwo: betweenTwo)
+  defer { worker.client.dispose() }
+  let said = try await withinTestDeadline { try await worker.end(by: ending) }
+  let failed = try await failure(of: commit) as? BusRequestError
+  #expect(failed?.reason == .busClosed)
+  #expect(worker.said == [said])
+  #expect(!worker.clock.wakes.contains(end), "nothing of the commit waits any longer")
+  #expect(worker.sendings == 1)
+}
+
+@Test(arguments: [false, true])
+func aCommitItsCallerAbandonsIsNotSentAgainAndTheJobIsStillHeld(betweenTwo: Bool) async throws {
+  let (worker, commit, end) = try await waitingCommit(betweenTwo: betweenTwo)
+  defer { worker.client.dispose() }
+  commit.cancel()
+  let failed = try await failure(of: commit)
+  #expect(failed is CancellationError)
+  #expect(!worker.clock.wakes.contains(end), "nothing of the commit waits any longer")
+  #expect(worker.sendings == 1)
+  #expect(worker.said == [])
+  try await worker.job.start()
+}
+
+// WORKER-CONTRACT X1: a cancellation asked of the job is signalled to the work, which stops when it
+// does.
+@Test func aCancellationAskedOfTheJobEndsNoCommit() async throws {
+  let worker = try await committingWorker(answering: [.failure(nobodyConnected()), .acknowledged])
+  defer { worker.client.dispose() }
+  let commit = worker.commit()
+  try await sleeping(worker.clock, until: at(commitAgainMs))
+  worker.probe.deliver(
+    .frame(
+      ReceivedFrame(
+        channel: Channels.jobCancelRequested.name, payload: ["jobId": .string("job-1")])))
+  try await until { worker.job.cancelled.value }
+  try await reach(commitAgainMs, on: worker.clock)
+  #expect(try await failure(of: commit) == nil)
+  #expect(worker.sendings == 2)
 }
 
 // ── What is kept for a first listener ───────────────────────────────────
