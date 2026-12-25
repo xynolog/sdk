@@ -303,6 +303,10 @@ impl Inner {
                 return Err(failed);
             }
             sleep_until(next).await;
+            // A wait can end late: on a machine that slept, or a busy one.
+            if Instant::now() >= ends {
+                return Err(failed);
+            }
         }
     }
 

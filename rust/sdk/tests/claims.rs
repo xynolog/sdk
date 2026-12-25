@@ -1622,6 +1622,27 @@ async fn a_commit_is_over_when_its_next_sending_would_begin_after_its_time() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_commit_whose_wait_ends_after_its_time_is_not_sent_again() {
+    let w = world();
+    w.refuse_commits(vec![nobody_connected(); 2]);
+    let (_claims, job) = holding(&w).await;
+
+    let resource = resource("res-1");
+    let (failed, ()) = tokio::join!(
+        job.commit(&resource, vec![annotation("ann-1")], None),
+        async {
+            tokio::time::sleep(AGAIN / 2).await;
+            assert_eq!(w.requested("mark:commit").len(), 1);
+            // In one step, past the next sending and the commit's end.
+            tokio::time::advance(3 * QUICK_COMMIT).await;
+        }
+    );
+
+    assert_eq!(code(&failed), Some("bus.peer-unavailable"));
+    assert_eq!(w.requested("mark:commit").len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_sending_waits_no_longer_than_its_commits_time() {
     let mut replies = vec![FaultAction::Deliver; 3];
     replies.push(FaultAction::DropReply);

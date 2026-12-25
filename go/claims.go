@@ -462,6 +462,10 @@ func (h *heldJob) establish(ctx context.Context, batch map[string]any) error {
 			return ctx.Err()
 		case <-time.After(again):
 		}
+		// A wait can end late: on a machine that slept, or a busy one.
+		if time.Until(ends) <= 0 {
+			return err
+		}
 	}
 }
 

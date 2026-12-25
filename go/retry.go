@@ -100,7 +100,8 @@ var (
 	// heard nothing learns how its job ended, so a failure that may pass is
 	// asked again at the next poll. Any other ends the follower with its code,
 	// never the job: asking again cannot mend it, and a follower that asked
-	// forever would never say so.
+	// forever would never say so. A held job asks the same of each sending of a
+	// commit, and sends the batch again.
 	RetryRuleFollow = RetryRule{Name: "follow", retryable: func(facts RetryFacts) bool {
 		return facts.Code != nil && slices.Contains(retryRules.Follow.Codes, *facts.Code)
 	}}

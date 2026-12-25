@@ -195,8 +195,9 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** a held job sends a batch again when the record's answer is lost
   (protocol#302), for up to twice `mark_commit_timeout_ms`, where it asked the
   record whether the batch's last annotation was there. The record's refusal
-  fails the commit at once. `ClaimOptions` states how long it waits before most
-  sendings, as `mark_commit_again_ms`. `DurabilityEvidence` is gone, and the
+  fails the commit at once. `ClaimOptions` states how long it waits to send the
+  batch again after any failure but a timeout, which is followed at once, as
+  `mark_commit_again_ms`. `DurabilityEvidence` is gone, and the
   `durability` of a completion and of a failure with it, and
   `JOB_COMMIT_CHANNELS` names the replies of `mark:commit` alone: a worker that
   asks for an annotation names `browse:annotation-requested`'s itself.
