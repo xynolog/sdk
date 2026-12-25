@@ -89,8 +89,11 @@ let response (spec : Spec.t) file pointer = function
       | Some r -> Ok r
       | None -> Error [ refusal file pointer ("names no response " ^ target) ])
 
-(* Each SDK fills a path's [{id}] by hand, with the resource it reads: a
-   path that names any other parameter is one no SDK fills. *)
+(* What each SDK fills in a path by hand: a resource's [{id}], and what a
+   conversation's paths name. A path that names any other parameter is one no
+   SDK fills. *)
+let filled = [ "id"; "conversationId"; "turnId"; "runId" ]
+
 let filled_by_hand file path =
   let parameters =
     List.filter_map
@@ -101,14 +104,15 @@ let filled_by_hand file path =
         else None)
       (String.split_on_char '/' path)
   in
-  match List.filter (fun p -> p <> "id") parameters with
+  match List.filter (fun p -> not (List.mem p filled)) parameters with
   | [] -> Ok ()
   | other :: _ ->
       Error
         [
           refusal file "/"
-            (Printf.sprintf "names the path parameter {%s}; the SDKs fill {id}"
-               other);
+            (Printf.sprintf "names the path parameter {%s}; the SDKs fill %s"
+               other
+               (Text.series (List.map (Printf.sprintf "{%s}") filled)));
         ]
 
 let route spec file path method_ (operation : Openapi.operation) =

@@ -141,6 +141,29 @@ let files =
           (H.files_of [ ("Binary", binary) ] (stated upload)));
   ]
 
+let paths =
+  let file = "paths/things.json" in
+  [
+    case "a path names what the SDKs fill" (fun () ->
+        Alcotest.(check bool)
+          "filled" true
+          (M.filled_by_hand file "/conversations/{conversationId}/runs/{runId}"
+          = Ok ()));
+    case "a path that names anything else is refused" (fun () ->
+        match M.filled_by_hand file "/things/{id}/{thingId}" with
+        | Ok () -> Alcotest.fail "read a path it should refuse"
+        | Error errors ->
+            Alcotest.(check (list string))
+              "why"
+              [
+                "names the path parameter {thingId}; the SDKs fill {id}, \
+                 {conversationId}, {turnId} and {runId}";
+              ]
+              (List.map (fun (e : Decode.error) -> e.message) errors));
+  ]
+
 let () =
   Alcotest.run "uploads"
-    [ ("uploads", uploads); ("names", names); ("files", files) ]
+    [
+      ("uploads", uploads); ("names", names); ("files", files); ("paths", paths);
+    ]
