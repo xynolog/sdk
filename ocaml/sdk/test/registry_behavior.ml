@@ -1404,7 +1404,8 @@ let session_unit startup () =
    the claims make, handed the transport so it can announce the queue,
    [heard] hears each frame emitted with the traceparent it carries, and a
    frame on a channel [refuses] names is refused. *)
-let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
+let claims_over ~sw ~clock ?timeout_ms ?commit_timeout_ms ?commit_again_ms
+    ?stall_ms ?stall_check_ms ?trace
     ?(heard = fun ~channel:_ ~traceparent:_ -> ()) ?(refuses = fun _ -> false)
     answer =
   let transport = ref None in
@@ -1458,8 +1459,8 @@ let claims_over ~sw ~clock ?timeout_ms ?stall_ms ?stall_check_ms ?trace
          ])
   in
   ( client,
-    Claims.make client ?timeout_ms ?stall_ms ?stall_check_ms ?trace [ filter ]
-  )
+    Claims.make client ?timeout_ms ?commit_timeout_ms ?commit_again_ms ?stall_ms
+      ?stall_check_ms ?trace [ filter ] )
 
 let queued =
   `Assoc
@@ -1477,10 +1478,13 @@ let mock_clock () =
     Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
       ~jitter:(Random.State.make [| 1 |]) )
 
-let pass mono clock elapsed_ms =
+let move mono clock elapsed_ms =
+  let now = Clock.monotonic_now clock in
   Eio_mock.Clock.Mono.set_time mono
-    (Option.get
-       (Mtime.add_span (Clock.monotonic_now clock) Mtime.Span.(elapsed_ms * ms)));
+    (Option.get (Mtime.add_span now Mtime.Span.(elapsed_ms * ms)))
+
+let pass mono clock elapsed_ms =
+  move mono clock elapsed_ms;
   for _ = 1 to 20 do
     Fiber.yield ()
   done
@@ -2557,7 +2561,7 @@ let claims_traceless_traced () =
         "an unsampled root is not recorded" 0
         (List.length (recorded ())))
 
-(* [job] commits an annotation, and nobody acknowledges the commit. *)
+(* [job] commits an annotation, and nobody answers either sending of it. *)
 let commit_unacknowledged ?instrument ~mono ~clock client job =
   let asked = ref 0 in
   let correlation_id () =
@@ -2581,8 +2585,8 @@ let commit_unacknowledged ?instrument ~mono ~clock client job =
 (* WORKER-CONTRACT L9: a held job's start, commit, completion and failure each
    say the instrument they are given, and none when they are given none: the
    job keeps none from one for the next. An empty list is not taken for none: it
-   is refused before anything is sent. Neither the question an unacknowledged
-   commit asks nor the failure of a job its worker stops holding says one. *)
+   is refused before anything is sent. A commit sent again says its own again.
+   The failure of a job its worker stops holding says none. *)
 let held_job_instruments () =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
@@ -2657,7 +2661,7 @@ let held_job_instruments () =
     [
       ("job:start", model);
       ("mark:commit", None);
-      ("browse:annotation-requested", None);
+      ("mark:commit", None);
       ("job:complete", extractor);
       ("job:start", None);
       ("job:complete", model);
@@ -2666,7 +2670,7 @@ let held_job_instruments () =
       ("job:complete", None);
       ("job:start", model);
       ("mark:commit", extractor);
-      ("browse:annotation-requested", None);
+      ("mark:commit", extractor);
       ("job:fail", None);
     ]
     (List.map
@@ -2677,66 +2681,377 @@ let held_job_instruments () =
        (sent ()));
   Client.close client
 
-(* After a commit nobody acknowledged, a held job asks for its last annotation:
-   [answers] answers the question, or nobody does. The job's failure says what
-   was observed, [durability]. *)
-let commit_probed ~answers ~durability () =
+(* The channels a worker's stream names for its commits are the replies of
+   mark:commit, and no other operation's. *)
+let commit_channels () =
+  Alcotest.(check (list string))
+    "each reply of mark:commit"
+    [ "mark:commit-ok"; "mark:commit-failed" ]
+    (List.map
+       (fun (Bus_registry.Channel channel) -> Bus_registry.name channel)
+       Claims.job_commit_channels)
+
+(* What the record answers a sending of a commit with: that it has the batch. *)
+let has_it =
+  Some
+    ( "mark:commit-ok",
+      `Assoc
+        [
+          ( "response",
+            `Assoc
+              [
+                ("persisted", `Int 1); ("annotationIds", `List [ text "ann-1" ]);
+              ] );
+        ] )
+
+(* The same without the count it must state, which does not read. *)
+let has_it_unread =
+  Some
+    ( "mark:commit-ok",
+      `Assoc
+        [ ("response", `Assoc [ ("annotationIds", `List [ text "ann-1" ]) ]) ]
+    )
+
+(* A failure, under [code] when there is one. *)
+let refuses_it code =
+  Some
+    ( "mark:commit-failed",
+      `Assoc
+        (("message", text "the record says no")
+        :: List.map (fun code -> ("code", text code)) (Option.to_list code)) )
+
+(* The gateway's word that no service is connected to answer. *)
+let nobody_connected = refuses_it (Some "peer-unavailable")
+
+(* A held job whose one commit has been sent once. *)
+type committing = {
+  job : Worker.held;
+  claims : Claims.t;
+  outcome : unit -> ((unit, Request_failure.t) result, exn) result option;
+      (* None while the commit waits. *)
+  abandon : unit -> unit; (* Cancels the fiber the commit runs in. *)
+  move : int -> unit; (* Moves the clock, and lets nothing run. *)
+  wait : int -> unit; (* Lets that many milliseconds pass, one by one. *)
+  log : unit -> Testing.request_log_entry list;
+      (* What the job has sent, in order. *)
+}
+
+(* Runs [check] on a job whose commit gives each sending 60 ms, so has 120 in
+   all, and is sent again [again_ms] after most failures. The record answers
+   each sending, counted from 0, as [answer] says. *)
+let committing ?(annotations = [ annotated "ann-1" ]) ?(again_ms = 25) answer
+    check =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let mono, clock = mock_clock () in
-  let claimed = ref false and failed = ref None in
+  let transport = ref None and sent = ref 0 in
   let client, claims =
-    claims_over ~sw ~clock (fun _ ~channel payload ->
+    claims_over ~sw ~clock ~commit_timeout_ms:60 ~commit_again_ms:again_ms
+      (fun testing ~channel _ ->
+        transport := Some testing;
         match channel with
-        | "job:claim" when not !claimed ->
-            claimed := true;
+        | "job:claim" ->
             Some ("job:claimed", running "job-1" "mark" highlighting)
-        | "browse:annotation-requested" ->
-            Option.map
-              (fun answer -> ("browse:annotation-failed", answer))
-              answers
-        | "job:fail" ->
-            failed := Some (string "durability" payload);
-            None
+        | "mark:commit" ->
+            incr sent;
+            answer (!sent - 1)
         | _ -> None)
   in
   let job = Option.get (Claims.next claims) in
-  commit_unacknowledged ~mono ~clock client job;
-  Worker.fail job ~error:"a commit was not established";
-  Alcotest.(check (option string))
-    "what the failure says of the commit" (Some durability) !failed;
+  let asked = ref 0 and abandoned = ref None in
+  let correlation_id () =
+    incr asked;
+    "asked-" ^ string_of_int !asked
+  in
+  let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
+  let commit =
+    Fiber.fork_promise ~sw (fun () ->
+        Eio.Cancel.sub (fun context ->
+            abandoned := Some context;
+            Worker.commit job
+              (Client.subscription client)
+              ~correlation_id ~resource ~annotations ()))
+  in
+  let move = move mono clock in
+  let rest () =
+    for _ = 1 to 100 do
+      Fiber.yield ()
+    done
+  in
+  rest ();
+  check
+    {
+      job;
+      claims;
+      outcome = (fun () -> Promise.peek commit);
+      abandon = (fun () -> Eio.Cancel.cancel (Option.get !abandoned) Exit);
+      move;
+      wait =
+        (fun elapsed_ms ->
+          for _ = 1 to elapsed_ms do
+            move 1;
+            rest ()
+          done;
+          rest ());
+      log =
+        (fun () ->
+          List.filter
+            (fun ({ channel; _ } : Testing.request_log_entry) ->
+              channel <> "job:claim")
+            (Testing.request_log (Option.get !transport)));
+    };
   Claims.stop claims;
   Client.close client
 
-(* What a job's failure says of its commit when the commit's question is
-   answered with a failure, by the code the answer states: the gateway's own,
-   each other the wire lists, one from a later peer, and none. *)
-let commit_failures =
-  let module Code = Records.Errors_codes_bus_request_codes_item in
-  let refusing =
-    List.filter_map
-      (fun ({ wire; _ } : Code.t) ->
-        match wire with
-        | None | Some Peer_unavailable -> None
-        | Some code -> Some (Code.Wire.to_string code))
-      (Protocol_data.errors_codes Protocol_root.root).bus_request.codes
-  in
-  (Some (Code.Wire.to_string Peer_unavailable), "probe-unreachable")
-  :: List.map
-       (fun code -> (code, "probe-refused"))
-       (List.map Option.some (refusing @ [ "not-a-code-yet" ]) @ [ None ])
+(* How the commit stands: the code it failed with, when it failed. *)
+let stands held =
+  match held.outcome () with
+  | None -> "waiting"
+  | Some (Ok (Ok ())) -> "established"
+  | Some (Ok (Error { Request_failure.code; _ })) ->
+      Error_codes.Request_failure_code.code code
+  | Some (Error (Eio.Cancel.Cancelled Exit)) -> "abandoned"
+  | Some (Error raised) -> raise raised
 
-let commit_failed code durability =
-  let stated =
-    List.map (fun code -> ("code", text code)) (Option.to_list code)
+let channels_sent held =
+  List.map
+    (fun ({ channel; _ } : Testing.request_log_entry) -> channel)
+    (held.log ())
+
+(* WORKER-CONTRACT A5, by what the record answers each sending: how the commit
+   stands, and how often it was sent, so many milliseconds after its call. *)
+let commits_sent_again =
+  [
+    ( "the record has it",
+      25,
+      (fun _ -> has_it),
+      [ (0, "established", 1); (200, "established", 1) ] );
+    ( "a refusal fails it at once",
+      25,
+      (fun _ -> refuses_it None),
+      [ (0, "bus.rejected", 1); (200, "bus.rejected", 1) ] );
+    ( "no answer, then one",
+      25,
+      (function 0 -> None | _ -> has_it),
+      [ (59, "waiting", 1); (60, "established", 2); (200, "established", 2) ] );
+    ( "no answer to either sending",
+      25,
+      (fun _ -> None),
+      [ (60, "waiting", 2); (119, "waiting", 2); (120, "bus.timeout", 2) ] );
+    ( "an answer that does not read, then one that does",
+      25,
+      (function 0 -> has_it_unread | _ -> has_it),
+      [ (24, "waiting", 1); (25, "established", 2) ] );
+    ( "two answers that do not read",
+      25,
+      (fun _ -> has_it_unread),
+      [ (24, "waiting", 1); (25, "error", 2); (200, "error", 2) ] );
+    ( "no answer, then one that does not read, then one that does",
+      25,
+      (function 0 -> None | 1 -> has_it_unread | _ -> has_it),
+      [ (60, "waiting", 2); (84, "waiting", 2); (85, "established", 3) ] );
+    ( "nobody connected for the whole of its time",
+      25,
+      (fun _ -> nobody_connected),
+      [
+        (0, "waiting", 1);
+        (25, "waiting", 2);
+        (50, "waiting", 3);
+        (75, "waiting", 4);
+        (99, "waiting", 4);
+        (100, "bus.peer-unavailable", 5);
+        (200, "bus.peer-unavailable", 5);
+      ] );
+    ( "the next sending would begin as its time is over",
+      30,
+      (fun _ -> nobody_connected),
+      [ (89, "waiting", 3); (90, "bus.peer-unavailable", 4) ] );
+    ( "a sending is given only what is left",
+      25,
+      (fun sending -> if sending < 3 then nobody_connected else None),
+      [ (75, "waiting", 4); (119, "waiting", 4); (120, "bus.timeout", 4) ] );
+  ]
+
+let commit_sent_again (_, again_ms, answer, expected) () =
+  committing ~again_ms answer @@ fun held ->
+  ignore
+    (List.fold_left
+       (fun now (at, standing, sendings) ->
+         held.wait (at - now);
+         Alcotest.(check (pair string int))
+           (Printf.sprintf "how it stands and its sendings at %d ms" at)
+           (standing, sendings)
+           (stands held, List.length (channels_sent held));
+         at)
+       0 expected);
+  let log = held.log () in
+  let first = List.hd log in
+  List.iteri
+    (fun sending (entry : Testing.request_log_entry) ->
+      Alcotest.(check string) "a commit" "mark:commit" entry.channel;
+      Alcotest.(check string)
+        "each sending is of the same batch"
+        (Yojson.Safe.to_string first.payload)
+        (Yojson.Safe.to_string entry.payload);
+      Alcotest.(check (option string))
+        "each sending is a request of its own"
+        (Some ("asked-" ^ string_of_int (sending + 1)))
+        entry.correlation_id)
+    log
+
+(* A wait can end late, as on a machine that slept. A commit whose wait between
+   two sendings ends after its time is not sent again. *)
+let commit_overslept () =
+  committing (fun _ -> nobody_connected) @@ fun held ->
+  held.move 120;
+  held.wait 0;
+  Alcotest.(check (pair string int))
+    "it fails as its last sending did"
+    ("bus.peer-unavailable", 1)
+    (stands held, List.length (channels_sent held))
+
+(* A refusal is the commit's failure in the record's own words. *)
+let commit_refused () =
+  committing (fun _ -> refuses_it None) @@ fun held ->
+  match held.outcome () with
+  | Some (Ok (Error { Request_failure.message; _ })) ->
+      Alcotest.(check string) "the record's words" "the record says no" message
+  | _ -> Alcotest.fail "a refused commit did not fail"
+
+(* The codes a mark:commit-failed can state, each with the code its commit
+   fails with. *)
+let commit_refusals =
+  let module Code = Records.Errors_codes_bus_request_codes_item in
+  List.filter_map
+    (fun ({ code; wire; _ } : Code.t) ->
+      Option.map (fun wire -> (Code.Wire.to_string wire, code)) wire)
+    (Protocol_data.errors_codes Protocol_root.root).bus_request.codes
+
+(* A failed commit is sent again exactly when a follower would ask again after
+   the same code. *)
+let commit_refused_under (stated, code) () =
+  let again =
+    Retry.retryable Follow
+      ~code:(Option.get (Error_codes.Request_failure_code.of_code code))
+      ()
   in
-  commit_probed
-    ~answers:(Some (`Assoc (("message", text "refused") :: stated)))
-    ~durability
+  committing (function 0 -> refuses_it (Some stated) | _ -> has_it)
+  @@ fun held ->
+  Alcotest.(check string)
+    "after its first sending"
+    (if again then "waiting" else code)
+    (stands held);
+  held.wait 200;
+  Alcotest.(check (pair string int))
+    "in the end"
+    (if again then ("established", 2) else (code, 1))
+    (stands held, List.length (channels_sent held))
+
+let commit_of_none () =
+  committing ~annotations:[] (fun _ -> None) @@ fun held ->
+  held.wait 200;
+  Alcotest.(check string) "it is established" "established" (stands held);
+  Alcotest.(check (list string)) "nothing is sent" [] (channels_sent held)
+
+(* A settled job commits nothing, not even a batch of none. *)
+let commit_of_settled () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let _, clock = mock_clock () in
+  let client, claims, _, sent, _ =
+    claims_answering ~sw ~clock [ running "job-1" "mark" highlighting ]
+  in
+  let job = Option.get (Claims.next claims) in
+  Worker.cancel job;
+  List.iter
+    (fun annotations ->
+      match
+        Worker.commit job
+          (Client.subscription client)
+          ~correlation_id:(fun () -> "asked-1")
+          ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+          ~annotations ()
+      with
+      | Ok () | Error _ -> Alcotest.fail "a settled job committed"
+      | exception Invalid_argument _ -> ())
+    [ [ annotated "ann-1" ]; [] ];
+  Alcotest.(check (list string))
+    "only its cancel is sent" [ "job:cancel" ]
+    (List.map fst (sent ()));
+  Claims.stop claims;
+  Client.close client
+
+(* What lets a job go, and what it says of the job. *)
+let letting_go =
+  [
+    ( "its completion",
+      (fun held ->
+        Worker.Mark.complete held.job
+          (decode Models.mark_job_result
+             (`Assoc [ ("found", `Int 1); ("persisted", `Int 1) ]))),
+      [ "job:complete" ] );
+    ( "its failure",
+      (fun held -> Worker.fail held.job ~error:"the model timed out"),
+      [ "job:fail" ] );
+    ("its cancel", (fun held -> Worker.cancel held.job), [ "job:cancel" ]);
+    ("a stop", (fun held -> Claims.stop held.claims), [ "job:fail" ]);
+    ( "a stop that settles nothing",
+      (fun held -> Claims.stop ~settle:false held.claims),
+      [] );
+  ]
+
+(* Where a commit waits when its job is let go or its caller abandons it, by
+   what the record answers its first sending, and what has passed since: 10 ms
+   of the 60 it waits for an answer or of the 25 between two sendings, or those
+   25, over in the same turn. *)
+let waits =
+  [
+    ("waiting for an answer", (fun _ -> None), fun held -> held.wait 10);
+    ( "between two sendings",
+      (fun _ -> nobody_connected),
+      fun held -> held.wait 10 );
+    ( "as the wait between two is over",
+      (fun _ -> nobody_connected),
+      fun held ->
+        held.wait 24;
+        held.move 1 );
+  ]
+
+(* WORKER-CONTRACT L10: what lets a job go does not wait for its commit. It
+   says what it says at once, and the commit has failed, with no time passing,
+   and is not sent again. *)
+let commit_let_go answer reach let_go says () =
+  committing answer @@ fun held ->
+  reach held;
+  Alcotest.(check (pair string int))
+    "the commit waits, sent once" ("waiting", 1)
+    (stands held, List.length (channels_sent held));
+  let_go held;
+  held.wait 0;
+  Alcotest.(check string) "the commit has ended" "bus.closed" (stands held);
+  held.wait 200;
+  Alcotest.(check (list string))
+    "nothing more of it is sent" ("mark:commit" :: says) (channels_sent held)
+
+(* A caller that cancels the fiber of its commit is given its cancellation as
+   itself. Nothing more is sent, and the job is still held. *)
+let commit_abandoned answer reach () =
+  committing answer @@ fun held ->
+  reach held;
+  held.abandon ();
+  held.wait 0;
+  Alcotest.(check string) "the cancellation is raised" "abandoned" (stands held);
+  held.wait 200;
+  Alcotest.(check (list string))
+    "nothing more is sent" [ "mark:commit" ] (channels_sent held);
+  Worker.cancel held.job;
+  Alcotest.(check (list string))
+    "the job can still be settled"
+    [ "mark:commit"; "job:cancel" ]
+    (channels_sent held)
 
 (* The messages of a held job whose work [around] runs, handed the job:
-   job:start, a mark:commit nobody acknowledges, the
-   browse:annotation-requested question it then asks, and job:complete. Gives
+   job:start, a mark:commit nobody answers, sent twice, and job:complete. Gives
    each, in order, with the traceparent it was sent in, and the job's trace. *)
 let held_job_sent around =
   Eio_mock.Backend.run @@ fun () ->
@@ -2765,8 +3080,7 @@ let held_job_sent around =
   Client.close client;
   (List.rev !heard, trace)
 
-let job_messages =
-  [ "job:start"; "mark:commit"; "browse:annotation-requested"; "job:complete" ]
+let job_messages = [ "job:start"; "mark:commit"; "mark:commit"; "job:complete" ]
 
 (* A span begun in a held job's trace, as a worker's span for the job is,
    running [f] in it. *)
@@ -2787,8 +3101,8 @@ let sent_as_stated (heard, trace) =
 
 (* WORKER-CONTRACT T1: code in a span of the held job's own trace, as a
    worker's span for the job is, keeps it. Each message the job sends there,
-   its lifecycle, a commit and the question an unacknowledged commit asks, is
-   sent in a span of its own, recorded, whose parent is that span. *)
+   its lifecycle and each sending of a commit, is sent in a span of its own,
+   recorded, whose parent is that span. *)
 let held_job_in_its_own_span () =
   with_tracer Otel.Trace_sampler.always_on (fun recorded ->
       let worker = ref None in
@@ -3191,152 +3505,6 @@ let claims_malformed_params () =
   in
   Claims.stop claims;
   Client.close client
-
-(* What [job]'s one commit observes, the record played so that it observes
-   [evidence]: it answers the commit, or stays silent and answers the question
-   the commit then asks, or answers neither. *)
-let record_playing (evidence : Enums.Durability_evidence.t) channel =
-  match (channel, evidence) with
-  | "mark:commit", Acknowledged ->
-      Some
-        ( "mark:commit-ok",
-          `Assoc
-            [
-              ( "response",
-                `Assoc
-                  [
-                    ("persisted", `Int 1);
-                    ("annotationIds", `List [ text "ann-1" ]);
-                  ] );
-            ] )
-  | "browse:annotation-requested", Probe_confirmed ->
-      Some
-        ( "browse:annotation-result",
-          `Assoc
-            [
-              ( "response",
-                `Assoc
-                  [
-                    ("annotation", annotated "ann-1");
-                    ("resource", `Null);
-                    ("resolvedResource", `Null);
-                  ] );
-            ] )
-  | "browse:annotation-requested", Probe_refused ->
-      Some
-        ( "browse:annotation-failed",
-          `Assoc [ ("message", text "Annotation not found") ] )
-  | _ -> None
-
-(* What the [channel] message states as its durability, where it states one:
-   a held job commits once for each of [observed], in order, and [settle]
-   then settles it, saying that message. *)
-let durability_stated observed ~channel settle =
-  Eio_mock.Backend.run @@ fun () ->
-  Switch.run @@ fun sw ->
-  let mono, clock = mock_clock () in
-  let claimed = ref false and playing = ref None and said = ref [] in
-  let client, claims =
-    claims_over ~sw ~clock (fun _ ~channel payload ->
-        if channel = "job:claim" then
-          if !claimed then None
-          else (
-            claimed := true;
-            Some ("job:claimed", running "job-1" "mark" highlighting))
-        else (
-          said := (channel, payload) :: !said;
-          Option.bind !playing (fun evidence -> record_playing evidence channel)))
-  in
-  let job = Option.get (Claims.next claims) in
-  let asked = ref 0 in
-  let correlation_id () =
-    incr asked;
-    "asked-" ^ string_of_int !asked
-  in
-  let timeout_ms = 1000 in
-  List.iter
-    (fun (evidence : Enums.Durability_evidence.t) ->
-      playing := Some evidence;
-      let waits, established =
-        match evidence with
-        | Acknowledged -> (0, true)
-        | Probe_confirmed -> (1, true)
-        | Probe_refused -> (1, false)
-        | Probe_unreachable -> (2, false)
-      in
-      let commit () =
-        Worker.commit job
-          (Client.subscription client)
-          ~correlation_id ~timeout_ms
-          ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
-          ~annotations:[ annotated "ann-1" ]
-          ()
-      in
-      let outcome, () =
-        Fiber.pair commit (fun () ->
-            for _ = 1 to waits do
-              pass mono clock (timeout_ms + 1)
-            done)
-      in
-      Alcotest.(check bool)
-        (Enums.Durability_evidence.to_string evidence
-        ^ " establishes the commit, or does not")
-        established (Result.is_ok outcome))
-    observed;
-  settle job;
-  Claims.stop claims;
-  Client.close client;
-  match List.filter (fun (sent, _) -> sent = channel) !said with
-  | [ (_, `Assoc members) ] ->
-      Option.map J.to_string (List.assoc_opt "durability" members)
-  | _ -> Alcotest.fail (channel ^ " was not sent once, as an object")
-
-(* WORKER-CONTRACT A6: what a job's commits observed, in order, and the
-   weakest of them. Acknowledged is the strongest, then established by asking,
-   then not established. The two ways of not being established are equally
-   weak, and the first seen is kept. *)
-let commits_established : (Enums.Durability_evidence.t list * _) list =
-  [
-    ([ Acknowledged ], "acknowledged");
-    ([ Acknowledged; Acknowledged ], "acknowledged");
-    ([ Probe_confirmed ], "probe-confirmed");
-    ([ Acknowledged; Probe_confirmed ], "probe-confirmed");
-    ([ Probe_confirmed; Acknowledged ], "probe-confirmed");
-    ([ Acknowledged; Probe_confirmed; Acknowledged ], "probe-confirmed");
-  ]
-
-let commits_not_established : (Enums.Durability_evidence.t list * _) list =
-  [
-    ([ Probe_refused ], "probe-refused");
-    ([ Probe_unreachable ], "probe-unreachable");
-    ([ Acknowledged; Probe_refused ], "probe-refused");
-    ([ Probe_refused; Acknowledged ], "probe-refused");
-    ([ Acknowledged; Probe_unreachable ], "probe-unreachable");
-    ([ Probe_unreachable; Acknowledged ], "probe-unreachable");
-    ([ Probe_confirmed; Probe_refused ], "probe-refused");
-    ([ Probe_refused; Probe_confirmed ], "probe-refused");
-    ([ Probe_confirmed; Probe_unreachable ], "probe-unreachable");
-    ([ Probe_unreachable; Probe_confirmed ], "probe-unreachable");
-    ([ Probe_refused; Probe_unreachable ], "probe-refused");
-    ([ Probe_unreachable; Probe_refused ], "probe-unreachable");
-  ]
-
-let observing observed =
-  String.concat ", " (List.map Enums.Durability_evidence.to_string observed)
-
-let completion_durability (observed, weakest) () =
-  Alcotest.(check (option string))
-    "the completion says the weakest" (Some weakest)
-    (durability_stated observed ~channel:"job:complete" (fun job ->
-         Worker.Mark.complete job
-           (decode Models.mark_job_result
-              (`Assoc [ ("found", `Int 1); ("persisted", `Int 1) ]))))
-
-let failure_durability observed stated () =
-  Alcotest.(check (option string))
-    "the failure says what a commit that was not established observed" stated
-    (durability_stated observed ~channel:"job:fail"
-       (Worker.fail ~error:"the model timed out"))
 
 (* A job:fail for params not the job type's that cannot be sent is the
    dispatcher's sweep's to conclude: the worker claims again all the same, and
@@ -4858,42 +5026,44 @@ let () =
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
           Alcotest.test_case "a page of the queue's jobs" `Quick jobs_listed;
-          Alcotest.test_case "nobody says whether a commit was recorded" `Quick
-            (commit_probed ~answers:None ~durability:"probe-unreachable");
+          Alcotest.test_case "the channels a commit is answered on" `Quick
+            commit_channels;
+          Alcotest.test_case "a commit of no annotations" `Quick commit_of_none;
+          Alcotest.test_case "a commit of a settled job" `Quick
+            commit_of_settled;
+          Alcotest.test_case "a commit the record refuses" `Quick commit_refused;
+          Alcotest.test_case "a commit whose wait ends after its time" `Quick
+            commit_overslept;
           Alcotest.test_case "the wire case failure-codes" `Quick
             (wire_request_case "failure-codes");
           Alcotest.test_case "the wire case job-cancel-outcomes" `Quick
             (wire_request_case "job-cancel-outcomes");
         ]
         @ List.map
-            (fun (code, durability) ->
-              Alcotest.test_case
-                ("a commit's question is answered with a failure under "
-                ^ Option.value code ~default:"no code")
-                `Quick
-                (commit_failed code durability))
-            commit_failures
+            (fun ((why, _, _, _) as row) ->
+              Alcotest.test_case ("a commit: " ^ why) `Quick
+                (commit_sent_again row))
+            commits_sent_again
         @ List.map
-            (fun ((observed, _) as row) ->
+            (fun ((stated, _) as row) ->
               Alcotest.test_case
-                ("completed after " ^ observing observed)
-                `Quick
-                (completion_durability row))
-            (commits_established @ commits_not_established)
-        @ List.map
-            (fun (observed, _) ->
+                ("a commit refused under " ^ stated)
+                `Quick (commit_refused_under row))
+            commit_refusals
+        @ List.concat_map
+            (fun (where, answer, reach) ->
               Alcotest.test_case
-                ("failed after " ^ observing observed)
+                ("a commit abandoned " ^ where)
                 `Quick
-                (failure_durability observed None))
-            commits_established
-        @ List.map
-            (fun (observed, weakest) ->
-              Alcotest.test_case
-                ("failed after " ^ observing observed)
-                `Quick
-                (failure_durability observed (Some weakest)))
-            commits_not_established );
+                (commit_abandoned answer reach)
+              :: List.map
+                   (fun (what, let_go, says) ->
+                     Alcotest.test_case
+                       ("a commit ended by " ^ what ^ ", " ^ where)
+                       `Quick
+                       (commit_let_go answer reach let_go says))
+                   letting_go)
+            waits );
       ( "registry errors",
         List.map
           (fun (row : Errors_cases.cases_item) ->

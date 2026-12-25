@@ -13,6 +13,7 @@ type held = {
   trace : Records.Trace_carrier.t;
   record : Records.Held_job_record.t;
   commit_timeout_ms : int;
+  commit_again_ms : int;
   described : description option;
       (* None for a job whose params are not its job type's, which is failed
          and never handed out (WORKER-CONTRACT R3). *)
@@ -20,9 +21,12 @@ type held = {
   on_activity : unit -> unit;
   on_settled : bool -> unit;
   settled : unit Eio.Promise.t * unit Eio.Promise.u;
+  mutable commits_end : unit Eio.Promise.t * unit Eio.Promise.u;
+      (* Resolved before a settle is sent, and when the worker stops: each
+         commit that waits for the record ends (WORKER-CONTRACT L10). A new one
+         then takes its place, for the commits of a job still held. *)
   mutable phase : phase;
   cancellation : bool State_value.t * bool State_value.writer;
-  mutable durability : Enums.Durability_evidence.t option;
 }
 
 type claim =
@@ -179,100 +183,121 @@ let checkpoint job (reached : Records.Job_checkpoint.t) =
              unit_cursors = cursors reached.unit_cursors;
            }))
 
-(* How weak an observation of a commit is, as evidence that the batch is on the
-   record (WORKER-CONTRACT A6). The two a commit is not established by are
-   equally weak. *)
-let weakness : Enums.Durability_evidence.t -> int = function
-  | Acknowledged -> 0
-  | Probe_confirmed -> 1
-  | Probe_refused | Probe_unreachable -> 2
+let after moment milliseconds =
+  Mtime.add_span moment Mtime.Span.(max 0 milliseconds * ms)
+  |> Option.value ~default:Mtime.max_stamp
 
-let establishes evidence =
-  weakness evidence <= weakness Enums.Durability_evidence.Probe_confirmed
+(* Sends a batch until the record answers for it, or until the commit's time is
+   over: twice [timeout_ms] from [called], when the commit was called
+   (WORKER-CONTRACT A5). [sent] makes one sending, a request of its own, given
+   how long it may wait. A commit that is over fails as its last sending did. *)
+let establish ~clock ~called ~timeout_ms ~again_ms sent =
+  let ends = after called (2 * timeout_ms) in
+  let over moment = Mtime.compare moment ends >= 0 in
+  (* [at] is when the sending begins, which is before [ends]. *)
+  let rec sending ~at ~timed_out ~unread =
+    let left_ms = Mtime.Span.to_float_ns (Mtime.span at ends) /. 1e6 in
+    let within = min timeout_ms (Float.to_int (Float.ceil left_ms)) in
+    match sent ~timeout_ms:within with
+    | Ok _ -> Ok ()
+    | Error (failure : Request_failure.t) -> (
+        let again ~wait_ms ~timed_out ~unread =
+          let next = after (Clock.monotonic_now clock) wait_ms in
+          if over next then Error failure
+          else (
+            Clock.sleep_until clock next;
+            (* The wait can end late. *)
+            let at = Clock.monotonic_now clock in
+            if over at then Error failure else sending ~at ~timed_out ~unread)
+        in
+        match failure.code with
+        | `Bus_request Error_codes.Bus_request.Timeout ->
+            if timed_out || within < timeout_ms then Error failure
+            else again ~wait_ms:0 ~timed_out:true ~unread
+        | `Transport Error_codes.Transport.Error when not unread ->
+            again ~wait_ms:again_ms ~timed_out ~unread:true
+        | code when Retry.retryable Follow ~code () ->
+            again ~wait_ms:again_ms ~timed_out ~unread
+        | _ -> Error failure)
+  in
+  sending ~at:called ~timed_out:false ~unread:false
+
+let end_commits job =
+  let waiting = snd job.commits_end in
+  job.commits_end <- Eio.Promise.create ();
+  Eio.Promise.resolve waiting ()
+
+(* What a commit fails with when it ends before the record answers it
+   (WORKER-CONTRACT L10). *)
+let ended job =
+  Error
+    {
+      Request_failure.code = `Bus_request Error_codes.Bus_request.Closed;
+      message =
+        "Job " ^ id job ^ " was let go while a commit waited for the record.";
+      status = None;
+      cause = None;
+    }
 
 let commit job subscription ~correlation_id ?timeout_ms ?instrument ~resource
     ~annotations () =
   let timeout_ms = Option.value timeout_ms ~default:job.commit_timeout_ms in
-  let request operation members =
-    let correlation_id = correlation_id () in
-    let send () =
-      ignore
-        (Http_wire.emit job.http ~client_id:job.client_id ~correlation_id
-           ~trace:(Http_wire.Held job.trace) (B.request operation)
-           (Yojson.Raw.to_string (Record_reader.write members)))
-    in
-    Subscription.request subscription ~timeout_ms ~correlation_id operation
-      ~send
+  let clock = Subscription.clock subscription in
+  let called = Clock.monotonic_now clock in
+  (* The lock is let go before the commit waits: a settle takes it. *)
+  let over =
+    locked job (fun () ->
+        if job.phase = Settled then
+          invalid_arg ("Job " ^ id job ^ " is already settled: it cannot commit");
+        fst job.commits_end)
   in
-  let observe evidence =
-    match job.durability with
-    | Some prior when weakness prior >= weakness evidence -> ()
-    | _ -> job.durability <- Some evidence
-  in
-  locked job (fun () ->
-      if job.phase = Settled then
-        invalid_arg ("Job " ^ id job ^ " is already settled: it cannot commit")
-      else
-        match List.rev annotations with
-        | [] -> Ok ()
-        | last :: _ -> (
-            let open Record_reader in
-            let resource =
-              ( "resourceId",
-                Some (json_string (Identifiers.Resource_id.to_string resource))
-              )
-            in
-            match
-              request B.Operations.mark_commit
-                [
-                  resource;
-                  ("jobId", Some (json_string (id job)));
-                  ("annotations", Some (json_list json_safe annotations));
-                  ( "instrument",
-                    Option.map (json_list Records.Instrument.to_json) instrument
-                  );
-                ]
-            with
-            | exception Http_wire.Failed failure ->
-                Error (Request_outcome.of_http failure)
-            | Ok (Subscription.Result _) ->
-                observe Enums.Durability_evidence.Acknowledged;
-                Ok ()
-            | Ok (Subscription.Failure payload) ->
-                Error (Request_outcome.of_failure payload)
-            | Error (Subscription.Timeout as unanswered) ->
-                let evidence =
-                  try
-                    match
-                      request B.Operations.browse_annotation_requested
-                        [
-                          resource;
-                          ("annotationId", Some (json_safe (J.member "id" last)));
-                        ]
-                    with
-                    | Ok (Subscription.Result _) ->
-                        Enums.Durability_evidence.Probe_confirmed
-                    | Ok (Subscription.Failure payload) -> (
-                        (* A failure reply is an answer, and not the
-                           annotation. Only peer-unavailable is no answer: it
-                           is the gateway's word that no service is connected
-                           to give one. *)
-                        match Request_outcome.read_failure payload with
-                        | Error_codes.Bus_request.Peer_unavailable, _ ->
-                            Enums.Durability_evidence.Probe_unreachable
-                        | _ -> Enums.Durability_evidence.Probe_refused)
-                    | Error _ -> Enums.Durability_evidence.Probe_unreachable
-                  with Http_wire.Failed _ ->
-                    Enums.Durability_evidence.Probe_unreachable
-                in
-                observe evidence;
-                if establishes evidence then Ok ()
-                else Error (Request_outcome.of_error unanswered)
-            | Error error -> Error (Request_outcome.of_error error)))
+  match annotations with
+  | [] -> Ok ()
+  | _ ->
+      let operation = B.Operations.mark_commit in
+      let batch =
+        let open Record_reader in
+        let resource_id = Identifiers.Resource_id.to_string resource in
+        write
+          [
+            ("resourceId", Some (json_string resource_id));
+            ("jobId", Some (json_string (id job)));
+            ("annotations", Some (json_list json_safe annotations));
+            ( "instrument",
+              Option.map (json_list Records.Instrument.to_json) instrument );
+          ]
+        |> Yojson.Raw.to_string
+      in
+      let sent ~timeout_ms =
+        (* A wait between two sendings can be over as the job is let go. *)
+        if Eio.Promise.is_resolved over then ended job
+        else
+          let correlation_id = correlation_id () in
+          let send () =
+            ignore
+              (Http_wire.emit job.http ~client_id:job.client_id ~correlation_id
+                 ~trace:(Http_wire.Held job.trace) (B.request operation) batch)
+          in
+          match
+            Subscription.request subscription ~timeout_ms ~correlation_id
+              operation ~send
+          with
+          | reply -> Request_outcome.of_reply reply
+          | exception Http_wire.Failed failure ->
+              Error (Request_outcome.of_http failure)
+      in
+      Eio.Fiber.first
+        (fun () ->
+          Eio.Promise.await over;
+          ended job)
+        (fun () ->
+          establish ~clock ~called ~timeout_ms ~again_ms:job.commit_again_ms
+            sent)
 
 let settle job ~completed send =
   locked job (fun () ->
       if job.phase <> Settled then (
+        end_commits job;
         send ();
         job.phase <- Settled;
         Eio.Promise.resolve (snd job.settled) ();
@@ -334,10 +359,6 @@ let fail ?failure ?instrument job ~error =
                reached (fun (failure : Records.Job_failure.t) ->
                    failure.failure_class);
              will_retry = Some will_retry;
-             (* Stated only when a commit was not established. *)
-             durability =
-               Option.bind job.durability (fun evidence ->
-                   if establishes evidence then None else Some evidence);
            }))
 
 (* The trace of a job whose job:claimed reply was delivered in none
@@ -363,7 +384,8 @@ let fresh_trace () =
 let claim subscription http ~client_id ~correlation_id ?trace
     ?(on_activity = ignore) ?(on_settled = ignore)
     ?(timeout_ms = Client_timing.job_claim_timeout_ms)
-    ?(commit_timeout_ms = Client_timing.mark_commit_timeout_ms) ~accepts () =
+    ?(commit_timeout_ms = Client_timing.mark_commit_timeout_ms)
+    ?(commit_again_ms = Client_timing.mark_commit_again_ms) ~accepts () =
   let operation = B.Operations.job_claim in
   let send () =
     ignore
@@ -436,14 +458,15 @@ let claim subscription http ~client_id ~correlation_id ?trace
                   trace = job_trace;
                   record;
                   commit_timeout_ms;
+                  commit_again_ms;
                   described;
                   lock = Eio.Mutex.create ();
                   on_activity;
                   on_settled;
                   settled = Eio.Promise.create ();
+                  commits_end = Eio.Promise.create ();
                   phase = Claimed;
                   cancellation = State_value.make false;
-                  durability = None;
                 }
               in
               match described record with
@@ -490,7 +513,6 @@ module Mark = struct
            job_type = Mark;
            attempt = Some (attempt job);
            result = Some (Records.Mark_job_result.of_model result);
-           durability = job.durability;
          })
 end
 
@@ -507,6 +529,5 @@ module Yield = struct
            attempt = Some (attempt job);
            annotation_id = anchor job;
            result = Some (Records.Yield_job_result.of_model result);
-           durability = job.durability;
          })
 end

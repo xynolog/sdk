@@ -6,6 +6,7 @@ val make :
   Client_core.t ->
   ?timeout_ms:int ->
   ?commit_timeout_ms:int ->
+  ?commit_again_ms:int ->
   ?stall_ms:int ->
   ?stall_check_ms:int ->
   ?trace:(unit -> Records.Trace_carrier.t option) ->
@@ -14,7 +15,12 @@ val make :
   t
 
 val next : t -> Worker.held option
+
 val stop : ?settle:bool -> t -> unit
+(** Claim no more, and fail the job still held, or, when [settle] is false, let
+    it go unsettled. Either way a commit of it that waits for the record ends
+    (WORKER-CONTRACT L10). *)
+
 val job_claim_channels : Bus_registry.packed_channel list
 val job_commit_channels : Bus_registry.packed_channel list
 
