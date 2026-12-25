@@ -286,6 +286,7 @@ const CALLS: Calls = {
     complete: (c) => c.job.complete$,
     fail: (c) => c.job.fail$,
     conclude: (c) => c.job.conclude$,
+    announce: (c) => c.job.announce$,
     status: (c, a) => c.job.status(jobId(String(a['jobId']))),
     pollUntilComplete: (c, a) =>
       c.job.pollUntilComplete(jobId(String(a['jobId'])), {

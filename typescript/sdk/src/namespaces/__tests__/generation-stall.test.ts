@@ -47,6 +47,7 @@ const J1: Pick<JobPending, 'metadata' | 'params'> = {
     type: 'yield',
     userId: userId('did:web:test:users:u'),
     created: '2026-01-01T00:00:00.000Z',
+    revision: 1,
     retryCount: 0,
     maxRetries: 1,
   },

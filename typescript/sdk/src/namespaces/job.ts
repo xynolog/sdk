@@ -62,6 +62,14 @@ export class Job implements JobNamespace {
     return this.bus.on('job:conclude');
   }
 
+  /**
+   * Live stream of `job:announce` events: a job as the queue has it after a
+   * change, or, with no `job`, the queue's letting go of one.
+   */
+  get announce$(): Observable<EventMap['job:announce'] | Refused> {
+    return this.bus.on('job:announce');
+  }
+
   /** The job as the queue holds it. */
   async status(jobId: JobId): Promise<QueuedJob> {
     return (await this.wire.request('job:status-requested', { jobId }))
@@ -109,8 +117,10 @@ export class Job implements JobNamespace {
   }
 
   /**
-   * One page of the knowledge base's open jobs, those pending or running, or
-   * of one resource's, oldest first.
+   * One page of the jobs the queue has, or of one resource's, oldest first:
+   * the open ones, and each that ended, for as long as the queue keeps it. A
+   * page begins `after` the `next` of the one before; an answer with no `next`
+   * is the last page, however many jobs it has.
    */
   async list(page: JobListRequest): Promise<JobListResponse> {
     return (await this.wire.request('job:list-requested', page)).response;

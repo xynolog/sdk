@@ -224,6 +224,7 @@ export {
 export { createYieldStateUnit, type YieldStateUnit } from '@xynolog/sdk';
 export { createGatherStateUnit, type GatherStateUnit } from '@xynolog/sdk';
 export { createMatchStateUnit, type MatchStateUnit } from '@xynolog/sdk';
+export { createJobsStateUnit, type JobsStateUnit } from '@xynolog/sdk';
 // A worker's claiming (`job.claim`) is `@xynolog/sdk`'s and the
 // `BusPrimitive` interface is `@xynolog/core`'s; both are
 // worker-process machinery, not re-exported here.

@@ -55,6 +55,10 @@ import {
   type GatherStateUnit,
 } from '../state/flows/gather-state-unit';
 import {
+  createJobsStateUnit,
+  type JobsStateUnit,
+} from '../state/flows/jobs-state-unit';
+import {
   createMarkStateUnit,
   type MarkStateUnit,
 } from '../state/flows/mark-state-unit';
@@ -385,6 +389,19 @@ const MAKERS: Record<string, Make> = {
       } satisfies States<MarkStateUnit>,
     };
   },
+  jobs: (client, _searches, made) => {
+    const unit: JobsStateUnit = createJobsStateUnit(
+      client,
+      made['resourceId'] === undefined
+        ? undefined
+        : resourceId(text(made['resourceId'], 'a resource')),
+    );
+    return {
+      unit,
+      methods: {} satisfies Methods<JobsStateUnit>,
+      states: { state: unit.state$ } satisfies States<JobsStateUnit>,
+    };
+  },
   sessionSignals: () => {
     const unit: SessionSignals = createSessionSignals();
     return {
@@ -425,6 +442,7 @@ const JOB_RUNNING: JobRunning = {
     type: 'mark',
     userId: userId('did:web:example.org:users:alice'),
     created: '2026-10-01T00:00:00.000Z',
+    revision: 2,
     retryCount: 0,
     maxRetries: 1,
   },
@@ -472,22 +490,53 @@ function transportOf(
 
 // ── What a unit holds, as the wire writes it ────────────────────────────
 
-/** What a state holds, as the wire writes it. An error is its code and its message. */
-function wire(held: unknown): protocolData.Json {
-  const code = errorCodeOf(held);
-  if (code !== undefined && held instanceof Error)
-    return { code, message: held.message };
-  if (held instanceof Error) return { message: held.message };
+/** An error as the wire writes it: its code, where it has one, and its message. */
+class WrittenError {
+  constructor(readonly stated: { code?: string; message: string }) {}
+
+  toJSON(): { code?: string; message: string } {
+    return this.stated;
+  }
+}
+
+type Written =
+  | null
+  | boolean
+  | number
+  | string
+  | WrittenError
+  | Written[]
+  | { [key: string]: Written };
+
+/** What a state holds, as the wire writes it. */
+function wire(held: unknown): Written {
+  if (held instanceof Error) {
+    const code = errorCodeOf(held);
+    return new WrittenError({
+      ...(code === undefined ? {} : { code }),
+      message: held.message,
+    });
+  }
   if (held === undefined)
     throw new Error('it holds undefined, where none is null');
+  if (Array.isArray(held)) return held.map(wire);
+  if (held !== null && typeof held === 'object')
+    return Object.fromEntries(
+      Object.entries(held)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => [key, wire(value)]),
+    );
   return JSON.parse(JSON.stringify(held)) as protocolData.Json;
 }
 
-/** Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members. */
-function matches(
-  expected: protocolData.Json,
-  actual: protocolData.Json,
-): boolean {
+/** Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members, and of an error, wherever it is, only what is stated. */
+function matches(expected: protocolData.Json, actual: Written): boolean {
+  if (actual instanceof WrittenError) {
+    const written: { [key: string]: string | undefined } = actual.stated;
+    return Object.entries(object(expected, 'a statement of an error')).every(
+      ([key, value]) => written[key] === value,
+    );
+  }
   if (
     expected !== null &&
     typeof expected === 'object' &&
@@ -501,10 +550,7 @@ function matches(
       return Object.keys(has).every(
         (key) =>
           key in actual &&
-          matches(
-            has[key] as protocolData.Json,
-            actual[key] as protocolData.Json,
-          ),
+          matches(has[key] as protocolData.Json, actual[key] as Written),
       );
     }
     const theirs = Object.keys(actual);
@@ -513,10 +559,7 @@ function matches(
       keys.every(
         (key) =>
           key in actual &&
-          matches(
-            expected[key] as protocolData.Json,
-            actual[key] as protocolData.Json,
-          ),
+          matches(expected[key] as protocolData.Json, actual[key] as Written),
       )
     );
   }
@@ -524,23 +567,10 @@ function matches(
     return (
       Array.isArray(actual) &&
       expected.length === actual.length &&
-      expected.every((one, at) => matches(one, actual[at] as protocolData.Json))
+      expected.every((one, at) => matches(one, actual[at] as Written))
     );
   }
   return expected === actual;
-}
-
-/** Whether a state holds what `expected` states. An error is compared on what the case states of it. */
-function holds(expected: protocolData.Json, held: unknown): boolean {
-  if (held instanceof Error) {
-    const stated = object(
-      expected,
-      `the case's statement of an error (${held.message})`,
-    );
-    const written = object(wire(held), 'an error');
-    return Object.keys(stated).every((key) => written[key] === stated[key]);
-  }
-  return matches(resolved(expected), wire(held));
 }
 
 function check(condition: boolean, message: () => string): asserts condition {
@@ -670,6 +700,9 @@ async function perform(
     await settle();
     await vi.advanceTimersByTimeAsync(durationMs(step.pass));
     await settle();
+  } else if ('reopen' in step) {
+    transport.state$.next('reconnecting');
+    transport.state$.next('open');
   } else if ('dispose' in step) {
     unitOf(world, step.dispose).unit.dispose();
   } else if ('answerSearch' in step) {
@@ -688,9 +721,9 @@ async function perform(
       for (const [member, value] of Object.entries(members)) {
         const held = stateOf(world, name, member).getValue();
         check(
-          holds(value, held),
+          matches(resolved(value), wire(held)),
           () =>
-            `${name}.${member} holds ${JSON.stringify(held instanceof Error ? wire(held) : held)}, not ${JSON.stringify(value)}`,
+            `${name}.${member} holds ${JSON.stringify(wire(held))}, not ${JSON.stringify(value)}`,
         );
       }
     }
