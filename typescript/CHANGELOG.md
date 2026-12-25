@@ -183,6 +183,12 @@ the coming release's, and gathers its changes as they land.
 - Protocol 9068158 (protocol#282): `annotationsSvgSizeCases` reads Protocol's
   new `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a
   region of it is counted, as `AnnotationsSvgSizeCasesTable`.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `gatewayRequestHeaders` names its headers `range` and `ifRange`,
+  `gatewayResponseHeaders` `acceptRanges`, `contentLength` and `contentRange`,
+  and `service-texts` gains the words of the refusal,
+  `archivistMessagesHttpContentRangeNotSatisfiable`.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `annotationOfSpan` and `annotationOfResource` take no `generator`,

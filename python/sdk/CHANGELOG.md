@@ -154,6 +154,13 @@ the coming release's, and gathers its changes as they land.
   whose pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The
   SDK draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP,
   TIFF and ICO are viewed and annotated as PNG is changes nothing the SDK does.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `xynolog.http.gateway_http` names its headers: `REQUEST_HEADER_RANGE`,
+  `REQUEST_HEADER_IF_RANGE`, `RESPONSE_HEADER_ACCEPT_RANGES`,
+  `RESPONSE_HEADER_CONTENT_LENGTH` and `RESPONSE_HEADER_CONTENT_RANGE`.
+  `xynolog.service_texts` gains the words of the refusal,
+  `archivist_messages_http_content_range_not_satisfiable`.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `annotation_of_span` and `annotation_of_resource` take no

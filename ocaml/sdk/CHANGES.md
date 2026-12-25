@@ -191,6 +191,10 @@ the coming release's, and gathers its changes as they land.
   `Protocol_data.Annotations_svg_size_cases.t`. The SDK draws no region, so it
   runs none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO are viewed and
   annotated as PNG is changes nothing the SDK does.
+- Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
+  range of a resource's bytes. The SDK reads them whole, as before.
+  `Service_texts` gains the words of the refusal,
+  `archivist_messages_http_content_range_not_satisfiable`.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `Annotations.annotation_of_span` and
