@@ -149,6 +149,11 @@ the coming release's, and gathers its changes as they land.
 - An upload of a file whose `format` holds a line break fails with a
   `TransportError` coded `error` before it begins. The rest of the format was
   sent as a header of the file's part.
+- Protocol 9068158 (protocol#282): `protocol_data.annotations_svg_size_cases`
+  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
+  whose pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The
+  SDK draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP,
+  TIFF and ICO are viewed and annotated as PNG is changes nothing the SDK does.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `annotation_of_span` and `annotation_of_resource` take no

@@ -47,12 +47,17 @@ end
 
 module Request_header = struct
   let idempotency_key = "Idempotency-Key"
+  let if_range = "If-Range"
+  let range = "Range"
   let traceparent = "traceparent"
   let tracestate = "tracestate"
 end
 
 module Response_header = struct
+  let accept_ranges = "Accept-Ranges"
   let cache_control = "Cache-Control"
+  let content_length = "Content-Length"
+  let content_range = "Content-Range"
   let link = "Link"
   let retry_after = "Retry-After"
   let www_authenticate = "WWW-Authenticate"

@@ -407,6 +407,15 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'Resource representation not found: {id} holds none with checksum {checksum}',
     },
     {
+      name: 'content-range-not-satisfiable',
+      method: 'GET',
+      route: '/resources/{id}/content',
+      status: HttpStatus(416),
+      situation:
+        "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds.",
+      error: 'Range not satisfiable: the representation holds {length} bytes',
+    },
+    {
       name: 'jsonld-not-found',
       method: 'GET',
       route: '/resources/{id}/jsonld',

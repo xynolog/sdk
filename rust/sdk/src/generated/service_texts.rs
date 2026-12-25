@@ -404,58 +404,70 @@ pub fn archivist_messages_http_content_no_checksum(id: &str, checksum: &str) -> 
     .concat()
 }
 
-/// A resource with no events, and `__system__`, which names no resource.
+/// A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/7/error.
+pub fn archivist_messages_http_content_range_not_satisfiable(length: &str) -> String {
+    [
+        "Range not satisfiable: the representation holds ",
+        length,
+        " bytes",
+    ]
+    .concat()
+}
+
+/// A resource with no events, and `__system__`, which names no resource.
+///
+/// protocol/specs/src/archivist/messages.json, /http/8/error.
 pub fn archivist_messages_http_jsonld_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/8/error.
+/// protocol/specs/src/archivist/messages.json, /http/9/error.
 pub fn archivist_messages_http_annotations_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// A read of the store that failed.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/9/error.
+/// protocol/specs/src/archivist/messages.json, /http/10/error.
 pub fn archivist_messages_http_anchored_text_read_failed() -> String {
     "anchored-text read failed".to_owned()
 }
 
 /// A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/10/error.
+/// protocol/specs/src/archivist/messages.json, /http/11/error.
 pub fn archivist_messages_http_anchored_text_not_a_write(why: &str) -> String {
     ["The body is no AnchoredTextWrite: ", why].concat()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/11/error.
+/// protocol/specs/src/archivist/messages.json, /http/12/error.
 pub fn archivist_messages_http_anchored_text_write_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/12/error.
+/// protocol/specs/src/archivist/messages.json, /http/13/error.
 pub fn archivist_messages_http_anchored_text_stored_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// No entry stored for the resource's content under the stamp stated.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/13/error.
+/// protocol/specs/src/archivist/messages.json, /http/14/error.
 pub fn archivist_messages_http_anchored_text_no_entry() -> String {
     "No entry is stored for this content".to_owned()
 }
 
 /// An upload without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/14/error.
+/// protocol/specs/src/archivist/messages.json, /http/15/error.
 pub fn archivist_messages_http_upload_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -466,21 +478,21 @@ pub fn archivist_messages_http_upload_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/15/error.
+/// protocol/specs/src/archivist/messages.json, /http/16/error.
 pub fn archivist_messages_http_upload_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/16/error.
+/// protocol/specs/src/archivist/messages.json, /http/17/error.
 pub fn archivist_messages_http_upload_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
 /// An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/17/error.
+/// protocol/specs/src/archivist/messages.json, /http/18/error.
 pub fn archivist_messages_http_upload_key_reused() -> String {
     [
         "This Idempotency-Key names a resource recorded from other ",
@@ -491,14 +503,14 @@ pub fn archivist_messages_http_upload_key_reused() -> String {
 
 /// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/18/error.
+/// protocol/specs/src/archivist/messages.json, /http/19/error.
 pub fn archivist_messages_http_upload_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A file added without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/19/error.
+/// protocol/specs/src/archivist/messages.json, /http/20/error.
 pub fn archivist_messages_http_representation_unattributed() -> String {
     [
         "Xynolog-Principal is required: the record attributes every ",
@@ -509,56 +521,56 @@ pub fn archivist_messages_http_representation_unattributed() -> String {
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/20/error.
+/// protocol/specs/src/archivist/messages.json, /http/21/error.
 pub fn archivist_messages_http_representation_not_multipart() -> String {
     "The body is not multipart/form-data".to_owned()
 }
 
 /// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/21/error.
+/// protocol/specs/src/archivist/messages.json, /http/22/error.
 pub fn archivist_messages_http_representation_unsupported_media(r#type: &str) -> String {
     ["Unsupported media type: ", r#type].concat()
 }
 
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/22/error.
+/// protocol/specs/src/archivist/messages.json, /http/23/error.
 pub fn archivist_messages_http_representation_no_resource() -> String {
     "Resource not found".to_owned()
 }
 
 /// Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/23/error.
+/// protocol/specs/src/archivist/messages.json, /http/24/error.
 pub fn archivist_messages_http_representation_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/24/error.
+/// protocol/specs/src/archivist/messages.json, /http/25/error.
 pub fn archivist_messages_http_upload_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/25/error.
+/// protocol/specs/src/archivist/messages.json, /http/26/error.
 pub fn archivist_messages_http_upload_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
 
 /// A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/26/error.
+/// protocol/specs/src/archivist/messages.json, /http/27/error.
 pub fn archivist_messages_http_representation_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
 /// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/27/error.
+/// protocol/specs/src/archivist/messages.json, /http/28/error.
 pub fn archivist_messages_http_representation_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }

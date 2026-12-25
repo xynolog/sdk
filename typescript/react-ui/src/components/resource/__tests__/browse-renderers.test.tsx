@@ -8,7 +8,7 @@
  * rendering.
  */
 import { resourceId } from '@xynolog/core';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {
@@ -20,6 +20,7 @@ const base = {
   mimeType: 'text/markdown',
   resourceUri: resourceId('res-1'),
   annotations: [],
+  onLoadError: vi.fn(),
 };
 
 describe('browse-renderers — markdown-as-prose', () => {

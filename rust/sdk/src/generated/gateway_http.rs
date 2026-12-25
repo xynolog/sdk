@@ -147,9 +147,14 @@ pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Route = Route {
 };
 
 pub const REQUEST_HEADER_IDEMPOTENCY_KEY: &str = "Idempotency-Key";
+pub const REQUEST_HEADER_IF_RANGE: &str = "If-Range";
+pub const REQUEST_HEADER_RANGE: &str = "Range";
 pub const REQUEST_HEADER_TRACEPARENT: &str = "traceparent";
 pub const REQUEST_HEADER_TRACESTATE: &str = "tracestate";
+pub const RESPONSE_HEADER_ACCEPT_RANGES: &str = "Accept-Ranges";
 pub const RESPONSE_HEADER_CACHE_CONTROL: &str = "Cache-Control";
+pub const RESPONSE_HEADER_CONTENT_LENGTH: &str = "Content-Length";
+pub const RESPONSE_HEADER_CONTENT_RANGE: &str = "Content-Range";
 pub const RESPONSE_HEADER_LINK: &str = "Link";
 pub const RESPONSE_HEADER_RETRY_AFTER: &str = "Retry-After";
 pub const RESPONSE_HEADER_WWW_AUTHENTICATE: &str = "WWW-Authenticate";

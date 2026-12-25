@@ -30,6 +30,7 @@ import {
 } from '../../lib/annotation-overlay';
 
 import type { XynologSession } from '@xynolog/sdk';
+import { useLoadError } from '../../hooks/useLoadError';
 import { useSessionEventSubscriptions } from '../../hooks/useSessionEventSubscriptions';
 import {
   defaultBrowseRenderers,
@@ -135,6 +136,7 @@ function BrowseViewBody({
   const inlineMod = inline ? ' xynolog-browse-view--inline' : '';
 
   const render = renderModeOf(mimeType);
+  const { failed, onLoadError } = useLoadError(content);
 
   const { highlights, references, assessments, comments, tags } = annotations;
 
@@ -374,16 +376,16 @@ function BrowseViewBody({
 
   // Route to the media renderer for this render mode. `text`/`image`/`pdf` share
   // the shell (toolbar + annotation-overlay container); `none` (no preview, or an
-  // unknown type) has its own metadata+download structure, and a resource with no
-  // display the same with nothing to download. Callers can override any renderer
-  // via `renderers`.
+  // unknown type) has its own metadata+download structure, which content its
+  // renderer could not show has too, and a resource with no display the same with
+  // nothing to download. Callers can override any renderer via `renderers`.
   const mediaRenderers: BrowseMediaRenderers = {
     ...defaultBrowseRenderers,
     ...renderers,
   };
   const Renderer = render === 'none' ? undefined : mediaRenderers[render];
 
-  if (mimeType === undefined || !Renderer) {
+  if (mimeType === undefined || !Renderer || failed) {
     return (
       <div
         ref={containerRef}
@@ -434,6 +436,7 @@ function BrowseViewBody({
             session={session}
             zoom={zoom}
             ownsScrollport={!inline}
+            onLoadError={onLoadError}
           />
         </div>
       </div>

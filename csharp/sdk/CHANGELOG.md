@@ -158,6 +158,11 @@ the coming release's, and gathers its changes as they land.
   answer. It was `ProbeRefused`, as every other failure answered still is.
 - The name a clone's content is stored under never ends in `.dat`, which no row
   of the registry states: a media type the registry has no row for is an error.
+- Protocol 9068158 (protocol#282): `ProtocolData.AnnotationsSvgSizeCases` reads
+  Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in whose
+  pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
+  draws no region, so it runs none of its cases. That GIF, WebP, SVG, BMP, TIFF
+  and ICO are viewed and annotated as PNG is changes nothing the SDK does.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `OfSpan` and `OfResource`, which `AnnotationTools.AnnotationOfSpan`

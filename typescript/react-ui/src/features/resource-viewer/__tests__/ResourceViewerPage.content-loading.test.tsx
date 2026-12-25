@@ -167,19 +167,24 @@ const settle = () =>
 const viewerContent = () => screen.getByTestId('resource-viewer').textContent;
 
 describe('ResourceViewerPage — one owner of content loading', () => {
-  it('a PDF is never fetched as a representation: its bytes travel by the media-token URL', async () => {
-    const { resourceId, client, getBinary, getMediaToken } = await mountPageFor(
-      'application/pdf',
-      '%PDF-1.7 fixture bytes',
-    );
+  it.each([
+    ['a PDF', 'application/pdf'],
+    ['a GIF', 'image/gif'],
+    ['an SVG, though it is XML', 'image/svg+xml'],
+  ])(
+    '%s is never fetched as a representation: its bytes travel by the media-token URL',
+    async (_what, mediaType) => {
+      const { resourceId, client, getBinary, getMediaToken } =
+        await mountPageFor(mediaType, 'fixture bytes');
 
-    const url = `${client.baseUrl}/api/resources/${resourceId}?token=tok-1`;
-    await waitFor(() => expect(viewerContent()).toBe(url));
-    await settle();
+      const url = `${client.baseUrl}/api/resources/${resourceId}?token=tok-1`;
+      await waitFor(() => expect(viewerContent()).toBe(url));
+      await settle();
 
-    expect(getBinary).toHaveBeenCalledTimes(0);
-    expect(getMediaToken).toHaveBeenCalledTimes(1);
-  });
+      expect(getBinary).toHaveBeenCalledTimes(0);
+      expect(getMediaToken).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('a text resource is fetched exactly once, and mints no media token', async () => {
     const { getBinary, getMediaToken } = await mountPageFor(
@@ -201,7 +206,6 @@ describe('ResourceViewerPage — one owner of content loading', () => {
 describe('ResourceViewerPage — a type with no preview loads nothing', () => {
   it.each([
     ['application/zip', 'an archive'],
-    ['image/gif', 'a storage-tier image'],
     ['text/csv', 'decodable text the viewer does not render'],
     ['text/x-custom', 'a registry miss'],
   ])('%s (%s): no representation fetch, no media token', async (mediaType) => {

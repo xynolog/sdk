@@ -122,13 +122,18 @@ public enum GatewayMedia {
 /// Each header the gateway's operations are asked with.
 public enum GatewayRequestHeader {
   public static let idempotencyKey = "Idempotency-Key"
+  public static let ifRange = "If-Range"
+  public static let range = "Range"
   public static let traceparent = "traceparent"
   public static let tracestate = "tracestate"
 }
 
 /// Each header the gateway's operations answer with.
 public enum GatewayResponseHeader {
+  public static let acceptRanges = "Accept-Ranges"
   public static let cacheControl = "Cache-Control"
+  public static let contentLength = "Content-Length"
+  public static let contentRange = "Content-Range"
   public static let link = "Link"
   public static let retryAfter = "Retry-After"
   public static let wwwAuthenticate = "WWW-Authenticate"

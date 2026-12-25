@@ -185,6 +185,12 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `Media_types.storage_file_name` answers a `string option`: none
   for a media type the registry has no row for, where it answered a name with no
   extension.
+- Protocol 9068158 (protocol#282): `Protocol_data.annotations_svg_size_cases`
+  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
+  whose pixels a region of it is counted, as a
+  `Protocol_data.Annotations_svg_size_cases.t`. The SDK draws no region, so it
+  runs none of its cases. That GIF, WebP, SVG, BMP, TIFF and ICO are viewed and
+  annotated as PNG is changes nothing the SDK does.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `Annotations.annotation_of_span` and

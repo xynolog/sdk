@@ -831,6 +831,20 @@ let table : t =
           }
            : http_item);
          ({
+            name = "content-range-not-satisfiable";
+            method_ = (Get : method_);
+            route = "/resources/{id}/content";
+            status = 416;
+            code = None;
+            situation =
+              "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \
+               \194\167 A range of a resource's bytes: `{length}` is how many \
+               bytes the representation holds.";
+            error =
+              "Range not satisfiable: the representation holds {length} bytes";
+          }
+           : http_item);
+         ({
             name = "jsonld-not-found";
             method_ = (Get : method_);
             route = "/resources/{id}/jsonld";

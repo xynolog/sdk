@@ -93,13 +93,18 @@ const (
 // Each header the gateway's operations are asked with.
 const (
 	RequestHeaderIdempotencyKey = "Idempotency-Key"
+	RequestHeaderIfRange        = "If-Range"
+	RequestHeaderRange          = "Range"
 	RequestHeaderTraceparent    = "traceparent"
 	RequestHeaderTracestate     = "tracestate"
 )
 
 // Each header the gateway's operations answer with.
 const (
+	ResponseHeaderAcceptRanges    = "Accept-Ranges"
 	ResponseHeaderCacheControl    = "Cache-Control"
+	ResponseHeaderContentLength   = "Content-Length"
+	ResponseHeaderContentRange    = "Content-Range"
 	ResponseHeaderLink            = "Link"
 	ResponseHeaderRetryAfter      = "Retry-After"
 	ResponseHeaderWWWAuthenticate = "WWW-Authenticate"

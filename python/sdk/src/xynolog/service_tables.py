@@ -267,90 +267,95 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     'resources/{id}/content","status":404,"code":"representation","situation":"A `che'
     "cksum` that none of the resource's representations has: `{id}` is the path's id,"
     ' and `{checksum}` the checksum as it was asked.","error":"Resource representatio'
-    'n not found: {id} holds none with checksum {checksum}"},{"name":"jsonld-not-foun'
-    'd","method":"GET","route":"/resources/{id}/jsonld","status":404,"situation":"A r'
-    'esource with no events, and `__system__`, which names no resource.","error":"Res'
-    'ource not found"},{"name":"annotations-not-found","method":"GET","route":"/resou'
-    'rces/{id}/annotations","status":404,"situation":"No view of the resource, or an '
-    'id that is not one.","error":"Resource not found"},{"name":"anchored-text-read-f'
-    'ailed","method":"GET","route":"/resources/{id}/anchored-text","status":500,"situ'
-    'ation":"A read of the store that failed.","error":"anchored-text read failed"},{'
-    '"name":"anchored-text-not-a-write","method":"PUT","route":"/resources/{id}/ancho'
-    'red-text","status":400,"situation":"A body that is not an AnchoredTextWrite: `{w'
-    'hy}` is why, which varies.","error":"The body is no AnchoredTextWrite: {why}"},{'
-    '"name":"anchored-text-write-not-found","method":"PUT","route":"/resources/{id}/a'
-    'nchored-text","status":404,"situation":"No view of the resource, or an id that i'
-    's not one.","error":"Resource not found"},{"name":"anchored-text-stored-not-foun'
-    'd","method":"GET","route":"/resources/{id}/anchored-text/stored","status":404,"s'
-    'ituation":"No view of the resource, or an id that is not one.","error":"Resource'
-    ' not found"},{"name":"anchored-text-no-entry","method":"GET","route":"/resources'
-    '/{id}/anchored-text/stored","status":404,"situation":"No entry stored for the re'
-    'source\'s content under the stamp stated.","error":"No entry is stored for this c'
-    'ontent"},{"name":"upload-unattributed","method":"POST","route":"/resources","sta'
-    'tus":400,"situation":"An upload without `Xynolog-Principal`.","error":"Xynolog-P'
-    'rincipal is required: the record attributes every resource to someone"},{"name":'
-    '"upload-not-multipart","method":"POST","route":"/resources","status":400,"situat'
-    'ion":"A body that is not `multipart/form-data`.","error":"The body is not multip'
-    'art/form-data"},{"name":"upload-unsupported-media","method":"POST","route":"/res'
-    'ources","status":400,"situation":"A `format`, the display\'s or a further file\'s,'
-    ' whose media type is not one Xynolog knows: `{type}` is the media type.","error"'
-    ':"Unsupported media type: {type}"},{"name":"upload-key-reused","method":"POST","'
-    'route":"/resources","status":422,"situation":"An `Idempotency-Key` whose resourc'
-    "e was recorded from other fields or other bytes of the display, a copy's key sen"
-    't with no clone token, or a new resource\'s sent with one.","error":"This Idempot'
-    'ency-Key names a resource recorded from other fields or other bytes"},{"name":"u'
-    'pload-refused","method":"POST","route":"/resources","status":500,"situation":"By'
-    "tes that could not be stored, the display's or a further file's, or a record tha"
-    "t is refused: `{refusal}` says why. For a file that could not be stored it has t"
-    "he file's `storageUri`, and for a refused resource it is as `refusals` states it"
-    ' for `yield:create`, or `yield:clone-create` with a clone token.","error":"{refu'
-    'sal}"},{"name":"representation-unattributed","method":"POST","route":"/resources'
-    '/{id}/representations","status":400,"situation":"A file added without `Xynolog-P'
-    'rincipal`.","error":"Xynolog-Principal is required: the record attributes every '
-    'resource to someone"},{"name":"representation-not-multipart","method":"POST","ro'
-    'ute":"/resources/{id}/representations","status":400,"situation":"A body that is '
-    'not `multipart/form-data`.","error":"The body is not multipart/form-data"},{"nam'
-    'e":"representation-unsupported-media","method":"POST","route":"/resources/{id}/r'
-    'epresentations","status":400,"situation":"A `format` whose media type is not one'
-    ' Xynolog knows: `{type}` is the media type.","error":"Unsupported media type: {t'
-    'ype}"},{"name":"representation-no-resource","method":"POST","route":"/resources/'
-    '{id}/representations","status":404,"situation":"No view of the resource, or an i'
-    'd that is not one.","error":"Resource not found"},{"name":"representation-refuse'
-    'd","method":"POST","route":"/resources/{id}/representations","status":500,"situa'
-    'tion":"Bytes that could not be stored, or a record that is refused: `{refusal}` '
-    'says why, and has the `storageUri` of a file that could not be stored.","error":'
-    '"{refusal}"},{"name":"upload-place-invalid","method":"POST","route":"/resources"'
-    ',"status":400,"situation":"The display\'s, or a `representation` part\'s, `storage'
-    "Uri` that names no place an upload may: `{refusal}` is the refusal's message, as"
-    " `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storag"
-    'e-uri-hidden`.","error":"{refusal}"},{"name":"upload-place-taken","method":"POST'
-    '","route":"/resources","status":409,"situation":"A `representation` part\'s `stor'
-    "ageUri` where another file is, by whatever name of the place: the storage-uri in"
-    "dex has an entry for it; the working tree has something there that is not a file"
-    " of these bytes, or a file or a link to nothing where one of its directories wou"
-    "ld be; or another file of the same upload is to be there, inside it or around it"
-    '. `{uri}` is the URI.","error":"Another file is at this storage URI: {uri}"},{"n'
-    'ame":"representation-place-invalid","method":"POST","route":"/resources/{id}/rep'
-    'resentations","status":400,"situation":"A `storageUri` that names no place an up'
-    "load may: `{refusal}` is the refusal's message, as `refusals` states it for `sto"
-    'rage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.","error":"{refu'
-    'sal}"},{"name":"representation-place-taken","method":"POST","route":"/resources/'
-    '{id}/representations","status":409,"situation":"A `storageUri` where another fil'
-    "e is, by whatever name of the place: the storage-uri index has an entry for it; "
-    "the working tree has something there that is not a file of these bytes, or a fil"
-    "e or a link to nothing where one of its directories would be; or another file of"
-    ' the same upload is to be there, inside it or around it. `{uri}` is the URI.","e'
-    'rror":"Another file is at this storage URI: {uri}"}],"logged":[{"name":"not-an-e'
-    'vent","level":"warn","situation":"A line of the log that is not an event, found '
-    "when the views are rebuilt: `{path}` is its event file's path, and `{line}` its "
-    'line number, counted from 1.","message":"The event log holds something that is n'
-    'ot an event","fields":{"what":"{path} line {line} is not an event"}},{"name":"ge'
-    'nerated-not-linked","level":"warn","situation":"A generated resource recorded, w'
-    'hose link from the annotation it was generated for could not be recorded.","mess'
-    'age":"A generated resource was not linked from its annotation","fields":{}},{"na'
-    'me":"completion-of-another-verb","level":"warn","situation":"A `job:complete` wh'
-    "ose `jobType` is not the one the stream records for the job, which is not record"
-    'ed.","message":"job:complete of another verb than the job\'s","fields":{}}]}'
+    'n not found: {id} holds none with checksum {checksum}"},{"name":"content-range-n'
+    'ot-satisfiable","method":"GET","route":"/resources/{id}/content","status":416,"s'
+    'ituation":"A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \\u00a7 A'
+    " range of a resource's bytes: `{length}` is how many bytes the representation ho"
+    'lds.","error":"Range not satisfiable: the representation holds {length} bytes"},'
+    '{"name":"jsonld-not-found","method":"GET","route":"/resources/{id}/jsonld","stat'
+    'us":404,"situation":"A resource with no events, and `__system__`, which names no'
+    ' resource.","error":"Resource not found"},{"name":"annotations-not-found","metho'
+    'd":"GET","route":"/resources/{id}/annotations","status":404,"situation":"No view'
+    ' of the resource, or an id that is not one.","error":"Resource not found"},{"nam'
+    'e":"anchored-text-read-failed","method":"GET","route":"/resources/{id}/anchored-'
+    'text","status":500,"situation":"A read of the store that failed.","error":"ancho'
+    'red-text read failed"},{"name":"anchored-text-not-a-write","method":"PUT","route'
+    '":"/resources/{id}/anchored-text","status":400,"situation":"A body that is not a'
+    'n AnchoredTextWrite: `{why}` is why, which varies.","error":"The body is no Anch'
+    'oredTextWrite: {why}"},{"name":"anchored-text-write-not-found","method":"PUT","r'
+    'oute":"/resources/{id}/anchored-text","status":404,"situation":"No view of the r'
+    'esource, or an id that is not one.","error":"Resource not found"},{"name":"ancho'
+    'red-text-stored-not-found","method":"GET","route":"/resources/{id}/anchored-text'
+    '/stored","status":404,"situation":"No view of the resource, or an id that is not'
+    ' one.","error":"Resource not found"},{"name":"anchored-text-no-entry","method":"'
+    'GET","route":"/resources/{id}/anchored-text/stored","status":404,"situation":"No'
+    ' entry stored for the resource\'s content under the stamp stated.","error":"No en'
+    'try is stored for this content"},{"name":"upload-unattributed","method":"POST","'
+    'route":"/resources","status":400,"situation":"An upload without `Xynolog-Princip'
+    'al`.","error":"Xynolog-Principal is required: the record attributes every resour'
+    'ce to someone"},{"name":"upload-not-multipart","method":"POST","route":"/resourc'
+    'es","status":400,"situation":"A body that is not `multipart/form-data`.","error"'
+    ':"The body is not multipart/form-data"},{"name":"upload-unsupported-media","meth'
+    'od":"POST","route":"/resources","status":400,"situation":"A `format`, the displa'
+    "y's or a further file's, whose media type is not one Xynolog knows: `{type}` is "
+    'the media type.","error":"Unsupported media type: {type}"},{"name":"upload-key-r'
+    'eused","method":"POST","route":"/resources","status":422,"situation":"An `Idempo'
+    "tency-Key` whose resource was recorded from other fields or other bytes of the d"
+    "isplay, a copy's key sent with no clone token, or a new resource's sent with one"
+    '.","error":"This Idempotency-Key names a resource recorded from other fields or '
+    'other bytes"},{"name":"upload-refused","method":"POST","route":"/resources","sta'
+    'tus":500,"situation":"Bytes that could not be stored, the display\'s or a further'
+    " file's, or a record that is refused: `{refusal}` says why. For a file that coul"
+    "d not be stored it has the file's `storageUri`, and for a refused resource it is"
+    " as `refusals` states it for `yield:create`, or `yield:clone-create` with a clon"
+    'e token.","error":"{refusal}"},{"name":"representation-unattributed","method":"P'
+    'OST","route":"/resources/{id}/representations","status":400,"situation":"A file '
+    'added without `Xynolog-Principal`.","error":"Xynolog-Principal is required: the '
+    'record attributes every resource to someone"},{"name":"representation-not-multip'
+    'art","method":"POST","route":"/resources/{id}/representations","status":400,"sit'
+    'uation":"A body that is not `multipart/form-data`.","error":"The body is not mul'
+    'tipart/form-data"},{"name":"representation-unsupported-media","method":"POST","r'
+    'oute":"/resources/{id}/representations","status":400,"situation":"A `format` who'
+    'se media type is not one Xynolog knows: `{type}` is the media type.","error":"Un'
+    'supported media type: {type}"},{"name":"representation-no-resource","method":"PO'
+    'ST","route":"/resources/{id}/representations","status":404,"situation":"No view '
+    'of the resource, or an id that is not one.","error":"Resource not found"},{"name'
+    '":"representation-refused","method":"POST","route":"/resources/{id}/representati'
+    'ons","status":500,"situation":"Bytes that could not be stored, or a record that '
+    "is refused: `{refusal}` says why, and has the `storageUri` of a file that could "
+    'not be stored.","error":"{refusal}"},{"name":"upload-place-invalid","method":"PO'
+    'ST","route":"/resources","status":400,"situation":"The display\'s, or a `represen'
+    "tation` part's, `storageUri` that names no place an upload may: `{refusal}` is t"
+    "he refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage"
+    '-uri-outside` or `storage-uri-hidden`.","error":"{refusal}"},{"name":"upload-pla'
+    'ce-taken","method":"POST","route":"/resources","status":409,"situation":"A `repr'
+    "esentation` part's `storageUri` where another file is, by whatever name of the p"
+    "lace: the storage-uri index has an entry for it; the working tree has something "
+    "there that is not a file of these bytes, or a file or a link to nothing where on"
+    "e of its directories would be; or another file of the same upload is to be there"
+    ', inside it or around it. `{uri}` is the URI.","error":"Another file is at this '
+    'storage URI: {uri}"},{"name":"representation-place-invalid","method":"POST","rou'
+    'te":"/resources/{id}/representations","status":400,"situation":"A `storageUri` t'
+    "hat names no place an upload may: `{refusal}` is the refusal's message, as `refu"
+    "sals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-"
+    'hidden`.","error":"{refusal}"},{"name":"representation-place-taken","method":"PO'
+    'ST","route":"/resources/{id}/representations","status":409,"situation":"A `stora'
+    "geUri` where another file is, by whatever name of the place: the storage-uri ind"
+    "ex has an entry for it; the working tree has something there that is not a file "
+    "of these bytes, or a file or a link to nothing where one of its directories woul"
+    "d be; or another file of the same upload is to be there, inside it or around it."
+    ' `{uri}` is the URI.","error":"Another file is at this storage URI: {uri}"}],"lo'
+    'gged":[{"name":"not-an-event","level":"warn","situation":"A line of the log that'
+    " is not an event, found when the views are rebuilt: `{path}` is its event file's"
+    ' path, and `{line}` its line number, counted from 1.","message":"The event log h'
+    'olds something that is not an event","fields":{"what":"{path} line {line} is not'
+    ' an event"}},{"name":"generated-not-linked","level":"warn","situation":"A genera'
+    "ted resource recorded, whose link from the annotation it was generated for could"
+    ' not be recorded.","message":"A generated resource was not linked from its annot'
+    'ation","fields":{}},{"name":"completion-of-another-verb","level":"warn","situati'
+    'on":"A `job:complete` whose `jobType` is not the one the stream records for the '
+    'job, which is not recorded.","message":"job:complete of another verb than the jo'
+    'b\'s","fields":{}}]}'
 )
 """protocol/specs/src/archivist/messages.json, read as `ArchivistMessages`."""
 

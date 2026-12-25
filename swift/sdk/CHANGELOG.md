@@ -145,6 +145,13 @@ the coming release's, and gathers its changes as they land.
   answer `nil` for a media type the registry has no row for, where they
   answered `.dat`, which no row states, or a name that ended in it. A caller
   that must name content of any type gives the extension itself.
+- GIF, WebP, SVG, BMP, TIFF and ICO are viewed and annotated as PNG and JPEG are
+  (Protocol 9068158, protocol#282): in `mediaTypes` the `render` of each is
+  `image` and its `anchoring` `spatial`, where both were `none`.
+- Protocol 9068158 (protocol#282): `ProtocolData.annotationsSvgSizeCases` reads
+  Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in whose
+  pixels a region of it is counted, as `AnnotationsSvgSizeCasesTable`. The SDK
+  draws no region, so it runs none of its cases.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `OfSpan` and `OfResource`, which `annotationOfSpan` and

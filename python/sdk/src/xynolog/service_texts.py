@@ -48,6 +48,7 @@ __all__ = [
     "archivist_messages_http_content_no_resource",
     "archivist_messages_http_content_no_representation",
     "archivist_messages_http_content_no_checksum",
+    "archivist_messages_http_content_range_not_satisfiable",
     "archivist_messages_http_jsonld_not_found",
     "archivist_messages_http_annotations_not_found",
     "archivist_messages_http_anchored_text_read_failed",
@@ -690,70 +691,78 @@ def archivist_messages_http_content_no_checksum(*, id: str, checksum: str) -> st
     return "Resource representation not found: " + id + " holds none with checksum " + checksum
 
 
+def archivist_messages_http_content_range_not_satisfiable(*, length: str) -> str:
+    """A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's
+    bytes: `{length}` is how many bytes the representation holds.
+    protocol/specs/src/archivist/messages.json, /http/7/error.
+    """
+    return "Range not satisfiable: the representation holds " + length + " bytes"
+
+
 def archivist_messages_http_jsonld_not_found() -> str:
     """A resource with no events, and `__system__`, which names no resource.
-    protocol/specs/src/archivist/messages.json, /http/7/error.
+    protocol/specs/src/archivist/messages.json, /http/8/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_annotations_not_found() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/8/error.
+    protocol/specs/src/archivist/messages.json, /http/9/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_anchored_text_read_failed() -> str:
-    """A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/9/error."""
+    """A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/10/error."""
     return "anchored-text read failed"
 
 
 def archivist_messages_http_anchored_text_not_a_write(*, why: str) -> str:
     """A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
-    protocol/specs/src/archivist/messages.json, /http/10/error.
+    protocol/specs/src/archivist/messages.json, /http/11/error.
     """
     return "The body is no AnchoredTextWrite: " + why
 
 
 def archivist_messages_http_anchored_text_write_not_found() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/11/error.
+    protocol/specs/src/archivist/messages.json, /http/12/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_anchored_text_stored_not_found() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/12/error.
+    protocol/specs/src/archivist/messages.json, /http/13/error.
     """
     return "Resource not found"
 
 
 def archivist_messages_http_anchored_text_no_entry() -> str:
     """No entry stored for the resource's content under the stamp stated.
-    protocol/specs/src/archivist/messages.json, /http/13/error.
+    protocol/specs/src/archivist/messages.json, /http/14/error.
     """
     return "No entry is stored for this content"
 
 
 def archivist_messages_http_upload_unattributed() -> str:
     """An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/14/error.
+    /http/15/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_upload_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/15/error.
+    /http/16/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_upload_unsupported_media(*, type: str) -> str:
     """A `format`, the display's or a further file's, whose media type is not one Xynolog knows:
-    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/16/error.
+    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/17/error.
     """
     return "Unsupported media type: " + type
 
@@ -761,7 +770,7 @@ def archivist_messages_http_upload_unsupported_media(*, type: str) -> str:
 def archivist_messages_http_upload_key_reused() -> str:
     """An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the
     display, a copy's key sent with no clone token, or a new resource's sent with one.
-    protocol/specs/src/archivist/messages.json, /http/17/error.
+    protocol/specs/src/archivist/messages.json, /http/18/error.
     """
     return "This Idempotency-Key names a resource recorded from other fields or other bytes"
 
@@ -771,35 +780,35 @@ def archivist_messages_http_upload_refused(*, refusal: str) -> str:
     refused: `{refusal}` says why. For a file that could not be stored it has the file's
     `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`,
     or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json,
-    /http/18/error.
+    /http/19/error.
     """
     return refusal
 
 
 def archivist_messages_http_representation_unattributed() -> str:
     """A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/19/error.
+    /http/20/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_representation_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/20/error.
+    /http/21/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_representation_unsupported_media(*, type: str) -> str:
     """A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/21/error.
+    protocol/specs/src/archivist/messages.json, /http/22/error.
     """
     return "Unsupported media type: " + type
 
 
 def archivist_messages_http_representation_no_resource() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/22/error.
+    protocol/specs/src/archivist/messages.json, /http/23/error.
     """
     return "Resource not found"
 
@@ -807,7 +816,7 @@ def archivist_messages_http_representation_no_resource() -> str:
 def archivist_messages_http_representation_refused(*, refusal: str) -> str:
     """Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has
     the `storageUri` of a file that could not be stored.
-    protocol/specs/src/archivist/messages.json, /http/23/error.
+    protocol/specs/src/archivist/messages.json, /http/24/error.
     """
     return refusal
 
@@ -816,7 +825,7 @@ def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
     """The display's, or a `representation` part's, `storageUri` that names no place an upload may:
     `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`,
     `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json,
-    /http/24/error.
+    /http/25/error.
     """
     return refusal
 
@@ -826,7 +835,7 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     the storage-uri index has an entry for it; the working tree has something there that is not
     a file of these bytes, or a file or a link to nothing where one of its directories would be;
     or another file of the same upload is to be there, inside it or around it. `{uri}` is the
-    URI. protocol/specs/src/archivist/messages.json, /http/25/error.
+    URI. protocol/specs/src/archivist/messages.json, /http/26/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -834,7 +843,7 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
 def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str:
     """A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as
     `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
-    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/26/error.
+    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/27/error.
     """
     return refusal
 
@@ -844,7 +853,7 @@ def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     has an entry for it; the working tree has something there that is not a file of these bytes,
     or a file or a link to nothing where one of its directories would be; or another file of the
     same upload is to be there, inside it or around it. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/27/error.
+    protocol/specs/src/archivist/messages.json, /http/28/error.
     """
     return "Another file is at this storage URI: " + uri
 

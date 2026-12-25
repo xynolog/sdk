@@ -471,9 +471,21 @@ export function archivistMessagesHttpContentNoChecksum(placeholders: {
 }
 
 /**
- * A resource with no events, and `__system__`, which names no resource.
+ * A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a
+ * resource's bytes: `{length}` is how many bytes the representation holds.
  *
  * protocol/specs/src/archivist/messages.json, /http/7/error.
+ */
+export function archivistMessagesHttpContentRangeNotSatisfiable(placeholders: {
+  readonly length: string;
+}): string {
+  return `Range not satisfiable: the representation holds ${placeholders.length} bytes`;
+}
+
+/**
+ * A resource with no events, and `__system__`, which names no resource.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/8/error.
  */
 export function archivistMessagesHttpJsonldNotFound(): string {
   return 'Resource not found';
@@ -482,7 +494,7 @@ export function archivistMessagesHttpJsonldNotFound(): string {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/8/error.
+ * protocol/specs/src/archivist/messages.json, /http/9/error.
  */
 export function archivistMessagesHttpAnnotationsNotFound(): string {
   return 'Resource not found';
@@ -491,7 +503,7 @@ export function archivistMessagesHttpAnnotationsNotFound(): string {
 /**
  * A read of the store that failed.
  *
- * protocol/specs/src/archivist/messages.json, /http/9/error.
+ * protocol/specs/src/archivist/messages.json, /http/10/error.
  */
 export function archivistMessagesHttpAnchoredTextReadFailed(): string {
   return 'anchored-text read failed';
@@ -500,7 +512,7 @@ export function archivistMessagesHttpAnchoredTextReadFailed(): string {
 /**
  * A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
  *
- * protocol/specs/src/archivist/messages.json, /http/10/error.
+ * protocol/specs/src/archivist/messages.json, /http/11/error.
  */
 export function archivistMessagesHttpAnchoredTextNotAWrite(placeholders: {
   readonly why: string;
@@ -511,7 +523,7 @@ export function archivistMessagesHttpAnchoredTextNotAWrite(placeholders: {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/11/error.
+ * protocol/specs/src/archivist/messages.json, /http/12/error.
  */
 export function archivistMessagesHttpAnchoredTextWriteNotFound(): string {
   return 'Resource not found';
@@ -520,7 +532,7 @@ export function archivistMessagesHttpAnchoredTextWriteNotFound(): string {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/12/error.
+ * protocol/specs/src/archivist/messages.json, /http/13/error.
  */
 export function archivistMessagesHttpAnchoredTextStoredNotFound(): string {
   return 'Resource not found';
@@ -529,7 +541,7 @@ export function archivistMessagesHttpAnchoredTextStoredNotFound(): string {
 /**
  * No entry stored for the resource's content under the stamp stated.
  *
- * protocol/specs/src/archivist/messages.json, /http/13/error.
+ * protocol/specs/src/archivist/messages.json, /http/14/error.
  */
 export function archivistMessagesHttpAnchoredTextNoEntry(): string {
   return 'No entry is stored for this content';
@@ -538,7 +550,7 @@ export function archivistMessagesHttpAnchoredTextNoEntry(): string {
 /**
  * An upload without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/14/error.
+ * protocol/specs/src/archivist/messages.json, /http/15/error.
  */
 export function archivistMessagesHttpUploadUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -547,7 +559,7 @@ export function archivistMessagesHttpUploadUnattributed(): string {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/15/error.
+ * protocol/specs/src/archivist/messages.json, /http/16/error.
  */
 export function archivistMessagesHttpUploadNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -557,7 +569,7 @@ export function archivistMessagesHttpUploadNotMultipart(): string {
  * A `format`, the display's or a further file's, whose media type is not one
  * Xynolog knows: `{type}` is the media type.
  *
- * protocol/specs/src/archivist/messages.json, /http/16/error.
+ * protocol/specs/src/archivist/messages.json, /http/17/error.
  */
 export function archivistMessagesHttpUploadUnsupportedMedia(placeholders: {
   readonly type: string;
@@ -570,7 +582,7 @@ export function archivistMessagesHttpUploadUnsupportedMedia(placeholders: {
  * bytes of the display, a copy's key sent with no clone token, or a new
  * resource's sent with one.
  *
- * protocol/specs/src/archivist/messages.json, /http/17/error.
+ * protocol/specs/src/archivist/messages.json, /http/18/error.
  */
 export function archivistMessagesHttpUploadKeyReused(): string {
   return 'This Idempotency-Key names a resource recorded from other fields or other bytes';
@@ -583,7 +595,7 @@ export function archivistMessagesHttpUploadKeyReused(): string {
  * `refusals` states it for `yield:create`, or `yield:clone-create` with a clone
  * token.
  *
- * protocol/specs/src/archivist/messages.json, /http/18/error.
+ * protocol/specs/src/archivist/messages.json, /http/19/error.
  */
 export function archivistMessagesHttpUploadRefused(placeholders: {
   readonly refusal: string;
@@ -594,7 +606,7 @@ export function archivistMessagesHttpUploadRefused(placeholders: {
 /**
  * A file added without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/19/error.
+ * protocol/specs/src/archivist/messages.json, /http/20/error.
  */
 export function archivistMessagesHttpRepresentationUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -603,7 +615,7 @@ export function archivistMessagesHttpRepresentationUnattributed(): string {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/20/error.
+ * protocol/specs/src/archivist/messages.json, /http/21/error.
  */
 export function archivistMessagesHttpRepresentationNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -613,7 +625,7 @@ export function archivistMessagesHttpRepresentationNotMultipart(): string {
  * A `format` whose media type is not one Xynolog knows: `{type}` is the media
  * type.
  *
- * protocol/specs/src/archivist/messages.json, /http/21/error.
+ * protocol/specs/src/archivist/messages.json, /http/22/error.
  */
 export function archivistMessagesHttpRepresentationUnsupportedMedia(placeholders: {
   readonly type: string;
@@ -624,7 +636,7 @@ export function archivistMessagesHttpRepresentationUnsupportedMedia(placeholders
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/22/error.
+ * protocol/specs/src/archivist/messages.json, /http/23/error.
  */
 export function archivistMessagesHttpRepresentationNoResource(): string {
   return 'Resource not found';
@@ -634,7 +646,7 @@ export function archivistMessagesHttpRepresentationNoResource(): string {
  * Bytes that could not be stored, or a record that is refused: `{refusal}` says
  * why, and has the `storageUri` of a file that could not be stored.
  *
- * protocol/specs/src/archivist/messages.json, /http/23/error.
+ * protocol/specs/src/archivist/messages.json, /http/24/error.
  */
 export function archivistMessagesHttpRepresentationRefused(placeholders: {
   readonly refusal: string;
@@ -647,7 +659,7 @@ export function archivistMessagesHttpRepresentationRefused(placeholders: {
  * an upload may: `{refusal}` is the refusal's message, as `refusals` states it
  * for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/24/error.
+ * protocol/specs/src/archivist/messages.json, /http/25/error.
  */
 export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -662,7 +674,7 @@ export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
  * link to nothing where one of its directories would be; or another file of the
  * same upload is to be there, inside it or around it. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/25/error.
+ * protocol/specs/src/archivist/messages.json, /http/26/error.
  */
 export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
   readonly uri: string;
@@ -675,7 +687,7 @@ export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
  * refusal's message, as `refusals` states it for `storage-uri-scheme`,
  * `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/26/error.
+ * protocol/specs/src/archivist/messages.json, /http/27/error.
  */
 export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -690,7 +702,7 @@ export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
  * of its directories would be; or another file of the same upload is to be
  * there, inside it or around it. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/27/error.
+ * protocol/specs/src/archivist/messages.json, /http/28/error.
  */
 export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
   readonly uri: string;

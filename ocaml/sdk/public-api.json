@@ -118,7 +118,7 @@
     "lib/archivist_default_entity_types.ml": "3b7c243a9329703e98ffe98526560ef2e153b363ba56fc6ab460ef2b16fcbc31",
     "lib/archivist_http.ml": "dbbcf7145066dd324f1bc88a52ff6b2fd5877962841d573e21e33d503c42730d",
     "lib/archivist_layout.ml": "e59aa5f6cda745da750dd564c9f4ae0213a5c0737d5a5af31cd010b4bbcb2c30",
-    "lib/archivist_messages.ml": "95c6e2c3befe6f57923fbc24396a2262ebf6ba5e1eaa16ae170de31bc185e947",
+    "lib/archivist_messages.ml": "65f0625cfb427a5615a71a7a965d29feeed47491254f3178e75f84f011f2c267",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -166,7 +166,7 @@
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
     "lib/frame.ml": "751ba89ba8375e182cfe0be73f55e49639bfa4315092f4d3077fbe2aaf29a183",
-    "lib/gateway_http.ml": "00807f52e7060e59b8fb993d97e5a4882e476d41da992bc38b97cd1515bed0e9",
+    "lib/gateway_http.ml": "437017f0698837d1dff942a74dfa883136d84ca61a9fbed67afe9728fa4af4d7",
     "lib/gateway_media_token.ml": "40af5be2b56bee81bb388e46e06f340b832008053383c78a38f36d2afc385b45",
     "lib/gateway_messages.ml": "22d55db8441bc756ca55e67181f86058ac2c308696b059a87215b8407503757b",
     "lib/gateway_response_headers.ml": "17abf0b5b549be974a592cd0e8d0fb23edcbb7a4443cf6c3a80e0d574d3b6152",
@@ -255,7 +255,7 @@
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
     "lib/schema_shapes.ml": "db7e8e385e14ff8de1959a4544670736d7c596a471e608d3fe669296aed5807e",
-    "lib/schema_texts.ml": "45f04f847425310890eb903bef958ff75114f9910d9a3e047b6a691b85057563",
+    "lib/schema_texts.ml": "10304db10d0322461b7f8c6d0506c1a96aefb2f48699e34a03e827365064e2d2",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -268,7 +268,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "adbf96e1063f99064c44f1677818cb3931f9ee7efd4cc94a8e563a689c6767c9",
-    "lib/service_texts.ml": "05dbdb0df53fbbc135575ae6b00bfa08ed742c009e2876d5f81707707b7818f2",
+    "lib/service_texts.ml": "6ff19656dff27e843d846e370a08d00320bcd5affe3f0f04ac895d14452b52b6",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -69414,6 +69414,11 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_http_content_no_checksum",
       "declaration": "val archivist_messages_http_content_no_checksum :\n  id:string -> checksum:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_range_not_satisfiable",
+      "declaration": "val archivist_messages_http_content_range_not_satisfiable :\n  length:string -> string"
     },
     {
       "kind": "value",

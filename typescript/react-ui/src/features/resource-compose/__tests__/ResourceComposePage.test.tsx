@@ -5,7 +5,7 @@
  * No Next.js mocking required - all dependencies passed as props!
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import type { ComponentProps } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { resourceId, type ResourceDescriptor } from '@xynolog/core';
@@ -314,6 +314,42 @@ describe('ResourceComposePage', () => {
         expect(screen.getByText('field-notes.md')).toBeInTheDocument();
       });
       expect(screen.getByLabelText('Resource Name')).toHaveValue('field-notes');
+    });
+
+    // The registry says a type is viewed as a picture, not that this browser
+    // decodes it: Chrome shows no TIFF. jsdom loads no picture, so the test
+    // fires the event a browser would.
+    it('takes away the preview of a picture the browser cannot show', () => {
+      // jsdom's URL has neither function.
+      const revoked = vi.fn();
+      vi.stubGlobal(
+        'URL',
+        class extends URL {
+          static override createObjectURL = () => 'blob:scan';
+          static override revokeObjectURL = revoked;
+        },
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const { container } = renderWithProviders(
+        <ResourceComposePage {...createMockProps()} />,
+      );
+      fireEvent.click(screen.getByText('Upload File').closest('button')!);
+      const file = new File(['II*'], 'scan.tiff', { type: 'image/tiff' });
+      fireEvent.drop(
+        container.querySelector('.xynolog-form__upload-dropzone')!,
+        { dataTransfer: { files: [file] } },
+      );
+      const preview = screen.getByAltText('Upload preview');
+      expect(preview).toHaveAttribute('src', 'blob:scan');
+
+      fireEvent.error(preview);
+
+      expect(screen.queryByAltText('Upload preview')).not.toBeInTheDocument();
+      expect(screen.queryByText('Preview:')).not.toBeInTheDocument();
+      expect(screen.getByText('scan.tiff')).toBeInTheDocument();
+      expect(revoked).toHaveBeenCalledWith('blob:scan');
     });
   });
 

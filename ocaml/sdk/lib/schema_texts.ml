@@ -40,8 +40,9 @@ let gateway_openapi =
    metadata.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ProtectedResourceMetadata\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/api/tokens/media\":{\"post\":{\"operationId\":\"createMediaToken\",\"summary\":\"Generate \
    Media Token\",\"description\":\"A short-lived, resource-scoped media token \
    (see the `mediaToken` scheme) for a `?token=` query parameter on `GET \
-   /api/resources/{id}`, where `<img>`, PDF.js and download links cannot send \
-   a header. It reads any of the resource's representations. Requires a bearer \
+   /api/resources/{id}`, for `<img>`, media players, PDF.js and download \
+   links, which are given an address and nothing else. It reads any of the \
+   resource's representations. Requires a bearer \
    token.\",\"tags\":[\"Authentication\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/MediaTokenRequest\"}}}},\"responses\":{\"200\":{\"description\":\"Media \
    token \
    generated\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/MediaTokenResponse\"}}}},\"400\":{\"description\":\"The \
@@ -229,34 +230,68 @@ let gateway_openapi =
    carries none). A resource may hold other representations: its description \
    lists each with its `rel`, its media type and its `checksum`, and \
    `checksum` here asks for one. The client chooses; the Accept header is \
-   never read, and there is no content negotiation and no transcoding, so the \
-   served bytes always hash to the representation's registered \
-   checksum.\\n\\nThe resource's JSON-LD description (descriptor + \
+   never read, and there is no content negotiation and no transcoding: the \
+   bytes are the stored file's, which hashes to the representation's \
+   registered checksum unless somebody has changed it since. A `Range` asks \
+   for one range of them (contract/TRANSPORT-HTTP.md \194\167 A range of a \
+   resource's bytes).\\n\\nThe resource's JSON-LD description (descriptor + \
    annotations) lives at GET /resources/{id}/jsonld; every content response \
-   advertises it via a `Link: rel=\\\"describedby\\\"` header.\\n\\nContent is \
-   immutable (checksum-addressed), and this route is bearer-authenticated, so \
-   responses carry `Cache-Control: private, max-age=31536000, \
-   immutable`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   advertises it via a `Link: rel=\\\"describedby\\\"` header.\\n\\nResponses \
+   carry `Cache-Control: private, max-age=31536000, immutable`: `private` \
+   because this route is bearer-authenticated. So a cache may go on answering \
+   with the bytes it holds after the resource is given new content. A reader \
+   that must have the new bytes names their \
+   `checksum`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it. Absent, the display. One that is no representation's, \
    or no checksum, names \
-   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
+   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
+   `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
+   or `bytes=-<count>` for the last `<count>`. The first byte is 0. \
+   contract/TRANSPORT-HTTP.md \194\167 A range of a resource's bytes says how \
+   each is answered, and which are \
+   ignored.\",\"schema\":{\"type\":\"string\"}},{\"name\":\"If-Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   for the range only if the bytes are still those this validator names (RFC \
+   9110 \194\167 13.1.5). No answer here carries a validator, so none can \
+   match, and the whole is \
+   answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is \
    recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
    rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
    where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"Content \
-   is immutable; `private` because this route is bearer-authenticated and a \
-   shared cache must not serve it to anyone \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
+   be kept for a year and not asked for again; `private` because this route is \
+   bearer-authenticated and a shared cache must not serve it to anyone \
    else.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
-   max-age=31536000, \
-   immutable\"]}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
+   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked \
+   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"206\":{\"description\":\"Of \
+   those bytes, the ones `Range` asks for: as many as there are, and no \
+   others.\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
+   rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
+   where the resource's JSON-LD description \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
+   be kept for a year and not asked for again; `private` because this route is \
+   bearer-authenticated and a shared cache must not serve it to anyone \
+   else.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked \
+   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
+   <from>-<to>/<length>`: the first byte sent and the last, counted from 0, \
+   and how many the representation \
+   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
    not found` when the knowledge base has no such resource, or the path's \
    `{id}` is not a `ResourceId` and so names none; `Resource representation \
    not found` when it has the resource but not its bytes, or no representation \
    with that \
-   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"uploadRepresentation\",\"summary\":\"Add \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"uploadRepresentation\",\"summary\":\"Add \
    a representation to a resource\",\"description\":\"Upload one more file of \
    a resource, beside its display, as multipart/form-data: the drawing a \
    picture was made from, the Markdown behind a PDF. The gateway forwards the \
@@ -342,32 +377,64 @@ let gateway_openapi =
    a resource's stored representation (browser-friendly \
    alias)\",\"description\":\"Identical pipe to GET /resources/{id} \
    \226\128\148 verbatim bytes, of the display or of the representation \
-   `checksum` names, stored media type in Content-Type, Accept never read. \
-   Exists only as the auth affordance for `<img>` / PDF.js / download links, \
-   which cannot carry Authorization headers: the `?token=` media token rides \
-   along automatically.\\n\\nResponses carry `Cache-Control: public, \
+   `checksum` names, whole or a range of them, stored media type in \
+   Content-Type, Accept never read. Exists only as the auth affordance for \
+   `<img>`, media players, PDF.js and download links, which are given an \
+   address and nothing else: the `?token=` media token rides along \
+   automatically.\\n\\nResponses carry `Cache-Control: public, \
    max-age=31536000, immutable` \226\128\148 `public` is safe here, unlike the \
    bearer-authenticated main route, because the `?token=` is part of the cache \
    key.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it. Absent, the display. One that is no representation's, \
    or no checksum, names \
-   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
+   none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
+   `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
+   or `bytes=-<count>` for the last `<count>`. The first byte is 0. \
+   contract/TRANSPORT-HTTP.md \194\167 A range of a resource's bytes says how \
+   each is answered, and which are \
+   ignored.\",\"schema\":{\"type\":\"string\"}},{\"name\":\"If-Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   for the range only if the bytes are still those this validator names (RFC \
+   9110 \194\167 13.1.5). No answer here carries a validator, so none can \
+   match, and the whole is \
+   answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is \
    recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
    rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
    where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"Content \
-   is immutable; `public` is safe because the `?token=` is part of the cache \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
+   be kept for a year and not asked for again; `public` is safe because the \
+   `?token=` is part of the cache \
    key.\",\"schema\":{\"type\":\"string\",\"enum\":[\"public, \
-   max-age=31536000, \
-   immutable\"]}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
+   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked \
+   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"206\":{\"description\":\"Of \
+   those bytes, the ones `Range` asks for: as many as there are, and no \
+   others.\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
+   rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
+   where the resource's JSON-LD description \
+   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"May \
+   be kept for a year and not asked for again; `public` is safe because the \
+   `?token=` is part of the cache \
+   key.\",\"schema\":{\"type\":\"string\",\"enum\":[\"public, \
+   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked \
+   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
+   <from>-<to>/<length>`: the first byte sent and the last, counted from 0, \
+   and how many the representation \
+   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
    not found` when the knowledge base has no such resource, or the path's \
    `{id}` is not a `ResourceId` and so names none; `Resource representation \
    not found` when it has the resource but not its bytes, or no representation \
    with that \
-   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}}},\"components\":{\"parameters\":{\"Traceparent\":{\"name\":\"traceparent\",\"in\":\"header\",\"required\":false,\"description\":\"The \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}}},\"components\":{\"parameters\":{\"Traceparent\":{\"name\":\"traceparent\",\"in\":\"header\",\"required\":false,\"description\":\"The \
    W3C trace context's `traceparent`: the trace and span the request is made \
    in. The gateway's span of the request is that span's child, and every frame \
    it publishes for the request travels in the same trace \
@@ -391,7 +458,13 @@ let gateway_openapi =
    body is larger than the operation's `x-xynolog-limits.maxBodyBytes`. A body \
    whose Content-Length says so is refused before any of it is read; one sent \
    without a length is refused once more than that has \
-   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"ServiceUnavailable\":{\"description\":\"The \
+   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"RangeNotSatisfiable\":{\"description\":\"The \
+   representation is not empty, and holds no byte of the range that `Range` \
+   asks for: one that begins at `<length>` or later, or the last 0 \
+   bytes.\",\"headers\":{\"Content-Range\":{\"description\":\"`bytes \
+   */<length>`: how many bytes the representation \
+   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   \\\\*/[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"ServiceUnavailable\":{\"description\":\"The \
    Archivist, which holds the knowledge base's record and bytes, could not be \
    reached or refused the \
    gateway.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"TooManyRequests\":{\"description\":\"A \
@@ -3430,8 +3503,9 @@ let gateway_openapi =
    knowledge base whose gateway minted it and one of its resources. Accepted \
    only by `GET /api/resources/{id}` of that knowledge base's gateway, and \
    only for the resource it names: a gateway sharing the ring but serving \
-   another knowledge base refuses it \226\128\148 for `<img>`, PDF.js and \
-   download links, which cannot send a header.\"}}}}"
+   another knowledge base refuses it \226\128\148 for `<img>`, media players, \
+   PDF.js and download links, which are given an address and nothing \
+   else.\"}}}}"
 [@@ocaml.doc
   "The gateway's OpenAPI document, bundled whole, as the gateway serves it."]
 
@@ -3551,22 +3625,51 @@ let archivist_openapi =
    then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
    resource's bytes\",\"description\":\"The bytes of the resource's display, \
    or of the representation `checksum` names, streamed, with the media type \
-   the record \
-   stores.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   the record stores: the whole, or the range a `Range` asks for \
+   (contract/TRANSPORT-HTTP.md \194\167 A range of a resource's \
+   bytes).\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource, \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it. Absent, the display. One that is no representation's, \
    or no checksum, names \
-   none.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
+   none.\",\"schema\":{\"type\":\"string\"}},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
+   `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
+   or `bytes=-<count>` for the last `<count>`. The first byte is 0. \
+   contract/TRANSPORT-HTTP.md \194\167 A range of a resource's bytes says how \
+   each is answered, and which are \
+   ignored.\",\"schema\":{\"type\":\"string\"}},{\"name\":\"If-Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
+   for the range only if the bytes are still those this validator names (RFC \
+   9110 \194\167 13.1.5). No answer here carries a validator, so none can \
+   match, and the whole is \
+   answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    bytes, verbatim. A read that fails after the first byte closes the \
    connection rather than end a truncated body as if it were \
    whole.\",\"headers\":{\"Content-Type\":{\"description\":\"The media type \
    the record \
-   stores.\",\"schema\":{\"type\":\"string\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
+   stores.\",\"schema\":{\"type\":\"string\"}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked \
+   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"206\":{\"description\":\"Of \
+   those bytes, the ones `Range` asks for: as many as there are, and no \
+   others. A read that fails after the first byte closes the connection rather \
+   than end a truncated body as if it were \
+   whole.\",\"headers\":{\"Content-Type\":{\"description\":\"The media type \
+   the record \
+   stores.\",\"schema\":{\"type\":\"string\"}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked \
+   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
+   <from>-<to>/<length>`: the first byte sent and the last, counted from 0, \
+   and how many the representation \
+   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
    record holds no such resource, or holds it but not its bytes, or no \
    representation with that `checksum`; `code` says \
-   which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"500\":{\"description\":\"The \
+   which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"500\":{\"description\":\"The \
    bytes could not be \
    read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"storeRepresentation\",\"summary\":\"Store \
    a file and add it to a resource\",\"description\":\"The gateway's `POST \
@@ -3711,7 +3814,13 @@ let archivist_openapi =
    body is larger than the operation's `x-xynolog-limits.maxBodyBytes`. A body \
    whose Content-Length says so is refused before any of it is read; one sent \
    without a length is refused once more than that has \
-   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"AddRepresentationResponse\":{\"description\":\"The \
+   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"RangeNotSatisfiable\":{\"description\":\"The \
+   representation is not empty, and holds no byte of the range that `Range` \
+   asks for: one that begins at `<length>` or later, or the last 0 \
+   bytes.\",\"headers\":{\"Content-Range\":{\"description\":\"`bytes \
+   */<length>`: how many bytes the representation \
+   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   \\\\*/[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"AddRepresentationResponse\":{\"description\":\"The \
    representation an upload added, as the resource now holds it. Bytes the \
    resource held already add nothing, and the answer is the representation \
    that holds them: its `rel` and `storageUri` are its own, and may not be the \

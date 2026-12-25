@@ -120,18 +120,13 @@ let route spec file path method_ (operation : Openapi.operation) =
     | Some body ->
         one_media file (at ^ "/requestBody") "its request" (Some body.content)
   in
-  let successes =
-    List.filter
-      (fun (status, _) -> String.starts_with ~prefix:"2" status)
-      operation.responses
-  in
   let* answers =
-    match successes with
-    | [ (status, r) ] ->
+    match Operation_success.of_operation operation with
+    | Some (status, r) ->
         let pointer = at ^ "/responses/" ^ status in
         let* r = response spec file pointer r in
         one_media file pointer "its success" r.content
-    | _ -> Error [ refusal file at "states other than one success" ]
+    | None -> Error [ refusal file at "states other than one success" ]
   in
   Ok { operation_id = operation.operation_id; method_; path; sends; answers }
 

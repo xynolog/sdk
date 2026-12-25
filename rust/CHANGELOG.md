@@ -177,6 +177,14 @@ the coming release's, and gathers its changes as they land.
   name was read as another.
 - An upload of a file whose `format` holds a line break fails as `error` before
   it begins. The rest of the format was sent as a header of the file's part.
+- GIF, WebP, SVG, BMP, TIFF and ICO are viewed and annotated as PNG and JPEG are
+  (Protocol 9068158, protocol#282): in `media_types` the `render` of each is
+  `RenderMode::Image` and its `anchoring` `AnchoringModel::Spatial`, where both
+  were `None`.
+- Protocol 9068158 (protocol#282): `protocol_data::annotations_svg_size_cases`
+  reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
+  whose pixels a region of it is counted, as `AnnotationsSvgSizeCases`. The SDK
+  draws no region, so it runs none of its cases.
 - **Breaking:** who made something is never sent (protocol#279): the knowledge
   base names the maker, a person or software alike, from the account that made
   the call. `annotation_of_span` and `annotation_of_resource` take no
