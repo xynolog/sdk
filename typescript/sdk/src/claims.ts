@@ -33,11 +33,10 @@
  * and forget the other.
  *
  * A HELD JOB COMMITS FOR ITSELF. `commit` sends a batch of annotations to the
- * record, citing the job, and resolves once the batch is established: the
- * record acknowledged it, or, when no acknowledgement came, answered that
- * the batch's last annotation is on the resource. The job remembers the
- * weakest of what its commits observed and states it when it settles, so a
- * worker says neither which job a batch is for nor how its commits went.
+ * record, citing the job, and resolves once the record has answered that it
+ * holds them. A batch nobody answered for is sent again, which records nothing
+ * twice, and nothing else is asked. So a worker says neither which job a batch
+ * is for nor how its commits went.
  *
  * EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
  * trace, whatever span is active where the idle moment came: the settle of
@@ -63,18 +62,19 @@ import {
   HELD_JOB_STALL_CHECK_MS,
   HELD_JOB_STALL_MS,
   JOB_CLAIM_TIMEOUT_MS,
+  MARK_COMMIT_AGAIN_MS,
   MARK_COMMIT_TIMEOUT_MS,
   Bus,
+  RETRY_RULES,
   Refused,
-  busRequestCodeByWireCode,
   isObject,
   isString,
   jobMatchesFilter,
   KeptForFirstReader,
   membersOf,
   readOfShape,
+  requestFailureCode,
   said,
-  unrecognizedFailureCode,
 } from '@xynolog/core';
 import type {
   Annotation,
@@ -100,7 +100,6 @@ import type {
   MarkJobResult,
   YieldJobResult,
   JobProgress,
-  DurabilityEvidence,
   FailureClass,
 } from '@xynolog/core';
 import {
@@ -118,30 +117,6 @@ import {
 
 /** The job a `job:claimed` reply carries, running under this worker: the spec's `JobRunning`. */
 type ClaimedJob = EventMap['job:claimed']['response'];
-
-/**
- * How weak each observation of a commit is, as evidence that the batch is on
- * the record. The two a commit is not established by are equally weak: one
- * says the question was refused, the other that nobody answered it, and
- * neither says more than the other.
- */
-const WEAKNESS: Record<DurabilityEvidence, number> = {
-  acknowledged: 0,
-  'probe-confirmed': 1,
-  'probe-refused': 2,
-  'probe-unreachable': 2,
-};
-
-/**
- * The codes of a request its service refused: every one a failure reply gives
- * but `peer-unavailable`'s, the gateway's word that no service is connected to
- * answer.
- */
-const REFUSALS: ReadonlySet<string> = new Set(
-  [unrecognizedFailureCode, ...Object.values(busRequestCodeByWireCode)].filter(
-    (code) => code !== busRequestCodeByWireCode['peer-unavailable'],
-  ),
-);
 
 /**
  * Whether the queue runs a failure of each class again while its job has
@@ -236,18 +211,37 @@ interface Held<T extends JobType, R> extends Readonly<
   progress(progress: JobProgress): Promise<void>;
   /** `job:checkpoint`: what a later attempt resumes from. Counts as activity. */
   checkpoint(checkpoint: JobCheckpoint): Promise<void>;
-  /** `mark:commit` for this job: resolves once the batch is established. */
+  /**
+   * `mark:commit` for this job: a batch of annotations on `resourceId`, each
+   * recorded with `instrument`. Resolves once the record has answered that it
+   * holds the batch. A batch of no annotations is no commit, and nothing is
+   * sent.
+   *
+   * While no answer comes, or one that cannot be read, the batch is sent
+   * again, as it was at the call, for up to twice `markCommitTimeoutMs`. It
+   * may be on the record already, and is then recorded once all the same: an
+   * annotation is recorded once, by its `id`. The record's refusal rejects at
+   * once, with its reason. Any other failure is the last sending's own, and
+   * the record may hold the batch in spite of it.
+   *
+   * A commit still waiting when the job is settled, or its worker stops,
+   * rejects then, as `bus.closed`. A cancellation asked of the job ends none.
+   *
+   * `signal` lets the caller abandon the commit, as it does a request
+   * (`Bus.request`): it rejects with the signal's reason, and nothing more is
+   * sent.
+   */
   commit(
     resourceId: ResourceId,
     annotations: readonly Annotation[],
     instrument?: Instrument[],
+    signal?: AbortSignal,
   ): Promise<void>;
-  /** Settle: `job:complete`, with the result this job's verb reports, and how its commits were established. */
+  /** Settle: `job:complete`, with the result this job's verb reports. */
   complete(result: R, instrument?: Instrument[]): Promise<void>;
   /**
    * Settle: `job:fail`. It says whether the queue will retry, from the
-   * record's budget and the failure's class, and what a commit that was not
-   * established observed.
+   * record's budget and the failure's class.
    */
   fail(
     error: string,
@@ -265,7 +259,8 @@ export type HeldYieldJob = Held<'yield', YieldJobResult>;
 /**
  * A job this worker holds, from its claim until it settles it. Each settle
  * call says the outcome and releases the job together; a second is refused.
- * A settle the gateway did not take still releases the job, and rejects.
+ * A settle waits for no commit of the job: one that still waits ends. A
+ * settle the gateway did not take still releases the job, and rejects.
  */
 export type HeldJob = HeldMarkJob | HeldYieldJob;
 
@@ -348,15 +343,18 @@ interface Holder {
     trace: TraceCarrier,
   ): Promise<unknown>;
   /**
-   * One of a commit's requests, sent in `trace`, the job's, unless the active
-   * span is of that trace (WORKER-CONTRACT T1), and awaited for
-   * `markCommitTimeoutMs`. It fails as `Bus.request` fails.
+   * Send `batch` until the record answers for it, or until twice
+   * `markCommitTimeoutMs` from the call is spent (WORKER-CONTRACT A5). Each
+   * sending is a request of its own, sent in `trace`, the job's, unless the
+   * active span is of that trace (T1). A commit that is over rejects as its
+   * last sending did. Once `ended` aborts it rejects with its reason, and
+   * nothing more is sent.
    */
-  request<Op extends JobCommitChannelsOperation>(
-    operation: Op,
-    payload: EventMap[Op],
+  establish(
+    batch: EventMap[JobCommitChannelsOperation],
     trace: TraceCarrier,
-  ): Promise<unknown>;
+    ended: AbortSignal,
+  ): Promise<void>;
   /** The work showed it is alive. */
   active(): void;
   /** `job` is settled, and no longer held. */
@@ -371,13 +369,8 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   readonly cancelled: AbortSignal;
   private readonly cancellation = new AbortController();
   private state: 'claimed' | 'begun' | 'settled' = 'claimed';
-  /**
-   * The weakest of what this job's commits observed, across every batch and
-   * every resource it committed on: the strongest thing still true of the
-   * job as a whole. None until a batch is committed, and never a default: a
-   * job that commits nothing states nothing.
-   */
-  private durability: DurabilityEvidence | undefined;
+  /** Aborted as the job is settled, which ends each commit of it that waits for the record (WORKER-CONTRACT L10). */
+  private readonly settlement = new AbortController();
 
   constructor(
     readonly jobType: T,
@@ -518,112 +511,39 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   }
 
   /**
-   * Send a batch to the record and WAIT for the record to say it has it. The
-   * gateway taking the message says nothing of the record: a record that is
-   * down discards a batch the gateway accepted, and a job that counted the
-   * batch as done would report work that never landed.
-   *
-   * A commit the record does not acknowledge in time is not thereby lost. If
-   * the gateway goes down after the record appended the batch, the
-   * acknowledgement cannot be routed, and a job failed on that would be
-   * failed over annotations that are on the record. So the outcome follows
-   * what the record holds, and not the arrival of a message: the record is
-   * asked. A batch is never sent a second time to find out. That would double
-   * the work, and where the acknowledgement was lost because the gateway is
-   * down, the second commit would only time out as the first did.
-   *
-   * A commit that was not established fails as its unanswered request did,
-   * with that request's own failure. What was observed leaves by the job's
-   * settle, the one place it can still be told.
+   * The gateway taking the message says nothing of the record: a record that
+   * is down discards a batch the gateway accepted, and a job that counted the
+   * batch as done would report work that never landed. So a commit waits for
+   * the record's own answer.
    */
   async commit(
     resourceId: ResourceId,
     annotations: readonly Annotation[],
     instrument?: Instrument[],
+    signal?: AbortSignal,
   ): Promise<void> {
     this.unsettled('mark:commit');
-    const last = annotations.at(-1);
     // A batch of no annotations is no commit: there is nothing to establish.
-    if (last === undefined) return;
-    try {
-      await this.holder.request(
-        'mark:commit',
-        {
-          resourceId,
-          annotations: [...annotations],
-          jobId: this.jobId,
-          ...doneWith(instrument),
-        },
-        this.trace,
-      );
-    } catch (error) {
-      // The record's refusal, and every other failure of the request, is the
-      // commit's failure as it is. Only an acknowledgement that did not
-      // arrive leaves what the record holds unknown.
-      if (!(error instanceof BusRequestError) || error.code !== 'bus.timeout')
-        throw error;
-      const observed = await this.askWhetherRecorded(resourceId, last.id);
-      this.observe(observed);
-      if (observed !== 'probe-confirmed') throw error;
-      return;
-    }
-    this.observe('acknowledged');
-  }
-
-  /**
-   * Is the annotation on the resource? Asked of the LAST annotation of a
-   * batch nobody acknowledged, and that is enough: the record appends a batch
-   * in order and stops at the first annotation it cannot append
-   * (WORKER-CONTRACT A5), so the last being there says every one before it
-   * is. One question, where asking of each would be a round trip for each
-   * annotation.
-   *
-   * Every answer but the annotation fails the commit, and the asymmetry is
-   * deliberate. The record appends only the annotations it does not hold, so
-   * a job retried over a batch that had landed costs one more run of the
-   * batch's unit; a wrong "it is there" loses the batch silently, which is
-   * what the acknowledgement exists to prevent. A question nobody answered is
-   * neither yes nor no. It is said as its own observation, and it does not
-   * establish the commit.
-   */
-  private async askWhetherRecorded(
-    resourceId: ResourceId,
-    annotationId: AnnotationId,
-  ): Promise<Exclude<DurabilityEvidence, 'acknowledged'>> {
-    try {
-      await this.holder.request(
-        'browse:annotation-requested',
-        { resourceId, annotationId },
-        this.trace,
-      );
-      return 'probe-confirmed';
-    } catch (error) {
-      // A refusal is an answer, and not the annotation, so it does not
-      // establish the commit: the job says what was observed, and its reader
-      // judges. Read from the code the error carries, never by its class: a
-      // second copy of @xynolog/core anywhere in the tree makes a class check
-      // fail, and silently, so that a refusal is said as "nobody answered",
-      // the one distinction this observation exists to make.
-      return isObject(error) && isString(error.code) && REFUSALS.has(error.code)
-        ? 'probe-refused'
-        : 'probe-unreachable';
-    }
-  }
-
-  /** Remember `evidence` if it is weaker than what is remembered. Of two equally weak, the first seen is kept. */
-  private observe(evidence: DurabilityEvidence): void {
-    if (
-      this.durability === undefined ||
-      WEAKNESS[evidence] > WEAKNESS[this.durability]
-    )
-      this.durability = evidence;
+    if (annotations.length === 0) return;
+    // Copied whole at the call: each sending is of what it was called with.
+    const batch = structuredClone({
+      resourceId,
+      annotations: [...annotations],
+      jobId: this.jobId,
+      ...doneWith(instrument),
+    });
+    const settled = this.settlement.signal;
+    await this.holder.establish(
+      batch,
+      this.trace,
+      signal === undefined ? settled : AbortSignal.any([settled, signal]),
+    );
   }
 
   complete(result: R, instrument?: Instrument[]): Promise<void> {
     return this.settle('job:complete', true, () => ({
       ...this.completion(this.identity, result),
       ...doneWith(instrument),
-      ...(this.durability === undefined ? {} : { durability: this.durability }),
     }));
   }
 
@@ -637,13 +557,6 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
       error,
       ...failure,
       ...doneWith(instrument),
-      // Stated only when a commit was not established: what is weaker than
-      // any observation that establishes one. Otherwise the failure says
-      // nothing of the job's commits.
-      ...(this.durability !== undefined &&
-      WEAKNESS[this.durability] > WEAKNESS['probe-confirmed']
-        ? { durability: this.durability }
-        : {}),
       willRetry: willRetryAfter(this, failure.failureClass),
     }));
   }
@@ -661,7 +574,8 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
    * is on its way; and it is released whether or not the gateway took the
    * message, because a worker that could not say its outcome must still go on
    * claiming. The dispatcher's sweep concludes a job whose outcome never
-   * arrived.
+   * arrived. A commit that waits for the record ends before the outcome is
+   * sent, which waits for none (WORKER-CONTRACT L10).
    */
   private async settle<K extends 'job:complete' | 'job:fail' | 'job:cancel'>(
     channel: K,
@@ -670,6 +584,12 @@ class HeldJobOf<T extends JobType, R> implements Held<T, R> {
   ): Promise<void> {
     this.unsettled(channel);
     this.state = 'settled';
+    this.settlement.abort(
+      new BusRequestError(
+        `Job ${this.jobId} was settled while mark:commit waited for the record`,
+        'bus.closed',
+      ),
+    );
     try {
       await this.holder.emit(channel, payload(), this.trace);
     } finally {
@@ -716,6 +636,21 @@ function heldJob(
 }
 
 type AnyHeldJob = ReturnType<typeof heldJob>;
+
+/** Resolves once `ms` have passed. Rejects with `signal`'s reason as soon as it aborts, letting go of the wait. */
+function waited(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cutShort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', cutShort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', cutShort, { once: true });
+  });
+}
 
 /** The error of a job failed because its worker stopped, and not because the work failed. */
 const STOPPED_WHILE_HELD = 'The worker stopped while it held the job';
@@ -774,6 +709,7 @@ class ClaimLoop implements Holder {
   private readonly heldJobStallMs: number;
   private readonly heldJobStallCheckMs: number;
   private readonly markCommitTimeoutMs: number;
+  private readonly markCommitAgainMs: number;
 
   constructor(
     private readonly bus: BusPrimitive,
@@ -787,6 +723,7 @@ class ClaimLoop implements Holder {
       options.heldJobStallCheckMs ?? HELD_JOB_STALL_CHECK_MS;
     this.markCommitTimeoutMs =
       options.markCommitTimeoutMs ?? MARK_COMMIT_TIMEOUT_MS;
+    this.markCommitAgainMs = options.markCommitAgainMs ?? MARK_COMMIT_AGAIN_MS;
   }
 
   // ── what a held job asks ─────────────────────────────────────────────────
@@ -799,18 +736,38 @@ class ClaimLoop implements Holder {
     return this.bus.emit(channel, payload, undefined, undefined, trace);
   }
 
-  request<Op extends JobCommitChannelsOperation>(
-    operation: Op,
-    payload: EventMap[Op],
+  async establish(
+    batch: EventMap[JobCommitChannelsOperation],
     trace: TraceCarrier,
-  ): Promise<unknown> {
-    return this.wire.request(
-      operation,
-      payload,
-      this.markCommitTimeoutMs,
-      undefined,
-      trace,
-    );
+    ended: AbortSignal,
+  ): Promise<void> {
+    const each = this.markCommitTimeoutMs;
+    const ends = performance.now() + 2 * each;
+    /** What is left of the commit's time, in whole milliseconds. */
+    const left = () => Math.ceil(ends - performance.now());
+    let timedOut = false;
+    let unread = false;
+    for (;;) {
+      const within = Math.min(each, left());
+      try {
+        await this.wire.request('mark:commit', batch, within, ended, trace);
+        return;
+      } catch (failed) {
+        ended.throwIfAborted();
+        const code = requestFailureCode(failed);
+        let again = this.markCommitAgainMs;
+        if (code === 'bus.timeout') {
+          if (timedOut || within < each) throw failed;
+          timedOut = true;
+          again = 0;
+        } else if (code === 'error' && !unread) unread = true;
+        else if (!RETRY_RULES.follow.retryable({ code })) throw failed;
+        if (again >= left()) throw failed;
+        if (again > 0) await waited(again, ended);
+        // A wait can run past its end, and then past the commit's.
+        if (left() <= 0) throw failed;
+      }
+    }
   }
 
   active(): void {
@@ -1163,8 +1120,9 @@ export class ClaimsObservable extends Observable<HeldJob> {
 
   /**
    * Stop claiming. A job still held is failed, and this resolves once that
-   * has been said, or could not be. A reader that stops reading stops the
-   * claiming the same way, without waiting.
+   * has been said, or could not be. It waits for no commit of the job: one
+   * that still waits for the record ends, as `bus.closed`. A reader that
+   * stops reading stops the claiming the same way, without waiting.
    */
   stop(): Promise<void> {
     return this.loop.stop();

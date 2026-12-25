@@ -80,14 +80,15 @@ the coming release's, and gathers its changes as they land.
   knowledge base records beside who acted, and never checks. An `Annotation`, a
   `ResourceDescriptor` and a `Representation` have the `instrument` of the act
   that made them, and a `StoredEventResponse` its own.
-- The calls that record something take an `instrument`, last and optional:
-  `frame.addEntityType`, `frame.addEntityTypes`, `frame.addTagSchema`,
-  `mark.annotation`, `mark.delete`, `mark.archive`, `mark.unarchive`,
-  `mark.updateEntityTypes` and `bind.body`, and a held job's `start`, `commit`,
-  `complete` and `fail`. An upload states one as `PutBinaryRequest`'s
-  `instrument`, each further file its own as `PutRepresentationRequest`'s, and a
-  clone as `CreateFromTokenOptions`'. Each call says its own, and none is kept
-  for the next. A failure the SDK says of itself carries none.
+- The calls that record something take an `instrument`, optional, and last but
+  in `commit`: `frame.addEntityType`, `frame.addEntityTypes`,
+  `frame.addTagSchema`, `mark.annotation`, `mark.delete`, `mark.archive`,
+  `mark.unarchive`, `mark.updateEntityTypes` and `bind.body`, and a held job's
+  `start`, `commit`, `complete` and `fail`. An upload states one as
+  `PutBinaryRequest`'s `instrument`, each further file its own as
+  `PutRepresentationRequest`'s, and a clone as `CreateFromTokenOptions`'. Each
+  call says its own, and none is kept for the next. A failure the SDK says of
+  itself carries none.
 - The sdk conformance driver's `put` and `upload` take an `instrument`, and so
   does each of their `representations`. The worker conformance driver's
   `start`, `commit`, `complete` and `fail` take one.
@@ -179,12 +180,23 @@ the coming release's, and gathers its changes as they land.
   whose worker went silent is given as the `job:fail` it stands for: a `failed`
   event when the queue will try the job again, and a `JobFailedError` with its
   `failureClass` when it will not.
-- A commit nobody acknowledged is `probe-refused` when the question whether its
-  last annotation is recorded is answered with any failure but
-  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
-  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
-  `probe-unreachable`, as `peer-unavailable` still is: it says that no service
-  is connected to answer.
+- **Breaking:** a held job sends a batch again when nobody answers its commit
+  (protocol#302), where it asked the record whether the batch's last annotation
+  was there. `commit` does so for up to twice `markCommitTimeoutMs`, two minutes
+  unless a worker states another, and then rejects with the failure of its last
+  sending. The record's refusal rejects at once. After an answer that cannot be
+  read, which rejected at once too, the batch is sent again, once. `complete`,
+  `fail`, `cancel` and the claims' `stop` end a commit that waits for the
+  record, which rejects as `bus.closed`, where it went on waiting. `commit`
+  takes a `signal` after its `instrument`, by which its caller abandons it, and
+  copies the batch whole at the call. `ClaimOptions` has a new
+  `markCommitAgainMs`, how long a commit waits to send its batch again after any
+  failure but a timeout, which is followed at once.
+  `DurabilityEvidence` is gone, and the `durability` of `JobFailCommand`,
+  `MarkJobCompleteCommand`, `YieldJobCompleteCommand`, `JobFailedPayload` and
+  `JobCompletedPayload` with it. `JOB_COMMIT_CHANNELS` names the replies of
+  `mark:commit` alone: a worker that asks for an annotation names the replies of
+  `browse:annotation-requested` itself.
 - **Breaking:** `extensionForMediaType` answers `undefined` for a media type
   the registry has no row for, where it answered `.dat`, which no row states. A
   caller that must name content of any type gives the extension itself.
@@ -308,6 +320,9 @@ the coming release's, and gathers its changes as they land.
   `SvgDrawingCanvas` was given another resource's picture, a shape drawn before
   that one had loaded was counted in the size of the one before it, and one that
   loaded late left its size on the next.
+- A `Bus.request` whose emit is refused leaves nothing waiting. Its deadline's
+  timer and its reply subscriptions ran on until the deadline, and a Node
+  process that had nothing else to do waited for them.
 
 ## 0.8.4
 

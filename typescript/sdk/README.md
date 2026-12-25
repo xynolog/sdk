@@ -363,12 +363,15 @@ claims.subscribe(async (job) => {
   them, a `MarkJobParams` for a `mark` job and a `GenerationJobParams` for a `yield` job,
   without the members of `JobParams` the dispatcher adds. A job whose params are not its verb's is
   failed at once and never handed out.
-- **A held job commits for itself**: `job.commit(resourceId, annotations, instrument)` sends
-  the batch as `mark:commit`, citing the job, and resolves once the record has it. When no
-  acknowledgement arrives it asks whether the batch's last annotation is on the resource,
-  and a commit that is not established rejects with the failure of its unanswered request.
-  The job says how its commits were established when it settles. A worker that commits
-  names `JOB_COMMIT_CHANNELS` in its stream as well.
+- **A held job commits for itself**: `job.commit(resourceId, annotations, instrument, signal)`
+  sends the batch as `mark:commit`, citing the job, and resolves once the record says it has
+  it. When no answer comes, or one that cannot be read, it sends the same batch again, for up
+  to two minutes: an annotation is recorded once, by its `id`. The record's refusal rejects at
+  once. A commit that fails otherwise rejects with the failure of its last sending, and the
+  record may hold the batch all the same. One still waiting when the job is settled or the
+  worker stops rejects as `bus.closed`. `signal`, an `AbortSignal`, lets the worker abandon
+  one. A batch of no annotations sends nothing. A worker that commits names
+  `JOB_COMMIT_CHANNELS` in its stream as well.
 - **A held job settles once**: `complete`, `fail` or `cancel`. Each says the outcome and
   lets the job go, and the worker claims the next. `claims.stop()` fails a job still held,
   so the queue runs it again at once.

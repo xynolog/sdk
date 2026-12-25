@@ -44,20 +44,21 @@ import type {
   HeldJobRecord,
   HeldJobStall,
   Instrument,
-  JobFailure,
   TraceCarrier,
 } from '@xynolog/core';
 import {
   BusRequestError,
   ERRORS_KEPT_FOR_FIRST_READER_COUNT,
   EventBus,
+  RETRY_RULES,
   Refused,
   TransportError,
+  type BusRequestErrorCode,
   type Envelope,
   type ConnectionState,
   type EventMap,
+  type TransportErrorCode,
   annotationId,
-  busRequestCodeByWireCode,
   jobId as makeJobId,
   userId,
   resourceId,
@@ -66,6 +67,7 @@ import {
   faultOf,
   isObject,
   membersOf,
+  replyChannelsFor,
   said,
   sendingTrace,
 } from '@xynolog/core';
@@ -87,11 +89,28 @@ import * as protocolData from '@xynolog/core/protocol-data';
 
 const surface = protocolData.clientSurface(inject('protocol'));
 const retryCases = protocolData.jobsRetryCases(inject('protocol'));
+const errorCodes = protocolData.errorsCodes(inject('protocol'));
 
 /** The job a `job:claimed` reply carries: running, under the claimant. */
 type ClaimedJob = EventMap['job:claimed']['response'];
-/** What a commit observed of the record, as a settle states it. */
-type Durability = NonNullable<EventMap['job:complete']['durability']>;
+/**
+ * What becomes of one sending of a commit: the record acknowledges it, answers
+ * what cannot be read as an acknowledgement, says nothing, or refuses it with
+ * the failure given; or the emit fails with the error given.
+ */
+type CommitAnswer =
+  | 'acknowledged'
+  | 'unreadable'
+  | 'unanswered'
+  | EventMap['mark:commit-failed']
+  | BusRequestError
+  | TransportError;
+
+/** What the gateway says while nobody who records annotations is connected. */
+const NOBODY_CONNECTED: EventMap['mark:commit-failed'] = {
+  message: 'nobody answers mark:commit',
+  code: 'peer-unavailable',
+};
 
 /** An annotation as a worker hands one to a commit: already made, with its id. */
 const annotation = (id: string): Annotation => ({
@@ -156,21 +175,18 @@ function fakeBus(initialState: ConnectionState = 'open') {
   const state$ = new BehaviorSubject<ConnectionState>(initialState);
   /** Channels whose emit fails, as a transport that could not reach the gateway fails one. */
   const failing = new Set<keyof EventMap>();
-  /** What a failing channel's emit fails with, when a case states it. */
-  const thrown = new Map<keyof EventMap, unknown>();
   /** Channels this bus says its stream does not name. */
   const unnamed = new Set<keyof EventMap>();
   /**
-   * The record, as a case has it played: what it does with a commit, and
-   * what it answers when asked whether an annotation is on a resource: that
-   * it is, or a failure. It answers on the next tick, at the request's
-   * correlation id. As it starts it answers neither, and a case answers by
-   * hand.
+   * The record, as a case has it played: what becomes of each commit sent, in
+   * order, and of every one after those. It answers on the next tick, at the
+   * request's correlation id. As it starts it answers none, and a case answers
+   * by hand.
    */
-  const record: {
-    commit: 'acknowledged' | 'refused' | 'unanswered';
-    question: 'there' | EventMap['browse:annotation-failed'] | 'unanswered';
-  } = { commit: 'unanswered', question: 'unanswered' };
+  const record: { next: CommitAnswer[]; otherwise: CommitAnswer } = {
+    next: [],
+    otherwise: 'unanswered',
+  };
 
   const bus: BusPrimitive = {
     stream: <K extends keyof EventMap>(channel: K) =>
@@ -209,57 +225,29 @@ function fakeBus(initialState: ConnectionState = 'open') {
         } as Emitted;
         emits.push(emitted);
         if (failing.has(channel))
-          throw (
-            thrown.get(channel) ??
-            new Error(`the gateway did not take ${channel}`)
-          );
+          throw new Error(`the gateway did not take ${channel}`);
         const correlationId = envelope?.correlationId;
-        if (
-          emitted.channel === 'mark:commit' &&
-          record.commit !== 'unanswered'
-        ) {
+        if (emitted.channel === 'mark:commit') {
           const ids = emitted.payload.annotations.map(
             (committed) => committed.id,
           );
-          const acknowledged = record.commit === 'acknowledged';
+          const answer = record.next.shift() ?? record.otherwise;
+          if (answer instanceof Error) throw answer;
           queueMicrotask(() => {
-            if (acknowledged)
+            if (answer === 'unanswered') return;
+            if (answer === 'acknowledged' || answer === 'unreadable')
               eventBus.emit(
                 'mark:commit-ok',
-                { response: { persisted: ids.length, annotationIds: ids } },
-                { correlationId },
-              );
-            else
-              eventBus.emit(
-                'mark:commit-failed',
-                { message: 'the record could not append' },
-                { correlationId },
-              );
-          });
-        }
-        if (
-          emitted.channel === 'browse:annotation-requested' &&
-          record.question !== 'unanswered'
-        ) {
-          const asked = emitted.payload.annotationId;
-          const answer = record.question;
-          queueMicrotask(() => {
-            if (answer === 'there')
-              eventBus.emit(
-                'browse:annotation-result',
                 {
                   response: {
-                    annotation: annotation(asked),
-                    resource: null,
-                    resolvedResource: null,
+                    // Fewer than none is no count.
+                    persisted: answer === 'acknowledged' ? ids.length : -1,
+                    annotationIds: ids,
                   },
                 },
                 { correlationId },
               );
-            else
-              eventBus.emit('browse:annotation-failed', answer, {
-                correlationId,
-              });
+            else eventBus.emit('mark:commit-failed', answer, { correlationId });
           });
         }
         return undefined;
@@ -271,16 +259,11 @@ function fakeBus(initialState: ConnectionState = 'open') {
   const cid = (i: number) => claims()[i]!.envelope?.correlationId;
   const commits = () =>
     emits.flatMap((e) => (e.channel === 'mark:commit' ? [e] : []));
-  const questions = () =>
-    emits.flatMap((e) =>
-      e.channel === 'browse:annotation-requested' ? [e] : [],
-    );
 
   return {
     bus,
     state$,
     failing,
-    thrown,
     unnamed,
     record,
     pushEvent: <K extends keyof EventMap>(
@@ -321,15 +304,10 @@ function fakeBus(initialState: ConnectionState = 'open') {
     },
     /** Every `mark:commit` sent so far, in order. */
     commits,
-    /** Every `browse:annotation-requested` sent so far, in order: what an unacknowledged commit asks. */
-    questions,
     /** Everything said that is not a request: the lifecycle, in order. */
     said: () =>
       emits.filter(
-        (e) =>
-          e.channel !== 'job:claim' &&
-          e.channel !== 'mark:commit' &&
-          e.channel !== 'browse:annotation-requested',
+        (e) => e.channel !== 'job:claim' && e.channel !== 'mark:commit',
       ),
     /** Everything sent but the claims, in order: each message's channel, and what it says it was done with, `none` where it says nothing. */
     doneWith: () =>
@@ -499,32 +477,21 @@ function finish(job: HeldJob): Promise<void> {
   return job.complete({ found: 0, persisted: 0 });
 }
 
-/** A commit's wait, for a case that must not wait a minute for the record. */
-const QUICK_COMMIT = { markCommitTimeoutMs: 20 };
-
-/**
- * Commit one annotation, with the record played so that the commit observes
- * `how`. Resolves with nothing when the commit is established, and with what
- * it rejected with when it is not.
- */
-function commitObserving(
-  h: ReturnType<typeof fakeBus>,
-  job: HeldJob,
-  how: Durability,
-  id = 'ann-1',
-): Promise<unknown> {
-  h.record.commit = how === 'acknowledged' ? 'acknowledged' : 'unanswered';
-  h.record.question =
-    how === 'probe-confirmed'
-      ? 'there'
-      : how === 'probe-refused'
-        ? { message: 'Annotation not found', code: 'not-found' }
-        : 'unanswered';
-  return job.commit(resourceId('res-1'), [annotation(id)]).then(
+/** What `commit` comes to: nothing once it is established, and what it rejects with when it is not. */
+const outcomeOf = (commit: Promise<void>): Promise<unknown> =>
+  commit.then(
     () => undefined,
     (error: unknown) => error,
   );
-}
+
+/** Commit one annotation for `job`, and say what that comes to. */
+const committing = (job: HeldJob, signal?: AbortSignal): Promise<unknown> =>
+  outcomeOf(
+    job.commit(resourceId('res-1'), [annotation('ann-1')], undefined, signal),
+  );
+
+/** A commit's wait to be sent again, for a case on the machine's own clock. */
+const AGAIN_SOON = { markCommitAgainMs: 1 };
 
 /** Read, and be granted the first claim: the worker holds `id`. */
 async function holding(
@@ -544,11 +511,6 @@ async function holding(
 
 const isClaimedReply = (value: unknown): value is EventMap['job:claimed'] =>
   faultOf('JobClaimedResult', value) === undefined;
-
-const isCommandError = (
-  value: unknown,
-): value is components['schemas']['CommandError'] =>
-  faultOf('CommandError', value) === undefined;
 
 describe('job.claim — a worker claims when it becomes idle, and at no other time', () => {
   let h: ReturnType<typeof fakeBus>;
@@ -1221,7 +1183,8 @@ describe('job.claim — the held job', () => {
       completedUnits: ['Person'],
       unitCursors: { Place: cursor },
     });
-    expect(await commitObserving(h, job, 'acknowledged')).toBeUndefined();
+    h.record.otherwise = 'acknowledged';
+    expect(await committing(job)).toBeUndefined();
     if (job.jobType !== 'mark') throw new Error('the record says mark');
     await job.complete({ found: 9, persisted: 7 });
 
@@ -1252,7 +1215,6 @@ describe('job.claim — the held job', () => {
         payload: {
           ...identity,
           result: { found: 9, persisted: 7 },
-          durability: 'acknowledged',
         },
       },
     ]);
@@ -1358,16 +1320,10 @@ describe('job.claim — the held job', () => {
     ).not.toHaveProperty('failureClass');
 
     const known = fakeBus();
-    const deterministic = await holding(
-      known,
-      'j2',
-      { retryCount: 0, maxRetries: 1 },
-      HIGHLIGHTING,
-      QUICK_COMMIT,
-    );
-    expect(
-      await commitObserving(known, deterministic.job, 'probe-refused'),
-    ).toMatchObject({ code: 'bus.timeout' });
+    const deterministic = await holding(known, 'j2', {
+      retryCount: 0,
+      maxRetries: 1,
+    });
     await deterministic.job.fail('the resource has no text', {
       failureClass: 'deterministic',
     });
@@ -1378,7 +1334,6 @@ describe('job.claim — the held job', () => {
       attempt: 1,
       error: 'the resource has no text',
       failureClass: 'deterministic',
-      durability: 'probe-refused',
       willRetry: false,
     });
 
@@ -1528,28 +1483,47 @@ describe('job.claim — the held job', () => {
   });
 });
 
-// WORKER-CONTRACT § Committing annotations (A1, A4, A5, A6).
+// WORKER-CONTRACT § Committing annotations (A1, A4, A5), and L10.
 describe('job.claim — a held job commits for itself', () => {
   let h: ReturnType<typeof fakeBus>;
 
   beforeEach(() => {
     h = fakeBus();
   });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-  /** The last thing the worker said of the job: its settle. */
-  const settle = (of: ReturnType<typeof fakeBus> = h) => {
-    const last = of.said().at(-1);
-    if (!last) throw new Error('the worker has said nothing');
-    return last;
-  };
+  /** A commit's waits: it has 120 ms in all, and each sending 60 of them. */
+  const WAITS = { markCommitTimeoutMs: 60, markCommitAgainMs: 25 };
 
-  it("JOB_COMMIT_CHANNELS is what a worker's stream names for its commits", () => {
-    expect([...JOB_COMMIT_CHANNELS].sort()).toEqual([
-      'browse:annotation-failed',
-      'browse:annotation-result',
-      'mark:commit-failed',
+  /**
+   * Hold a job, its commits given `waits`, and then hold the clock: a commit's
+   * waits are setTimeout's, and its time is read off `performance`, so from
+   * here each ends at the instant it is due, however slowly the machine runs
+   * it. The bus's own turns stay real.
+   */
+  async function holdingInTestTime(waits: Partial<ClaimOptions> = WAITS) {
+    const r = await holding(h, 'j1', {}, HIGHLIGHTING, waits);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    return r;
+  }
+
+  /** Whether `commit` has come to anything yet. */
+  function watching(commit: Promise<unknown>): { over: boolean } {
+    const watched = { over: false };
+    void commit.then(() => {
+      watched.over = true;
+    });
+    return watched;
+  }
+
+  it("JOB_COMMIT_CHANNELS is what a worker's stream names for its commits: a commit's replies", () => {
+    expect(JOB_COMMIT_CHANNELS).toEqual([
       'mark:commit-ok',
+      'mark:commit-failed',
     ]);
+    expect(JOB_COMMIT_CHANNELS).toEqual(replyChannelsFor(['mark:commit']));
   });
 
   it('sends the batch as a request that cites the job and names the resource it is given, and is established when the record acknowledges it, and not before', async () => {
@@ -1584,331 +1558,416 @@ describe('job.claim — a held job commits for itself', () => {
     await commit;
 
     expect(established).toBe(true);
-    expect(
-      h.questions(),
-      'nothing is asked of a commit the record acknowledged',
-    ).toEqual([]);
+    expect(h.commits()).toHaveLength(1);
     expect(h.said(), 'a commit is no lifecycle message').toEqual([]);
 
     await finish(job);
-    expect(settle().payload).toMatchObject({ durability: 'acknowledged' });
-
     subscription.unsubscribe();
   });
 
-  it('a batch of no annotations is no commit: nothing is sent, and the job states nothing of its commits', async () => {
+  it('a batch of no annotations is no commit: nothing is sent', async () => {
     const { job, subscription } = await holding(h);
 
     await expect(job.commit(resourceId('res-1'), [])).resolves.toBeUndefined();
     expect(h.commits()).toEqual([]);
 
-    await finish(job);
-    expect(settle().payload).toEqual({
-      resourceId: 'res-1',
-      jobId: 'j1',
-      jobType: 'mark',
-      attempt: 1,
-      result: { found: 0, persisted: 0 },
-    });
-
     subscription.unsubscribe();
   });
 
-  it('a job that committed nothing states nothing when it fails', async () => {
-    const { job, subscription } = await holding(h);
+  it("a commit the record refuses fails at once with the record's reason, and is not sent again", async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = [{ message: 'the record could not append' }];
+    h.record.otherwise = 'acknowledged';
 
-    await job.fail('the model timed out');
-    expect(settle().payload).not.toHaveProperty('durability');
-
-    subscription.unsubscribe();
-  });
-
-  it("a commit the record refuses fails with the record's reason: nothing is asked, and nothing is observed", async () => {
-    const { job, subscription } = await holding(
-      h,
-      'j1',
-      {},
-      HIGHLIGHTING,
-      QUICK_COMMIT,
-    );
-    h.record.commit = 'refused';
-
-    const refused = await job
-      .commit(resourceId('res-1'), [annotation('ann-1')])
-      .then(
-        () => undefined,
-        (error: unknown) => error,
-      );
+    const refused = await committing(job);
 
     expect(refused).toBeInstanceOf(BusRequestError);
     expect(refused).toMatchObject({
       code: 'bus.rejected',
       message: 'the record could not append',
     });
-    await after(60);
-    expect(h.questions(), 'the record has answered').toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(h.commits(), 'the record has answered').toHaveLength(1);
 
     await job.fail('the record could not append');
-    expect(settle().payload).toEqual({
-      resourceId: 'res-1',
-      jobId: 'j1',
-      jobType: 'mark',
-      attempt: 1,
-      error: 'the record could not append',
-      willRetry: true,
-    });
+    expect(h.said().map(({ payload }) => payload)).toEqual([
+      {
+        resourceId: 'res-1',
+        jobId: 'j1',
+        jobType: 'mark',
+        attempt: 1,
+        error: 'the record could not append',
+        willRetry: true,
+      },
+    ]);
 
     subscription.unsubscribe();
   });
 
-  it("a commit nobody acknowledges asks whether the batch's last annotation is on the resource; answered with it, the commit is established", async () => {
-    const { job, subscription } = await holding(
-      h,
-      'j1',
-      {},
-      HIGHLIGHTING,
-      QUICK_COMMIT,
-    );
-    h.record.question = 'there';
+  it('a commit nobody answers is sent again as its wait ends, the same batch, as a request of its own', async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = ['unanswered'];
+    h.record.otherwise = 'acknowledged';
+    const batch = [annotation('ann-1'), annotation('ann-2')];
 
-    await expect(
-      job.commit(resourceId('res-new'), [
-        annotation('ann-1'),
-        annotation('ann-2'),
-      ]),
-    ).resolves.toBeUndefined();
+    const commit = outcomeOf(job.commit(resourceId('res-new'), batch));
+    await vi.advanceTimersByTimeAsync(59);
+    expect(h.commits()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(
-      h.questions().map(({ payload }) => payload),
-      'the last, on the resource the batch was for',
-    ).toEqual([{ resourceId: 'res-new', annotationId: 'ann-2' }]);
-    expect(typeof h.questions()[0]!.envelope?.correlationId).toBe('string');
-    expect(
-      h.commits(),
-      'the record is asked what it holds; the batch is not sent again',
-    ).toHaveLength(1);
-
-    await finish(job);
-    expect(settle().payload).toMatchObject({ durability: 'probe-confirmed' });
+    expect(await commit).toBeUndefined();
+    const sent = { resourceId: 'res-new', annotations: batch, jobId: 'j1' };
+    expect(h.commits().map(({ payload }) => payload)).toEqual([sent, sent]);
+    const [first, second] = h
+      .commits()
+      .map(({ envelope }) => envelope?.correlationId);
+    expect(typeof second).toBe('string');
+    expect(second).not.toBe(first);
 
     subscription.unsubscribe();
   });
 
-  it("answered that it is not there, the commit fails as its unanswered request did, and the job's failure says what was observed", async () => {
-    const { job, subscription } = await holding(
-      h,
-      'j1',
-      {},
-      HIGHLIGHTING,
-      QUICK_COMMIT,
-    );
+  it('a commit nobody ever answers is sent twice, and fails as its second sending did', async () => {
+    const { job, subscription } = await holdingInTestTime();
 
-    const failed = await commitObserving(h, job, 'probe-refused');
+    const commit = committing(job);
+    const watched = watching(commit);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(watched.over).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(watched.over, 'at 120 ms').toBe(true);
 
-    // The failure of the `mark:commit` request itself, and not one made of
-    // it, nor the question's: its class, its code, its message, and the
-    // request it names.
+    const failed = await commit;
     expect(failed).toBeInstanceOf(BusRequestError);
     expect(failed).toMatchObject({
-      name: 'BusRequestError',
       code: 'bus.timeout',
-      message: 'Bus request timed out after 20ms on mark:commit-ok',
+      message: 'Bus request timed out after 60ms on mark:commit-ok',
       details: {
         channel: 'mark:commit',
-        correlationId: h.commits()[0]!.envelope?.correlationId,
+        correlationId: h.commits()[1]!.envelope?.correlationId,
       },
     });
-    expect(h.questions()).toHaveLength(1);
-
-    await job.fail('the commit was not established');
-    expect(settle().payload).toEqual({
-      resourceId: 'res-1',
-      jobId: 'j1',
-      jobType: 'mark',
-      attempt: 1,
-      error: 'the commit was not established',
-      durability: 'probe-refused',
-      willRetry: true,
-    });
+    expect(vi.getTimerCount(), 'nothing of it is left waiting').toBe(0);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(h.commits()).toHaveLength(2);
 
     subscription.unsubscribe();
   });
 
-  it('not answered, it waits as long again, fails the same way, and says that nobody answered', async () => {
-    const { job, subscription } = await holding(h, 'j1', {}, HIGHLIGHTING, {
-      markCommitTimeoutMs: 60,
-    });
+  it("an answer that comes after its own sending's time counts for nothing", async () => {
+    const { job, subscription } = await holdingInTestTime();
 
-    // The commit's two waits are setTimeout's. Held once the job is, they move
-    // only as the test moves them, so each ends at the instant it is due,
-    // however slowly the machine runs it. The bus's own turns stay real.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      let settled = false;
-      const failure = commitObserving(h, job, 'probe-unreachable').finally(
-        () => {
-          settled = true;
-        },
-      );
+    const commit = committing(job);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(h.commits()).toHaveLength(2);
+    h.pushEvent(
+      'mark:commit-ok',
+      { response: { persisted: 1, annotationIds: [annotationId('ann-1')] } },
+      h.commits()[0]!.envelope?.correlationId,
+    );
+    await vi.advanceTimersByTimeAsync(60);
 
-      await vi.advanceTimersByTimeAsync(59);
-      expect(h.questions(), "the acknowledgement's wait").toEqual([]);
-      await vi.advanceTimersByTimeAsync(1);
-      expect(h.questions(), 'asked as it ends, at 60 ms').toHaveLength(1);
-      await vi.advanceTimersByTimeAsync(59);
-      expect(settled, "the answer's wait, as long again").toBe(false);
-      await vi.advanceTimersByTimeAsync(1);
-      expect(settled, 'failed as it ends, at 120 ms').toBe(true);
+    expect(await commit).toMatchObject({ code: 'bus.timeout' });
 
-      const failed = await failure;
-      expect(failed).toBeInstanceOf(BusRequestError);
-      expect(failed).toMatchObject({
-        code: 'bus.timeout',
-        message: 'Bus request timed out after 60ms on mark:commit-ok',
-        details: { channel: 'mark:commit' },
-      });
-      expect(h.questions()).toHaveLength(1);
-
-      await job.fail('the commit was not established');
-      expect(settle().payload).toMatchObject({
-        durability: 'probe-unreachable',
-      });
-
-      subscription.unsubscribe();
-    } finally {
-      vi.useRealTimers();
-    }
+    subscription.unsubscribe();
   });
 
-  it.each([
-    ...Object.keys(busRequestCodeByWireCode),
-    'not-a-code-yet',
-    undefined,
-  ])(
-    'a question answered with a failure whose code is %s says whether a service answered it',
-    async (code) => {
-      const { job, subscription } = await holding(
-        h,
-        'j1',
-        {},
-        HIGHLIGHTING,
-        QUICK_COMMIT,
-      );
-      const failure: unknown =
-        code === undefined
-          ? { message: 'refused' }
-          : { message: 'refused', code };
-      if (!isCommandError(failure))
-        throw new Error('the failure is no CommandError');
-      h.record.question = failure;
+  it('a commit answered with what cannot be read is sent again, markCommitAgainMs after', async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = ['unreadable'];
+    h.record.otherwise = 'acknowledged';
 
-      await expect(
-        job.commit(resourceId('res-1'), [annotation('ann-1')]),
-      ).rejects.toMatchObject({ code: 'bus.timeout' });
-      await job.fail('the commit was not established');
-      expect(settle().payload).toMatchObject({
-        durability:
-          code === 'peer-unavailable' ? 'probe-unreachable' : 'probe-refused',
-      });
+    const commit = committing(job);
+    await vi.advanceTimersByTimeAsync(24);
+    expect(h.commits()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
 
-      subscription.unsubscribe();
-    },
-  );
+    expect(await commit).toBeUndefined();
+    expect(h.commits()).toHaveLength(2);
 
-  // The question's failure is read by the code it carries, never by its
-  // class: a second copy of the library anywhere in the tree makes a class
-  // check fail silently, and a refusal would be said as "nobody answered".
-  it.each([
-    [
-      'carries bus.not-found, whatever its class',
-      'probe-refused',
-      Object.assign(new Error('Annotation not found'), {
-        code: 'bus.not-found',
-      }),
-    ],
-    [
-      'carries bus.rejected, whatever its class',
-      'probe-refused',
-      Object.assign(new Error('Annotation not found'), {
-        code: 'bus.rejected',
-      }),
-    ],
-    [
-      'carries bus.peer-unavailable, whatever its class',
-      'probe-unreachable',
-      Object.assign(new Error('nobody answers browse:annotation-requested'), {
-        code: 'bus.peer-unavailable',
-      }),
-    ],
-    [
-      'carries a code no reply gives',
-      'probe-unreachable',
-      Object.assign(new Error('Bus closed before emit'), {
-        code: 'bus.closed',
-      }),
-    ],
-    [
-      "carries a transport's code",
-      'probe-unreachable',
-      new TransportError('the gateway answered 404', 'not-found'),
-    ],
-    [
-      'carries no code',
-      'probe-unreachable',
-      new Error('the gateway did not take the question'),
-    ],
-  ] as const)(
-    'a question whose failure %s is observed as %s',
-    async (_what, observed, failure) => {
-      const { job, subscription } = await holding(
-        h,
-        'j1',
-        {},
-        HIGHLIGHTING,
-        QUICK_COMMIT,
-      );
-      h.failing.add('browse:annotation-requested');
-      h.thrown.set('browse:annotation-requested', failure);
+    subscription.unsubscribe();
+  });
 
-      const failed = await job
-        .commit(resourceId('res-1'), [annotation('ann-1')])
-        .then(
-          () => undefined,
-          (error: unknown) => error,
-        );
+  it('a commit answered with what cannot be read a second time fails as `error`, and is not sent again', async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = ['unreadable', 'unreadable'];
+    h.record.otherwise = 'acknowledged';
 
-      expect(
-        failed,
-        "the commit's own failure, never the question's",
-      ).toMatchObject({
-        code: 'bus.timeout',
-        details: { channel: 'mark:commit' },
-      });
-      await job.fail('the commit was not established');
-      expect(settle().payload).toMatchObject({ durability: observed });
+    const commit = committing(job);
+    await vi.advanceTimersByTimeAsync(25);
+
+    const failed = await commit;
+    expect(failed).toBeInstanceOf(TransportError);
+    expect(failed).toMatchObject({
+      code: 'error',
+      details: { correlationId: h.commits()[1]!.envelope?.correlationId },
+    });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(h.commits()).toHaveLength(2);
+
+    subscription.unsubscribe();
+  });
+
+  // The types of the two vocabularies are generated from the table these are read from.
+  const isBusCode = (code: string): code is BusRequestErrorCode =>
+    errorCodes.busRequest.codes.some((stated) => stated.code === code);
+  const isTransportCode = (code: string): code is TransportErrorCode =>
+    errorCodes.transport.codes.some((stated) => stated.code === code);
+  /** Every code a request can fail with, and a failure that carries it. */
+  const FAILURES = [
+    ...errorCodes.busRequest.codes
+      .map(({ code }) => code)
+      .filter(isBusCode)
+      .map((code) => ({ code, failure: new BusRequestError('failed', code) })),
+    ...errorCodes.transport.codes
+      .map(({ code }) => code)
+      .filter(isTransportCode)
+      .map((code) => ({ code, failure: new TransportError('failed', code) })),
+  ];
+
+  it.each(FAILURES)(
+    'a commit whose first sending fails as $code is sent again when the follow rule names that code, or it is `error`, and not otherwise',
+    async ({ code, failure }) => {
+      const { job, subscription } = await holdingInTestTime();
+      h.record.next = [failure];
+      h.record.otherwise = 'acknowledged';
+
+      const commit = committing(job);
+      await vi.advanceTimersByTimeAsync(200);
+
+      const again = code === 'error' || RETRY_RULES.follow.retryable({ code });
+      expect(await commit).toBe(again ? undefined : failure);
+      expect(h.commits()).toHaveLength(again ? 2 : 1);
 
       subscription.unsubscribe();
     },
   );
 
-  it("any other failure of the commit's request is thrown as it is: nothing is asked, and nothing is observed", async () => {
-    const { job, subscription } = await holding(
-      h,
-      'j1',
-      {},
-      HIGHLIGHTING,
-      QUICK_COMMIT,
-    );
+  it('a failure that carries no code is thrown as it is, and the batch is not sent again', async () => {
+    const { job, subscription } = await holdingInTestTime();
     h.failing.add('mark:commit');
 
     await expect(
       job.commit(resourceId('res-1'), [annotation('ann-1')]),
     ).rejects.toThrow(/did not take mark:commit/);
-    await after(60);
-    expect(h.questions()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(h.commits()).toHaveLength(1);
 
-    await job.fail('the gateway did not take the commit');
-    expect(settle().payload).not.toHaveProperty('durability');
+    subscription.unsubscribe();
+  });
+
+  // Each sending is refused at once, and the commit has 120 ms.
+  it.each([
+    { again: 25, sent: 5, over: 100 },
+    { again: 60, sent: 2, over: 60 },
+    { again: 120, sent: 1, over: 0 },
+  ])(
+    'a commit sent again every $again ms is sent $sent times, and is over at $over ms: the next would begin at the end of its time or later',
+    async ({ again, sent, over }) => {
+      const { job, subscription } = await holdingInTestTime({
+        markCommitTimeoutMs: 60,
+        markCommitAgainMs: again,
+      });
+      h.record.otherwise = NOBODY_CONNECTED;
+
+      const commit = committing(job);
+      const watched = watching(commit);
+      if (over > 0) {
+        await vi.advanceTimersByTimeAsync(over - 1);
+        expect(watched.over).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+      }
+
+      expect(await commit).toMatchObject({
+        code: 'bus.peer-unavailable',
+        details: {
+          correlationId: h.commits().at(-1)?.envelope?.correlationId,
+        },
+      });
+      expect(h.commits()).toHaveLength(sent);
+      expect(vi.getTimerCount(), 'it waits for nothing more').toBe(0);
+
+      subscription.unsubscribe();
+    },
+  );
+
+  it("a sending is given what is left of its commit's time, and the commit is over when it goes unanswered", async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = [NOBODY_CONNECTED, NOBODY_CONNECTED, NOBODY_CONNECTED];
+
+    const commit = committing(job);
+    const watched = watching(commit);
+    await vi.advanceTimersByTimeAsync(119);
+    expect(h.commits(), 'the fourth at 75 ms').toHaveLength(4);
+    expect(watched.over).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await commit).toMatchObject({
+      code: 'bus.timeout',
+      details: { timeoutMs: 45 },
+    });
+    expect(h.commits()).toHaveLength(4);
+
+    subscription.unsubscribe();
+  });
+
+  it("a wait that ends after its commit's time, as on a busy machine, sends nothing: the commit fails as its last sending did", async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = [NOBODY_CONNECTED];
+    h.record.otherwise = 'acknowledged';
+
+    const commit = committing(job);
+    await vi.advanceTimersByTimeAsync(5);
+    const late = performance.now() + 1_000;
+    vi.spyOn(performance, 'now').mockReturnValue(late);
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(await commit).toMatchObject({ code: 'bus.peer-unavailable' });
+    expect(h.commits()).toHaveLength(1);
+
+    subscription.unsubscribe();
+  });
+
+  it('what its caller does with the batch after the call changes nothing that is sent', async () => {
+    const { job, subscription } = await holdingInTestTime();
+    h.record.next = [NOBODY_CONNECTED];
+    h.record.otherwise = 'acknowledged';
+    const batch = [annotation('ann-1'), annotation('ann-2')];
+    const instrument: Instrument[] = [{ name: 'gemma3:27b' }];
+
+    const commit = outcomeOf(
+      job.commit(resourceId('res-1'), batch, instrument),
+    );
+    batch[0]!.motivation = 'commenting';
+    batch.pop();
+    batch.push(annotation('ann-3'));
+    instrument.push({ name: 'poppler' });
+    await vi.advanceTimersByTimeAsync(25);
+
+    expect(await commit).toBeUndefined();
+    const asCalled = {
+      resourceId: 'res-1',
+      annotations: [annotation('ann-1'), annotation('ann-2')],
+      jobId: 'j1',
+      instrument: [{ name: 'gemma3:27b' }],
+    };
+    expect(h.commits().map(({ payload }) => payload)).toEqual([
+      asCalled,
+      asCalled,
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  // Its first sending goes unanswered; or it fails at once, and 5 ms later the
+  // commit is well inside its wait to be sent again.
+  describe.each<{ waiting: string; first: CommitAnswer }>([
+    { waiting: 'for an answer', first: 'unanswered' },
+    { waiting: 'between two sendings', first: NOBODY_CONNECTED },
+  ])('while it waits $waiting', ({ first }) => {
+    async function waiting(signal?: AbortSignal) {
+      const r = await holdingInTestTime();
+      h.record.next = [first];
+      h.record.otherwise = 'acknowledged';
+      const commit = committing(r.job, signal);
+      await vi.advanceTimersByTimeAsync(5);
+      expect(h.commits()).toHaveLength(1);
+      expect(vi.getTimerCount(), 'it waits').toBe(1);
+      return { ...r, commit };
+    }
+
+    /** Nothing of the commit is left waiting, and nothing more of it is sent. */
+    async function nothingFollows() {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.getTimerCount(), 'nothing of it is left waiting').toBe(0);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(h.commits(), 'it is not sent again').toHaveLength(1);
+    }
+
+    const CLOSED = {
+      name: 'BusRequestError',
+      code: 'bus.closed',
+      message: 'Job j1 was settled while mark:commit waited for the record',
+    };
+
+    // L10.
+    it.each<{ settle: string; settled: (job: HeldJob) => Promise<void> }>([
+      { settle: 'job:complete', settled: (job) => finish(job) },
+      { settle: 'job:fail', settled: (job) => job.fail('kaboom') },
+      { settle: 'job:cancel', settled: (job) => job.cancel() },
+    ])(
+      '$settle does not wait for it: it fails as `bus.closed`, and is not sent again',
+      async ({ settle, settled }) => {
+        const { job, commit, subscription } = await waiting();
+
+        const settling = settled(job);
+        expect(
+          h.said().map((e) => e.channel),
+          'the outcome is sent at once',
+        ).toEqual([settle]);
+        await settling;
+
+        expect(await commit).toMatchObject(CLOSED);
+        // The claim the settle made waits for its own answer.
+        h.decline(1);
+        await nothingFollows();
+
+        subscription.unsubscribe();
+      },
+    );
+
+    it('a worker that stops does not wait for it: it fails as `bus.closed`, and is not sent again', async () => {
+      const { claims, commit } = await waiting();
+
+      const stopping = claims.stop();
+      expect(
+        h.said().map((e) => e.channel),
+        'the failure is sent at once',
+      ).toEqual(['job:fail']);
+      await stopping;
+
+      expect(await commit).toMatchObject(CLOSED);
+      await nothingFollows();
+    });
+
+    it('a cancellation asked of the job does not end it', async () => {
+      const { job, commit, subscription } = await waiting();
+
+      h.pushEvent('job:cancel-requested', { jobId: makeJobId('j1') });
+      expect(job.cancelled.aborted).toBe(true);
+      await vi.advanceTimersByTimeAsync(60);
+
+      expect(await commit).toBeUndefined();
+      expect(h.commits()).toHaveLength(2);
+
+      subscription.unsubscribe();
+    });
+
+    it("its caller abandons it by its signal: it rejects with the signal's reason, is not sent again, and the job is still held", async () => {
+      const abandoning = new AbortController();
+      const { job, commit, subscription } = await waiting(abandoning.signal);
+
+      const reason = new Error('the worker gave the batch up');
+      abandoning.abort(reason);
+
+      expect(await commit).toBe(reason);
+      await nothingFollows();
+      expect(h.said()).toEqual([]);
+      expect(
+        await committing(job),
+        'the job commits as before',
+      ).toBeUndefined();
+
+      subscription.unsubscribe();
+    });
+  });
+
+  it('a commit whose signal is aborted already sends nothing', async () => {
+    const { job, subscription } = await holding(h);
+    const reason = new Error('the worker gave the batch up');
+
+    expect(await committing(job, AbortSignal.abort(reason))).toBe(reason);
+    expect(h.commits()).toEqual([]);
 
     subscription.unsubscribe();
   });
@@ -1940,130 +1999,6 @@ describe('job.claim — a held job commits for itself', () => {
 
     subscription.unsubscribe();
   });
-
-  // A6. The job remembers the weakest of what its commits observed:
-  // acknowledged, then established by asking, then not established. The two
-  // ways of not being established are equally weak, and the first seen is kept.
-  describe('what its settle says of its commits', () => {
-    const ESTABLISHED: [Durability[], Durability][] = [
-      [['acknowledged'], 'acknowledged'],
-      [['acknowledged', 'acknowledged'], 'acknowledged'],
-      [['probe-confirmed'], 'probe-confirmed'],
-      [['acknowledged', 'probe-confirmed'], 'probe-confirmed'],
-      [['probe-confirmed', 'acknowledged'], 'probe-confirmed'],
-      [['acknowledged', 'probe-confirmed', 'acknowledged'], 'probe-confirmed'],
-    ];
-    const NOT_ESTABLISHED: [Durability[], Durability][] = [
-      [['probe-refused'], 'probe-refused'],
-      [['probe-unreachable'], 'probe-unreachable'],
-      [['acknowledged', 'probe-refused'], 'probe-refused'],
-      [['probe-confirmed', 'probe-unreachable'], 'probe-unreachable'],
-      [['probe-refused', 'acknowledged'], 'probe-refused'],
-      [['probe-unreachable', 'probe-confirmed'], 'probe-unreachable'],
-      [['probe-refused', 'probe-unreachable'], 'probe-refused'],
-      [['probe-unreachable', 'probe-refused'], 'probe-unreachable'],
-    ];
-
-    /** Hold a job and commit once for each of `observed`, in order. */
-    async function committed(observed: Durability[]) {
-      const r = await holding(h, 'j1', {}, HIGHLIGHTING, QUICK_COMMIT);
-      for (const [i, how] of observed.entries()) {
-        const failed = await commitObserving(h, r.job, how, `ann-${i}`);
-        if (how === 'acknowledged' || how === 'probe-confirmed')
-          expect(failed, `${how} establishes the commit`).toBeUndefined();
-        else
-          expect(failed, `${how} does not`).toMatchObject({
-            code: 'bus.timeout',
-          });
-      }
-      expect(h.commits()).toHaveLength(observed.length);
-      return r;
-    }
-
-    it.each([...ESTABLISHED, ...NOT_ESTABLISHED])(
-      'commits that observed %j: a completion says %s',
-      async (observed, weakest) => {
-        const { job, subscription } = await committed(observed);
-
-        await finish(job);
-        expect(settle()).toMatchObject({
-          channel: 'job:complete',
-          payload: { durability: weakest },
-        });
-
-        subscription.unsubscribe();
-      },
-    );
-
-    it.each(NOT_ESTABLISHED)(
-      'commits that observed %j: a failure says %s',
-      async (observed, weakest) => {
-        const { job, subscription } = await committed(observed);
-
-        await job.fail('the commit was not established');
-        expect(settle()).toMatchObject({
-          channel: 'job:fail',
-          payload: { durability: weakest },
-        });
-
-        subscription.unsubscribe();
-      },
-    );
-
-    it.each(ESTABLISHED)(
-      'commits that observed %j, all established: a failure for another reason says nothing of them',
-      async (observed) => {
-        const { job, subscription } = await committed(observed);
-
-        await job.fail('the model timed out');
-        expect(settle().channel).toBe('job:fail');
-        expect(settle().payload).not.toHaveProperty('durability');
-
-        subscription.unsubscribe();
-      },
-    );
-
-    it('a cancel says nothing of them', async () => {
-      const { job, subscription } = await committed(['probe-refused']);
-
-      await job.cancel();
-      expect(settle().payload).toEqual({
-        resourceId: 'res-1',
-        jobId: 'j1',
-        jobType: 'mark',
-      });
-
-      subscription.unsubscribe();
-    });
-
-    it('a worker that stops while it holds a job whose commit was not established says so as it fails it', async () => {
-      const { claims } = await committed(['probe-unreachable']);
-
-      await claims.stop();
-      expect(settle().payload).toMatchObject({
-        error: 'The worker stopped while it held the job',
-        durability: 'probe-unreachable',
-      });
-    });
-
-    // The job states what its commits observed; its caller is given no way to
-    // state it for it.
-    it("is the held job's alone to say", () => {
-      expectTypeOf<Parameters<HeldMarkJob['complete']>>().toEqualTypeOf<
-        [
-          result: Parameters<HeldMarkJob['complete']>[0],
-          instrument?: Instrument[],
-        ]
-      >();
-      expectTypeOf<Parameters<HeldYieldJob['complete']>>().toEqualTypeOf<
-        [
-          result: Parameters<HeldYieldJob['complete']>[0],
-          instrument?: Instrument[],
-        ]
-      >();
-      expectTypeOf<JobFailure>().not.toHaveProperty('durability');
-    });
-  });
 });
 
 // WORKER-CONTRACT L9.
@@ -2077,7 +2012,7 @@ describe('job.claim — what a held job says it was done with', () => {
 
   beforeEach(() => {
     h = fakeBus();
-    h.record.commit = 'acknowledged';
+    h.record.otherwise = 'acknowledged';
   });
 
   /** Hold a `mark` job: a completion is its verb's, so the verb is narrowed here. */
@@ -2181,16 +2116,15 @@ describe('job.claim — what a held job says it was done with', () => {
     subscription.unsubscribe();
   });
 
-  it('is no part of the question a commit asks when nobody acknowledged it', async () => {
-    h.record.commit = 'unanswered';
-    h.record.question = 'there';
-    const { job, subscription } = await holdingMark(QUICK_COMMIT);
+  it('is said by each sending of a commit that is sent again', async () => {
+    h.record.next = [NOBODY_CONNECTED];
+    const { job, subscription } = await holdingMark(AGAIN_SOON);
 
     await job.commit(resourceId('res-1'), [annotation('ann-1')], MODEL);
 
     expect(h.doneWith()).toEqual([
       ['mark:commit', MODEL],
-      ['browse:annotation-requested', 'none'],
+      ['mark:commit', MODEL],
     ]);
 
     subscription.unsubscribe();
@@ -2863,52 +2797,57 @@ describe('job.claim — each job has a trace of its own', () => {
 
   /** What the held job sent, by channel and the `traceparent` it was sent in. */
   const sentByJob = () =>
-    [...h.said(), ...h.commits(), ...h.questions()].map(
-      ({ channel, trace }) => ({ channel, trace }),
-    );
+    [...h.said(), ...h.commits()].map(({ channel, trace }) => ({
+      channel,
+      trace,
+    }));
 
-  it("sends a held job's message, its commit and the question an unacknowledged commit asks in the job's trace, from code in a span of another trace", async () => {
+  it("sends a held job's message, and each sending of its commit, in the job's trace, from code in a span of another trace", async () => {
     const { job, subscription } = await holding(
       h,
       'j1',
       {},
       HIGHLIGHTING,
-      QUICK_COMMIT,
+      AGAIN_SOON,
     );
+    h.record.next = [NOBODY_CONNECTED];
+    h.record.otherwise = 'acknowledged';
 
     await inTrace(trace(7), async () => {
       await job.start();
-      expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+      expect(await committing(job)).toBeUndefined();
     });
 
     const own = job.trace.traceparent;
     expect(sentByJob()).toEqual([
       { channel: 'job:start', trace: own },
       { channel: 'mark:commit', trace: own },
-      { channel: 'browse:annotation-requested', trace: own },
+      { channel: 'mark:commit', trace: own },
     ]);
     subscription.unsubscribe();
   });
 
-  it("sends a held job's message, its commit and the question an unacknowledged commit asks in the span of the job's trace they are sent from", async () => {
+  it("sends a held job's message, and each sending of its commit, in the span of the job's trace they are sent from", async () => {
     const { job, subscription } = await holding(
       h,
       'j1',
       {},
       HIGHLIGHTING,
-      QUICK_COMMIT,
+      AGAIN_SOON,
     );
+    h.record.next = [NOBODY_CONNECTED];
+    h.record.otherwise = 'acknowledged';
     const workersForTheJob = `00-${traceIdOf(job.trace.traceparent)}-${'5'.repeat(16)}-01`;
 
     await inTrace(workersForTheJob, async () => {
       await job.start();
-      expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+      expect(await committing(job)).toBeUndefined();
     });
 
     expect(sentByJob()).toEqual([
       { channel: 'job:start', trace: workersForTheJob },
       { channel: 'mark:commit', trace: workersForTheJob },
-      { channel: 'browse:annotation-requested', trace: workersForTheJob },
+      { channel: 'mark:commit', trace: workersForTheJob },
     ]);
     subscription.unsubscribe();
   });
@@ -2986,28 +2925,22 @@ describe('job.claim — with no tracer installed, each job sends in a trace of i
     r.subscription.unsubscribe();
   });
 
-  it('sends a commit, and the question an unacknowledged commit asks, in the trace the job states', async () => {
+  it('sends each sending of a commit in the trace the job states', async () => {
     const h = fakeBus();
     const { job, subscription } = await holding(
       h,
       'j1',
       {},
       HIGHLIGHTING,
-      QUICK_COMMIT,
+      AGAIN_SOON,
     );
+    h.record.next = [NOBODY_CONNECTED];
+    h.record.otherwise = 'acknowledged';
 
-    expect(await commitObserving(h, job, 'probe-confirmed')).toBeUndefined();
+    expect(await committing(job)).toBeUndefined();
 
-    const trace = job.trace.traceparent;
-    expect(
-      [...h.commits(), ...h.questions()].map(({ channel, trace }) => ({
-        channel,
-        trace,
-      })),
-    ).toEqual([
-      { channel: 'mark:commit', trace },
-      { channel: 'browse:annotation-requested', trace },
-    ]);
+    const own = job.trace.traceparent;
+    expect(h.commits().map(({ trace }) => trace)).toEqual([own, own]);
     subscription.unsubscribe();
   });
 });

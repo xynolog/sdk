@@ -163,7 +163,8 @@ const follow: RetryRule = {
     'a failure that may pass is asked again at the next poll: a reply that did not come in ' +
     'time, an answering service not yet connected, a limit, a gateway that could not be ' +
     'reached. Any other ends the follower with its code, never the job: asking again cannot ' +
-    'mend it, and a follower that asked forever would never say so.',
+    'mend it, and a follower that asked forever would never say so. A held job asks the same ' +
+    'of each sending of a commit, and sends the batch again.',
   retryable: ({ code }) => SETS.follow.codes.some((asked) => asked === code),
 };
 
