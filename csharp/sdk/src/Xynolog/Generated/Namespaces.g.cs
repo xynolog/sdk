@@ -6,9 +6,9 @@ namespace Xynolog.Namespaces;
 
 public interface IFrameNamespace
 {
-    public global::System.Threading.Tasks.Task AddEntityTypeAsync(string type, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task AddEntityTypesAsync(global::System.Collections.Generic.IReadOnlyList<string> types, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task AddTagSchemaAsync(global::Xynolog.Types.TagSchema schema, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task AddEntityTypeAsync(string type, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task AddEntityTypesAsync(global::System.Collections.Generic.IReadOnlyList<string> types, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task AddTagSchemaAsync(global::Xynolog.Types.TagSchema schema, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
 }
 
 public interface IBrowseNamespace
@@ -37,11 +37,11 @@ public interface IBrowseNamespace
 
 public interface IMarkNamespace
 {
-    public global::System.Threading.Tasks.Task<global::Xynolog.Types.MarkCreateOkResponse> AnnotationAsync(global::Xynolog.Types.CreateAnnotationRequest input, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task DeleteAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task ArchiveAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task UnarchiveAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Threading.CancellationToken cancellation = default);
-    public global::System.Threading.Tasks.Task UpdateEntityTypesAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<string> current, global::System.Collections.Generic.IReadOnlyList<string> updated, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task<global::Xynolog.Types.MarkCreateOkResponse> AnnotationAsync(global::Xynolog.Types.CreateAnnotationRequest input, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task DeleteAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task ArchiveAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task UnarchiveAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task UpdateEntityTypesAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::System.Collections.Generic.IReadOnlyList<string> current, global::System.Collections.Generic.IReadOnlyList<string> updated, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
     public global::Xynolog.Delegation<global::Xynolog.Types.MarkJobCompleteCommand> Delegate(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Types.MarkJobParams params_);
     public void Request(global::Xynolog.Identifiers.ResourceId source, global::Xynolog.Types.AnnotationSelector selector, global::Xynolog.Types.Motivation motivation);
     public void Submit(global::Xynolog.Types.MarkSubmitEvent input);
@@ -50,7 +50,7 @@ public interface IMarkNamespace
 
 public interface IBindNamespace
 {
-    public global::System.Threading.Tasks.Task BodyAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.BindBodyOperation> operations, global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Threading.Tasks.Task BodyAsync(global::Xynolog.Identifiers.ResourceId resourceId, global::Xynolog.Identifiers.AnnotationId annotationId, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.BindBodyOperation> operations, global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? instrument = null, global::System.Threading.CancellationToken cancellation = default);
     public void Initiate(global::Xynolog.Types.BindInitiateCommand input);
     public void ReportBodyError(global::Xynolog.Types.ResourceErrorEvent input);
 }

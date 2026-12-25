@@ -185,6 +185,14 @@ in C# because the contextual keyword is spelled `yield`.
 Frame mutations await their replies. A batch of entity types sends each mutation
 after the preceding one settles.
 
+The calls of `Frame`, `Mark` and `Bind` that record something take an optional
+`instrument`, before their cancellation token: what it was done with, such as a model, a
+text extractor, an application or a pen, each an `Instrument` with a `Name`, and maybe a
+`Provider`, a `Version` and `Settings`. It is your own word, which the knowledge base
+records beside who acted, and never checks. Each call says its own, and none is kept for
+the next. Who acted is never sent: the knowledge base names them, a person or software
+alike, from the account that made the call.
+
 ## Delegation
 
 `client.Mark.Delegate(resourceId, parameters)` follows an annotation job, and
@@ -309,6 +317,15 @@ Use its `Trace` as the parent of the job's activity. The example awaits
 `StopAsync` before closing the client so the worker can report any job it
 still holds.
 
+A worker says what it did a job with, as the `instrument` of each call that takes one.
+The example states its model, and who provides it, as it starts the job, and hands your
+handler the same `instrument` for each `CommitAsync`, for the upload of what a yield job
+made, for `CompleteAsync`, and for `FailAsync` when its own work failed. Each message
+carries what its call was given, and the job keeps none for the next. A failure the SDK
+sends of itself, as when the worker stops while it holds a job, carries none. The worker
+says nothing else about itself: the knowledge base names it, from the account it signed
+in with.
+
 ```csharp
 using System;
 using System.Collections.Generic;
@@ -325,10 +342,12 @@ using Xynolog.Types;
 public static class RunWorker
 {
     public static async Task RunAsync(HttpEndpoint endpoint, ServiceToken service,
-        IReadOnlyList<JobFilter> filters, Func<IHeldJob, CancellationToken, Task> settle,
+        IReadOnlyList<JobFilter> filters, string model, string provider,
+        Func<IHeldJob, IReadOnlyList<Instrument>, CancellationToken, Task> settle,
         bool commitsAnnotations = false, HttpClient? http = null,
         CancellationToken cancellation = default)
     {
+        IReadOnlyList<Instrument> instrument = [new Instrument { Name = model, Provider = provider }];
         var timing = new TransportTiming();
         using var agent = new AgentToken(endpoint, service, timing, http);
         await agent.SignInAsync(cancellation);
@@ -348,8 +367,8 @@ public static class RunWorker
                 using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellation, job.Cancelled);
                 try
                 {
-                    await job.StartAsync(running.Token);
-                    await settle(job, running.Token);
+                    await job.StartAsync(instrument, running.Token);
+                    await settle(job, instrument, running.Token);
                     if (!job.Settled) throw new InvalidOperationException("The worker must settle its job.");
                 }
                 catch (OperationCanceledException) when (job.Cancelled.IsCancellationRequested && !cancellation.IsCancellationRequested)
@@ -413,6 +432,9 @@ or recorded: a refused file leaves no resource without it, and where a stop fall
 files, the same upload sent again adds the file, unless another has taken its place since. It reports their bytes as one
 count, with a length only where every source states one.
 
+What a file was made with is the `Instrument` of its own request: `PutBinaryRequest`'s is the display's, and each
+`PutRepresentationRequest`'s is that file's alone. `CreateFromTokenOptions`' is what a clone was made with.
+
 `Yield.CreateFromTokenAsync` reads the source first and uploads the copy in a
 format that can be authored, using plain text for other formats.
 
@@ -442,7 +464,10 @@ plain text, or PDF anchored text. Spans count Unicode code points. `Reconcile` g
 `ReconciledSpan`, one case for each way the quote was found, and only a fuzzy match names
 its `MatchQuality`. `OfSpan` takes that span as it is, or a `TextSpan` found another way.
 The builders derive the same ID when they are given the same resource, motivation, span,
-and body. They stamp `created` from the `TimeProvider` they are given.
+and body. They stamp `created` from the `TimeProvider` they are given. They set no
+`Creator`, `Generator`, `WasAttributedTo` or `Instrument`: the knowledge base sets those,
+from the account that commits the annotation and the `instrument` of the commit, and
+refuses an annotation that arrives with any of them.
 
 ## Testing a composition
 

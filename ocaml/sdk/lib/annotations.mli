@@ -36,7 +36,6 @@ val annotation_of_resource :
   created:string ->
   resource:Identifiers.Resource_id.t ->
   motivation:Enums.Motivation.t ->
-  ?generator:Yojson.Safe.t ->
   ?body:Yojson.Safe.t ->
   unit ->
   ([ `Annotation ] Models.t, Models.decode_error) result
@@ -45,7 +44,6 @@ val annotation_of_span :
   created:string ->
   resource:Identifiers.Resource_id.t ->
   motivation:Enums.Motivation.t ->
-  generator:Yojson.Safe.t ->
   ?body:Yojson.Safe.t ->
   spanned ->
   Records.Text_span.t ->

@@ -92,6 +92,8 @@ Pass the credential session, Eio switch, clock, and gateway HTTP adapter to `Cli
 
 The client's eight verb namespaces are `Client.Yield`, `Client.Mark`, `Client.Bind` and `Client.Frame` for writes, `Client.Browse`, `Client.Match` and `Client.Gather` for reads, and `Client.Beckon` for attention. `Client.Job`, `Client.Auth` and `Client.System` hold the rest of the [client surface](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml). Each namespace is the module type of `Namespace_types`, generated from that surface: a method takes the client and then its parameters, an id as its `Identifiers` type and a record as its `Records` type, and gives what the surface says it returns in `(_, Request_failure.t) result`.
 
+The calls of `Client.Frame`, `Client.Mark` and `Client.Bind` that record something take an `?instrument`: what it was done with, such as a model, a text extractor, an application or a pen, each a `Records.Instrument.t` with a `name`, and maybe a `provider`, a `version` and `settings`. An upload states one for each of its files, in that file's own request, and `Client.Yield.create_from_token` one in its options: there each is a model, which `Records.Instrument.to_model` makes. It is your own word, which the knowledge base records beside who acted, and never checks. Each call says its own, and none is kept for the next. Who acted is never sent: the knowledge base names them, a person or software alike, from the account that made the call.
+
 ## Live queries
 
 Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`, typed by the value it holds. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.5/ocaml/sdk/examples/builder.ml) reads and watches a resource.
@@ -105,5 +107,14 @@ Use `Client.Mark.delegate` or `Client.Yield.delegate` with the client. The clien
 ## Run a worker
 
 Use `Client.Job.claim` with a `Records.Claim_options.t` and `Claims.next` to take a job, then use `Worker` to start it, report progress, checkpoint, and settle it. A claimed job whose params are not its job type's is failed at once and never handed out, and `Claims.next` claims again. Include `Claims.job_claim_channels` in the client's subscription and add `Claims.job_commit_channels` for annotation commits. `Claims.refused` and `Claims.stalled` say each claim refused and each held job that stalls: the first reader of each is first given the latest said before it came, in order, and a reader who comes after `Claims.stop` hears only the end.
+
+A worker says what it does a job with, as the `~instrument` of `Worker.start`, of each `Worker.commit`, of `Worker.Mark.complete` or `Worker.Yield.complete`, and of `Worker.fail` when its own work failed. One that runs a model states it, and who provides it:
+
+```ocaml
+let instrument : Records.Instrument.t list =
+  [ { name = model; provider = Some provider; version = None; settings = None } ]
+```
+
+It states the same on the upload of what a `yield` job made. Each message carries what its call was given, and the job keeps none for the next. A failure the SDK sends of itself, for params that are not the job type's or when the worker stops while it holds a job, carries none. The worker says nothing else about itself: the knowledge base names it, from the account it signed in as, and refuses an annotation that states a `creator`, a `generator`, a `wasAttributedTo` or an `instrument` of its own.
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

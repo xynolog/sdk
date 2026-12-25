@@ -8,18 +8,20 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data CreateFromTokenOptions = CreateFromTokenOptions
   { createFromTokenOptionsToken :: Text,
     createFromTokenOptionsName :: Text,
     createFromTokenOptionsContent :: Text,
+    createFromTokenOptionsInstrument :: Maybe [Instrument],
     createFromTokenOptionsArchiveOriginal :: Maybe Bool
   }
   deriving (Eq, Show)
 
-instance FromJSON CreateFromTokenOptions where parseJSON = checked "CreateFromTokenOptions" $ withObject "CreateFromTokenOptions" (\fields -> CreateFromTokenOptions <$> (fields .: "token") <*> (fields .: "name") <*> (fields .: "content") <*> optional fields "archiveOriginal")
+instance FromJSON CreateFromTokenOptions where parseJSON = checked "CreateFromTokenOptions" $ withObject "CreateFromTokenOptions" (\fields -> CreateFromTokenOptions <$> (fields .: "token") <*> (fields .: "name") <*> (fields .: "content") <*> optional fields "instrument" <*> optional fields "archiveOriginal")
 
-instance ToJSON CreateFromTokenOptions where toJSON value = Object (KM.fromList (concat [[("token", toJSON (createFromTokenOptionsToken value))], [("name", toJSON (createFromTokenOptionsName value))], [("content", toJSON (createFromTokenOptionsContent value))], optionalPair "archiveOriginal" (createFromTokenOptionsArchiveOriginal value)]))
+instance ToJSON CreateFromTokenOptions where toJSON value = Object (KM.fromList (concat [[("token", toJSON (createFromTokenOptionsToken value))], [("name", toJSON (createFromTokenOptionsName value))], [("content", toJSON (createFromTokenOptionsContent value))], optionalPair "instrument" (createFromTokenOptionsInstrument value), optionalPair "archiveOriginal" (createFromTokenOptionsArchiveOriginal value)]))
 
 instance Held CreateFromTokenOptions where heldAs _ = Component "CreateFromTokenOptions"

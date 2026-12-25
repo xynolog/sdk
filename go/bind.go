@@ -16,9 +16,10 @@ type bindNamespace struct {
 
 // Body applies operations to an annotation's body: adding, removing or
 // replacing what it links to. It returns when the knowledge base says the
-// body is recorded.
-func (n *bindNamespace) Body(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId, operations []api.BindBodyOperation) error {
-	_, err := Request(ctx, n.links.wire, bus.BindUpdateBody, api.BindUpdateBodyCommand{AnnotationId: annotationID, ResourceId: resourceID, Operations: operations})
+// body is recorded. instrument, what its caller did it with, is sent as it is
+// given, and nil is none stated.
+func (n *bindNamespace) Body(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId, operations []api.BindBodyOperation, instrument *[]api.Instrument) error {
+	_, err := Request(ctx, n.links.wire, bus.BindUpdateBody, api.BindUpdateBodyCommand{AnnotationId: annotationID, ResourceId: resourceID, Operations: operations, Instrument: instrument})
 	return err
 }
 

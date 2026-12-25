@@ -40,6 +40,14 @@
 //! weakest of what its commits observed and states it when it settles, so a
 //! worker says neither which job a batch is for nor how its commits went.
 //!
+//! A HELD JOB SAYS WHAT EACH CALL WAS GIVEN, AND KEEPS NONE OF IT
+//! (WORKER-CONTRACT L9). `start`, `commit`, `complete` and `fail` each take
+//! an `instrument`, what the worker did its work with, and send it in their
+//! own message: one given `None` sends none, whatever the call before it was
+//! given. A failure the SDK sends on its own carries none. Who did the work
+//! a worker never says: the knowledge base takes it from the account the
+//! worker acts as.
+//!
 //! The claiming runs on a task of its own, begun when the claims are first
 //! read. So a cancellation reaches the held job, a stall is looked for, and
 //! every announcement is stamped, while whoever holds the job is busy with
@@ -81,12 +89,12 @@ use crate::transport::{Events, Transport};
 use crate::types::{
     Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
     DurabilityEvidence, Engine, FailureClass, GatheredContextFocus, GenerationJobParams,
-    HeldJobRecord, HeldJobStall, JobCancelCommand, JobCancelRequest, JobCheckpointCommand,
-    JobClaimCommand, JobCompleteCommand, JobFailCommand, JobFailure, JobFilter, JobId, JobMetadata,
-    JobParams, JobProgress, JobReached, JobReportProgressCommand, JobRunning, JobStartCommand,
-    JobType, MarkCommitCommand, MarkJobCompleteCommand, MarkJobParams, MarkJobResult, ResourceId,
-    Schema, TraceCarrier, UnitCursor, WorkerActiveJob, WorkerEngineHealth, WorkerVitals,
-    YieldJobCompleteCommand, YieldJobResult,
+    HeldJobRecord, HeldJobStall, Instrument, JobCancelCommand, JobCancelRequest,
+    JobCheckpointCommand, JobClaimCommand, JobCompleteCommand, JobFailCommand, JobFailure,
+    JobFilter, JobId, JobMetadata, JobParams, JobProgress, JobReached, JobReportProgressCommand,
+    JobRunning, JobStartCommand, JobType, MarkCommitCommand, MarkJobCompleteCommand, MarkJobParams,
+    MarkJobResult, ResourceId, Schema, TraceCarrier, UnitCursor, WorkerActiveJob,
+    WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand, YieldJobResult,
 };
 use crate::types::{ConnectionState, Envelope};
 use serde::{Deserialize, Serialize};
@@ -218,9 +226,15 @@ impl Holding {
         *locked(&self.durability)
     }
 
-    fn fail(&self, error: &str, failure: JobFailure) -> JobFailCommand {
+    fn fail(
+        &self,
+        error: &str,
+        failure: JobFailure,
+        instrument: Option<Vec<Instrument>>,
+    ) -> JobFailCommand {
         let will_retry = will_retry_after(&self.budget, failure.failure_class);
         JobFailCommand {
+            instrument,
             attempt: Some(self.attempt),
             annotation_id: self.annotation_id.clone(),
             completed_units: failure.completed_units,
@@ -374,7 +388,7 @@ impl Inner {
         if holding.settled.swap(true, Ordering::SeqCst) {
             return;
         }
-        let failed = holding.fail(error, JobFailure::default());
+        let failed = holding.fail(error, JobFailure::default(), None);
         // In the job's trace, whoever stopped or dropped it (T1).
         let sending = self.wire.emit::<JobFail>(&failed, Envelope::default());
         let _ = continuing(Some(&holding.trace), sending).await;
@@ -604,7 +618,7 @@ impl<V> Held<V> {
     }
 
     /// `job:start`: the job's first message, said once.
-    pub async fn start(&self) -> Result<(), XynologError> {
+    pub async fn start(&self, instrument: Option<Vec<Instrument>>) -> Result<(), XynologError> {
         self.core.unsettled(JobStart::NAME)?;
         if self.core.begun.swap(true, Ordering::SeqCst) {
             return Err(here(format!(
@@ -614,6 +628,7 @@ impl<V> Held<V> {
         }
         let holding = &self.core.holding;
         let started = JobStartCommand {
+            instrument,
             annotation_id: holding.annotation_id.clone(),
             attempt: Some(holding.attempt),
             ..JobStartCommand::new(
@@ -697,8 +712,9 @@ impl<V> Held<V> {
         Ok(())
     }
 
-    /// `mark:commit` for this job: a batch of annotations on `resource_id`.
-    /// It returns `Ok` once the batch is established.
+    /// `mark:commit` for this job: a batch of annotations on `resource_id`,
+    /// each recorded with `instrument`. It returns `Ok` once the batch is
+    /// established.
     ///
     /// It sends the batch to the record and WAITS for the record to say it
     /// has it. The gateway taking the message says nothing of the record: a
@@ -722,6 +738,7 @@ impl<V> Held<V> {
         &self,
         resource_id: &ResourceId,
         annotations: Vec<Annotation>,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<(), XynologError> {
         self.core.unsettled(MarkCommit::NAME)?;
         // A batch of no annotations is no commit: there is nothing to establish.
@@ -730,6 +747,7 @@ impl<V> Held<V> {
         };
         let (inner, holding) = (&self.core.inner, &self.core.holding);
         let batch = MarkCommitCommand {
+            instrument,
             job_id: Some(holding.record.job_id.clone()),
             ..MarkCommitCommand::new(resource_id.clone(), annotations)
         };
@@ -767,8 +785,9 @@ impl<V> Held<V> {
         self,
         error: impl Into<String>,
         failure: JobFailure,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<(), XynologError> {
-        let failed = self.core.holding.fail(&error.into(), failure);
+        let failed = self.core.holding.fail(&error.into(), failure, instrument);
         self.core.settle::<JobFail>(failed, false).await
     }
 
@@ -798,9 +817,14 @@ impl<V> Held<V> {
 impl Held<MarkJobParams> {
     /// Settle: `job:complete`, with what a `mark` job reports, and how its
     /// commits were established.
-    pub async fn complete(self, result: MarkJobResult) -> Result<(), XynologError> {
+    pub async fn complete(
+        self,
+        result: MarkJobResult,
+        instrument: Option<Vec<Instrument>>,
+    ) -> Result<(), XynologError> {
         let holding = &self.core.holding;
         let completed = MarkJobCompleteCommand {
+            instrument,
             attempt: Some(holding.attempt),
             result: Some(result),
             durability: holding.observed(),
@@ -818,9 +842,14 @@ impl Held<MarkJobParams> {
 impl Held<GenerationJobParams> {
     /// Settle: `job:complete`, with what a `yield` job reports, and how its
     /// commits were established.
-    pub async fn complete(self, result: YieldJobResult) -> Result<(), XynologError> {
+    pub async fn complete(
+        self,
+        result: YieldJobResult,
+        instrument: Option<Vec<Instrument>>,
+    ) -> Result<(), XynologError> {
         let holding = &self.core.holding;
         let completed = YieldJobCompleteCommand {
+            instrument,
             attempt: Some(holding.attempt),
             annotation_id: holding.annotation_id.clone(),
             result: Some(result),
@@ -887,8 +916,8 @@ impl HeldJob {
         either!(self, job => job.cancelled())
     }
 
-    pub async fn start(&self) -> Result<(), XynologError> {
-        either!(self, job => job.start().await)
+    pub async fn start(&self, instrument: Option<Vec<Instrument>>) -> Result<(), XynologError> {
+        either!(self, job => job.start(instrument).await)
     }
 
     pub async fn progress(&self, progress: JobProgress) -> Result<(), XynologError> {
@@ -906,16 +935,18 @@ impl HeldJob {
         &self,
         resource_id: &ResourceId,
         annotations: Vec<Annotation>,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<(), XynologError> {
-        either!(self, job => job.commit(resource_id, annotations).await)
+        either!(self, job => job.commit(resource_id, annotations, instrument).await)
     }
 
     pub async fn fail(
         self,
         error: impl Into<String>,
         failure: JobFailure,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<(), XynologError> {
-        either!(self, job => job.fail(error, failure).await)
+        either!(self, job => job.fail(error, failure, instrument).await)
     }
 
     pub async fn cancel(self, reached: Option<JobReached>) -> Result<(), XynologError> {

@@ -180,6 +180,7 @@ actor WorkerDriver {
 
   func run(_ op: String, args: [String: JSONValue]) async throws -> JSONValue {
     let traceparent = try args.optionalText("continuing")
+    let instrument = try args.optional("instrument", as: [Instrument].self)
     switch op {
     case "open": try await open(args)
     case "close":
@@ -194,7 +195,8 @@ actor WorkerDriver {
       guard let transport else { throw Misuse(description: "The worker is closed") }
       let resource = try ResourceId(args.text("resource"))
       scopes.append(await transport.subscribeToResource(resource))
-    case "start": try await working(continuing: traceparent) { try await $0.start() }
+    case "start":
+      try await working(continuing: traceparent) { try await $0.start(instrument: instrument) }
     case "progress":
       let progress = JobProgress(
         percentage: try args.decoded("percentage", as: Double.self),
@@ -209,14 +211,17 @@ actor WorkerDriver {
       let resourceId = try ResourceId(args.text("resourceId"))
       let annotations = try args.decoded("annotations", as: [Annotation].self)
       try await working(continuing: traceparent) {
-        try await $0.commit(resourceId: resourceId, annotations: annotations)
+        try await $0.commit(
+          resourceId: resourceId, annotations: annotations, instrument: instrument)
       }
     case "complete":
       try await settling(continuing: traceparent) { job in
         if let mark = job as? any HeldMarkJob {
-          try await mark.complete(args.decoded("result", as: MarkJobResult.self))
+          try await mark.complete(
+            args.decoded("result", as: MarkJobResult.self), instrument: instrument)
         } else if let yield = job as? any HeldYieldJob {
-          try await yield.complete(args.decoded("result", as: YieldJobResult.self))
+          try await yield.complete(
+            args.decoded("result", as: YieldJobResult.self), instrument: instrument)
         } else {
           throw Misuse(description: "The held job has no supported verb")
         }
@@ -227,7 +232,9 @@ actor WorkerDriver {
         completedUnits: try args.optional("completedUnits", as: [String].self),
         unitCursors: try args.optional("unitCursors", as: [String: UnitCursor].self),
         failureClass: try args.optional("failureClass", as: FailureClass.self))
-      try await settling(continuing: traceparent) { try await $0.fail(message, failure: failure) }
+      try await settling(continuing: traceparent) {
+        try await $0.fail(message, failure: failure, instrument: instrument)
+      }
     case "cancel":
       let reached = JobReached(
         completedUnits: try args.optional("completedUnits", as: [String].self),

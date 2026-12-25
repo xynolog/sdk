@@ -39,6 +39,17 @@ let model descriptor value =
   | Ok value -> value
   | Error _ -> raise (Misuse "invalid argument")
 
+(* What an operation says it does something with, where it says so. *)
+let instrument =
+  optional
+    (fun used ->
+      List.map
+        (fun thing ->
+          Xynolog.Records.Instrument.of_model
+            (model Xynolog.Models.instrument thing))
+        (J.to_list used))
+    "instrument"
+
 let write stdout line =
   Eio.Flow.copy_string (Yojson.Raw.to_string (Line.to_json line) ^ "\n") stdout
 
@@ -829,7 +840,8 @@ let run mode env =
                  (Xynolog.Claims.vitals claims))
         | None -> raise (Misuse "no claims"))
     | "start" when mode = Worker ->
-        working input W.start;
+        let instrument = instrument input in
+        working input (fun job -> W.start job ?instrument ());
         done_
     | "progress" when mode = Worker ->
         let progress =
@@ -850,23 +862,26 @@ let run mode env =
         let client = get_client () in
         let resource = resource_of_name (string "resourceId" input) in
         let annotations = J.to_list (field "annotations" input) in
+        let instrument = instrument input in
         match
           working input (fun job ->
               W.commit job client.subscription
                 ~correlation_id:(fun () -> uuid env)
-                ?timeout_ms:!commit_timeout ~resource ~annotations ())
+                ?timeout_ms:!commit_timeout ?instrument ~resource ~annotations
+                ())
         with
         | Ok () -> done_
         | Error failure -> failed (request_failed failure))
     | "complete" when mode = Worker ->
         let result = field "result" input in
+        let instrument = instrument input in
         settle input (fun job ->
             match W.job_type job with
             | Mark ->
-                W.Mark.complete job
+                W.Mark.complete job ?instrument
                   (model Xynolog.Models.mark_job_result result)
             | Yield ->
-                W.Yield.complete job
+                W.Yield.complete job ?instrument
                   (model Xynolog.Models.yield_job_result result));
         done_
     | "cancel" when mode = Worker ->
@@ -875,8 +890,9 @@ let run mode env =
         done_
     | "fail" when mode = Worker ->
         let failure = record Xynolog.Records.Job_failure.of_json input in
+        let instrument = instrument input in
         settle input (fun job ->
-            W.fail job ~failure ~error:(string "error" input));
+            W.fail job ~failure ?instrument ~error:(string "error" input));
         done_
     | "delete" when mode = Live -> (
         let annotation =

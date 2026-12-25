@@ -233,12 +233,13 @@ extension ProbeTransport: ContentTransport {
       if let further = request.representations {
         var sent: [JSONValue] = []
         for file in further {
-          sent.append(.object(payloadOf(file, bytes: try await everyByte(of: file.file))))
+          sent.append(.object(try payloadOf(file, bytes: await everyByte(of: file.file))))
         }
         payload["representations"] = .array(sent)
       }
       if let token = request.cloneToken { payload["cloneToken"] = .string(token) }
       if let archive = request.archiveOriginal { payload["archiveOriginal"] = .bool(archive) }
+      if let instrument = request.instrument { payload["instrument"] = try encoded(instrument) }
       recordContent("putBinary", payload)
       return try CreateResourceResponse(resourceId: ResourceId("uploaded"))
     }
@@ -248,7 +249,7 @@ extension ProbeTransport: ContentTransport {
   > {
     upload { [self] in
       let bytes = try await everyByte(of: request.file)
-      var payload = payloadOf(request, bytes: bytes)
+      var payload = try payloadOf(request, bytes: bytes)
       payload["resourceId"] = .string(resource.value)
       recordContent("putRepresentation", payload)
       return AddRepresentationResponse(
@@ -260,15 +261,22 @@ extension ProbeTransport: ContentTransport {
     }
   }
   /// What a call records of a file added beside a display, whose bytes are `bytes`.
-  private func payloadOf(_ request: PutRepresentationRequest, bytes: Data) -> [String: JSONValue] {
+  private func payloadOf(_ request: PutRepresentationRequest, bytes: Data) throws
+    -> [String: JSONValue]
+  {
     var payload: [String: JSONValue] = [
       "content": .string(String(decoding: bytes, as: UTF8.self)),
       "format": .string(request.format), "rel": .string(request.rel.rawValue),
       "storageUri": .string(request.storageUri),
     ]
     if let language = request.language { payload["language"] = .string(language) }
+    if let instrument = request.instrument { payload["instrument"] = try encoded(instrument) }
     return payload
   }
+}
+/// The instrument a surface case's `args`, or its `data`, states, nil when it states none.
+private func instrument(in stated: [String: JSONValue]) throws -> [Instrument]? {
+  try stated["instrument"].map { try decoded([Instrument].self, $0) }
 }
 /// The file a surface case's `data` states, its bytes the text of its `file`.
 private func addedFile(_ data: [String: JSONValue]) throws -> PutRepresentationRequest {
@@ -276,7 +284,8 @@ private func addedFile(_ data: [String: JSONValue]) throws -> PutRepresentationR
     file: byteSourceOf(Data(required(data, "file").text.utf8)),
     format: required(data, "format").text,
     rel: decoded(AddedRepresentationRole.self, required(data, "rel")),
-    storageUri: required(data, "storageUri").text, language: data["language"]?.text)
+    storageUri: required(data, "storageUri").text, language: data["language"]?.text,
+    instrument: instrument(in: data))
 }
 private let callsByName:
   [String: @Sendable (XynologClient, [String: JSONValue]) async throws -> JSONValue?] = [
@@ -366,7 +375,8 @@ private let callsByName:
           name: required(data, "name").text,
           file: byteSourceOf(Data(required(data, "file").text.utf8)),
           format: required(data, "format").text, storageUri: required(data, "storageUri").text,
-          representations: data["representations"]?.array.map { try addedFile($0.object) }))
+          representations: data["representations"]?.array.map { try addedFile($0.object) },
+          instrument: instrument(in: data)))
       return try await encoded(upload.completed())
     },
     "yield.representation": { client, args in
@@ -416,27 +426,33 @@ private let callsByName:
     },
     "mark.annotation": { client, args in
       try await encoded(
-        client.mark.annotation(decoded(CreateAnnotationRequest.self, required(args, "input"))))
+        client.mark.annotation(
+          decoded(CreateAnnotationRequest.self, required(args, "input")),
+          instrument: instrument(in: args)))
     },
     "mark.delete": { client, args in
       try await client.mark.delete(
         resourceId: decoded(ResourceId.self, required(args, "resourceId")),
-        annotationId: decoded(AnnotationId.self, required(args, "annotationId")))
+        annotationId: decoded(AnnotationId.self, required(args, "annotationId")),
+        instrument: instrument(in: args))
       return nil
     },
     "mark.archive": { client, args in
-      try await client.mark.archive(decoded(ResourceId.self, required(args, "resourceId")))
+      try await client.mark.archive(
+        decoded(ResourceId.self, required(args, "resourceId")), instrument: instrument(in: args))
       return nil
     },
     "mark.unarchive": { client, args in
-      try await client.mark.unarchive(decoded(ResourceId.self, required(args, "resourceId")))
+      try await client.mark.unarchive(
+        decoded(ResourceId.self, required(args, "resourceId")), instrument: instrument(in: args))
       return nil
     },
     "mark.updateEntityTypes": { client, args in
       try await client.mark.updateEntityTypes(
         resourceId: decoded(ResourceId.self, required(args, "resourceId")),
         current: decoded([String].self, required(args, "current")),
-        updated: decoded([String].self, required(args, "updated")))
+        updated: decoded([String].self, required(args, "updated")),
+        instrument: instrument(in: args))
       return nil
     },
     "mark.request": { client, args in
@@ -531,22 +547,26 @@ private let callsByName:
       return nil
     },
     "frame.addEntityType": { client, args in
-      try await client.frame.addEntityType(required(args, "type").text)
+      try await client.frame.addEntityType(
+        required(args, "type").text, instrument: instrument(in: args))
       return nil
     },
     "frame.addEntityTypes": { client, args in
-      try await client.frame.addEntityTypes(decoded([String].self, required(args, "types")))
+      try await client.frame.addEntityTypes(
+        decoded([String].self, required(args, "types")), instrument: instrument(in: args))
       return nil
     },
     "frame.addTagSchema": { client, args in
-      try await client.frame.addTagSchema(decoded(TagSchema.self, required(args, "schema")))
+      try await client.frame.addTagSchema(
+        decoded(TagSchema.self, required(args, "schema")), instrument: instrument(in: args))
       return nil
     },
     "bind.body": { client, args in
       try await client.bind.body(
         resourceId: decoded(ResourceId.self, required(args, "resourceId")),
         annotationId: decoded(AnnotationId.self, required(args, "annotationId")),
-        operations: decoded([BindBodyOperation].self, required(args, "operations")))
+        operations: decoded([BindBodyOperation].self, required(args, "operations")),
+        instrument: instrument(in: args))
       return nil
     },
     "bind.initiate": { client, args in
@@ -686,6 +706,34 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
       }
     }
   }
+}
+
+// The gateway refuses an instrument of no things in its own words, so every call that takes one
+// sends an empty list as it was given, and not as none.
+@Test func everyCallThatTakesAnInstrumentSendsAnEmptyOneAsItIsGiven() async throws {
+  let table = try ProtocolData.clientSurface(Checkout.tree)
+  let fixtures = try encoded(table.fixtures).object
+  var called = 0
+  for namespace in table.namespaces {
+    for row in namespace.methods {
+      let key = namespace.namespace + "." + row.method
+      for value in row.cases {
+        var args = try expanded(value.args, fixtures: fixtures).object
+        guard args["instrument"] != nil else { continue }
+        args["instrument"] = .array([])
+        let probe = ProbeTransport(channels: bridgedChannels)
+        surfaceReplies(probe, cloneAnswer: nil)
+        let client = try await XynologClient(transport: probe, timing: ClientTiming())
+        defer { client.dispose() }
+        let invoke = try #require(callsByName[key])
+        _ = try await invoke(client, args)
+        #expect(!probe.calls.isEmpty, "\(key)")
+        #expect(probe.calls.allSatisfy { $0.payload["instrument"] == .array([]) }, "\(key)")
+        called += 1
+      }
+    }
+  }
+  #expect(called > 0, "the surface states no call with an instrument")
 }
 
 @Test func typedWirePreservesEnvelopeRefusesBadPayloadsAndKeepsReading() async throws {

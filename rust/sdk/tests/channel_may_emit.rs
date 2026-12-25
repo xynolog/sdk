@@ -1,8 +1,9 @@
 //! Who may emit each channel through the gateway's `POST /bus/emit`, against
 //! protocol/specs/src/bus/registry.json's `mayEmit`: each channel's attributes
 //! say the member of `mayEmit` that names it; for an operation's result and
-//! failure, the role `mayEmit.replies` names; and for an in-process channel,
-//! nobody (protocol/contract/RBAC.md § Who may emit a channel).
+//! failure that no role lists, the role `mayEmit.replies` names; and for an
+//! in-process channel, nobody (protocol/contract/RBAC.md § Who may emit a
+//! channel).
 
 mod protocol;
 
@@ -43,6 +44,13 @@ fn each_channels_attributes_say_who_may_emit_it_as_the_registry_does() {
     }
     for operation in &registry.operations {
         for reply in [&operation.result, &operation.failure] {
+            if stated
+                .roles
+                .iter()
+                .any(|listed| listed.channels.contains(reply))
+            {
+                continue;
+            }
             assert!(
                 matches!(may_emit(reply), MayEmit::Role(role) if role == stated.replies),
                 "{reply}: only a principal holding {} may answer a request",

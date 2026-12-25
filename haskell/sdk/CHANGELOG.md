@@ -59,6 +59,30 @@ the coming release's, and gathers its changes as they land.
   file added to a resource, such as
   `archivistMessagesHttpRepresentationPlaceTaken`, and for its refusal of new
   content sent to another place than the display's (protocol#277).
+- `Instrument` (protocol#279): one thing an act was done with, such as a model,
+  a text extractor, an application or a pen. It has an `instrumentName`, and may
+  have an `instrumentProvider`, an `instrumentVersion` and `instrumentSettings`:
+  numbers, texts, and true or false, each an `InstrumentSettingsValue`, under
+  names of the writer's choosing. It is the caller's own word, which the
+  knowledge base records beside who acted, and never checks. An `Annotation`, a
+  `ResourceDescriptor` and a `Representation` have the instrument of the act
+  that made them, such as `annotationInstrument`, and a `StoredEventResponse`
+  its own, `storedEventResponseInstrument`.
+- The calls that record something take a `Maybe [Instrument]`, last:
+  `Frame.addEntityType`, `Frame.addEntityTypes`, `Frame.addTagSchema`,
+  `Mark.annotation`, `Mark.delete`, `Mark.archive`, `Mark.unarchive`,
+  `Mark.updateEntityTypes` and `Bind.body`, and a held job's `Worker.start`,
+  `Worker.commit`, `Worker.complete` and `Worker.fail`. An upload states one as
+  `putBinaryRequestInstrument`, each further file its own as
+  `putRepresentationRequestInstrument`, and a clone as
+  `createFromTokenOptionsInstrument`. Each call says its own, and none is kept
+  for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and `upload` take an `instrument`, and so
+  does each of their `representations`. The worker conformance driver's `start`,
+  `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `Xynolog.ProtocolData`'s `BusRegistryTable` gains
+  `busRegistryTableInstrument`.
 
 ### Changed
 
@@ -93,8 +117,8 @@ the coming release's, and gathers its changes as they land.
   `ResourceOrigin`, where each held a `Text` that no released service wrote. A
   reader built on an SDK of 0.8.4 or earlier refuses a reply that holds one.
   `PutBinaryRequest`, `ResourceUploadMetadata`, `ResourceUpload`,
-  `YieldCreateCommand` and `ResourceCreatedPayload` gain the member, before
-  their generator, so a record of any of them built whole states it.
+  `YieldCreateCommand` and `ResourceCreatedPayload` gain the member, so a record
+  of any of them built whole states it.
 - **Breaking:** a job's status is the job as the queue holds it (protocol#268):
   `Job.status`, `Job.pollUntilComplete` and its callback give a `Job`, where
   they gave a `JobStatusResponse`, which is gone. Match it for the state it is
@@ -130,6 +154,42 @@ the coming release's, and gathers its changes as they land.
   no code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
   `DurabilityEvidenceProbeUnreachable`, as `peer-unavailable` still is: it says
   that no service is connected to answer.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `annotationOfSpan` and `annotationOfResource` take no generator, and
+  `PutBinaryRequest` and `YieldCreateCommand` have none. An annotation that
+  states an `annotationCreator`, an `annotationGenerator`, an
+  `annotationWasAttributedTo` or an `annotationInstrument` of its own is
+  refused. What a generator's `agentSoftwareProvider`, `agentSoftwareModel` and
+  `agentSoftwareParameters` said, an `Instrument` says in its
+  `instrumentProvider`, `instrumentName` and `instrumentSettings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `AgentSoftware` has no `agentSoftwareProvider`, `agentSoftwareModel` or
+  `agentSoftwareParameters`, and `AgentPerson` no `agentPersonNickname`,
+  `agentPersonEmail`, `agentPersonEmailSha1` or `agentPersonHomepage`; neither
+  has additional properties. `AgentOrganization` is gone. `agentSoftwareId` and
+  `agentPersonId` are required. The generator of an `Annotation`, a
+  `ResourceDescriptor` and a `ResourceCreatedPayload` is one `Agent`, never a
+  list, and a `ResourceClonedPayload` has one; both payloads always state the
+  generator, the creator and `wasAttributedTo`. This SDK refuses an agent that
+  has any other member, as a log written by an earlier release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `PrincipalProfile`, `SessionJoined` or
+  `SessionLeft`: `channelSchemas` names no schema for them, and the gateway
+  refuses an emit of one. A worker's account needs the role `xynolog-worker`
+  alone.
+- **Breaking:** each call that takes an instrument takes one argument more,
+  last: `Nothing` where there is none to state (protocol#279). A record built
+  whole states the instrument it gained, such as `putBinaryRequestInstrument`
+  and `markCommitCommandInstrument`, and one built by position shifts.
+- Of the refusals in `Xynolog.ServiceTexts`,
+  `archivistMessagesRefusalsAnnotationWithProvenance` takes the place of
+  `archivistMessagesRefusalsAnnotationWithCreator`,
+  `archivistMessagesRefusalsExecutorNotSoftware`,
+  `archivistMessagesRefusalsGeneratorNotExecutor`,
+  `archivistMessagesRefusalsMultiAgentAnnotation` and
+  `archivistMessagesRefusalsMultiAgentCreate`.
 
 ## 0.8.4
 

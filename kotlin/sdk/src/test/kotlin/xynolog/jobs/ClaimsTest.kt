@@ -76,6 +76,7 @@ import xynolog.types.FailureClass
 import xynolog.types.GenerationJobParams
 import xynolog.types.HeldJobStall
 import xynolog.types.InferenceProvider
+import xynolog.types.Instrument
 import xynolog.types.JobCheckpoint
 import xynolog.types.JobFailure
 import xynolog.types.JobFilter
@@ -113,6 +114,13 @@ private val WORKER: List<String> = JOB_CLAIM_CHANNELS + JOB_COMMIT_CHANNELS
 
 /** How long a commit's requests wait here. */
 private const val QUICK = 200L
+
+/** What a worker did something with, as a message carries it: a model, and what it read a PDF's text by. */
+private val MODEL = JsonArray(listOf(obj("name" to "gemma3:27b", "provider" to "ollama", "settings" to obj("temperature" to 0.2))))
+private val EXTRACTOR = JsonArray(listOf(obj("name" to "pdfium", "version" to "6.1")))
+
+/** `carried`, as a worker gives it to a call. */
+private fun instrument(carried: JsonArray): List<Instrument> = wireJson.decodeFromJsonElement(ListSerializer(Instrument.serializer()), carried)
 
 /** A resource as a gathered context describes one. */
 private val DESCRIBED = obj("@context" to "https://schema.org", "@id" to "res-1", "name" to "A resource", "representations" to JsonArray(emptyList()))
@@ -465,7 +473,7 @@ class ClaimsTest {
         w.over()
     }
 
-    // The lifecycle (L1 to L8).
+    // The lifecycle (L1 to L9).
 
     @Test
     fun aHeldJobSaysItsWholeLifecycleItself() = runTest(timeout = LIMIT) {
@@ -514,6 +522,65 @@ class ClaimsTest {
         assertEquals(obj("percentage" to 5, "annotationId" to "ann-7"), said[1].second.getValue("progress"), "progress ${said[1].second}")
         assertSaid(listOf("job:complete" to JsonObject(identity + obj("result" to obj("resourceId" to "res-1", "resourceName" to "Ouranos", "truncated" to false, "citations" to 0, "citationsDropped" to 0)))), said.drop(2))
         claims.stop()
+        w.over()
+    }
+
+    @Test
+    fun eachCallSendsTheInstrumentItIsGivenAndTheJobKeepsNoneForTheNext() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER)
+        w.desk.offered += listOf(running("job-1"), running("job-2", "yield", params = generation(onAnnotation("ann-7"))), running("job-3"), running("job-4"), running("job-5"))
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+
+        /** What was sent citing `job`, each with the `instrument` it carried. */
+        fun sentWith(job: HeldJob) = w.desk.transport.emitted.filter { it.payload["jobId"] == JsonPrimitive(job.jobId.value) }.map { it.channel to it.payload["instrument"] }
+
+        val marking = assertInstanceOf(HeldMarkJob::class.java, held(claims))
+        marking.start(instrument(MODEL))
+        marking.progress(JobProgress(percentage = 40.0))
+        marking.checkpoint(JobCheckpoint(completedUnits = listOf("Person")))
+        marking.commit(RESOURCE, listOf(made("ann-1")), instrument(EXTRACTOR))
+        marking.commit(RESOURCE, listOf(made("ann-2")))
+        marking.complete(MarkJobDone(found = 2, persisted = 2), instrument(MODEL))
+        assertEquals(
+            listOf("job:start" to MODEL, "job:report-progress" to null, "job:checkpoint" to null, "mark:commit" to EXTRACTOR, "mark:commit" to null, "job:complete" to MODEL),
+            sentWith(marking),
+        )
+
+        val yielding = assertInstanceOf(HeldYieldJob::class.java, held(claims))
+        yielding.start()
+        yielding.complete(YieldJobDone(resourceId = RESOURCE, resourceName = "Ouranos", truncated = false, citations = 0, citationsDropped = 0), instrument(MODEL))
+        assertEquals(listOf("job:start" to null, "job:complete" to MODEL), sentWith(yielding))
+
+        val failing = held(claims)
+        failing.start(instrument(MODEL))
+        failing.fail("the PDF has no text", instrument = instrument(EXTRACTOR))
+        assertEquals(listOf("job:start" to MODEL, "job:fail" to EXTRACTOR), sentWith(failing))
+
+        val failingWithNone = held(claims)
+        failingWithNone.start(instrument(MODEL))
+        failingWithNone.fail("the disk is full")
+        assertEquals(listOf("job:start" to MODEL, "job:fail" to null), sentWith(failingWithNone))
+
+        // One that names nothing is the gateway's to refuse, in its own words.
+        val namingNothing = held(claims)
+        namingNothing.start(emptyList())
+        finish(namingNothing)
+        assertEquals(listOf("job:start" to JsonArray(emptyList()), "job:complete" to null), sentWith(namingNothing))
+        claims.stop()
+        w.over()
+    }
+
+    @Test
+    fun aFailureThatIsNotTheWorkersToSayCarriesNoInstrument() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER)
+        w.desk.offered += listOf(running("job-1", params = obj("motivation" to "highlighting", "density" to "many")), running("job-2"), running("job-3"))
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+        // The first job's params are not its job type's, the second is let go of unsettled, and the worker is stopped holding the third.
+        held(claims).use { it.start(instrument(MODEL)) }
+        runCurrent()
+        held(claims).start(instrument(MODEL))
+        claims.stop()
+        assertEquals(listOf("job-1" to null, "job-2" to null, "job-3" to null), w.desk.sent("job:fail").map { it.getValue("jobId").jsonPrimitive.content to it["instrument"] })
         w.over()
     }
 
@@ -768,13 +835,13 @@ class ClaimsTest {
     }
 
     @Test
-    fun theQuestionIsAskedOfTheBatchsLastAnnotation() = runTest(timeout = LIMIT) {
+    fun theQuestionIsAskedOfTheBatchsLastAnnotationAndSaysNothingOfWhatTheBatchWasMadeWith() = runTest(timeout = LIMIT) {
         val w = World(this, WORKER, wire = listOf(Deliver, DropReply, Deliver, Deliver))
         w.desk.offered += running("job-1")
         val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
         val job = held(claims)
-        job.commit(RESOURCE, listOf(made("ann-first"), made("ann-last")))
-        assertEquals(listOf("ann-last"), w.desk.sent("browse:annotation-requested").map { (it.getValue("annotationId") as JsonPrimitive).content })
+        job.commit(RESOURCE, listOf(made("ann-first"), made("ann-last")), instrument(MODEL))
+        assertSent(listOf(obj("resourceId" to "res-1", "annotationId" to "ann-last")), w.desk.sent("browse:annotation-requested"))
         claims.stop()
         w.over()
     }

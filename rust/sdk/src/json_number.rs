@@ -662,7 +662,8 @@ pub(crate) fn write<T: JsonNumber, S: Serializer>(
 
 #[cfg(test)]
 mod tests {
-    use crate::types::JobProgress;
+    use crate::types::{Instrument, InstrumentSettingsValue, JobProgress};
+    use serde::Serialize;
     use serde_json::{Value, json};
 
     /// A `JobProgress` of `percentage` as the HTTP transport writes it.
@@ -689,18 +690,42 @@ mod tests {
         );
     }
 
+    /// `holding`, serialized to a value: the value its text reads as.
+    #[track_caller]
+    fn value_of(holding: &impl Serialize) -> Value {
+        let value = serde_json::to_value(holding).expect("serialized");
+        let text = super::to_string(holding).expect("written");
+        let read: Value = serde_json::from_str(&text).expect("read");
+        assert_eq!(value, read, "{text}");
+        value
+    }
+
+    /// The number a field holds, and the one a member of a union is.
     #[test]
     fn a_number_serialized_to_a_value_is_the_value_its_text_reads_as() {
+        let set = |temperature| Instrument {
+            settings: Some(
+                [(
+                    "temperature".to_owned(),
+                    InstrumentSettingsValue::Number(temperature),
+                )]
+                .into(),
+            ),
+            ..Instrument::new("a model")
+        };
         let numbers = [3.0, -4.0, 0.5, 1e-6, 2f64.powi(63), 1.2345678901234568e20];
         for number in numbers {
-            let progress = JobProgress::new(number);
-            let value = serde_json::to_value(&progress).expect("serialized");
-            let text = super::to_string(&progress).expect("written");
-            let read: Value = serde_json::from_str(&text).expect("read");
-            assert_eq!(value, read, "{number}");
+            value_of(&JobProgress::new(number));
+            value_of(&set(number));
         }
-        let progress = serde_json::to_value(JobProgress::new(40.0)).expect("serialized");
-        assert_eq!(progress, json!({ "percentage": 40 }));
+        assert_eq!(
+            value_of(&JobProgress::new(40.0)),
+            json!({ "percentage": 40 })
+        );
+        assert_eq!(
+            value_of(&set(-0.0))["settings"],
+            json!({ "temperature": 0 })
+        );
     }
 
     #[test]

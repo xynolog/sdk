@@ -8,7 +8,8 @@ The builders make the annotations a worker commits. `reconcile` finds the
 words a model quoted in a text, `annotation_of_span` builds the annotation of
 the span it found, and `annotation_of_resource` builds one of a resource as a
 whole. An annotation built here has the id every SDK gives it, so building it
-again, in any language, writes nothing new.
+again, in any language, writes nothing new. It says neither who made it, whom
+the knowledge base names, nor with what, which the call that sends it says.
 
 Every SDK has the readers and the builders. The case tables in
 `protocol/specs/src/annotations` hold each to one answer (`reader-cases.json`,
@@ -30,7 +31,6 @@ from xynolog.errors import SpanRefusedError
 from xynolog.identifiers import ResourceId
 from xynolog.model import stated, written
 from xynolog.types import (
-    Agent,
     AnchoredText,
     AnchorMethod,
     Annotation,
@@ -264,9 +264,7 @@ def _as_written(body: AnnotationBodies | None) -> JsonValue:
     return written(body)
 
 
-def _built(
-    target: AnnotationTarget, motivation: Motivation, anchor: str, generator: Agent | None, body: AnnotationBodies | None
-) -> Annotation:
+def _built(target: AnnotationTarget, motivation: Motivation, anchor: str, body: AnnotationBodies | None) -> Annotation:
     """The annotation of `target`, built now, with the id of what it is. It states what it was given and nothing else."""
     said = _said(body)
     return stated(
@@ -277,7 +275,6 @@ def _built(
             motivation=motivation,
             target=target,
             body=said,
-            generator=None if generator is None else stated(generator),
             created=instant(datetime.now(UTC)),
         )
     )
@@ -289,15 +286,14 @@ def annotation_of_span(
     *,
     resource_id: ResourceId,
     motivation: Motivation,
-    generator: Agent,
     body: AnnotationBodies | None = None,
 ) -> Annotation:
     """Build the annotation of a span of a resource's text.
 
     `text` is the resource's text, or a PDF's anchored text. A span of a text
     is selected by its position and its quote. A span of a PDF is selected by
-    a rectangle for each line it touches, and its quote. `generator` says what
-    made the annotation, and `body` is carried as it is given.
+    a rectangle for each line it touches, and its quote. `body` is carried as
+    it is given.
 
     A span is checked against the text before anything is built, and one that
     is not the text's raises `SpanRefusedError`, whose `code` says which
@@ -338,7 +334,6 @@ def annotation_of_span(
         AnnotationTarget(type="SpecificResource", source=resource_id, selector=selector),
         motivation,
         f"{span.start}:{span.end}:{span.exact}",
-        generator,
         body,
     )
 
@@ -347,7 +342,6 @@ def annotation_of_resource(
     resource_id: ResourceId,
     *,
     motivation: Motivation,
-    generator: Agent | None = None,
     body: AnnotationBodies | None = None,
 ) -> Annotation:
     """Build an annotation of a resource as a whole, which has no selector.
@@ -355,4 +349,4 @@ def annotation_of_resource(
     The link from a resource to one generated from it is such an annotation:
     its `motivation` is `linking`, and its `body` names the generated resource.
     """
-    return _built(AnnotationTarget(source=resource_id), motivation, "", generator, body)
+    return _built(AnnotationTarget(source=resource_id), motivation, "", body)

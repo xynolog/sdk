@@ -108,7 +108,7 @@ let payload_codecs () =
   round_trip C.job_cancel_ok {|{"response":{"cancelled":true}}|};
   round_trip C.mark_archive_ok "{}";
   round_trip C.yield_created
-    {|{"id":"event","type":"yield:created","timestamp":"2026-11-07","userId":"did:web:example:alice","version":1,"payload":{"name":"a","format":"text/plain","contentChecksum":"hash"},"metadata":{"sequenceNumber":1}}|};
+    {|{"id":"event","type":"yield:created","timestamp":"2026-11-07","userId":"did:web:example:alice","version":1,"payload":{"name":"a","format":"text/plain","contentChecksum":"hash","generator":{"@type":"Person","@id":"did:web:example:alice"},"creator":{"@type":"Person","@id":"did:web:example:alice"},"wasAttributedTo":{"@type":"Person","@id":"did:web:example:alice"}},"metadata":{"sequenceNumber":1}}|};
   refuse C.yield_created
     {|{"id":"event","type":"yield:created","timestamp":"2026-11-07","userId":"did:web:example:alice","version":1,"payload":{},"metadata":{"sequenceNumber":1}}|}
     "payload.name" R.Lacks;

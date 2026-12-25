@@ -71,8 +71,13 @@ func TestAReplyWithAFaultIsRefusedNamingIt(t *testing.T) {
 		},
 		{
 			"an agent of the type the discriminator names, without what that type requires",
-			`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[],"wasAttributedTo":{"@type":"Organization"}},"lastSequence":1}`,
-			"it has no `response.resource.wasAttributedTo.name`",
+			`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[],"wasAttributedTo":{"@type":"Software"}},"lastSequence":1}`,
+			"it has no `response.resource.wasAttributedTo.@id`",
+		},
+		{
+			"an agent with a member its type does not have",
+			`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[],"wasAttributedTo":{"@type":"Software","@id":"did:web:kb.example:agents:a","model":"gemma3:27b"}},"lastSequence":1}`,
+			"its `response.resource.wasAttributedTo.model` is malformed",
 		},
 		{
 			"representations that are neither one representation nor a list of them",
@@ -92,7 +97,7 @@ func TestAReplyThatCarriesWhatItsSchemaRequiresIsRead(t *testing.T) {
 		`{"resource":` + aResource + `,"lastSequence":1}`,
 		// A member it may leave out, and a list where one agent or a list of
 		// them may be, are no fault.
-		`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[],"wasAttributedTo":[{"@type":"Person"}]},"lastSequence":1}`,
+		`{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A resource","representations":[],"wasAttributedTo":[{"@type":"Person","@id":"did:web:kb.example:users:u"}]},"lastSequence":1}`,
 	} {
 		read, err := asked(t, response)
 		if err != nil || read.Response.Resource.Name != "A resource" {

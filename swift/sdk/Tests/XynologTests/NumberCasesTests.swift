@@ -8,7 +8,7 @@ import Testing
 // The writing of a `number` member, held to protocol/specs/src/json/number-cases.json, the table
 // every SDK's writing of a number runs. Each case's `read` is read as a generated model's `number`
 // member and written as the SDK writes to the gateway, read as a member an open extension carries
-// without naming it, a software generator's, and written as the SDK writes to the gateway, and
+// without naming it, a representation's, and written as the SDK writes to the gateway, and
 // read as a `JSONValue` and written as the SDK writes a stored value and a bus log line, and is
 // written as the case's `written`, byte for byte, each read as the SDK reads every JSON text it
 // receives or stores. A NaN or an infinity, which JSON holds no text for (RFC 8785 § 3.2.2.3), is
@@ -29,10 +29,10 @@ import Testing
 
 @Test func everyNumberAnOpenExtensionCarriesIsWrittenAsItsCaseStates() throws {
   for row in try ProtocolData.jsonNumberCases(Checkout.tree).cases {
-    let generator = try readJSON(
-      AgentSoftware.self,
-      from: Data("{\"@type\":\"Software\",\"carried\":\(row.read)}".utf8))
-    let text = String(decoding: try wireJSON(generator), as: UTF8.self)
+    let representation = try readJSON(
+      Representation.self,
+      from: Data("{\"mediaType\":\"text/plain\",\"carried\":\(row.read)}".utf8))
+    let text = String(decoding: try wireJSON(representation), as: UTF8.self)
     #expect(memberText("carried", in: text) == row.written, "\(row.why)")
   }
 }

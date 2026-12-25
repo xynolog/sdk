@@ -1258,14 +1258,6 @@ and union_declaration st name (u : T.union) doc =
           | member -> type_of st name member ))
       u.branches
   in
-  List.iter
-    (fun (variant, t) ->
-      if holds_number (name ^ "::" ^ variant) t then
-        refuse
-          "%s::%s: a number a member of a union holds, which json_number does \
-           not write"
-          name variant)
-    variants;
   let enum =
     R.Enum
       {
@@ -1280,7 +1272,10 @@ and union_declaration st name (u : T.union) doc =
         generics = [];
         variants =
           List.map
-            (fun (v, t) -> R.variant ~body:(R.Tuple_fields [ t ]) v)
+            (fun (v, t) ->
+              R.variant
+                ~attrs:(numbers_written (name ^ "::" ^ v) t)
+                ~body:(R.Tuple_fields [ t ]) v)
             variants;
       }
   in

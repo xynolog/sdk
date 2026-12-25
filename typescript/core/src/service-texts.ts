@@ -199,70 +199,26 @@ export function archivistMessagesRefusalsSourcelessCreate(): string {
 }
 
 /**
- * A `yield:create` whose `generator` is a list.
+ * An annotation that arrives with a member the knowledge base sets: `{member}`
+ * is the first it has of `creator`, `generator`, `wasAttributedTo`,
+ * `instrument`, in that order, and `{annotationId}` is its `id`. What it was
+ * made with is said beside it, in the command's own `instrument`.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/4/message.
  */
-export function archivistMessagesRefusalsMultiAgentCreate(): string {
-  return 'yield:create refused: a multi-agent generator is not supported; derivation binds one generator to the executor';
-}
-
-/**
- * A supplied generator that is not the command's sender: `{generator}` is the
- * generator's `@id`, and `{executor}` the sender.
- *
- * protocol/specs/src/archivist/messages.json, /refusals/5/message.
- */
-export function archivistMessagesRefusalsGeneratorNotExecutor(placeholders: {
+export function archivistMessagesRefusalsAnnotationWithProvenance(placeholders: {
   readonly channel: string;
-  readonly generator: string;
-  readonly executor: string;
-}): string {
-  return `${placeholders.channel} refused: generator ${placeholders.generator} is not the executor ${placeholders.executor}`;
-}
-
-/**
- * A supplied generator from a sender that is not software: `{executor}` is the
- * sender.
- *
- * protocol/specs/src/archivist/messages.json, /refusals/6/message.
- */
-export function archivistMessagesRefusalsExecutorNotSoftware(placeholders: {
-  readonly channel: string;
-  readonly executor: string;
-}): string {
-  return `${placeholders.channel} refused: a generator was supplied, but the executor ${placeholders.executor} is not software`;
-}
-
-/**
- * An annotation that arrives with a `creator`: `{annotationId}` is its `id`.
- *
- * protocol/specs/src/archivist/messages.json, /refusals/7/message.
- */
-export function archivistMessagesRefusalsAnnotationWithCreator(placeholders: {
-  readonly channel: string;
+  readonly member: string;
   readonly annotationId: string;
 }): string {
-  return `${placeholders.channel} refused: \`creator\` on annotation ${placeholders.annotationId} is derived by the knowledge base, never sent`;
-}
-
-/**
- * An annotation whose `generator` is a list: `{annotationId}` is its `id`.
- *
- * protocol/specs/src/archivist/messages.json, /refusals/8/message.
- */
-export function archivistMessagesRefusalsMultiAgentAnnotation(placeholders: {
-  readonly channel: string;
-  readonly annotationId: string;
-}): string {
-  return `${placeholders.channel} refused: annotation ${placeholders.annotationId} carries a multi-agent generator; derivation binds one generator to the executor`;
+  return `${placeholders.channel} refused: \`${placeholders.member}\` on annotation ${placeholders.annotationId} is set by the knowledge base, never sent on an annotation`;
 }
 
 /**
  * A target whose resource's content cannot be annotated: `{mediaType}` is its
  * media type.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/9/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/5/message.
  */
 export function archivistMessagesRefusalsNotAnnotatable(placeholders: {
   readonly mediaType: string;
@@ -274,7 +230,7 @@ export function archivistMessagesRefusalsNotAnnotatable(placeholders: {
  * New content at a place the resource's display is not at, or for a resource
  * the record holds no display of: `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/10/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/6/message.
  */
 export function archivistMessagesRefusalsUpdateNotTheDisplay(placeholders: {
   readonly uri: string;
@@ -285,7 +241,7 @@ export function archivistMessagesRefusalsUpdateNotTheDisplay(placeholders: {
 /**
  * A storage URI that does not begin `file://`: `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/11/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/7/message.
  */
 export function archivistMessagesRefusalsStorageUriScheme(placeholders: {
   readonly uri: string;
@@ -294,9 +250,10 @@ export function archivistMessagesRefusalsStorageUriScheme(placeholders: {
 }
 
 /**
- * A storage URI naming a place outside the working tree: `{uri}` is the URI.
+ * A storage URI that begins `file://` and either names the working tree's root
+ * or has a `..` part: `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/12/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/8/message.
  */
 export function archivistMessagesRefusalsStorageUriOutside(placeholders: {
   readonly uri: string;
@@ -305,11 +262,25 @@ export function archivistMessagesRefusalsStorageUriOutside(placeholders: {
 }
 
 /**
+ * A storage URI that is neither `storage-uri-scheme`'s nor
+ * `storage-uri-outside`'s and has a part that begins `.`, what prints nothing
+ * passed over, and is not `.` alone: the event log, the project file and git's
+ * own files are in such places. `{uri}` is the URI.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/9/message.
+ */
+export function archivistMessagesRefusalsStorageUriHidden(placeholders: {
+  readonly uri: string;
+}): string {
+  return `Invalid storage URI (must not name a hidden file or directory): ${placeholders.uri}`;
+}
+
+/**
  * Content registered whose file is not the checksum expected: `{uri}` is the
  * URI, `{expected}` the first 8 characters of the checksum expected, and
  * `{actual}` the first 8 of the file's.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/13/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/10/message.
  */
 export function archivistMessagesRefusalsChecksumMismatch(placeholders: {
   readonly uri: string;
@@ -321,22 +292,10 @@ The file on disk differs from the recorded checksum. Has it been modified since 
 }
 
 /**
- * A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the
- * URI.
- *
- * protocol/specs/src/archivist/messages.json, /refusals/14/message.
- */
-export function archivistMessagesRefusalsUnarchiveWithoutFile(placeholders: {
-  readonly uri: string;
-}): string {
-  return `Cannot unarchive: file not found at ${placeholders.uri}`;
-}
-
-/**
  * Types to add that are not in the vocabulary: `{types}` is each that is not,
  * in the order the command names them, joined by `, `.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/15/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/11/message.
  */
 export function archivistMessagesRefusalsEntityTypeNotRegistered(placeholders: {
   readonly types: string;
@@ -349,7 +308,7 @@ export function archivistMessagesRefusalsEntityTypeNotRegistered(placeholders: {
  * for `mark:create-request`, a target whose resource the Archivist holds no
  * view of, or whose view holds no display, so names no media type to annotate.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/16/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/12/message.
  */
 export function archivistMessagesRefusalsResourceNotFound(): string {
   return 'Resource not found';
@@ -359,7 +318,7 @@ export function archivistMessagesRefusalsResourceNotFound(): string {
  * An annotation asked for on a resource the Archivist holds no view of:
  * `{resourceId}` is the resource's id.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/17/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/13/message.
  */
 export function archivistMessagesRefusalsAnnotatedResourceNotFound(placeholders: {
   readonly resourceId: string;
@@ -370,7 +329,7 @@ export function archivistMessagesRefusalsAnnotatedResourceNotFound(placeholders:
 /**
  * An annotation the resource's view does not hold.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/18/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/14/message.
  */
 export function archivistMessagesRefusalsAnnotationNotFound(): string {
   return 'Annotation not found';
@@ -379,7 +338,7 @@ export function archivistMessagesRefusalsAnnotationNotFound(): string {
 /**
  * A path outside the working tree.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/19/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/15/message.
  */
 export function archivistMessagesRefusalsPathEscapes(): string {
   return 'path escapes project root';
@@ -388,7 +347,7 @@ export function archivistMessagesRefusalsPathEscapes(): string {
 /**
  * A path of the working tree that is not there.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/20/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/16/message.
  */
 export function archivistMessagesRefusalsPathNotFound(): string {
   return 'path not found';
@@ -397,7 +356,7 @@ export function archivistMessagesRefusalsPathNotFound(): string {
 /**
  * A token asked for a resource with no view.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/21/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/17/message.
  */
 export function archivistMessagesRefusalsCloneSourceNotFound(): string {
   return 'Resource not found';
@@ -406,7 +365,7 @@ export function archivistMessagesRefusalsCloneSourceNotFound(): string {
 /**
  * A token asked for a resource whose content is not in the working tree.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/22/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/18/message.
  */
 export function archivistMessagesRefusalsCloneContentNotFound(): string {
   return 'Resource content not found';
@@ -415,7 +374,7 @@ export function archivistMessagesRefusalsCloneContentNotFound(): string {
 /**
  * A token the Archivist did not issue, or has forgotten or spent.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/23/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/19/message.
  */
 export function archivistMessagesRefusalsInvalidToken(): string {
   return 'Invalid or expired token';
@@ -424,7 +383,7 @@ export function archivistMessagesRefusalsInvalidToken(): string {
 /**
  * A token issued more than fifteen minutes before.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/24/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/20/message.
  */
 export function archivistMessagesRefusalsTokenExpired(): string {
   return 'Token expired';
@@ -433,7 +392,7 @@ export function archivistMessagesRefusalsTokenExpired(): string {
 /**
  * A token whose resource is no longer held.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/25/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/21/message.
  */
 export function archivistMessagesRefusalsTokenSourceNotFound(): string {
   return 'Source resource not found';
@@ -619,7 +578,8 @@ export function archivistMessagesHttpUploadKeyReused(): string {
 
 /**
  * Bytes that could not be stored, the display's or a further file's, or a
- * record that is refused: `{refusal}` says why, for a refused resource as
+ * record that is refused: `{refusal}` says why. For a file that could not be
+ * stored it has the file's `storageUri`, and for a refused resource it is as
  * `refusals` states it for `yield:create`, or `yield:clone-create` with a clone
  * token.
  *
@@ -672,7 +632,7 @@ export function archivistMessagesHttpRepresentationNoResource(): string {
 
 /**
  * Bytes that could not be stored, or a record that is refused: `{refusal}` says
- * why.
+ * why, and has the `storageUri` of a file that could not be stored.
  *
  * protocol/specs/src/archivist/messages.json, /http/23/error.
  */
@@ -683,9 +643,9 @@ export function archivistMessagesHttpRepresentationRefused(placeholders: {
 }
 
 /**
- * A `representation` part's `storageUri` that names no place in the working
- * tree: `{refusal}` is the refusal's message, as `refusals` states it for
- * `storage-uri-scheme` or `storage-uri-outside`.
+ * The display's, or a `representation` part's, `storageUri` that names no place
+ * an upload may: `{refusal}` is the refusal's message, as `refusals` states it
+ * for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
  *
  * protocol/specs/src/archivist/messages.json, /http/24/error.
  */
@@ -696,24 +656,13 @@ export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
 }
 
 /**
- * A `representation` part's `storageUri` with a part that begins `.`, as the
- * event log's and git's own files have: `{uri}` is the URI.
+ * A `representation` part's `storageUri` where another file is, by whatever
+ * name of the place: the storage-uri index has an entry for it; the working
+ * tree has something there that is not a file of these bytes, or a file or a
+ * link to nothing where one of its directories would be; or another file of the
+ * same upload is to be there, inside it or around it. `{uri}` is the URI.
  *
  * protocol/specs/src/archivist/messages.json, /http/25/error.
- */
-export function archivistMessagesHttpUploadPlaceHidden(placeholders: {
-  readonly uri: string;
-}): string {
-  return `Invalid storage URI (must not name a hidden file or directory): ${placeholders.uri}`;
-}
-
-/**
- * A `representation` part's `storageUri` where another file is: the storage-uri
- * index has an entry for its place, the working tree has something there that
- * is not a file of these bytes, or another file of the same upload is to be
- * there, inside it or around it. `{uri}` is the URI.
- *
- * protocol/specs/src/archivist/messages.json, /http/26/error.
  */
 export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
   readonly uri: string;
@@ -722,11 +671,11 @@ export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
 }
 
 /**
- * A `storageUri` that names no place in the working tree: `{refusal}` is the
- * refusal's message, as `refusals` states it for `storage-uri-scheme` or
- * `storage-uri-outside`.
+ * A `storageUri` that names no place an upload may: `{refusal}` is the
+ * refusal's message, as `refusals` states it for `storage-uri-scheme`,
+ * `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/27/error.
+ * protocol/specs/src/archivist/messages.json, /http/26/error.
  */
 export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -735,24 +684,13 @@ export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
 }
 
 /**
- * A `storageUri` with a part that begins `.`, as the event log's and git's own
- * files have: `{uri}` is the URI.
+ * A `storageUri` where another file is, by whatever name of the place: the
+ * storage-uri index has an entry for it; the working tree has something there
+ * that is not a file of these bytes, or a file or a link to nothing where one
+ * of its directories would be; or another file of the same upload is to be
+ * there, inside it or around it. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/28/error.
- */
-export function archivistMessagesHttpRepresentationPlaceHidden(placeholders: {
-  readonly uri: string;
-}): string {
-  return `Invalid storage URI (must not name a hidden file or directory): ${placeholders.uri}`;
-}
-
-/**
- * A `storageUri` where another file is: the storage-uri index has an entry for
- * its place, the working tree has something there that is not a file of these
- * bytes, or another file of the same upload is to be there, inside it or around
- * it. `{uri}` is the URI.
- *
- * protocol/specs/src/archivist/messages.json, /http/29/error.
+ * protocol/specs/src/archivist/messages.json, /http/27/error.
  */
 export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
   readonly uri: string;
@@ -1059,8 +997,17 @@ export function gatewayMessagesMessagesEmitForbidden(placeholders: {
 
 /**
  * An emit whose payload its channel's schema refuses: `{channel}` is the
- * channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or
- * root>: <the refusal>`, joined by `; `.
+ * channel, and `{problems}` each refusal, as `<the JSON Pointer of what is
+ * refused, or root>: <the refusal>`, joined by `; `. A member that is missing,
+ * or that its object may not have, is refused of the object, and the refusal
+ * names the member. Where a schema is one of several, the refusals are those of
+ * the one the value says it is. An object says it by the member the schema's
+ * `discriminator` names; where that member is missing, or says none of them,
+ * that is the one refusal. Any other value says it by what it is and holds: one
+ * of the several is ruled out by the value's JSON type, by a member of the
+ * value that it has not and another has, and by what a member holds, where it
+ * refuses that and another takes it. Where none is left, or more than one, the
+ * one refusal is that the value is none of them.
  *
  * protocol/specs/src/gateway/messages.json, /messages/11/error.
  */

@@ -18,7 +18,8 @@ import { getEntityTypes } from '@xynolog/core';
 import { getResourceIcon } from '../../../lib/resource-utils';
 import { readyValue, type XynologSession } from '@xynolog/sdk';
 import { useObservable } from '../../../hooks/useObservable';
-import { renderAgentLabels } from './agent-label';
+import { renderAgentLabel } from './agent-label';
+import { MakerLine } from './MakerLine';
 import { useHoverEmitter } from '../../../hooks/useHoverEmitter';
 
 interface ReferenceEntryProps {
@@ -222,11 +223,12 @@ export function ReferenceEntry({
           ))}
         </div>
       )}
-      {reference.generator && renderAgentLabels(reference.generator) && (
+      {reference.creator && (
         <div className="xynolog-annotation-entry__metadata">
-          Via {renderAgentLabels(reference.generator)}
+          By {renderAgentLabel(reference.creator)}
         </div>
       )}
+      <MakerLine annotation={reference} />
     </div>
   );
 }

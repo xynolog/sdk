@@ -56,27 +56,23 @@ export interface components {
     AddedRepresentationRole:
       'source' | 'thumbnail' | 'preview' | 'optimized' | 'other';
     /**
-     * Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
-     * Organization, or Software (named member schemas: AgentPerson,
-     * AgentOrganization, AgentSoftware). Software peers are first-class
-     * participants, not a sub-class of Person.
+     * Who did something, or asked for it: a Web Annotation / W3C PROV Agent,
+     * identified by its DID and nothing else. Discriminated by @type: Person or
+     * Software (named member schemas: AgentPerson, AgentSoftware). The two are
+     * peers, and are described alike. What an agent used is no part of who it
+     * is: an act says that in its `instrument`.
      */
     Agent:
       | components['schemas']['AgentPerson']
-      | components['schemas']['AgentOrganization']
       | components['schemas']['AgentSoftware'];
-    /** An organization — the Organization branch of Agent. */
-    AgentOrganization: {
-      '@type': 'Organization';
-      '@id'?: string;
-      name: string;
-      homepage?: string;
-    } & { [key: string]: unknown };
-    /** A human participant — the Person branch of Agent. */
+    /**
+     * A human participant, the Person branch of Agent: who they are, and
+     * nothing else.
+     */
     AgentPerson: {
       '@type': 'Person';
       /** DID-shaped identifier (e.g. did:web:host:users:email%40host) */
-      '@id'?: string;
+      '@id': string;
       /**
        * Display name. ABSENT until resolved: a Person is identified by `@id`
        * and nothing else, and what they are called is recorded once per change
@@ -86,19 +82,13 @@ export interface components {
        * means genuinely unknown — a DID this knowledge base has no profile for.
        */
       name?: string;
-      nickname?: string;
-      email?: string;
-      email_sha1?: string;
-      homepage?: string;
-    } & { [key: string]: unknown };
+    };
     /**
      * A software peer, the Software branch of Agent: an agent, which is an
-     * account as a person is. Its `provider` and `model` are what it says of
-     * itself, attributed to it and not checked; the knowledge base reads
-     * neither from its DID. Its `name` is no part of what it writes: what it
-     * last said it is called is its profile, and readers fill it in, as they do
-     * a person's. A generator the knowledge base supplies, for an agent that
-     * supplied none, carries `@type` and `@id` alone.
+     * account as a person is. It is who it is, and nothing else: the model it
+     * ran, and how that was set, are its act's `instrument`. Its `name` is no
+     * part of what the knowledge base writes: what its issuer calls it is its
+     * profile, and readers fill it in, as they do a person's.
      */
     AgentSoftware: {
       '@type': 'Software';
@@ -106,23 +96,14 @@ export interface components {
        * The agent's DID: did:web:<domain>:agents:<subject>, its account at the
        * knowledge base's issuer
        */
-      '@id'?: string;
+      '@id': string;
       /**
-       * What the agent last said it is called. ABSENT until resolved: filled in
-       * from its profile when a record is read, as a Person's name is. Absent
-       * also where it has said nothing. Not parsed.
+       * What the agent is called. ABSENT until resolved: filled in from its
+       * profile when a record is read, as a Person's name is. Absent also where
+       * its issuer has given it no name. Not parsed.
        */
       name?: string;
-      /** Inference provider (e.g. ollama, anthropic) */
-      provider?: string;
-      /** Model identifier (e.g. gemma2:27b, claude-3-5-sonnet) */
-      model?: string;
-      /**
-       * Inference parameters (temperature, maxTokens, systemPrompt, etc.).
-       * Runtime metadata, not part of identity.
-       */
-      parameters?: { [key: string]: unknown };
-    } & { [key: string]: unknown };
+    };
     /**
      * Where a clicked annotation's element is on the viewer's screen: its
      * rectangle in viewport pixels, as a DOM rectangle states it. A viewer's
@@ -333,23 +314,32 @@ export interface components {
       created: string;
       modified?: string;
       /**
-       * Web Annotation generator — the Software peer that produced the
-       * annotation, when software did. Absent for a person's own annotation. An
-       * emitter may supply it to carry the model's parameters, but its identity
-       * must be the emitter's own: the knowledge base refuses a generator
-       * naming anyone else, and supplies it from the verified emitter when
-       * omitted. One producer per write — a write carrying the array form is
-       * refused.
+       * Web Annotation generator — who made the annotation: the verified
+       * emitter of the write, a person or software alike. DERIVED by the
+       * knowledge base at write time, never accepted from an emitter (a payload
+       * carrying it is refused). It is the `creator` too, unless one agent
+       * asked for the work and another did it. What the maker used is
+       * `instrument`.
        */
-      generator?: components['schemas']['OneOrMoreAgents'];
+      generator?: components['schemas']['Agent'];
       /**
        * PROV-O wasAttributedTo — every party responsible for this annotation,
-       * DERIVED by the knowledge base from `creator` and the verified executor
-       * of the write: `[creator, generator]` when one agent requested the work
-       * and software produced it; collapsed to the one agent when requester and
-       * producer are the same. Never accepted from an emitter.
+       * DERIVED by the knowledge base from `creator` and `generator`:
+       * `[creator, generator]` when one agent asked for the work and another
+       * did it; collapsed to the one agent when they are the same. Never
+       * accepted from an emitter.
        */
       wasAttributedTo?: components['schemas']['OneOrMoreAgents'];
+      /**
+       * What the annotation was made with, each thing by its name, as the write
+       * that made it states: its maker's own word, which nothing checks. What a
+       * later act was done with, an edit of the body among them, is on that
+       * act's own event and never here. Set by the knowledge base from the
+       * event that made the annotation: a write states it beside the
+       * annotation, and one that carries it here is refused. Xynolog's own
+       * member: the Web Annotation model has none for it.
+       */
+      instrument?: components['schemas']['Instrument'][];
     };
     /** Payload for mark:added domain event */
     AnnotationAddedPayload: {
@@ -542,7 +532,7 @@ export interface components {
     };
     /**
      * What an assessing job takes: passages of the resource are marked, each
-     * with an assessment the model writes.
+     * with an assessment of it.
      */
     AssessingJobParams: {
       motivation: 'assessing';
@@ -560,9 +550,9 @@ export interface components {
     /**
      * A persisted event as a history reply carries it: the stored event, and
      * the agent its `userId` identifies. The agent is derived when the reply is
-     * made — the DID read into a Person or a Software agent, and a Person's
-     * name filled in from the knowledge base's profiles — and is stored
-     * nowhere. A Person the record does not name carries no `name`.
+     * made — the DID read into a Person or a Software agent, and its `name`
+     * filled in from the knowledge base's profiles — and is stored nowhere. An
+     * agent with no profile carries no `name`.
      */
     AttributedEvent: components['schemas']['StoredEventResponse'] &
       AttributedEventValue;
@@ -695,6 +685,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       /** Branded AnnotationId of the annotation whose body is being updated */
       annotationId: components['schemas']['AnnotationId'];
       /** Branded ResourceId of the resource the annotation belongs to */
@@ -1337,7 +1334,7 @@ export interface components {
     };
     /**
      * What a commenting job takes: passages of the resource are marked, each
-     * with a comment the model writes.
+     * with a comment on it.
      */
     CommentingJobParams: {
       motivation: 'commenting';
@@ -1850,7 +1847,7 @@ export interface components {
     /**
      * An engine: an inference provider and a model, which software does a job
      * or an actor's step with. An engine is not a principal: the principal that
-     * used one names it on each write it produced with it (`generator`). A
+     * used one names it on each write it produced with it (`instrument`). A
      * person who does a job uses none.
      */
     Engine: {
@@ -2196,6 +2193,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
     };
     /**
      * Bus command to register a tag schema with the KB's runtime registry.
@@ -2212,6 +2216,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
     };
     /**
      * Everything the gateway reads at boot: nothing in it is defaulted by the
@@ -2443,7 +2454,9 @@ export interface components {
        * Storage URI for the generated resource's content — AUTHORITATIVE: the
        * worker writes exactly here and never derives a location from the title.
        * Not empty, and there is no fallback: the gateway refuses a `job:create`
-       * whose storageUri is.
+       * whose storageUri is. No part of its path begins with a `.`, unless it
+       * is `.` alone. The Archivist refuses the content otherwise, once it is
+       * made.
        */
       storageUri: string;
       /**
@@ -2872,6 +2885,30 @@ export interface components {
       | 'together'
       | 'vllm';
     /**
+     * One thing an act was done with: a model, a text extractor, an
+     * application, a pen. It is what the one who acted says, recorded as theirs
+     * and not checked. Who acted is never said here: that is the event's
+     * `userId`, which the gateway verified.
+     */
+    Instrument: {
+      /**
+       * What the thing is called. A model's is the identifier its provider
+       * gives it (e.g. gemma2:27b, claude-sonnet-5).
+       */
+      name: string;
+      /** Who serves the thing, where somebody does (e.g. ollama, anthropic). */
+      provider?: string;
+      /** Which version of the thing it was. */
+      version?: string;
+      /**
+       * How the thing was set (e.g. temperature, maxTokens): names of the
+       * writer's choosing, each with a number, true or false, or a text of at
+       * most 256 code points. A name a credential goes by is refused; a
+       * credential under any other name is recorded as any setting is.
+       */
+      settings?: { [key: string]: InstrumentSettingsValue };
+    };
+    /**
      * The issuer the launcher runs for the knowledge bases on a machine, with a
      * realm for each, and the database it keeps their realms in. It belongs to
      * no knowledge base, so its document is kept in the launcher's state home,
@@ -3250,6 +3287,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       resourceId: components['schemas']['ResourceId'];
       jobId: components['schemas']['JobId'];
       jobType: components['schemas']['JobType'];
@@ -3553,8 +3597,8 @@ export interface components {
     JobProgressCompleteGenerated: {
       code: 'complete-generated';
       /**
-       * True when the model stopped at the maxTokens ceiling — the artifact is
-       * cut off, not complete.
+       * True when the work stopped at its length limit: the resource is cut
+       * off, not complete.
        */
       truncated: boolean;
     };
@@ -3580,7 +3624,7 @@ export interface components {
       /** Entity type currently being detected */
       entityType: string;
     };
-    /** The model is generating the resource. */
+    /** The resource is being generated. */
     JobProgressGeneratingResource: {
       code: 'generating-resource';
     };
@@ -3697,6 +3741,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       resourceId: components['schemas']['ResourceId'];
       jobId: components['schemas']['JobId'];
       jobType: components['schemas']['JobType'];
@@ -4318,25 +4369,21 @@ export interface components {
       /** The roles whose containers were followed. */
       services: components['schemas']['ServiceRole'][];
     };
-    /**
-     * Bus command to archive a resource and optionally remove the file it
-     * names.
-     */
+    /** Bus command to archive a resource. */
     MarkArchiveCommand: {
       /**
        * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
-      resourceId: components['schemas']['ResourceId'];
       /**
-       * Optional: where the resource's bytes live, so the archive can act on
-       * the file. An instruction to this handler, not a copy of the stored fact
-       * (that lives on the display). Working-tree URI, only file:// is
-       * supported.
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
-      storageUri?: string;
-      keepFile?: boolean;
+      instrument?: components['schemas']['Instrument'][];
+      resourceId: components['schemas']['ResourceId'];
     };
     /**
      * Bus command to persist a detection unit's annotations as one acknowledged
@@ -4359,6 +4406,13 @@ export interface components {
        * refuses the batch otherwise.
        */
       _roles?: string[];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       /**
        * The job this batch fulfils. Required when the emitter carries the
        * worker role; absent for self-initiated work (a person, or an agent
@@ -4400,6 +4454,13 @@ export interface components {
     MarkCreateRequest: {
       resourceId: components['schemas']['ResourceId'];
       request: components['schemas']['CreateAnnotationRequest'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
     };
     /**
      * The payload of `mark:delegate-timeout`, a client-local signal: a
@@ -4419,6 +4480,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       annotationId: components['schemas']['AnnotationId'];
       resourceId?: components['schemas']['ResourceId'];
     };
@@ -4440,6 +4508,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       resourceId: components['schemas']['ResourceId'];
       jobId: components['schemas']['JobId'];
       jobType: 'mark';
@@ -4479,7 +4554,8 @@ export interface components {
      */
     MarkJobDone: {
       /**
-       * What the model proposed, before anything was checked against the text.
+       * How many annotations were proposed, before any was checked against the
+       * text.
        */
       found: number;
       /**
@@ -4587,15 +4663,14 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
-      resourceId: components['schemas']['ResourceId'];
       /**
-       * Optional: where the resource's bytes are expected to be. When present
-       * the handler VERIFIES the file exists and fails loudly if it does not,
-       * rather than succeeding as a no-op. An instruction, not a copy of the
-       * stored fact (that lives on the display). Working-tree URI, only file://
-       * is supported.
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
-      storageUri?: string;
+      instrument?: components['schemas']['Instrument'][];
+      resourceId: components['schemas']['ResourceId'];
     };
     /** Bus command to update an annotation's body with patch operations. */
     MarkUpdateBodyCommand: {
@@ -4616,6 +4691,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       currentEntityTypes: string[];
       updatedEntityTypes: string[];
     };
@@ -4959,17 +5041,15 @@ export interface components {
      */
     PersistedEventId: string & { readonly __brand: 'PersistedEventId' };
     /**
-     * Bus command saying what a principal is called. The gateway emits it when
-     * a principal ACTS, carrying the display name it just verified on its
-     * token; a principal may also emit it itself, for itself, which is how an
-     * agent, whose token carries no name, says what it is called. Either way
-     * the gateway stamps `_userId` with the sender's verified DID, so a
-     * principal names only itself. The Stower persists it as
+     * Bus command saying what a principal is called. The gateway publishes it
+     * when a principal ACTS, carrying the display name it just verified on its
+     * token, a person's or an agent's. Nobody else may emit it, so a profile is
+     * its issuer's word and never its owner's own. The Stower persists it as
      * principal:profiled, and only when the name differs from the latest one
      * recorded for that DID — so the log holds one line per name a principal
      * has had, not one per act. A name is a fact ABOUT an identity, never part
      * of the record of an act: no artifact carries it, and readers resolve it
-     * from the profiles projection. Emitted for a person and for an agent
+     * from the profiles projection. Published for a person and for an agent
      * alike; never for a request that merely reads.
      */
     PrincipalProfileCommand: {
@@ -4979,27 +5059,26 @@ export interface components {
        */
       _userId?: components['schemas']['UserId'];
       /**
-       * The display name: from the issuer's `name` claim, as verified on the
-       * token that carried an act, or what the principal said of itself. A
-       * token with no name produces no command from the gateway — the issuer is
-       * where a person's name is set, and absence is recorded as absence.
+       * The display name: the issuer's `name` claim, as verified on the token
+       * that carried an act. A token with no name produces no command: the
+       * issuer is where a principal's name is set, and the name last recorded
+       * stays.
        */
       name: string;
     };
     /**
      * Payload for principal:profiled — what this principal is called, as the
-     * issuer's verified `name` claim said or as the principal said of itself,
-     * recorded once per change (system-level, no resourceId). The event's
-     * `userId` is the principal's DID; this payload is the fact about it.
-     * Provenance never reads it: every artifact joins on the DID alone, and
-     * this is projected into profiles.json for readers to resolve against. Two
-     * lines for one DID mean the name changed, and the timestamps say when —
-     * which is why no artifact ever had to freeze a copy.
+     * issuer's verified `name` claim said, recorded once per change
+     * (system-level, no resourceId). The event's `userId` is the principal's
+     * DID; this payload is the fact about it. Provenance never reads it: every
+     * artifact joins on the DID alone, and this is projected into profiles.json
+     * for readers to resolve against. Two lines for one DID mean the name
+     * changed, and the timestamps say when — which is why no artifact ever had
+     * to freeze a copy.
      */
     PrincipalProfiledPayload: {
       /**
-       * The display name as of this event: from the issuer's verified `name`
-       * claim, or what the principal said of itself.
+       * The display name as of this event: the issuer's verified `name` claim.
        */
       name: string;
     };
@@ -5023,11 +5102,11 @@ export interface components {
       agentKind: string;
     };
     /**
-     * What a principal last said it is called, and when: the profile a
+     * What a principal is called, and since when: the profile its latest
      * `principal:profiled` event gives.
      */
     Profile: {
-      /** The name the principal last gave. */
+      /** The name its issuer last gave it. */
       name: string;
       /** The timestamp of the event that gave it. */
       since: string;
@@ -5193,6 +5272,15 @@ export interface components {
        * of these. Where a rendition came from is not said here.
        */
       rel?: RepresentationRel;
+      /**
+       * What this rendition was made with, each thing by its name, as the
+       * upload or command that gave its bytes states: their own word, which
+       * nothing checks. New bytes for a resource's display are a new rendition,
+       * so the display carries what they were made with, or nothing where
+       * nothing was stated. A rendition read from the graph, as a search's may
+       * be, does not carry it.
+       */
+      instrument?: components['schemas']['Instrument'][];
     } & { [key: string]: unknown };
     /** Payload for yield:representation-added domain event */
     RepresentationAddedPayload: {
@@ -5210,12 +5298,21 @@ export interface components {
       rel: components['schemas']['AddedRepresentationRole'];
       /**
        * Where the file goes in the working tree (file://...). No part of its
-       * path begins with a `.`, and no other file is there, whether a resource
-       * holds it or not.
+       * path begins with a `.`, unless it is `.` alone. No other file is there,
+       * and no resource holds one there, by whatever name of the place, though
+       * the file be gone.
        */
       storageUri: string;
       /** IETF BCP 47 language tag (e.g., en, es-ES). */
       language?: string;
+      /**
+       * What this file was made with, when the uploader says: a
+       * JSON-stringified array of Instrument, never empty. The knowledge base
+       * records it on the event that adds the file, as the uploader's own word,
+       * and the representation shows it. The display, and each other file, says
+       * its own.
+       */
+      instrument?: string;
     };
     /**
      * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
@@ -5279,16 +5376,21 @@ export interface components {
       entityTypes?: string[];
       language?: string;
       /**
-       * Who made the clone — the emitter, derived at write time. A clone is
-       * never job-fulfilling. Absent on events written before derivation
-       * existed, whose emitter was their only party.
+       * Who made the clone: its verified emitter, a person or software alike.
+       * Set by the knowledge base at write time, never sent by the emitter.
        */
-      creator?: components['schemas']['Agent'];
+      generator: components['schemas']['Agent'];
+      /**
+       * Who asked for the clone. A clone fulfils no job, so this is its
+       * emitter, as `generator` is. Set by the knowledge base at write time,
+       * never sent by the emitter.
+       */
+      creator: components['schemas']['Agent'];
       /**
        * PROV-O wasAttributedTo, derived at write time: the cloner alone. The
        * value the resource view carries.
        */
-      wasAttributedTo?: components['schemas']['OneOrMoreAgents'];
+      wasAttributedTo: components['schemas']['OneOrMoreAgents'];
     };
     /** Payload for yield:created domain event */
     ResourceCreatedPayload: {
@@ -5327,21 +5429,25 @@ export interface components {
        * when the create stated none.
        */
       originatedFrom?: components['schemas']['ResourceOrigin'];
-      generator?: components['schemas']['OneOrMoreAgents'];
+      /**
+       * Who made this resource: the verified emitter of the create, a person or
+       * software alike. Set by the knowledge base at write time, never sent by
+       * the emitter.
+       */
+      generator: components['schemas']['Agent'];
       /**
        * Who requested this resource — derived by the knowledge base at write
        * time, never sent by the emitter. For a resource created in fulfilment
        * of a job, the requester recorded on that job's job:assigned; otherwise
-       * the emitter itself. Absent on events written before derivation existed,
-       * whose emitter was their only party.
+       * the emitter itself.
        */
-      creator?: components['schemas']['Agent'];
+      creator: components['schemas']['Agent'];
       /**
        * PROV-O wasAttributedTo, derived at write time from `creator` and the
        * executor: both parties when they differ, one when they are the same.
        * The value the resource view carries; readers do not re-derive it.
        */
-      wasAttributedTo?: components['schemas']['OneOrMoreAgents'];
+      wasAttributedTo: components['schemas']['OneOrMoreAgents'];
     };
     /**
      * Metadata about a resource (1:1 with its URI). JSON-LD subject is @id.
@@ -5376,16 +5482,28 @@ export interface components {
       /**
        * W3C PROV — every party responsible for this resource, derived by the
        * knowledge base at creation from verified identities: `[requester,
-       * generator]` for a resource a job produced, collapsed to the one agent
-       * when the requester produced it. Never accepted from an emitter.
+       * generator]` for a resource a job made, collapsed to the one agent when
+       * the requester made it. Never accepted from an emitter.
        */
       wasAttributedTo?: components['schemas']['OneOrMoreAgents'];
       /**
-       * Software peer that produced this resource (W3C Web Annotation model).
-       * Its identity is the verified emitter of the create; the parameters are
-       * the producer's to state.
+       * Who made this resource (W3C Web Annotation model): the verified emitter
+       * of the write that created it, a person or software alike. Never
+       * accepted from an emitter. What the maker used is `instrument`. A
+       * descriptor read from the graph, as a search's may be, does not carry
+       * it.
        */
-      generator?: components['schemas']['OneOrMoreAgents'];
+      generator?: components['schemas']['Agent'];
+      /**
+       * What the resource was made with, each thing by its name, as the upload
+       * or command that made it states: its maker's own word, which nothing
+       * checks. It says how the resource came to be, so new content leaves it
+       * as it is; what the new content was made with is on the resource's
+       * display. A clone's is its own, and never its source's. A descriptor
+       * read from the record carries it when one was stated. One read from the
+       * graph, as a search's may be, does not carry it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       /** Profile/shape URI this resource description conforms to. */
       conformsTo?: components['schemas']['OneOrMoreUris'];
       /** Convenience set summarizing media types across representations. */
@@ -5475,7 +5593,9 @@ export interface components {
      * The multipart upload that creates a resource. A client sends it to the
      * gateway's `POST /resources`; the gateway forwards it untouched to the
      * Archivist's `POST /resources`, which stores the bytes and records the
-     * resource. One body, two hops.
+     * resource. One body, two hops. Who made the resource and who asked for it
+     * are never sent: the knowledge base derives `generator`, `creator` and
+     * `wasAttributedTo` from the verified uploader and the cited job.
      */
     ResourceUpload: {
       /** Human-readable resource name */
@@ -5500,7 +5620,8 @@ export interface components {
       format: string;
       /**
        * Where the content lives (file://... for local). Required — the client
-       * names the location; the server does not derive one.
+       * names the location; the server does not derive one. No part of its path
+       * begins with a `.`, unless it is `.` alone.
        */
       storageUri: string;
       /** ISO 639-1 language code */
@@ -5508,17 +5629,19 @@ export interface components {
       /** JSON-stringified array of entity type names */
       entityTypes?: string;
       /**
-       * For AI-generated resources: the annotation that triggered generation.
+       * The annotation the content was made for, when it was made for one.
        * Nested into generatedFrom.annotationId on the persisted event.
        */
       sourceAnnotationId?: components['schemas']['AnnotationId'];
       /**
-       * For AI-generated resources: the source resource the generating
-       * annotation lives on. Nested into generatedFrom.resourceId on the
-       * persisted event.
+       * The resource the content was made from, which that annotation is on.
+       * Nested into generatedFrom.resourceId on the persisted event.
        */
       sourceResourceId?: components['schemas']['ResourceId'];
-      /** For AI-generated resources: the prompt that drove generation */
+      /**
+       * What whoever made the content was asked for, in the words they were
+       * asked in.
+       */
       generationPrompt?: string;
       /**
        * The address the content came from and how it was learned: a
@@ -5526,13 +5649,13 @@ export interface components {
        */
       originatedFrom?: string;
       /**
-       * For AI-generated resources: JSON-stringified Agent naming the
-       * model/worker that produced the content. Its identity must be the
-       * uploading agent's own — the knowledge base refuses a generator naming
-       * anyone else. `creator` and `wasAttributedTo` are never sent; the
-       * knowledge base derives them from the cited job.
+       * What the content was made with, when the uploader says: a
+       * JSON-stringified array of Instrument, never empty. The knowledge base
+       * records it on the event that creates the resource, as the uploader's
+       * own word. Each file of `representation` states its own in
+       * `representationFields`.
        */
-      generator?: string;
+      instrument?: string;
       /**
        * The job this resource fulfils, when a worker is creating it. Forwarded
        * onto yield:create; the knowledge base derives who requested the
@@ -5545,8 +5668,9 @@ export interface components {
       /**
        * A clone token from `yield:clone-token-requested`. With it, the resource
        * is created as a clone of the token's source, inheriting its entity
-       * types; `language`, `entityTypes`, `originatedFrom` and the generation
-       * fields are then not read.
+       * types; `language`, `entityTypes`, `originatedFrom`,
+       * `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are
+       * then not read. `instrument` is: it says what the clone was made with.
        */
       cloneToken?: string;
       /**
@@ -6758,7 +6882,7 @@ export interface components {
      */
     StorageUriEntry: {
       /**
-       * The one URI of a place in the working tree: `file://` and its path from
+       * The one URI of a path in the working tree: `file://` and the path from
        * the knowledge base's root, with no `/` before it and no empty or `.`
        * part, however the record spells it.
        */
@@ -6778,6 +6902,13 @@ export interface components {
       timestamp: string;
       /** DID of the user who triggered the event */
       userId: components['schemas']['UserId'];
+      /**
+       * What the emitter did this with, each thing by its name, as the command
+       * or upload that appended this event states it: their own word, which
+       * nothing checks. Who they are, `userId`, is verified. Absent when they
+       * stated nothing, and on an event no emitter's command appended.
+       */
+      instrument?: components['schemas']['Instrument'][];
       /** Resource this event affects (absent for system events) */
       resourceId?: components['schemas']['ResourceId'];
       /** Event schema version */
@@ -7044,7 +7175,7 @@ export interface components {
       /**
        * Items detection has returned for this unit through the last committed
        * chunk — the numerator a resumed attempt continues from rather than
-       * restarting at zero. Counts what the model reported, before dedupe.
+       * restarting at zero. Counts what was proposed, before dedupe.
        */
       found: number;
       /**
@@ -7455,6 +7586,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       token: string;
       name: string;
       /**
@@ -7498,6 +7636,13 @@ export interface components {
        * supplied by a wire caller.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       name: string;
       /**
        * The caller's instruction for WHERE the bytes are — the uploader wrote
@@ -7536,7 +7681,12 @@ export interface components {
     YieldCloneTokenRequest: {
       resourceId: components['schemas']['ResourceId'];
     };
-    /** Bus command to create a yielded resource in the knowledge base. */
+    /**
+     * Bus command to create a yielded resource in the knowledge base. Who made
+     * it and who asked for it are never sent: the knowledge base derives
+     * `generator`, `creator` and `wasAttributedTo` from the verified emitter
+     * and the cited job.
+     */
     YieldCreateCommand: {
       /**
        * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
@@ -7550,6 +7700,13 @@ export interface components {
        * Stower refuses the create otherwise.
        */
       _roles?: string[];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       /**
        * The job this resource fulfils. Required when the emitter carries the
        * worker role; absent for self-initiated work (a person, or an agent
@@ -7580,14 +7737,6 @@ export interface components {
        * the emitter knows none.
        */
       originatedFrom?: components['schemas']['ResourceOrigin'];
-      /**
-       * The Software peer that produced the content, when software did. Its
-       * identity must be the emitter's own — the knowledge base refuses a
-       * generator naming anyone else, and supplies it from the verified emitter
-       * when omitted. `creator` and `wasAttributedTo` are never sent; the
-       * knowledge base derives them from the emitter and the cited job.
-       */
-      generator?: components['schemas']['OneOrMoreAgents'];
     };
     /**
      * Success reply after creating a yielded resource, matched to the
@@ -7607,6 +7756,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       resourceId: components['schemas']['ResourceId'];
       jobId: components['schemas']['JobId'];
       jobType: 'yield';
@@ -7662,10 +7818,10 @@ export interface components {
       /** Name of the generated resource */
       resourceName: string;
       /**
-       * True when the model stopped at the maxTokens ceiling — the artifact is
-       * cut off, not complete. Derived at the producer from the provider's
-       * stopReason ('max_tokens' → true); required because the worker always
-       * knows.
+       * True when the work stopped at its length limit: the resource is cut
+       * off, not complete. Required, because whoever made it always knows:
+       * software that a model wrote it for, by the provider's stopReason
+       * ('max_tokens' → true).
        */
       truncated: boolean;
       /**
@@ -7675,10 +7831,10 @@ export interface components {
        */
       citations: number;
       /**
-       * The citations the model wrote in the document uploaded that were not
-       * made, whatever the reason: a source the context did not show, a claim
-       * that could not be placed in the document, or a source the claim had
-       * named already. 0 when the job did not ask for `cite`.
+       * The citations written in the document uploaded that were not made,
+       * whatever the reason: a source the context did not show, a claim that
+       * could not be placed in the document, or a source the claim had named
+       * already. 0 when the job did not ask for `cite`.
        */
       citationsDropped: number;
     };
@@ -7714,6 +7870,13 @@ export interface components {
        * not set this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       resourceId: components['schemas']['ResourceId'];
       /**
        * Where the new bytes are: the place of the resource's display, which an
@@ -8043,13 +8206,21 @@ export interface records {
   };
   /**
    * What creating a resource from a clone token is told: the token, the clone's
-   * name and text, and whether the source is archived once the clone exists.
+   * name and text, what it was made with, and whether the source is archived
+   * once the clone exists.
    */
   CreateFromTokenOptions: {
     token: string;
     name: string;
     /** The clone's text, uploaded as its content. */
     content: string;
+    /**
+     * What the emitter does this with, each thing by its name, when they say: a
+     * model, an application, a pen. The knowledge base records it on each event
+     * this command appends, beside the emitter's DID, as their own word. Unlike
+     * `_userId`, which the gateway sets, nothing checks it.
+     */
+    instrument?: components['schemas']['Instrument'][];
     archiveOriginal?: boolean;
   };
   /**
@@ -9627,27 +9798,26 @@ export type AddedRepresentationRole =
   components['schemas']['AddedRepresentationRole'];
 
 /**
- * Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
- * Organization, or Software (named member schemas: AgentPerson,
- * AgentOrganization, AgentSoftware). Software peers are first-class
- * participants, not a sub-class of Person.
+ * Who did something, or asked for it: a Web Annotation / W3C PROV Agent,
+ * identified by its DID and nothing else. Discriminated by @type: Person or
+ * Software (named member schemas: AgentPerson, AgentSoftware). The two are
+ * peers, and are described alike. What an agent used is no part of who it is:
+ * an act says that in its `instrument`.
  */
 export type Agent = components['schemas']['Agent'];
 
-/** An organization — the Organization branch of Agent. */
-export type AgentOrganization = components['schemas']['AgentOrganization'];
-
-/** A human participant — the Person branch of Agent. */
+/**
+ * A human participant, the Person branch of Agent: who they are, and nothing
+ * else.
+ */
 export type AgentPerson = components['schemas']['AgentPerson'];
 
 /**
  * A software peer, the Software branch of Agent: an agent, which is an account
- * as a person is. Its `provider` and `model` are what it says of itself,
- * attributed to it and not checked; the knowledge base reads neither from its
- * DID. Its `name` is no part of what it writes: what it last said it is called
- * is its profile, and readers fill it in, as they do a person's. A generator
- * the knowledge base supplies, for an agent that supplied none, carries `@type`
- * and `@id` alone.
+ * as a person is. It is who it is, and nothing else: the model it ran, and how
+ * that was set, are its act's `instrument`. Its `name` is no part of what the
+ * knowledge base writes: what its issuer calls it is its profile, and readers
+ * fill it in, as they do a person's.
  */
 export type AgentSoftware = components['schemas']['AgentSoftware'];
 
@@ -9843,16 +10013,16 @@ export type ArchivistStreamsResponse =
 
 /**
  * What an assessing job takes: passages of the resource are marked, each with
- * an assessment the model writes.
+ * an assessment of it.
  */
 export type AssessingJobParams = components['schemas']['AssessingJobParams'];
 
 /**
  * A persisted event as a history reply carries it: the stored event, and the
  * agent its `userId` identifies. The agent is derived when the reply is made —
- * the DID read into a Person or a Software agent, and a Person's name filled in
- * from the knowledge base's profiles — and is stored nowhere. A Person the
- * record does not name carries no `name`.
+ * the DID read into a Person or a Software agent, and its `name` filled in from
+ * the knowledge base's profiles — and is stored nowhere. An agent with no
+ * profile carries no `name`.
  */
 export type AttributedEvent = components['schemas']['AttributedEvent'];
 
@@ -10257,7 +10427,7 @@ export type CommandError = components['schemas']['CommandError'];
 
 /**
  * What a commenting job takes: passages of the resource are marked, each with a
- * comment the model writes.
+ * comment on it.
  */
 export type CommentingJobParams = components['schemas']['CommentingJobParams'];
 
@@ -10464,8 +10634,8 @@ export type EmbeddingConfig = components['schemas']['EmbeddingConfig'];
 /**
  * An engine: an inference provider and a model, which software does a job or an
  * actor's step with. An engine is not a principal: the principal that used one
- * names it on each write it produced with it (`generator`). A person who does a
- * job uses none.
+ * names it on each write it produced with it (`instrument`). A person who does
+ * a job uses none.
  */
 export type Engine = components['schemas']['Engine'];
 
@@ -10919,6 +11089,14 @@ export type InferenceLimitsResult =
 export type InferenceProvider = components['schemas']['InferenceProvider'];
 
 /**
+ * One thing an act was done with: a model, a text extractor, an application, a
+ * pen. It is what the one who acted says, recorded as theirs and not checked.
+ * Who acted is never said here: that is the event's `userId`, which the gateway
+ * verified.
+ */
+export type Instrument = components['schemas']['Instrument'];
+
+/**
  * The issuer the launcher runs for the knowledge bases on a machine, with a
  * realm for each, and the database it keeps their realms in. It belongs to no
  * knowledge base, so its document is kept in the launcher's state home, in
@@ -11187,7 +11365,7 @@ export type JobProgressCreatingTagAnnotations =
 export type JobProgressDetectingEntities =
   components['schemas']['JobProgressDetectingEntities'];
 
-/** The model is generating the resource. */
+/** The resource is being generated. */
 export type JobProgressGeneratingResource =
   components['schemas']['JobProgressGeneratingResource'];
 
@@ -11488,9 +11666,7 @@ export type LogsFollowParams = components['schemas']['LogsFollowParams'];
  */
 export type LogsFollowResult = components['schemas']['LogsFollowResult'];
 
-/**
- * Bus command to archive a resource and optionally remove the file it names.
- */
+/** Bus command to archive a resource. */
 export type MarkArchiveCommand = components['schemas']['MarkArchiveCommand'];
 
 /**
@@ -11739,30 +11915,27 @@ export type PdfClass = components['schemas']['PdfClass'];
 export type PdfTextItem = components['schemas']['PdfTextItem'];
 
 /**
- * Bus command saying what a principal is called. The gateway emits it when a
- * principal ACTS, carrying the display name it just verified on its token; a
- * principal may also emit it itself, for itself, which is how an agent, whose
- * token carries no name, says what it is called. Either way the gateway stamps
- * `_userId` with the sender's verified DID, so a principal names only itself.
- * The Stower persists it as principal:profiled, and only when the name differs
- * from the latest one recorded for that DID — so the log holds one line per
- * name a principal has had, not one per act. A name is a fact ABOUT an
- * identity, never part of the record of an act: no artifact carries it, and
- * readers resolve it from the profiles projection. Emitted for a person and for
- * an agent alike; never for a request that merely reads.
+ * Bus command saying what a principal is called. The gateway publishes it when
+ * a principal ACTS, carrying the display name it just verified on its token, a
+ * person's or an agent's. Nobody else may emit it, so a profile is its issuer's
+ * word and never its owner's own. The Stower persists it as principal:profiled,
+ * and only when the name differs from the latest one recorded for that DID — so
+ * the log holds one line per name a principal has had, not one per act. A name
+ * is a fact ABOUT an identity, never part of the record of an act: no artifact
+ * carries it, and readers resolve it from the profiles projection. Published
+ * for a person and for an agent alike; never for a request that merely reads.
  */
 export type PrincipalProfileCommand =
   components['schemas']['PrincipalProfileCommand'];
 
 /**
  * Payload for principal:profiled — what this principal is called, as the
- * issuer's verified `name` claim said or as the principal said of itself,
- * recorded once per change (system-level, no resourceId). The event's `userId`
- * is the principal's DID; this payload is the fact about it. Provenance never
- * reads it: every artifact joins on the DID alone, and this is projected into
- * profiles.json for readers to resolve against. Two lines for one DID mean the
- * name changed, and the timestamps say when — which is why no artifact ever had
- * to freeze a copy.
+ * issuer's verified `name` claim said, recorded once per change (system-level,
+ * no resourceId). The event's `userId` is the principal's DID; this payload is
+ * the fact about it. Provenance never reads it: every artifact joins on the DID
+ * alone, and this is projected into profiles.json for readers to resolve
+ * against. Two lines for one DID mean the name changed, and the timestamps say
+ * when — which is why no artifact ever had to freeze a copy.
  */
 export type PrincipalProfiledPayload =
   components['schemas']['PrincipalProfiledPayload'];
@@ -11774,7 +11947,7 @@ export type PrincipalProfiledPayload =
 export type PrincipalsRoles = components['schemas']['PrincipalsRoles'];
 
 /**
- * What a principal last said it is called, and when: the profile a
+ * What a principal is called, and since when: the profile its latest
  * `principal:profiled` event gives.
  */
 export type Profile = components['schemas']['Profile'];
@@ -11926,7 +12099,9 @@ export type ResourceUpdatedPayload =
  * The multipart upload that creates a resource. A client sends it to the
  * gateway's `POST /resources`; the gateway forwards it untouched to the
  * Archivist's `POST /resources`, which stores the bytes and records the
- * resource. One body, two hops.
+ * resource. One body, two hops. Who made the resource and who asked for it are
+ * never sent: the knowledge base derives `generator`, `creator` and
+ * `wasAttributedTo` from the verified uploader and the cited job.
  */
 export type ResourceUpload = components['schemas']['ResourceUpload'];
 
@@ -12693,7 +12868,11 @@ export type YieldCloneResourceRequest =
 export type YieldCloneTokenRequest =
   components['schemas']['YieldCloneTokenRequest'];
 
-/** Bus command to create a yielded resource in the knowledge base. */
+/**
+ * Bus command to create a yielded resource in the knowledge base. Who made it
+ * and who asked for it are never sent: the knowledge base derives `generator`,
+ * `creator` and `wasAttributedTo` from the verified emitter and the cited job.
+ */
 export type YieldCreateCommand = components['schemas']['YieldCreateCommand'];
 
 /**
@@ -12802,7 +12981,8 @@ export type ConnectionIdentity = records['ConnectionIdentity'];
 
 /**
  * What creating a resource from a clone token is told: the token, the clone's
- * name and text, and whether the source is archived once the clone exists.
+ * name and text, what it was made with, and whether the source is archived once
+ * the clone exists.
  */
 export type CreateFromTokenOptions = records['CreateFromTokenOptions'];
 
@@ -13272,7 +13452,8 @@ export type PutBinaryRequest = {
   format: string;
   /**
    * Where the content lives (file://... for local). Required — the client names
-   * the location; the server does not derive one.
+   * the location; the server does not derive one. No part of its path begins
+   * with a `.`, unless it is `.` alone.
    */
   storageUri: string;
   /** ISO 639-1 language code */
@@ -13285,24 +13466,27 @@ export type PutBinaryRequest = {
   entityTypes?: string[];
   sourceAnnotationId?: components['schemas']['AnnotationId'];
   sourceResourceId?: components['schemas']['ResourceId'];
-  /** For AI-generated resources: the prompt that drove generation */
+  /**
+   * What whoever made the content was asked for, in the words they were asked
+   * in.
+   */
   generationPrompt?: string;
   originatedFrom?: components['schemas']['ResourceOrigin'];
   /**
-   * The Software peer that produced the content, when software did. Its
-   * identity must be the emitter's own — the knowledge base refuses a generator
-   * naming anyone else, and supplies it from the verified emitter when omitted.
-   * `creator` and `wasAttributedTo` are never sent; the knowledge base derives
-   * them from the emitter and the cited job.
+   * What the emitter does this with, each thing by its name, when they say: a
+   * model, an application, a pen. The knowledge base records it on each event
+   * this command appends, beside the emitter's DID, as their own word. Unlike
+   * `_userId`, which the gateway sets, nothing checks it.
    */
-  generator?: components['schemas']['OneOrMoreAgents'];
+  instrument?: components['schemas']['Instrument'][];
   jobId?: components['schemas']['JobId'];
   isDraft?: boolean;
   /**
    * A clone token from `yield:clone-token-requested`. With it, the resource is
    * created as a clone of the token's source, inheriting its entity types;
-   * `language`, `entityTypes`, `originatedFrom` and the generation fields are
-   * then not read.
+   * `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`,
+   * `sourceResourceId` and `generationPrompt` are then not read. `instrument`
+   * is: it says what the clone was made with.
    */
   cloneToken?: string;
   archiveOriginal?: boolean;
@@ -13324,12 +13508,21 @@ export type PutRepresentationRequest = {
   rel: components['schemas']['AddedRepresentationRole'];
   /**
    * Where the file goes in the working tree (file://...). No part of its path
-   * begins with a `.`, and no other file is there, whether a resource holds it
-   * or not.
+   * begins with a `.`, unless it is `.` alone. No other file is there, and no
+   * resource holds one there, by whatever name of the place, though the file be
+   * gone.
    */
   storageUri: string;
   /** IETF BCP 47 language tag (e.g., en, es-ES). */
   language?: string;
+  /**
+   * What this rendition was made with, each thing by its name, as the upload or
+   * command that gave its bytes states: their own word, which nothing checks.
+   * New bytes for a resource's display are a new rendition, so the display
+   * carries what they were made with, or nothing where nothing was stated. A
+   * rendition read from the graph, as a search's may be, does not carry it.
+   */
+  instrument?: components['schemas']['Instrument'][];
 };
 
 /**
@@ -16490,6 +16683,8 @@ export type InferenceLimitsResultResponse = {
   limits: components['schemas']['EngineLimits'][];
 };
 
+export type InstrumentSettingsValue = number | boolean | string;
+
 /**
  * The issuer, where it is published, and the database it keeps its realms in.
  */
@@ -16581,11 +16776,10 @@ export type JobProgressCompletedItemsItem = {
   /**
    * Annotations actually persisted for it — post-dedupe and
    * post-durability-acknowledgement, so it counts what the event log holds, not
-   * what the model proposed. Beside foundCount this is the per-unit yield the
-   * sizing work is judged by. Present on flows whose units persist as they
-   * complete (a linking job); the tagging flow reports the same fact as
-   * byCategory on its result, because its annotations are built after the
-   * per-category loop.
+   * what was proposed. Beside foundCount this is the per-unit yield the sizing
+   * work is judged by. Present on flows whose units persist as they complete (a
+   * linking job); the tagging flow reports the same fact as byCategory on its
+   * result, because its annotations are built after the per-category loop.
    */
   persistedCount?: number;
   /**
@@ -17082,7 +17276,11 @@ export type MediaTypesRegistryMediaTypesItem = {
   extension: string;
   /** The name a person reads. */
   label: string;
-  /** The viewer a reader mounts, one of `render`. */
+  /**
+   * The viewer a reader mounts, one of `render`. It does not say that every
+   * reader can show every file of the type: one that cannot show a file says
+   * so, and offers its download.
+   */
   render: string;
   /** The annotation model, one of `anchoring`. */
   anchoring: string;
@@ -17684,8 +17882,8 @@ export type WorkerKnowledgeBaseConfigIdentity = {
   issuer: string;
   /**
    * The client the issuer holds the public half of the worker's key on: the
-   * worker's account at this knowledge base. It is also what the worker says it
-   * is called there (`principal:profile`).
+   * worker's account at this knowledge base. What the worker is called there is
+   * the `name` the issuer puts in that account's token.
    */
   clientId: string;
 };

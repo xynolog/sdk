@@ -25,12 +25,14 @@ import {
   binaryText,
   byteSourceOf,
   faultOf,
+  isObject,
   jobId,
   resourceId,
   type BusOperationKey,
   type ByteSource,
   type ContentFormat,
   type EventMap,
+  type Instrument,
   type PutBinaryRequest,
   type PutRepresentationRequest,
   type RepresentationFields,
@@ -129,19 +131,31 @@ function origin(args: Arguments, name: string): ResourceOrigin {
   return value;
 }
 
+const isInstrument = (value: unknown): value is Instrument =>
+  faultOf('Instrument', value) === undefined;
+
+function instruments(args: Arguments, name: string): Instrument[] {
+  const value = args[name];
+  if (!Array.isArray(value) || !value.every(isInstrument))
+    throw new Misuse(`${name} must be a list of Instruments`);
+  return value;
+}
+
 const isRepresentationFields = (
   value: unknown,
 ): value is RepresentationFields =>
   faultOf('RepresentationFields', value) === undefined;
 
-/** A resource's further files, each its `bytes` and what the upload states of them. */
+/** A resource's further files, each its `bytes` and what the upload states of them, its `instrument` as the list the form writes as text. */
 function furtherFiles(
   args: Arguments,
   name: string,
 ): PutRepresentationRequest[] {
   const value = args[name];
   if (!Array.isArray(value)) throw new Misuse(`${name} must be a list`);
-  return value.map((stated: unknown) => {
+  return value.map((further: unknown) => {
+    if (!isObject(further)) throw new Misuse(`${name} must each be an object`);
+    const { instrument, ...stated } = further;
     if (!isRepresentationFields(stated))
       throw new Misuse(`${name} must each be a RepresentationFields`);
     const { format, rel, storageUri, language } = stated;
@@ -151,6 +165,9 @@ function furtherFiles(
       rel,
       storageUri,
       ...(language === undefined ? {} : { language }),
+      ...(instrument === undefined
+        ? {}
+        : { instrument: instruments(further, 'instrument') }),
     };
   });
 }
@@ -266,6 +283,9 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
     ...(args['originatedFrom'] === undefined
       ? {}
       : { originatedFrom: origin(args, 'originatedFrom') }),
+    ...(args['instrument'] === undefined
+      ? {}
+      : { instrument: instruments(args, 'instrument') }),
     ...(args['jobId'] === undefined
       ? {}
       : { jobId: jobId(text(args, 'jobId')) }),

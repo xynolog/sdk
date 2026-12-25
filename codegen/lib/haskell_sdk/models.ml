@@ -715,14 +715,14 @@ let map_keywords key =
 let rec type_of state at original (ty : T.ty) : (H.type_, string) result =
   let* raw = Normalize.layer original in
   match (raw.ref_, raw.all_of, ty) with
-  | None, Some [ part ], _ -> (
-      (* Deviations.haskell_one_all_of *)
-      match part with
-      | Schema.Schema { ref_ = Some r; _ } ->
-          let target = Definitions.referenced r in
-          depend state target;
-          Ok (H.T_name target)
-      | _ -> type_of state at part ty)
+  (* Deviations.haskell_one_all_of *)
+  | None, Some [ Schema.Schema { ref_ = Some r; _ } ], _ ->
+      let target = Definitions.referenced r in
+      depend state target;
+      Ok (H.T_name target)
+  | None, Some [ (Schema.Schema l as part) ], _
+    when not (T.refuses_only (Schema.keywords l)) ->
+      type_of state at part ty
   | _, _, Inline { form = Enum { base = Some s; _ }; _ } ->
       let* merged = normalize state original in
       if Deviations.haskell_enumeration merged then stated state at original ty

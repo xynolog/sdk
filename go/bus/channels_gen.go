@@ -62,7 +62,7 @@ var (
 	FrameTagSchemaAddOk           = Of[Empty]{"frame:tag-schema-add-ok"}
 	FrameTagSchemaAddFailed       = Emittable[api.CommandError]{"frame:tag-schema-add-failed"}
 	PrincipalProfiled             = Recorded[api.StoredEventResponse, api.PrincipalProfiledPayload]{"principal:profiled"}
-	PrincipalProfile              = Emittable[api.PrincipalProfileCommand]{"principal:profile"}
+	PrincipalProfile              = Of[api.PrincipalProfileCommand]{"principal:profile"}
 	BindInitiate                  = Emittable[api.BindInitiateCommand]{"bind:initiate"}
 	BindBodyUpdated               = Emittable[api.BindBodyUpdated]{"bind:body-updated"}
 	BindBodyUpdateFailed          = Emittable[api.CommandError]{"bind:body-update-failed"}
@@ -157,8 +157,8 @@ var (
 	SettingsLocaleChanged         = Emittable[api.SettingsLocaleChangedEvent]{"settings:locale-changed"}
 	SettingsHoverDelayChanged     = Emittable[api.SettingsHoverDelayChangedEvent]{"settings:hover-delay-changed"}
 	BusResumeGap                  = Of[api.BusResumeGap]{"bus:resume-gap"}
-	SessionJoined                 = Emittable[api.SessionJoinedEvent]{"session:joined"}
-	SessionLeft                   = Emittable[api.SessionLeftEvent]{"session:left"}
+	SessionJoined                 = Of[api.SessionJoinedEvent]{"session:joined"}
+	SessionLeft                   = Of[api.SessionLeftEvent]{"session:left"}
 )
 
 // ChannelSchemas is each channel, by its name, and the component schema the
@@ -226,7 +226,7 @@ var ChannelSchemas = map[Channel]*string{
 	"frame:tag-schema-add-ok":             nil,
 	"frame:tag-schema-add-failed":         new("CommandError"),
 	"principal:profiled":                  nil,
-	"principal:profile":                   new("PrincipalProfileCommand"),
+	"principal:profile":                   nil,
 	"mark:requested":                      new("MarkRequestedEvent"),
 	"mark:submit":                         new("MarkSubmitEvent"),
 	"mark:delegate-timeout":               nil,
@@ -355,8 +355,8 @@ var ChannelSchemas = map[Channel]*string{
 	"smelt:rebuild-anchors-ok":            nil,
 	"smelt:rebuild-anchors-failed":        nil,
 	"bus:resume-gap":                      nil,
-	"session:joined":                      new("SessionJoinedEvent"),
-	"session:left":                        new("SessionLeftEvent"),
+	"session:joined":                      nil,
+	"session:left":                        nil,
 }
 
 // The field of a relayed frame's payload that carries the trace the frame was

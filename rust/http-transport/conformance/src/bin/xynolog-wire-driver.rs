@@ -25,13 +25,13 @@ use xynolog::types::{
     ByteSource, ConformanceDriverLine, ConformanceDriverLineErrorStream,
     ConformanceDriverLineFrame, ConformanceDriverLineFrameFrame, ConformanceDriverLineProgress,
     ConformanceDriverLineProgressProgress, ConformanceDriverLineState, PutBinaryRequest,
-    PutRepresentationRequest, ResourceId, ResourceOrigin, UploadProgress, byte_source_of,
+    PutRepresentationRequest, ResourceId, UploadProgress, byte_source_of,
 };
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog_conformance_drivers::{
     Arguments, Driver, Ended, Running, continued, count, failure, flag, identifier, in_driver_span,
-    locked, object, optional_identifier, optional_text, read_timing, say, serve, text, texts,
-    transport_row,
+    locked, object, optional, optional_identifier, optional_text, read_timing, say, serve, text,
+    texts, transport_row,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -360,11 +360,8 @@ impl Wire {
             source_annotation_id: optional_identifier(args, "sourceAnnotationId")?,
             source_resource_id: optional_identifier(args, "sourceResourceId")?,
             generation_prompt: optional_text(args, "generationPrompt")?,
-            originated_from: match args.get("originatedFrom") {
-                None => None,
-                Some(_) => Some(origin(args)?),
-            },
-            generator: None,
+            originated_from: optional(args, "originatedFrom")?,
+            instrument: optional(args, "instrument")?,
             job_id: optional_identifier(args, "jobId")?,
             is_draft: args.get("isDraft").map(|value| value == &Value::Bool(true)),
             clone_token: None,
@@ -489,15 +486,10 @@ fn representations(args: &Arguments) -> Result<Vec<PutRepresentationRequest>, En
                     .map_err(|e| Ended::Misuse(format!("rel: {e}")))?,
                 storage_uri: text(stated, "storageUri")?.to_owned(),
                 language: optional_text(stated, "language")?,
+                instrument: optional(stated, "instrument")?,
             })
         })
         .collect()
-}
-
-/// The operation's `originatedFrom`.
-fn origin(args: &Arguments) -> Result<ResourceOrigin, Ended> {
-    serde_json::from_value(Value::Object(object(args, "originatedFrom")?.clone()))
-        .map_err(|e| Ended::Misuse(format!("originatedFrom: {e}")))
 }
 
 /// The directory the driver keeps its held files in, its own by its

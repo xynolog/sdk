@@ -43,6 +43,13 @@ last annotation is on the resource. The job remembers the weakest of what its
 commits observed and states it when it settles, so a worker says neither
 which job a batch is for nor how its commits went.
 
+A HELD JOB KEEPS NO INSTRUMENT (WORKER-CONTRACT L9). `start`, `commit`,
+`complete` and `fail` each take an `instrument`, what that one act was done
+with, and the message says what its own call was given: a call given none says
+none, whatever the one before it was given. The question a commit asks of the
+record says none, and so does a failure this module says of itself, which is
+no act of the worker's.
+
 EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
 trace, whatever span is current where the idle moment came: the settle of the
 job before it runs inside that job's span, and a claim made there would be in
@@ -60,9 +67,9 @@ a span of another trace is current, or none.
             if isinstance(handed, ClaimRefusal):
                 continue  # the host judges: `bus.unauthorized` means stop
             async with handed as job:
-                await job.start()
+                await job.start(instrument)
                 ...
-                await job.complete(result)
+                await job.complete(result, instrument)
 
 Held with `async with`, the claims are stopped on the way out, and a job
 still held then is failed first. A held job held with `async with` runs its
@@ -84,6 +91,7 @@ from pydantic import JsonValue, TypeAdapter
 from xynolog import telemetry
 from xynolog._held_job import HeldJobRecordMembers
 from xynolog._instant import instant
+from xynolog._instrument import carried
 from xynolog._kept_for_first_reader import KeptForFirstReader, Latest
 from xynolog._reading import Reading
 from xynolog._worker_channels import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
@@ -121,6 +129,7 @@ from xynolog.types import (
     GenerationJobParams,
     HeldJobRecord,
     HeldJobStall,
+    Instrument,
     JobCancelCommand,
     JobCheckpoint,
     JobCheckpointCommand,
@@ -359,7 +368,7 @@ class _Held(HeldJobRecordMembers):
         if self._settled:
             raise RuntimeError(f"Job {self.job_id} is already settled: it cannot say {saying}")
 
-    async def start(self) -> None:
+    async def start(self, instrument: Sequence[Instrument] | None = None) -> None:
         """`job:start`: the job's first message, said once."""
         self._unsettled(JOB_START.name)
         if self._begun:
@@ -373,6 +382,7 @@ class _Held(HeldJobRecordMembers):
                 job_type=self.job_type,
                 attempt=self.attempt,
                 annotation_id=self.annotation_id,
+                instrument=carried(instrument),
             ),
         )
 
@@ -409,7 +419,9 @@ class _Held(HeldJobRecordMembers):
             JobCheckpointCommand(job_id=self.job_id, completed_units=checkpoint.completed_units, unit_cursors=checkpoint.unit_cursors),
         )
 
-    async def commit(self, resource_id: ResourceId, annotations: Sequence[Annotation]) -> None:
+    async def commit(
+        self, resource_id: ResourceId, annotations: Sequence[Annotation], instrument: Sequence[Instrument] | None = None
+    ) -> None:
         """`mark:commit` for this job: returns once the batch is established.
 
         It sends the batch to the record and WAITS for the record to say it
@@ -435,8 +447,11 @@ class _Held(HeldJobRecordMembers):
         if not annotations:
             # A batch of no annotations is no commit: there is nothing to establish.
             return
+        batch = MarkCommitCommand(
+            resource_id=resource_id, annotations=list(annotations), job_id=self.job_id, instrument=carried(instrument)
+        )
         try:
-            await self._answered(MARK_COMMIT, MarkCommitCommand(resource_id=resource_id, annotations=list(annotations), job_id=self.job_id))
+            await self._answered(MARK_COMMIT, batch)
         except BusRequestError as unanswered:
             # The record's refusal, and every other failure of the request, is
             # the commit's failure as it is. Only an acknowledgement that did
@@ -505,7 +520,7 @@ class _Held(HeldJobRecordMembers):
         if self._durability is None or _weakness(evidence) > _weakness(self._durability):
             self._durability = evidence
 
-    async def fail(self, error: str, failure: JobFailure | None = None) -> None:
+    async def fail(self, error: str, failure: JobFailure | None = None, instrument: Sequence[Instrument] | None = None) -> None:
         """Settle: `job:fail`.
 
         It says whether the queue will retry, from the record's budget and
@@ -532,6 +547,7 @@ class _Held(HeldJobRecordMembers):
             failure_class=stated.failure_class,
             will_retry=will_retry_after(self.retry_count, self.max_retries, stated.failure_class),
             durability=observed if not_established else None,
+            instrument=carried(instrument),
         )
         try:
             await self._said(JOB_FAIL, failed)
@@ -621,7 +637,7 @@ class HeldMarkJob(_Held):
             raise RuntimeError(f"Job {self.job_id} is a {self.record.job_type} job: it cannot be held as a mark job")
         return "mark"
 
-    async def complete(self, result: MarkJobResult) -> None:
+    async def complete(self, result: MarkJobResult, instrument: Sequence[Instrument] | None = None) -> None:
         """Settle: `job:complete`, with what a `mark` job reports, and how its commits were established."""
         self._settling(JOB_COMPLETE.name)
         completed = MarkJobCompleteCommand(
@@ -631,6 +647,7 @@ class HeldMarkJob(_Held):
             attempt=self.attempt,
             result=result,
             durability=self._durability,
+            instrument=carried(instrument),
         )
         try:
             await self._said(JOB_COMPLETE, completed)
@@ -664,7 +681,7 @@ class HeldYieldJob(_Held):
             raise RuntimeError(f"Job {self.job_id} is a {self.record.job_type} job: it cannot be held as a yield job")
         return "yield"
 
-    async def complete(self, result: YieldJobResult) -> None:
+    async def complete(self, result: YieldJobResult, instrument: Sequence[Instrument] | None = None) -> None:
         """Settle: `job:complete`, with what a `yield` job reports, and how its commits were established."""
         self._settling(JOB_COMPLETE.name)
         completed = YieldJobCompleteCommand(
@@ -675,6 +692,7 @@ class HeldYieldJob(_Held):
             annotation_id=self.annotation_id,
             result=result,
             durability=self._durability,
+            instrument=carried(instrument),
         )
         try:
             await self._said(JOB_COMPLETE, completed)

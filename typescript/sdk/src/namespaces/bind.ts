@@ -4,8 +4,10 @@ import type {
   Bus,
   EventBus,
   EventMap,
+  Instrument,
   components,
 } from '@xynolog/core';
+import { doneWith } from '../instrument';
 import { signal } from './signal';
 import type { BindNamespace } from './surface';
 
@@ -19,6 +21,7 @@ export class Bind implements BindNamespace {
     resourceId: ResourceId,
     annotationId: AnnotationId,
     operations: components['schemas']['BindBodyOperation'][],
+    instrument?: Instrument[],
   ): Promise<void> {
     // Confirmed write: the bind handler forwards to mark:update-body, matches the
     // persisted outcome by correlationId, and replies on bind:body-updated /
@@ -29,6 +32,7 @@ export class Bind implements BindNamespace {
       annotationId,
       resourceId,
       operations,
+      ...doneWith(instrument),
     });
   }
 

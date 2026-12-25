@@ -1,7 +1,9 @@
 import Foundation
 
 /// A job a worker holds. Each member of its `record` is the held job's own: `job.jobId` is
-/// `job.record.jobId`.
+/// `job.record.jobId`. `start`, `commit`, `complete` and `fail` each say the `instrument` they are
+/// given, what the worker did it with, and the job keeps none of one call for the next
+/// (WORKER-CONTRACT L9).
 @dynamicMemberLookup
 public protocol HeldJob: Sendable {
   /// The job as its claim handed it.
@@ -18,11 +20,12 @@ public protocol HeldJob: Sendable {
   var trace: TraceCarrier { get }
   var cancelled: Watched<Bool> { get }
   var settled: Bool { get async }
-  func start() async throws
+  func start(instrument: [Instrument]?) async throws
   func progress(_ progress: JobProgress) async throws
   func checkpoint(_ checkpoint: JobCheckpoint) async throws
-  func commit(resourceId: ResourceId, annotations: [Annotation]) async throws
-  func fail(_ message: String, failure: JobFailure?) async throws
+  func commit(resourceId: ResourceId, annotations: [Annotation], instrument: [Instrument]?)
+    async throws
+  func fail(_ message: String, failure: JobFailure?, instrument: [Instrument]?) async throws
   func cancel(_ reached: JobReached?) async throws
 }
 
@@ -30,20 +33,39 @@ extension HeldJob {
   public subscript<Member>(dynamicMember member: KeyPath<HeldJobRecord, Member>) -> Member {
     record[keyPath: member]
   }
+  public func start() async throws { try await start(instrument: nil) }
+  public func commit(resourceId: ResourceId, annotations: [Annotation]) async throws {
+    try await commit(resourceId: resourceId, annotations: annotations, instrument: nil)
+  }
+  public func fail(_ message: String, failure: JobFailure?) async throws {
+    try await fail(message, failure: failure, instrument: nil)
+  }
 }
 
 public protocol HeldMarkJob: HeldJob {
   /// Its params as the worker read them, `MarkJobParams`, without what the dispatcher adds
   /// (WORKER-CONTRACT R3): read them here, not from `record.params`.
   var description: MarkJobParams { get }
-  func complete(_ result: MarkJobResult) async throws
+  func complete(_ result: MarkJobResult, instrument: [Instrument]?) async throws
+}
+
+extension HeldMarkJob {
+  public func complete(_ result: MarkJobResult) async throws {
+    try await complete(result, instrument: nil)
+  }
 }
 
 public protocol HeldYieldJob: HeldJob {
   /// Its params as the worker read them, `GenerationJobParams`, without what the dispatcher adds
   /// (WORKER-CONTRACT R3): read them here, not from `record.params`.
   var description: GenerationJobParams { get }
-  func complete(_ result: YieldJobResult) async throws
+  func complete(_ result: YieldJobResult, instrument: [Instrument]?) async throws
+}
+
+extension HeldYieldJob {
+  public func complete(_ result: YieldJobResult) async throws {
+    try await complete(result, instrument: nil)
+  }
 }
 
 /// Say `payload` on `channel`, a job's message, over `transport` in the job's trace `trace`
@@ -136,7 +158,7 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
     }
   }
 
-  func start() async throws {
+  func start(instrument: [Instrument]?) async throws {
     await enter()
     defer { leave() }
     try requireUnsettled()
@@ -145,8 +167,8 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
     try await sayAsJob(
       Channels.jobStart,
       JobStartCommand(
-        resourceId: record.resourceId, jobId: record.jobId, jobType: record.jobType,
-        annotationId: annotationId,
+        instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
+        jobType: record.jobType, annotationId: annotationId,
         attempt: attempt), over: transport, in: trace)
   }
 
@@ -180,7 +202,9 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
         unitCursors: checkpoint.unitCursors), over: transport, in: trace)
   }
 
-  func commit(resourceId: ResourceId, annotations: [Annotation]) async throws {
+  func commit(resourceId: ResourceId, annotations: [Annotation], instrument: [Instrument]?)
+    async throws
+  {
     await enter()
     defer { leave() }
     try requireUnsettled()
@@ -190,7 +214,9 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
       _ = try await resultOf(
         Operations.markCommit.request.name,
         wirePayload(
-          MarkCommitCommand(jobId: record.jobId, resourceId: resourceId, annotations: annotations)),
+          MarkCommitCommand(
+            instrument: instrument, jobId: record.jobId, resourceId: resourceId,
+            annotations: annotations)),
         over: transport, timeoutMs: options.commitTimeoutMs, clock: clock, trace: sendingTrace,
         enqueued: nil)
       observed(.acknowledged)
@@ -244,15 +270,15 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
     await owner?.released(self, completed: completed)
   }
 
-  func fail(_ message: String, failure: JobFailure? = nil) async throws {
+  func fail(_ message: String, failure: JobFailure?, instrument: [Instrument]?) async throws {
     await enter()
     defer { leave() }
     let notEstablished = durability.flatMap { weakness($0) == 2 ? $0 : nil }
     try await settle(
       Channels.jobFail,
       JobFailCommand(
-        resourceId: record.resourceId, jobId: record.jobId, jobType: record.jobType,
-        attempt: attempt, annotationId: annotationId, error: message,
+        instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
+        jobType: record.jobType, attempt: attempt, annotationId: annotationId, error: message,
         completedUnits: failure?.completedUnits, unitCursors: failure?.unitCursors,
         failureClass: failure?.failureClass,
         willRetry: willRetryAfter(
@@ -274,30 +300,30 @@ actor HeldWork<Result: Sendable, Description: Sendable>: WorkerLease {
 }
 
 extension HeldWork: HeldMarkJob where Result == MarkJobResult, Description == MarkJobParams {
-  func complete(_ result: MarkJobResult) async throws {
+  func complete(_ result: MarkJobResult, instrument: [Instrument]?) async throws {
     await enter()
     defer { leave() }
     try await settle(
       Channels.jobComplete,
       .markJobCompleteCommand(
         MarkJobCompleteCommand(
-          resourceId: record.resourceId, jobId: record.jobId, attempt: attempt, result: result,
-          durability: durability)),
+          instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
+          attempt: attempt, result: result, durability: durability)),
       completed: true)
   }
 }
 
 extension HeldWork: HeldYieldJob
 where Result == YieldJobResult, Description == GenerationJobParams {
-  func complete(_ result: YieldJobResult) async throws {
+  func complete(_ result: YieldJobResult, instrument: [Instrument]?) async throws {
     await enter()
     defer { leave() }
     try await settle(
       Channels.jobComplete,
       .yieldJobCompleteCommand(
         YieldJobCompleteCommand(
-          resourceId: record.resourceId, jobId: record.jobId, attempt: attempt,
-          annotationId: annotationId,
+          instrument: instrument, resourceId: record.resourceId, jobId: record.jobId,
+          attempt: attempt, annotationId: annotationId,
           result: result, durability: durability)),
       completed: true)
   }

@@ -57,17 +57,6 @@ func resourceOf(t *testing.T, why, stated string) api.ResourceId {
 	return resource
 }
 
-// agentOf is what made the annotation, as a worker states it, read as the
-// wire reads an agent.
-func agentOf(t *testing.T, why string, stated protocoldata.AnnotationsBuilderCasesGenerator) api.Agent {
-	t.Helper()
-	written, err := json.Marshal(stated)
-	if err != nil {
-		t.Fatalf("%s: %v", why, err)
-	}
-	return decodedAs[api.Agent](t, why, written)
-}
-
 // bodyOf is the body a case gives, nil for none.
 func bodyOf(t *testing.T, why string, stated json.RawMessage) *api.AnnotationBodies {
 	t.Helper()
@@ -140,25 +129,25 @@ func TestAnnotationOfSpanBuildsOrRefusesAsTheTableSays(t *testing.T) {
 		case item.TextBuilt != nil:
 			row := item.TextBuilt
 			stated = builderCase{why: row.Why, annotation: row.Annotation}
-			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Generator: agentOf(t, row.Why, row.Generator), Body: bodyOf(t, row.Why, row.Body)}
+			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Body: bodyOf(t, row.Why, row.Body)}
 			of.Span = decodedAs[api.TextSpan](t, row.Why, row.Span)
 			of.Text = row.Text
 		case item.TextRefused != nil:
 			row := item.TextRefused
 			stated = builderCase{why: row.Why, refused: api.SpanRefusal(row.Refused)}
-			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Generator: agentOf(t, row.Why, row.Generator), Body: bodyOf(t, row.Why, row.Body)}
+			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Body: bodyOf(t, row.Why, row.Body)}
 			given = &row.Span
 			of.Text = row.Text
 		case item.PdfBuilt != nil:
 			row := item.PdfBuilt
 			stated = builderCase{why: row.Why, annotation: row.Annotation}
-			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Generator: agentOf(t, row.Why, row.Generator), Body: bodyOf(t, row.Why, row.Body)}
+			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Body: bodyOf(t, row.Why, row.Body)}
 			of.Span = decodedAs[api.TextSpan](t, row.Why, row.Span)
 			of.Anchored = new(decodedAs[api.AnchoredText](t, row.Why, row.Anchored))
 		case item.PdfRefused != nil:
 			row := item.PdfRefused
 			stated = builderCase{why: row.Why, refused: api.SpanRefusal(row.Refused)}
-			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Generator: agentOf(t, row.Why, row.Generator), Body: bodyOf(t, row.Why, row.Body)}
+			of = annotations.OfSpan{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Body: bodyOf(t, row.Why, row.Body)}
 			given = &row.Span
 			of.Anchored = new(decodedAs[api.AnchoredText](t, row.Why, row.Anchored))
 		default:
@@ -184,9 +173,6 @@ func TestAnnotationOfResourceBuildsAsTheTableSays(t *testing.T) {
 	table := readBuilderTable(t)
 	for _, row := range table.Resources {
 		of := annotations.OfResource{ResourceID: resourceOf(t, row.Why, row.ResourceId), Motivation: api.Motivation(row.Motivation), Body: bodyOf(t, row.Why, row.Body)}
-		if row.Generator != nil {
-			of.Generator = new(agentOf(t, row.Why, *row.Generator))
-		}
 		asBuilt(t, table.Unstated.Resources, builderCase{why: row.Why, annotation: row.Annotation}, func() (api.Annotation, error) { return annotations.AnnotationOfResource(of) })
 	}
 }
@@ -196,20 +182,15 @@ func TestABuilderRefusesWhatItWasNotGiven(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var generator api.Agent
-	if err := generator.UnmarshalJSON([]byte(`{"@type":"Software","@id":"did:web:kb.example:agents:a","name":"a"}`)); err != nil {
-		t.Fatal(err)
-	}
 	span := api.TextSpan{Start: 0, End: 3, Exact: "Ada"}
-	whole := annotations.OfSpan{ResourceID: resource, Motivation: api.MotivationHighlighting, Generator: generator, Span: span, Text: "Ada"}
+	whole := annotations.OfSpan{ResourceID: resource, Motivation: api.MotivationHighlighting, Span: span, Text: "Ada"}
 	if _, err := annotations.AnnotationOfSpan(whole); err != nil {
 		t.Fatalf("the span every check below takes one thing from is refused: %v", err)
 	}
 	for why, of := range map[string]annotations.OfSpan{
-		"no resource":             {Motivation: whole.Motivation, Generator: whole.Generator, Span: span, Text: whole.Text},
-		"no motivation":           {ResourceID: resource, Generator: whole.Generator, Span: span, Text: whole.Text},
-		"no generator":            {ResourceID: resource, Motivation: whole.Motivation, Span: span, Text: whole.Text},
-		"a text and a PDF's both": {ResourceID: resource, Motivation: whole.Motivation, Generator: whole.Generator, Span: span, Text: whole.Text, Anchored: &api.AnchoredText{Text: "Ada"}},
+		"no resource":             {Motivation: whole.Motivation, Span: span, Text: whole.Text},
+		"no motivation":           {ResourceID: resource, Span: span, Text: whole.Text},
+		"a text and a PDF's both": {ResourceID: resource, Motivation: whole.Motivation, Span: span, Text: whole.Text, Anchored: &api.AnchoredText{Text: "Ada"}},
 	} {
 		if _, err := annotations.AnnotationOfSpan(of); err == nil {
 			t.Errorf("an annotation of a span was built with %s", why)

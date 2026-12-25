@@ -194,7 +194,8 @@ func (u *MarkStateUnit) create(submission api.MarkSubmitEvent) {
 		Target:     api.AnnotationTarget{Source: u.resourceID, Selector: &selector},
 		Body:       submission.Body,
 	}
-	_, err := u.client.Mark.Annotation(u.alive, request)
+	// A submission says nothing of what it was made with.
+	_, err := u.client.Mark.Annotation(u.alive, request, nil)
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {

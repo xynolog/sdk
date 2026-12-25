@@ -14,9 +14,9 @@ import (
 // FrameNamespace: The knowledge base's vocabulary: what kinds of things
 // exist.
 type FrameNamespace interface {
-	AddEntityType(ctx context.Context, type_ string) error
-	AddEntityTypes(ctx context.Context, types []string) error
-	AddTagSchema(ctx context.Context, schema api.TagSchema) error
+	AddEntityType(ctx context.Context, type_ string, instrument *[]api.Instrument) error
+	AddEntityTypes(ctx context.Context, types []string, instrument *[]api.Instrument) error
+	AddTagSchema(ctx context.Context, schema api.TagSchema, instrument *[]api.Instrument) error
 }
 
 // BrowseNamespace: Reads: live queries, one-shot reads, and this viewer's own
@@ -47,11 +47,11 @@ type BrowseNamespace interface {
 // MarkNamespace: Annotations: their creation and removal, a resource's own
 // metadata, and the annotating of a resource delegated as a job.
 type MarkNamespace interface {
-	Annotation(ctx context.Context, input api.CreateAnnotationRequest) (api.MarkCreateOkResponse, error)
-	Delete(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId) error
-	Archive(ctx context.Context, resourceId api.ResourceId) error
-	Unarchive(ctx context.Context, resourceId api.ResourceId) error
-	UpdateEntityTypes(ctx context.Context, resourceId api.ResourceId, current []string, updated []string) error
+	Annotation(ctx context.Context, input api.CreateAnnotationRequest, instrument *[]api.Instrument) (api.MarkCreateOkResponse, error)
+	Delete(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId, instrument *[]api.Instrument) error
+	Archive(ctx context.Context, resourceId api.ResourceId, instrument *[]api.Instrument) error
+	Unarchive(ctx context.Context, resourceId api.ResourceId, instrument *[]api.Instrument) error
+	UpdateEntityTypes(ctx context.Context, resourceId api.ResourceId, current []string, updated []string, instrument *[]api.Instrument) error
 	Delegate(resourceId api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand]
 	Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation) error
 	Submit(input api.MarkSubmitEvent) error
@@ -60,7 +60,7 @@ type MarkNamespace interface {
 
 // BindNamespace: Linking a reference to what it refers to.
 type BindNamespace interface {
-	Body(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId, operations []api.BindBodyOperation) error
+	Body(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId, operations []api.BindBodyOperation, instrument *[]api.Instrument) error
 	Initiate(input api.BindInitiateCommand) error
 	ReportBodyError(input api.ResourceErrorEvent) error
 }

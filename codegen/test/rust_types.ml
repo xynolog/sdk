@@ -979,6 +979,26 @@ let cases =
           \    #[serde(default, skip_serializing_if = \"Option::is_none\")]\n\
           \    pub low_score: Option<f64>,";
         Alcotest.(check int) "three" 3 (count code "serialize_with"));
+    case "a union's member that holds a number is written by json_number"
+      (fun () ->
+        let code =
+          generated
+            [
+              ( "Setting",
+                Author.schema
+                  ~one_of:
+                    [
+                      Author.schema ~type_:[ String ] ();
+                      Author.schema ~type_:[ Number ] ();
+                    ]
+                  () );
+            ]
+            "Setting"
+        in
+        has code
+          "    #[serde(serialize_with = \"crate::json_number::write\")]\n\
+          \    Number(f64)";
+        Alcotest.(check int) "one" 1 (count code "serialize_with"));
     case "a number a map holds is refused"
       (refused "Scored.scores: a number in what json_number does not write"
          (fun () ->

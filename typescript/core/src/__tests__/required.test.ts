@@ -59,16 +59,20 @@ describe('faultOf', () => {
         undefined,
       ],
       [
-        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Organization"}}',
-        lacks('wasAttributedTo.name'),
+        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Software"}}',
+        lacks('wasAttributedTo.@id'),
       ],
       [
-        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":[{"@type":"Person"},{"@type":"Organization"}]}',
-        lacks('wasAttributedTo.name'),
+        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":[{"@type":"Person","@id":"a"},{"@type":"Software"}]}',
+        lacks('wasAttributedTo.@id'),
       ],
       [
-        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Person"}}',
+        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Person","@id":"a"}}',
         undefined,
+      ],
+      [
+        '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":{"@type":"Software","@id":"a","model":"m"}}',
+        malformed('wasAttributedTo.model'),
       ],
       [
         '{"@context":"c","@id":"r","name":"n","representations":[],"wasAttributedTo":"a person"}',

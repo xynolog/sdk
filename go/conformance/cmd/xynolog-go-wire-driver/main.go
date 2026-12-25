@@ -421,7 +421,7 @@ func representations(args protocol.Arguments) (*[]api.PutRepresentationRequest, 
 	files := make([]api.PutRepresentationRequest, len(listed))
 	for i, stated := range listed {
 		for name := range stated {
-			if !slices.Contains([]string{"bytes", "format", "rel", "storageUri", "language"}, name) {
+			if !slices.Contains([]string{"bytes", "format", "rel", "storageUri", "language", "instrument"}, name) {
 				return nil, protocol.Misused("a representation states no %q", name)
 			}
 		}
@@ -447,6 +447,9 @@ func representations(args protocol.Arguments) (*[]api.PutRepresentationRequest, 
 			return nil, err
 		} else if ok {
 			file.Language = &language
+		}
+		if file.Instrument, err = protocol.Instrument(stated); err != nil {
+			return nil, err
 		}
 	}
 	return &files, nil
@@ -566,6 +569,9 @@ func (w *wire) put(ctx context.Context, args protocol.Arguments, reporting bool,
 		return nil, err
 	}
 	if request.OriginatedFrom, err = origin(args, "originatedFrom"); err != nil {
+		return nil, err
+	}
+	if request.Instrument, err = protocol.Instrument(args); err != nil {
 		return nil, err
 	}
 	if _, given := args["entityTypes"]; given {

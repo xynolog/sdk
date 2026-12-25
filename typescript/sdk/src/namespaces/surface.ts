@@ -24,9 +24,18 @@ import type { Observable } from 'rxjs';
 
 /** The knowledge base's vocabulary: what kinds of things exist. */
 export interface FrameNamespace {
-  addEntityType: (type: string) => Promise<void>;
-  addEntityTypes: (types: string[]) => Promise<void>;
-  addTagSchema: (schema: components['schemas']['TagSchema']) => Promise<void>;
+  addEntityType: (
+    type: string,
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  addEntityTypes: (
+    types: string[],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  addTagSchema: (
+    schema: components['schemas']['TagSchema'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
 }
 
 /** Reads: live queries, one-shot reads, and this viewer's own signals. */
@@ -94,17 +103,26 @@ export interface BrowseNamespace {
 export interface MarkNamespace {
   annotation: (
     input: components['schemas']['CreateAnnotationRequest'],
+    instrument?: components['schemas']['Instrument'][],
   ) => Promise<components['schemas']['MarkCreateOkResponse']>;
   delete: (
     resourceId: components['schemas']['ResourceId'],
     annotationId: components['schemas']['AnnotationId'],
+    instrument?: components['schemas']['Instrument'][],
   ) => Promise<void>;
-  archive: (resourceId: components['schemas']['ResourceId']) => Promise<void>;
-  unarchive: (resourceId: components['schemas']['ResourceId']) => Promise<void>;
+  archive: (
+    resourceId: components['schemas']['ResourceId'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
+  unarchive: (
+    resourceId: components['schemas']['ResourceId'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<void>;
   updateEntityTypes: (
     resourceId: components['schemas']['ResourceId'],
     current: string[],
     updated: string[],
+    instrument?: components['schemas']['Instrument'][],
   ) => Promise<void>;
   delegate: (
     resourceId: components['schemas']['ResourceId'],
@@ -127,6 +145,7 @@ export interface BindNamespace {
     resourceId: components['schemas']['ResourceId'],
     annotationId: components['schemas']['AnnotationId'],
     operations: components['schemas']['BindBodyOperation'][],
+    instrument?: components['schemas']['Instrument'][],
   ) => Promise<void>;
   initiate: (input: components['schemas']['BindInitiateCommand']) => void;
   reportBodyError: (input: components['schemas']['ResourceErrorEvent']) => void;

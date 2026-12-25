@@ -208,6 +208,22 @@ public sealed record BusRegistryMayEmit
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record BusRegistryTakesNoneItem
+{
+    [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
+    [global::Xynolog.Serialization.Wire("channels")] public required global::System.Collections.Generic.IReadOnlyList<string> Channels { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
+public sealed record BusRegistryInstrument
+{
+    [global::Xynolog.Serialization.Wire("doc")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.BusRegistryEventNameItem> Doc { get; init; }
+    [global::Xynolog.Serialization.Wire("field")] public required string Field { get; init; }
+    [global::Xynolog.Serialization.Wire("takes")] public required global::System.Collections.Generic.IReadOnlyList<string> Takes { get; init; }
+    [global::Xynolog.Serialization.Wire("takesNone")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Protocol.BusRegistryTakesNoneItem> TakesNone { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record BusRegistryTrace
 {
     [global::Xynolog.Serialization.Wire("meaning")] public required string Meaning { get; init; }
@@ -235,6 +251,7 @@ public sealed record BusRegistryTable
     [global::Xynolog.Serialization.Wire("audience")] public required global::Xynolog.Protocol.BusRegistryAudience Audience { get; init; }
     [global::Xynolog.Serialization.Wire("effect")] public required global::Xynolog.Protocol.BusRegistryEffect Effect { get; init; }
     [global::Xynolog.Serialization.Wire("mayEmit")] public required global::Xynolog.Protocol.BusRegistryMayEmit MayEmit { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public required global::Xynolog.Protocol.BusRegistryInstrument Instrument { get; init; }
     [global::Xynolog.Serialization.Wire("trace")] public required global::Xynolog.Protocol.BusRegistryTrace Trace { get; init; }
     [global::Xynolog.Serialization.Wire("stamps")] public required global::Xynolog.Protocol.BusRegistryStamps Stamps { get; init; }
 }

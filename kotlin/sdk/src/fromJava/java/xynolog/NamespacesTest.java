@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
@@ -55,6 +56,8 @@ import xynolog.types.CreateAnnotationRequest;
 import xynolog.types.Delivered;
 import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
+import xynolog.types.Instrument;
+import xynolog.types.InstrumentSettingsValue;
 import xynolog.types.JobConclusion;
 import xynolog.types.JobFailCommand;
 import xynolog.types.JobListRequest;
@@ -85,6 +88,12 @@ final class NamespacesTest {
     private static final JobId JOB = new JobId("job-1");
     private static final String CONTEXT = "{\"focus\":{\"kind\":\"resource\",\"resource\":{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\","
             + "\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}";
+
+    /** What a program did something with, and that as a request carries it. */
+    private static final List<Instrument> INSTRUMENT = List.of(
+            Instrument.builder("gemma3:27b").provider("ollama").settings(Map.of("temperature", new InstrumentSettingsValue.Number(0.2))).build(),
+            Instrument.builder("notes-app").version("3.1").build());
+    private static final String CARRIED = "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"settings\":{\"temperature\":0.2}},{\"name\":\"notes-app\",\"version\":\"3.1\"}]";
 
     /** A full client's channels, and what is queued, which `job.queued()` reads. */
     private static final List<String> CHANNELS = Stream.concat(ChannelsKt.getBRIDGED_CHANNELS().stream(), Stream.of(Channels.JOB_QUEUED.getName())).toList();
@@ -153,6 +162,14 @@ final class NamespacesTest {
         return log.get(log.size() - 1).getChannel();
     }
 
+    /** The channel `call`, given `INSTRUMENT`, asked on with it, once it has settled either way. */
+    private String askedWithIt(CompletableFuture<?> call) throws Exception {
+        String channel = asked(call);
+        List<RequestLogEntry> log = transport.getRequestLog();
+        assertEquals(CARRIED, String.valueOf(log.get(log.size() - 1).getPayload().get("instrument")));
+        return channel;
+    }
+
     /** What `call` read of the content, once it has settled either way. */
     private ContentCall read(CompletableFuture<?> call) throws Exception {
         settle(call);
@@ -197,8 +214,9 @@ final class NamespacesTest {
 
     @Test
     void frameAddsEntityTypesAndATagSchema() throws Exception {
-        assertEquals("frame:add-entity-type", asked(client.getFrame().addEntityTypesFuture(List.of("Person", "Place"))));
-        assertEquals("frame:add-tag-schema", asked(client.getFrame().addTagSchemaFuture(TagSchema.builder("s1", "A schema", "Its tags", "law", List.of()).build())));
+        assertEquals("frame:add-entity-type", askedWithIt(client.getFrame().addEntityTypeFuture("Person", INSTRUMENT)));
+        assertEquals("frame:add-entity-type", askedWithIt(client.getFrame().addEntityTypesFuture(List.of("Person", "Place"), INSTRUMENT)));
+        assertEquals("frame:add-tag-schema", askedWithIt(client.getFrame().addTagSchemaFuture(TagSchema.builder("s1", "A schema", "Its tags", "law", List.of()).build(), INSTRUMENT)));
     }
 
     @Test
@@ -241,11 +259,11 @@ final class NamespacesTest {
     @Test
     void markAsksForEachChangeOfAnAnnotationOrAResource() throws Exception {
         CreateAnnotationRequest request = CreateAnnotationRequest.builder(Motivation.Highlighting, AnnotationTarget.builder(RESOURCE).build()).build();
-        assertEquals("mark:create-request", asked(client.getMark().annotationFuture(request)));
-        assertEquals("mark:delete", asked(client.getMark().deleteFuture(RESOURCE, ANNOTATION)));
-        assertEquals("mark:archive", asked(client.getMark().archiveFuture(RESOURCE)));
-        assertEquals("mark:unarchive", asked(client.getMark().unarchiveFuture(RESOURCE)));
-        assertEquals("mark:update-entity-types", asked(client.getMark().updateEntityTypesFuture(RESOURCE, List.of("Person"), List.of())));
+        assertEquals("mark:create-request", askedWithIt(client.getMark().annotationFuture(request, INSTRUMENT)));
+        assertEquals("mark:delete", askedWithIt(client.getMark().deleteFuture(RESOURCE, ANNOTATION, INSTRUMENT)));
+        assertEquals("mark:archive", askedWithIt(client.getMark().archiveFuture(RESOURCE, INSTRUMENT)));
+        assertEquals("mark:unarchive", askedWithIt(client.getMark().unarchiveFuture(RESOURCE, INSTRUMENT)));
+        assertEquals("mark:update-entity-types", askedWithIt(client.getMark().updateEntityTypesFuture(RESOURCE, List.of("Person"), List.of(), INSTRUMENT)));
     }
 
     @Test
@@ -257,7 +275,7 @@ final class NamespacesTest {
 
     @Test
     void bindAsksForABodyAndSignalsThisViewer() throws Exception {
-        assertEquals("bind:update-body", asked(client.getBind().bodyFuture(RESOURCE, ANNOTATION, List.of())));
+        assertEquals("bind:update-body", askedWithIt(client.getBind().bodyFuture(RESOURCE, ANNOTATION, List.of(), INSTRUMENT)));
         assertEquals("bind:initiate", said("bind:initiate", () -> client.getBind().initiate(BindInitiateCommand.builder(ANNOTATION, RESOURCE, "A title", List.of()).build())).getChannel());
         assertEquals("bind:body-error", said("bind:body-error", () -> client.getBind().reportBodyError(ResourceErrorEvent.builder(RESOURCE, "it failed").build())).getChannel());
     }

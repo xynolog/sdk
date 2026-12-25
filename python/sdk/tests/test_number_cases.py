@@ -11,13 +11,14 @@ again as it was delivered and held to `written` the same way.
 
 A NaN or an infinity has no text in JSON (RFC 8785 § 3.2.2.3): writing one
 raises, as a `number` member emitted, inside a payload's open members, in a
-signal to the client's own bus, where the signal's call raises, and in a
-value put in a cache that keeps its values, where the call that puts it in
-raises.
+signal to the client's own bus, where the signal's call raises, in a value put
+in a cache that keeps its values, where the call that puts it in raises, and in
+what a file of an upload was made with, where the upload raises.
 """
 
 import math
 import re
+from dataclasses import replace
 from typing import Final
 
 import pytest
@@ -36,8 +37,20 @@ from xynolog.protocol_data import JsonNumberCasesCasesItem
 from xynolog.storage import MemoryStorage, StoragePersister
 from xynolog.testing import create_test_client
 from xynolog.timing import ClientTiming
-from xynolog.transport import Frame
-from xynolog.types import AnchorRect, BrowseClickEvent, Delivered, JobProgress, JobReportProgressCommand, RetryBudget
+from xynolog.transport import Frame, Upload, byte_source_of
+from xynolog.types import (
+    AddRepresentationResponse,
+    AnchorRect,
+    BrowseClickEvent,
+    CreateResourceResponse,
+    Delivered,
+    Instrument,
+    JobProgress,
+    JobReportProgressCommand,
+    PutBinaryRequest,
+    PutRepresentationRequest,
+    RetryBudget,
+)
 from xynolog.watched import Variable, reached
 
 TABLE: Final = protocol_data.json_number_cases(PROTOCOL)
@@ -121,6 +134,32 @@ def test_an_emit_holding_a_number_with_no_finite_value_is_refused_and_never_sent
             with pytest.raises(ValueError, match=REFUSED):
                 await transport.emit(JOB_REPORT_PROGRESS.name, {"resourceId": "res-1", "detail": {"readings": [1, value]}})
             assert gateway.of("POST", "/bus/emit") == []
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("value", NON_FINITE, ids=str)
+def test_an_upload_of_a_file_made_with_a_number_with_no_finite_value_is_refused_and_never_sent(value: float) -> None:
+    made_with = [Instrument(name="gemma3:27b", settings={"temperature": value})]
+    page = PutBinaryRequest(name="A page", file=byte_source_of(b"<p>"), format="text/html", storage_uri="file://page.html")
+    words = PutRepresentationRequest(
+        file=byte_source_of(b"words"), format="text/plain", rel="source", storage_uri="file://words.txt", instrument=made_with
+    )
+
+    async def scenario() -> None:
+        async with (
+            GatewayServer() as gateway,
+            HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=(JOB_REPORT_PROGRESS.name,), timing=QUICK) as transport,
+        ):
+            uploads: list[Upload[CreateResourceResponse] | Upload[AddRepresentationResponse]] = [
+                transport.content.put_binary(replace(page, instrument=made_with)),
+                transport.content.put_binary(replace(page, representations=[words])),
+                transport.content.put_representation(ResourceId("res-1"), words),
+            ]
+            for upload in uploads:
+                with pytest.raises(ValueError, match=REFUSED):
+                    await soon(upload)
+            assert [*gateway.of("POST", "/resources"), *gateway.of("POST", "/resources/res-1/representations")] == []
 
     run(scenario())
 

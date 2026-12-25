@@ -42,6 +42,7 @@ from xynolog.types import (
     EngineWithLimits,
     FrameRefusal,
     GatheredContext,
+    Instrument,
     Job,
     JobComplete,
     JobListRequest,
@@ -202,6 +203,23 @@ def test_a_signal_never_reaches_the_wire_and_a_report_does_without_being_awaited
         # A task that ended with a failure nobody took is said so when it is let go.
         gc.collect()
     assert [record.getMessage() for record in caplog.records] == []
+
+
+def test_a_write_says_what_it_was_done_with_as_it_was_given() -> None:
+    async def scenario() -> None:
+        client, transport = world()
+        transport.queue_reply("mark:archive", [None] * 2)
+        await soon(client.mark.archive(RESOURCE, []))
+        await soon(client.mark.archive(RESOURCE, [Instrument(name="notes-app", provider=None, version="3.1")]))
+        assert [dict(frame.payload) for frame in transport.emitted] == [
+            # An empty list is no absence: the knowledge base is given it to refuse.
+            {"resourceId": "res-1", "instrument": []},
+            # An option given as `None` is.
+            {"resourceId": "res-1", "instrument": [{"name": "notes-app", "version": "3.1"}]},
+        ]
+        await client.close()
+
+    run(scenario())
 
 
 # ── What is made of an answer ───────────────────────────────────────────

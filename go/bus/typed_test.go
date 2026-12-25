@@ -59,7 +59,8 @@ func TestAChannelOfTheRecordRefusesAStoredEventOfAnotherType(t *testing.T) {
 // A stored event's payload is held to its event's schema: a null where it
 // allows none is refused, not read as absent.
 func TestAChannelOfTheRecordRefusesAPayloadThatIsNotItsEvents(t *testing.T) {
-	created := `{"name":"Doc","format":"text/plain","contentChecksum":"sha256:00"`
+	const maker = `{"@type":"Person","@id":"did:web:example.org:users:alice"}`
+	const created = `{"name":"Doc","format":"text/plain","contentChecksum":"sha256:00","generator":` + maker + `,"creator":` + maker + `,"wasAttributedTo":` + maker
 	if read, err := YieldCreated.Event(stored(t, "yield:created", created+`}`)); err != nil || read.Name != "Doc" {
 		t.Errorf("a resource created is %+v, %v", read, err)
 	}

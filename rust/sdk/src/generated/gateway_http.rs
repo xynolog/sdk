@@ -170,7 +170,7 @@ pub enum ResourceUploadField {
     SourceResourceId,
     GenerationPrompt,
     OriginatedFrom,
-    Generator,
+    Instrument,
     JobId,
     IsDraft,
     CloneToken,
@@ -192,7 +192,7 @@ impl ResourceUploadField {
         ResourceUploadField::SourceResourceId,
         ResourceUploadField::GenerationPrompt,
         ResourceUploadField::OriginatedFrom,
-        ResourceUploadField::Generator,
+        ResourceUploadField::Instrument,
         ResourceUploadField::JobId,
         ResourceUploadField::IsDraft,
         ResourceUploadField::CloneToken,
@@ -214,7 +214,7 @@ impl ResourceUploadField {
             ResourceUploadField::SourceResourceId => "sourceResourceId",
             ResourceUploadField::GenerationPrompt => "generationPrompt",
             ResourceUploadField::OriginatedFrom => "originatedFrom",
-            ResourceUploadField::Generator => "generator",
+            ResourceUploadField::Instrument => "instrument",
             ResourceUploadField::JobId => "jobId",
             ResourceUploadField::IsDraft => "isDraft",
             ResourceUploadField::CloneToken => "cloneToken",
@@ -237,7 +237,7 @@ impl ResourceUploadField {
             ResourceUploadField::SourceResourceId => false,
             ResourceUploadField::GenerationPrompt => false,
             ResourceUploadField::OriginatedFrom => false,
-            ResourceUploadField::Generator => false,
+            ResourceUploadField::Instrument => false,
             ResourceUploadField::JobId => false,
             ResourceUploadField::IsDraft => false,
             ResourceUploadField::CloneToken => false,
@@ -253,16 +253,18 @@ pub enum RepresentationUploadField {
     Rel,
     StorageUri,
     Language,
+    Instrument,
     File,
 }
 
 impl RepresentationUploadField {
     /// Every member, in the schema's order.
-    pub const ALL: [RepresentationUploadField; 5] = [
+    pub const ALL: [RepresentationUploadField; 6] = [
         RepresentationUploadField::Format,
         RepresentationUploadField::Rel,
         RepresentationUploadField::StorageUri,
         RepresentationUploadField::Language,
+        RepresentationUploadField::Instrument,
         RepresentationUploadField::File,
     ];
 
@@ -273,6 +275,7 @@ impl RepresentationUploadField {
             RepresentationUploadField::Rel => "rel",
             RepresentationUploadField::StorageUri => "storageUri",
             RepresentationUploadField::Language => "language",
+            RepresentationUploadField::Instrument => "instrument",
             RepresentationUploadField::File => "file",
         }
     }
@@ -284,6 +287,7 @@ impl RepresentationUploadField {
             RepresentationUploadField::Rel => true,
             RepresentationUploadField::StorageUri => true,
             RepresentationUploadField::Language => false,
+            RepresentationUploadField::Instrument => false,
             RepresentationUploadField::File => true,
         }
     }

@@ -22,7 +22,7 @@ import (
 
 // aFile is a further file of a resource that states everything it can.
 func aFile() api.PutRepresentationRequest {
-	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte("strokes")), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing", Language: new("es")}
+	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte("strokes")), Format: "application/vnd.apple.drawing", Rel: api.AddedRepresentationRoleSource, StorageUri: "file://sketch.drawing", Language: new("es"), Instrument: &[]api.Instrument{{Name: "Apple Pencil"}}}
 }
 
 // formSent is each part of form, by its name, its files as they are sent.
@@ -97,10 +97,6 @@ func TestAResourceUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var generator api.OneOrMoreAgents
-	if err := json.Unmarshal([]byte(`{"@type":"Software","name":"a model"}`), &generator); err != nil {
-		t.Fatal(err)
-	}
 	least := api.PutBinaryRequest{Name: "A sketch", File: api.ByteSourceOf([]byte("picture")), Format: "image/png", StorageUri: "file://sketch.png"}
 	whole := least
 	whole.Language = new("en")
@@ -110,7 +106,7 @@ func TestAResourceUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 	whole.SourceResourceId = new(mustResource(t, "res-0"))
 	whole.GenerationPrompt = new("draw it")
 	whole.OriginatedFrom = &api.ResourceOrigin{Address: "https://example.org/", Learned: api.OriginLearnedGiven}
-	whole.Generator = &generator
+	whole.Instrument = &[]api.Instrument{{Name: "gemma3:27b"}}
 	whole.JobId = &job
 	whole.IsDraft = new(false)
 	whole.CloneToken = new("a-token")
@@ -139,7 +135,7 @@ func TestARepresentationUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 	form, err := formOf(whole, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
 	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), partsOf(representationUploadFields, false))
 	least := whole
-	least.Language = nil
+	least.Language, least.Instrument = nil, nil
 	form, err = formOf(least, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
 	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(representationUploadFields, true))
 }

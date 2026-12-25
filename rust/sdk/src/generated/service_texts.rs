@@ -185,105 +185,49 @@ pub fn archivist_messages_refusals_sourceless_create() -> String {
     .concat()
 }
 
-/// A `yield:create` whose `generator` is a list.
+/// An annotation that arrives with a member the knowledge base sets: `{member}` is the first it has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own `instrument`.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/4/message.
-pub fn archivist_messages_refusals_multi_agent_create() -> String {
-    [
-        "yield:create refused: a multi-agent generator is not supported; ",
-        "derivation binds one generator to the executor",
-    ]
-    .concat()
-}
-
-/// A supplied generator that is not the command's sender: `{generator}` is the generator's `@id`, and `{executor}` the sender.
-///
-/// protocol/specs/src/archivist/messages.json, /refusals/5/message.
-pub fn archivist_messages_refusals_generator_not_executor(
+pub fn archivist_messages_refusals_annotation_with_provenance(
     channel: &str,
-    generator: &str,
-    executor: &str,
-) -> String {
-    [
-        channel,
-        " refused: generator ",
-        generator,
-        " is not the executor ",
-        executor,
-    ]
-    .concat()
-}
-
-/// A supplied generator from a sender that is not software: `{executor}` is the sender.
-///
-/// protocol/specs/src/archivist/messages.json, /refusals/6/message.
-pub fn archivist_messages_refusals_executor_not_software(channel: &str, executor: &str) -> String {
-    [
-        channel,
-        " refused: a generator was supplied, but the executor ",
-        executor,
-        " is not software",
-    ]
-    .concat()
-}
-
-/// An annotation that arrives with a `creator`: `{annotationId}` is its `id`.
-///
-/// protocol/specs/src/archivist/messages.json, /refusals/7/message.
-pub fn archivist_messages_refusals_annotation_with_creator(
-    channel: &str,
+    member: &str,
     annotation_id: &str,
 ) -> String {
     [
         channel,
-        " refused: `creator` on annotation ",
+        " refused: `",
+        member,
+        "` on annotation ",
         annotation_id,
-        " is derived by the knowledge base, never sent",
-    ]
-    .concat()
-}
-
-/// An annotation whose `generator` is a list: `{annotationId}` is its `id`.
-///
-/// protocol/specs/src/archivist/messages.json, /refusals/8/message.
-pub fn archivist_messages_refusals_multi_agent_annotation(
-    channel: &str,
-    annotation_id: &str,
-) -> String {
-    [
-        channel,
-        " refused: annotation ",
-        annotation_id,
-        " carries a multi-agent generator; derivation binds one ",
-        "generator to the executor",
+        " is set by the knowledge base, never sent on an annotation",
     ]
     .concat()
 }
 
 /// A target whose resource's content cannot be annotated: `{mediaType}` is its media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/9/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/5/message.
 pub fn archivist_messages_refusals_not_annotatable(media_type: &str) -> String {
     ["\"", media_type, "\" cannot be annotated"].concat()
 }
 
 /// New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/10/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/6/message.
 pub fn archivist_messages_refusals_update_not_the_display(uri: &str) -> String {
     ["The resource's display is not at this storage URI: ", uri].concat()
 }
 
 /// A storage URI that does not begin `file://`: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/11/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/7/message.
 pub fn archivist_messages_refusals_storage_uri_scheme(uri: &str) -> String {
     ["Invalid storage URI (must start with file://): ", uri].concat()
 }
 
-/// A storage URI naming a place outside the working tree: `{uri}` is the URI.
+/// A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/12/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/8/message.
 pub fn archivist_messages_refusals_storage_uri_outside(uri: &str) -> String {
     [
         "Invalid storage URI (must name a file inside the working tree): ",
@@ -292,9 +236,20 @@ pub fn archivist_messages_refusals_storage_uri_outside(uri: &str) -> String {
     .concat()
 }
 
+/// A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/9/message.
+pub fn archivist_messages_refusals_storage_uri_hidden(uri: &str) -> String {
+    [
+        "Invalid storage URI (must not name a hidden file or directory): ",
+        uri,
+    ]
+    .concat()
+}
+
 /// Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/13/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/10/message.
 pub fn archivist_messages_refusals_checksum_mismatch(
     uri: &str,
     expected: &str,
@@ -313,86 +268,79 @@ pub fn archivist_messages_refusals_checksum_mismatch(
     .concat()
 }
 
-/// A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI.
-///
-/// protocol/specs/src/archivist/messages.json, /refusals/14/message.
-pub fn archivist_messages_refusals_unarchive_without_file(uri: &str) -> String {
-    ["Cannot unarchive: file not found at ", uri].concat()
-}
-
 /// Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/15/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/11/message.
 pub fn archivist_messages_refusals_entity_type_not_registered(types: &str) -> String {
     ["Entity type not registered: ", types].concat()
 }
 
 /// A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/16/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/12/message.
 pub fn archivist_messages_refusals_resource_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/13/message.
 pub fn archivist_messages_refusals_annotated_resource_not_found(resource_id: &str) -> String {
     ["Resource ", resource_id, " not found in view storage"].concat()
 }
 
 /// An annotation the resource's view does not hold.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/14/message.
 pub fn archivist_messages_refusals_annotation_not_found() -> String {
     "Annotation not found".to_owned()
 }
 
 /// A path outside the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/15/message.
 pub fn archivist_messages_refusals_path_escapes() -> String {
     "path escapes project root".to_owned()
 }
 
 /// A path of the working tree that is not there.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/16/message.
 pub fn archivist_messages_refusals_path_not_found() -> String {
     "path not found".to_owned()
 }
 
 /// A token asked for a resource with no view.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
 pub fn archivist_messages_refusals_clone_source_not_found() -> String {
     "Resource not found".to_owned()
 }
 
 /// A token asked for a resource whose content is not in the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
 pub fn archivist_messages_refusals_clone_content_not_found() -> String {
     "Resource content not found".to_owned()
 }
 
 /// A token the Archivist did not issue, or has forgotten or spent.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
 pub fn archivist_messages_refusals_invalid_token() -> String {
     "Invalid or expired token".to_owned()
 }
 
 /// A token issued more than fifteen minutes before.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
 pub fn archivist_messages_refusals_token_expired() -> String {
     "Token expired".to_owned()
 }
 
 /// A token whose resource is no longer held.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/25/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
 pub fn archivist_messages_refusals_token_source_not_found() -> String {
     "Source resource not found".to_owned()
 }
@@ -541,7 +489,7 @@ pub fn archivist_messages_http_upload_key_reused() -> String {
     .concat()
 }
 
-/// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
+/// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/18/error.
 pub fn archivist_messages_http_upload_refused(refusal: &str) -> String {
@@ -580,59 +528,37 @@ pub fn archivist_messages_http_representation_no_resource() -> String {
     "Resource not found".to_owned()
 }
 
-/// Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
+/// Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/23/error.
 pub fn archivist_messages_http_representation_refused(refusal: &str) -> String {
     [refusal].concat()
 }
 
-/// A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.
+/// The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/24/error.
 pub fn archivist_messages_http_upload_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
-/// A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.
+/// A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/25/error.
-pub fn archivist_messages_http_upload_place_hidden(uri: &str) -> String {
-    [
-        "Invalid storage URI (must not name a hidden file or directory): ",
-        uri,
-    ]
-    .concat()
-}
-
-/// A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
-///
-/// protocol/specs/src/archivist/messages.json, /http/26/error.
 pub fn archivist_messages_http_upload_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
 
-/// A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.
+/// A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/27/error.
+/// protocol/specs/src/archivist/messages.json, /http/26/error.
 pub fn archivist_messages_http_representation_place_invalid(refusal: &str) -> String {
     [refusal].concat()
 }
 
-/// A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.
+/// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/28/error.
-pub fn archivist_messages_http_representation_place_hidden(uri: &str) -> String {
-    [
-        "Invalid storage URI (must not name a hidden file or directory): ",
-        uri,
-    ]
-    .concat()
-}
-
-/// A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.
-///
-/// protocol/specs/src/archivist/messages.json, /http/29/error.
+/// protocol/specs/src/archivist/messages.json, /http/27/error.
 pub fn archivist_messages_http_representation_place_taken(uri: &str) -> String {
     ["Another file is at this storage URI: ", uri].concat()
 }
@@ -849,7 +775,7 @@ pub fn gateway_messages_messages_emit_forbidden(role: &str, channel: &str) -> St
     ["Only a principal holding ", role, " may emit ", channel].concat()
 }
 
-/// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.
+/// An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined by `; `. A member that is missing, or that its object may not have, is refused of the object, and the refusal names the member. Where a schema is one of several, the refusals are those of the one the value says it is. An object says it by the member the schema's `discriminator` names; where that member is missing, or says none of them, that is the one refusal. Any other value says it by what it is and holds: one of the several is ruled out by the value's JSON type, by a member of the value that it has not and another has, and by what a member holds, where it refuses that and another takes it. Where none is left, or more than one, the one refusal is that the value is none of them.
 ///
 /// protocol/specs/src/gateway/messages.json, /messages/11/error.
 pub fn gateway_messages_messages_invalid_payload(channel: &str, problems: &str) -> String {

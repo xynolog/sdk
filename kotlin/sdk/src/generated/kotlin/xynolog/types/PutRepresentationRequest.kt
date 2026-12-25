@@ -13,10 +13,12 @@ public data class PutRepresentationRequest(
     /** Media type of the file (e.g. application/pdf, image/png): one the media-type registry has. */
     public val format: String,
     public val rel: AddedRepresentationRole,
-    /** Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not. */
+    /** Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. */
     public val storageUri: String,
     /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,
+    /** What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
 ) {
     /** How Java makes a `PutRepresentationRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -26,10 +28,12 @@ public data class PutRepresentationRequest(
         private val storageUri: String,
     ) {
         private var language: String? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
 
         public fun language(language: String?): Builder = apply { this.language = language }
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
-        public fun build(): PutRepresentationRequest = PutRepresentationRequest(file = file, format = format, rel = rel, storageUri = storageUri, language = language)
+        public fun build(): PutRepresentationRequest = PutRepresentationRequest(file = file, format = format, rel = rel, storageUri = storageUri, language = language, instrument = instrument)
     }
 
     public companion object {

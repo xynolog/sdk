@@ -6,7 +6,8 @@
  * and the token its issuer grants is its bearer at the gateway. The gateway
  * names it by that account: its DID, which the gateway answers at
  * `GET /api/users/me`, is who its work is attributed to.
- * The engine it runs is no part of it: each write names that itself.
+ * The model it runs is no part of it: each act says that, as its
+ * `instrument`.
  *
  * The DID is the gateway's, under the knowledge base's own domain, and a
  * caller carries it verbatim. Re-derived from the URL the process happens to

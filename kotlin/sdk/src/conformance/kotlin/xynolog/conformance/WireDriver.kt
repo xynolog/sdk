@@ -242,7 +242,14 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     /** A further file of an upload's resource, as `stated` has it. */
     private fun further(stated: JsonObject): PutRepresentationRequest {
         val fields = Stated.representation(stated)
-        return PutRepresentationRequest(file = byteSourceOf(decoded(stated)), format = fields.format, rel = fields.rel, storageUri = fields.storageUri, language = fields.language)
+        return PutRepresentationRequest(
+            file = byteSourceOf(decoded(stated)),
+            format = fields.format,
+            rel = fields.rel,
+            storageUri = fields.storageUri,
+            language = fields.language,
+            instrument = stated["instrument"]?.let(Stated::instrument),
+        )
     }
 
     /** An upload of `args`' bytes, as the source `source` makes of them, and of the further files `args` states. */
@@ -259,6 +266,7 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             sourceResourceId = args.optionalText("sourceResourceId")?.let { resource(it, "sourceResourceId") },
             generationPrompt = args.optionalText("generationPrompt"),
             originatedFrom = args["originatedFrom"]?.let(Stated::origin),
+            instrument = args["instrument"]?.let(Stated::instrument),
             jobId = args.optionalText("jobId")?.let { JobId.parse(it) ?: throw Misuse("jobId: $it is not a job's id") },
             isDraft = if ("isDraft" in args) (args["isDraft"] as? JsonPrimitive)?.booleanOrNull ?: throw Misuse("isDraft must be a boolean") else null,
         )

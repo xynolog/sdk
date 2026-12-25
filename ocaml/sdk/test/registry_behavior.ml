@@ -2301,7 +2301,7 @@ let held_job_commands () =
   in
   let anchored = `Assoc [ ("annotationId", text "ann-1") ] in
   let first = Eio.Stream.take held in
-  Worker.start first;
+  Worker.start first ();
   carries "job:start" anchored;
   Worker.progress first
     (Records.Job_progress.of_model
@@ -2393,7 +2393,7 @@ let claims_anchor () =
     Option.map Identifiers.Annotation_id.to_string (Worker.annotation_id job)
   in
   let lifecycle job =
-    Worker.start job;
+    Worker.start job ();
     Worker.progress job
       (Records.Job_progress.of_model
          (decode Models.job_progress (`Assoc [ ("percentage", `Int 10) ])));
@@ -2466,7 +2466,7 @@ let traceless ~sampled () =
   in
   let job = Option.get (Claims.next claims) in
   Alcotest.(check string) "the second is handed out" "job-2" (Worker.id job);
-  Worker.start job;
+  Worker.start job ();
   Worker.Mark.complete job
     (decode Models.mark_job_result
        (`Assoc [ ("found", `Int 9); ("persisted", `Int 7) ]));
@@ -2557,7 +2557,7 @@ let claims_traceless_traced () =
         (List.length (recorded ())))
 
 (* [job] commits an annotation, and nobody acknowledges the commit. *)
-let commit_unacknowledged ~mono ~clock client job =
+let commit_unacknowledged ?instrument ~mono ~clock client job =
   let asked = ref 0 in
   let correlation_id () =
     incr asked;
@@ -2569,13 +2569,112 @@ let commit_unacknowledged ~mono ~clock client job =
       ignore
         (Worker.commit job
            (Client.subscription client)
-           ~correlation_id ~timeout_ms
+           ~correlation_id ~timeout_ms ?instrument
            ~resource:(Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
            ~annotations:[ annotated "ann-1" ]
            ()))
     (fun () ->
       pass mono clock (timeout_ms + 1);
       pass mono clock (timeout_ms + 1))
+
+(* WORKER-CONTRACT L9: a held job's start, commit, completion and failure each
+   say the instrument they are given, and none when they are given none: the
+   job keeps none from one for the next. An empty list is not taken for none: it
+   is refused before anything is sent. Neither the question an unacknowledged
+   commit asks nor the failure of a job its worker stops holding says one. *)
+let held_job_instruments () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let client, claims, _, sent, _ =
+    claims_answering ~sw ~clock
+      [
+        running "job-1" "mark" highlighting;
+        running "job-2" "yield" (generation (gathered on_resource));
+        running "job-3" "mark" highlighting;
+        running "job-4" "mark" highlighting;
+        running "job-5" "mark" highlighting;
+      ]
+  in
+  let model : Records.Instrument.t list =
+    [
+      {
+        name = "gemma3:27b";
+        provider = Some "ollama";
+        version = None;
+        settings = Some [ ("temperature", Number 0.2) ];
+      };
+    ]
+  and extractor : Records.Instrument.t list =
+    [
+      {
+        name = "pdf.js";
+        provider = None;
+        version = Some "5.4";
+        settings = None;
+      };
+    ]
+  in
+  let next () = Option.get (Claims.next claims) in
+  let marking = next () in
+  (match Worker.start marking ~instrument:[] () with
+  | () -> Alcotest.fail "an empty instrument was taken for none"
+  | exception Http_wire.Failed _ -> ());
+  Worker.start marking ~instrument:model ();
+  commit_unacknowledged ~mono ~clock client marking;
+  let one_mark =
+    decode Models.mark_job_result
+      (`Assoc [ ("found", `Int 1); ("persisted", `Int 1) ])
+  in
+  Worker.Mark.complete marking ~instrument:extractor one_mark;
+  let yielding = next () in
+  Worker.start yielding ();
+  Worker.Yield.complete yielding ~instrument:model
+    (decode Models.yield_job_result
+       (`Assoc
+          [
+            ("resourceId", text "res-2");
+            ("resourceName", text "A summary");
+            ("truncated", `Bool false);
+            ("citations", `Int 0);
+            ("citationsDropped", `Int 0);
+          ]));
+  Worker.fail (next ()) ~instrument:extractor ~error:"the model timed out";
+  let unsaid = next () in
+  Worker.start unsaid ~instrument:model ();
+  Worker.Mark.complete unsaid one_mark;
+  let stopped = next () in
+  Worker.start stopped ~instrument:model ();
+  commit_unacknowledged ~instrument:extractor ~mono ~clock client stopped;
+  Claims.stop claims;
+  let model =
+    Some
+      {|[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}}]|}
+  and extractor = Some {|[{"name":"pdf.js","version":"5.4"}]|} in
+  Alcotest.(check (list (pair string (option string))))
+    "each message says what its own call was given"
+    [
+      ("job:start", model);
+      ("mark:commit", None);
+      ("browse:annotation-requested", None);
+      ("job:complete", extractor);
+      ("job:start", None);
+      ("job:complete", model);
+      ("job:fail", extractor);
+      ("job:start", model);
+      ("job:complete", None);
+      ("job:start", model);
+      ("mark:commit", extractor);
+      ("browse:annotation-requested", None);
+      ("job:fail", None);
+    ]
+    (List.map
+       (fun (channel, payload) ->
+         ( channel,
+           Option.map Yojson.Safe.to_string
+             (List.assoc_opt "instrument" (J.to_assoc payload)) ))
+       (sent ()));
+  Client.close client
 
 (* After a commit nobody acknowledged, a held job asks for its last annotation:
    [answers] answers the question, or nobody does. The job's failure says what
@@ -2655,7 +2754,7 @@ let held_job_sent around =
   in
   let job = Option.get (Claims.next claims) in
   around job (fun () ->
-      Worker.start job;
+      Worker.start job ();
       commit_unacknowledged ~mono ~clock client job;
       Worker.Mark.complete job
         (decode Models.mark_job_result
@@ -3282,7 +3381,7 @@ let held_job_raise () =
       [ running "job-1" "mark" highlighting ]
   in
   let job = Option.get (Claims.next claims) in
-  Worker.start job;
+  Worker.start job ();
   (match
      Worker.progress job
        (Records.Job_progress.of_model
@@ -4741,6 +4840,8 @@ let () =
             `Quick held_job_raise;
           Alcotest.test_case "commands carry every member of their record"
             `Quick held_job_commands;
+          Alcotest.test_case "each message says the instrument it is given"
+            `Quick held_job_instruments;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
           Alcotest.test_case "a page of the open jobs" `Quick jobs_listed;

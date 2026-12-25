@@ -197,14 +197,17 @@ async fn create(shared: Arc<Shared>, submission: MarkSubmitEvent) {
     let created = shared
         .client
         .mark
-        .annotation(CreateAnnotationRequest {
-            motivation: submission.motivation,
-            target: AnnotationTarget {
-                selector: Some(submission.selector),
-                ..AnnotationTarget::new(shared.resource_id.clone())
+        .annotation(
+            CreateAnnotationRequest {
+                motivation: submission.motivation,
+                target: AnnotationTarget {
+                    selector: Some(submission.selector),
+                    ..AnnotationTarget::new(shared.resource_id.clone())
+                },
+                body: submission.body,
             },
-            body: submission.body,
-        })
+            None,
+        )
         .await;
     match created {
         Ok(_) => shared.pending.set(None),

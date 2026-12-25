@@ -15,12 +15,13 @@ data RepresentationFields = RepresentationFields
   { representationFieldsFormat :: Text,
     representationFieldsRel :: AddedRepresentationRole,
     representationFieldsStorageUri :: Text,
-    representationFieldsLanguage :: Maybe Text
+    representationFieldsLanguage :: Maybe Text,
+    representationFieldsInstrument :: Maybe Text
   }
   deriving (Eq, Show)
 
-instance FromJSON RepresentationFields where parseJSON = checked "RepresentationFields" $ withObject "RepresentationFields" (\fields -> RepresentationFields <$> (fields .: "format") <*> (fields .: "rel") <*> (fields .: "storageUri") <*> optional fields "language")
+instance FromJSON RepresentationFields where parseJSON = checked "RepresentationFields" $ withObject "RepresentationFields" (\fields -> RepresentationFields <$> (fields .: "format") <*> (fields .: "rel") <*> (fields .: "storageUri") <*> optional fields "language" <*> optional fields "instrument")
 
-instance ToJSON RepresentationFields where toJSON value = Object (KM.fromList (concat [[("format", toJSON (representationFieldsFormat value))], [("rel", toJSON (representationFieldsRel value))], [("storageUri", toJSON (representationFieldsStorageUri value))], optionalPair "language" (representationFieldsLanguage value)]))
+instance ToJSON RepresentationFields where toJSON value = Object (KM.fromList (concat [[("format", toJSON (representationFieldsFormat value))], [("rel", toJSON (representationFieldsRel value))], [("storageUri", toJSON (representationFieldsStorageUri value))], optionalPair "language" (representationFieldsLanguage value), optionalPair "instrument" (representationFieldsInstrument value)]))
 
 instance Held RepresentationFields where heldAs _ = Component "RepresentationFields"

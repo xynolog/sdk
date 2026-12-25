@@ -102,7 +102,7 @@ internal enum class ResourceUploadField(val wire: String, val required: Boolean)
     SourceResourceId("sourceResourceId", false),
     GenerationPrompt("generationPrompt", false),
     OriginatedFrom("originatedFrom", false),
-    Generator("generator", false),
+    Instrument("instrument", false),
     JobId("jobId", false),
     IsDraft("isDraft", false),
     CloneToken("cloneToken", false),
@@ -115,6 +115,7 @@ internal enum class RepresentationUploadField(val wire: String, val required: Bo
     Rel("rel", true),
     StorageUri("storageUri", true),
     Language("language", false),
+    Instrument("instrument", false),
     File("file", true),
 }
 

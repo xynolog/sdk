@@ -102,19 +102,18 @@ private let workersSpanForTheJob = TraceCarrier(
 private let workersSpanElsewhere = TraceCarrier(
   traceparent: "00-4bf92f3577b34da6a3ce929d0e0e4736-53995c3f42cd8ad8-01")
 
-/// What the one job a worker holds, claimed in `jobsTrace`, sends with its code in `sentFrom`'s
-/// span, or in none: its start, a progress, a checkpoint, a commit `mark:commit` leaves
-/// unacknowledged and the question it asks then, and its completion, each by its channel and the
-/// trace it was sent in.
-private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentTrace] {
+/// A gateway's stream to a worker that annotates: it answers each claim with the next of
+/// `claimed`, then with nothing pending, leaves every commit unacknowledged, and answers the
+/// question a commit asks then with the annotation asked for.
+private func leavingCommitsUnacknowledged(_ claimed: [[String: JSONValue]]) -> ProbeTransport {
   let probe = ProbeTransport(channels: jobClaimChannels + jobCommitChannels)
-  probe.answerIn(jobsTrace)
-  let claimed = Answers()
+  let answers = Answers()
   probe.handle { name, payload in
     switch name {
     case Operations.jobClaim.request.name:
-      if claimed.next() > 1 { throw nonePending() }
-      return try jobClaimedFixture()
+      let answer = answers.next()
+      guard answer <= claimed.count else { throw nonePending() }
+      return claimed[answer - 1]
     case Operations.markCommit.request.name:
       throw BusRequestError(.busTimeout, "mark:commit was never acknowledged")
     case Operations.browseAnnotationRequested.request.name:
@@ -127,6 +126,16 @@ private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentT
       throw ShapeFailure.shape("Unscripted request: \(name)")
     }
   }
+  return probe
+}
+
+/// What the one job a worker holds, claimed in `jobsTrace`, sends with its code in `sentFrom`'s
+/// span, or in none: its start, a progress, a checkpoint, a commit `mark:commit` leaves
+/// unacknowledged and the question it asks then, and its completion, each by its channel and the
+/// trace it was sent in.
+private func sentByAHeldJob(from sentFrom: TraceCarrier?) async throws -> [SentTrace] {
+  let probe = leavingCommitsUnacknowledged([try jobClaimedFixture()])
+  probe.answerIn(jobsTrace)
   let client = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { client.dispose() }
   let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
@@ -422,6 +431,97 @@ private func claimsAnswering(
   #expect(unanchored.jobId.value == "job-2")
   #expect(unanchored.annotationId == nil)
   await claims.stop()
+}
+
+// WORKER-CONTRACT L9: each of a held job's four calls says the instrument it was given, an empty
+// one too, and nothing when it was given none, whatever the call before it was given. What else the
+// job says, and the question a commit asks when nobody acknowledged it, carries none.
+@Test func eachCallOfAHeldJobSaysItsOwnInstrumentAndNoneIsKeptForTheNext() async throws {
+  func used(_ name: String) -> [Instrument] { [Instrument(name: name)] }
+  let summary = generation(.object(try wirePayload(contextFixture())))
+  let probe = leavingCommitsUnacknowledged([
+    try jobClaimedFixture("job-1"), try jobClaimedFixture("job-2", type: .yield, params: summary),
+    try jobClaimedFixture("job-3"), try jobClaimedFixture("job-4"),
+  ])
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let claims = client.job.claim(ClaimOptions(accepts: try accepted()))
+  var jobs = claims.makeAsyncIterator()
+
+  let marking = try #require(await jobs.next() as? any HeldMarkJob)
+  let annotation = Annotation(
+    id: try AnnotationId("ann-1"), motivation: .highlighting,
+    target: .resourceId(marking.resourceId), created: "2026-11-04T00:00:00Z")
+  let marked = MarkJobResult.markJobDone(MarkJobDone(found: 1, persisted: 1))
+  try await marking.start(instrument: used("to start"))
+  try await marking.progress(JobProgress(percentage: 50))
+  try await marking.checkpoint(JobCheckpoint(completedUnits: ["unit-1"]))
+  try await marking.commit(
+    resourceId: marking.resourceId, annotations: [annotation], instrument: used("to commit"))
+  try await marking.commit(resourceId: marking.resourceId, annotations: [annotation])
+  try await marking.complete(marked, instrument: used("to mark"))
+
+  let generating = try #require(await jobs.next() as? any HeldYieldJob)
+  let generated = YieldJobResult.yieldJobDone(
+    YieldJobDone(
+      resourceId: try ResourceId("res-2"), resourceName: "A summary", truncated: false,
+      citations: 0, citationsDropped: 0))
+  try await generating.start(instrument: [])
+  try await generating.complete(generated, instrument: used("to generate"))
+
+  let failing = try #require(await jobs.next())
+  try await failing.start()
+  try await failing.fail("the model timed out", failure: nil, instrument: used("to fail"))
+
+  let unsaid = try #require(await jobs.next() as? any HeldMarkJob)
+  try await unsaid.start(instrument: used("to start"))
+  try await unsaid.complete(marked)
+  await claims.stop()
+
+  let expected: [(message: String, instrument: [Instrument]?)] = [
+    (Channels.jobStart.name, used("to start")),
+    (Channels.jobReportProgress.name, nil),
+    (Channels.jobCheckpoint.name, nil),
+    (Operations.markCommit.request.name, used("to commit")),
+    (Operations.browseAnnotationRequested.request.name, nil),
+    (Operations.markCommit.request.name, nil),
+    (Operations.browseAnnotationRequested.request.name, nil),
+    (Channels.jobComplete.name, used("to mark")),
+    (Channels.jobStart.name, []),
+    (Channels.jobComplete.name, used("to generate")),
+    (Channels.jobStart.name, nil),
+    (Channels.jobFail.name, used("to fail")),
+    (Channels.jobStart.name, used("to start")),
+    (Channels.jobComplete.name, nil),
+  ]
+  let said = probe.calls.filter { $0.name != Operations.jobClaim.request.name }
+  #expect(said.map(\.name) == expected.map { $0.message })
+  #expect(
+    try said.map { try $0.payload["instrument"].map { try decoded([Instrument].self, $0) } }
+      == expected.map { $0.instrument })
+}
+
+// WORKER-CONTRACT L8 and L9: the failure a stopping worker sends of the job it holds is the SDK's
+// own word, so it carries no instrument, though the worker gave the job's start one.
+@Test func aStoppingWorkersFailureOfTheJobItHoldsCarriesNoInstrument() async throws {
+  let probe = ProbeTransport(channels: jobClaimChannels)
+  let client = try await XynologClient(transport: probe, timing: ClientTiming())
+  defer { client.dispose() }
+  let claims = try claimsAnswering([try jobClaimedFixture()], over: probe, client: client)
+  var jobs = claims.makeAsyncIterator()
+  let job = try #require(await jobs.next())
+  try await job.start(instrument: [Instrument(name: "gemma3:27b")])
+  await claims.stop()
+  #expect(
+    probe.calls.filter { $0.name == Channels.jobFail.name } == [
+      Call(
+        via: "emit", name: Channels.jobFail.name,
+        payload: [
+          "resourceId": .string("res-1"), "jobId": .string("job-1"), "jobType": .string("mark"),
+          "attempt": .number(1), "error": .string("The worker stopped while it held the job"),
+          "willRetry": .bool(true),
+        ])
+    ])
 }
 
 @Test func aJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut() async throws {

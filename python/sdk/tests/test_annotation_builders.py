@@ -30,14 +30,13 @@ from xynolog.identifiers import ResourceId
 from xynolog.model import written
 from xynolog.protocol_data import (
     AnnotationsBuilderCasesCasesItem,
-    AnnotationsBuilderCasesGenerator,
     AnnotationsBuilderCasesPdfBuilt,
     AnnotationsBuilderCasesPdfRefused,
     AnnotationsBuilderCasesResourcesItem,
     AnnotationsBuilderCasesTextBuilt,
     AnnotationsBuilderCasesTextRefused,
 )
-from xynolog.types import AgentSoftware, AnchoredText, Annotation, AnnotationBodies, MarkCommitCommand, TextualBody
+from xynolog.types import AnchoredText, Annotation, AnnotationBodies, MarkCommitCommand, TextualBody
 
 TABLE: Final = protocol_data.annotations_builder_cases(PROTOCOL)
 BUILT: Final = [case for case in TABLE.cases if isinstance(case, AnnotationsBuilderCasesTextBuilt | AnnotationsBuilderCasesPdfBuilt)]
@@ -93,11 +92,6 @@ def subject_of(case: AnnotationsBuilderCasesCasesItem) -> str | AnchoredText:
             return AnchoredText.model_validate(case.anchored)
 
 
-def agent(generator: AnnotationsBuilderCasesGenerator) -> AgentSoftware:
-    """The agent a case states as its generator."""
-    return AgentSoftware.model_validate(written(generator))
-
-
 def bodies(body: JsonValue | None) -> AnnotationBodies | None:
     """The body a case states, if it states one."""
     return None if body is None else BODIES.validate_python(body)
@@ -111,7 +105,6 @@ def build(case: AnnotationsBuilderCasesCasesItem) -> Annotation:
         span,
         resource_id=ResourceId(case.resource_id),
         motivation=case.motivation,
-        generator=agent(case.generator),
         body=bodies(case.body),
     )
 
@@ -134,7 +127,7 @@ def without_its_moment(sent: JsonObject) -> JsonObject:
 
 def test_the_table_has_its_cases_and_each_is_of_a_text_or_of_a_pdf_and_is_built_or_refused() -> None:
     assert len(TABLE.cases) >= 33
-    assert len(TABLE.resources) >= 4
+    assert len(TABLE.resources) >= 3
     # Each case is read as one of a text or of a PDF, built or refused: no other is read.
     assert len(BUILT) + len(REFUSED) == len(TABLE.cases)
 
@@ -194,8 +187,7 @@ def test_the_refusals_the_table_states_are_the_vocabulary_of_the_error_codes_and
 
 @pytest.mark.parametrize("case", TABLE.resources, ids=lambda case: case.why)
 def test_an_annotation_of_a_resource_is_built_as_the_table_says(case: AnnotationsBuilderCasesResourcesItem) -> None:
-    generator = None if case.generator is None else agent(case.generator)
-    built = annotation_of_resource(ResourceId(case.resource_id), motivation=case.motivation, generator=generator, body=bodies(case.body))
+    built = annotation_of_resource(ResourceId(case.resource_id), motivation=case.motivation, body=bodies(case.body))
     assert without_its_moment(as_committed(built)) == case.annotation, case.why
 
 
@@ -206,7 +198,6 @@ def test_an_option_given_as_none_is_an_option_not_given_in_what_is_written_and_i
             TextSpan(start=0, end=12, exact="Ada Lovelace", prefix=None, suffix=None),
             resource_id=ResourceId("res-1"),
             motivation="commenting",
-            generator=agent(TABLE.cases[0].generator),
             body=body,
         )
         return without_its_moment(as_committed(built))

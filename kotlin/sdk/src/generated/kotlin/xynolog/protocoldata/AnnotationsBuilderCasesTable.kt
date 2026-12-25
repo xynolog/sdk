@@ -22,24 +22,6 @@ public data class AnnotationsBuilderCasesUnstated(
     public val resources: List<String>,
 )
 
-/** `generator` of the model of AnnotationsBuilderCases. */
-@Generated
-@Serializable
-public data class AnnotationsBuilderCasesGenerator(
-    @SerialName("@type")
-    public val type: String,
-    @SerialName("@id")
-    public val id: String? = null,
-    public val provider: String? = null,
-    public val model: String? = null,
-    @Serializable(with = StatedJsonSerializer::class)
-    public val parameters: JsonElement? = null,
-) {
-    init {
-        require(type == "Software") { "AnnotationsBuilderCasesGenerator states @type as \"Software\"" }
-    }
-}
-
 /** `motivation` of the model of AnnotationsBuilderCases. */
 @Generated
 @Serializable
@@ -70,7 +52,6 @@ public data class AnnotationsBuilderCasesTextBuilt(
     public val why: String,
     public val text: String,
     public val resourceId: String,
-    public val generator: AnnotationsBuilderCasesGenerator,
     public val motivation: AnnotationsBuilderCasesMotivation,
     public val span: JsonElement,
     @Serializable(with = StatedJsonSerializer::class)
@@ -96,7 +77,6 @@ public data class AnnotationsBuilderCasesTextRefused(
     public val why: String,
     public val text: String,
     public val resourceId: String,
-    public val generator: AnnotationsBuilderCasesGenerator,
     public val motivation: AnnotationsBuilderCasesMotivation,
     public val span: AnnotationsBuilderCasesSpan,
     @Serializable(with = StatedJsonSerializer::class)
@@ -111,7 +91,6 @@ public data class AnnotationsBuilderCasesPdfBuilt(
     public val why: String,
     public val anchored: JsonElement,
     public val resourceId: String,
-    public val generator: AnnotationsBuilderCasesGenerator,
     public val motivation: AnnotationsBuilderCasesMotivation,
     public val span: JsonElement,
     @Serializable(with = StatedJsonSerializer::class)
@@ -126,7 +105,6 @@ public data class AnnotationsBuilderCasesPdfRefused(
     public val why: String,
     public val anchored: JsonElement,
     public val resourceId: String,
-    public val generator: AnnotationsBuilderCasesGenerator,
     public val motivation: AnnotationsBuilderCasesMotivation,
     public val span: AnnotationsBuilderCasesSpan,
     @Serializable(with = StatedJsonSerializer::class)
@@ -169,8 +147,8 @@ internal object AnnotationsBuilderCasesCasesItemSerializer : SignatureUnionSeria
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("why", "text", "resourceId", "generator", "motivation", "span", "annotation"),
-                allowed = listOf("why", "text", "resourceId", "generator", "motivation", "span", "body", "annotation"),
+                required = listOf("why", "text", "resourceId", "motivation", "span", "annotation"),
+                allowed = listOf("why", "text", "resourceId", "motivation", "span", "body", "annotation"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -178,8 +156,8 @@ internal object AnnotationsBuilderCasesCasesItemSerializer : SignatureUnionSeria
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("why", "text", "resourceId", "generator", "motivation", "span", "refused"),
-                allowed = listOf("why", "text", "resourceId", "generator", "motivation", "span", "body", "refused"),
+                required = listOf("why", "text", "resourceId", "motivation", "span", "refused"),
+                allowed = listOf("why", "text", "resourceId", "motivation", "span", "body", "refused"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -187,8 +165,8 @@ internal object AnnotationsBuilderCasesCasesItemSerializer : SignatureUnionSeria
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("why", "anchored", "resourceId", "generator", "motivation", "span", "annotation"),
-                allowed = listOf("why", "anchored", "resourceId", "generator", "motivation", "span", "body", "annotation"),
+                required = listOf("why", "anchored", "resourceId", "motivation", "span", "annotation"),
+                allowed = listOf("why", "anchored", "resourceId", "motivation", "span", "body", "annotation"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -196,8 +174,8 @@ internal object AnnotationsBuilderCasesCasesItemSerializer : SignatureUnionSeria
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("why", "anchored", "resourceId", "generator", "motivation", "span", "refused"),
-                allowed = listOf("why", "anchored", "resourceId", "generator", "motivation", "span", "body", "refused"),
+                required = listOf("why", "anchored", "resourceId", "motivation", "span", "refused"),
+                allowed = listOf("why", "anchored", "resourceId", "motivation", "span", "body", "refused"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -220,7 +198,6 @@ public data class AnnotationsBuilderCasesResourcesItem(
     public val why: String,
     public val resourceId: String,
     public val motivation: AnnotationsBuilderCasesMotivation,
-    public val generator: AnnotationsBuilderCasesGenerator? = null,
     @Serializable(with = StatedJsonSerializer::class)
     public val body: JsonElement? = null,
     public val annotation: JsonElement,

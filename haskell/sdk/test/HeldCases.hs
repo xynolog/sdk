@@ -11,7 +11,7 @@ import Control.Concurrent.Async (async, cancel, concurrently, wait, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, finally, try)
-import Control.Monad (foldM, forM, forM_, unless, when)
+import Control.Monad (foldM, forM, forM_, unless, void, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -39,7 +39,7 @@ import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
 import Xynolog.Channels qualified as Ch
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Errors (BusRequestError (..), TransportError (..))
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases)
 import Xynolog.Internal.Transport qualified as Internal
 import Xynolog.ProtocolData (ClientClockCasesSubject (..))
@@ -195,6 +195,7 @@ heldCases protocol bound fixtures = do
           >> commits fixtures
           >> failedSettle fixtures
           >> stopping fixtures
+          >> instruments fixtures
           >> stoppingInTrace fixtures
           >> heldJobTraces fixtures
           >> idleAndStalled fixtures
@@ -207,7 +208,7 @@ heldCases protocol bound fixtures = do
           >> stallsKept fixtures
       )
   require "held-job liveness deadline expired" (result == Just ())
-  putStrLn "PASS worker lifecycle, cancellation, commit evidence, atomic settlement, scoped shutdown, and what refusals and stalls keep for a first reader"
+  putStrLn "PASS worker lifecycle, cancellation, commit evidence, atomic settlement, scoped shutdown, what each act was done with, and what refusals and stalls keep for a first reader"
 
 lifecycle :: Map.Map Text Value -> IO ()
 lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
@@ -216,9 +217,9 @@ lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
   require "first attempt checkpoint was manufactured" (null (Worker.completedUnits job) && KM.null (Worker.unitCursors job))
   require "claim identity changed" (Worker.resourceId job == jobParamsResourceId (Worker.params job) && Worker.jobType job == JobTypeMark)
   require "mark job was anchored to an annotation" (Worker.annotationId job == Nothing)
-  Worker.start job
+  Worker.start job Nothing
   _ <- outgoing rigValue (channelName JobStart)
-  repeated <- try (Worker.start job)
+  repeated <- try (Worker.start job Nothing)
   require "start was emitted twice" (repeated == Left Worker.StartAlreadySaid)
   value <- fixture fixtures "JobProgress"
   Worker.progress job value
@@ -234,11 +235,11 @@ lifecycle fixtures = rig fixtures $ \rigValue@(Rig worker input sent _ _) -> do
   atomically (Worker.cancelled job) >>= require "another job's cancellation was signalled" . not
   sendCancel (Worker.jobId job)
   atomically (Worker.cancelled job >>= check)
-  Worker.commit job (Worker.resourceId job) []
+  Worker.commit job (Worker.resourceId job) [] Nothing
   empty <- atomically (isEmptyTQueue sent)
   require "empty commit sent a request" empty
   result <- fixture fixtures "MarkJobResult"
-  (first, second) <- concurrently (try (Worker.complete job result)) (try (Worker.complete job result))
+  (first, second) <- concurrently (try (Worker.complete job result Nothing)) (try (Worker.complete job result Nothing))
   require "two settlements both took effect" ((first == Right () && second == Left Worker.JobAlreadySettled) || (second == Right () && first == Left Worker.JobAlreadySettled))
   _ <- outgoing rigValue (channelName Ch.JobComplete)
   _ <- outgoing rigValue (channelName JobClaim)
@@ -275,7 +276,7 @@ commitObserves :: Map.Map Text Value -> Maybe Answer -> Maybe DurabilityEvidence
 commitObserves fixtures answer expected = rig fixtures $ \rigValue@(Rig _ input _ clock _) -> do
   job <- acquire fixtures rigValue
   annotation <- fixture fixtures "Annotation"
-  running <- async (Worker.commit job (Worker.resourceId job) [annotation])
+  running <- async (Worker.commit job (Worker.resourceId job) [annotation] Nothing)
   asked <- outgoing rigValue (channelName MarkCommit)
   case answer of
     Nothing -> fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
@@ -288,7 +289,7 @@ commitObserves fixtures answer expected = rig fixtures $ \rigValue@(Rig _ input 
         Silent -> atomically (writeTVar clock 20000000)
   outcome <- try (wait running) :: IO (Either BusRequestError ())
   require "commit outcome disagrees with its observation" (case outcome of Right () -> expected == Nothing; Left failure -> expected /= Nothing && busRequestErrorCode failure == Code.BusRequestTimeout)
-  Worker.fail job "finished test" Nothing
+  Worker.fail job "finished test" Nothing Nothing
   said <- outgoing rigValue (channelName JobFail)
   payload <- decode (Object (busFramePayloadAdditionalProperties (busFramePayload said)))
   require ("failed job misstated durability or retry budget: " ++ show payload) (jobFailCommandDurability payload == expected && jobFailCommandWillRetry payload == Just True)
@@ -297,7 +298,7 @@ failedSettle :: Map.Map Text Value -> IO ()
 failedSettle fixtures = rig fixtures $ \rigValue@(Rig _ _ _ _ broken) -> do
   job <- acquire fixtures rigValue
   atomically (writeTVar broken True)
-  failure <- try (Worker.fail job "work failed" (Just (JobFailure Nothing Nothing (Just FailureClassWithheld)))) :: IO (Either IOException ())
+  failure <- try (Worker.fail job "work failed" (Just (JobFailure Nothing Nothing (Just FailureClassWithheld))) Nothing) :: IO (Either IOException ())
   require "settle emission unexpectedly succeeded" (either (const True) (const False) failure)
   atomically (Worker.settled job) >>= require "failed emission did not settle the job"
   _ <- outgoing rigValue (channelName JobClaim)
@@ -316,6 +317,63 @@ stopping fixtures = rig fixtures $ \rigValue@(Rig worker _ _ _ _) -> do
   observer <- async (Worker.refused worker Stream.toList_)
   readBack <- wait observer
   require "stopped worker retained its refusal stream" (null readBack)
+
+-- | What an act was done with: one thing, of the name given.
+madeWith :: Text -> Maybe [Instrument]
+madeWith name = Just [Instrument {instrumentName = name, instrumentProvider = Nothing, instrumentVersion = Nothing, instrumentSettings = Nothing}]
+
+-- | The next message, on the channel expected, states the instrument its call was given, and has no such member where
+-- it was given none.
+statesInstrument :: Rig -> Text -> Maybe [Instrument] -> IO BusFrame
+statesInstrument rigValue expected given = do
+  frame <- outgoing rigValue expected
+  let stated = KM.lookup "instrument" (busFramePayloadAdditionalProperties (busFramePayload frame))
+  require (T.unpack expected ++ " states the instrument " ++ show stated ++ ", and its call was given " ++ show given) (stated == (toJSON <$> given))
+  pure frame
+
+-- | A held job's start, commit, complete and fail each state the instrument that call was given, whatever the others
+-- were given: none is kept from one for the next. The question a commit asks when nobody acknowledged it states none,
+-- and neither does the failure of a job held as the worker stops (WORKER-CONTRACT L9). An empty list is not taken for
+-- none: the bus refuses it, as it does every payload that is not its channel's.
+instruments :: Map.Map Text Value -> IO ()
+instruments fixtures = do
+  annotation <- fixture fixtures "Annotation"
+  result <- fixture fixtures "MarkJobResult"
+  let settlements =
+        [ (channelName Ch.JobComplete, \job -> Worker.complete job result),
+          (channelName JobFail, \job -> Worker.fail job "work failed" Nothing)
+        ]
+  forM_ settlements $ \(settled, settle) ->
+    forM_ ((,,) <$> [Nothing, madeWith "start"] <*> [Nothing, madeWith "commit"] <*> [Nothing, madeWith "settlement"]) $ \(starting, committing, settling) ->
+      rig fixtures $ \rigValue -> do
+        job <- acquire fixtures rigValue
+        Worker.start job starting
+        _ <- statesInstrument rigValue (channelName JobStart) starting
+        withAsync (Worker.commit job (Worker.resourceId job) [annotation] committing) $ \running -> do
+          asked <- statesInstrument rigValue (channelName MarkCommit) committing
+          fixture fixtures "MarkCommitOk" >>= reply rigValue asked Ch.MarkCommitOk
+          wait running
+        settle job settling
+        void (statesInstrument rigValue settled settling)
+  rig fixtures $ \rigValue@(Rig worker _ _ clock _) -> do
+    job <- acquire fixtures rigValue
+    Worker.start job (madeWith "start")
+    _ <- outgoing rigValue (channelName JobStart)
+    withAsync (Worker.commit job (Worker.resourceId job) [annotation] (madeWith "commit")) $ \running -> do
+      _ <- outgoing rigValue (channelName MarkCommit)
+      atomically (writeTVar clock 10000000)
+      probe <- statesInstrument rigValue (channelName BrowseAnnotationRequested) Nothing
+      fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
+      wait running
+    Worker.stop worker
+    void (statesInstrument rigValue (channelName JobFail) Nothing)
+  rig fixtures $ \rigValue@(Rig _ _ sent _ _) -> do
+    job <- acquire fixtures rigValue
+    refusal <- try (Worker.start job (Just []))
+    require
+      ("a start given an empty instrument did not fail as a payload that is not its channel's: " ++ show refusal)
+      (refusal == Left (TransportError Code.TransportError "outgoing payload is not its channel's" Nothing Nothing))
+    atomically (isEmptyTQueue sent) >>= require "a start given an empty instrument was sent"
 
 idleAndStalled :: Map.Map Text Value -> IO ()
 idleAndStalled fixtures = rig fixtures $ \rigValue@(Rig worker input _ clock _) -> do
@@ -397,7 +455,7 @@ stalling fixtures jobs body = rig fixtures $ \rigValue@(Rig worker _ _ clock _) 
     atomically (modifyTVar' clock (+ 1100000000))
     -- The stall check has woken to the quiet and said the stall.
     Time.settle
-    Worker.complete job result
+    Worker.complete job result Nothing
     _ <- outgoing rigValue (channelName Ch.JobComplete)
     pure ()
   body worker
@@ -418,7 +476,8 @@ stallsKept fixtures = do
     afterStop <- Worker.stalled worker Stream.toList_
     require "a reader who came after the stop was given the stall kept" (null afterStop)
 
--- | A yield job focused on a resource is anchored to none, and one focused on an annotation to it.
+-- | A yield job focused on a resource is anchored to none, and one focused on an annotation to it. Its completion
+-- states the instrument its call was given.
 yieldJob :: Map.Map Text Value -> IO ()
 yieldJob fixtures = do
   resource <- onResource fixtures
@@ -432,9 +491,8 @@ yieldJob fixtures = do
       Just (Worker.HeldYield job) -> do
         require "yield job was not anchored as its context's focus says" (Worker.annotationId job == anchor)
         value <- fixture fixtures "YieldJobResult"
-        Worker.complete job value
-        _ <- outgoing rigValue (channelName Ch.JobComplete)
-        pure ()
+        Worker.complete job value (madeWith "completion")
+        void (statesInstrument rigValue (channelName Ch.JobComplete) (madeWith "completion"))
       _ -> ioError (userError "yield job was not handed over with its own result type")
 
 -- | Whether a context's span is the one a carrier's traceparent names, read as W3C Trace Context states it.
@@ -508,26 +566,26 @@ heldJobTraces fixtures = do
       annotation <- fixture fixtures "Annotation"
       progressValue <- fixture fixtures "JobProgress"
       result <- fixture fixtures "MarkJobResult"
-      elsewhere (Worker.start job)
+      elsewhere (Worker.start job Nothing)
       (_, started) <- sentElsewhere rigValue job (channelName JobStart)
       elsewhere (Worker.progress job progressValue)
       (_, reported) <- sentElsewhere rigValue job (channelName JobReportProgress)
       elsewhere (Worker.checkpoint job (JobCheckpoint ["done"] Nothing))
       (_, checkpointed) <- sentElsewhere rigValue job (channelName Ch.JobCheckpoint)
-      acknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation]))
+      acknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation] Nothing))
       (acknowledged, committed) <- sentElsewhere rigValue job (channelName MarkCommit)
       fixture fixtures "MarkCommitOk" >>= reply rigValue acknowledged Ch.MarkCommitOk
       wait acknowledging
-      unacknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation]))
+      unacknowledging <- async (elsewhere (Worker.commit job (Worker.resourceId job) [annotation] Nothing))
       (_, recommitted) <- sentElsewhere rigValue job (channelName MarkCommit)
       atomically (writeTVar clock 10000000)
       (probe, probed) <- sentElsewhere rigValue job (channelName BrowseAnnotationRequested)
       fixture fixtures "BrowseAnnotationResult" >>= reply rigValue probe Ch.BrowseAnnotationResult
       wait unacknowledging
-      elsewhere (Worker.complete job result)
+      elsewhere (Worker.complete job result Nothing)
       (_, completed) <- sentElsewhere rigValue job (channelName Ch.JobComplete)
       pure (concat [started, reported, checkpointed, committed, recommitted, probed, completed])
-    settledWrong <- forM [(\job -> Worker.fail job "work failed" Nothing, channelName JobFail), (\job -> Worker.cancel job Nothing, channelName JobCancel)] $ \(settle, channel) ->
+    settledWrong <- forM [(\job -> Worker.fail job "work failed" Nothing Nothing, channelName JobFail), (\job -> Worker.cancel job Nothing, channelName JobCancel)] $ \(settle, channel) ->
       rig fixtures $ \rigValue -> do
         job <- acquireIn fixtures rigValue (Just jobTrace)
         elsewhere (settle job)
@@ -542,7 +600,7 @@ heldJobTraces fixtures = do
             (_, context) <- outgoingIn rigValue channel
             sentFrom <- spanOf context
             pure [label ++ " under " ++ tracerName ++ " was sent in " ++ show sentFrom ++ ", called in " ++ show called | sentFrom /= called]
-      startedIn <- inJobs (inSpanNamed "the worker's" (Worker.start job >> activeSpan))
+      startedIn <- inJobs (inSpanNamed "the worker's" (Worker.start job Nothing >> activeSpan))
       started <- kept "a start made in a span of the job's trace" startedIn (channelName JobStart)
       reportedIn <- inJobs (inSpanNamed "the worker's" (inSpanNamed "a step" (Worker.progress job progressValue >> activeSpan)))
       reported <- kept "a progress made in a span's child, of the job's trace" reportedIn (channelName JobReportProgress)

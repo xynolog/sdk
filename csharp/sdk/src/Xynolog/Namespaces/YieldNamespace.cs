@@ -61,6 +61,7 @@ internal sealed class YieldNamespace : IYieldNamespace
             StorageUri = "file://" + MediaTypes.StorageFileName(options.Name, format),
             CloneToken = options.Token,
             ArchiveOriginal = options.ArchiveOriginal,
+            Instrument = options.Instrument,
         }, null, cancellation).ConfigureAwait(Spawning.Captures);
     }
 

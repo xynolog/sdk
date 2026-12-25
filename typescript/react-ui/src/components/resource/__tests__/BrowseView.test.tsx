@@ -191,7 +191,11 @@ const createMockAnnotation = (
   id: id as AnnotationId,
   type: 'Annotation',
   motivation,
-  creator: { '@type': 'Person', name: 'user@example.com' },
+  creator: {
+    '@type': 'Person',
+    '@id': 'did:web:example.com:users:user%40example.com',
+    name: 'user@example.com',
+  },
   created: '2024-01-01T10:00:00Z',
   target: {
     source: resourceId('resource-1'),

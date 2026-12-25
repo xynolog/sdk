@@ -35,6 +35,7 @@ const createMockHighlight = (overrides?: Partial<Annotation>): Annotation => ({
   motivation: 'highlighting',
   creator: {
     '@type': 'Person',
+    '@id': 'did:web:example.com:users:alice%40example.com',
     name: 'alice@example.com',
   },
   created: '2024-06-15T12:00:00Z',

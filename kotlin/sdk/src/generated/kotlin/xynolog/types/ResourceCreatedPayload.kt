@@ -33,17 +33,21 @@ public data class ResourceCreatedPayload(
     public val generationPrompt: String? = null,
     /** The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none. */
     public val originatedFrom: ResourceOrigin? = null,
-    public val generator: OneOrMoreAgents? = null,
-    /** Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. Absent on events written before derivation existed, whose emitter was their only party. */
-    public val creator: Agent? = null,
+    /** Who made this resource: the verified emitter of the create, a person or software alike. Set by the knowledge base at write time, never sent by the emitter. */
+    public val generator: Agent,
+    /** Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. */
+    public val creator: Agent,
     /** PROV-O wasAttributedTo, derived at write time from `creator` and the executor: both parties when they differ, one when they are the same. The value the resource view carries; readers do not re-derive it. */
-    public val wasAttributedTo: OneOrMoreAgents? = null,
+    public val wasAttributedTo: OneOrMoreAgents,
 ) {
     /** How Java makes a `ResourceCreatedPayload`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val name: String,
         private val format: ContentFormat,
         private val contentChecksum: String,
+        private val generator: Agent,
+        private val creator: Agent,
+        private val wasAttributedTo: OneOrMoreAgents,
     ) {
         private var contentByteSize: Long? = null
         private var entityTypes: kotlin.collections.List<String>? = null
@@ -54,9 +58,6 @@ public data class ResourceCreatedPayload(
         private var generatedFrom: ResourceCreatedPayloadGeneratedFrom? = null
         private var generationPrompt: String? = null
         private var originatedFrom: ResourceOrigin? = null
-        private var generator: OneOrMoreAgents? = null
-        private var creator: Agent? = null
-        private var wasAttributedTo: OneOrMoreAgents? = null
 
         public fun contentByteSize(contentByteSize: Long?): Builder = apply { this.contentByteSize = contentByteSize }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
@@ -70,9 +71,6 @@ public data class ResourceCreatedPayload(
         public fun generatedFrom(generatedFrom: ResourceCreatedPayloadGeneratedFrom?): Builder = apply { this.generatedFrom = generatedFrom }
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
         public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
-        public fun generator(generator: OneOrMoreAgents?): Builder = apply { this.generator = generator }
-        public fun creator(creator: Agent?): Builder = apply { this.creator = creator }
-        public fun wasAttributedTo(wasAttributedTo: OneOrMoreAgents?): Builder = apply { this.wasAttributedTo = wasAttributedTo }
 
         public fun build(): ResourceCreatedPayload = ResourceCreatedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, entityTypes = entityTypes, storageUri = storageUri, language = language, isDraft = isDraft, jobId = jobId, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, creator = creator, wasAttributedTo = wasAttributedTo)
     }
@@ -81,6 +79,6 @@ public data class ResourceCreatedPayload(
         /** A builder of a `ResourceCreatedPayload` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(name: String, format: ContentFormat, contentChecksum: String): Builder = Builder(name, format, contentChecksum)
+        public fun builder(name: String, format: ContentFormat, contentChecksum: String, generator: Agent, creator: Agent, wasAttributedTo: OneOrMoreAgents): Builder = Builder(name, format, contentChecksum, generator, creator, wasAttributedTo)
     }
 }

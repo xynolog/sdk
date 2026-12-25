@@ -26,50 +26,6 @@ module Annotations_builder_cases = struct
         Ok ({ cases = v_cases; resources = v_resources } : unstated)
     | _ -> malformed ""
 
-  type generator = {
-    type_ : string;
-    id : string option;
-    provider : string option;
-    model : string option;
-    parameters : Yojson.Safe.t option;
-  }
-
-  let generator_json (r : generator) =
-    `Assoc
-      (List.filter_map Fun.id
-         [
-           Option.Some ("@type", (fun s -> `String s) r.type_);
-           Option.map (fun v -> ("@id", (fun s -> `String s) v)) r.id;
-           Option.map (fun v -> ("provider", (fun s -> `String s) v)) r.provider;
-           Option.map (fun v -> ("model", (fun s -> `String s) v)) r.model;
-           Option.map (fun v -> ("parameters", Fun.id v)) r.parameters;
-         ])
-
-  let generator_of_json : Yojson.Safe.t -> (generator, Fault.t) Stdlib.result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* () =
-          only [ "@type"; "@id"; "provider"; "model"; "parameters" ] members
-        in
-        let* v_type_ =
-          required (constant (`String "Software") string) "@type" members
-        in
-        let* v_id = optional string "@id" members in
-        let* v_provider = optional string "provider" members in
-        let* v_model = optional string "model" members in
-        let* v_parameters = optional any "parameters" members in
-        Ok
-          ({
-             type_ = v_type_;
-             id = v_id;
-             provider = v_provider;
-             model = v_model;
-             parameters = v_parameters;
-           }
-            : generator)
-    | _ -> malformed ""
-
   type motivation = Assessing | Commenting | Highlighting | Linking | Tagging
 
   let motivation_value = function
@@ -93,7 +49,6 @@ module Annotations_builder_cases = struct
     why : string;
     text : string;
     resource_id : string;
-    generator : generator;
     motivation : motivation;
     span : Yojson.Safe.t;
     body : Yojson.Safe.t option;
@@ -107,7 +62,6 @@ module Annotations_builder_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("text", (fun s -> `String s) r.text);
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
-           Option.Some ("generator", generator_json r.generator);
            Option.Some ("motivation", motivation_json r.motivation);
            Option.Some ("span", Fun.id r.span);
            Option.map (fun v -> ("body", Fun.id v)) r.body;
@@ -125,7 +79,6 @@ module Annotations_builder_cases = struct
               "why";
               "text";
               "resourceId";
-              "generator";
               "motivation";
               "span";
               "body";
@@ -136,9 +89,6 @@ module Annotations_builder_cases = struct
         let* v_why = required string "why" members in
         let* v_text = required string "text" members in
         let* v_resource_id = required string "resourceId" members in
-        let* v_generator =
-          required (record generator_of_json) "generator" members
-        in
         let* v_motivation =
           required (enum motivation_of_value) "motivation" members
         in
@@ -150,7 +100,6 @@ module Annotations_builder_cases = struct
              why = v_why;
              text = v_text;
              resource_id = v_resource_id;
-             generator = v_generator;
              motivation = v_motivation;
              span = v_span;
              body = v_body;
@@ -205,7 +154,6 @@ module Annotations_builder_cases = struct
     why : string;
     text : string;
     resource_id : string;
-    generator : generator;
     motivation : motivation;
     span : span;
     body : Yojson.Safe.t option;
@@ -219,7 +167,6 @@ module Annotations_builder_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("text", (fun s -> `String s) r.text);
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
-           Option.Some ("generator", generator_json r.generator);
            Option.Some ("motivation", motivation_json r.motivation);
            Option.Some ("span", span_json r.span);
            Option.map (fun v -> ("body", Fun.id v)) r.body;
@@ -237,7 +184,6 @@ module Annotations_builder_cases = struct
               "why";
               "text";
               "resourceId";
-              "generator";
               "motivation";
               "span";
               "body";
@@ -248,9 +194,6 @@ module Annotations_builder_cases = struct
         let* v_why = required string "why" members in
         let* v_text = required string "text" members in
         let* v_resource_id = required string "resourceId" members in
-        let* v_generator =
-          required (record generator_of_json) "generator" members
-        in
         let* v_motivation =
           required (enum motivation_of_value) "motivation" members
         in
@@ -262,7 +205,6 @@ module Annotations_builder_cases = struct
              why = v_why;
              text = v_text;
              resource_id = v_resource_id;
-             generator = v_generator;
              motivation = v_motivation;
              span = v_span;
              body = v_body;
@@ -275,7 +217,6 @@ module Annotations_builder_cases = struct
     why : string;
     anchored : Yojson.Safe.t;
     resource_id : string;
-    generator : generator;
     motivation : motivation;
     span : Yojson.Safe.t;
     body : Yojson.Safe.t option;
@@ -289,7 +230,6 @@ module Annotations_builder_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("anchored", Fun.id r.anchored);
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
-           Option.Some ("generator", generator_json r.generator);
            Option.Some ("motivation", motivation_json r.motivation);
            Option.Some ("span", Fun.id r.span);
            Option.map (fun v -> ("body", Fun.id v)) r.body;
@@ -306,7 +246,6 @@ module Annotations_builder_cases = struct
               "why";
               "anchored";
               "resourceId";
-              "generator";
               "motivation";
               "span";
               "body";
@@ -317,9 +256,6 @@ module Annotations_builder_cases = struct
         let* v_why = required string "why" members in
         let* v_anchored = required any "anchored" members in
         let* v_resource_id = required string "resourceId" members in
-        let* v_generator =
-          required (record generator_of_json) "generator" members
-        in
         let* v_motivation =
           required (enum motivation_of_value) "motivation" members
         in
@@ -331,7 +267,6 @@ module Annotations_builder_cases = struct
              why = v_why;
              anchored = v_anchored;
              resource_id = v_resource_id;
-             generator = v_generator;
              motivation = v_motivation;
              span = v_span;
              body = v_body;
@@ -344,7 +279,6 @@ module Annotations_builder_cases = struct
     why : string;
     anchored : Yojson.Safe.t;
     resource_id : string;
-    generator : generator;
     motivation : motivation;
     span : span;
     body : Yojson.Safe.t option;
@@ -358,7 +292,6 @@ module Annotations_builder_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("anchored", Fun.id r.anchored);
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
-           Option.Some ("generator", generator_json r.generator);
            Option.Some ("motivation", motivation_json r.motivation);
            Option.Some ("span", span_json r.span);
            Option.map (fun v -> ("body", Fun.id v)) r.body;
@@ -376,7 +309,6 @@ module Annotations_builder_cases = struct
               "why";
               "anchored";
               "resourceId";
-              "generator";
               "motivation";
               "span";
               "body";
@@ -387,9 +319,6 @@ module Annotations_builder_cases = struct
         let* v_why = required string "why" members in
         let* v_anchored = required any "anchored" members in
         let* v_resource_id = required string "resourceId" members in
-        let* v_generator =
-          required (record generator_of_json) "generator" members
-        in
         let* v_motivation =
           required (enum motivation_of_value) "motivation" members
         in
@@ -401,7 +330,6 @@ module Annotations_builder_cases = struct
              why = v_why;
              anchored = v_anchored;
              resource_id = v_resource_id;
-             generator = v_generator;
              motivation = v_motivation;
              span = v_span;
              body = v_body;
@@ -431,20 +359,13 @@ module Annotations_builder_cases = struct
           {
             required =
               [
-                "why";
-                "text";
-                "resourceId";
-                "generator";
-                "motivation";
-                "span";
-                "annotation";
+                "why"; "text"; "resourceId"; "motivation"; "span"; "annotation";
               ];
             stated =
               [
                 "why";
                 "text";
                 "resourceId";
-                "generator";
                 "motivation";
                 "span";
                 "body";
@@ -460,21 +381,12 @@ module Annotations_builder_cases = struct
         Members
           {
             required =
-              [
-                "why";
-                "text";
-                "resourceId";
-                "generator";
-                "motivation";
-                "span";
-                "refused";
-              ];
+              [ "why"; "text"; "resourceId"; "motivation"; "span"; "refused" ];
             stated =
               [
                 "why";
                 "text";
                 "resourceId";
-                "generator";
                 "motivation";
                 "span";
                 "body";
@@ -494,7 +406,6 @@ module Annotations_builder_cases = struct
                 "why";
                 "anchored";
                 "resourceId";
-                "generator";
                 "motivation";
                 "span";
                 "annotation";
@@ -504,7 +415,6 @@ module Annotations_builder_cases = struct
                 "why";
                 "anchored";
                 "resourceId";
-                "generator";
                 "motivation";
                 "span";
                 "body";
@@ -521,20 +431,13 @@ module Annotations_builder_cases = struct
           {
             required =
               [
-                "why";
-                "anchored";
-                "resourceId";
-                "generator";
-                "motivation";
-                "span";
-                "refused";
+                "why"; "anchored"; "resourceId"; "motivation"; "span"; "refused";
               ];
             stated =
               [
                 "why";
                 "anchored";
                 "resourceId";
-                "generator";
                 "motivation";
                 "span";
                 "body";
@@ -554,7 +457,6 @@ module Annotations_builder_cases = struct
     why : string;
     resource_id : string;
     motivation : motivation;
-    generator : generator option;
     body : Yojson.Safe.t option;
     annotation : Yojson.Safe.t;
   }
@@ -566,7 +468,6 @@ module Annotations_builder_cases = struct
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("resourceId", (fun s -> `String s) r.resource_id);
            Option.Some ("motivation", motivation_json r.motivation);
-           Option.map (fun v -> ("generator", generator_json v)) r.generator;
            Option.map (fun v -> ("body", Fun.id v)) r.body;
            Option.Some ("annotation", Fun.id r.annotation);
          ])
@@ -578,23 +479,13 @@ module Annotations_builder_cases = struct
     | `Assoc members ->
         let* () =
           only
-            [
-              "why";
-              "resourceId";
-              "motivation";
-              "generator";
-              "body";
-              "annotation";
-            ]
+            [ "why"; "resourceId"; "motivation"; "body"; "annotation" ]
             members
         in
         let* v_why = required string "why" members in
         let* v_resource_id = required string "resourceId" members in
         let* v_motivation =
           required (enum motivation_of_value) "motivation" members
-        in
-        let* v_generator =
-          optional (record generator_of_json) "generator" members
         in
         let* v_body = optional any "body" members in
         let* v_annotation = required any "annotation" members in
@@ -603,7 +494,6 @@ module Annotations_builder_cases = struct
              why = v_why;
              resource_id = v_resource_id;
              motivation = v_motivation;
-             generator = v_generator;
              body = v_body;
              annotation = v_annotation;
            }
@@ -1712,6 +1602,109 @@ module Annotations_region_cases = struct
              fragments = v_fragments;
            }
             : t)
+    | _ -> malformed ""
+end
+
+module Annotations_svg_size_cases = struct
+  type size = { width : float; height : float }
+
+  let size_json (r : size) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("width", (fun f -> `Float f) r.width);
+           Option.Some ("height", (fun f -> `Float f) r.height);
+         ])
+
+  let size_of_json : Yojson.Safe.t -> (size, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "width"; "height" ] members in
+        let* v_width = required float "width" members in
+        let* v_height = required float "height" members in
+        Ok ({ width = v_width; height = v_height } : size)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    width : string option;
+    height : string option;
+    view_box : string option;
+    size : size;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "width",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.width );
+           Option.Some
+             ( "height",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.height );
+           Option.Some
+             ( "viewBox",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.view_box );
+           Option.Some ("size", size_json r.size);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "width"; "height"; "viewBox"; "size" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_width = required (nullable string) "width" members in
+        let* v_height = required (nullable string) "height" members in
+        let* v_view_box = required (nullable string) "viewBox" members in
+        let* v_size = required (record size_of_json) "size" members in
+        Ok
+          ({
+             why = v_why;
+             width = v_width;
+             height = v_height;
+             view_box = v_view_box;
+             size = v_size;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
     | _ -> malformed ""
 end
 
@@ -3762,6 +3755,76 @@ module Bus_registry = struct
             : may_emit)
     | _ -> malformed ""
 
+  type takes_none_item = { why : string; channels : string list }
+
+  let takes_none_item_json (r : takes_none_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "channels",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.channels );
+         ])
+
+  let takes_none_item_of_json :
+      Yojson.Safe.t -> (takes_none_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "channels" ] members in
+        let* v_why = required string "why" members in
+        let* v_channels = required (list string) "channels" members in
+        Ok ({ why = v_why; channels = v_channels } : takes_none_item)
+    | _ -> malformed ""
+
+  type instrument = {
+    doc : event_name_item list;
+    field : string;
+    takes : string list;
+    takes_none : takes_none_item list;
+  }
+
+  let instrument_json (r : instrument) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ("doc", (fun l -> `List (List.map event_name_item_json l)) r.doc);
+           Option.Some ("field", (fun s -> `String s) r.field);
+           Option.Some
+             ( "takes",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.takes );
+           Option.Some
+             ( "takesNone",
+               (fun l -> `List (List.map takes_none_item_json l)) r.takes_none
+             );
+         ])
+
+  let instrument_of_json : Yojson.Safe.t -> (instrument, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "doc"; "field"; "takes"; "takesNone" ] members in
+        let* v_doc =
+          required (list (record event_name_item_of_json)) "doc" members
+        in
+        let* v_field = required string "field" members in
+        let* v_takes = required (list string) "takes" members in
+        let* v_takes_none =
+          required (list (record takes_none_item_of_json)) "takesNone" members
+        in
+        Ok
+          ({
+             doc = v_doc;
+             field = v_field;
+             takes = v_takes;
+             takes_none = v_takes_none;
+           }
+            : instrument)
+    | _ -> malformed ""
+
   type trace = { meaning : string; field : string }
 
   let trace_json (r : trace) =
@@ -3817,6 +3880,7 @@ module Bus_registry = struct
     audience : audience;
     effect_ : effect_;
     may_emit : may_emit;
+    instrument : instrument;
     trace : trace;
     stamps : stamps;
   }
@@ -3840,6 +3904,7 @@ module Bus_registry = struct
            Option.Some ("audience", audience_json r.audience);
            Option.Some ("effect", effect__json r.effect_);
            Option.Some ("mayEmit", may_emit_json r.may_emit);
+           Option.Some ("instrument", instrument_json r.instrument);
            Option.Some ("trace", trace_json r.trace);
            Option.Some ("stamps", stamps_json r.stamps);
          ])
@@ -3861,6 +3926,7 @@ module Bus_registry = struct
               "audience";
               "effect";
               "mayEmit";
+              "instrument";
               "trace";
               "stamps";
             ]
@@ -3890,6 +3956,9 @@ module Bus_registry = struct
         let* v_may_emit =
           required (record may_emit_of_json) "mayEmit" members
         in
+        let* v_instrument =
+          required (record instrument_of_json) "instrument" members
+        in
         let* v_trace = required (record trace_of_json) "trace" members in
         let* v_stamps = required (record stamps_of_json) "stamps" members in
         Ok
@@ -3904,6 +3973,7 @@ module Bus_registry = struct
              audience = v_audience;
              effect_ = v_effect_;
              may_emit = v_may_emit;
+             instrument = v_instrument;
              trace = v_trace;
              stamps = v_stamps;
            }
@@ -8786,10 +8856,48 @@ module Graph_codec_cases = struct
             : properties)
     | _ -> malformed ""
 
+  type instrument = {
+    name : string;
+    provider : string option;
+    version : string option;
+    settings : Yojson.Safe.t option;
+  }
+
+  let instrument_json (r : instrument) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.map (fun v -> ("provider", (fun s -> `String s) v)) r.provider;
+           Option.map (fun v -> ("version", (fun s -> `String s) v)) r.version;
+           Option.map (fun v -> ("settings", Fun.id v)) r.settings;
+         ])
+
+  let instrument_of_json : Yojson.Safe.t -> (instrument, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "name"; "provider"; "version"; "settings" ] members in
+        let* v_name = required string "name" members in
+        let* v_provider = optional string "provider" members in
+        let* v_version = optional string "version" members in
+        let* v_settings = optional any "settings" members in
+        Ok
+          ({
+             name = v_name;
+             provider = v_provider;
+             version = v_version;
+             settings = v_settings;
+           }
+            : instrument)
+    | _ -> malformed ""
+
   type json = {
     creator : Yojson.Safe.t;
     selector : Yojson.Safe.t option;
     generator : Yojson.Safe.t option;
+    instrument : instrument list option;
   }
 
   let json_json (r : json) =
@@ -8799,21 +8907,31 @@ module Graph_codec_cases = struct
            Option.Some ("creator", Fun.id r.creator);
            Option.map (fun v -> ("selector", Fun.id v)) r.selector;
            Option.map (fun v -> ("generator", Fun.id v)) r.generator;
+           Option.map
+             (fun v ->
+               ("instrument", (fun l -> `List (List.map instrument_json l)) v))
+             r.instrument;
          ])
 
   let json_of_json : Yojson.Safe.t -> (json, Fault.t) Stdlib.result =
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "creator"; "selector"; "generator" ] members in
+        let* () =
+          only [ "creator"; "selector"; "generator"; "instrument" ] members
+        in
         let* v_creator = required any "creator" members in
         let* v_selector = optional any "selector" members in
         let* v_generator = optional any "generator" members in
+        let* v_instrument =
+          optional (list (record instrument_of_json)) "instrument" members
+        in
         Ok
           ({
              creator = v_creator;
              selector = v_selector;
              generator = v_generator;
+             instrument = v_instrument;
            }
             : json)
     | _ -> malformed ""
@@ -8881,10 +8999,13 @@ module Graph_codec_cases = struct
     type_ : string;
     motivation : motivation option;
     created : string option;
+    modified : string option;
     source : string option;
     exact : string option;
     selector : string option;
     creator : string option;
+    generator : string option;
+    instrument : string option;
   }
 
   let read_properties_json (r : read_properties) =
@@ -8898,10 +9019,17 @@ module Graph_codec_cases = struct
            Option.Some ("type", (fun s -> `String s) r.type_);
            Option.map (fun v -> ("motivation", motivation_json v)) r.motivation;
            Option.map (fun v -> ("created", (fun s -> `String s) v)) r.created;
+           Option.map (fun v -> ("modified", (fun s -> `String s) v)) r.modified;
            Option.map (fun v -> ("source", (fun s -> `String s) v)) r.source;
            Option.map (fun v -> ("exact", (fun s -> `String s) v)) r.exact;
            Option.map (fun v -> ("selector", (fun s -> `String s) v)) r.selector;
            Option.map (fun v -> ("creator", (fun s -> `String s) v)) r.creator;
+           Option.map
+             (fun v -> ("generator", (fun s -> `String s) v))
+             r.generator;
+           Option.map
+             (fun v -> ("instrument", (fun s -> `String s) v))
+             r.instrument;
          ])
 
   let read_properties_of_json :
@@ -8917,10 +9045,13 @@ module Graph_codec_cases = struct
               "type";
               "motivation";
               "created";
+              "modified";
               "source";
               "exact";
               "selector";
               "creator";
+              "generator";
+              "instrument";
             ]
             members
         in
@@ -8931,10 +9062,13 @@ module Graph_codec_cases = struct
           optional (enum motivation_of_value) "motivation" members
         in
         let* v_created = optional string "created" members in
+        let* v_modified = optional string "modified" members in
         let* v_source = optional string "source" members in
         let* v_exact = optional string "exact" members in
         let* v_selector = optional string "selector" members in
         let* v_creator = optional string "creator" members in
+        let* v_generator = optional string "generator" members in
+        let* v_instrument = optional string "instrument" members in
         Ok
           ({
              id = v_id;
@@ -8942,10 +9076,13 @@ module Graph_codec_cases = struct
              type_ = v_type_;
              motivation = v_motivation;
              created = v_created;
+             modified = v_modified;
              source = v_source;
              exact = v_exact;
              selector = v_selector;
              creator = v_creator;
+             generator = v_generator;
+             instrument = v_instrument;
            }
             : read_properties)
     | _ -> malformed ""
@@ -30171,6 +30308,10 @@ let annotations_region_cases root =
   Printed_tree.decoded root "specs/src/annotations/region-cases.json"
     Annotations_region_cases.t_of_json
 
+let annotations_svg_size_cases root =
+  Printed_tree.decoded root "specs/src/annotations/svg-size-cases.json"
+    Annotations_svg_size_cases.t_of_json
+
 let archivist_default_entity_types root =
   Printed_tree.decoded root "specs/src/archivist/default-entity-types.json"
     Archivist_default_entity_types.t_of_json
@@ -30687,6 +30828,15 @@ let tables : table list =
       stated =
         (fun root ->
           Printed_tree.json root "specs/src/annotations/region-cases.json");
+    };
+    {
+      path = "specs/src/annotations/svg-size-cases.json";
+      read =
+        (fun root ->
+          Annotations_svg_size_cases.t_json (annotations_svg_size_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/annotations/svg-size-cases.json");
     };
     {
       path = "specs/src/archivist/default-entity-types.json";
@@ -31572,6 +31722,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnnotationsReaderCases.json";
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json";
     "https://xynolog.org/protocol/AnnotationsRegionCases.json";
+    "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json";
     "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json";
     "https://xynolog.org/protocol/AnchoredTextEntries.json";
     "https://xynolog.org/protocol/AnchoredTextEntry.json";
@@ -31675,7 +31826,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AddRepresentationResponse.json";
     "https://xynolog.org/protocol/AddedRepresentationRole.json";
     "https://xynolog.org/protocol/Agent.json";
-    "https://xynolog.org/protocol/AgentOrganization.json";
     "https://xynolog.org/protocol/AgentPerson.json";
     "https://xynolog.org/protocol/AgentSoftware.json";
     "https://xynolog.org/protocol/AnchorRect.json";
@@ -31818,6 +31968,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/InferenceLimitsRequest.json";
     "https://xynolog.org/protocol/InferenceLimitsResult.json";
     "https://xynolog.org/protocol/InferenceProvider.json";
+    "https://xynolog.org/protocol/Instrument.json";
     "https://xynolog.org/protocol/Job.json";
     "https://xynolog.org/protocol/JobAssignCommand.json";
     "https://xynolog.org/protocol/JobAssignedPayload.json";
@@ -32256,6 +32407,8 @@ let schema root id =
         "specs/src/annotations/AnnotationsReconcileCases.json"
     | "https://xynolog.org/protocol/AnnotationsRegionCases.json" ->
         "specs/src/annotations/AnnotationsRegionCases.json"
+    | "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" ->
+        "specs/src/annotations/AnnotationsSvgSizeCases.json"
     | "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json" ->
         "specs/src/archivist/AnchoredTextDeclinedEntry.json"
     | "https://xynolog.org/protocol/AnchoredTextEntries.json" ->
@@ -32462,8 +32615,6 @@ let schema root id =
         "specs/src/components/schemas/AddedRepresentationRole.json"
     | "https://xynolog.org/protocol/Agent.json" ->
         "specs/src/components/schemas/Agent.json"
-    | "https://xynolog.org/protocol/AgentOrganization.json" ->
-        "specs/src/components/schemas/AgentOrganization.json"
     | "https://xynolog.org/protocol/AgentPerson.json" ->
         "specs/src/components/schemas/AgentPerson.json"
     | "https://xynolog.org/protocol/AgentSoftware.json" ->
@@ -32749,6 +32900,8 @@ let schema root id =
         "specs/src/components/schemas/InferenceLimitsResult.json"
     | "https://xynolog.org/protocol/InferenceProvider.json" ->
         "specs/src/components/schemas/InferenceProvider.json"
+    | "https://xynolog.org/protocol/Instrument.json" ->
+        "specs/src/components/schemas/Instrument.json"
     | "https://xynolog.org/protocol/Job.json" ->
         "specs/src/components/schemas/Job.json"
     | "https://xynolog.org/protocol/JobAssignCommand.json" ->

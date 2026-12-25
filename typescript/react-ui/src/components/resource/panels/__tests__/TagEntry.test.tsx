@@ -51,6 +51,7 @@ const createMockTag = (overrides?: Partial<Annotation>): Annotation => ({
   motivation: 'tagging',
   creator: {
     '@type': 'Person',
+    '@id': 'did:web:example.com:users:tagger%40example.com',
     name: 'tagger@example.com',
   },
   created: '2024-06-15T12:00:00Z',

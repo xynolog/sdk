@@ -7,7 +7,9 @@ using Xynolog.Types;
 
 namespace Xynolog;
 
-/// <summary>A job a worker has claimed: what it asks for, and the lifecycle messages that report on it and settle it.</summary>
+/// <summary>A job a worker has claimed: what it asks for, and the lifecycle messages that report on it and settle it. A
+/// message whose call takes an <c>instrument</c>, what the worker did that part with, carries what the call was given and
+/// nothing else: the job keeps none from one call for the next.</summary>
 public partial interface IHeldJob
 {
     /// <summary>The job as its claim handed it.</summary>
@@ -25,7 +27,7 @@ public partial interface IHeldJob
     /// message.</summary>
     public bool Settled { get; }
     /// <summary>Announces that work on the job has begun; it must be the job's first lifecycle message.</summary>
-    public Task StartAsync(CancellationToken cancellation = default);
+    public Task StartAsync(IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default);
     /// <summary>Reports how far the job has got.</summary>
     public Task ProgressAsync(JobProgress progress, CancellationToken cancellation = default);
     /// <summary>Records the units finished so far, and how far each unfinished one got, so a later attempt resumes from
@@ -33,9 +35,9 @@ public partial interface IHeldJob
     public Task CheckpointAsync(JobCheckpoint checkpoint, CancellationToken cancellation = default);
     /// <summary>Writes annotations the job made to a resource, confirming them by reading back the last one if the write
     /// times out.</summary>
-    public Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, CancellationToken cancellation = default);
+    public Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default);
     /// <summary>Settles the job as failed, saying whether it will be retried and what a retry may resume from.</summary>
-    public Task FailAsync(string error, JobFailure? failure = null, CancellationToken cancellation = default);
+    public Task FailAsync(string error, JobFailure? failure = null, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default);
     /// <summary>Settles the job as cancelled, with what was finished before it stopped.</summary>
     public Task CancelAsync(JobReached? reached = null, CancellationToken cancellation = default);
 }
@@ -93,7 +95,7 @@ public abstract partial class HeldJob : IHeldJob
     public bool Settled => settled;
 
     /// <inheritdoc/>
-    public Task StartAsync(CancellationToken cancellation = default) => WhileHeldAsync(async () =>
+    public Task StartAsync(IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => WhileHeldAsync(async () =>
     {
         if (begun) throw new InvalidOperationException("Start must be the job's first lifecycle message.");
         begun = true;
@@ -104,6 +106,7 @@ public abstract partial class HeldJob : IHeldJob
             ResourceId = ResourceId,
             Attempt = Attempt,
             AnnotationId = AnnotationId,
+            Instrument = instrument,
         }, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }, cancellation);
 
@@ -136,7 +139,7 @@ public abstract partial class HeldJob : IHeldJob
     }, cancellation);
 
     /// <inheritdoc/>
-    public Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, CancellationToken cancellation = default) =>
+    public Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
         WhileHeldAsync(async () =>
         {
             if (annotations.Count == 0) return;
@@ -148,6 +151,7 @@ public abstract partial class HeldJob : IHeldJob
                     JobId = JobId,
                     ResourceId = resourceId,
                     Annotations = annotations,
+                    Instrument = instrument,
                 }, holder.CommitTimeoutMs, cancellation).ConfigureAwait(Spawning.Captures);
             }
             catch (BusRequestError error) when (error.Code == BusRequestErrorCode.Timeout)
@@ -187,10 +191,10 @@ public abstract partial class HeldJob : IHeldJob
     }
 
     /// <inheritdoc/>
-    public Task FailAsync(string error, JobFailure? failure = null, CancellationToken cancellation = default) =>
-        SettleAsync(() => SayFailureAsync(error, failure, cancellation), false, cancellation);
+    public Task FailAsync(string error, JobFailure? failure = null, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
+        SettleAsync(() => SayFailureAsync(error, failure, instrument, cancellation), false, cancellation);
 
-    private Task SayFailureAsync(string error, JobFailure? failure, CancellationToken cancellation) =>
+    private Task SayFailureAsync(string error, JobFailure? failure, IReadOnlyList<Instrument>? instrument, CancellationToken cancellation) =>
         wire.EmitAsync(BusChannels.JobFail, new JobFailCommand
         {
             JobId = JobId,
@@ -204,6 +208,7 @@ public abstract partial class HeldJob : IHeldJob
             UnitCursors = failure?.UnitCursors,
             WillRetry = WorkerRules.WillRetryAfter(RetryCount, MaxRetries, failure?.FailureClass),
             Durability = durability is DurabilityEvidence.ProbeRefused or DurabilityEvidence.ProbeUnreachable ? durability : null,
+            Instrument = instrument,
         }, cancellation: cancellation);
 
     /// <inheritdoc/>
@@ -227,7 +232,7 @@ public abstract partial class HeldJob : IHeldJob
         {
             if (settled) return;
             using var context = InTrace(Trace, "worker stop");
-            await FinishAsync(() => SayFailureAsync("The worker stopped while it held the job", null, default), false).ConfigureAwait(Spawning.Captures);
+            await FinishAsync(() => SayFailureAsync("The worker stopped while it held the job", failure: null, instrument: null, default), false).ConfigureAwait(Spawning.Captures);
         }
         catch (XynologError) { /* The dispatcher's sweep handles a failure the worker could not deliver. */ }
         finally { turn.Release(); }
@@ -310,7 +315,7 @@ public sealed class HeldMarkJob : HeldJob
     public MarkJobParams Description { get; }
 
     /// <summary>Settles the job as completed with its result.</summary>
-    public Task CompleteAsync(MarkJobResult result, CancellationToken cancellation = default) => CompleteAsync(
+    public Task CompleteAsync(MarkJobResult result, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => CompleteAsync(
         durability => new JobCompleteCommand.MarkJobCompleteCommand(new MarkJobCompleteCommand
         {
             JobId = JobId,
@@ -318,6 +323,7 @@ public sealed class HeldMarkJob : HeldJob
             Attempt = Attempt,
             Result = result,
             Durability = durability,
+            Instrument = instrument,
         }), cancellation);
 }
 
@@ -333,7 +339,7 @@ public sealed class HeldYieldJob : HeldJob
     public GenerationJobParams Description { get; }
 
     /// <summary>Settles the job as completed with its result.</summary>
-    public Task CompleteAsync(YieldJobResult result, CancellationToken cancellation = default) => CompleteAsync(
+    public Task CompleteAsync(YieldJobResult result, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => CompleteAsync(
         durability => new JobCompleteCommand.YieldJobCompleteCommand(new YieldJobCompleteCommand
         {
             JobId = JobId,
@@ -342,5 +348,6 @@ public sealed class HeldYieldJob : HeldJob
             AnnotationId = AnnotationId,
             Result = result,
             Durability = durability,
+            Instrument = instrument,
         }), cancellation);
 }

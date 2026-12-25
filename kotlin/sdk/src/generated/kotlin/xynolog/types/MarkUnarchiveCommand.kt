@@ -20,24 +20,24 @@ public data class MarkUnarchiveCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported. */
-    public val storageUri: String? = null,
 ) {
     /** How Java makes a `MarkUnarchiveCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val resourceId: ResourceId,
     ) {
         private var userId: UserId? = null
-        private var storageUri: String? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
-        public fun storageUri(storageUri: String?): Builder = apply { this.storageUri = storageUri }
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
-        public fun build(): MarkUnarchiveCommand = MarkUnarchiveCommand(userId = userId, resourceId = resourceId, storageUri = storageUri)
+        public fun build(): MarkUnarchiveCommand = MarkUnarchiveCommand(userId = userId, instrument = instrument, resourceId = resourceId)
     }
 
     public companion object {

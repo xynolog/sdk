@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class MarkJobDone(
-    /** What the model proposed, before anything was checked against the text. */
+    /** How many annotations were proposed, before any was checked against the text. */
     public val found: Long,
     /** What the log holds: the annotations committed, after the ones that could not be anchored were dropped and repeats were collapsed. */
     public val persisted: Long,

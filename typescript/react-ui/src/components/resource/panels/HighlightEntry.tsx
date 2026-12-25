@@ -5,7 +5,8 @@ import type { Annotation } from '@xynolog/core';
 import { getAnnotationExactText } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { useHoverEmitter } from '../../../hooks/useHoverEmitter';
-import { creatorName, renderAgentLabels } from './agent-label';
+import { renderAgentLabel } from './agent-label';
+import { MakerLine } from './MakerLine';
 
 interface HighlightEntryProps {
   /** Session for interaction routing (browse.click etc.); the panel threads it. */
@@ -68,16 +69,10 @@ export function HighlightEntry({
 
       {/* Metadata */}
       <div className="xynolog-annotation-entry__metadata">
-        {creatorName(highlight.creator) && (
-          <>By {creatorName(highlight.creator)} • </>
-        )}
+        {highlight.creator && <>By {renderAgentLabel(highlight.creator)} • </>}
         {formatRelativeTime(highlight.created || new Date().toISOString())}
       </div>
-      {highlight.generator && renderAgentLabels(highlight.generator) && (
-        <div className="xynolog-annotation-entry__metadata">
-          Via {renderAgentLabels(highlight.generator)}
-        </div>
-      )}
+      <MakerLine annotation={highlight} />
     </div>
   );
 }

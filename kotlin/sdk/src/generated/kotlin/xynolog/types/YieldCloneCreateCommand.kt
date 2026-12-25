@@ -19,6 +19,8 @@ public data class YieldCloneCreateCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     public val token: String,
     public val name: String,
     /** Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported. */
@@ -39,14 +41,16 @@ public data class YieldCloneCreateCommand(
         private val format: ContentFormat,
     ) {
         private var userId: UserId? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var archiveOriginal: Boolean? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
         public fun archiveOriginal(archiveOriginal: Boolean?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): YieldCloneCreateCommand = YieldCloneCreateCommand(userId = userId, token = token, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, archiveOriginal = archiveOriginal)
+        public fun build(): YieldCloneCreateCommand = YieldCloneCreateCommand(userId = userId, instrument = instrument, token = token, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

@@ -106,7 +106,7 @@ create :: MarkStateUnit -> MarkSubmitEvent -> IO ()
 create unit@(MarkStateUnit _ client resource _ _ _ _ _ _ _) submission = do
   let target = AnnotationTarget {annotationTargetSelector = (Just (markSubmitEventSelector submission)), annotationTargetSource = resource, annotationTargetType = Nothing}
       request = CreateAnnotationRequest {createAnnotationRequestBody = (markSubmitEventBody submission), createAnnotationRequestMotivation = (markSubmitEventMotivation submission), createAnnotationRequestTarget = target}
-      work = Mark.annotation (Client.mark client) request >> atomically (State.update (pendingAnnotation unit) Nothing)
+      work = Mark.annotation (Client.mark client) request Nothing >> atomically (State.update (pendingAnnotation unit) Nothing)
       failed message = atomically (Local.signal (Client.bus client) Channel.MarkCreateError (ResourceErrorEvent {resourceErrorEventMessage = message, resourceErrorEventResourceId = resource}) Channel.NoScope)
   work `catches` [Handler (failed . busRequestErrorMessage), Handler (failed . transportErrorMessage)]
 

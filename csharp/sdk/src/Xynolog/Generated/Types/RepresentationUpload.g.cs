@@ -11,5 +11,6 @@ public sealed record RepresentationUpload
     [global::Xynolog.Serialization.Wire("rel")] public required global::Xynolog.Types.AddedRepresentationRole Rel { get; init; }
     [global::Xynolog.Serialization.Wire("storageUri")] public required string StorageUri { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public string? Instrument { get; init; }
     [global::Xynolog.Serialization.Wire("file")] public required global::Xynolog.Types.Binary File { get; init; }
 }

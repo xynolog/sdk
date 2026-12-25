@@ -61,12 +61,14 @@ from xynolog.types import (
     CommandErrorCode,
     DurabilityEvidence,
     FrameRefusal,
+    Instrument,
     JobCheckpoint,
     JobFailure,
     JobFilter,
     JobParams,
     JobProgress,
     JobReached,
+    JobType,
     MarkJobDone,
     TraceCarrier,
     UnitCursor,
@@ -970,6 +972,121 @@ def test_a_worker_that_stops_fails_the_job_it_holds_and_a_job_left_unsettled_is_
         with pytest.raises(StopAsyncIteration):
             await anext(claims)
         assert len(w.sent("job:claim")) == 2, "and it claims nothing more"
+        await w.over()
+
+    run(scenario())
+
+
+# ── What each call was done with (WORKER-CONTRACT L9) ───────────
+
+
+def used(name: str) -> list[Instrument]:
+    """What a worker says one of its calls was done with: one thing, called `name`."""
+    return [Instrument(name=name)]
+
+
+def said_with(name: str) -> JsonObject:
+    """That, as a message says it."""
+    return {"instrument": [{"name": name}]}
+
+
+def done_with(w: World, job_id: str) -> list[tuple[str, JsonObject]]:
+    """Each message that names the job, in order: its channel, and the `instrument` it says, or nothing where it has no such member."""
+    return [
+        (frame.channel, {name: said for name, said in frame.payload.items() if name == "instrument"})
+        for frame in w.transport.emitted
+        if frame.payload.get("jobId") == job_id
+    ]
+
+
+async def complete(job: HeldJob, instrument: list[Instrument] | None) -> None:
+    """Complete `job` with what a job of its verb reports."""
+    match job:
+        case HeldMarkJob():
+            await job.complete(MarkJobDone(found=3, persisted=3), instrument)
+        case HeldYieldJob():
+            made_one = YieldJobDone(
+                resource_id=ResourceId("res-2"), resource_name="A summary", truncated=False, citations=0, citations_dropped=0
+            )
+            await job.complete(made_one, instrument)
+
+
+async def fail(job: HeldJob, instrument: list[Instrument] | None) -> None:
+    """Fail `job` for what its own work met."""
+    await job.fail("the model timed out", instrument=instrument)
+
+
+SETTLES: Final = {"job:complete": complete, "job:fail": fail}
+VERBS: Final[dict[JobType, JsonObject]] = {
+    "mark": highlighting(),
+    "yield": generation(gathered({"kind": "resource", "resource": described("res-1")})),
+}
+"""A job's params, by its verb."""
+
+
+@pytest.mark.parametrize("job_type", VERBS)
+@pytest.mark.parametrize("settled", SETTLES)
+def test_each_message_of_a_held_job_says_what_its_own_call_was_given_and_one_given_none_says_none(settled: str, job_type: JobType) -> None:
+    settle = SETTLES[settled]
+
+    async def scenario() -> None:
+        w = World(channels=WORKER)
+        w.offered.extend(running(job_id, job_type, params=VERBS[job_type]) for job_id in ("job-1", "job-2"))
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING)) as claims:
+            job = await held(claims)
+            await job.start(used("a starter"))
+            await soon(job.commit(RESOURCE, [made("ann-1")], used("a model")))
+            await soon(job.commit(RESOURCE, [made("ann-2")]))
+            await soon(job.commit(RESOURCE, [made("ann-3")], used("another model")))
+            await settle(job, used("a finisher"))
+
+            job = await held(claims)
+            await job.start()
+            await soon(job.commit(RESOURCE, [made("ann-4")], used("a model")))
+            await settle(job, None)
+
+        assert done_with(w, "job-1") == [
+            ("job:start", said_with("a starter")),
+            ("mark:commit", said_with("a model")),
+            ("mark:commit", {}),
+            ("mark:commit", said_with("another model")),
+            (settled, said_with("a finisher")),
+        ]
+        assert done_with(w, "job-2") == [("job:start", {}), ("mark:commit", said_with("a model")), (settled, {})]
+        await w.over()
+
+    run(scenario())
+
+
+def test_what_the_sdk_says_of_itself_says_nothing_of_what_the_workers_calls_were_done_with() -> None:
+    async def scenario() -> None:
+        w = World(channels=WORKER, wire=[*wire_for("probe-confirmed"), *wire_for("acknowledged")])
+        untitled = generation(gathered({"kind": "resource", "resource": described("res-1")}))
+        del untitled["title"]
+        w.offered.extend(
+            [
+                running("job-1", params=highlighting()),
+                running("job-2", "yield", params=untitled),
+                running("job-3", params=highlighting()),
+            ]
+        )
+        async with w.client.job.claim(ClaimOptions(accepts=EVERYTHING, mark_commit_timeout_ms=QUICK)) as claims:
+            async with await held(claims) as job:
+                await job.start(used("a model"))
+                await hurried(job.commit(RESOURCE, [made("ann-1")], used("a model")))
+            job = await held(claims)
+            await job.start(used("a model"))
+            await soon(job.commit(RESOURCE, [made("ann-2")], used("a model")))
+
+        # Nobody acknowledged the first commit, so the record was asked what it holds.
+        assert w.sent("browse:annotation-requested") == [{"resourceId": "res-1", "annotationId": "ann-1"}]
+        given = [("job:start", said_with("a model")), ("mark:commit", said_with("a model"))]
+        # Left without being settled.
+        assert done_with(w, "job-1") == [*given, ("job:fail", {})]
+        # Its params are not its job type's (R3).
+        assert done_with(w, "job-2") == [("job:fail", {})]
+        # Held when the worker stopped (L8).
+        assert done_with(w, "job-3") == [*given, ("job:fail", {})]
         await w.over()
 
     run(scenario())

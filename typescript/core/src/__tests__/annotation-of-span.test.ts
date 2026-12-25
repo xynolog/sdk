@@ -6,7 +6,7 @@
  * two calls that make an annotation of what a model quoted.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   annotationOfSpan,
   reconcile,
@@ -14,7 +14,6 @@ import {
 } from '../annotation-builders';
 import { resourceId } from '../identifiers';
 import type {
-  Agent,
   Annotation,
   Motivation,
   AnchoredText,
@@ -22,14 +21,6 @@ import type {
   TextSpan,
 } from '../types';
 import { getTargetSelector } from '../web-annotation-utils';
-
-const GENERATOR: Agent = {
-  '@type': 'Software',
-  '@id': 'did:web:test.local:agents:test-worker',
-  name: 'test',
-  provider: 'test',
-  model: 'test',
-};
 
 /** An annotation's selectors, as a list. */
 function selectors(annotation: Annotation): Selector[] {
@@ -64,7 +55,6 @@ describe('building an annotation again does not make another', () => {
     annotationOfSpan({
       text: CONTENT,
       resourceId: RID,
-      generator: GENERATOR,
       motivation,
       span: of,
       body,
@@ -78,22 +68,20 @@ describe('building an annotation again does not make another', () => {
     expect(second.id).toBe(first.id);
   });
 
-  it('survives being built at a different time by a different agent', () => {
-    // Recovery happens later, in a fresh worker process. If `created` or the
-    // generator leaked into the id, every recovery would duplicate.
-    const other: Agent = {
-      ...GENERATOR,
-      '@id': 'did:web:test.local:agents:other-worker',
-    };
-    const first = build(span(0, 12), 'highlighting');
-    const second = annotationOfSpan({
-      text: CONTENT,
-      resourceId: RID,
-      generator: other,
-      motivation: 'highlighting',
-      span: span(0, 12),
-    });
-    expect(second.id).toBe(first.id);
+  it('survives being built at a different time', () => {
+    // Recovery happens later, in a fresh worker process. If `created` leaked
+    // into the id, every recovery would duplicate.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime('2026-01-01T00:00:00.000Z');
+      const first = build(span(0, 12), 'highlighting');
+      vi.setSystemTime('2026-01-01T00:30:00.000Z');
+      const second = build(span(0, 12), 'highlighting');
+      expect(second.created).not.toBe(first.created);
+      expect(second.id).toBe(first.id);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a whole unit run again leaves the id set unchanged', () => {
@@ -133,7 +121,6 @@ describe('building an annotation again does not make another', () => {
     const shifted = annotationOfSpan({
       text: 'Grace Hopper wrote the first compiler.',
       resourceId: RID,
-      generator: GENERATOR,
       motivation: 'highlighting',
       span: { exact: 'Grace Hopper', start: 0, end: 12 },
     });
@@ -162,7 +149,6 @@ describe('building an annotation again does not make another', () => {
     const pdf = annotationOfSpan({
       anchored,
       resourceId: RID,
-      generator: GENERATOR,
       motivation: 'highlighting',
       span: span(0, 12),
     });
@@ -220,7 +206,6 @@ const pdf = (
   annotationOfSpan({
     anchored,
     resourceId: RID,
-    generator: GENERATOR,
     motivation,
     span,
     body,
@@ -466,7 +451,6 @@ describe('the span reconcile finds is the span annotationOfSpan takes', () => {
     const annotation = annotationOfSpan({
       text,
       resourceId: RID,
-      generator: GENERATOR,
       motivation: 'highlighting',
       span,
     });

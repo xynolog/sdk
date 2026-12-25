@@ -176,20 +176,10 @@ func (a args) jid(name string) api.JobId {
 	return id
 }
 
-// stated is the object under name, refusing a member this SDK has no
-// argument for: a member left unsent would pass unseen.
-func (a args) stated(name string, takes ...string) map[string]json.RawMessage {
+// instrument is what the case does the act with, nil when it states none.
+func (a args) instrument() *[]api.Instrument {
 	a.t.Helper()
-	stated := map[string]json.RawMessage{}
-	if a.has(name) {
-		a.into(name, &stated)
-	}
-	for member := range stated {
-		if !slices.Contains(takes, member) {
-			a.t.Fatalf("%s: the case states %s.%s, which this SDK has no argument for", a.method, name, member)
-		}
-	}
-	return stated
+	return optional[[]api.Instrument](a, "instrument")
 }
 
 func decodeInto[T any](a args, raw json.RawMessage) T {
@@ -225,10 +215,11 @@ type statedFile struct {
 	Format     string                      `json:"format"`
 	Rel        api.AddedRepresentationRole `json:"rel"`
 	StorageURI string                      `json:"storageUri"`
+	Instrument *[]api.Instrument           `json:"instrument"`
 }
 
 func (f statedFile) request() api.PutRepresentationRequest {
-	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte(f.File)), Format: f.Format, Rel: f.Rel, StorageUri: f.StorageURI}
+	return api.PutRepresentationRequest{File: api.ByteSourceOf([]byte(f.File)), Format: f.Format, Rel: f.Rel, StorageUri: f.StorageURI, Instrument: f.Instrument}
 }
 
 // contentOf is the text an upload was given as source.
@@ -254,7 +245,11 @@ func contentOf(t *testing.T, why string, source api.ByteSource) string {
 // states what is sent.
 func givenFile(t *testing.T, why string, file api.PutRepresentationRequest) map[string]any {
 	t.Helper()
-	return map[string]any{"content": contentOf(t, why, file.File), "format": file.Format, "rel": file.Rel, "storageUri": file.StorageUri}
+	given := map[string]any{"content": contentOf(t, why, file.File), "format": file.Format, "rel": file.Rel, "storageUri": file.StorageUri}
+	if file.Instrument != nil {
+		given["instrument"] = *file.Instrument
+	}
+	return given
 }
 
 // call is one method called as a case states: what it does is the test's
@@ -265,13 +260,13 @@ func fresh[T any](ctx context.Context, q *xynolog.Cached[T]) { _, _ = q.Fresh(ct
 
 var calls = map[string]call{
 	"frame.addEntityType": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Frame.AddEntityType(ctx, a.text("type"))
+		_ = c.Frame.AddEntityType(ctx, a.text("type"), a.instrument())
 	},
 	"frame.addEntityTypes": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Frame.AddEntityTypes(ctx, a.texts("types"))
+		_ = c.Frame.AddEntityTypes(ctx, a.texts("types"), a.instrument())
 	},
 	"frame.addTagSchema": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Frame.AddTagSchema(ctx, decodeInto[api.TagSchema](a, a.given["schema"]))
+		_ = c.Frame.AddTagSchema(ctx, decodeInto[api.TagSchema](a, a.given["schema"]), a.instrument())
 	},
 	"browse.resource": func(ctx context.Context, c *xynolog.Client, a args) {
 		fresh(ctx, c.Browse.Resource(a.rid("resourceId")))
@@ -322,15 +317,19 @@ var calls = map[string]call{
 	"browse.openResource":   func(_ context.Context, c *xynolog.Client, a args) { _ = c.Browse.OpenResource(a.rid("resourceId")) },
 	"browse.resourceViewed": func(_ context.Context, c *xynolog.Client, a args) { _ = c.Browse.ResourceViewed(a.rid("resourceId")) },
 	"mark.annotation": func(ctx context.Context, c *xynolog.Client, a args) {
-		_, _ = c.Mark.Annotation(ctx, decodeInto[api.CreateAnnotationRequest](a, a.given["input"]))
+		_, _ = c.Mark.Annotation(ctx, decodeInto[api.CreateAnnotationRequest](a, a.given["input"]), a.instrument())
 	},
 	"mark.delete": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Mark.Delete(ctx, a.rid("resourceId"), a.aid("annotationId"))
+		_ = c.Mark.Delete(ctx, a.rid("resourceId"), a.aid("annotationId"), a.instrument())
 	},
-	"mark.archive":   func(ctx context.Context, c *xynolog.Client, a args) { _ = c.Mark.Archive(ctx, a.rid("resourceId")) },
-	"mark.unarchive": func(ctx context.Context, c *xynolog.Client, a args) { _ = c.Mark.Unarchive(ctx, a.rid("resourceId")) },
+	"mark.archive": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Mark.Archive(ctx, a.rid("resourceId"), a.instrument())
+	},
+	"mark.unarchive": func(ctx context.Context, c *xynolog.Client, a args) {
+		_ = c.Mark.Unarchive(ctx, a.rid("resourceId"), a.instrument())
+	},
 	"mark.updateEntityTypes": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Mark.UpdateEntityTypes(ctx, a.rid("resourceId"), a.texts("current"), a.texts("updated"))
+		_ = c.Mark.UpdateEntityTypes(ctx, a.rid("resourceId"), a.texts("current"), a.texts("updated"), a.instrument())
 	},
 	"mark.delegate": func(ctx context.Context, c *xynolog.Client, a args) {
 		_, _ = c.Mark.Delegate(a.rid("resourceId"), decodeInto[api.MarkJobParams](a, a.given["params"])).Wait(ctx)
@@ -345,7 +344,7 @@ var calls = map[string]call{
 		_ = c.Mark.ReportDeleteError(decodeInto[api.ResourceErrorEvent](a, a.given["input"]))
 	},
 	"bind.body": func(ctx context.Context, c *xynolog.Client, a args) {
-		_ = c.Bind.Body(ctx, a.rid("resourceId"), a.aid("annotationId"), decodeInto[[]api.BindBodyOperation](a, a.given["operations"]))
+		_ = c.Bind.Body(ctx, a.rid("resourceId"), a.aid("annotationId"), decodeInto[[]api.BindBodyOperation](a, a.given["operations"]), a.instrument())
 	},
 	"bind.initiate": func(_ context.Context, c *xynolog.Client, a args) {
 		_ = c.Bind.Initiate(decodeInto[api.BindInitiateCommand](a, a.given["input"]))
@@ -374,14 +373,15 @@ var calls = map[string]call{
 	},
 	"yield.resource": func(ctx context.Context, c *xynolog.Client, a args) {
 		var data struct {
-			Name            string        `json:"name"`
-			File            string        `json:"file"`
-			Format          string        `json:"format"`
-			StorageURI      string        `json:"storageUri"`
-			Representations *[]statedFile `json:"representations"`
+			Name            string            `json:"name"`
+			File            string            `json:"file"`
+			Format          string            `json:"format"`
+			StorageURI      string            `json:"storageUri"`
+			Instrument      *[]api.Instrument `json:"instrument"`
+			Representations *[]statedFile     `json:"representations"`
 		}
 		a.into("data", &data)
-		request := api.PutBinaryRequest{Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI}
+		request := api.PutBinaryRequest{Name: data.Name, File: api.ByteSourceOf([]byte(data.File)), Format: data.Format, StorageUri: data.StorageURI, Instrument: data.Instrument}
 		if data.Representations != nil {
 			further := []api.PutRepresentationRequest{}
 			for _, stated := range *data.Representations {
@@ -406,12 +406,7 @@ var calls = map[string]call{
 		_, _ = c.Yield.FromToken(ctx, a.text("token"))
 	},
 	"yield.createFromToken": func(ctx context.Context, c *xynolog.Client, a args) {
-		stated := a.stated("options", "token", "name", "content")
-		_, _ = c.Yield.CreateFromToken(ctx, api.CreateFromTokenOptions{
-			Token:   decodeInto[string](a, stated["token"]),
-			Name:    decodeInto[string](a, stated["name"]),
-			Content: decodeInto[string](a, stated["content"]),
-		})
+		_, _ = c.Yield.CreateFromToken(ctx, *optional[api.CreateFromTokenOptions](a, "options"))
 	},
 	"yield.clone": func(_ context.Context, c *xynolog.Client, a args) { _ = c.Yield.Clone() },
 	"beckon.attention": func(ctx context.Context, c *xynolog.Client, a args) {
@@ -665,6 +660,9 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 			if made.Put.CloneToken != nil {
 				given["cloneToken"] = *made.Put.CloneToken
 			}
+			if made.Put.Instrument != nil {
+				given["instrument"] = *made.Put.Instrument
+			}
 			if made.Put.Representations != nil {
 				var further []any
 				for _, file := range *made.Put.Representations {
@@ -731,6 +729,36 @@ func surfaceCases(t *testing.T, table protocoldata.ClientSurface) []rowCase {
 		t.Fatal("the table states no case: every test below would pass for the wrong reason")
 	}
 	return found
+}
+
+// An instrument given as an empty list is sent as one, by each method that
+// takes it: the gateway refuses it, in its own words.
+func TestAnEmptyInstrumentIsSentAsItIsGiven(t *testing.T) {
+	given := 0
+	for _, rc := range surfaceCases(t, protocoldata.LoadClientSurface(protocolroot.Root)) {
+		var stated, sends map[string]json.RawMessage
+		if err := json.Unmarshal(rc.c.Args, &stated); err != nil {
+			t.Fatal(err)
+		}
+		if _, states := stated["instrument"]; !states {
+			continue
+		}
+		if err := json.Unmarshal(rc.c.Sends, &sends); err != nil {
+			t.Fatal(err)
+		}
+		given++
+		stated["instrument"], sends["instrument"] = json.RawMessage(`[]`), json.RawMessage(`[]`)
+		t.Run(rc.name, func(t *testing.T) {
+			w := newSurfaceWorld(nil)
+			defer w.over()
+			w.start(func(ctx context.Context) { calls[rc.name](ctx, w.client, args{t: t, method: rc.name, given: stated}) })
+			kind, channel := step(t, rc.row.Via)
+			heldTo(t, w, kind, channel, 0, normal(t, sends), rc.name)
+		})
+	}
+	if given == 0 {
+		t.Fatal("no case of the table states an instrument")
+	}
 }
 
 func TestAMethodDoesWhatItsRowSays(t *testing.T) {

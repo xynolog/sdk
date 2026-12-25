@@ -37,7 +37,7 @@ import xynolog.types.ByteSource
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
-import xynolog.types.OneOrMoreAgents
+import xynolog.types.Instrument
 import xynolog.types.Opening
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutRepresentationRequest
@@ -77,9 +77,17 @@ private class FilePart(val name: String, val filename: String, val format: Strin
 private fun partOf(name: String, request: PutRepresentationRequest): FilePart =
     FilePart(name, request.storageUri.substringAfterLast('/'), request.format, request.file)
 
+/** What a file was made with, as the field that states it holds it. */
+private fun textOf(instrument: List<Instrument>): String = wireText(ListSerializer(Instrument.serializer()), instrument)
+
 /** What an upload states of a file it adds to a resource. */
-private fun fieldsOf(request: PutRepresentationRequest): RepresentationFields =
-    RepresentationFields(format = request.format, rel = request.rel, storageUri = request.storageUri, language = request.language?.takeIf { it.isNotEmpty() })
+private fun fieldsOf(request: PutRepresentationRequest): RepresentationFields = RepresentationFields(
+    format = request.format,
+    rel = request.rel,
+    storageUri = request.storageUri,
+    language = request.language?.takeIf { it.isNotEmpty() },
+    instrument = request.instrument?.let(::textOf),
+)
 
 /** The form of [UPLOAD_RESOURCE]: the resource's display as the part [ResourceUploadField.File], then each further file as a part [ResourceUploadField.Representation]. */
 private fun formOf(request: PutBinaryRequest, unreleased: (Throwable) -> Unit): Form {
@@ -98,7 +106,7 @@ private fun formOf(request: PutBinaryRequest, unreleased: (Throwable) -> Unit): 
         sourceResourceId = request.sourceResourceId,
         generationPrompt = request.generationPrompt?.takeIf { it.isNotEmpty() },
         originatedFrom = request.originatedFrom?.let { wireText(ResourceOrigin.serializer(), it) },
-        generator = request.generator?.let { wireText(OneOrMoreAgents.serializer(), it) },
+        instrument = request.instrument?.let(::textOf),
         jobId = request.jobId,
         isDraft = request.isDraft?.toString(),
         cloneToken = request.cloneToken?.takeIf { it.isNotEmpty() },

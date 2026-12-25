@@ -13,14 +13,6 @@ export type AnnotationsBuilderCasesUnstated = {
   resources: string[];
 };
 
-export type AnnotationsBuilderCasesGenerator = {
-  '@type': 'Software';
-  '@id'?: string;
-  provider?: string;
-  model?: string;
-  parameters?: Json;
-};
-
 export type AnnotationsBuilderCasesMotivation =
   'assessing' | 'commenting' | 'highlighting' | 'linking' | 'tagging';
 
@@ -28,7 +20,6 @@ export type AnnotationsBuilderCasesTextBuilt = {
   why: string;
   text: string;
   resourceId: string;
-  generator: AnnotationsBuilderCasesGenerator;
   motivation: AnnotationsBuilderCasesMotivation;
   span: Json;
   body?: Json;
@@ -47,7 +38,6 @@ export type AnnotationsBuilderCasesTextRefused = {
   why: string;
   text: string;
   resourceId: string;
-  generator: AnnotationsBuilderCasesGenerator;
   motivation: AnnotationsBuilderCasesMotivation;
   span: AnnotationsBuilderCasesSpan;
   body?: Json;
@@ -58,7 +48,6 @@ export type AnnotationsBuilderCasesPdfBuilt = {
   why: string;
   anchored: Json;
   resourceId: string;
-  generator: AnnotationsBuilderCasesGenerator;
   motivation: AnnotationsBuilderCasesMotivation;
   span: Json;
   body?: Json;
@@ -69,7 +58,6 @@ export type AnnotationsBuilderCasesPdfRefused = {
   why: string;
   anchored: Json;
   resourceId: string;
-  generator: AnnotationsBuilderCasesGenerator;
   motivation: AnnotationsBuilderCasesMotivation;
   span: AnnotationsBuilderCasesSpan;
   body?: Json;
@@ -86,7 +74,6 @@ export type AnnotationsBuilderCasesResourcesItem = {
   why: string;
   resourceId: string;
   motivation: AnnotationsBuilderCasesMotivation;
-  generator?: AnnotationsBuilderCasesGenerator;
   body?: Json;
   annotation: Json;
 };
@@ -109,19 +96,6 @@ const annotationsBuilderCasesUnstatedShape: Shape = {
   closed: ['cases', 'resources'],
 };
 
-const annotationsBuilderCasesGeneratorShape: Shape = {
-  kinds: ['object'],
-  required: ['@type'],
-  members: {
-    '@type': { enum: ['Software'] },
-    '@id': { kinds: ['string'] },
-    provider: { kinds: ['string'] },
-    model: { kinds: ['string'] },
-    parameters: {},
-  },
-  closed: ['@type', '@id', 'provider', 'model', 'parameters'],
-};
-
 const annotationsBuilderCasesMotivationShape: Shape = {
   kinds: ['string'],
   enum: ['assessing', 'commenting', 'highlighting', 'linking', 'tagging'],
@@ -129,20 +103,11 @@ const annotationsBuilderCasesMotivationShape: Shape = {
 
 const annotationsBuilderCasesTextBuiltShape: Shape = {
   kinds: ['object'],
-  required: [
-    'why',
-    'text',
-    'resourceId',
-    'generator',
-    'motivation',
-    'span',
-    'annotation',
-  ],
+  required: ['why', 'text', 'resourceId', 'motivation', 'span', 'annotation'],
   members: {
     why: { kinds: ['string'] },
     text: { kinds: ['string'] },
     resourceId: { kinds: ['string'] },
-    generator: annotationsBuilderCasesGeneratorShape,
     motivation: annotationsBuilderCasesMotivationShape,
     span: {},
     body: {},
@@ -152,7 +117,6 @@ const annotationsBuilderCasesTextBuiltShape: Shape = {
     'why',
     'text',
     'resourceId',
-    'generator',
     'motivation',
     'span',
     'body',
@@ -175,20 +139,11 @@ const annotationsBuilderCasesSpanShape: Shape = {
 
 const annotationsBuilderCasesTextRefusedShape: Shape = {
   kinds: ['object'],
-  required: [
-    'why',
-    'text',
-    'resourceId',
-    'generator',
-    'motivation',
-    'span',
-    'refused',
-  ],
+  required: ['why', 'text', 'resourceId', 'motivation', 'span', 'refused'],
   members: {
     why: { kinds: ['string'] },
     text: { kinds: ['string'] },
     resourceId: { kinds: ['string'] },
-    generator: annotationsBuilderCasesGeneratorShape,
     motivation: annotationsBuilderCasesMotivationShape,
     span: annotationsBuilderCasesSpanShape,
     body: {},
@@ -198,7 +153,6 @@ const annotationsBuilderCasesTextRefusedShape: Shape = {
     'why',
     'text',
     'resourceId',
-    'generator',
     'motivation',
     'span',
     'body',
@@ -212,7 +166,6 @@ const annotationsBuilderCasesPdfBuiltShape: Shape = {
     'why',
     'anchored',
     'resourceId',
-    'generator',
     'motivation',
     'span',
     'annotation',
@@ -221,7 +174,6 @@ const annotationsBuilderCasesPdfBuiltShape: Shape = {
     why: { kinds: ['string'] },
     anchored: {},
     resourceId: { kinds: ['string'] },
-    generator: annotationsBuilderCasesGeneratorShape,
     motivation: annotationsBuilderCasesMotivationShape,
     span: {},
     body: {},
@@ -231,7 +183,6 @@ const annotationsBuilderCasesPdfBuiltShape: Shape = {
     'why',
     'anchored',
     'resourceId',
-    'generator',
     'motivation',
     'span',
     'body',
@@ -241,20 +192,11 @@ const annotationsBuilderCasesPdfBuiltShape: Shape = {
 
 const annotationsBuilderCasesPdfRefusedShape: Shape = {
   kinds: ['object'],
-  required: [
-    'why',
-    'anchored',
-    'resourceId',
-    'generator',
-    'motivation',
-    'span',
-    'refused',
-  ],
+  required: ['why', 'anchored', 'resourceId', 'motivation', 'span', 'refused'],
   members: {
     why: { kinds: ['string'] },
     anchored: {},
     resourceId: { kinds: ['string'] },
-    generator: annotationsBuilderCasesGeneratorShape,
     motivation: annotationsBuilderCasesMotivationShape,
     span: annotationsBuilderCasesSpanShape,
     body: {},
@@ -264,7 +206,6 @@ const annotationsBuilderCasesPdfRefusedShape: Shape = {
     'why',
     'anchored',
     'resourceId',
-    'generator',
     'motivation',
     'span',
     'body',
@@ -288,18 +229,10 @@ const annotationsBuilderCasesResourcesItemShape: Shape = {
     why: { kinds: ['string'] },
     resourceId: { kinds: ['string'] },
     motivation: annotationsBuilderCasesMotivationShape,
-    generator: annotationsBuilderCasesGeneratorShape,
     body: {},
     annotation: {},
   },
-  closed: [
-    'why',
-    'resourceId',
-    'motivation',
-    'generator',
-    'body',
-    'annotation',
-  ],
+  closed: ['why', 'resourceId', 'motivation', 'body', 'annotation'],
 };
 
 const annotationsBuilderCasesTableShape: Shape = {
@@ -930,6 +863,68 @@ export function annotationsRegionCases(
     root,
     'specs/src/annotations/region-cases.json',
     annotationsRegionCasesTableShape,
+  );
+}
+
+export type AnnotationsSvgSizeCasesSize = {
+  width: number;
+  height: number;
+};
+
+export type AnnotationsSvgSizeCasesCasesItem = {
+  why: string;
+  width: string | null;
+  height: string | null;
+  viewBox: string | null;
+  size: AnnotationsSvgSizeCasesSize;
+};
+
+export type AnnotationsSvgSizeCasesTable = {
+  $comment: string;
+  cases: AnnotationsSvgSizeCasesCasesItem[];
+};
+
+const annotationsSvgSizeCasesSizeShape: Shape = {
+  kinds: ['object'],
+  required: ['width', 'height'],
+  members: {
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['width', 'height'],
+};
+
+const annotationsSvgSizeCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'width', 'height', 'viewBox', 'size'],
+  members: {
+    why: { kinds: ['string'] },
+    width: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    height: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    viewBox: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    size: annotationsSvgSizeCasesSizeShape,
+  },
+  closed: ['why', 'width', 'height', 'viewBox', 'size'],
+};
+
+const annotationsSvgSizeCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: annotationsSvgSizeCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/annotations/svg-size-cases.json, read as its table's model. */
+export function annotationsSvgSizeCases(
+  root: string,
+): AnnotationsSvgSizeCasesTable {
+  return printed<AnnotationsSvgSizeCasesTable>(
+    root,
+    'specs/src/annotations/svg-size-cases.json',
+    annotationsSvgSizeCasesTableShape,
   );
 }
 
@@ -1958,6 +1953,18 @@ export type BusRegistryMayEmit = {
   replies: string;
 };
 
+export type BusRegistryTakesNoneItem = {
+  why: string;
+  channels: string[];
+};
+
+export type BusRegistryInstrument = {
+  doc: BusRegistryEventNameItem[];
+  field: string;
+  takes: string[];
+  takesNone: BusRegistryTakesNoneItem[];
+};
+
 export type BusRegistryTrace = {
   meaning: string;
   field: string;
@@ -1980,6 +1987,7 @@ export type BusRegistryTable = {
   audience: BusRegistryAudience;
   effect: BusRegistryEffect;
   mayEmit: BusRegistryMayEmit;
+  instrument: BusRegistryInstrument;
   trace: BusRegistryTrace;
   stamps: BusRegistryStamps;
 };
@@ -2265,6 +2273,28 @@ const busRegistryMayEmitShape: Shape = {
   closed: ['doc', 'anyone', 'roles', 'nobody', 'replies'],
 };
 
+const busRegistryTakesNoneItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'channels'],
+  members: {
+    why: { kinds: ['string'] },
+    channels: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['why', 'channels'],
+};
+
+const busRegistryInstrumentShape: Shape = {
+  kinds: ['object'],
+  required: ['doc', 'field', 'takes', 'takesNone'],
+  members: {
+    doc: { kinds: ['array'], items: busRegistryEventNameItemShape },
+    field: { kinds: ['string'] },
+    takes: { kinds: ['array'], items: { kinds: ['string'] } },
+    takesNone: { kinds: ['array'], items: busRegistryTakesNoneItemShape },
+  },
+  closed: ['doc', 'field', 'takes', 'takesNone'],
+};
+
 const busRegistryTraceShape: Shape = {
   kinds: ['object'],
   required: ['meaning', 'field'],
@@ -2299,6 +2329,7 @@ const busRegistryTableShape: Shape = {
     'audience',
     'effect',
     'mayEmit',
+    'instrument',
     'trace',
     'stamps',
   ],
@@ -2313,6 +2344,7 @@ const busRegistryTableShape: Shape = {
     audience: busRegistryAudienceShape,
     effect: busRegistryEffectShape,
     mayEmit: busRegistryMayEmitShape,
+    instrument: busRegistryInstrumentShape,
     trace: busRegistryTraceShape,
     stamps: busRegistryStampsShape,
   },
@@ -2327,6 +2359,7 @@ const busRegistryTableShape: Shape = {
     'audience',
     'effect',
     'mayEmit',
+    'instrument',
     'trace',
     'stamps',
   ],
@@ -5222,10 +5255,18 @@ export type GraphCodecCasesProperties = {
   source?: string;
 };
 
+export type GraphCodecCasesInstrument = {
+  name: string;
+  provider?: string;
+  version?: string;
+  settings?: Json;
+};
+
 export type GraphCodecCasesJson = {
   creator: Json;
   selector?: Json;
   generator?: Json;
+  instrument?: GraphCodecCasesInstrument[];
 };
 
 export type GraphCodecCasesAnnotationStored = {
@@ -5243,10 +5284,13 @@ export type GraphCodecCasesReadProperties = {
   type: string;
   motivation?: GraphCodecCasesMotivation;
   created?: string;
+  modified?: string;
   source?: string;
   exact?: string;
   selector?: string;
   creator?: string;
+  generator?: string;
+  instrument?: string;
 };
 
 export type GraphCodecCasesRead = {
@@ -5385,6 +5429,18 @@ const graphCodecCasesPropertiesShape: Shape = {
   ],
 };
 
+const graphCodecCasesInstrumentShape: Shape = {
+  kinds: ['object'],
+  required: ['name'],
+  members: {
+    name: { kinds: ['string'] },
+    provider: { kinds: ['string'] },
+    version: { kinds: ['string'] },
+    settings: {},
+  },
+  closed: ['name', 'provider', 'version', 'settings'],
+};
+
 const graphCodecCasesJsonShape: Shape = {
   kinds: ['object'],
   required: ['creator'],
@@ -5392,8 +5448,9 @@ const graphCodecCasesJsonShape: Shape = {
     creator: {},
     selector: {},
     generator: {},
+    instrument: { kinds: ['array'], items: graphCodecCasesInstrumentShape },
   },
-  closed: ['creator', 'selector', 'generator'],
+  closed: ['creator', 'selector', 'generator', 'instrument'],
 };
 
 const graphCodecCasesAnnotationStoredShape: Shape = {
@@ -5419,10 +5476,13 @@ const graphCodecCasesReadPropertiesShape: Shape = {
     type: { kinds: ['string'] },
     motivation: graphCodecCasesMotivationShape,
     created: { kinds: ['string'] },
+    modified: { kinds: ['string'] },
     source: { kinds: ['string'] },
     exact: { kinds: ['string'] },
     selector: { kinds: ['string'] },
     creator: { kinds: ['string'] },
+    generator: { kinds: ['string'] },
+    instrument: { kinds: ['string'] },
   },
   closed: [
     'id',
@@ -5430,10 +5490,13 @@ const graphCodecCasesReadPropertiesShape: Shape = {
     'type',
     'motivation',
     'created',
+    'modified',
     'source',
     'exact',
     'selector',
     'creator',
+    'generator',
+    'instrument',
   ],
 };
 
@@ -17220,6 +17283,7 @@ export const TABLES = {
   annotationsReaderCases: annotationsReaderCases,
   annotationsReconcileCases: annotationsReconcileCases,
   annotationsRegionCases: annotationsRegionCases,
+  annotationsSvgSizeCases: annotationsSvgSizeCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
   archivistMessages: archivistMessages,
@@ -17345,6 +17409,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json',
   'https://xynolog.org/protocol/AnnotationsRegionCases.json',
+  'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json',
   'https://xynolog.org/protocol/AnchoredTextEntries.json',
   'https://xynolog.org/protocol/AnchoredTextEntry.json',
@@ -17448,7 +17513,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AddRepresentationResponse.json',
   'https://xynolog.org/protocol/AddedRepresentationRole.json',
   'https://xynolog.org/protocol/Agent.json',
-  'https://xynolog.org/protocol/AgentOrganization.json',
   'https://xynolog.org/protocol/AgentPerson.json',
   'https://xynolog.org/protocol/AgentSoftware.json',
   'https://xynolog.org/protocol/AnchorRect.json',
@@ -17591,6 +17655,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/InferenceLimitsRequest.json',
   'https://xynolog.org/protocol/InferenceLimitsResult.json',
   'https://xynolog.org/protocol/InferenceProvider.json',
+  'https://xynolog.org/protocol/Instrument.json',
   'https://xynolog.org/protocol/Job.json',
   'https://xynolog.org/protocol/JobAssignCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json',
@@ -18025,6 +18090,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsReconcileCases.json',
   'https://xynolog.org/protocol/AnnotationsRegionCases.json':
     'specs/src/annotations/AnnotationsRegionCases.json',
+  'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json':
+    'specs/src/annotations/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json':
     'specs/src/archivist/AnchoredTextDeclinedEntry.json',
   'https://xynolog.org/protocol/AnchoredTextEntries.json':
@@ -18231,8 +18298,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/AddedRepresentationRole.json',
   'https://xynolog.org/protocol/Agent.json':
     'specs/src/components/schemas/Agent.json',
-  'https://xynolog.org/protocol/AgentOrganization.json':
-    'specs/src/components/schemas/AgentOrganization.json',
   'https://xynolog.org/protocol/AgentPerson.json':
     'specs/src/components/schemas/AgentPerson.json',
   'https://xynolog.org/protocol/AgentSoftware.json':
@@ -18517,6 +18582,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/InferenceLimitsResult.json',
   'https://xynolog.org/protocol/InferenceProvider.json':
     'specs/src/components/schemas/InferenceProvider.json',
+  'https://xynolog.org/protocol/Instrument.json':
+    'specs/src/components/schemas/Instrument.json',
   'https://xynolog.org/protocol/Job.json':
     'specs/src/components/schemas/Job.json',
   'https://xynolog.org/protocol/JobAssignCommand.json':

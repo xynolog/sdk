@@ -112,7 +112,6 @@ private struct SpanCase {
   let why: String
   let resourceId: String
   let motivation: ProtocolData.AnnotationsBuilderCasesMotivation
-  let generator: ProtocolData.AnnotationsBuilderCasesGenerator
   let span: JSONValue
   let body: JSONValue?
   let text: Spanned
@@ -124,23 +123,21 @@ private func spanCase(_ row: ProtocolData.AnnotationsBuilderCasesCasesItem) thro
   case .textBuilt(let row):
     SpanCase(
       why: row.why, resourceId: row.resourceId, motivation: row.motivation,
-      generator: row.generator, span: row.span, body: row.body, text: .text(row.text),
-      makes: .annotation(row.annotation))
+      span: row.span, body: row.body, text: .text(row.text), makes: .annotation(row.annotation))
   case .textRefused(let row):
     SpanCase(
       why: row.why, resourceId: row.resourceId, motivation: row.motivation,
-      generator: row.generator, span: try encoded(row.span), body: row.body,
-      text: .text(row.text), makes: .refused(row.refused))
+      span: try encoded(row.span), body: row.body, text: .text(row.text),
+      makes: .refused(row.refused))
   case .pdfBuilt(let row):
     SpanCase(
       why: row.why, resourceId: row.resourceId, motivation: row.motivation,
-      generator: row.generator, span: row.span, body: row.body,
-      text: .anchored(try decoded(AnchoredText.self, row.anchored)),
+      span: row.span, body: row.body, text: .anchored(try decoded(AnchoredText.self, row.anchored)),
       makes: .annotation(row.annotation))
   case .pdfRefused(let row):
     SpanCase(
       why: row.why, resourceId: row.resourceId, motivation: row.motivation,
-      generator: row.generator, span: try encoded(row.span), body: row.body,
+      span: try encoded(row.span), body: row.body,
       text: .anchored(try decoded(AnchoredText.self, row.anchored)), makes: .refused(row.refused))
   }
 }
@@ -167,7 +164,6 @@ private func madeOfSpan(_ stated: SpanCase) throws -> Built {
       OfSpan(
         resourceId: decoded(ResourceId.self, .string(stated.resourceId)),
         motivation: decoded(Motivation.self, encoded(stated.motivation)),
-        generator: decoded(Agent.self, encoded(stated.generator)),
         span: span,
         body: stated.body.map { try decoded(AnnotationBodies.self, $0) },
         text: stated.text))
@@ -193,7 +189,6 @@ private func madeOfSpan(_ stated: SpanCase) throws -> Built {
         OfResource(
           resourceId: decoded(ResourceId.self, .string(row.resourceId)),
           motivation: decoded(Motivation.self, encoded(row.motivation)),
-          generator: row.generator.map { try decoded(Agent.self, encoded($0)) },
           body: row.body.map { try decoded(AnnotationBodies.self, $0) }))
       #expect(try withoutCreated(annotation) == row.annotation, "\(row.why)")
     } catch {

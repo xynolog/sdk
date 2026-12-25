@@ -466,6 +466,24 @@ public data class BusRegistryMayEmit(
     public val replies: String,
 )
 
+/** `takes_none_item` of the model of BusRegistry. */
+@Generated
+@Serializable
+public data class BusRegistryTakesNoneItem(
+    public val why: String,
+    public val channels: List<String>,
+)
+
+/** `instrument` of the model of BusRegistry. */
+@Generated
+@Serializable
+public data class BusRegistryInstrument(
+    public val doc: List<BusRegistryEventNameItem>,
+    public val field: String,
+    public val takes: List<String>,
+    public val takesNone: List<BusRegistryTakesNoneItem>,
+)
+
 /** `trace` of the model of BusRegistry. */
 @Generated
 @Serializable
@@ -498,6 +516,7 @@ public data class BusRegistryTable(
     public val audience: BusRegistryAudience,
     public val effect: BusRegistryEffect,
     public val mayEmit: BusRegistryMayEmit,
+    public val instrument: BusRegistryInstrument,
     public val trace: BusRegistryTrace,
     public val stamps: BusRegistryStamps,
 )

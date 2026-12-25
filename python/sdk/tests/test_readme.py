@@ -56,7 +56,6 @@ from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame
 from xynolog.types import (
     AccessToken,
-    AgentSoftware,
     AnchoredText,
     FragmentSelector,
     HttpEndpoint,
@@ -403,7 +402,7 @@ def test_an_agent_opens_its_stream_as_its_account_with_the_token_its_issuer_gran
     assert capsys.readouterr().out.splitlines() == [f"working as {agent_did('example.org', 'xynolog-smelter')}", "open"]
 
 
-def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight_it_built_says_the_job_s_lifecycle_and_claims_again(
+def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job_s_lifecycle_and_claims_again(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     printed = printing(capsys)
@@ -414,20 +413,24 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
     assert "body" not in stated.model_fields_set
     page = "Ada Lovelace\nwrote the first algorithm.\n"
     did = agent_did("example.org", "my-worker")
-    job: JsonObject = {
-        "status": "running",
-        "metadata": {
-            "id": "job-1",
-            "type": "mark",
-            "userId": "did:web:kb.example:users:u",
-            "created": "2026-01-01T00:00:00.000Z",
-            "retryCount": 0,
-            "maxRetries": 1,
-        },
-        "params": {"resourceId": "res-1", "motivation": "highlighting"},
-        "startedAt": "2026-01-01T00:00:01.000Z",
-        "progress": {},
-    }
+
+    def handing_out(job_id: str, resource_id: str) -> tuple[str, JsonObject]:
+        """The dispatcher's answer to a claim that is handed the job of highlighting a resource."""
+        job: JsonObject = {
+            "status": "running",
+            "metadata": {
+                "id": job_id,
+                "type": "mark",
+                "userId": "did:web:kb.example:users:u",
+                "created": "2026-01-01T00:00:00.000Z",
+                "retryCount": 0,
+                "maxRetries": 1,
+            },
+            "params": {"resourceId": resource_id, "motivation": "highlighting"},
+            "startedAt": "2026-01-01T00:00:01.000Z",
+            "progress": {},
+        }
+        return "job:claimed", {"response": job}
 
     async def scenario() -> None:
         async with GatewayServer() as gateway:
@@ -437,9 +440,11 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             # Who the gateway says the bearer of the issuer's token is: the worker's account.
             gateway.answers[ME] = agent_named("my-worker")
             gateway.stored["res-1"] = ("text/plain", page.encode())
-            # The dispatcher: the first claim is handed a job, the second is refused, and no other is answered.
+            # The dispatcher: the first claim is handed a job, the second the job of a resource nobody stored, the third is refused,
+            # and no other is answered.
             answers: list[tuple[str, JsonObject]] = [
-                ("job:claimed", {"response": job}),
+                handing_out("job-1", "res-1"),
+                handing_out("job-2", "res-2"),
                 ("job:claim-failed", {"code": "rejected", "message": "the queue is being moved"}),
             ]
 
@@ -463,37 +468,34 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             def said() -> list[str]:
                 return [str(emit["channel"]) for emit in gateway.emits]
 
-            # Settling the job is an idle moment, and so the next claim: the one that is refused, and says so.
-            await until(lambda: said().count("job:claim") == 2 and len(printed()) == 2)
+            # Settling a job is an idle moment, and so the next claim: the last is the one that is refused, and says so.
+            await until(lambda: said().count("job:claim") == 3 and len(printed()) == 2)
             assert said() == [
-                "principal:profile",
                 "job:claim",
                 "job:start",
                 "job:report-progress",
                 "mark:commit",
                 "job:complete",
                 "job:claim",
+                "job:start",
+                "job:fail",
+                "job:claim",
             ]
-            profiled, claim, start, progress, commit, complete, _ = gateway.emits
-            # Before it claims, it says it is called by its client id.
-            assert profiled["payload"] == {"name": "my-worker"}
+            claim, start, progress, commit, complete, _, _, failed, _ = gateway.emits
             assert claim["payload"] == {"accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}]}
-            # Every message of the lifecycle names the job and the attempt it is.
+            # Every message of the lifecycle names the job and the attempt it is, and each of its acts says what it was done with.
             identity: JsonObject = {"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1}
-            assert start["payload"] == identity
+            used: JsonValue = [{"name": "gemma3:4b", "provider": "ollama"}]
+            assert start["payload"] == {**identity, "instrument": used}
             assert progress["payload"] == {**identity, "percentage": 50, "progress": {"percentage": 50}}
-            # It commits the one highlight, for the job: of the first line, as the text has it, made by the agent it works as.
+            # It commits the one highlight, for the job: of the first line, as the text has it.
             batch = commit["payload"]
             assert isinstance(batch, dict)
-            assert (batch["resourceId"], batch["jobId"]) == ("res-1", "job-1")
+            assert (batch["resourceId"], batch["jobId"], batch["instrument"]) == ("res-1", "job-1", used)
             (highlight,) = objects(batch["annotations"], "the batch's annotations")
             assert (highlight["id"], highlight["motivation"]) == (stated.id, "highlighting")
-            assert highlight["generator"] == {
-                "@type": "Software",
-                "@id": did,
-                "provider": "ollama",
-                "model": "gemma3:4b",
-            }
+            # Who made it, and with what, is not the annotation's to say.
+            assert {"creator", "generator", "wasAttributedTo", "instrument"}.isdisjoint(highlight)
             target = highlight["target"]
             assert isinstance(target, dict)
             assert target["source"] == "res-1"
@@ -502,7 +504,22 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
                 {"type": "TextQuoteSelector", "exact": "Ada Lovelace", "suffix": "\nwrote the first algorithm.\n"},
             ]
             # And it reports what it proposed and what the record holds, established by the record's acknowledgement.
-            assert complete["payload"] == {**identity, "result": {"found": 1, "persisted": 1}, "durability": "acknowledged"}
+            assert complete["payload"] == {
+                **identity,
+                "result": {"found": 1, "persisted": 1},
+                "durability": "acknowledged",
+                "instrument": used,
+            }
+            # The other job's resource cannot be read: its failure says what the work that failed was done with.
+            assert failed["payload"] == {
+                "resourceId": "res-2",
+                "jobId": "job-2",
+                "jobType": "mark",
+                "attempt": 1,
+                "error": "The gateway has no such thing",
+                "willRetry": True,
+                "instrument": used,
+            }
             # It signs in by its key: the grant carries the client assertion's fields, and no secret.
             (granted,) = gateway.of("POST", TOKEN)
             form = protocol_data.session_client_assertion_cases(PROTOCOL).form
@@ -517,7 +534,7 @@ def test_a_worker_says_what_it_is_called_claims_as_its_agent_commits_a_highlight
             assert not working.done()
             working.cancel()
             await asyncio.gather(working, return_exceptions=True)
-            assert said().count("job:fail") == 0
+            assert said().count("job:fail") == 1
 
     run(scenario())
     assert printed() == [f"working as {did}", "claim refused: the queue is being moved"]
@@ -592,19 +609,18 @@ def test_several_knowledge_bases_lists_what_is_registered_brings_up_the_active_o
 
 
 def test_building_annotations_builds_a_highlight_of_a_text_and_of_a_pdf_and_a_link_and_reads_each() -> None:
-    generator = AgentSoftware(type="Software", provider="ollama", model="gemma3:4b")
     text = "Ada Lovelace\nwrote the first algorithm.\n"
 
     # The model wrote the name in small letters: the highlight quotes it as the text has it.
-    highlight = building_annotations.highlight(text, QuotedText(exact="ada lovelace"), RESOURCE, generator)
+    highlight = building_annotations.highlight(text, QuotedText(exact="ada lovelace"), RESOURCE)
     assert highlight is not None
     assert building_annotations.describe(highlight) == f"{highlight.id}: a highlight of 'Ada Lovelace' in res-1"
     # Built again, it is the same annotation: its id is of what it is.
-    again = building_annotations.highlight(text, QuotedText(exact="Ada Lovelace"), RESOURCE, generator)
+    again = building_annotations.highlight(text, QuotedText(exact="Ada Lovelace"), RESOURCE)
     assert again is not None
     assert again.id == highlight.id
     # Words the text does not have are no highlight.
-    assert building_annotations.highlight(text, QuotedText(exact="Grace Hopper"), RESOURCE, generator) is None
+    assert building_annotations.highlight(text, QuotedText(exact="Grace Hopper"), RESOURCE) is None
 
     anchored = AnchoredText(
         text=text,
@@ -613,7 +629,7 @@ def test_building_annotations_builds_a_highlight_of_a_text_and_of_a_pdf_and_a_li
             PdfTextItem(start=4, end=12, page=1, x=94, y=720, width=48, height=12),
         ],
     )
-    of_a_pdf = building_annotations.highlight_of_a_pdf(anchored, QuotedText(exact="Ada Lovelace"), RESOURCE, generator)
+    of_a_pdf = building_annotations.highlight_of_a_pdf(anchored, QuotedText(exact="Ada Lovelace"), RESOURCE)
     assert of_a_pdf is not None
     assert building_annotations.describe(of_a_pdf) == f"{of_a_pdf.id}: a highlight of 'Ada Lovelace' in res-1"
     # One line of the page, so one rectangle: from the first item's left edge to the second's right.
@@ -621,6 +637,6 @@ def test_building_annotations_builds_a_highlight_of_a_text_and_of_a_pdf_and_a_li
     assert isinstance(selector, list)
     assert [item.value for item in selector if isinstance(item, FragmentSelector)] == ["page=1&viewrect=72,720,70,12"]
 
-    link = building_annotations.link_to_what_was_generated(RESOURCE, ResourceId("res-2"), generator)
+    link = building_annotations.link_to_what_was_generated(RESOURCE, ResourceId("res-2"))
     assert building_annotations.describe(link) == f"{link.id}: linking, from res-1 to res-2"
     assert target_selector(link.target) is None

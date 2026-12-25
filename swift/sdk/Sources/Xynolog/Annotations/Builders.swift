@@ -13,17 +13,15 @@ public enum Spanned: Sendable {
 public struct OfSpan: Sendable {
   public let resourceId: ResourceId
   public let motivation: Motivation
-  public let generator: Agent
   public let span: TextSpan
   public let body: AnnotationBodies?
   public let text: Spanned
   public init(
-    resourceId: ResourceId, motivation: Motivation, generator: Agent, span: TextSpan,
+    resourceId: ResourceId, motivation: Motivation, span: TextSpan,
     body: AnnotationBodies? = nil, text: Spanned
   ) {
     self.resourceId = resourceId
     self.motivation = motivation
-    self.generator = generator
     self.span = span
     self.body = body
     self.text = text
@@ -32,15 +30,10 @@ public struct OfSpan: Sendable {
 public struct OfResource: Sendable {
   public let resourceId: ResourceId
   public let motivation: Motivation
-  public let generator: Agent?
   public let body: AnnotationBodies?
-  public init(
-    resourceId: ResourceId, motivation: Motivation, generator: Agent? = nil,
-    body: AnnotationBodies? = nil
-  ) {
+  public init(resourceId: ResourceId, motivation: Motivation, body: AnnotationBodies? = nil) {
     self.resourceId = resourceId
     self.motivation = motivation
-    self.generator = generator
     self.body = body
   }
 }
@@ -88,8 +81,7 @@ func annotationID(resourceId: ResourceId, motivation: Motivation, anchor: String
   return try AnnotationId(String(base64URL(digest).prefix(21)))
 }
 private func built(
-  target: AnnotationTarget, motivation: Motivation, anchor: String, generator: Agent?,
-  body: AnnotationBodies?
+  target: AnnotationTarget, motivation: Motivation, anchor: String, body: AnnotationBodies?
 ) throws -> Annotation {
   let written = try body.map {
     try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode($0))
@@ -100,7 +92,7 @@ private func built(
     motivation: motivation,
     target: .annotationTarget(target),
     body: body,
-    created: dateTime(Date()), generator: generator.map { .agent($0) })
+    created: dateTime(Date()))
 }
 private func validSpan(_ start: Int, _ end: Int, _ length: Int) -> Bool {
   start >= 0 && start <= end && end <= length
@@ -164,11 +156,10 @@ public func annotationOfSpan(_ of: OfSpan) throws -> Annotation {
   return try built(
     target: AnnotationTarget(
       type: .specificResource, source: of.resourceId, selector: .list(selectors)),
-    motivation: of.motivation, anchor: "\(span.start):\(span.end):\(span.exact)",
-    generator: of.generator, body: of.body)
+    motivation: of.motivation, anchor: "\(span.start):\(span.end):\(span.exact)", body: of.body)
 }
 public func annotationOfResource(_ of: OfResource) throws -> Annotation {
   try built(
     target: AnnotationTarget(source: of.resourceId), motivation: of.motivation, anchor: "",
-    generator: of.generator, body: of.body)
+    body: of.body)
 }

@@ -139,27 +139,18 @@ Returns `null` when `exact` is empty or only white space, or is text that doesn'
 
 ### Build the Annotation
 
-`annotationOfSpan` builds the annotation of a span: its selectors, its `id`, and the body and `generator` as given. `annotationOfResource` builds an annotation of a resource as a whole, with no selector. Each annotation's `id` is derived from what it is (the resource, the motivation, the body and where the span is), so building it again builds the same id.
+`annotationOfSpan` builds the annotation of a span: its selectors, its `id`, and the body as given. `annotationOfResource` builds an annotation of a resource as a whole, with no selector. Each annotation's `id` is derived from what it is (the resource, the motivation, the body and where the span is), so building it again builds the same id. Neither says who made the annotation or what with: the knowledge base names the maker, takes what it was made with from the `instrument` of the call that sends it, and refuses an annotation that states either.
 
 ```typescript
-import { annotationOfResource, annotationOfSpan, reconcile, resourceId, SpanRefusedError, type components } from '@xynolog/core';
+import { annotationOfResource, annotationOfSpan, reconcile, resourceId, SpanRefusedError } from '@xynolog/core';
 
 const content = "The quick brown fox jumps over the lazy dog.";
-// The agent the worker signed in as, by the DID the gateway named it with, and the engine it ran.
-const generator: components['schemas']['Agent'] = {
-  '@type': 'Software',
-  '@id': 'did:web:kb.example:agents:xynolog-worker',
-  name: 'ollama gemma3',
-  provider: 'ollama',
-  model: 'gemma3',
-};
 
 const span = reconcile(content, { exact: "brown fox" });
 if (span) {
   const highlight = annotationOfSpan({
     text: content,
     resourceId: resourceId('doc-123'),
-    generator,
     motivation: 'highlighting',
     span,
   });
@@ -170,7 +161,6 @@ try {
   annotationOfSpan({
     text: content,
     resourceId: resourceId('doc-123'),
-    generator,
     motivation: 'highlighting',
     span: { start: 4, end: 9, exact: 'brown' },
   });
@@ -182,7 +172,6 @@ try {
 const link = annotationOfResource({
   resourceId: resourceId('doc-123'),
   motivation: 'linking',
-  generator,
   body: { type: 'SpecificResource', source: resourceId('doc-456'), purpose: 'linking' },
 });
 ```

@@ -16,7 +16,8 @@ import {
 } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { useHoverEmitter } from '../../../hooks/useHoverEmitter';
-import { creatorName, renderAgentLabels } from './agent-label';
+import { renderAgentLabel } from './agent-label';
+import { MakerLine } from './MakerLine';
 
 /** An edit in progress: the session it is saved through, and its text. */
 interface Edit {
@@ -209,16 +210,10 @@ export function CommentEntry({
       {!(edit && commentBody) && (
         <div className="xynolog-annotation-entry__footer">
           <div className="xynolog-annotation-entry__metadata">
-            {creatorName(comment.creator) && (
-              <>By {creatorName(comment.creator)} • </>
-            )}
+            {comment.creator && <>By {renderAgentLabel(comment.creator)} • </>}
             {formatRelativeTime(comment.created || new Date().toISOString())}
           </div>
-          {comment.generator && renderAgentLabels(comment.generator) && (
-            <div className="xynolog-annotation-entry__metadata">
-              Via {renderAgentLabels(comment.generator)}
-            </div>
-          )}
+          <MakerLine annotation={comment} />
           {annotateMode && session && commentBody && (
             <div
               className="xynolog-annotation-entry__actions"

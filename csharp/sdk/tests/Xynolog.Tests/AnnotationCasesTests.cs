@@ -121,7 +121,7 @@ public sealed partial class TransportTests
     public void AnAnnotationBuildersBodyCarriesNoNumberToItsId()
     {
         var body = Required<AnnotationBodies>(JsonDocument.Parse("""{"type":"TextualBody","value":"x","n":9007199254740993}""").RootElement);
-        var built = AnnotationOfResource(new OfResource(ResourceId.Parse("res-1"), Motivation.Commenting, null, body), new TestClock());
+        var built = AnnotationOfResource(new OfResource(ResourceId.Parse("res-1"), Motivation.Commenting, body), new TestClock());
         Assert.DoesNotContain("9007199254740993", JsonSerializer.Serialize(built.Body), StringComparison.Ordinal);
     }
 
@@ -145,8 +145,7 @@ public sealed partial class TransportTests
         {
             foreach (var row in table.Resources)
             {
-                var generator = row.Generator is { } agent ? AnnotationAsTheSdkReads<Agent>(agent) : null;
-                var input = new OfResource(ResourceId.Parse(row.ResourceId), AnnotationAsTheSdkReads<Motivation>(row.Motivation), generator, Bodies(row.Body));
+                var input = new OfResource(ResourceId.Parse(row.ResourceId), AnnotationAsTheSdkReads<Motivation>(row.Motivation), Bodies(row.Body));
                 ExpectAnnotation(AnnotationOfResource(input, clock), row.Annotation, row.Why, clock);
             }
             return;
@@ -158,23 +157,23 @@ public sealed partial class TransportTests
             switch (row)
             {
                 case AnnotationsBuilderCasesCasesItem.TextBuilt(var built):
-                    ExpectAnnotation(AnnotationOfSpan(Input(built.ResourceId, built.Motivation, built.Generator, Required<TextSpan>(built.Span), new Spanned.Text(built.Text), built.Body), clock),
+                    ExpectAnnotation(AnnotationOfSpan(Input(built.ResourceId, built.Motivation, Required<TextSpan>(built.Span), new Spanned.Text(built.Text), built.Body), clock),
                         built.Annotation, built.Why, clock);
                     break;
                 case AnnotationsBuilderCasesCasesItem.PdfBuilt(var built):
-                    ExpectAnnotation(AnnotationOfSpan(Input(built.ResourceId, built.Motivation, built.Generator, Required<TextSpan>(built.Span), new Spanned.Anchored(Required<AnchoredText>(built.Anchored)), built.Body), clock),
+                    ExpectAnnotation(AnnotationOfSpan(Input(built.ResourceId, built.Motivation, Required<TextSpan>(built.Span), new Spanned.Anchored(Required<AnchoredText>(built.Anchored)), built.Body), clock),
                         built.Annotation, built.Why, clock);
                     break;
                 case AnnotationsBuilderCasesCasesItem.TextRefused(var refused):
-                    ExpectRefused(refused.ResourceId, refused.Motivation, refused.Generator, refused.Span, new Spanned.Text(refused.Text), refused.Body, refused.Refused);
+                    ExpectRefused(refused.ResourceId, refused.Motivation, refused.Span, new Spanned.Text(refused.Text), refused.Body, refused.Refused);
                     break;
                 case AnnotationsBuilderCasesCasesItem.PdfRefused(var refused):
-                    ExpectRefused(refused.ResourceId, refused.Motivation, refused.Generator, refused.Span, new Spanned.Anchored(Required<AnchoredText>(refused.Anchored)), refused.Body, refused.Refused);
+                    ExpectRefused(refused.ResourceId, refused.Motivation, refused.Span, new Spanned.Anchored(Required<AnchoredText>(refused.Anchored)), refused.Body, refused.Refused);
                     break;
             }
         }
 
-        void ExpectRefused(string resource, AnnotationsBuilderCasesMotivation motivation, AnnotationsBuilderCasesGenerator generator, AnnotationsBuilderCasesSpan stated, Spanned source, JsonElement? body, string code)
+        void ExpectRefused(string resource, AnnotationsBuilderCasesMotivation motivation, AnnotationsBuilderCasesSpan stated, Spanned source, JsonElement? body, string code)
         {
             TextSpan span;
             try { span = AnnotationAsTheSdkReads<TextSpan>(stated); }
@@ -185,12 +184,12 @@ public sealed partial class TransportTests
                 Assert.Equal("span-out-of-range", code);
                 return;
             }
-            var input = Input(resource, motivation, generator, span, source, body);
+            var input = Input(resource, motivation, span, source, body);
             Assert.Equal(code, Assert.Throws<SpanRefusedError>(() => AnnotationOfSpan(input, clock)).Code);
         }
 
-        static OfSpan Input(string resource, AnnotationsBuilderCasesMotivation motivation, AnnotationsBuilderCasesGenerator generator, TextSpan span, Spanned source, JsonElement? body) =>
-            new(ResourceId.Parse(resource), AnnotationAsTheSdkReads<Motivation>(motivation), AnnotationAsTheSdkReads<Agent>(generator), span, source, Bodies(body));
+        static OfSpan Input(string resource, AnnotationsBuilderCasesMotivation motivation, TextSpan span, Spanned source, JsonElement? body) =>
+            new(ResourceId.Parse(resource), AnnotationAsTheSdkReads<Motivation>(motivation), span, source, Bodies(body));
 
         static AnnotationBodies? Bodies(JsonElement? body) => body is { } stated ? Required<AnnotationBodies>(stated) : null;
 
@@ -224,8 +223,7 @@ public sealed partial class TransportTests
                 qualities.Add(quality.GetString() ?? throw new InvalidOperationException("Missing quality"));
 
             // A reconciled span is one the builder takes as it is.
-            var built = AnnotationOfSpan(new OfSpan(ResourceId.Parse("res-1"), Motivation.Highlighting,
-                new Agent.AgentSoftware(new AgentSoftware { Provider = "ollama", Model = "gemma3" }), result, new Spanned.Text(row.Text)));
+            var built = AnnotationOfSpan(new OfSpan(ResourceId.Parse("res-1"), Motivation.Highlighting, result, new Spanned.Text(row.Text)));
             var quote = TextQuoteSelector(TargetSelector(built.Target)) ?? throw new InvalidOperationException("No quote selector");
             Assert.Equal(AnnotationMember(expected, "exact"), quote.Exact);
             Assert.Equal(expected.TryGetProperty("prefix", out var prefix) ? prefix.GetString() : null, quote.Prefix);

@@ -35,6 +35,7 @@ const createMockAssessment = (overrides?: Partial<Annotation>): Annotation => ({
   motivation: 'assessing',
   creator: {
     '@type': 'Person',
+    '@id': 'did:web:example.com:users:reviewer%40example.com',
     name: 'reviewer@example.com',
   },
   created: '2024-06-15T12:00:00Z',

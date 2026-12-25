@@ -139,7 +139,15 @@ def test_a_channel_of_the_record_refuses_a_stored_event_of_another_type_and_a_pa
     with pytest.raises(ValueError, match=r"the payload of mark:removed 0e2f8c0a-.* is not its event's: it has no `annotationId`"):
         channels.MARK_REMOVED.event(StoredEventResponse.model_validate({**STORED, "type": "mark:removed", "payload": {}}))
     # A null where the event's schema allows none is refused, not read as absent.
-    created: dict[str, JsonValue] = {"name": "Doc", "format": "text/plain", "contentChecksum": "sha256:00"}
+    alice: dict[str, JsonValue] = {"@type": "Person", "@id": "did:web:example.org:users:alice"}
+    created: dict[str, JsonValue] = {
+        "name": "Doc",
+        "format": "text/plain",
+        "contentChecksum": "sha256:00",
+        "generator": alice,
+        "creator": alice,
+        "wasAttributedTo": alice,
+    }
     assert (
         channels.YIELD_CREATED.event(StoredEventResponse.model_validate({**STORED, "type": "yield:created", "payload": created})).name
         == "Doc"

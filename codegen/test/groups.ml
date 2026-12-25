@@ -71,6 +71,13 @@ let registry ~request : R.t =
         nobody = [];
         replies = "xynolog-service";
       };
+    instrument =
+      {
+        doc = prose;
+        field = "tools";
+        takes = [ request ];
+        takes_none = [ { why = "Words."; channels = [ "demo:happened" ] } ];
+      };
     trace =
       {
         meaning = "Where a relayed frame carries its trace.";
@@ -663,6 +670,10 @@ module Census = struct
       may_emit = { doc = _; anyone; roles; nobody; replies };
       (* One member, which the record's may_emit carries: Protocol's May_emit
          derives it of these, the operations and the in-process channels. *)
+      instrument = { doc = _; field = _; takes; takes_none };
+      (* field is one name, of no channel, which each payload's own schema
+         has; and why a channel takes none is its reader's, of no channel's
+         payload. *)
       trace = _;
       (* One member of every frame a relay carries, of no channel. *)
       stamps = _;
@@ -695,6 +706,17 @@ module Census = struct
       (fun { R.role; channels } -> emitted_by (May_emit.Role role) channels)
       roles;
     emitted_by May_emit.Nobody nobody;
+    List.iter
+      (fun (r : B.channel) ->
+        holds (r.name ^ ": instrument") (r.instrument = List.mem r.name takes))
+      bus.channels;
+    List.iter
+      (fun { R.why = _; channels } ->
+        List.iter
+          (fun name ->
+            holds (name ^ ": instrument") (not (bus.channel name).instrument))
+          channels)
+      takes_none;
     axis bus "kind" (fun r -> r.kind) [ (B.Command, command); (B.Event, event) ];
     axis bus "audience"
       (fun r -> r.audience)
@@ -718,22 +740,44 @@ module Census = struct
           (fun reply ->
             holds (reply ^ ": delivery")
               ((bus.channel reply).delivery = Some B.Correlated);
-            (* Who may answer is the role mayEmit.replies names. *)
+            (* Who may answer is the role that lists the reply, or else the
+               one mayEmit.replies names. *)
+            let answers =
+              List.find_map
+                (fun { R.role; channels } ->
+                  if List.mem reply channels then Some role else None)
+                roles
+              |> Option.value ~default:replies
+            in
             holds (reply ^ ": mayEmit")
-              ((bus.channel reply).may_emit = May_emit.Role replies))
+              ((bus.channel reply).may_emit = May_emit.Role answers))
           [ result; failure ])
       operations
 end
 
 (* A registry that holds every shape of channel, every place on each axis and
-   each way mayEmit decides who may emit, beside the base's operation, event
-   and in-process channel. *)
+   each way mayEmit decides who may emit, an operation a worker answers among
+   them, beside the base's operation, event and in-process channel. *)
 let every =
   let schema_docs = docs in
   base
+  |> operations (fun os ->
+      os
+      @ [
+          {
+            request = "demo:work-requested";
+            result = "demo:work-result";
+            failure = "demo:work-failed";
+            answered_by = Worker;
+            docs;
+          };
+        ])
   |> channels (fun cs ->
       cs
       @ [
+          carrying "demo:work-requested" "DemoRequest";
+          carrying "demo:work-result" "DemoResult";
+          carrying "demo:work-failed" "CommandError";
           Envelope
             {
               channel = "demo:directed";
@@ -759,7 +803,15 @@ let every =
         ])
   |> event_map (fun names ->
       names
-      @ [ "demo:directed"; "demo:recorded"; "demo:signalled"; "demo:emptied" ])
+      @ [
+          "demo:work-requested";
+          "demo:work-result";
+          "demo:work-failed";
+          "demo:directed";
+          "demo:recorded";
+          "demo:signalled";
+          "demo:emptied";
+        ])
   |> in_process (fun names -> names @ [ "demo:signalled" ])
   |> fun r ->
   {
@@ -776,19 +828,34 @@ let every =
         scoped = [ "demo:recorded" ];
         declared = [ "demo:directed"; "demo:emptied" ];
       };
-    effect_ = { r.effect_ with reads = [ "demo:directed" ] };
+    effect_ =
+      { r.effect_ with reads = [ "demo:work-requested"; "demo:directed" ] };
     may_emit =
       {
         r.may_emit with
-        anyone = r.may_emit.anyone @ [ "demo:directed" ];
+        anyone = r.may_emit.anyone @ [ "demo:work-requested"; "demo:directed" ];
         roles =
           [
             {
               role = "xynolog-worker";
-              channels = [ "demo:happened"; "demo:recorded" ];
+              channels =
+                [
+                  "demo:happened";
+                  "demo:recorded";
+                  "demo:work-result";
+                  "demo:work-failed";
+                ];
             };
           ];
         nobody = [ "demo:emptied" ];
+      };
+    instrument =
+      {
+        r.instrument with
+        takes = r.instrument.takes @ [ "demo:recorded" ];
+        takes_none =
+          r.instrument.takes_none
+          @ [ { why = "Words."; channels = [ "demo:directed" ] } ];
       };
   }
 
@@ -821,6 +888,9 @@ let census =
             ("demo:limits-failed", Some "correlated");
             ("demo:happened", Some "passing");
             ("demo:internal", None);
+            ("demo:work-requested", Some "passing");
+            ("demo:work-result", Some "correlated");
+            ("demo:work-failed", Some "correlated");
             ("demo:directed", Some "passing");
             ("demo:recorded", Some "positioned");
             ("demo:signalled", None);
@@ -846,6 +916,9 @@ let census =
             ("demo:limits-failed", "role xynolog-service");
             ("demo:happened", "role xynolog-worker");
             ("demo:internal", "nobody");
+            ("demo:work-requested", "anyone");
+            ("demo:work-result", "role xynolog-worker");
+            ("demo:work-failed", "role xynolog-worker");
             ("demo:directed", "anyone");
             ("demo:recorded", "role xynolog-worker");
             ("demo:signalled", "nobody");
@@ -858,6 +931,15 @@ let census =
                  | May_emit.Anyone -> "anyone"
                  | Role role -> "role " ^ role
                  | Nobody -> "nobody" ))
+             bus.channels));
+    case "which channels take an instrument" (fun () ->
+        let bus = every_derived () in
+        Alcotest.(check (list string))
+          "instrument"
+          [ "demo:limits-requested"; "demo:recorded" ]
+          (List.filter_map
+             (fun (r : Bus.Registry.channel) ->
+               if r.instrument then Some r.name else None)
              bus.channels));
     case "a stored event's stamps are those its stored form declares" (fun () ->
         let bus = every_derived () in

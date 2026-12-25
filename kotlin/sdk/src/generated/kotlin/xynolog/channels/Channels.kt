@@ -821,7 +821,7 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "frame:tag-schema-add-ok" to null,
     "frame:tag-schema-add-failed" to "CommandError",
     "principal:profiled" to null,
-    "principal:profile" to "PrincipalProfileCommand",
+    "principal:profile" to null,
     "mark:requested" to "MarkRequestedEvent",
     "mark:submit" to "MarkSubmitEvent",
     "mark:delegate-timeout" to null,
@@ -950,6 +950,6 @@ public val CHANNEL_SCHEMAS: Map<String, String?> = mapOf(
     "smelt:rebuild-anchors-ok" to null,
     "smelt:rebuild-anchors-failed" to null,
     "bus:resume-gap" to null,
-    "session:joined" to "SessionJoinedEvent",
-    "session:left" to "SessionLeftEvent",
+    "session:joined" to null,
+    "session:left" to null,
 )

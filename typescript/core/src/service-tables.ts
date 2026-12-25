@@ -178,43 +178,12 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)',
     },
     {
-      name: 'multi-agent-create',
-      operations: ['yield:create'],
-      situation: 'A `yield:create` whose `generator` is a list.',
-      message:
-        'yield:create refused: a multi-agent generator is not supported; derivation binds one generator to the executor',
-    },
-    {
-      name: 'generator-not-executor',
-      operations: ['yield:create', 'mark:commit'],
-      situation:
-        "A supplied generator that is not the command's sender: `{generator}` is the generator's `@id`, and `{executor}` the sender.",
-      message:
-        '{channel} refused: generator {generator} is not the executor {executor}',
-    },
-    {
-      name: 'executor-not-software',
-      operations: ['yield:create', 'mark:commit'],
-      situation:
-        'A supplied generator from a sender that is not software: `{executor}` is the sender.',
-      message:
-        '{channel} refused: a generator was supplied, but the executor {executor} is not software',
-    },
-    {
-      name: 'annotation-with-creator',
+      name: 'annotation-with-provenance',
       operations: ['mark:commit'],
       situation:
-        'An annotation that arrives with a `creator`: `{annotationId}` is its `id`.',
+        "An annotation that arrives with a member the knowledge base sets: `{member}` is the first it has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own `instrument`.",
       message:
-        '{channel} refused: `creator` on annotation {annotationId} is derived by the knowledge base, never sent',
-    },
-    {
-      name: 'multi-agent-annotation',
-      operations: ['mark:commit'],
-      situation:
-        'An annotation whose `generator` is a list: `{annotationId}` is its `id`.',
-      message:
-        '{channel} refused: annotation {annotationId} carries a multi-agent generator; derivation binds one generator to the executor',
+        '{channel} refused: `{member}` on annotation {annotationId} is set by the knowledge base, never sent on an annotation',
     },
     {
       name: 'not-annotatable',
@@ -237,8 +206,6 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'yield:clone-persist',
         'yield:update',
         'yield:clone-create',
-        'mark:archive',
-        'mark:unarchive',
       ],
       situation:
         'A storage URI that does not begin `file://`: `{uri}` is the URI.',
@@ -251,13 +218,24 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'yield:clone-persist',
         'yield:update',
         'yield:clone-create',
-        'mark:archive',
-        'mark:unarchive',
       ],
       situation:
-        'A storage URI naming a place outside the working tree: `{uri}` is the URI.',
+        "A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI.",
       message:
         'Invalid storage URI (must name a file inside the working tree): {uri}',
+    },
+    {
+      name: 'storage-uri-hidden',
+      operations: [
+        'yield:create',
+        'yield:clone-persist',
+        'yield:update',
+        'yield:clone-create',
+      ],
+      situation:
+        "A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI.",
+      message:
+        'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
       name: 'checksum-mismatch',
@@ -271,13 +249,6 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         "Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.",
       message:
         'Checksum mismatch for {uri}: expected {expected}... but got {actual}...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?',
-    },
-    {
-      name: 'unarchive-without-file',
-      operations: ['mark:unarchive'],
-      situation:
-        'A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI.',
-      message: 'Cannot unarchive: file not found at {uri}',
     },
     {
       name: 'entity-type-not-registered',
@@ -536,7 +507,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(500),
       situation:
-        "Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why, for a refused resource as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
+        "Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
       error: '{refusal}',
     },
     {
@@ -579,7 +550,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/representations',
       status: HttpStatus(500),
       situation:
-        'Bytes that could not be stored, or a record that is refused: `{refusal}` says why.',
+        'Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.',
       error: '{refusal}',
     },
     {
@@ -588,18 +559,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(400),
       situation:
-        "A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.",
+        "The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.",
       error: '{refusal}',
-    },
-    {
-      name: 'upload-place-hidden',
-      method: 'POST',
-      route: '/resources',
-      status: HttpStatus(400),
-      situation:
-        "A `representation` part's `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.",
-      error:
-        'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
       name: 'upload-place-taken',
@@ -607,7 +568,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources',
       status: HttpStatus(409),
       situation:
-        "A `representation` part's `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.",
+        "A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.",
       error: 'Another file is at this storage URI: {uri}',
     },
     {
@@ -616,18 +577,8 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/representations',
       status: HttpStatus(400),
       situation:
-        "A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`.",
+        "A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.",
       error: '{refusal}',
-    },
-    {
-      name: 'representation-place-hidden',
-      method: 'POST',
-      route: '/resources/{id}/representations',
-      status: HttpStatus(400),
-      situation:
-        "A `storageUri` with a part that begins `.`, as the event log's and git's own files have: `{uri}` is the URI.",
-      error:
-        'Invalid storage URI (must not name a hidden file or directory): {uri}',
     },
     {
       name: 'representation-place-taken',
@@ -635,7 +586,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       route: '/resources/{id}/representations',
       status: HttpStatus(409),
       situation:
-        'A `storageUri` where another file is: the storage-uri index has an entry for its place, the working tree has something there that is not a file of these bytes, or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.',
+        'A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI.',
       error: 'Another file is at this storage URI: {uri}',
     },
   ],
@@ -893,7 +844,7 @@ export const GATEWAY_MESSAGES: tables['GatewayMessages'] = {
       name: 'invalid-payload',
       status: HttpStatus(400),
       situation:
-        "An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the member's JSON Pointer, or root>: <the refusal>`, joined by `; `.",
+        "An emit whose payload its channel's schema refuses: `{channel}` is the channel, and `{problems}` each refusal, as `<the JSON Pointer of what is refused, or root>: <the refusal>`, joined by `; `. A member that is missing, or that its object may not have, is refused of the object, and the refusal names the member. Where a schema is one of several, the refusals are those of the one the value says it is. An object says it by the member the schema's `discriminator` names; where that member is missing, or says none of them, that is the one refusal. Any other value says it by what it is and holds: one of the several is ruled out by the value's JSON type, by a member of the value that it has not and another has, and by what a member holds, where it refuses that and another takes it. Where none is left, or more than one, the one refusal is that the value is none of them.",
       error: 'Invalid payload for {channel}: {problems}',
     },
     {
@@ -2517,7 +2468,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         attributes: [
           {
             key: 'git.command',
-            values: ['add', 'rm', 'rev-parse'],
+            values: ['add', 'rev-parse'],
           },
         ],
       },

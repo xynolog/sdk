@@ -30,6 +30,7 @@ from xynolog.channels import BRIDGED_CHANNELS
 from xynolog.claims import JOB_CLAIM_CHANNELS
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
+from xynolog.model import written
 from xynolog.protocol_data import (
     ClientSurfaceCasesItem,
     ClientSurfaceContent,
@@ -97,6 +98,8 @@ def file_given(request: PutRepresentationRequest, data: bytes) -> JsonObject:
     given: JsonObject = {"content": data.decode(), "format": request.format, "rel": request.rel, "storageUri": request.storage_uri}
     if request.language is not None:
         given["language"] = request.language
+    if request.instrument is not None:
+        given["instrument"] = [written(thing) for thing in request.instrument]
     return given
 
 
@@ -115,6 +118,8 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
                 "format": request.format,
                 "storageUri": request.storage_uri,
             }
+            if request.instrument is not None:
+                given["instrument"] = [written(thing) for thing in request.instrument]
             if request.clone_token is not None:
                 given["cloneToken"] = request.clone_token
             if request.representations is not None:

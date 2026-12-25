@@ -117,6 +117,66 @@ public sealed partial class TransportTests
         Assert.Equal(0, calls);
     }
 
+    /// <summary>JSON has no number that is not finite, so an instrument whose setting is one ends its upload before it
+    /// begins, the display's, a further file's and an added file's alike: no source is opened, and nothing is
+    /// sent.</summary>
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public async Task AnInstrumentWithASettingJsonCannotSayEndsTheUploadBeforeItBegins(double setting)
+    {
+        IReadOnlyList<Instrument> instrument =
+        [
+            new Instrument
+            {
+                Name = "gemma3:27b",
+                Settings = new Dictionary<string, InstrumentSettingsValue> { ["temperature"] = new InstrumentSettingsValue.Number(setting) },
+            },
+        ];
+        var source = new CountedSource(SampleBytes, sized: true);
+        var added = Added(source.Source) with { Instrument = instrument };
+        var calls = 0;
+        using var server = new Handler();
+        server.Other = (_, _) =>
+        {
+            calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent("{\"resourceId\":\"r-uploaded\"}") });
+        };
+        using var client = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", [], new TransportTiming(), httpClient: client, timeProvider: new TestClock());
+        using var content = new HttpContentTransport(transport);
+        var progress = new Reported();
+        Func<Task>[] uploads =
+        [
+            () => content.PutBinaryAsync(Upload(source.Source) with { Instrument = instrument }, progress),
+            () => content.PutBinaryAsync(Upload(source.Source) with { Representations = [added] }, progress),
+            () => content.PutRepresentationAsync(ResourceId.Parse("r1"), added, progress),
+        ];
+        foreach (var upload in uploads)
+        {
+            var refused = await Assert.ThrowsAsync<JsonException>(() => upload().WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Contains("is no JSON number", refused.Message);
+        }
+        Assert.Empty(progress.Values);
+        Assert.Equal((0, 0), (source.Opened, source.Released));
+        Assert.Equal(0, calls);
+    }
+
+    /// <summary>An instrument that names nothing is sent as it was given, for the knowledge base to refuse: only one not
+    /// given is left out.</summary>
+    [Fact]
+    public async Task AnInstrumentThatNamesNothingIsSentAsGiven()
+    {
+        var added = Added(ByteSources.ByteSourceOf(SampleBytes)) with { Instrument = [] };
+        var sent = await SentAsync(content => content.PutBinaryAsync(SampleUpload() with { Instrument = [], Representations = [added] }), "{\"resourceId\":\"r-uploaded\"}");
+        Assert.Equal("[]", Assert.Single(sent, part => part.Name == "instrument").Text);
+        using var described = JsonDocument.Parse(Assert.Single(sent, part => part.Name == "representationFields").Text);
+        Assert.Equal("[]", Text(described.RootElement[0], "instrument"));
+        var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\"}}");
+        Assert.Equal("[]", Assert.Single(sentAdded, part => part.Name == "instrument").Text);
+    }
+
     /// <summary>Progress is one count of every file's bytes, through a sending that got no answer and the one after it. It
     /// has a total, and the body a length, only when every source states its own.</summary>
     [Theory]

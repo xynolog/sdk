@@ -39,6 +39,7 @@ from protocol import (
     count,
     exporting,
     failure,
+    instrument_of,
     object_of,
     say,
     serve,
@@ -281,7 +282,7 @@ class Worker:
 
     async def start(self, _: int, args: Arguments) -> JsonValue:
         with self._working(args) as job:
-            await job.start()
+            await job.start(instrument_of(args))
         return None
 
     async def progress(self, _: int, args: Arguments) -> JsonValue:
@@ -306,7 +307,7 @@ class Worker:
             raise Misuse(f"resourceId is not a resource's id: {error}") from error
         annotations = _as_the_suite_wrote_it(_ANNOTATIONS, args.get("annotations"), "annotations")
         with self._working(args) as job:
-            await job.commit(resource, annotations)
+            await job.commit(resource, annotations, instrument_of(args))
         return None
 
     async def complete(self, _: int, args: Arguments) -> JsonValue:
@@ -318,9 +319,9 @@ class Worker:
         result = object_of(args, "result")
         with self._settling(args) as job:
             if job.job_type == "mark":
-                await job.complete(_as_the_suite_wrote_it(_MARK_RESULT, result, "result"))
+                await job.complete(_as_the_suite_wrote_it(_MARK_RESULT, result, "result"), instrument_of(args))
             else:
-                await job.complete(_as_the_suite_wrote_it(_YIELD_RESULT, result, "result"))
+                await job.complete(_as_the_suite_wrote_it(_YIELD_RESULT, result, "result"), instrument_of(args))
         return None
 
     async def fail(self, _: int, args: Arguments) -> JsonValue:
@@ -332,6 +333,7 @@ class Worker:
                     unit_cursors=_cursors(args),
                     failure_class=_failure_class(args),
                 ),
+                instrument_of(args),
             )
         return None
 

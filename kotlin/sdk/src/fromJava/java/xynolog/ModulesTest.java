@@ -47,7 +47,6 @@ import xynolog.storage.StoragePersister;
 import xynolog.transport.Events;
 import xynolog.transport.TransportKt;
 import xynolog.types.AccessToken;
-import xynolog.types.AgentSoftware;
 import xynolog.types.AnchorMethod;
 import xynolog.types.Annotation;
 import xynolog.types.AnnotationSelector;
@@ -126,7 +125,7 @@ final class ModulesTest {
         String text = "Ada Lovelace wrote the first algorithm.";
         ReconciledSpan found = AnnotationsKt.reconcile(text, QuotedText.builder("Lovelace").build());
         assertNotNull(found);
-        Annotation highlight = AnnotationsKt.annotationOfSpan(text, AnnotationsKt.toTextSpan(found), RESOURCE, Motivation.Highlighting, AgentSoftware.builder().name("gemma3").build());
+        Annotation highlight = AnnotationsKt.annotationOfSpan(text, AnnotationsKt.toTextSpan(found), RESOURCE, Motivation.Highlighting);
         assertTrue(AnnotationsKt.isHighlight(highlight));
         assertFalse(AnnotationsKt.isReference(highlight));
         assertFalse(AnnotationsKt.isAssessment(highlight));

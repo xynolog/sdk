@@ -13,11 +13,10 @@ use xynolog::annotations::{Spanned, annotation_of_resource, annotation_of_span};
 use xynolog::errors::SpanRefusal;
 use xynolog::protocol_data::{
     self, AnnotationsBuilderCases, AnnotationsBuilderCasesCasesItem,
-    AnnotationsBuilderCasesGenerator, AnnotationsBuilderCasesMotivation,
-    AnnotationsBuilderCasesSpan,
+    AnnotationsBuilderCasesMotivation, AnnotationsBuilderCasesSpan,
 };
 use xynolog::types::{
-    Agent, AnchoredText, Annotation, AnnotationBodies, Motivation, ResourceId, TextSpan,
+    AnchoredText, Annotation, AnnotationBodies, Motivation, ResourceId, TextSpan,
 };
 
 fn table() -> AnnotationsBuilderCases {
@@ -30,12 +29,6 @@ fn table() -> AnnotationsBuilderCases {
 fn given<T: DeserializeOwned>(why: &str, member: &str, stated: &Value) -> T {
     serde_json::from_value(stated.clone())
         .unwrap_or_else(|refused| panic!("{why}: its {member} does not decode: {refused}"))
-}
-
-/// A case's generator, as the agent a builder takes.
-fn agent(generator: &AnnotationsBuilderCasesGenerator) -> Agent {
-    serde_json::from_value(serde_json::to_value(generator).expect("the table's generator is JSON"))
-        .expect("the table's generator is an agent")
 }
 
 /// A case's motivation, as the one a builder takes.
@@ -75,7 +68,6 @@ struct Asked<'a> {
     why: &'a str,
     over: Over<'a>,
     resource_id: &'a str,
-    generator: &'a AnnotationsBuilderCasesGenerator,
     motivation: AnnotationsBuilderCasesMotivation,
     span: Option<TextSpan>,
     body: Option<&'a Value>,
@@ -88,7 +80,6 @@ fn asked(case: &AnnotationsBuilderCasesCasesItem) -> Asked<'_> {
             why: &case.why,
             over: Over::Text(&case.text),
             resource_id: &case.resource_id,
-            generator: &case.generator,
             motivation: case.motivation,
             span: Some(given(&case.why, "span", &case.span)),
             body: case.body.as_ref(),
@@ -98,7 +89,6 @@ fn asked(case: &AnnotationsBuilderCasesCasesItem) -> Asked<'_> {
             why: &case.why,
             over: Over::Text(&case.text),
             resource_id: &case.resource_id,
-            generator: &case.generator,
             motivation: case.motivation,
             span: span(&case.span),
             body: case.body.as_ref(),
@@ -108,7 +98,6 @@ fn asked(case: &AnnotationsBuilderCasesCasesItem) -> Asked<'_> {
             why: &case.why,
             over: Over::Anchored(&case.anchored),
             resource_id: &case.resource_id,
-            generator: &case.generator,
             motivation: case.motivation,
             span: Some(given(&case.why, "span", &case.span)),
             body: case.body.as_ref(),
@@ -118,7 +107,6 @@ fn asked(case: &AnnotationsBuilderCasesCasesItem) -> Asked<'_> {
             why: &case.why,
             over: Over::Anchored(&case.anchored),
             resource_id: &case.resource_id,
-            generator: &case.generator,
             motivation: case.motivation,
             span: span(&case.span),
             body: case.body.as_ref(),
@@ -222,7 +210,6 @@ fn span_built(unstated: &[String], case: &Asked) -> Result<Value, String> {
         }
     };
     let resource = resource(why, case.resource_id);
-    let generator = agent(case.generator);
     let Some(span) = &case.span else {
         // The refusal is the span type's, given before any builder is
         // called: it is the table's refusal of a span that is out of range.
@@ -234,7 +221,6 @@ fn span_built(unstated: &[String], case: &Asked) -> Result<Value, String> {
             span,
             &resource,
             motivation(case.motivation),
-            &generator,
             body(why, case.body),
         )
     });
@@ -268,12 +254,10 @@ fn every_resource_of_the_table_is_annotated_as_the_table_says() {
     for case in cases {
         let why = case.why.as_str();
         let resource = resource(why, &case.resource_id);
-        let generator: Option<Agent> = case.generator.as_ref().map(agent);
         let (annotation, built) = timed(|| {
             annotation_of_resource(
                 &resource,
                 motivation(case.motivation),
-                generator.as_ref(),
                 body(why, case.body.as_ref()),
             )
         });

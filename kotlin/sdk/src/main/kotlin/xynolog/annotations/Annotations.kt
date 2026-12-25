@@ -6,7 +6,6 @@ import xynolog.errors.SpanRefusal
 import xynolog.errors.SpanRefusedError
 import xynolog.identifiers.ResourceId
 import xynolog.stamped
-import xynolog.types.Agent
 import xynolog.types.AnchoredText
 import xynolog.types.Annotation
 import xynolog.types.AnnotationBodies
@@ -183,14 +182,13 @@ private fun fragmentsOf(anchored: AnchoredText, whole: IntArray, span: TextSpan)
 }
 
 /** The annotation of `target`, built now, with the id of what it is. It states what it was given and nothing else. */
-private fun built(target: AnnotationTarget, motivation: Motivation, anchor: String, generator: Agent?, body: AnnotationBodies?): Annotation {
+private fun built(target: AnnotationTarget, motivation: Motivation, anchor: String, body: AnnotationBodies?): Annotation {
     val written = body?.let { wireJson.encodeToJsonElement(AnnotationBodies.serializer(), it) }
     return Annotation(
         id = annotationIdFor(target.source, motivation, anchor, written),
         motivation = motivation,
         target = target,
         body = body,
-        generator = generator,
         created = stamped(Instant.now()),
     )
 }
@@ -212,22 +210,23 @@ private fun selected(whole: IntArray, span: TextSpan, where: () -> List<Selector
     return located + TextQuoteSelector(exact = span.exact, prefix = span.prefix?.ifEmpty { null }, suffix = span.suffix?.ifEmpty { null })
 }
 
-private fun ofSpan(resourceId: ResourceId, motivation: Motivation, span: TextSpan, generator: Agent, body: AnnotationBodies?, selectors: List<Selector>): Annotation =
+private fun ofSpan(resourceId: ResourceId, motivation: Motivation, span: TextSpan, body: AnnotationBodies?, selectors: List<Selector>): Annotation =
     built(
         AnnotationTarget(type = AnnotationTargetType.SpecificResource, source = resourceId, selector = AnnotationSelector.List(selectors)),
         motivation,
         "${span.start}:${span.end}:${span.exact}",
-        generator,
         body,
     )
 
 /**
  * Build the annotation of a span of a resource's text, selected by its
- * position and its quote. `generator` says what made the annotation, and
- * `body` is carried as it is given. A span is checked against the text before
- * anything is built, and one that is not the text's throws `SpanRefusedError`,
- * whose `reason` says which refusal it is. A span `reconcile` found, as its
- * `toTextSpan()`, is the text's own.
+ * position and its quote. `body` is carried as it is given. The annotation
+ * states neither who made it, which the knowledge base says, nor what it was
+ * made with, which goes beside it, as the `instrument` of the call that sends
+ * it. A span is checked against the text before anything is built, and one
+ * that is not the text's throws `SpanRefusedError`, whose `reason` says which
+ * refusal it is. A span `reconcile` found, as its `toTextSpan()`, is the
+ * text's own.
  */
 @JvmOverloads
 @JvmExposeBoxed
@@ -236,7 +235,6 @@ public fun annotationOfSpan(
     span: TextSpan,
     resourceId: ResourceId,
     motivation: Motivation,
-    generator: Agent,
     body: AnnotationBodies? = null,
 ): Annotation {
     val whole = codePointsOf(text)
@@ -246,7 +244,7 @@ public fun annotationOfSpan(
         }
         listOf(TextPositionSelector(start = span.start, end = span.end))
     }
-    return ofSpan(resourceId, motivation, span, generator, body, selectors)
+    return ofSpan(resourceId, motivation, span, body, selectors)
 }
 
 /**
@@ -263,7 +261,6 @@ public fun annotationOfSpan(
     span: TextSpan,
     resourceId: ResourceId,
     motivation: Motivation,
-    generator: Agent,
     body: AnnotationBodies? = null,
 ): Annotation {
     val whole = codePointsOf(text.text)
@@ -278,7 +275,7 @@ public fun annotationOfSpan(
         }
     }
     val selectors = selected(whole, span) { fragmentsOf(text, whole, span) }
-    return ofSpan(resourceId, motivation, span, generator, body, selectors)
+    return ofSpan(resourceId, motivation, span, body, selectors)
 }
 
 /**
@@ -288,5 +285,5 @@ public fun annotationOfSpan(
  */
 @JvmOverloads
 @JvmExposeBoxed
-public fun annotationOfResource(resourceId: ResourceId, motivation: Motivation, generator: Agent? = null, body: AnnotationBodies? = null): Annotation =
-    built(AnnotationTarget(source = resourceId), motivation, "", generator, body)
+public fun annotationOfResource(resourceId: ResourceId, motivation: Motivation, body: AnnotationBodies? = null): Annotation =
+    built(AnnotationTarget(source = resourceId), motivation, "", body)

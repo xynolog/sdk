@@ -16,9 +16,7 @@ use xynolog::claims::{HeldJob, HeldMarkJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANN
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::XynologError;
 use xynolog::prelude::*;
-use xynolog::protocol_data::{
-    self, AnnotationsBuilderCasesCasesItem, AnnotationsBuilderCasesGenerator,
-};
+use xynolog::protocol_data::{self, AnnotationsBuilderCasesCasesItem};
 use xynolog::session::{
     SessionFactory, SessionFactoryOptions, XynologBrowser, XynologBrowserConfig, XynologSession,
     save_knowledge_bases,
@@ -34,22 +32,16 @@ use xynolog::testing::{
 use xynolog::timing::TransportTiming;
 use xynolog::transport::{BoxFuture, Frame};
 use xynolog::types::StoredSession;
-use xynolog::types::{
-    Agent, ClaimOptions, GenerationJobParams, HighlightingJobParams, HttpEndpoint,
-    HttpEndpointProtocol, InvalidIdentifier, JobCompleteCommand, KbEndpoint, KnowledgeBase,
-    LinkingJobParams, MarkJobCompleteCommand, MarkJobDone, Motivation, PendingAnnotation,
-    QuotedText, ResourceId, TextSpan, YieldJobResult,
-};
 use xynolog::types::{BusFrame, Envelope};
 use xynolog::types::{ByteSource, PutBinaryRequest, byte_source_of};
+use xynolog::types::{
+    ClaimOptions, GenerationJobParams, HighlightingJobParams, HttpEndpoint, HttpEndpointProtocol,
+    Instrument, InvalidIdentifier, JobCompleteCommand, KbEndpoint, KnowledgeBase, LinkingJobParams,
+    MarkJobCompleteCommand, MarkJobDone, Motivation, PendingAnnotation, QuotedText, ResourceId,
+    TextSpan, YieldJobResult,
+};
 
 // ── The examples ────────────────────────────────────────────────────────
-
-/// A generator of the builders' table, as the agent a worker builds with.
-fn agent(generator: &AnnotationsBuilderCasesGenerator) -> Agent {
-    serde_json::from_value(serde_json::to_value(generator).expect("the table's generator is JSON"))
-        .expect("the table's generator is an agent")
-}
 
 fn ids() -> Result<ResourceId, InvalidIdentifier> {
     // <readme:ids>
@@ -158,10 +150,14 @@ async fn a_held_jobs_work(
     job: HeldMarkJob,
     text: &str,
     quoted: &[QuotedText],
-    generator: &Agent,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // <readme:worker>
-    job.start().await?;
+    // What the work is done with: the model, and who provides it.
+    let used = vec![Instrument {
+        provider: Some("ollama".to_owned()),
+        ..Instrument::new("gemma3:4b")
+    }];
+    job.start(Some(used.clone())).await?;
     let resource_id = job.resource_id().clone();
 
     // The words a model quoted are found in the text, or they are not in it:
@@ -177,15 +173,16 @@ async fn a_held_jobs_work(
             &TextSpan::from(found),
             &resource_id,
             Motivation::Highlighting,
-            generator,
             None,
         )?);
     }
 
-    // The job commits what was built, and says what became of the work.
+    // The job commits what was built, and says what became of the work. Each
+    // call says for itself what it was done with.
     let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
-    job.commit(&resource_id, highlights).await?;
-    job.complete(result.into()).await?;
+    job.commit(&resource_id, highlights, Some(used.clone()))
+        .await?;
+    job.complete(result.into(), Some(used)).await?;
     // </readme:worker>
     Ok(())
 }
@@ -527,7 +524,6 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         panic!("the table's first case is a text's annotation, built");
     };
     let text = case.text.as_str();
-    let generator = agent(&case.generator);
 
     // A queue that holds one job on the case's resource, and a record that
     // acknowledges what is committed.
@@ -587,7 +583,7 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         QuotedText::new("FIRST ALGORITHM"),
         QuotedText::new("Charles Babbage"),
     ];
-    a_held_jobs_work(job, text, &quoted, &generator)
+    a_held_jobs_work(job, text, &quoted)
         .await
         .expect("the job is done");
 
@@ -601,6 +597,15 @@ async fn the_worker_builds_an_annotation_of_each_quote_the_text_has_and_its_job_
         .map(|frame| frame.bus_frame.channel.as_str())
         .collect();
     assert_eq!(channels, ["job:start", "mark:commit", "job:complete"]);
+    // Each says what it was done with.
+    for frame in &said {
+        assert_eq!(
+            frame.bus_frame.payload["instrument"],
+            json!([{ "name": "gemma3:4b", "provider": "ollama" }]),
+            "{}",
+            frame.bus_frame.channel
+        );
+    }
 
     let commit = &said[1].bus_frame.payload;
     assert_eq!(

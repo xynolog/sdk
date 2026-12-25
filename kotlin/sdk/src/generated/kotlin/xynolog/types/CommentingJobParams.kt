@@ -8,7 +8,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a commenting job takes: passages of the resource are marked, each with a comment the model writes. */
+/** What a commenting job takes: passages of the resource are marked, each with a comment on it. */
 @Generated
 @Serializable
 public data class CommentingJobParams(

@@ -879,7 +879,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Outbound,
             writes: Some(true),
             delivery: Some(ChannelDelivery::Passing),
-            may_emit: MayEmit::Role("xynolog-service"),
+            may_emit: MayEmit::Nobody,
         },
     ),
     (
@@ -1819,7 +1819,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
-            may_emit: MayEmit::Role("xynolog-service"),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -1829,7 +1829,7 @@ pub const CHANNEL_ATTRIBUTES: &[(&str, ChannelAttributes)] = &[
             direction: ChannelDirection::Inbound,
             writes: None,
             delivery: Some(ChannelDelivery::Correlated),
-            may_emit: MayEmit::Role("xynolog-service"),
+            may_emit: MayEmit::Role("xynolog-worker"),
         },
     ),
     (
@@ -2196,7 +2196,7 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("frame:tag-schema-add-ok", None),
     ("frame:tag-schema-add-failed", Some("CommandError")),
     ("principal:profiled", None),
-    ("principal:profile", Some("PrincipalProfileCommand")),
+    ("principal:profile", None),
     ("mark:requested", Some("MarkRequestedEvent")),
     ("mark:submit", Some("MarkSubmitEvent")),
     ("mark:delegate-timeout", None),
@@ -2358,8 +2358,8 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("smelt:rebuild-anchors-ok", None),
     ("smelt:rebuild-anchors-failed", None),
     ("bus:resume-gap", None),
-    ("session:joined", Some("SessionJoinedEvent")),
-    ("session:left", Some("SessionLeftEvent")),
+    ("session:joined", None),
+    ("session:left", None),
 ];
 /// `yield:created`
 pub struct YieldCreated;

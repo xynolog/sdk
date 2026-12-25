@@ -9,29 +9,29 @@ from xynolog.annotations import (
     target_source,
 )
 from xynolog.identifiers import ResourceId
-from xynolog.types import Agent, AnchoredText, Annotation, SpecificResource
+from xynolog.types import AnchoredText, Annotation, SpecificResource
 
 
-def highlight(text: str, quoted: QuotedText, resource: ResourceId, generator: Agent) -> Annotation | None:
+def highlight(text: str, quoted: QuotedText, resource: ResourceId) -> Annotation | None:
     """A highlight of the words a model quoted, or nothing when the text does not have them."""
     span = reconcile(text, quoted)  # where the words are, as the text has them, with the text's own context
     if span is None:
         return None
-    return annotation_of_span(text, span, resource_id=resource, motivation="highlighting", generator=generator)
+    return annotation_of_span(text, span, resource_id=resource, motivation="highlighting")
 
 
-def highlight_of_a_pdf(anchored: AnchoredText, quoted: QuotedText, resource: ResourceId, generator: Agent) -> Annotation | None:
+def highlight_of_a_pdf(anchored: AnchoredText, quoted: QuotedText, resource: ResourceId) -> Annotation | None:
     """The same of a PDF: the words are found in its anchored text, and selected by rectangles on its pages."""
     span = reconcile(anchored.text, quoted)
     if span is None:
         return None
-    return annotation_of_span(anchored, span, resource_id=resource, motivation="highlighting", generator=generator)
+    return annotation_of_span(anchored, span, resource_id=resource, motivation="highlighting")
 
 
-def link_to_what_was_generated(source: ResourceId, generated: ResourceId, generator: Agent) -> Annotation:
+def link_to_what_was_generated(source: ResourceId, generated: ResourceId) -> Annotation:
     """The link from a resource to one generated from it: an annotation of the resource as a whole."""
     names_it = SpecificResource(type="SpecificResource", source=generated, purpose="linking")
-    return annotation_of_resource(source, motivation="linking", generator=generator, body=names_it)
+    return annotation_of_resource(source, motivation="linking", body=names_it)
 
 
 def describe(annotation: Annotation) -> str:

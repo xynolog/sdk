@@ -1,7 +1,9 @@
 //! Mark: annotations, a resource's own metadata, and the annotating of a
 //! resource delegated as a job. Each write is confirmed: it resolves when the
 //! knowledge base says it is recorded, and fails with the failure it
-//! answered. What changed then arrives on the `browse` queries.
+//! answered. Each takes an `instrument`, what the caller did it with, which
+//! is recorded beside who did it. What changed then arrives on the `browse`
+//! queries.
 
 use super::follow::{Delegation, Following, follow};
 use crate::channels::{
@@ -14,9 +16,9 @@ use crate::prelude::MarkNamespace;
 use crate::types::Envelope;
 use crate::types::{AnnotationId, ResourceId};
 use crate::types::{
-    AnnotationSelector, CreateAnnotationRequest, MarkArchiveCommand, MarkCreateOkResponse,
-    MarkCreateRequest, MarkDeleteCommand, MarkJobCompleteCommand, MarkJobCreateCommand,
-    MarkJobParams, MarkRequestedEvent, MarkSubmitEvent, MarkUnarchiveCommand,
+    AnnotationSelector, CreateAnnotationRequest, Instrument, MarkArchiveCommand,
+    MarkCreateOkResponse, MarkCreateRequest, MarkDeleteCommand, MarkJobCompleteCommand,
+    MarkJobCreateCommand, MarkJobParams, MarkRequestedEvent, MarkSubmitEvent, MarkUnarchiveCommand,
     MarkUpdateEntityTypesCommand, Motivation, ResourceErrorEvent,
 };
 
@@ -35,12 +37,14 @@ impl MarkNamespace for Mark {
     async fn annotation(
         &self,
         input: CreateAnnotationRequest,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<MarkCreateOkResponse, XynologError> {
         let created = self
             .links
             .request::<CreateRequest>(&MarkCreateRequest {
                 resource_id: input.target.source.clone(),
                 request: input,
+                instrument,
             })
             .await?;
         Ok(created.response)
@@ -50,10 +54,12 @@ impl MarkNamespace for Mark {
         &self,
         resource_id: &ResourceId,
         annotation_id: &AnnotationId,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<(), XynologError> {
         self.links
             .request::<MarkDelete>(&MarkDeleteCommand {
                 _user_id: None,
+                instrument,
                 annotation_id: annotation_id.clone(),
                 resource_id: Some(resource_id.clone()),
             })
@@ -61,24 +67,31 @@ impl MarkNamespace for Mark {
         Ok(())
     }
 
-    async fn archive(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
+    async fn archive(
+        &self,
+        resource_id: &ResourceId,
+        instrument: Option<Vec<Instrument>>,
+    ) -> Result<(), XynologError> {
         self.links
             .request::<MarkArchive>(&MarkArchiveCommand {
                 _user_id: None,
+                instrument,
                 resource_id: resource_id.clone(),
-                storage_uri: None,
-                keep_file: None,
             })
             .await?;
         Ok(())
     }
 
-    async fn unarchive(&self, resource_id: &ResourceId) -> Result<(), XynologError> {
+    async fn unarchive(
+        &self,
+        resource_id: &ResourceId,
+        instrument: Option<Vec<Instrument>>,
+    ) -> Result<(), XynologError> {
         self.links
             .request::<MarkUnarchive>(&MarkUnarchiveCommand {
                 _user_id: None,
+                instrument,
                 resource_id: resource_id.clone(),
-                storage_uri: None,
             })
             .await?;
         Ok(())
@@ -91,11 +104,13 @@ impl MarkNamespace for Mark {
         resource_id: &ResourceId,
         current: Vec<String>,
         updated: Vec<String>,
+        instrument: Option<Vec<Instrument>>,
     ) -> Result<(), XynologError> {
         self.links
             .request::<MarkUpdateEntityTypes>(&MarkUpdateEntityTypesCommand {
                 resource_id: resource_id.clone(),
                 _user_id: None,
+                instrument,
                 current_entity_types: current,
                 updated_entity_types: updated,
             })

@@ -1062,7 +1062,7 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "frame:tag-schema-add-ok": None,
         "frame:tag-schema-add-failed": "CommandError",
         "principal:profiled": None,
-        "principal:profile": "PrincipalProfileCommand",
+        "principal:profile": None,
         "mark:requested": "MarkRequestedEvent",
         "mark:submit": "MarkSubmitEvent",
         "mark:delegate-timeout": None,
@@ -1191,8 +1191,8 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "smelt:rebuild-anchors-ok": None,
         "smelt:rebuild-anchors-failed": None,
         "bus:resume-gap": None,
-        "session:joined": "SessionJoinedEvent",
-        "session:left": "SessionLeftEvent",
+        "session:joined": None,
+        "session:left": None,
     }
 )
 

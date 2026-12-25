@@ -44,7 +44,6 @@ data BuilderRow = BuilderRow
   { builderContent :: IO A.Spanned,
     builderResource :: Text,
     builderMotivation :: ProtocolData.AnnotationsBuilderCasesMotivation,
-    builderGenerator :: ProtocolData.AnnotationsBuilderCasesGenerator,
     builderBody :: Maybe Value,
     builderSpan :: Value,
     builderOutcome :: Either Text Value
@@ -56,7 +55,6 @@ builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemTextBuilt row) =
     (pure (A.TextContent (ProtocolData.annotationsBuilderCasesTextBuiltText row)))
     (ProtocolData.annotationsBuilderCasesTextBuiltResourceId row)
     (ProtocolData.annotationsBuilderCasesTextBuiltMotivation row)
-    (ProtocolData.annotationsBuilderCasesTextBuiltGenerator row)
     (ProtocolData.annotationsBuilderCasesTextBuiltBody row)
     (ProtocolData.annotationsBuilderCasesTextBuiltSpan row)
     (Right (ProtocolData.annotationsBuilderCasesTextBuiltAnnotation row))
@@ -65,7 +63,6 @@ builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemTextRefused row) =
     (pure (A.TextContent (ProtocolData.annotationsBuilderCasesTextRefusedText row)))
     (ProtocolData.annotationsBuilderCasesTextRefusedResourceId row)
     (ProtocolData.annotationsBuilderCasesTextRefusedMotivation row)
-    (ProtocolData.annotationsBuilderCasesTextRefusedGenerator row)
     (ProtocolData.annotationsBuilderCasesTextRefusedBody row)
     (toJSON (ProtocolData.annotationsBuilderCasesTextRefusedSpan row))
     (Left (ProtocolData.annotationsBuilderCasesTextRefusedRefused row))
@@ -74,7 +71,6 @@ builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemPdfBuilt row) =
     (A.PdfContent <$> decode (ProtocolData.annotationsBuilderCasesPdfBuiltAnchored row))
     (ProtocolData.annotationsBuilderCasesPdfBuiltResourceId row)
     (ProtocolData.annotationsBuilderCasesPdfBuiltMotivation row)
-    (ProtocolData.annotationsBuilderCasesPdfBuiltGenerator row)
     (ProtocolData.annotationsBuilderCasesPdfBuiltBody row)
     (ProtocolData.annotationsBuilderCasesPdfBuiltSpan row)
     (Right (ProtocolData.annotationsBuilderCasesPdfBuiltAnnotation row))
@@ -83,7 +79,6 @@ builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemPdfRefused row) =
     (A.PdfContent <$> decode (ProtocolData.annotationsBuilderCasesPdfRefusedAnchored row))
     (ProtocolData.annotationsBuilderCasesPdfRefusedResourceId row)
     (ProtocolData.annotationsBuilderCasesPdfRefusedMotivation row)
-    (ProtocolData.annotationsBuilderCasesPdfRefusedGenerator row)
     (ProtocolData.annotationsBuilderCasesPdfRefusedBody row)
     (toJSON (ProtocolData.annotationsBuilderCasesPdfRefusedSpan row))
     (Left (ProtocolData.annotationsBuilderCasesPdfRefusedRefused row))
@@ -180,7 +175,6 @@ annotationCases protocol = do
     content <- builderContent row
     resource <- decode (String (builderResource row))
     motivation <- asSdk (builderMotivation row)
-    generator <- asSdk (builderGenerator row)
     body <- asSdk (builderBody row)
     -- A span holds whole numbers, so one stated in fractions is no span: the
     -- refusal is the span type's, before any builder is called.
@@ -190,7 +184,7 @@ annotationCases protocol = do
           ("a span that is no span is refused as out of range: " ++ show (builderSpan row))
           (builderOutcome row == Left (spanRefusalCode SpanRefusalSpanOutOfRange))
       Success spanValue -> do
-        result <- try (A.annotationOfSpan wall content spanValue resource motivation generator body) :: IO (Either A.SpanRefusedError Annotation)
+        result <- try (A.annotationOfSpan wall content spanValue resource motivation body) :: IO (Either A.SpanRefusedError Annotation)
         case (builderOutcome row, result) of
           (Left code, Left refusal) -> require "span refusal differs" (spanRefusalCode (A.spanRefusedCode refusal) == code)
           (Right stated, Right annotation) -> compareBuilt stated annotation
@@ -198,7 +192,6 @@ annotationCases protocol = do
   forM_ (ProtocolData.annotationsBuilderCasesTableResources builders) $ \row -> do
     resource <- decode (String (ProtocolData.annotationsBuilderCasesResourcesItemResourceId row))
     motivation <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemMotivation row)
-    generator <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemGenerator row)
     body <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemBody row)
-    A.annotationOfResource wall resource motivation generator body >>= compareBuilt (ProtocolData.annotationsBuilderCasesResourcesItemAnnotation row)
+    A.annotationOfResource wall resource motivation body >>= compareBuilt (ProtocolData.annotationsBuilderCasesResourcesItemAnnotation row)
   putStrLn "PASS every annotation reader, code-point offset, reconciliation, ID, PDF location and builder case"

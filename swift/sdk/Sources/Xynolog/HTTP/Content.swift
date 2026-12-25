@@ -109,7 +109,7 @@ extension PutBinaryRequest {
     case .representation: .files((representations ?? []).map(\.formFile))
     case .representationFields:
       .text(
-        try representations.flatMap { $0.isEmpty ? nil : try jsonText($0.map(\.fields)) })
+        try representations.flatMap { $0.isEmpty ? nil : try jsonText($0.map { try $0.fields }) })
     case .format: .text(format)
     case .storageUri: .text(storageUri)
     case .language: .text(language)
@@ -118,7 +118,7 @@ extension PutBinaryRequest {
     case .sourceResourceId: .text(sourceResourceId?.value)
     case .generationPrompt: .text(generationPrompt)
     case .originatedFrom: .text(try originatedFrom.map { try jsonText($0) })
-    case .generator: .text(try generator.map { try jsonText($0) })
+    case .instrument: .text(try instrument.map { try jsonText($0) })
     case .jobId: .text(jobId?.value)
     case .isDraft: .text(isDraft.map(String.init))
     case .cloneToken: .text(cloneToken)
@@ -136,16 +136,20 @@ extension PutRepresentationRequest {
   }
   /// What is said of it. An empty language is none.
   fileprivate var fields: RepresentationFields {
-    RepresentationFields(
-      format: format, rel: rel, storageUri: storageUri,
-      language: language.flatMap { $0.isEmpty ? nil : $0 })
+    get throws {
+      RepresentationFields(
+        format: format, rel: rel, storageUri: storageUri,
+        language: language.flatMap { $0.isEmpty ? nil : $0 },
+        instrument: try instrument.map { try jsonText($0) })
+    }
   }
-  fileprivate func held(under member: RepresentationUploadField) -> FormMember {
+  fileprivate func held(under member: RepresentationUploadField) throws -> FormMember {
     switch member {
     case .format: .text(format)
     case .rel: .text(rel.rawValue)
     case .storageUri: .text(storageUri)
-    case .language: .text(fields.language)
+    case .language: .text(try fields.language)
+    case .instrument: .text(try fields.instrument)
     case .file: .files([formFile])
     }
   }

@@ -8,12 +8,7 @@
 import type { AnnotationId } from '@xynolog/core';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useResourceViewedReport } from '../hooks/useResourceViewedReport';
-import type {
-  components,
-  ResourceDescriptor,
-  ResourceId,
-  EventMap,
-} from '@xynolog/core';
+import type { ResourceDescriptor, ResourceId, EventMap } from '@xynolog/core';
 import type { ConnectionState, RenderMode } from '@xynolog/core';
 import { folderOf } from '@xynolog/core';
 import type { ComposeParams } from '../../../components/modals/ComposeStep';
@@ -862,12 +857,7 @@ export function ResourceViewerPage({
                 dateModified={resource.dateModified}
                 wasAttributedTo={resource.wasAttributedTo}
                 wasDerivedFrom={resource.wasDerivedFrom}
-                generator={
-                  resource.generator as
-                    | components['schemas']['Agent']
-                    | components['schemas']['Agent'][]
-                    | undefined
-                }
+                instrument={resource.instrument}
                 onGenerate={() => setGenerateOpen(true)}
                 // The panel is generation's progress surface; no annotationId
                 // ⇒ a resource-gen job — the annotation path's frame renders

@@ -1009,6 +1009,7 @@ let writers =
             effect_ = None;
             in_process = false;
             may_emit = Nobody;
+            instrument = false;
             delivery = None;
             stamps = [];
             docs;

@@ -26,6 +26,7 @@ from xynolog.types import (
     CreateFromTokenOptions,
     GatheredContext,
     GenerationJobParams,
+    Instrument,
     JobListRequest,
     MarkJobParams,
     MarkSubmitEvent,
@@ -51,6 +52,7 @@ INT: Final = TypeAdapter[int](int)
 JOB_ID: Final = TypeAdapter[JobId](JobId)
 JOB_LIST_REQUEST: Final = TypeAdapter[JobListRequest](JobListRequest)
 LIST_OF_BIND_BODY_OPERATION: Final = TypeAdapter[list[BindBodyOperation]](list[BindBodyOperation])
+LIST_OF_INSTRUMENT: Final = TypeAdapter[list[Instrument]](list[Instrument])
 LIST_OF_STR: Final = TypeAdapter[list[str]](list[str])
 MARK_JOB_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
 MARK_SUBMIT_EVENT: Final = TypeAdapter[MarkSubmitEvent](MarkSubmitEvent)
@@ -63,15 +65,15 @@ TAG_SCHEMA: Final = TypeAdapter[TagSchema](TagSchema)
 
 
 def frame_add_entity_type(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.frame.add_entity_type(type=given(args, "type", STR))
+    return client.frame.add_entity_type(type=given(args, "type", STR), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT))
 
 
 def frame_add_entity_types(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.frame.add_entity_types(types=given(args, "types", LIST_OF_STR))
+    return client.frame.add_entity_types(types=given(args, "types", LIST_OF_STR), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT))
 
 
 def frame_add_tag_schema(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.frame.add_tag_schema(schema=given(args, "schema", TAG_SCHEMA))
+    return client.frame.add_tag_schema(schema=given(args, "schema", TAG_SCHEMA), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT))
 
 
 def browse_resource(client: Client, args: Args) -> Awaitable[object] | None:
@@ -173,19 +175,27 @@ def browse_resource_viewed(client: Client, args: Args) -> Awaitable[object] | No
 
 
 def mark_annotation(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.mark.annotation(input=given(args, "input", CREATE_ANNOTATION_REQUEST))
+    return client.mark.annotation(
+        input=given(args, "input", CREATE_ANNOTATION_REQUEST), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT)
+    )
 
 
 def mark_delete(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.mark.delete(resource_id=given(args, "resourceId", RESOURCE_ID), annotation_id=given(args, "annotationId", ANNOTATION_ID))
+    return client.mark.delete(
+        resource_id=given(args, "resourceId", RESOURCE_ID),
+        annotation_id=given(args, "annotationId", ANNOTATION_ID),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
 
 
 def mark_archive(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.mark.archive(resource_id=given(args, "resourceId", RESOURCE_ID))
+    return client.mark.archive(resource_id=given(args, "resourceId", RESOURCE_ID), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT))
 
 
 def mark_unarchive(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.mark.unarchive(resource_id=given(args, "resourceId", RESOURCE_ID))
+    return client.mark.unarchive(
+        resource_id=given(args, "resourceId", RESOURCE_ID), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT)
+    )
 
 
 def mark_update_entity_types(client: Client, args: Args) -> Awaitable[object] | None:
@@ -193,6 +203,7 @@ def mark_update_entity_types(client: Client, args: Args) -> Awaitable[object] | 
         resource_id=given(args, "resourceId", RESOURCE_ID),
         current=given(args, "current", LIST_OF_STR),
         updated=given(args, "updated", LIST_OF_STR),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
     )
 
 
@@ -224,6 +235,7 @@ def bind_body(client: Client, args: Args) -> Awaitable[object] | None:
         resource_id=given(args, "resourceId", RESOURCE_ID),
         annotation_id=given(args, "annotationId", ANNOTATION_ID),
         operations=given(args, "operations", LIST_OF_BIND_BODY_OPERATION),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
     )
 
 

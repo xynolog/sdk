@@ -6,6 +6,7 @@ import type {
   ResourceId,
   YieldJobDone,
   Agent,
+  Instrument,
   JobProgress,
 } from '@xynolog/core';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,6 +17,7 @@ import { type components } from '@xynolog/core';
 import { useEventSubscription } from '../../../contexts/useEventSubscription';
 import { useObservable } from '../../../hooks/useObservable';
 import { renderAgentLabel } from './agent-label';
+import { renderInstrumentLabel } from './instrument-label';
 import { DelegateShell } from './DelegateShell';
 import { delegateProgressTranslations } from '../../../lib/delegate-progress-copy';
 import { delegatedJobControls } from '../../../lib/delegated-job-controls';
@@ -35,7 +37,8 @@ interface Props {
   dateModified?: string | undefined;
   wasAttributedTo?: Agent | Agent[] | undefined;
   wasDerivedFrom?: components['schemas']['ResourceDescriptor']['wasDerivedFrom'];
-  generator?: Agent | Agent[] | undefined;
+  /** What the resource was made with, when its maker said. */
+  instrument?: Instrument[] | undefined;
   /**
    * Open the resource-generate flow. UI-only — the SDK isn't involved in
    * *opening* the display (if collaborative gather ever lands, this graduates
@@ -87,7 +90,7 @@ export function ResourceInfoPanel({
   dateModified,
   wasAttributedTo,
   wasDerivedFrom,
-  generator,
+  instrument,
   onGenerate,
   isGenerating = false,
   generationProgress = null,
@@ -125,18 +128,12 @@ export function ResourceInfoPanel({
   const showTextLayerRow =
     textLayerKind !== null && textLayerKind !== 'unknown';
 
-  // Single attribution surface. `wasAttributedTo` is the canonical list
-  // of responsible parties; if a producer set only `generator` we
-  // render that as the attribution chain.
   const attribution: Agent[] = wasAttributedTo
     ? Array.isArray(wasAttributedTo)
       ? wasAttributedTo
       : [wasAttributedTo]
-    : generator
-      ? Array.isArray(generator)
-        ? generator
-        : [generator]
-      : [];
+    : [];
+  const madeWith = renderInstrumentLabel(instrument);
 
   return (
     <div className="xynolog-resource-info-panel">
@@ -223,6 +220,7 @@ export function ResourceInfoPanel({
       {(dateCreated ||
         dateModified ||
         attribution.length > 0 ||
+        madeWith ||
         wasDerivedFrom) && (
         <div className="xynolog-resource-info-panel__section">
           <h3 className="xynolog-resource-info-panel__heading">
@@ -256,6 +254,16 @@ export function ResourceInfoPanel({
                 </span>
                 <span className="xynolog-resource-info-panel__value">
                   {attribution.map(renderAgentLabel).join(', ')}
+                </span>
+              </div>
+            )}
+            {madeWith && (
+              <div>
+                <span className="xynolog-resource-info-panel__label">
+                  {t('madeWith')}
+                </span>
+                <span className="xynolog-resource-info-panel__value">
+                  {madeWith}
                 </span>
               </div>
             )}

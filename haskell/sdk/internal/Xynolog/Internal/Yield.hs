@@ -47,7 +47,7 @@ fromToken (YieldNamespace wire _ _ _) token =
     <$> Bus.request wire YieldCloneResourceRequestedOperation (YieldCloneResourceRequest token) Nothing
 
 createFromToken :: YieldNamespace -> YieldNamespaceCreateFromToken
-createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromTokenOptions {createFromTokenOptionsArchiveOriginal = archiveOriginal, createFromTokenOptionsContent = text, createFromTokenOptionsName = name, createFromTokenOptionsToken = token}) = Delegation.run follower $ do
+createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromTokenOptions {createFromTokenOptionsArchiveOriginal = archiveOriginal, createFromTokenOptionsContent = text, createFromTokenOptionsInstrument = instrument, createFromTokenOptionsName = name, createFromTokenOptionsToken = token}) = Delegation.run follower $ do
   source <- fromToken namespace token
   let format = Media.cloneFormat (Resources.getPrimaryMediaType source)
   file <- either (ioError . userError . show) pure (Media.storageFileName name format)
@@ -65,7 +65,7 @@ createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromToken
         putBinaryRequestSourceResourceId = Nothing,
         putBinaryRequestGenerationPrompt = Nothing,
         putBinaryRequestOriginatedFrom = Nothing,
-        putBinaryRequestGenerator = Nothing,
+        putBinaryRequestInstrument = instrument,
         putBinaryRequestJobId = Nothing,
         putBinaryRequestIsDraft = Nothing,
         putBinaryRequestCloneToken = Just token,

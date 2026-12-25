@@ -182,8 +182,9 @@ export type StatedEventMap = {
   // Domain event (branded — system of record). System-level: no resourceId.
   'principal:profiled': StoredEvent<EventOfType<'principal:profiled'>>;
 
-  // Command — what a principal is called: emitted by the gateway from a token's
-  // name, or by a principal of itself. The gateway stamps the sender's DID.
+  // Command — what a principal is called: published by the gateway, from the
+  // name the principal's token carries, when it writes. `_userId` is the
+  // principal's DID.
   'principal:profile': components['schemas']['PrincipalProfileCommand'];
 
   // ========================================================================
@@ -496,8 +497,9 @@ export type EnrichedEventType = (typeof ENRICHED_EVENT_TYPES)[number];
  * - `<SchemaName>`: payload validates against
  *   `components['schemas'][SchemaName]`.
  * - `null`: no single-schema validation. Used for branded `StoredEvent`
- *   wrappers, `void` UI signals, and inline wrapper types (e.g. `{ response: T
- *   }`). These are not validated by `/bus/emit`.
+ *   wrappers, `void` UI signals, inline wrapper types (e.g. `{ response: T }`),
+ *   and the channels `mayEmit.nobody` lists. These are not validated by
+ *   `/bus/emit`.
  *
  * The gateway's `/bus/emit` route validates against the same registry entries.
  * Consumers can use this map for client-side pre-flight validation before
@@ -568,7 +570,7 @@ export const CHANNEL_SCHEMAS = {
   'frame:tag-schema-add-ok': null,
   'frame:tag-schema-add-failed': 'CommandError',
   'principal:profiled': null,
-  'principal:profile': 'PrincipalProfileCommand',
+  'principal:profile': null,
   'mark:requested': 'MarkRequestedEvent',
   'mark:submit': 'MarkSubmitEvent',
   'mark:delegate-timeout': null, // { resourceId; motivation } — client-local UI signal
@@ -717,8 +719,8 @@ export const CHANNEL_SCHEMAS = {
 
   // ── SSE infrastructure ──────────────────────────────────────────
   'bus:resume-gap': null,
-  'session:joined': 'SessionJoinedEvent',
-  'session:left': 'SessionLeftEvent',
+  'session:joined': null,
+  'session:left': null,
 } as const satisfies Record<EventName, keyof components['schemas'] | null>;
 
 /** Channels where `/bus/emit` validates the payload (non-null schema). */

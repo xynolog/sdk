@@ -50,6 +50,7 @@ import xynolog.types.ConnectionState;
 import xynolog.types.FailureClass;
 import xynolog.types.HeldJobRecord;
 import xynolog.types.HeldJobStall;
+import xynolog.types.Instrument;
 import xynolog.types.JobCheckpoint;
 import xynolog.types.JobFailure;
 import xynolog.types.JobReached;
@@ -120,6 +121,10 @@ public final class WorkerDriver {
 
     private static List<String> units(JsonObject args) {
         return args.containsKey("completedUnits") ? texts(args, "completedUnits") : null;
+    }
+
+    private static List<Instrument> instrument(JsonObject args) {
+        return args.containsKey("instrument") ? Stated.instrument(args.get("instrument")) : null;
     }
 
     // ── Telling the suite what the worker is told ───────────────────
@@ -352,7 +357,8 @@ public final class WorkerDriver {
     }
 
     private CompletableFuture<JsonElement> start(JsonObject args) {
-        return working(args, HeldJob::startFuture);
+        List<Instrument> instrument = instrument(args);
+        return working(args, job -> job.startFuture(instrument));
     }
 
     private CompletableFuture<JsonElement> progress(JsonObject args) {
@@ -378,22 +384,25 @@ public final class WorkerDriver {
             throw new Misuse("resourceId is not a resource's id: " + notAnId.getMessage());
         }
         var annotations = Stated.annotations(args.get("annotations"));
-        return working(args, job -> job.commitFuture(resource, annotations));
+        List<Instrument> instrument = instrument(args);
+        return working(args, job -> job.commitFuture(resource, annotations, instrument));
     }
 
     /** A completion is its verb's, so the verb is read before the result is given. */
     private CompletableFuture<JsonElement> complete(JsonObject args) {
         JsonObject result = object(args, "result");
+        List<Instrument> instrument = instrument(args);
         return settling(args, job -> job instanceof HeldMarkJob mark
-                ? mark.completeFuture(Stated.markResult(result))
-                : ((HeldYieldJob) job).completeFuture(Stated.yieldResult(result)));
+                ? mark.completeFuture(Stated.markResult(result), instrument)
+                : ((HeldYieldJob) job).completeFuture(Stated.yieldResult(result), instrument));
     }
 
     private CompletableFuture<JsonElement> fail(JsonObject args) {
         String error = text(args, "error");
         FailureClass failureClass = args.containsKey("failureClass") ? Stated.failureClass(args.get("failureClass")) : null;
         JobFailure failure = JobFailure.builder().completedUnits(units(args)).unitCursors(cursors(args)).failureClass(failureClass).build();
-        return settling(args, job -> job.failFuture(error, failure));
+        List<Instrument> instrument = instrument(args);
+        return settling(args, job -> job.failFuture(error, failure, instrument));
     }
 
     private CompletableFuture<JsonElement> cancel(JsonObject args) {

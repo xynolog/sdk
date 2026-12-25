@@ -37,7 +37,6 @@ include Held_job_members.Held_job_record.Make (struct
   let record job = job.record
 end)
 
-let text value = `String value
 let trace job = job.trace
 let id job = Identifiers.Job_id.to_string (job_id job)
 let attempt job = retry_count job + 1
@@ -127,13 +126,14 @@ let say job channel record =
 
 let locked job f = Lock.exclusively ~protect:false job.lock f
 
-let start job =
+let start job ?instrument () =
   locked job (fun () ->
       if job.phase = Claimed then (
         say job B.Channels.job_start
           (Records.Job_start_command.to_json
              {
                field_user_id = None;
+               instrument;
                resource_id = resource job;
                job_id = id job;
                job_type = job_type job;
@@ -190,16 +190,16 @@ let weakness : Enums.Durability_evidence.t -> int = function
 let establishes evidence =
   weakness evidence <= weakness Enums.Durability_evidence.Probe_confirmed
 
-let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
-    () =
+let commit job subscription ~correlation_id ?timeout_ms ?instrument ~resource
+    ~annotations () =
   let timeout_ms = Option.value timeout_ms ~default:job.commit_timeout_ms in
-  let request operation fields =
+  let request operation members =
     let correlation_id = correlation_id () in
     let send () =
       ignore
         (Http_wire.emit job.http ~client_id:job.client_id ~correlation_id
            ~trace:(Http_wire.Held job.trace) (B.request operation)
-           (Strict_json.write (`Assoc fields)))
+           (Yojson.Raw.to_string (Record_reader.write members)))
     in
     Subscription.request subscription ~timeout_ms ~correlation_id operation
       ~send
@@ -216,15 +216,21 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
         match List.rev annotations with
         | [] -> Ok ()
         | last :: _ -> (
+            let open Record_reader in
             let resource =
-              ("resourceId", text (Identifiers.Resource_id.to_string resource))
+              ( "resourceId",
+                Some (json_string (Identifiers.Resource_id.to_string resource))
+              )
             in
             match
               request B.Operations.mark_commit
                 [
                   resource;
-                  ("jobId", text (id job));
-                  ("annotations", `List annotations);
+                  ("jobId", Some (json_string (id job)));
+                  ("annotations", Some (json_list json_safe annotations));
+                  ( "instrument",
+                    Option.map (json_list Records.Instrument.to_json) instrument
+                  );
                 ]
             with
             | exception Http_wire.Failed failure ->
@@ -239,7 +245,10 @@ let commit job subscription ~correlation_id ?timeout_ms ~resource ~annotations
                   try
                     match
                       request B.Operations.browse_annotation_requested
-                        [ resource; ("annotationId", J.member "id" last) ]
+                        [
+                          resource;
+                          ("annotationId", Some (json_safe (J.member "id" last)));
+                        ]
                     with
                     | Ok (Subscription.Result _) ->
                         Enums.Durability_evidence.Probe_confirmed
@@ -295,7 +304,7 @@ let will_retry_after ~retry_count ~max_retries failure_class =
       false
   | _ -> true
 
-let fail ?failure job ~error =
+let fail ?failure ?instrument job ~error =
   let will_retry =
     will_retry_after ~retry_count:(retry_count job)
       ~max_retries:(max_retries job)
@@ -308,6 +317,7 @@ let fail ?failure job ~error =
         (Records.Job_fail_command.to_json
            {
              field_user_id = None;
+             instrument;
              resource_id = resource job;
              job_id = id job;
              job_type = job_type job;
@@ -469,11 +479,12 @@ let complete_for verb job record =
   settle job ~completed:true (fun () -> say job B.Channels.job_complete record)
 
 module Mark = struct
-  let complete job result =
+  let complete job ?instrument result =
     complete_for Enums.Job_type.Mark job
       (Records.Mark_job_complete_command.to_json
          {
            field_user_id = None;
+           instrument;
            resource_id = resource job;
            job_id = id job;
            job_type = Mark;
@@ -484,11 +495,12 @@ module Mark = struct
 end
 
 module Yield = struct
-  let complete job result =
+  let complete job ?instrument result =
     complete_for Enums.Job_type.Yield job
       (Records.Yield_job_complete_command.to_json
          {
            field_user_id = None;
+           instrument;
            resource_id = resource job;
            job_id = id job;
            job_type = Yield;

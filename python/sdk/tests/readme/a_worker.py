@@ -1,25 +1,24 @@
 from xynolog.annotations import QuotedText, annotation_of_span, reconcile
-from xynolog.channels import PRINCIPAL_PROFILE
 from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob, HeldYieldJob
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
-    Agent,
-    AgentSoftware,
     Annotation,
     ClaimOptions,
     ClaimRefusal,
+    Instrument,
     JobFailure,
     JobProgress,
     MarkJobDone,
     MarkJobFilter,
     MarkJobFilterParams,
-    PrincipalProfileCommand,
 )
 
 PROVIDER, MODEL = "ollama", "gemma3:4b"
+# What the work is done with: your model, and who provides it.
+INSTRUMENT = [Instrument(name=MODEL, provider=PROVIDER)]
 
 
 async def passages(text: str) -> list[QuotedText]:
@@ -27,7 +26,7 @@ async def passages(text: str) -> list[QuotedText]:
     return [QuotedText(exact=text.partition("\n")[0])]
 
 
-async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, generator: Agent) -> MarkJobDone:
+async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob) -> MarkJobDone:
     """Your work: read the resource, have its passages quoted, and commit a highlight of each one the text has."""
     text = await client.browse.resource_content(job.resource_id)
     quoted = await passages(text)
@@ -37,10 +36,10 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob, gene
         # What a model quotes is not trusted: it is found in the text, as the text has it, or it is dropped.
         span = reconcile(text, quote)
         if span is not None:
-            built = annotation_of_span(text, span, resource_id=job.resource_id, motivation="highlighting", generator=generator)
+            built = annotation_of_span(text, span, resource_id=job.resource_id, motivation="highlighting")
             # An annotation's id is worked out from what it is, so a passage quoted twice is one annotation.
             highlights[built.id] = built
-    await job.commit(job.resource_id, list(highlights.values()))
+    await job.commit(job.resource_id, list(highlights.values()), INSTRUMENT)
     return MarkJobDone(found=len(quoted), persisted=len(highlights))
 
 
@@ -63,10 +62,6 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
         XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
-        # It says what it is called, as itself: here, its client id. Readers name it by the last name it said, as they name a person.
-        await client.wire.emit(PRINCIPAL_PROFILE, PrincipalProfileCommand(name=client_id))
-        # What made the annotations it commits: the agent, as the gateway names it, and the engine it ran. It carries no name.
-        generator = AgentSoftware(type="Software", id=agent.did, provider=PROVIDER, model=MODEL)
         # Leaving this block stops the worker: a job it still holds is failed first, and the queue retries it.
         async with client.job.claim(options) as claims:
             # Each job the worker comes to hold, one at a time. The next is claimed when this one settles.
@@ -82,10 +77,10 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
                     case HeldMarkJob():
                         # A job left unsettled at the end of this block is failed.
                         async with handed as job:
-                            await job.start()
+                            await job.start(INSTRUMENT)
                             try:
-                                result = await highlight(client, job, generator)
+                                result = await highlight(client, job)
                             except Exception as error:
-                                await job.fail(str(error))
+                                await job.fail(str(error), instrument=INSTRUMENT)
                             else:
-                                await job.complete(result)
+                                await job.complete(result, INSTRUMENT)

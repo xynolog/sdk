@@ -11,6 +11,7 @@ public sealed record AttributedEvent
     [global::Xynolog.Serialization.Wire("type")] public required string Type { get; init; }
     [global::Xynolog.Serialization.Wire("timestamp")] public required string Timestamp { get; init; }
     [global::Xynolog.Serialization.Wire("userId")] public required global::Xynolog.Identifiers.UserId UserId { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public global::Xynolog.Identifiers.ResourceId? ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("version")] public required long Version { get; init; }
     [global::Xynolog.Serialization.Wire("payload")] public required global::System.Text.Json.JsonElement Payload { get; init; }

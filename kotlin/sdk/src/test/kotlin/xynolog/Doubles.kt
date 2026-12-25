@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -43,6 +44,7 @@ import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
+import xynolog.types.Instrument
 import xynolog.types.MediaTokenResponse
 import xynolog.types.ProtectedResourceMetadata
 import xynolog.types.PutBinaryRequest
@@ -52,6 +54,7 @@ import xynolog.types.ResourceRepresentationStream
 import xynolog.types.StatusResponse
 import xynolog.types.UserResponse
 import xynolog.types.opening
+import xynolog.types.wireJson
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -166,6 +169,7 @@ internal class Recording :
                     request.cloneToken?.let { "cloneToken" to JsonPrimitive(it) },
                     request.archiveOriginal?.let { "archiveOriginal" to JsonPrimitive(it) },
                     request.representations?.let { further -> "representations" to JsonArray(further.map(::added)) },
+                    request.instrument?.let(::madeWith),
                 ).toTypedArray(),
             ),
         )
@@ -182,8 +186,10 @@ internal class Recording :
         "format" to JsonPrimitive(request.format),
         "rel" to JsonPrimitive(request.rel.value),
         "storageUri" to JsonPrimitive(request.storageUri),
-        *listOfNotNull(request.language?.let { "language" to JsonPrimitive(it) }).toTypedArray(),
+        *listOfNotNull(request.language?.let { "language" to JsonPrimitive(it) }, request.instrument?.let(::madeWith)).toTypedArray(),
     )
+
+    private fun madeWith(instrument: List<Instrument>) = "instrument" to wireJson.encodeToJsonElement(ListSerializer(Instrument.serializer()), instrument)
 
     /** What a read of a resource's bytes asks for: `checksum` too, where it is given one. */
     private fun bytes(resourceId: ResourceId, checksum: String?) = JsonObject(resource(resourceId) + listOfNotNull(checksum?.let { "checksum" to JsonPrimitive(it) }))

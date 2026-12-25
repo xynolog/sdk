@@ -20,32 +20,6 @@ extension ProtocolData {
       try c.encode(self.resources, as: "resources")
     }
   }
-  /// `generator` of the model `annotations_builder_cases`.
-  public struct AnnotationsBuilderCasesGenerator: Codable, Sendable, Hashable {
-    public let id: String?
-    public let provider: String?
-    public let model: String?
-    public let parameters: JSONValue?
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["@type", "@id", "provider", "model", "parameters"],
-        in: "ProtocolData.AnnotationsBuilderCasesGenerator")
-      try c.fixed("@type", "Software")
-      self.id = try c.ifPresent("@id")
-      self.provider = try c.ifPresent("provider")
-      self.model = try c.ifPresent("model")
-      self.parameters = try c.ifPresent("parameters")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode("Software", as: "@type")
-      try c.encodeIfPresent(self.id, as: "@id")
-      try c.encodeIfPresent(self.provider, as: "provider")
-      try c.encodeIfPresent(self.model, as: "model")
-      try c.encodeIfPresent(self.parameters, as: "parameters")
-    }
-  }
   /// `motivation` of the model `annotations_builder_cases`.
   public enum AnnotationsBuilderCasesMotivation: String, Codable, Sendable, CaseIterable {
     case assessing = "assessing"
@@ -59,7 +33,6 @@ extension ProtocolData {
     public let why: String
     public let text: String
     public let resourceId: String
-    public let generator: AnnotationsBuilderCasesGenerator
     public let motivation: AnnotationsBuilderCasesMotivation
     public let span: JSONValue
     public let body: JSONValue?
@@ -67,12 +40,11 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "text", "resourceId", "generator", "motivation", "span", "body", "annotation"],
+        ["why", "text", "resourceId", "motivation", "span", "body", "annotation"],
         in: "ProtocolData.AnnotationsBuilderCasesTextBuilt")
       self.why = try c.value("why")
       self.text = try c.value("text")
       self.resourceId = try c.value("resourceId")
-      self.generator = try c.value("generator")
       self.motivation = try c.value("motivation")
       self.span = try c.value("span")
       self.body = try c.ifPresent("body")
@@ -83,7 +55,6 @@ extension ProtocolData {
       try c.encode(self.why, as: "why")
       try c.encode(self.text, as: "text")
       try c.encode(self.resourceId, as: "resourceId")
-      try c.encode(self.generator, as: "generator")
       try c.encode(self.motivation, as: "motivation")
       try c.encode(self.span, as: "span")
       try c.encodeIfPresent(self.body, as: "body")
@@ -122,7 +93,6 @@ extension ProtocolData {
     public let why: String
     public let text: String
     public let resourceId: String
-    public let generator: AnnotationsBuilderCasesGenerator
     public let motivation: AnnotationsBuilderCasesMotivation
     public let span: AnnotationsBuilderCasesSpan
     public let body: JSONValue?
@@ -130,12 +100,11 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "text", "resourceId", "generator", "motivation", "span", "body", "refused"],
+        ["why", "text", "resourceId", "motivation", "span", "body", "refused"],
         in: "ProtocolData.AnnotationsBuilderCasesTextRefused")
       self.why = try c.value("why")
       self.text = try c.value("text")
       self.resourceId = try c.value("resourceId")
-      self.generator = try c.value("generator")
       self.motivation = try c.value("motivation")
       self.span = try c.value("span")
       self.body = try c.ifPresent("body")
@@ -146,7 +115,6 @@ extension ProtocolData {
       try c.encode(self.why, as: "why")
       try c.encode(self.text, as: "text")
       try c.encode(self.resourceId, as: "resourceId")
-      try c.encode(self.generator, as: "generator")
       try c.encode(self.motivation, as: "motivation")
       try c.encode(self.span, as: "span")
       try c.encodeIfPresent(self.body, as: "body")
@@ -158,7 +126,6 @@ extension ProtocolData {
     public let why: String
     public let anchored: JSONValue
     public let resourceId: String
-    public let generator: AnnotationsBuilderCasesGenerator
     public let motivation: AnnotationsBuilderCasesMotivation
     public let span: JSONValue
     public let body: JSONValue?
@@ -166,12 +133,11 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "anchored", "resourceId", "generator", "motivation", "span", "body", "annotation"],
+        ["why", "anchored", "resourceId", "motivation", "span", "body", "annotation"],
         in: "ProtocolData.AnnotationsBuilderCasesPdfBuilt")
       self.why = try c.value("why")
       self.anchored = try c.value("anchored")
       self.resourceId = try c.value("resourceId")
-      self.generator = try c.value("generator")
       self.motivation = try c.value("motivation")
       self.span = try c.value("span")
       self.body = try c.ifPresent("body")
@@ -182,7 +148,6 @@ extension ProtocolData {
       try c.encode(self.why, as: "why")
       try c.encode(self.anchored, as: "anchored")
       try c.encode(self.resourceId, as: "resourceId")
-      try c.encode(self.generator, as: "generator")
       try c.encode(self.motivation, as: "motivation")
       try c.encode(self.span, as: "span")
       try c.encodeIfPresent(self.body, as: "body")
@@ -194,7 +159,6 @@ extension ProtocolData {
     public let why: String
     public let anchored: JSONValue
     public let resourceId: String
-    public let generator: AnnotationsBuilderCasesGenerator
     public let motivation: AnnotationsBuilderCasesMotivation
     public let span: AnnotationsBuilderCasesSpan
     public let body: JSONValue?
@@ -202,12 +166,11 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "anchored", "resourceId", "generator", "motivation", "span", "body", "refused"],
+        ["why", "anchored", "resourceId", "motivation", "span", "body", "refused"],
         in: "ProtocolData.AnnotationsBuilderCasesPdfRefused")
       self.why = try c.value("why")
       self.anchored = try c.value("anchored")
       self.resourceId = try c.value("resourceId")
-      self.generator = try c.value("generator")
       self.motivation = try c.value("motivation")
       self.span = try c.value("span")
       self.body = try c.ifPresent("body")
@@ -218,7 +181,6 @@ extension ProtocolData {
       try c.encode(self.why, as: "why")
       try c.encode(self.anchored, as: "anchored")
       try c.encode(self.resourceId, as: "resourceId")
-      try c.encode(self.generator, as: "generator")
       try c.encode(self.motivation, as: "motivation")
       try c.encode(self.span, as: "span")
       try c.encodeIfPresent(self.body, as: "body")
@@ -235,39 +197,29 @@ extension ProtocolData {
       [
         UnionSignature(
           kind: .object,
-          required: ["why", "text", "resourceId", "generator", "motivation", "span", "annotation"],
-          allowed: [
-            "why", "text", "resourceId", "generator", "motivation", "span", "body", "annotation",
-          ], fixed: [], values: nil)
+          required: ["why", "text", "resourceId", "motivation", "span", "annotation"],
+          allowed: ["why", "text", "resourceId", "motivation", "span", "body", "annotation"],
+          fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "text", "resourceId", "motivation", "span", "refused"],
+          allowed: ["why", "text", "resourceId", "motivation", "span", "body", "refused"],
+          fixed: [], values: nil)
       ],
       [
         UnionSignature(
           kind: .object,
-          required: ["why", "text", "resourceId", "generator", "motivation", "span", "refused"],
-          allowed: [
-            "why", "text", "resourceId", "generator", "motivation", "span", "body", "refused",
-          ], fixed: [], values: nil)
+          required: ["why", "anchored", "resourceId", "motivation", "span", "annotation"],
+          allowed: ["why", "anchored", "resourceId", "motivation", "span", "body", "annotation"],
+          fixed: [], values: nil)
       ],
       [
         UnionSignature(
           kind: .object,
-          required: [
-            "why", "anchored", "resourceId", "generator", "motivation", "span", "annotation",
-          ],
-          allowed: [
-            "why", "anchored", "resourceId", "generator", "motivation", "span", "body",
-            "annotation",
-          ], fixed: [], values: nil)
-      ],
-      [
-        UnionSignature(
-          kind: .object,
-          required: [
-            "why", "anchored", "resourceId", "generator", "motivation", "span", "refused",
-          ],
-          allowed: [
-            "why", "anchored", "resourceId", "generator", "motivation", "span", "body", "refused",
-          ], fixed: [], values: nil)
+          required: ["why", "anchored", "resourceId", "motivation", "span", "refused"],
+          allowed: ["why", "anchored", "resourceId", "motivation", "span", "body", "refused"],
+          fixed: [], values: nil)
       ],
     ]
     public init(from decoder: any Decoder) throws {
@@ -307,18 +259,16 @@ extension ProtocolData {
     public let why: String
     public let resourceId: String
     public let motivation: AnnotationsBuilderCasesMotivation
-    public let generator: AnnotationsBuilderCasesGenerator?
     public let body: JSONValue?
     public let annotation: JSONValue
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "resourceId", "motivation", "generator", "body", "annotation"],
+        ["why", "resourceId", "motivation", "body", "annotation"],
         in: "ProtocolData.AnnotationsBuilderCasesResourcesItem")
       self.why = try c.value("why")
       self.resourceId = try c.value("resourceId")
       self.motivation = try c.value("motivation")
-      self.generator = try c.ifPresent("generator")
       self.body = try c.ifPresent("body")
       self.annotation = try c.value("annotation")
     }
@@ -327,7 +277,6 @@ extension ProtocolData {
       try c.encode(self.why, as: "why")
       try c.encode(self.resourceId, as: "resourceId")
       try c.encode(self.motivation, as: "motivation")
-      try c.encodeIfPresent(self.generator, as: "generator")
       try c.encodeIfPresent(self.body, as: "body")
       try c.encode(self.annotation, as: "annotation")
     }
@@ -1015,6 +964,65 @@ extension ProtocolData {
       try c.encode(self.shapes, as: "shapes")
       try c.encode(self.written, as: "written")
       try c.encode(self.fragments, as: "fragments")
+    }
+  }
+  /// `size` of the model `annotations_svg_size_cases`.
+  public struct AnnotationsSvgSizeCasesSize: Codable, Sendable, Hashable {
+    public let width: Double
+    public let height: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["width", "height"], in: "ProtocolData.AnnotationsSvgSizeCasesSize")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+    }
+  }
+  /// `cases_item` of the model `annotations_svg_size_cases`.
+  public struct AnnotationsSvgSizeCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let width: String?
+    public let height: String?
+    public let viewBox: String?
+    public let size: AnnotationsSvgSizeCasesSize
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "width", "height", "viewBox", "size"],
+        in: "ProtocolData.AnnotationsSvgSizeCasesCasesItem")
+      self.why = try c.value("why")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+      self.viewBox = try c.value("viewBox")
+      self.size = try c.value("size")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+      try c.encode(self.viewBox, as: "viewBox")
+      try c.encode(self.size, as: "size")
+    }
+  }
+  /// The table, as its schema's model `annotations_svg_size_cases` states it.
+  public struct AnnotationsSvgSizeCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [AnnotationsSvgSizeCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.AnnotationsSvgSizeCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
     }
   }
   /// `cases_item` of the model `archivist_shard_cases`.
@@ -2186,6 +2194,45 @@ extension ProtocolData {
       try c.encode(self.replies, as: "replies")
     }
   }
+  /// `takes_none_item` of the model `bus_registry`.
+  public struct BusRegistryTakesNoneItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let channels: [String]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["why", "channels"], in: "ProtocolData.BusRegistryTakesNoneItem")
+      self.why = try c.value("why")
+      self.channels = try c.value("channels")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.channels, as: "channels")
+    }
+  }
+  /// `instrument` of the model `bus_registry`.
+  public struct BusRegistryInstrument: Codable, Sendable, Hashable {
+    public let doc: [BusRegistryEventNameItem]
+    public let field: String
+    public let takes: [String]
+    public let takesNone: [BusRegistryTakesNoneItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["doc", "field", "takes", "takesNone"], in: "ProtocolData.BusRegistryInstrument")
+      self.doc = try c.value("doc")
+      self.field = try c.value("field")
+      self.takes = try c.value("takes")
+      self.takesNone = try c.value("takesNone")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.doc, as: "doc")
+      try c.encode(self.field, as: "field")
+      try c.encode(self.takes, as: "takes")
+      try c.encode(self.takesNone, as: "takesNone")
+    }
+  }
   /// `trace` of the model `bus_registry`.
   public struct BusRegistryTrace: Codable, Sendable, Hashable {
     public let meaning: String
@@ -2233,6 +2280,7 @@ extension ProtocolData {
     public let audience: BusRegistryAudience
     public let effect: BusRegistryEffect
     public let mayEmit: BusRegistryMayEmit
+    public let instrument: BusRegistryInstrument
     public let trace: BusRegistryTrace
     public let stamps: BusRegistryStamps
     public init(from decoder: any Decoder) throws {
@@ -2240,7 +2288,7 @@ extension ProtocolData {
       try c.refuseUnknown(
         [
           "$comment", "channelOrder", "channels", "operations", "docs", "inProcess", "kind",
-          "audience", "effect", "mayEmit", "trace", "stamps",
+          "audience", "effect", "mayEmit", "instrument", "trace", "stamps",
         ], in: "ProtocolData.BusRegistryTable")
       self.comment = try c.value("$comment")
       self.channelOrder = try c.value("channelOrder")
@@ -2252,6 +2300,7 @@ extension ProtocolData {
       self.audience = try c.value("audience")
       self.effect = try c.value("effect")
       self.mayEmit = try c.value("mayEmit")
+      self.instrument = try c.value("instrument")
       self.trace = try c.value("trace")
       self.stamps = try c.value("stamps")
     }
@@ -2267,6 +2316,7 @@ extension ProtocolData {
       try c.encode(self.audience, as: "audience")
       try c.encode(self.effect, as: "effect")
       try c.encode(self.mayEmit, as: "mayEmit")
+      try c.encode(self.instrument, as: "instrument")
       try c.encode(self.trace, as: "trace")
       try c.encode(self.stamps, as: "stamps")
     }
@@ -5341,24 +5391,50 @@ extension ProtocolData {
       try c.encodeIfPresent(self.source, as: "source")
     }
   }
+  /// `instrument` of the model `graph_codec_cases`.
+  public struct GraphCodecCasesInstrument: Codable, Sendable, Hashable {
+    public let name: String
+    public let provider: String?
+    public let version: String?
+    public let settings: JSONValue?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["name", "provider", "version", "settings"], in: "ProtocolData.GraphCodecCasesInstrument")
+      self.name = try c.value("name")
+      self.provider = try c.ifPresent("provider")
+      self.version = try c.ifPresent("version")
+      self.settings = try c.ifPresent("settings")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.name, as: "name")
+      try c.encodeIfPresent(self.provider, as: "provider")
+      try c.encodeIfPresent(self.version, as: "version")
+      try c.encodeIfPresent(self.settings, as: "settings")
+    }
+  }
   /// `json` of the model `graph_codec_cases`.
   public struct GraphCodecCasesJson: Codable, Sendable, Hashable {
     public let creator: JSONValue
     public let selector: JSONValue?
     public let generator: JSONValue?
+    public let instrument: [GraphCodecCasesInstrument]?
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["creator", "selector", "generator"], in: "ProtocolData.GraphCodecCasesJson")
+        ["creator", "selector", "generator", "instrument"], in: "ProtocolData.GraphCodecCasesJson")
       self.creator = try c.value("creator")
       self.selector = try c.ifPresent("selector")
       self.generator = try c.ifPresent("generator")
+      self.instrument = try c.ifPresent("instrument")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.creator, as: "creator")
       try c.encodeIfPresent(self.selector, as: "selector")
       try c.encodeIfPresent(self.generator, as: "generator")
+      try c.encodeIfPresent(self.instrument, as: "instrument")
     }
   }
   /// `annotation_stored` of the model `graph_codec_cases`.
@@ -5398,26 +5474,32 @@ extension ProtocolData {
     public let type: String
     public let motivation: GraphCodecCasesMotivation?
     public let created: String?
+    public let modified: String?
     public let source: String?
     public let exact: String?
     public let selector: String?
     public let creator: String?
+    public let generator: String?
+    public let instrument: String?
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "id", "resourceId", "type", "motivation", "created", "source", "exact", "selector",
-          "creator",
+          "id", "resourceId", "type", "motivation", "created", "modified", "source", "exact",
+          "selector", "creator", "generator", "instrument",
         ], in: "ProtocolData.GraphCodecCasesReadProperties")
       self.id = try c.ifPresent("id")
       self.resourceId = try c.ifPresent("resourceId")
       self.type = try c.value("type")
       self.motivation = try c.ifPresent("motivation")
       self.created = try c.ifPresent("created")
+      self.modified = try c.ifPresent("modified")
       self.source = try c.ifPresent("source")
       self.exact = try c.ifPresent("exact")
       self.selector = try c.ifPresent("selector")
       self.creator = try c.ifPresent("creator")
+      self.generator = try c.ifPresent("generator")
+      self.instrument = try c.ifPresent("instrument")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
@@ -5426,10 +5508,13 @@ extension ProtocolData {
       try c.encode(self.type, as: "type")
       try c.encodeIfPresent(self.motivation, as: "motivation")
       try c.encodeIfPresent(self.created, as: "created")
+      try c.encodeIfPresent(self.modified, as: "modified")
       try c.encodeIfPresent(self.source, as: "source")
       try c.encodeIfPresent(self.exact, as: "exact")
       try c.encodeIfPresent(self.selector, as: "selector")
       try c.encodeIfPresent(self.creator, as: "creator")
+      try c.encodeIfPresent(self.generator, as: "generator")
+      try c.encodeIfPresent(self.instrument, as: "instrument")
     }
   }
   /// `read` of the model `graph_codec_cases`.

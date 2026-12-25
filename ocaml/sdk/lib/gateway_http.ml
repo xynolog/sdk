@@ -75,7 +75,7 @@ module Resource_upload_field = struct
   let source_resource_id = "sourceResourceId"
   let generation_prompt = "generationPrompt"
   let originated_from = "originatedFrom"
-  let generator = "generator"
+  let instrument = "instrument"
   let job_id = "jobId"
   let is_draft = "isDraft"
   let clone_token = "cloneToken"
@@ -95,7 +95,7 @@ module Resource_upload_field = struct
       source_resource_id;
       generation_prompt;
       originated_from;
-      generator;
+      instrument;
       job_id;
       is_draft;
       clone_token;
@@ -108,8 +108,9 @@ module Representation_upload_field = struct
   let rel = "rel"
   let storage_uri = "storageUri"
   let language = "language"
+  let instrument = "instrument"
   let file = "file"
-  let all = [ format; rel; storage_uri; language; file ]
+  let all = [ format; rel; storage_uri; language; instrument; file ]
 end
 
 module Bus_frame = struct

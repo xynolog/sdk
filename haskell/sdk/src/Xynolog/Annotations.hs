@@ -139,17 +139,17 @@ tagCategory, tagSchemaId :: Annotation -> Maybe Text
 tagCategory annotation = if isTag annotation then listToMaybe (textsFor BodyPurposeTagging annotation) else Nothing
 tagSchemaId annotation = if isTag annotation then listToMaybe (textsFor BodyPurposeClassifying annotation) else Nothing
 
-built :: IO UTCTime -> ResourceId -> Motivation -> Text -> AnnotationTarget -> Maybe Agent -> Maybe AnnotationBodies -> IO Annotation
-built wall resource motivation anchor target generator body = do
+built :: IO UTCTime -> ResourceId -> Motivation -> Text -> AnnotationTarget -> Maybe AnnotationBodies -> IO Annotation
+built wall resource motivation anchor target body = do
   identity <- either (ioError . userError) pure (Id.annotationIdFor resource motivation anchor (toJSON <$> body))
   instant <- wall
   let created = Text.pack (formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%S%3QZ" instant)
   pure
-    (Annotation {annotationContext = AnnotationContextHttpWwwW3OrgNsAnnoJsonld, annotationBody = body, annotationCreated = created, annotationCreator = Nothing, annotationGenerator = (OneOrMoreAgentsAgent <$> generator), annotationId = identity, annotationModified = Nothing, annotationMotivation = motivation, annotationTarget = (AnnotationTargetValueAnnotationTarget target), annotationType = AnnotationTypeAnnotation, annotationWasAttributedTo = Nothing})
+    (Annotation {annotationContext = AnnotationContextHttpWwwW3OrgNsAnnoJsonld, annotationBody = body, annotationCreated = created, annotationCreator = Nothing, annotationGenerator = Nothing, annotationId = identity, annotationInstrument = Nothing, annotationModified = Nothing, annotationMotivation = motivation, annotationTarget = (AnnotationTargetValueAnnotationTarget target), annotationType = AnnotationTypeAnnotation, annotationWasAttributedTo = Nothing})
 
-annotationOfResource :: IO UTCTime -> ResourceId -> Motivation -> Maybe Agent -> Maybe AnnotationBodies -> IO Annotation
-annotationOfResource wall resource motivation generator body =
-  built wall resource motivation "" (AnnotationTarget {annotationTargetSelector = Nothing, annotationTargetSource = resource, annotationTargetType = Nothing}) generator body
+annotationOfResource :: IO UTCTime -> ResourceId -> Motivation -> Maybe AnnotationBodies -> IO Annotation
+annotationOfResource wall resource motivation body =
+  built wall resource motivation "" (AnnotationTarget {annotationTargetSelector = Nothing, annotationTargetSource = resource, annotationTargetType = Nothing}) body
 
 -- | The span a reconciliation found, as 'annotationOfSpan' takes one.
 textSpanOf :: ReconciledSpan -> TextSpan
@@ -158,8 +158,8 @@ textSpanOf (ReconciledSpanContextRecovered found) = TextSpan {textSpanEnd = (rec
 textSpanOf (ReconciledSpanFirstOfMany found) = TextSpan {textSpanEnd = (reconciledSpanFirstOfManyEnd found), textSpanExact = (reconciledSpanFirstOfManyExact found), textSpanPrefix = (reconciledSpanFirstOfManyPrefix found), textSpanStart = (reconciledSpanFirstOfManyStart found), textSpanSuffix = (reconciledSpanFirstOfManySuffix found)}
 textSpanOf (ReconciledSpanFuzzyMatch found) = TextSpan {textSpanEnd = (reconciledSpanFuzzyMatchEnd found), textSpanExact = (reconciledSpanFuzzyMatchExact found), textSpanPrefix = (reconciledSpanFuzzyMatchPrefix found), textSpanStart = (reconciledSpanFuzzyMatchStart found), textSpanSuffix = (reconciledSpanFuzzyMatchSuffix found)}
 
-annotationOfSpan :: IO UTCTime -> Spanned -> TextSpan -> ResourceId -> Motivation -> Agent -> Maybe AnnotationBodies -> IO Annotation
-annotationOfSpan wall content spanValue resource motivation generator body = do
+annotationOfSpan :: IO UTCTime -> Spanned -> TextSpan -> ResourceId -> Motivation -> Maybe AnnotationBodies -> IO Annotation
+annotationOfSpan wall content spanValue resource motivation body = do
   let whole = case content of TextContent value -> value; PdfContent value -> anchoredTextText value
       lengthInPoints = toInteger (Text.length whole)
       valid start end = start >= 0 && end >= start && end <= lengthInPoints
@@ -202,4 +202,4 @@ annotationOfSpan wall content spanValue resource motivation generator body = do
       quote = SelectorTextQuoteSelector (TextQuoteSelector {textQuoteSelectorExact = exact, textQuoteSelectorPrefix = (nonempty (textSpanPrefix spanValue)), textQuoteSelectorSuffix = (nonempty (textSpanSuffix spanValue)), textQuoteSelectorType = TextQuoteSelectorTypeTextQuoteSelector})
       target = AnnotationTarget {annotationTargetSelector = (Just (AnnotationSelectorList (places ++ [quote]))), annotationTargetSource = resource, annotationTargetType = (Just AnnotationTargetTypeSpecificResource)}
       anchor = Text.pack (show start) <> ":" <> Text.pack (show end) <> ":" <> exact
-  built wall resource motivation anchor target (Just generator) body
+  built wall resource motivation anchor target body

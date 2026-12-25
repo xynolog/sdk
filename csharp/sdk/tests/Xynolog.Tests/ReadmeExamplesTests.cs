@@ -126,7 +126,7 @@ public sealed partial class TransportTests
         var endpoint = new HttpEndpoint { Host = "kb.example", Port = 443, Protocol = HttpEndpointProtocol.Https };
         var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }));
         var handling = new TaskCompletionSource<IHeldJob>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var worker = RunWorker.RunAsync(endpoint, service, filters, (job, cancellation) =>
+        var worker = RunWorker.RunAsync(endpoint, service, filters, "gemma3:4b", "ollama", (job, _, cancellation) =>
         {
             handling.TrySetResult(job);
             return Task.Delay(Timeout.InfiniteTimeSpan, cancellation);
@@ -143,6 +143,7 @@ public sealed partial class TransportTests
         Reply(gateway, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
         var (started, startToken) = await gateway.Emits.Reader.ReadAsync(deadline.Token);
         Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
+        Assert.Equal("""[{"name":"gemma3:4b","provider":"ollama"}]""", started.GetProperty("payload").GetProperty("instrument").GetRawText());
         Assert.Equal(renewedToken, startToken);
         Assert.NotEqual(claimKey, await gateway.EmitKeys.Reader.ReadAsync(deadline.Token));
         var held = await handling.Task.WaitAsync(deadline.Token);

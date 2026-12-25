@@ -34,8 +34,8 @@ use xynolog::types::DurabilityEvidence::{
 use xynolog::types::FrameRefusal;
 use xynolog::types::{
     Annotation, ClaimOptions, CommandErrorCode, DurabilityEvidence, Engine, FailureClass,
-    FrameRefusalReason, GenerationJobParams, JobFilter, JobProgress, JobType, MarkJobDone,
-    MarkJobParams, ResourceId, YieldJobResult,
+    FrameRefusalReason, GenerationJobParams, Instrument, JobFilter, JobProgress, JobType,
+    MarkJobDone, MarkJobParams, ResourceId, YieldJobResult,
 };
 use xynolog::types::{
     ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailCommand, JobFailure, JobReached,
@@ -151,6 +151,20 @@ fn annotation(id: &str) -> Annotation {
 
 fn resource(id: &str) -> ResourceId {
     id.parse().expect("a resource id")
+}
+
+/// What a worker states it did something with: the model `name`.
+fn used(name: &str) -> Option<Vec<Instrument>> {
+    Some(vec![Instrument::new(name)])
+}
+
+/// What a yield job reports it made.
+fn made() -> YieldJobResult {
+    serde_json::from_value(json!({
+        "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false,
+        "citations": 2, "citationsDropped": 1,
+    }))
+    .expect("a result")
 }
 
 /// What a worker's stream names: the channels it claims by and those it
@@ -420,7 +434,8 @@ impl World {
             (how == ProbeRefused)
                 .then(|| json!({ "message": "Annotation not found", "code": "not-found" })),
         );
-        job.commit(&resource("res-1"), vec![annotation(id)]).await
+        job.commit(&resource("res-1"), vec![annotation(id)], None)
+            .await
     }
 
     /// Everything said that is not a request: the lifecycle, in order.
@@ -471,7 +486,7 @@ fn found(found: u64, persisted: u64) -> xynolog::types::MarkJobResult {
 async fn finish(job: HeldJob) {
     match job {
         HeldJob::Mark(job) => job
-            .complete(found(0, 0))
+            .complete(found(0, 0), None)
             .await
             .expect("the completion is sent"),
         HeldJob::Yield(_) => panic!("not a mark job"),
@@ -618,7 +633,7 @@ async fn claims_again_as_soon_as_a_job_is_settled_however_it_is_settled() {
     assert_eq!((w.claimed().len(), second.job_id().as_str()), (2, "job-2"));
 
     second
-        .fail("kaboom", JobFailure::default())
+        .fail("kaboom", JobFailure::default(), None)
         .await
         .expect("sent");
     let third = held(&claims).await;
@@ -939,7 +954,7 @@ async fn a_held_job_says_its_whole_lifecycle_itself() {
     let job = held(&claims).await;
     let cursor = json!({ "next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0 });
 
-    job.start().await.expect("sent");
+    job.start(None).await.expect("sent");
     job.progress(JobProgress::new(40.0)).await.expect("sent");
     job.checkpoint(JobCheckpoint {
         unit_cursors: Some(serde_json::from_value(json!({ "Place": cursor })).expect("cursors")),
@@ -947,13 +962,13 @@ async fn a_held_job_says_its_whole_lifecycle_itself() {
     })
     .await
     .expect("sent");
-    job.commit(&resource("res-1"), vec![annotation("ann-1")])
+    job.commit(&resource("res-1"), vec![annotation("ann-1")], None)
         .await
         .expect("established");
     let HeldJob::Mark(job) = job else {
         panic!("the record says mark")
     };
-    job.complete(found(9, 7)).await.expect("sent");
+    job.complete(found(9, 7), None).await.expect("sent");
 
     let identity =
         json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 2 });
@@ -1007,16 +1022,12 @@ async fn a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() {
     let job = held(&claims).await;
     assert_eq!(job.annotation_id().map(|id| id.as_str()), Some("ann-7"));
 
-    job.start().await.expect("sent");
+    job.start(None).await.expect("sent");
     job.progress(JobProgress::new(5.0)).await.expect("sent");
     let HeldJob::Yield(job) = job else {
         panic!("the record says yield")
     };
-    let made: YieldJobResult = serde_json::from_value(
-        json!({ "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false, "citations": 2, "citationsDropped": 1 }),
-    )
-    .expect("a result");
-    job.complete(made).await.expect("sent");
+    job.complete(made(), None).await.expect("sent");
 
     let identity = json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7" });
     let said = w.said();
@@ -1104,6 +1115,101 @@ async fn a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_ha
     finish(job).await;
 }
 
+// WORKER-CONTRACT L9.
+#[tokio::test(start_paused = true)]
+async fn each_call_of_a_held_job_says_the_instrument_it_was_given_and_the_job_keeps_none() {
+    let w = world();
+    let context = gathered(json!({ "kind": "resource", "resource": described("res-1") }));
+    for (id, job_type, params) in [
+        ("job-1", "mark", highlighting()),
+        ("job-2", "mark", highlighting()),
+        ("job-3", "mark", highlighting()),
+        ("job-4", "yield", generation(context)),
+    ] {
+        w.offer(running(id, job_type, json!({}), params));
+    }
+    let claims = w.claims(everything());
+    let on = resource("res-1");
+
+    let job = held(&claims).await;
+    job.start(used("a")).await.expect("sent");
+    job.progress(JobProgress::new(40.0)).await.expect("sent");
+    job.checkpoint(JobCheckpoint::new(vec!["Person".to_owned()]))
+        .await
+        .expect("sent");
+    for (id, instrument) in [
+        ("ann-1", None),
+        ("ann-2", used("b")),
+        ("ann-3", Some(Vec::new())),
+    ] {
+        job.commit(&on, vec![annotation(id)], instrument)
+            .await
+            .expect("established");
+    }
+    finish(job).await;
+
+    let HeldJob::Mark(job) = held(&claims).await else {
+        panic!("the record says mark")
+    };
+    job.start(None).await.expect("sent");
+    job.complete(found(0, 0), used("c")).await.expect("sent");
+
+    let job = held(&claims).await;
+    job.fail("the model timed out", JobFailure::default(), used("d"))
+        .await
+        .expect("sent");
+
+    let HeldJob::Yield(job) = held(&claims).await else {
+        panic!("the record says yield")
+    };
+    job.complete(made(), used("e")).await.expect("sent");
+
+    let said: Vec<(String, Option<Value>)> = w
+        .transport
+        .emitted()
+        .into_iter()
+        .map(|frame| frame.bus_frame)
+        .filter(|sent| sent.channel != "job:claim")
+        .map(|sent| (sent.channel, sent.payload.get("instrument").cloned()))
+        .collect();
+    let model = |name: &str| Some(json!([{ "name": name }]));
+    assert_eq!(
+        said,
+        [
+            ("job:start", model("a")),
+            ("job:report-progress", None),
+            ("job:checkpoint", None),
+            ("mark:commit", None),
+            ("mark:commit", model("b")),
+            ("mark:commit", Some(json!([]))),
+            ("job:complete", None),
+            ("job:start", None),
+            ("job:complete", model("c")),
+            ("job:fail", model("d")),
+            ("job:complete", model("e")),
+        ]
+        .map(|(channel, instrument)| (channel.to_owned(), instrument))
+    );
+}
+
+// WORKER-CONTRACT L9. The failure of a job whose worker stopped, or let go of
+// it, is the SDK's own.
+#[tokio::test(start_paused = true)]
+async fn a_failure_the_sdk_says_of_itself_says_no_instrument() {
+    let stopped = world();
+    let (claims, job) = holding(&stopped).await;
+    job.start(used("a")).await.expect("sent");
+    claims.stop().await;
+    assert_eq!(settle(&stopped, "job:fail").get("instrument"), None);
+
+    let let_go = world();
+    let (_claims, job) = holding(&let_go).await;
+    job.start(used("a")).await.expect("sent");
+    drop(job);
+    turn().await;
+    assert_eq!(settle(&let_go, "job:fail").get("instrument"), None);
+}
+
 #[tokio::test(start_paused = true)]
 async fn job_start_is_a_held_jobs_first_message_said_once() {
     let w = world();
@@ -1112,13 +1218,16 @@ async fn job_start_is_a_held_jobs_first_message_said_once() {
     let claims = w.claims(everything());
 
     let job = held(&claims).await;
-    job.start().await.expect("sent");
-    assert!(job.start().await.is_err(), "said twice");
+    job.start(None).await.expect("sent");
+    assert!(job.start(None).await.is_err(), "said twice");
     finish(job).await;
 
     let late = held(&claims).await;
     late.progress(JobProgress::new(1.0)).await.expect("sent");
-    assert!(late.start().await.is_err(), "said after another message");
+    assert!(
+        late.start(None).await.is_err(),
+        "said after another message"
+    );
     finish(late).await;
     assert_eq!(w.sent("job:start").len(), 1);
 }
@@ -1148,12 +1257,13 @@ async fn a_failure_says_whether_it_will_be_retried_from_the_records_budget_and_i
                 completed_units: Some(vec!["Person".to_owned()]),
                 ..JobFailure::default()
             },
+            None,
         )
         .await
         .expect("sent");
     held(&claims)
         .await
-        .fail("the model timed out", JobFailure::default())
+        .fail("the model timed out", JobFailure::default(), None)
         .await
         .expect("sent");
 
@@ -1187,6 +1297,7 @@ async fn a_failure_says_whether_it_will_be_retried_from_the_records_budget_and_i
             failure_class: Some(FailureClass::Deterministic),
             ..JobFailure::default()
         },
+        None,
     )
     .await
     .expect("sent");
@@ -1300,7 +1411,11 @@ async fn a_worker_that_stops_while_it_holds_a_job_fails_it_first_and_claims_noth
     );
     assert!(claims.next().await.is_none(), "the claiming has ended");
     // The work went on, and learns the job is no longer its to settle.
-    assert!(job.fail("too late", JobFailure::default()).await.is_err());
+    assert!(
+        job.fail("too late", JobFailure::default(), None)
+            .await
+            .is_err()
+    );
     turn().await;
     assert_eq!((w.sent("job:fail").len(), w.claimed().len()), (1, 1));
 }
@@ -1379,7 +1494,11 @@ async fn a_commit_is_a_request_that_cites_the_job_and_is_established_when_the_re
         // A job commits on more than one resource: here, on one that is not
         // its own.
         let elsewhere = resource("res-new");
-        let committing = job.commit(&elsewhere, vec![annotation("ann-1"), annotation("ann-2")]);
+        let committing = job.commit(
+            &elsewhere,
+            vec![annotation("ann-1"), annotation("ann-2")],
+            None,
+        );
         tokio::pin!(committing);
         tokio::select! {
             established = &mut committing => panic!("established before the record acknowledged it: {established:?}"),
@@ -1408,7 +1527,7 @@ async fn a_commit_is_a_request_that_cites_the_job_and_is_established_when_the_re
         "nothing is asked of a commit the record acknowledged"
     );
     assert!(w.said().is_empty(), "a commit is no lifecycle message");
-    job.start()
+    job.start(None)
         .await
         .expect("the start is still the job's first message");
 
@@ -1452,7 +1571,7 @@ async fn a_batch_of_no_annotations_is_no_commit_and_the_job_states_nothing_of_it
     let w = world();
     let (_claims, job) = holding(&w).await;
 
-    job.commit(&resource("res-1"), vec![])
+    job.commit(&resource("res-1"), vec![], None)
         .await
         .expect("nothing to establish");
     assert!(w.requested("mark:commit").is_empty());
@@ -1472,7 +1591,7 @@ async fn a_commit_the_record_refuses_fails_with_the_records_reason_and_nothing_i
     let (_claims, job) = holding(&w).await;
 
     let refused = job
-        .commit(&resource("res-1"), vec![annotation("ann-1")])
+        .commit(&resource("res-1"), vec![annotation("ann-1")], None)
         .await;
 
     assert_eq!(
@@ -1489,7 +1608,7 @@ async fn a_commit_the_record_refuses_fails_with_the_records_reason_and_nothing_i
         "the record has answered"
     );
 
-    job.fail("the record could not append", JobFailure::default())
+    job.fail("the record could not append", JobFailure::default(), None)
         .await
         .expect("sent");
     assert_eq!(
@@ -1507,6 +1626,7 @@ async fn a_commit_nobody_acknowledges_asks_whether_its_last_annotation_is_on_the
     job.commit(
         &resource("res-new"),
         vec![annotation("ann-1"), annotation("ann-2")],
+        used("a"),
     )
     .await
     .expect("established by asking");
@@ -1518,7 +1638,7 @@ async fn a_commit_nobody_acknowledges_asks_whether_its_last_annotation_is_on_the
             .map(|question| Value::Object(question.bus_frame.payload.clone()))
             .collect::<Vec<_>>(),
         [json!({ "resourceId": "res-new", "annotationId": "ann-2" })],
-        "the last, on the resource the batch was for"
+        "the last, on the resource the batch was for, and nothing of what made it"
     );
     assert!(questions[0].bus_frame.correlation_id.is_some());
     assert_eq!(
@@ -1553,7 +1673,7 @@ async fn answered_with_a_refusal_the_commit_fails_as_its_unanswered_request_did_
         let (_claims, job) = holding(&w).await;
 
         let failed = job
-            .commit(&resource("res-1"), vec![annotation("ann-1")])
+            .commit(&resource("res-1"), vec![annotation("ann-1")], None)
             .await;
 
         // The failure of the `mark:commit` request itself, and not one made
@@ -1561,9 +1681,13 @@ async fn answered_with_a_refusal_the_commit_fails_as_its_unanswered_request_did_
         assert_eq!(failed, Err(unacknowledged(QUICK_COMMIT)), "{refusal}");
         assert_eq!(w.requested("browse:annotation-requested").len(), 1);
 
-        job.fail("the commit was not established", JobFailure::default())
-            .await
-            .expect("sent");
+        job.fail(
+            "the commit was not established",
+            JobFailure::default(),
+            None,
+        )
+        .await
+        .expect("sent");
         assert_eq!(
             settle(&w, "job:fail"),
             json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "the commit was not established", "durability": "probe-refused", "willRetry": true }),
@@ -1594,9 +1718,13 @@ async fn not_answered_it_waits_as_long_again_fails_the_same_way_and_says_that_no
         "the acknowledgement's wait, and then the answer's: {waited:?}"
     );
 
-    job.fail("the commit was not established", JobFailure::default())
-        .await
-        .expect("sent");
+    job.fail(
+        "the commit was not established",
+        JobFailure::default(),
+        None,
+    )
+    .await
+    .expect("sent");
     assert_eq!(
         settle(&w, "job:fail")["durability"],
         json!("probe-unreachable")
@@ -1622,7 +1750,7 @@ async fn a_question_that_fails_with_no_reply_or_for_want_of_a_connected_service_
         let (_claims, job) = holding(&w).await;
 
         let failed = job
-            .commit(&resource("res-1"), vec![annotation("ann-1")])
+            .commit(&resource("res-1"), vec![annotation("ann-1")], None)
             .await;
 
         assert_eq!(
@@ -1631,9 +1759,13 @@ async fn a_question_that_fails_with_no_reply_or_for_want_of_a_connected_service_
             "the commit's own failure, never the question's"
         );
         assert_eq!(w.requested("browse:annotation-requested").len(), 1);
-        job.fail("the commit was not established", JobFailure::default())
-            .await
-            .expect("sent");
+        job.fail(
+            "the commit was not established",
+            JobFailure::default(),
+            None,
+        )
+        .await
+        .expect("sent");
         assert_eq!(
             settle(&w, "job:fail")["durability"],
             json!("probe-unreachable")
@@ -1649,7 +1781,7 @@ async fn any_other_failure_of_the_commits_request_is_returned_as_it_is_and_nothi
     let (_claims, job) = holding(&w).await;
 
     let failed = job
-        .commit(&resource("res-1"), vec![annotation("ann-1")])
+        .commit(&resource("res-1"), vec![annotation("ann-1")], None)
         .await
         .expect_err("the commit was not taken");
 
@@ -1664,9 +1796,13 @@ async fn any_other_failure_of_the_commits_request_is_returned_as_it_is_and_nothi
     tokio::time::sleep(3 * QUICK_COMMIT).await;
     assert!(w.requested("browse:annotation-requested").is_empty());
 
-    job.fail("the gateway did not take the commit", JobFailure::default())
-        .await
-        .expect("sent");
+    job.fail(
+        "the gateway did not take the commit",
+        JobFailure::default(),
+        None,
+    )
+    .await
+    .expect("sent");
     assert_eq!(settle(&w, "job:fail").get("durability"), None);
 }
 
@@ -1678,7 +1814,7 @@ async fn a_worker_whose_stream_does_not_name_the_commit_channels_claims_as_any_o
     let (_claims, job) = holding(&w).await;
 
     let failed = job
-        .commit(&resource("res-1"), vec![annotation("ann-1")])
+        .commit(&resource("res-1"), vec![annotation("ann-1")], None)
         .await
         .expect_err("no reply could arrive");
 
@@ -1701,7 +1837,7 @@ async fn a_settled_job_commits_nothing() {
 
     for batch in [vec![annotation("ann-1")], vec![]] {
         let refused = job
-            .commit(&resource("res-1"), batch)
+            .commit(&resource("res-1"), batch, None)
             .await
             .expect_err("the job is settled");
         assert!(
@@ -1782,9 +1918,13 @@ async fn a_failure_says_what_a_commit_that_was_not_established_observed() {
     for (observed, weakest) in NOT_ESTABLISHED {
         let (w, _claims, job) = committed(observed).await;
 
-        job.fail("the commit was not established", JobFailure::default())
-            .await
-            .expect("sent");
+        job.fail(
+            "the commit was not established",
+            JobFailure::default(),
+            None,
+        )
+        .await
+        .expect("sent");
 
         assert_eq!(
             settle(&w, "job:fail")["durability"],
@@ -1799,7 +1939,7 @@ async fn a_failure_for_another_reason_says_nothing_of_commits_that_were_all_esta
     for (observed, _) in ESTABLISHED {
         let (w, _claims, job) = committed(observed).await;
 
-        job.fail("the model timed out", JobFailure::default())
+        job.fail("the model timed out", JobFailure::default(), None)
             .await
             .expect("sent");
 
@@ -1850,8 +1990,8 @@ async fn a_held_job_dropped_unsettled_says_what_a_commit_that_was_not_establishe
 }
 
 // The job states what its commits observed; its holder is given no way to
-// state it for it. A completion takes its result and nothing else, and these
-// are a failure's every member.
+// state it for it. A completion takes its result and its instrument, and
+// these are a failure's every member.
 #[tokio::test(start_paused = true)]
 async fn what_a_jobs_commits_observed_is_the_held_jobs_alone_to_say() {
     let (w, _claims, job) = committed(&[ProbeConfirmed]).await;
@@ -1863,6 +2003,7 @@ async fn what_a_jobs_commits_observed_is_the_held_jobs_alone_to_say() {
             completed_units: None,
             unit_cursors: None,
         },
+        None,
     )
     .await
     .expect("sent");
@@ -1920,7 +2061,7 @@ async fn vitals_say_what_the_worker_heard_holds_and_has_done() {
     w.relay("job:queued", queued("highlighting"));
     held(&claims)
         .await
-        .fail("kaboom", JobFailure::default())
+        .fail("kaboom", JobFailure::default(), None)
         .await
         .expect("sent");
     assert_eq!(claims.vitals().jobs_completed, 1);
@@ -2023,9 +2164,13 @@ async fn a_held_job_that_only_commits_is_stalled_all_the_same() {
 
     for step in 0..10 {
         tokio::time::sleep(Duration::from_millis(100)).await;
-        job.commit(&resource("res-1"), vec![annotation(&format!("ann-{step}"))])
-            .await
-            .expect("established");
+        job.commit(
+            &resource("res-1"),
+            vec![annotation(&format!("ann-{step}"))],
+            None,
+        )
+        .await
+        .expect("established");
     }
     finish(job).await;
     claims.stop().await;
@@ -2103,14 +2248,14 @@ async fn a_claim_is_made_in_no_trace_whatever_span_the_job_before_it_was_settled
     let first = held(&claims).await;
     let (span, own) = (in_the_jobs_span(&first), trace_id(first.trace()));
     first
-        .commit(&resource("res-1"), vec![annotation("ann-1")])
+        .commit(&resource("res-1"), vec![annotation("ann-1")], None)
         .with_context(span.clone())
         .await
         .expect("established");
     finish(first).with_context(span).await;
     let second = held(&claims).await;
     second
-        .fail("kaboom", JobFailure::default())
+        .fail("kaboom", JobFailure::default(), None)
         .with_context(in_span('8'))
         .await
         .expect("the failure is sent");
@@ -2290,9 +2435,9 @@ async fn what_a_job_sends_from_code_in_no_trace_is_sent_in_the_jobs_own() {
     let job = held(&claims).await;
     let own = trace_id(job.trace());
 
-    job.start().await.expect("sent");
+    job.start(None).await.expect("sent");
     job.progress(JobProgress::new(50.0)).await.expect("sent");
-    job.fail("kaboom", JobFailure::default())
+    job.fail("kaboom", JobFailure::default(), None)
         .await
         .expect("sent");
     turn().await;
@@ -2322,7 +2467,7 @@ async fn send_everything_from(code_in: impl FnOnce(&HeldJob) -> Context) -> (Wor
     let own = trace_id(job.trace());
     let context = code_in(&job);
 
-    job.start()
+    job.start(None)
         .with_context(context.clone())
         .await
         .expect("sent");
@@ -2366,7 +2511,7 @@ async fn a_job_failed_or_cancelled_from_code_in_another_trace_is_settled_in_its_
     let failed = held(&claims).await;
     let failed_in = trace_id(failed.trace());
     failed
-        .fail("kaboom", JobFailure::default())
+        .fail("kaboom", JobFailure::default(), None)
         .with_context(in_span('8'))
         .await
         .expect("sent");
@@ -2524,7 +2669,7 @@ async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_
             }
             (Some("start"), _) => {
                 let holding = job.as_ref().expect("a job held");
-                holding.start().await.expect("sent");
+                holding.start(None).await.expect("sent");
             }
             (Some("progress"), _) => {
                 let percentage = with["percentage"].as_f64().expect("a percentage");
@@ -2542,7 +2687,7 @@ async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_
                 };
                 let error = with["error"].as_str().expect("an error");
                 let holding = job.take().expect("a job held");
-                holding.fail(error, failure).await.expect("sent");
+                holding.fail(error, failure, None).await.expect("sent");
             }
             _ => {}
         }
@@ -2652,7 +2797,7 @@ async fn a_held_job_is_described_by_its_params_as_its_verbs_schema_reads_them_as
             ),
         }
         verbs.push(job.job_type());
-        job.fail("the case is read", JobFailure::default())
+        job.fail("the case is read", JobFailure::default(), None)
             .await
             .expect("the failure is sent");
         claims.stop().await;

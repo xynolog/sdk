@@ -16,25 +16,25 @@ newMark :: Bus.Bus -> LocalBus.EventBus -> Delegation.Follower -> MarkNamespace
 newMark = MarkNamespace
 
 annotation :: MarkNamespace -> MarkNamespaceAnnotation
-annotation (MarkNamespace wire _ _) input =
+annotation (MarkNamespace wire _ _) input instrument =
   markCreateOkResponse
-    <$> Bus.request wire MarkCreateRequestOperation (MarkCreateRequest {markCreateRequestRequest = input, markCreateRequestResourceId = (annotationTargetSource (createAnnotationRequestTarget input))}) Nothing
+    <$> Bus.request wire MarkCreateRequestOperation (MarkCreateRequest {markCreateRequestRequest = input, markCreateRequestInstrument = instrument, markCreateRequestResourceId = (annotationTargetSource (createAnnotationRequestTarget input))}) Nothing
 
 delete :: MarkNamespace -> MarkNamespaceDelete
-delete (MarkNamespace wire _ _) resource mark =
-  void (Bus.request wire MarkDeleteOperation (MarkDeleteCommand Nothing mark (Just resource)) Nothing)
+delete (MarkNamespace wire _ _) resource mark instrument =
+  void (Bus.request wire MarkDeleteOperation (MarkDeleteCommand {markDeleteCommandUserId = Nothing, markDeleteCommandInstrument = instrument, markDeleteCommandAnnotationId = mark, markDeleteCommandResourceId = Just resource}) Nothing)
 
 archive :: MarkNamespace -> MarkNamespaceArchive
-archive (MarkNamespace wire _ _) resource =
-  void (Bus.request wire MarkArchiveOperation (MarkArchiveCommand {markArchiveCommandUserId = Nothing, markArchiveCommandKeepFile = Nothing, markArchiveCommandResourceId = resource, markArchiveCommandStorageUri = Nothing}) Nothing)
+archive (MarkNamespace wire _ _) resource instrument =
+  void (Bus.request wire MarkArchiveOperation (MarkArchiveCommand {markArchiveCommandUserId = Nothing, markArchiveCommandInstrument = instrument, markArchiveCommandResourceId = resource}) Nothing)
 
 unarchive :: MarkNamespace -> MarkNamespaceUnarchive
-unarchive (MarkNamespace wire _ _) resource =
-  void (Bus.request wire MarkUnarchiveOperation (MarkUnarchiveCommand Nothing resource Nothing) Nothing)
+unarchive (MarkNamespace wire _ _) resource instrument =
+  void (Bus.request wire MarkUnarchiveOperation (MarkUnarchiveCommand {markUnarchiveCommandUserId = Nothing, markUnarchiveCommandInstrument = instrument, markUnarchiveCommandResourceId = resource}) Nothing)
 
 updateEntityTypes :: MarkNamespace -> MarkNamespaceUpdateEntityTypes
-updateEntityTypes (MarkNamespace wire _ _) resource current updated =
-  void (Bus.request wire MarkUpdateEntityTypesOperation (MarkUpdateEntityTypesCommand {markUpdateEntityTypesCommandUserId = Nothing, markUpdateEntityTypesCommandCurrentEntityTypes = current, markUpdateEntityTypesCommandResourceId = resource, markUpdateEntityTypesCommandUpdatedEntityTypes = updated}) Nothing)
+updateEntityTypes (MarkNamespace wire _ _) resource current updated instrument =
+  void (Bus.request wire MarkUpdateEntityTypesOperation (MarkUpdateEntityTypesCommand {markUpdateEntityTypesCommandUserId = Nothing, markUpdateEntityTypesCommandInstrument = instrument, markUpdateEntityTypesCommandCurrentEntityTypes = current, markUpdateEntityTypesCommandResourceId = resource, markUpdateEntityTypesCommandUpdatedEntityTypes = updated}) Nothing)
 
 delegate :: MarkNamespace -> MarkNamespaceDelegate
 delegate (MarkNamespace _ _ follower) resource params =

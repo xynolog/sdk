@@ -12,7 +12,7 @@ import xynolog.Generated
 public data class WorkerKnowledgeBaseConfigIdentity(
     /** The issuer URL, exactly as tokens carry it in `iss`. */
     public val issuer: String,
-    /** The client the issuer holds the public half of the worker's key on: the worker's account at this knowledge base. It is also what the worker says it is called there (`principal:profile`). */
+    /** The client the issuer holds the public half of the worker's key on: the worker's account at this knowledge base. What the worker is called there is the `name` the issuer puts in that account's token. */
     public val clientId: String,
 ) {
     /** How Java makes a `WorkerKnowledgeBaseConfigIdentity`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

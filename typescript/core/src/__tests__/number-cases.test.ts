@@ -8,9 +8,9 @@
  * does: the rule itself. Each case is read here as the `percentage` of a
  * `job:report-progress` payload, and of the progress it carries, as a client
  * reads what its transport delivers (`asDeclared`), and the payload is
- * written back. Each is read again as a member a `yield:create` payload's
- * generator, an open extension, carries without naming it, and that payload
- * is written back, the member held to the case's text.
+ * written back. Each is read again as a setting of a `yield:create` payload's
+ * instrument, under a name the writer chose, and that payload is written back,
+ * the setting held to the case's text.
  *
  * A NaN or an infinity has no JSON text, and RFC 8785 refuses to write one,
  * where `JSON.stringify` alone writes `null`: `refuseNonFinite` refuses it,
@@ -57,25 +57,25 @@ describe('a number member is written as Number::toString writes it', () => {
   );
 });
 
-/** A `yield:create` payload's text, its generator carrying `number` as a member its type does not name. */
-const carryingText = (number: string): string =>
-  `{"name":"Notes","storageUri":"file://notes.md","contentChecksum":"sha256-0","byteSize":1,"format":"text/markdown","generator":{"@type":"Software","carried":${number}}}`;
+/** A `yield:create` payload's text, with `number` a setting of its instrument. */
+const settingText = (number: string): string =>
+  `{"name":"Notes","storageUri":"file://notes.md","contentChecksum":"sha256-0","byteSize":1,"format":"text/markdown","instrument":[{"name":"gemma3:27b","settings":{"temperature":${number}}}]}`;
 
-describe('a number a payload carries without naming it is written as Number::toString writes it', () => {
+describe("a number under a name of the writer's choosing is written as Number::toString writes it", () => {
   it.each(table.cases)(
     '$why: $read is written $written',
     ({ read, written }) => {
       const payload = asDeclared(
         'yield:create',
-        JSON.parse(carryingText(read)) as EventMap['yield:create'],
+        JSON.parse(settingText(read)) as EventMap['yield:create'],
         {},
       );
       if (payload instanceof Refused)
         throw new Error(
-          `${carryingText(read)} was not read: ${said(payload.refusal)}`,
+          `${settingText(read)} was not read: ${said(payload.refusal)}`,
         );
       expect(JSON.stringify(payload, refuseNonFinite)).toBe(
-        carryingText(written),
+        settingText(written),
       );
     },
   );
@@ -99,17 +99,14 @@ describe('a number with no finite value is refused where it is written', () => {
     );
   });
 
-  it.each(NON_FINITE)("an open payload's number, %s, is refused", (held) => {
+  it.each(NON_FINITE)("an instrument's setting, %s, is refused", (held) => {
     const payload: EventMap['yield:create'] = {
       name: 'Notes',
       storageUri: 'file://notes.md',
       contentChecksum: 'sha256-0',
       byteSize: 1,
       format: ContentFormat('text/markdown'),
-      generator: {
-        '@type': 'Software',
-        parameters: { sampling: [{ temperature: held }] },
-      },
+      instrument: [{ name: 'gemma3:27b', settings: { temperature: held } }],
     };
     expect(() => JSON.stringify(payload, refuseNonFinite)).toThrow(
       new TypeError(

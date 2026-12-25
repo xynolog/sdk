@@ -133,22 +133,20 @@ public final class xynolog/XynologClient : java/lang/AutoCloseable {
 public final class xynolog/annotations/AnnotationsKt {
 	public static final fun annotationExactText (Lxynolog/types/Annotation;)Ljava/lang/String;
 	public static final fun annotationOfResource (Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;)Lxynolog/types/Annotation;
-	public static final fun annotationOfResource (Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/Agent;)Lxynolog/types/Annotation;
-	public static final fun annotationOfResource (Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
+	public static final fun annotationOfResource (Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
 	public static final fun annotationOfResource-Tz_IDJk (Ljava/lang/String;Lxynolog/types/Motivation;)Lxynolog/types/Annotation;
-	public static final fun annotationOfResource-_HOLNf0 (Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
-	public static synthetic fun annotationOfResource-_HOLNf0$default (Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;ILjava/lang/Object;)Lxynolog/types/Annotation;
-	public static final fun annotationOfResource-e71mPsk (Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan (Ljava/lang/String;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/Agent;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan (Ljava/lang/String;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/Agent;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan-6fYgrzQ (Ljava/lang/String;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan-6fYgrzQ (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
-	public static synthetic fun annotationOfSpan-6fYgrzQ$default (Ljava/lang/String;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;ILjava/lang/Object;)Lxynolog/types/Annotation;
-	public static synthetic fun annotationOfSpan-6fYgrzQ$default (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;Lxynolog/types/AnnotationBodies;ILjava/lang/Object;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan-9IMsetE (Ljava/lang/String;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;)Lxynolog/types/Annotation;
-	public static final fun annotationOfSpan-9IMsetE (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/Agent;)Lxynolog/types/Annotation;
+	public static final fun annotationOfResource-e71mPsk (Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
+	public static synthetic fun annotationOfResource-e71mPsk$default (Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;ILjava/lang/Object;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan (Ljava/lang/String;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan (Ljava/lang/String;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Lxynolog/identifiers/ResourceId;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan-9IMsetE (Ljava/lang/String;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan-9IMsetE (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;)Lxynolog/types/Annotation;
+	public static synthetic fun annotationOfSpan-9IMsetE$default (Ljava/lang/String;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;ILjava/lang/Object;)Lxynolog/types/Annotation;
+	public static synthetic fun annotationOfSpan-9IMsetE$default (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;Lxynolog/types/AnnotationBodies;ILjava/lang/Object;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan-JPAS4FE (Ljava/lang/String;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;)Lxynolog/types/Annotation;
+	public static final fun annotationOfSpan-JPAS4FE (Lxynolog/types/AnchoredText;Lxynolog/types/TextSpan;Ljava/lang/String;Lxynolog/types/Motivation;)Lxynolog/types/Annotation;
 	public static final fun bodySource (Lxynolog/types/AnnotationBodies;)Ljava/lang/String;
 	public static final fun commentText (Lxynolog/types/Annotation;)Ljava/lang/String;
 	public static final fun entityTypes (Lxynolog/types/Annotation;)Ljava/util/List;
@@ -744,12 +742,15 @@ public abstract class xynolog/jobs/HeldJob : xynolog/jobs/HeldJobRecordMembers, 
 	public final fun checkpoint (Lxynolog/types/JobCheckpoint;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun checkpointFuture (Lxynolog/types/JobCheckpoint;)Ljava/util/concurrent/CompletableFuture;
 	public fun close ()V
-	public final fun commit-e71mPsk (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun commitFuture (Lxynolog/identifiers/ResourceId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
-	public final fun commitFuture-Tz_IDJk (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
-	public final fun fail (Ljava/lang/String;Lxynolog/types/JobFailure;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun fail$default (Lxynolog/jobs/HeldJob;Ljava/lang/String;Lxynolog/types/JobFailure;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun failFuture (Ljava/lang/String;Lxynolog/types/JobFailure;)Ljava/util/concurrent/CompletableFuture;
+	public final fun commit-_HOLNf0 (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun commit-_HOLNf0$default (Lxynolog/jobs/HeldJob;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun commitFuture (Lxynolog/identifiers/ResourceId;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public final fun commitFuture-e71mPsk (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun commitFuture-e71mPsk$default (Lxynolog/jobs/HeldJob;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public final fun fail (Ljava/lang/String;Lxynolog/types/JobFailure;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fail$default (Lxynolog/jobs/HeldJob;Ljava/lang/String;Lxynolog/types/JobFailure;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun failFuture (Ljava/lang/String;Lxynolog/types/JobFailure;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun failFuture$default (Lxynolog/jobs/HeldJob;Ljava/lang/String;Lxynolog/types/JobFailure;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public final fun getAnnotationId ()Lxynolog/identifiers/AnnotationId;
 	public final fun getAnnotationId-9QHvHjw ()Ljava/lang/String;
 	public final fun getAttempt ()J
@@ -758,8 +759,10 @@ public abstract class xynolog/jobs/HeldJob : xynolog/jobs/HeldJobRecordMembers, 
 	public final fun getTrace ()Lxynolog/types/TraceCarrier;
 	public final fun progress (Lxynolog/types/JobProgress;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun progressFuture (Lxynolog/types/JobProgress;)Ljava/util/concurrent/CompletableFuture;
-	public final fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun startFuture ()Ljava/util/concurrent/CompletableFuture;
+	public final fun start (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun start$default (Lxynolog/jobs/HeldJob;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun startFuture (Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun startFuture$default (Lxynolog/jobs/HeldJob;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract class xynolog/jobs/HeldJobRecordMembers {
@@ -777,14 +780,18 @@ public abstract class xynolog/jobs/HeldJobRecordMembers {
 }
 
 public final class xynolog/jobs/HeldMarkJob : xynolog/jobs/HeldJob {
-	public final fun complete (Lxynolog/types/MarkJobResult;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun completeFuture (Lxynolog/types/MarkJobResult;)Ljava/util/concurrent/CompletableFuture;
+	public final fun complete (Lxynolog/types/MarkJobResult;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun complete$default (Lxynolog/jobs/HeldMarkJob;Lxynolog/types/MarkJobResult;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun completeFuture (Lxynolog/types/MarkJobResult;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun completeFuture$default (Lxynolog/jobs/HeldMarkJob;Lxynolog/types/MarkJobResult;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public final fun getDescription ()Lxynolog/types/MarkJobParams;
 }
 
 public final class xynolog/jobs/HeldYieldJob : xynolog/jobs/HeldJob {
-	public final fun complete (Lxynolog/types/YieldJobResult;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun completeFuture (Lxynolog/types/YieldJobResult;)Ljava/util/concurrent/CompletableFuture;
+	public final fun complete (Lxynolog/types/YieldJobResult;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun complete$default (Lxynolog/jobs/HeldYieldJob;Lxynolog/types/YieldJobResult;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun completeFuture (Lxynolog/types/YieldJobResult;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun completeFuture$default (Lxynolog/jobs/HeldYieldJob;Lxynolog/types/YieldJobResult;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public final fun getDescription ()Lxynolog/types/GenerationJobParams;
 }
 
@@ -868,16 +875,23 @@ public final class xynolog/namespaces/BeckonNamespaceImpl : xynolog/namespaces/B
 }
 
 public abstract interface class xynolog/namespaces/BindNamespace {
-	public abstract fun body-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun bodyFuture-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun body-2lGsauY (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun body-2lGsauY$default (Lxynolog/namespaces/BindNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun bodyFuture-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun bodyFuture-cMjPUdA$default (Lxynolog/namespaces/BindNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun initiate (Lxynolog/types/BindInitiateCommand;)V
 	public abstract fun reportBodyError (Lxynolog/types/ResourceErrorEvent;)V
 }
 
+public final class xynolog/namespaces/BindNamespace$DefaultImpls {
+	public static synthetic fun body-2lGsauY$default (Lxynolog/namespaces/BindNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun bodyFuture-cMjPUdA$default (Lxynolog/namespaces/BindNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+}
+
 public final class xynolog/namespaces/BindNamespaceImpl : xynolog/namespaces/BindNamespace {
-	public fun body-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun bodyFuture (Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
-	public fun bodyFuture-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun body-2lGsauY (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun bodyFuture (Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun bodyFuture-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public fun initiate (Lxynolog/types/BindInitiateCommand;)V
 	public fun reportBodyError (Lxynolog/types/ResourceErrorEvent;)V
 }
@@ -980,21 +994,36 @@ public final class xynolog/namespaces/BrowseNamespaceImpl : xynolog/namespaces/B
 }
 
 public abstract interface class xynolog/namespaces/FrameNamespace {
-	public abstract fun addEntityType (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun addEntityTypeFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun addEntityTypes (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun addEntityTypesFuture (Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun addTagSchema (Lxynolog/types/TagSchema;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun addTagSchemaFuture (Lxynolog/types/TagSchema;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun addEntityType (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addEntityType$default (Lxynolog/namespaces/FrameNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun addEntityTypeFuture (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun addEntityTypeFuture$default (Lxynolog/namespaces/FrameNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun addEntityTypes (Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addEntityTypes$default (Lxynolog/namespaces/FrameNamespace;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun addEntityTypesFuture (Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun addEntityTypesFuture$default (Lxynolog/namespaces/FrameNamespace;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun addTagSchema (Lxynolog/types/TagSchema;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addTagSchema$default (Lxynolog/namespaces/FrameNamespace;Lxynolog/types/TagSchema;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun addTagSchemaFuture (Lxynolog/types/TagSchema;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun addTagSchemaFuture$default (Lxynolog/namespaces/FrameNamespace;Lxynolog/types/TagSchema;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+}
+
+public final class xynolog/namespaces/FrameNamespace$DefaultImpls {
+	public static synthetic fun addEntityType$default (Lxynolog/namespaces/FrameNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun addEntityTypeFuture$default (Lxynolog/namespaces/FrameNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun addEntityTypes$default (Lxynolog/namespaces/FrameNamespace;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun addEntityTypesFuture$default (Lxynolog/namespaces/FrameNamespace;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun addTagSchema$default (Lxynolog/namespaces/FrameNamespace;Lxynolog/types/TagSchema;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun addTagSchemaFuture$default (Lxynolog/namespaces/FrameNamespace;Lxynolog/types/TagSchema;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/namespaces/FrameNamespaceImpl : xynolog/namespaces/FrameNamespace {
-	public fun addEntityType (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun addEntityTypeFuture (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun addEntityTypes (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun addEntityTypesFuture (Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
-	public fun addTagSchema (Lxynolog/types/TagSchema;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun addTagSchemaFuture (Lxynolog/types/TagSchema;)Ljava/util/concurrent/CompletableFuture;
+	public fun addEntityType (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun addEntityTypeFuture (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun addEntityTypes (Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun addEntityTypesFuture (Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun addTagSchema (Lxynolog/types/TagSchema;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun addTagSchemaFuture (Lxynolog/types/TagSchema;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract interface class xynolog/namespaces/GatherNamespace {
@@ -1070,43 +1099,66 @@ public final class xynolog/namespaces/JobNamespaceImpl : xynolog/namespaces/JobN
 }
 
 public abstract interface class xynolog/namespaces/MarkNamespace {
-	public abstract fun annotation (Lxynolog/types/CreateAnnotationRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun annotationFuture (Lxynolog/types/CreateAnnotationRequest;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun archive-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun archiveFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun annotation (Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun annotation$default (Lxynolog/namespaces/MarkNamespace;Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun annotationFuture (Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun annotationFuture$default (Lxynolog/namespaces/MarkNamespace;Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun archive-e71mPsk (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun archive-e71mPsk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun archiveFuture-Tz_IDJk (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun archiveFuture-Tz_IDJk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun delegate-Tz_IDJk (Ljava/lang/String;Lxynolog/types/MarkJobParams;)Lxynolog/Delegation;
-	public abstract fun delete-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun deleteFuture-e8b9Keo (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun delete-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun delete-cMjPUdA$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun deleteFuture-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun deleteFuture-1QMA0MI$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun reportDeleteError (Lxynolog/types/ResourceErrorEvent;)V
 	public abstract fun request-e71mPsk (Ljava/lang/String;Lxynolog/types/AnnotationSelector;Lxynolog/types/Motivation;)V
 	public abstract fun submit (Lxynolog/types/MarkSubmitEvent;)V
-	public abstract fun unarchive-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun unarchiveFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun updateEntityTypes-_HOLNf0 (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun updateEntityTypesFuture-e71mPsk (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun unarchive-e71mPsk (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun unarchive-e71mPsk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun unarchiveFuture-Tz_IDJk (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun unarchiveFuture-Tz_IDJk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public abstract fun updateEntityTypes-1OSvbmY (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun updateEntityTypes-1OSvbmY$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun updateEntityTypesFuture-_HOLNf0 (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun updateEntityTypesFuture-_HOLNf0$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+}
+
+public final class xynolog/namespaces/MarkNamespace$DefaultImpls {
+	public static synthetic fun annotation$default (Lxynolog/namespaces/MarkNamespace;Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun annotationFuture$default (Lxynolog/namespaces/MarkNamespace;Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun archive-e71mPsk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun archiveFuture-Tz_IDJk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun delete-cMjPUdA$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun deleteFuture-1QMA0MI$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun unarchive-e71mPsk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun unarchiveFuture-Tz_IDJk$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun updateEntityTypes-1OSvbmY$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun updateEntityTypesFuture-_HOLNf0$default (Lxynolog/namespaces/MarkNamespace;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class xynolog/namespaces/MarkNamespaceImpl : xynolog/namespaces/MarkNamespace {
-	public fun annotation (Lxynolog/types/CreateAnnotationRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun annotationFuture (Lxynolog/types/CreateAnnotationRequest;)Ljava/util/concurrent/CompletableFuture;
-	public fun archive-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun archiveFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun archiveFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun annotation (Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun annotationFuture (Lxynolog/types/CreateAnnotationRequest;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun archive-e71mPsk (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun archiveFuture (Lxynolog/identifiers/ResourceId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun archiveFuture-Tz_IDJk (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public fun delegate (Lxynolog/identifiers/ResourceId;Lxynolog/types/MarkJobParams;)Lxynolog/Delegation;
 	public fun delegate-Tz_IDJk (Ljava/lang/String;Lxynolog/types/MarkJobParams;)Lxynolog/Delegation;
-	public fun delete-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun deleteFuture (Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;)Ljava/util/concurrent/CompletableFuture;
-	public fun deleteFuture-e8b9Keo (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public fun delete-cMjPUdA (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun deleteFuture (Lxynolog/identifiers/ResourceId;Lxynolog/identifiers/AnnotationId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun deleteFuture-1QMA0MI (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 	public fun reportDeleteError (Lxynolog/types/ResourceErrorEvent;)V
 	public fun request (Lxynolog/identifiers/ResourceId;Lxynolog/types/AnnotationSelector;Lxynolog/types/Motivation;)V
 	public fun request-e71mPsk (Ljava/lang/String;Lxynolog/types/AnnotationSelector;Lxynolog/types/Motivation;)V
 	public fun submit (Lxynolog/types/MarkSubmitEvent;)V
-	public fun unarchive-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun unarchiveFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
-	public fun unarchiveFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public fun updateEntityTypes-_HOLNf0 (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun updateEntityTypesFuture (Lxynolog/identifiers/ResourceId;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
-	public fun updateEntityTypesFuture-e71mPsk (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun unarchive-e71mPsk (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun unarchiveFuture (Lxynolog/identifiers/ResourceId;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun unarchiveFuture-Tz_IDJk (Ljava/lang/String;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun updateEntityTypes-1OSvbmY (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun updateEntityTypesFuture (Lxynolog/identifiers/ResourceId;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
+	public fun updateEntityTypesFuture-_HOLNf0 (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public abstract interface class xynolog/namespaces/MatchNamespace {

@@ -64,6 +64,26 @@ the coming release's, and gathers its changes as they land.
   file added to a resource, such as
   `archivist_messages_http_representation_place_taken`, and for its refusal of
   new content sent to another place than the display's (protocol#277).
+- `xynolog.types.Instrument` (protocol#279): one thing an act was done with,
+  such as a model, a text extractor, an application or a pen. It has a `name`,
+  and may have a `provider`, a `version` and `settings`: numbers, texts, and
+  true or false, under names of the writer's choosing. It is the caller's own
+  word, which the knowledge base records beside who acted, and never checks. An
+  `Annotation`, a `ResourceDescriptor` and a `Representation` have the
+  `instrument` of the act that made them, and a `StoredEventResponse` its own.
+- The calls that record something take an `instrument`, last and optional:
+  `client.frame.add_entity_type`, `add_entity_types` and `add_tag_schema`;
+  `client.mark.annotation`, `delete`, `archive`, `unarchive` and
+  `update_entity_types`; `client.bind.body`; and a held job's `start`,
+  `commit`, `complete` and `fail`. An upload states one as `PutBinaryRequest`'s
+  `instrument`, each further file its own as `PutRepresentationRequest`'s, and
+  a clone as `CreateFromTokenOptions`'. Each call says its own, and none is
+  kept for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and `upload` take an `instrument`, and so
+  does each of their `representations`. The worker conformance driver's
+  `start`, `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `xynolog.protocol_data.BusRegistryTable` gains `instrument`.
 
 ### Changed
 
@@ -129,6 +149,35 @@ the coming release's, and gathers its changes as they land.
 - An upload of a file whose `format` holds a line break fails with a
   `TransportError` coded `error` before it begins. The rest of the format was
   sent as a header of the file's part.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `annotation_of_span` and `annotation_of_resource` take no
+  `generator`, and `PutBinaryRequest` and `YieldCreateCommand` have none. An
+  annotation that states a `creator`, a `generator`, a `was_attributed_to` or
+  an `instrument` of its own is refused. What a generator's `provider`, `model`
+  and `parameters` said, an `Instrument` says in its `provider`, `name` and
+  `settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `AgentSoftware` has no `provider`, `model` or `parameters`, and `AgentPerson`
+  no `nickname`, `email`, `email_sha1` or `homepage`. `AgentOrganization` is
+  gone. An agent's `id` is required. The `generator` of an `Annotation`, a
+  `ResourceDescriptor` and a `ResourceCreatedPayload` is one agent, never a
+  list, and a `ResourceClonedPayload` has one; both payloads always state
+  `generator`, `creator` and `was_attributed_to`. This SDK refuses an agent
+  that has any other member, as a log written by an earlier release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: `xynolog.channels.CHANNEL_SCHEMAS` names no schema for them,
+  and the gateway refuses an emit of one. A worker's account needs the role
+  `xynolog-worker` alone.
+- Of the refusals in `xynolog.service_texts`,
+  `archivist_messages_refusals_annotation_with_provenance` takes the place of
+  `archivist_messages_refusals_annotation_with_creator`,
+  `archivist_messages_refusals_executor_not_software`,
+  `archivist_messages_refusals_generator_not_executor`,
+  `archivist_messages_refusals_multi_agent_annotation` and
+  `archivist_messages_refusals_multi_agent_create`.
 
 ## 0.8.4
 

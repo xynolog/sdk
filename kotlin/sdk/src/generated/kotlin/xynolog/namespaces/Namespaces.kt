@@ -38,6 +38,7 @@ import xynolog.types.GetAnnotationHistoryResponse
 import xynolog.types.GetReferencedByResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
+import xynolog.types.Instrument
 import xynolog.types.Job
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobConclusion
@@ -77,20 +78,20 @@ import java.util.function.Consumer
 
 /** The knowledge base's vocabulary: what kinds of things exist. */
 public interface FrameNamespace {
-    public suspend fun addEntityType(type: String)
+    public suspend fun addEntityType(type: String, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `addEntityType`, for Java. */
-    public fun addEntityTypeFuture(type: String): CompletableFuture<Unit>
+    public fun addEntityTypeFuture(type: String, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
-    public suspend fun addEntityTypes(types: kotlin.collections.List<String>)
+    public suspend fun addEntityTypes(types: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `addEntityTypes`, for Java. */
-    public fun addEntityTypesFuture(types: kotlin.collections.List<String>): CompletableFuture<Unit>
+    public fun addEntityTypesFuture(types: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
-    public suspend fun addTagSchema(schema: TagSchema)
+    public suspend fun addTagSchema(schema: TagSchema, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `addTagSchema`, for Java. */
-    public fun addTagSchemaFuture(schema: TagSchema): CompletableFuture<Unit>
+    public fun addTagSchemaFuture(schema: TagSchema, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 }
 
 /** Reads: live queries, one-shot reads, and this viewer's own signals. */
@@ -165,30 +166,30 @@ public interface BrowseNamespace {
 
 /** Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job. */
 public interface MarkNamespace {
-    public suspend fun annotation(input: CreateAnnotationRequest): MarkCreateOkResponse
+    public suspend fun annotation(input: CreateAnnotationRequest, instrument: kotlin.collections.List<Instrument>? = null): MarkCreateOkResponse
 
     /** `annotation`, for Java. */
-    public fun annotationFuture(input: CreateAnnotationRequest): CompletableFuture<MarkCreateOkResponse>
+    public fun annotationFuture(input: CreateAnnotationRequest, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<MarkCreateOkResponse>
 
-    public suspend fun delete(resourceId: ResourceId, annotationId: AnnotationId)
+    public suspend fun delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `delete`, for Java. */
-    public fun deleteFuture(resourceId: ResourceId, annotationId: AnnotationId): CompletableFuture<Unit>
+    public fun deleteFuture(resourceId: ResourceId, annotationId: AnnotationId, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
-    public suspend fun archive(resourceId: ResourceId)
+    public suspend fun archive(resourceId: ResourceId, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `archive`, for Java. */
-    public fun archiveFuture(resourceId: ResourceId): CompletableFuture<Unit>
+    public fun archiveFuture(resourceId: ResourceId, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
-    public suspend fun unarchive(resourceId: ResourceId)
+    public suspend fun unarchive(resourceId: ResourceId, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `unarchive`, for Java. */
-    public fun unarchiveFuture(resourceId: ResourceId): CompletableFuture<Unit>
+    public fun unarchiveFuture(resourceId: ResourceId, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
-    public suspend fun updateEntityTypes(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>)
+    public suspend fun updateEntityTypes(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `updateEntityTypes`, for Java. */
-    public fun updateEntityTypesFuture(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>): CompletableFuture<Unit>
+    public fun updateEntityTypesFuture(resourceId: ResourceId, current: kotlin.collections.List<String>, updated: kotlin.collections.List<String>, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
     public fun delegate(resourceId: ResourceId, params: MarkJobParams): Delegation<MarkJobCompleteCommand>
 
@@ -201,10 +202,10 @@ public interface MarkNamespace {
 
 /** Linking a reference to what it refers to. */
 public interface BindNamespace {
-    public suspend fun body(resourceId: ResourceId, annotationId: AnnotationId, operations: kotlin.collections.List<BindBodyOperation>)
+    public suspend fun body(resourceId: ResourceId, annotationId: AnnotationId, operations: kotlin.collections.List<BindBodyOperation>, instrument: kotlin.collections.List<Instrument>? = null)
 
     /** `body`, for Java. */
-    public fun bodyFuture(resourceId: ResourceId, annotationId: AnnotationId, operations: kotlin.collections.List<BindBodyOperation>): CompletableFuture<Unit>
+    public fun bodyFuture(resourceId: ResourceId, annotationId: AnnotationId, operations: kotlin.collections.List<BindBodyOperation>, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
     public fun initiate(input: BindInitiateCommand): Unit
 

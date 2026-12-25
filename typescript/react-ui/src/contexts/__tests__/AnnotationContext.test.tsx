@@ -209,7 +209,11 @@ describe('AnnotationContext', () => {
             id: `custom-${params.motivation}` as AnnotationId,
             type: 'Annotation',
             motivation: params.motivation,
-            creator: { '@type': 'Person', name: 'user@example.com' },
+            creator: {
+              '@type': 'Person',
+              '@id': 'did:web:example.com:users:user%40example.com',
+              name: 'user@example.com',
+            },
             created: '2024-01-01T10:00:00Z',
             target: {
               source: params.rUri,

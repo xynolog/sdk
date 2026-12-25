@@ -20,37 +20,40 @@ internal sealed class MarkNamespace : IMarkNamespace
     }
 
     /// <summary>Creates the annotation on the resource its target names.</summary>
-    public async Task<MarkCreateOkResponse> AnnotationAsync(CreateAnnotationRequest input, CancellationToken cancellation = default) =>
+    public async Task<MarkCreateOkResponse> AnnotationAsync(CreateAnnotationRequest input, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.MarkCreateRequest, new MarkCreateRequest
         {
             Request = input,
             ResourceId = input.Target.Source,
+            Instrument = instrument,
         }, cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
     /// <summary>Deletes the annotation from the resource.</summary>
-    public Task DeleteAsync(ResourceId resourceId, AnnotationId annotationId, CancellationToken cancellation = default) =>
+    public Task DeleteAsync(ResourceId resourceId, AnnotationId annotationId, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
         wire.RequestAsync(BusOperations.MarkDelete, new MarkDeleteCommand
         {
             ResourceId = resourceId,
             AnnotationId = annotationId,
+            Instrument = instrument,
         }, cancellation: cancellation);
 
     /// <summary>Archives the resource.</summary>
-    public Task ArchiveAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
-        wire.RequestAsync(BusOperations.MarkArchive, new MarkArchiveCommand { ResourceId = resourceId }, cancellation: cancellation);
+    public Task ArchiveAsync(ResourceId resourceId, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
+        wire.RequestAsync(BusOperations.MarkArchive, new MarkArchiveCommand { ResourceId = resourceId, Instrument = instrument }, cancellation: cancellation);
 
     /// <summary>Brings the resource back from the archive.</summary>
-    public Task UnarchiveAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
-        wire.RequestAsync(BusOperations.MarkUnarchive, new MarkUnarchiveCommand { ResourceId = resourceId }, cancellation: cancellation);
+    public Task UnarchiveAsync(ResourceId resourceId, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
+        wire.RequestAsync(BusOperations.MarkUnarchive, new MarkUnarchiveCommand { ResourceId = resourceId, Instrument = instrument }, cancellation: cancellation);
 
     /// <summary>Replaces the resource's entity types with the updated list, naming the current list it replaces.</summary>
     public Task UpdateEntityTypesAsync(ResourceId resourceId, IReadOnlyList<string> current, IReadOnlyList<string> updated,
-        CancellationToken cancellation = default) =>
+        IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
         wire.RequestAsync(BusOperations.MarkUpdateEntityTypes, new MarkUpdateEntityTypesCommand
         {
             ResourceId = resourceId,
             CurrentEntityTypes = current,
             UpdatedEntityTypes = updated,
+            Instrument = instrument,
         }, cancellation: cancellation);
 
     /// <summary>Follows the job that annotates a resource.</summary>

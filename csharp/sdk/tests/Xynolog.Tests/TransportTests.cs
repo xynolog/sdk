@@ -99,29 +99,31 @@ public sealed partial class TransportTests
     public async Task BindingBodyAwaitsTheSharedOperationReply()
     {
         var row = SurfaceStated("bind", "body");
-        var example = Assert.Single(row.Cases);
-        var args = example.Args;
         var expected = SurfaceRequest(row);
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var pending = client.Bind.BodyAsync(args.GetProperty("resourceId").Deserialize<ResourceId>(),
-            args.GetProperty("annotationId").Deserialize<AnnotationId>(),
-            args.GetProperty("operations").Deserialize<BindBodyOperation[]>() ?? throw new InvalidOperationException("No operations"),
-            deadline.Token);
-        var sent = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.False(pending.IsCompleted);
-        Assert.Equal(expected, sent.Body.GetProperty("channel").GetString());
-        Assert.True(JsonElement.DeepEquals(example.Sends, sent.Body.GetProperty("payload")));
-        var frame = JsonSerializer.Serialize(new
+        foreach (var example in row.Cases)
         {
-            channel = BusOperations.BindUpdateBody.Result.Name,
-            correlationId = sent.Body.GetProperty("correlationId").GetString(),
-            payload = new { },
-        });
-        server.Stream.Push("event: bus-event\ndata: " + frame + "\n\n");
-        await pending.WaitAsync(deadline.Token);
+            var args = example.Args;
+            var pending = client.Bind.BodyAsync(args.GetProperty("resourceId").Deserialize<ResourceId>(),
+                args.GetProperty("annotationId").Deserialize<AnnotationId>(),
+                args.GetProperty("operations").Deserialize<BindBodyOperation[]>() ?? throw new InvalidOperationException("No operations"),
+                SurfaceInstrument(args), deadline.Token);
+            var sent = await server.Emits.Reader.ReadAsync(deadline.Token);
+            Assert.False(pending.IsCompleted);
+            Assert.Equal(expected, sent.Body.GetProperty("channel").GetString());
+            Assert.True(JsonElement.DeepEquals(example.Sends, sent.Body.GetProperty("payload")));
+            var frame = JsonSerializer.Serialize(new
+            {
+                channel = BusOperations.BindUpdateBody.Result.Name,
+                correlationId = sent.Body.GetProperty("correlationId").GetString(),
+                payload = new { },
+            });
+            server.Stream.Push("event: bus-event\ndata: " + frame + "\n\n");
+            await pending.WaitAsync(deadline.Token);
+        }
     }
 
     [Fact]
@@ -423,25 +425,15 @@ public sealed partial class TransportTests
     public async Task ClientFrameMethodsFollowTheirSurfaceCases(string method)
     {
         var row = SurfaceStated("frame", method);
-        var example = Assert.Single(row.Cases);
-        var args = example.Args;
         var channel = SurfaceRequest(row);
 
         using var server = new Handler();
         using var http = new HttpClient(server);
         using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "credential", http);
         await OpenAsync(client.Transport);
-
-        var call = method switch
-        {
-            "addEntityType" => client.Frame.AddEntityTypeAsync(args.GetProperty("type").Deserialize<string>() ?? throw new InvalidOperationException("Missing type")),
-            "addEntityTypes" => client.Frame.AddEntityTypesAsync(args.GetProperty("types").Deserialize<string[]>() ?? throw new InvalidOperationException("Missing types")),
-            "addTagSchema" => client.Frame.AddTagSchemaAsync(args.GetProperty("schema").Deserialize<TagSchema>() ?? throw new InvalidOperationException("Missing schema")),
-            _ => throw new InvalidOperationException("Unknown frame method: " + method),
-        };
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        async Task ObserveAndAnswerAsync(string expectedChannel, JsonElement expectedPayload)
+        async Task ObserveAndAnswerAsync(Task call, string expectedChannel, JsonElement expectedPayload)
         {
             var sent = await server.Emits.Reader.ReadAsync(deadline.Token);
             Assert.Equal("credential", sent.Token);
@@ -459,19 +451,31 @@ public sealed partial class TransportTests
             server.Stream.Push("event: bus-event\ndata: " + frame + "\n\n");
         }
 
-        await ObserveAndAnswerAsync(channel, example.Sends);
-        foreach (var next in example.Then ?? [])
+        foreach (var example in row.Cases)
         {
-            var followUp = next switch
+            var args = example.Args;
+            var instrument = SurfaceInstrument(args);
+            var call = method switch
             {
-                ClientSurfaceThenItem.Request request => request.Value,
-                ClientSurfaceThenItem.Content content => throw new InvalidOperationException("frame." + method + " follows up on the content route " + content.Value.Content),
+                "addEntityType" => client.Frame.AddEntityTypeAsync(args.GetProperty("type").Deserialize<string>() ?? throw new InvalidOperationException("Missing type"), instrument),
+                "addEntityTypes" => client.Frame.AddEntityTypesAsync(args.GetProperty("types").Deserialize<string[]>() ?? throw new InvalidOperationException("Missing types"), instrument),
+                "addTagSchema" => client.Frame.AddTagSchemaAsync(args.GetProperty("schema").Deserialize<TagSchema>() ?? throw new InvalidOperationException("Missing schema"), instrument),
+                _ => throw new InvalidOperationException("Unknown frame method: " + method),
             };
-            await ObserveAndAnswerAsync(followUp.Request, followUp.Sends);
+            await ObserveAndAnswerAsync(call, channel, example.Sends);
+            foreach (var next in example.Then ?? [])
+            {
+                var followUp = next switch
+                {
+                    ClientSurfaceThenItem.Request request => request.Value,
+                    ClientSurfaceThenItem.Content content => throw new InvalidOperationException("frame." + method + " follows up on the content route " + content.Value.Content),
+                };
+                await ObserveAndAnswerAsync(call, followUp.Request, followUp.Sends);
+            }
+            await call.WaitAsync(deadline.Token);
+            Assert.False(server.Emits.Reader.TryPeek(out _));
         }
 
-        await call.WaitAsync(deadline.Token);
-        Assert.False(server.Emits.Reader.TryPeek(out _));
         client.Dispose();
         Assert.Equal(ConnectionState.Closed, client.State);
         using var response = await http.GetAsync("http://unit.test/caller-owned");
@@ -529,6 +533,11 @@ public sealed partial class TransportTests
     /// states it.</summary>
     private static ClientSurfaceMethodsItem SurfaceStated(string space, string method) =>
         ProtocolData.ClientSurface(ProtocolTree.Root).Namespaces.Single(row => row.Namespace == space).Methods.Single(row => row.Method == method);
+
+    /// <summary>The instrument a case of the surface gives its method, among <paramref name="args"/>, where it gives
+    /// one.</summary>
+    private static Instrument[]? SurfaceInstrument(JsonElement args) =>
+        args.TryGetProperty("instrument", out var stated) ? Required<Instrument[]>(stated) : null;
 
     /// <summary>The channel a method of the surface requests on.</summary>
     private static string SurfaceRequest(ClientSurfaceMethodsItem row) => row.Via switch
@@ -1573,6 +1582,7 @@ public sealed partial class TransportTests
             Rel = AddedRepresentationRole.Source,
             StorageUri = "file://a.drawing",
             Language = "es",
+            Instrument = [new Instrument { Name = "Apple Pencil" }],
         };
         var every = new PutBinaryRequest
         {
@@ -1587,13 +1597,23 @@ public sealed partial class TransportTests
             SourceResourceId = ResourceId.Parse("r1"),
             GenerationPrompt = "Write it.",
             OriginatedFrom = new ResourceOrigin { Address = "https://example.org/a.txt", Learned = OriginLearned.Read },
-            Generator = new OneOrMoreAgents.List([]),
+            Instrument =
+            [
+                new Instrument
+                {
+                    Name = "gemma3:27b",
+                    Provider = "ollama",
+                    Settings = new Dictionary<string, InstrumentSettingsValue> { ["temperature"] = new InstrumentSettingsValue.Number(0.2) },
+                },
+                new Instrument { Name = "notes-app", Version = "3.1" },
+            ],
             JobId = JobId.Parse("j1"),
             IsDraft = true,
             CloneToken = "t1",
             ArchiveOriginal = false,
         };
-        const string described = "{\"format\":\"application/vnd.apple.drawing\",\"rel\":\"source\",\"storageUri\":\"file://a.drawing\",\"language\":\"es\"}";
+        // A text within the JSON has its quotes escaped as .NET writes them.
+        const string described = """{"format":"application/vnd.apple.drawing","rel":"source","storageUri":"file://a.drawing","language":"es","instrument":"[{\u0022name\u0022:\u0022Apple Pencil\u0022}]"}""";
 
         var form = MembersOf(typeof(ResourceUploadField));
         // The further files are the one member a form sends as two: their bytes, and what is stated of them.
@@ -1604,7 +1624,8 @@ public sealed partial class TransportTests
         var texts = sent.Where(part => part.FileName is null).ToArray();
         Assert.Equal(form.Except([ResourceUploadField.File, ResourceUploadField.Representation]), texts.Select(part => part.Name));
         Assert.Equal(
-            ["A name", "[" + described + "]", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}", "[]", "j1", "true", "t1", "false"],
+            ["A name", "[" + described + "]", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
+                """[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}},{"name":"notes-app","version":"3.1"}]""", "j1", "true", "t1", "false"],
             texts.Select(part => part.Text));
 
         var addedForm = MembersOf(typeof(RepresentationUploadField));
@@ -1615,7 +1636,7 @@ public sealed partial class TransportTests
         Assert.Equal(fields.Order(), stated.RootElement.EnumerateObject().Select(member => member.Name).Order());
         var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\"}}");
         Assert.Equal(addedForm, sentAdded.Select(part => part.Name));
-        Assert.Equal(["application/vnd.apple.drawing", "source", "file://a.drawing", "es"],
+        Assert.Equal(["application/vnd.apple.drawing", "source", "file://a.drawing", "es", """[{"name":"Apple Pencil"}]"""],
             sentAdded.Where(part => part.FileName is null).Select(part => part.Text));
 
         static string[] MembersOf(Type form) => form.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)

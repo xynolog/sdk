@@ -90,41 +90,42 @@ let gateway_openapi =
    schema its entry names.\\n\\n**Who may emit.** The registry's `mayEmit` \
    names, for each channel, who may emit it: any principal, a principal whose \
    token carries one role, or nobody. An operation's result and failure need \
-   the role `mayEmit.replies` names, and a channel that never leaves a process \
-   is emitted by nobody. An emit on a channel nobody emits is refused 400, and \
-   one by a principal without the channel's role 403, before its payload is \
-   read. Whether a request is then granted is the service's that answers \
-   it.\\n\\n**Identity.** The verified holder's DID is written to the payload \
-   as `_userId` and the token's roles as `_roles`, replacing anything the \
-   caller put there. `_userId` is the only identity fact an event carries: who \
-   requested a piece of work is derived by the knowledge base from the job a \
-   write cites.\\n\\n**Profile.** When the channel is one whose registry \
-   `effect` writes, and the holder's token carries `name`, a person's or an \
-   agent's, the gateway also publishes `principal:profile` `{_userId, \
-   name}`.\\n\\n**A key.** Every emit carries an `Idempotency-Key`: the \
-   client's name for it, a new one for each emit and the same on every attempt \
-   at it. A key is its principal's: another principal's key of the same text \
-   is another key. Once an emit has an outcome another attempt would get again \
-   (an acceptance, or a refusal other than 401, 403, 429 and 503), the gateway \
-   holds its key for `x-xynolog-limits.idempotencySeconds`, on every replica, \
-   and an emit with that key is not carried out again. With the body the key \
-   was first sent with, it is answered as the first was, status and body; with \
-   another body, it is refused 422. One that arrives while the first is still \
-   being carried out waits for it, then is answered the same way; a first \
-   attempt that has not settled within `emitTimeoutMs` \
-   (definitions/tables/client/timing.ml) is taken as never carried out. A \
-   refusal another attempt may not get holds nothing, so the attempt after it \
-   is carried out afresh.\\n\\n**Claims.** On a registry operation's request \
-   carrying a `correlationId`, the emit claims that id for (`clientId`, \
-   principal) before it is published, so the reply reaches only that client \
-   (see `POST /bus/subscribe`). A live id cannot be claimed twice (409); a \
-   repeat of the request that claimed it is answered by its key before it \
-   reaches its claim, so a 409 is another request reusing a live id. A claim \
-   whose request then cannot be published is let go with the 503, so the \
-   attempt after it may claim the id again. A client may have as many \
-   unanswered requests as `BusSubscribeRequest.pendingReplies` may name (its \
-   `maxItems`); one more is refused with 429 until a reply arrives or a claim \
-   expires after `x-xynolog-limits.claimSeconds`.\\n\\n**An unanswerable \
+   the role `mayEmit.replies` names, unless another role lists them, and a \
+   channel that never leaves a process is emitted by nobody. An emit on a \
+   channel nobody emits is refused 400, and one by a principal without the \
+   channel's role 403, before its payload is read. Whether a request is then \
+   granted is the service's that answers it.\\n\\n**Identity.** The verified \
+   holder's DID is written to the payload as `_userId` and the token's roles \
+   as `_roles`, replacing anything the caller put there. `_userId` is the only \
+   identity fact an event carries: who requested a piece of work is derived by \
+   the knowledge base from the job a write cites.\\n\\n**Profile.** When the \
+   channel is one whose registry `effect` writes, and the holder's token \
+   carries `name`, a person's or an agent's, the gateway also publishes \
+   `principal:profile` `{_userId, name}`. Nobody else may emit it: what a \
+   principal is called is its issuer's to say.\\n\\n**A key.** Every emit \
+   carries an `Idempotency-Key`: the client's name for it, a new one for each \
+   emit and the same on every attempt at it. A key is its principal's: another \
+   principal's key of the same text is another key. Once an emit has an \
+   outcome another attempt would get again (an acceptance, or a refusal other \
+   than 401, 403, 429 and 503), the gateway holds its key for \
+   `x-xynolog-limits.idempotencySeconds`, on every replica, and an emit with \
+   that key is not carried out again. With the body the key was first sent \
+   with, it is answered as the first was, status and body; with another body, \
+   it is refused 422. One that arrives while the first is still being carried \
+   out waits for it, then is answered the same way; a first attempt that has \
+   not settled within `emitTimeoutMs` (definitions/tables/client/timing.ml) is \
+   taken as never carried out. A refusal another attempt may not get holds \
+   nothing, so the attempt after it is carried out afresh.\\n\\n**Claims.** On \
+   a registry operation's request carrying a `correlationId`, the emit claims \
+   that id for (`clientId`, principal) before it is published, so the reply \
+   reaches only that client (see `POST /bus/subscribe`). A live id cannot be \
+   claimed twice (409); a repeat of the request that claimed it is answered by \
+   its key before it reaches its claim, so a 409 is another request reusing a \
+   live id. A claim whose request then cannot be published is let go with the \
+   503, so the attempt after it may claim the id again. A client may have as \
+   many unanswered requests as `BusSubscribeRequest.pendingReplies` may name \
+   (its `maxItems`); one more is refused with 429 until a reply arrives or a \
+   claim expires after `x-xynolog-limits.claimSeconds`.\\n\\n**An unanswerable \
    request.** When a registry operation's request with a `correlationId` \
    reaches no subscriber, the gateway publishes the operation's failure \
    channel itself, with the request's own fields, `code: \
@@ -181,18 +182,18 @@ let gateway_openapi =
    that `representationFields` describes: a drawing beside its picture. Each \
    is added as `POST /resources/{id}/representations` adds a file, by the same \
    rules, and the upload is answered once all of them are recorded. One that \
-   is refused refuses the upload whole, before anything is stored or \
-   recorded.\\n\\n**A key.** Every upload carries an `Idempotency-Key`: the \
-   uploader's name for it, a new one for each upload and the same on every \
-   attempt at it. The gateway passes it to the Archivist with the upload, \
-   which holds it as long as the resource it made. An upload with a key the \
-   Archivist holds makes no new resource. With the display's fields and bytes \
-   the key was first sent with, it is answered with that resource's id, once \
-   each further file it carries that the resource does not hold is added; with \
-   others, it is refused 422. One that arrives while the first is still being \
-   recorded waits for it. A key is its uploader's: another principal's key of \
-   the same text is another key.\\n\\nBytes travel on this HTTP request, never \
-   on the \
+   is refused, or cannot be stored, refuses the upload whole: no file of it is \
+   kept, and nothing is recorded.\\n\\n**A key.** Every upload carries an \
+   `Idempotency-Key`: the uploader's name for it, a new one for each upload \
+   and the same on every attempt at it. The gateway passes it to the Archivist \
+   with the upload, which holds it as long as the resource it made. An upload \
+   with a key the Archivist holds makes no new resource. With the display's \
+   fields and bytes the key was first sent with, it is answered with that \
+   resource's id, once each further file it carries that the resource does not \
+   hold is added; with others, it is refused 422. One that arrives while the \
+   first is still being recorded waits for it. A key is its uploader's: \
+   another principal's key of the same text is another key.\\n\\nBytes travel \
+   on this HTTP request, never on the \
    bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's own name for this upload: a new one for each upload, and the \
    same on every attempt at it, whether its credential was renewed or not. The \
@@ -202,21 +203,26 @@ let gateway_openapi =
    creation\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"The \
    upload is not multipart/form-data, or not a ResourceUpload (a field it \
    requires is missing, or one is not what it must be); the format's base \
-   media type is not a SupportedMediaType; `entityTypes`, `generator` or \
-   `originatedFrom` is not what it must be; `representationFields` is not, \
-   does not describe each `representation` part, or gives one a place no file \
+   media type is not a SupportedMediaType; `storageUri` names no place an \
+   upload may; `entityTypes`, `instrument` or `originatedFrom` is not what it \
+   must be; `representationFields` is not, does not describe each \
+   `representation` part, or gives one a bad `instrument` or a place no file \
    may be added at; or the upload carries no `Idempotency-Key`, or one that is \
    not 1 to 255 characters. The message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"A \
-   `representation` part's `storageUri` is where another file is, or where \
-   another of this upload is to be. Nothing is stored or recorded. \
+   `representation` part's `storageUri` is where another file is, where a \
+   resource holds one that is gone, or where another of this upload is to be. \
+   Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an upload the Archivist recorded with other fields \
    or other bytes of the display: a key used for two different uploads. \
    Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
-   knowledge base refused to record the resource; the message says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentation\",\"summary\":\"Get \
+   knowledge base could not store a file of the upload, or record the resource \
+   or a further file; the message says why. A resource recorded without a \
+   further file gets it when the upload is sent again under its key, unless \
+   the file's place is taken by \
+   then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentation\",\"summary\":\"Get \
    a resource's stored representation (the pipe)\",\"description\":\"Returns \
    the bytes of the resource's display, verbatim, with the stored media type \
    in Content-Type (`application/octet-stream` when the stored metadata \
@@ -274,16 +280,17 @@ let gateway_openapi =
    it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AddRepresentationResponse\"}}}},\"400\":{\"description\":\"The \
    upload is not multipart/form-data, or not a RepresentationUpload (a field \
    it requires is missing, or one is not what it must be, `rel` `display` \
-   among them); the format's base media type is not a SupportedMediaType; \
-   `storageUri` names no place a file may be added at; or the upload carries \
-   no `Idempotency-Key`, or one that is not 1 to 255 characters. The message \
-   names what is \
+   among them); `instrument` is not what it must be; the format's base media \
+   type is not a SupportedMediaType; `storageUri` names no place a file may be \
+   added at; or the upload carries no `Idempotency-Key`, or one that is not 1 \
+   to 255 characters. The message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
    not found`: the knowledge base has no such resource, or the path's `{id}` \
    is not a `ResourceId` and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
-   file is at `storageUri`, of this resource, of another or of none. An \
-   addition replaces no file. Nothing is stored or recorded. \
+   file is at `storageUri`, of this resource, of another or of none, or a \
+   resource holds one there that is gone. An addition replaces no file. \
+   Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
    knowledge base could not store or record the representation; the message \
    says \
@@ -418,16 +425,15 @@ let gateway_openapi =
    a file added to a resource is for, as Representation's `rel` says it. Never \
    `display`: a resource has one, the file it was created with. Never \
    `anchored-text`: no upload adds \
-   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Web \
-   Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 Person, \
-   Organization, or Software (named member schemas: AgentPerson, \
-   AgentOrganization, AgentSoftware). Software peers are first-class \
-   participants, not a sub-class of \
-   Person.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AgentPerson\"},{\"$ref\":\"#/components/schemas/AgentOrganization\"},{\"$ref\":\"#/components/schemas/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/components/schemas/AgentPerson\",\"Organization\":\"#/components/schemas/AgentOrganization\",\"Software\":\"#/components/schemas/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-   organization \226\128\148 the Organization branch of \
-   Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-   human participant \226\128\148 the Person branch of \
-   Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Who \
+   did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+   identified by its DID and nothing else. Discriminated by @type: Person or \
+   Software (named member schemas: AgentPerson, AgentSoftware). The two are \
+   peers, and are described alike. What an agent used is no part of who it is: \
+   an act says that in its \
+   `instrument`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AgentPerson\"},{\"$ref\":\"#/components/schemas/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/components/schemas/AgentPerson\",\"Software\":\"#/components/schemas/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+   human participant, the Person branch of Agent: who they are, and nothing \
+   else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
    identifier (e.g. \
    did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
    name. ABSENT until resolved: a Person is identified by `@id` and nothing \
@@ -436,29 +442,20 @@ let gateway_openapi =
    never freezes a name, which is what lets a correction reach every artifact \
    its subject ever wrote. Absent also means genuinely unknown \226\128\148 a \
    DID this knowledge base has no profile \
-   for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+   for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
    software peer, the Software branch of Agent: an agent, which is an account \
-   as a person is. Its `provider` and `model` are what it says of itself, \
-   attributed to it and not checked; the knowledge base reads neither from its \
-   DID. Its `name` is no part of what it writes: what it last said it is \
-   called is its profile, and readers fill it in, as they do a person's. A \
-   generator the knowledge base supplies, for an agent that supplied none, \
-   carries `@type` and `@id` \
-   alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+   as a person is. It is who it is, and nothing else: the model it ran, and \
+   how that was set, are its act's `instrument`. Its `name` is no part of what \
+   the knowledge base writes: what its issuer calls it is its profile, and \
+   readers fill it in, as they do a \
+   person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
    agent's DID: did:web:<domain>:agents:<subject>, its account at the \
    knowledge base's \
    issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-   the agent last said it is called. ABSENT until resolved: filled in from its \
-   profile when a record is read, as a Person's name is. Absent also where it \
-   has said nothing. Not \
-   parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-   provider (e.g. ollama, \
-   anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-   identifier (e.g. gemma2:27b, \
-   claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-   parameters (temperature, maxTokens, systemPrompt, etc.). Runtime metadata, \
-   not part of \
-   identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnchorRect\":{\"description\":\"Where \
+   the agent is called. ABSENT until resolved: filled in from its profile when \
+   a record is read, as a Person's name is. Absent also where its issuer has \
+   given it no name. Not \
+   parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnchorRect\":{\"description\":\"Where \
    a clicked annotation's element is on the viewer's screen: its rectangle in \
    viewport pixels, as a DOM rectangle states it. A viewer's own geometry: it \
    rides a viewer's local frames, and a frame another participant's screen \
@@ -532,20 +529,25 @@ let gateway_openapi =
    \226\128\148 the authoring moment, carried from the event that created it. \
    Not when a projection happened to write it: a store that rebuilds from the \
    log must preserve this value, never restamp \
-   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"Web \
-   Annotation generator \226\128\148 the Software peer that produced the \
-   annotation, when software did. Absent for a person's own annotation. An \
-   emitter may supply it to carry the model's parameters, but its identity \
-   must be the emitter's own: the knowledge base refuses a generator naming \
-   anyone else, and supplies it from the verified emitter when omitted. One \
-   producer per write \226\128\148 a write carrying the array form is \
-   refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
+   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Web \
+   Annotation generator \226\128\148 who made the annotation: the verified \
+   emitter of the write, a person or software alike. DERIVED by the knowledge \
+   base at write time, never accepted from an emitter (a payload carrying it \
+   is refused). It is the `creator` too, unless one agent asked for the work \
+   and another did it. What the maker used is \
+   `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo \226\128\148 every party responsible for this annotation, \
-   DERIVED by the knowledge base from `creator` and the verified executor of \
-   the write: `[creator, generator]` when one agent requested the work and \
-   software produced it; collapsed to the one agent when requester and \
-   producer are the same. Never accepted from an \
-   emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
+   DERIVED by the knowledge base from `creator` and `generator`: `[creator, \
+   generator]` when one agent asked for the work and another did it; collapsed \
+   to the one agent when they are the same. Never accepted from an \
+   emitter.\"},\"instrument\":{\"description\":\"What the annotation was made \
+   with, each thing by its name, as the write that made it states: its maker's \
+   own word, which nothing checks. What a later act was done with, an edit of \
+   the body among them, is on that act's own event and never here. Set by the \
+   knowledge base from the event that made the annotation: a write states it \
+   beside the annotation, and one that carries it here is refused. Xynolog's \
+   own member: the Web Annotation model has none for \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
    for mark:added domain \
    event\",\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/components/schemas/Annotation\"},\"contentChecksum\":{\"description\":\"SHA-256 \
    of resource content at annotation \
@@ -597,8 +599,8 @@ let gateway_openapi =
    engine each Librarian actor that calls a model \
    asks.\",\"type\":\"object\",\"properties\":{\"gatherer\":{\"$ref\":\"#/components/schemas/Engine\"},\"matcher\":{\"$ref\":\"#/components/schemas/Engine\"}},\"additionalProperties\":false}},\"required\":[\"jobs\",\"actors\"],\"additionalProperties\":false},\"AssessingJobParams\":{\"description\":\"What \
    an assessing job takes: passages of the resource are marked, each with an \
-   assessment the model \
-   writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
+   assessment of \
+   it.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
    to look for, in the caller's words. Added to the \
    prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The stance the \
    assessments are written \
@@ -611,9 +613,9 @@ let gateway_openapi =
    47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"AttributedEvent\":{\"description\":\"A \
    persisted event as a history reply carries it: the stored event, and the \
    agent its `userId` identifies. The agent is derived when the reply is made \
-   \226\128\148 the DID read into a Person or a Software agent, and a Person's \
-   name filled in from the knowledge base's profiles \226\128\148 and is \
-   stored nowhere. A Person the record does not name carries no \
+   \226\128\148 the DID read into a Person or a Software agent, and its `name` \
+   filled in from the knowledge base's profiles \226\128\148 and is stored \
+   nowhere. An agent with no profile carries no \
    `name`.\",\"type\":\"object\",\"allOf\":[{\"$ref\":\"#/components/schemas/StoredEventResponse\"},{\"type\":\"object\",\"properties\":{\"agent\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
    `userId` \
    is.\"}},\"required\":[\"agent\"]}]},\"BeckonFocusEvent\":{\"description\":\"Emitted \
@@ -662,7 +664,12 @@ let gateway_openapi =
    payload sent on the bind:update-body bus channel to modify annotation \
    bodies.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Branded \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Branded \
    AnnotationId of the annotation whose body is being \
    updated\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Branded \
    ResourceId of the resource the annotation belongs \
@@ -951,8 +958,8 @@ let gateway_openapi =
    additional context (stack trace, field name, \
    etc.)\",\"type\":\"string\"}},\"required\":[\"message\"]},\"CommentingJobParams\":{\"description\":\"What \
    a commenting job takes: passages of the resource are marked, each with a \
-   comment the model \
-   writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
+   comment on \
+   it.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
    to look for, in the caller's words. Added to the \
    prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The voice the \
    comments are written \
@@ -1067,7 +1074,7 @@ let gateway_openapi =
    rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"Engine\":{\"description\":\"An \
    engine: an inference provider and a model, which software does a job or an \
    actor's step with. An engine is not a principal: the principal that used \
-   one names it on each write it produced with it (`generator`). A person who \
+   one names it on each write it produced with it (`instrument`). A person who \
    does a job uses \
    none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"#/components/schemas/InferenceProvider\"},\"model\":{\"description\":\"The \
    model identifier, as the provider names \
@@ -1225,7 +1232,12 @@ let gateway_openapi =
    that owns vocabulary \
    writes.\",\"type\":\"object\",\"properties\":{\"tag\":{\"type\":\"string\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}},\"required\":[\"tag\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
    command to register a tag schema with the KB's runtime registry. Carried on \
    the `frame:add-tag-schema` channel \226\128\148 Frame is the schema-layer \
    flow that owns vocabulary writes. Most-recent registration of a given \
@@ -1233,7 +1245,12 @@ let gateway_openapi =
    re-registrations are silent; differing content overwrites and logs a \
    warning.\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}},\"required\":[\"schema\"]},\"GatherAnnotationComplete\":{\"description\":\"Completion \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"schema\"]},\"GatherAnnotationComplete\":{\"description\":\"Completion \
    payload emitted on the gather:annotation-complete bus channel when \
    annotation context gathering \
    finishes.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Branded \
@@ -1395,8 +1412,9 @@ let gateway_openapi =
    URI for the generated resource's content \226\128\148 AUTHORITATIVE: the \
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
-   storageUri \
-   is.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
+   storageUri is. No part of its path begins with a `.`, unless it is `.` \
+   alone. The Archivist refuses the content otherwise, once it is \
+   made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
    instruction, composed with `task` (task = what, prompt = \
    how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
    tags to stamp on the synthesized resource. Used both as a prompt bias for \
@@ -1565,7 +1583,24 @@ let gateway_openapi =
    `vllm` are servers a deployment runs or reaches, each named for the \
    server's software. Which of them take a key, and what each is called, is \
    definitions/tables/inference/provider_keys.ml's to \
-   say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Job\":{\"description\":\"A \
+   say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Instrument\":{\"description\":\"One \
+   thing an act was done with: a model, a text extractor, an application, a \
+   pen. It is what the one who acted says, recorded as theirs and not checked. \
+   Who acted is never said here: that is the event's `userId`, which the \
+   gateway \
+   verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+   the thing is called. A model's is the identifier its provider gives it \
+   (e.g. gemma2:27b, \
+   claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+   serves the thing, where somebody does (e.g. ollama, \
+   anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+   version of the thing it \
+   was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+   the thing was set (e.g. temperature, maxTokens): names of the writer's \
+   choosing, each with a number, true or false, or a text of at most 256 code \
+   points. A name a credential goes by is refused; a credential under any \
+   other name is recorded as any setting \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Job\":{\"description\":\"A \
    job as the dispatcher holds it. Its `status` decides which timestamps and \
    outcome fields it carries. It is what the queue stores, inside a JobRecord, \
    what a claim returns (`job:claimed`, always `running`), and what a status \
@@ -1766,7 +1801,12 @@ let gateway_openapi =
    to mark a job as \
    failed\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
    a terminal record has no other way to tell a re-run from a first run \
@@ -1946,11 +1986,10 @@ let gateway_openapi =
    it.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persistedCount\":{\"description\":\"Annotations \
    actually persisted for it \226\128\148 post-dedupe and \
    post-durability-acknowledgement, so it counts what the event log holds, not \
-   what the model proposed. Beside foundCount this is the per-unit yield the \
-   sizing work is judged by. Present on flows whose units persist as they \
-   complete (a linking job); the tagging flow reports the same fact as \
-   byCategory on its result, because its annotations are built after the \
-   per-category \
+   what was proposed. Beside foundCount this is the per-unit yield the sizing \
+   work is judged by. Present on flows whose units persist as they complete (a \
+   linking job); the tagging flow reports the same fact as byCategory on its \
+   result, because its annotations are built after the per-category \
    loop.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"underReported\":{\"description\":\"Present \
    only when pieces of this unit were accepted at the subdivision floor while \
    a count call said more was present. The unit completed, but incompletely \
@@ -1990,8 +2029,7 @@ let gateway_openapi =
    job:complete, not on progress. `truncated` qualifies the completion: the \
    same bit `YieldJobDone.truncated` carries, so the two surfaces cannot \
    drift.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"complete-generated\"]},\"truncated\":{\"description\":\"True \
-   when the model stopped at the maxTokens ceiling \226\128\148 the artifact \
-   is cut off, not \
+   when the work stopped at its length limit: the resource is cut off, not \
    complete.\",\"type\":\"boolean\"}},\"required\":[\"code\",\"truncated\"]},\"JobProgressCreatingAnnotations\":{\"description\":\"Writing \
    detected annotations back to the \
    resource.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"creating-annotations\"]},\"count\":{\"description\":\"How \
@@ -2007,8 +2045,8 @@ let gateway_openapi =
    time.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"detecting-entities\"]},\"entityType\":{\"description\":\"Entity \
    type currently being \
    detected\",\"type\":\"string\"}},\"required\":[\"code\",\"entityType\"]},\"JobProgressGeneratingResource\":{\"description\":\"The \
-   model is generating the \
-   resource.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"generating-resource\"]}},\"required\":[\"code\"]},\"JobProgressLoading\":{\"description\":\"Loading \
+   resource is being \
+   generated.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"generating-resource\"]}},\"required\":[\"code\"]},\"JobProgressLoading\":{\"description\":\"Loading \
    the resource \
    content.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"loading\"]}},\"required\":[\"code\"]},\"JobProgressMessage\":{\"description\":\"What \
    a running job is doing right now, as a code plus typed params \226\128\148 \
@@ -2067,7 +2105,12 @@ let gateway_openapi =
    to start a \
    job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
    this job is attached to, when applicable. Set for annotation-scoped jobs \
    like generation (from a specific reference). Unset for resource-scoped jobs \
    like bulk reference/tag/highlight \
@@ -2247,14 +2290,15 @@ let gateway_openapi =
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
    debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
-   command to archive a resource and optionally remove the file it \
-   names.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   command to archive a \
+   resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes live, so the archive can act on the file. An \
-   instruction to this handler, not a copy of the stored fact (that lives on \
-   the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"},\"keepFile\":{\"type\":\"boolean\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
    worker can gate unit completion on durability rather than on emission. The \
@@ -2267,7 +2311,12 @@ let gateway_openapi =
    token's `roles`), injected by the /bus/emit gateway. Clients do not set \
    this. An emitter carrying the worker role must cite the job this batch \
    fulfils in `jobId`; the Stower refuses the batch \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
+   the emitter does this with, each thing by its name, when they say: a model, \
+   an application, a pen. The knowledge base records it on each event this \
+   command appends, beside the emitter's DID, as their own word. Unlike \
+   `_userId`, which the gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job this batch fulfils. Required when the emitter carries the worker role; \
    absent for self-initiated work (a person, or an agent acting on its own). \
    The knowledge base derives who requested these annotations from the cited \
@@ -2296,7 +2345,12 @@ let gateway_openapi =
    created annotation's \
    identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"annotationId\"]},\"MarkCreateRequest\":{\"description\":\"Raw \
    annotation creation intent \226\128\148 bus handler assembles the W3C \
-   annotation\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"request\":{\"$ref\":\"#/components/schemas/CreateAnnotationRequest\"}},\"required\":[\"resourceId\",\"request\"]},\"MarkDelegateTimeoutEvent\":{\"description\":\"The \
+   annotation\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"request\":{\"$ref\":\"#/components/schemas/CreateAnnotationRequest\"},\"instrument\":{\"description\":\"What \
+   the emitter does this with, each thing by its name, when they say: a model, \
+   an application, a pen. The knowledge base records it on each event this \
+   command appends, beside the emitter's DID, as their own word. Unlike \
+   `_userId`, which the gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"resourceId\",\"request\"]},\"MarkDelegateTimeoutEvent\":{\"description\":\"The \
    payload of `mark:delegate-timeout`, a client-local signal: a delegated job \
    went silent past its deadline, with no progress, no completion and no \
    `job:fail`. A real job failure arrives as `job:fail` and never produces \
@@ -2306,7 +2360,12 @@ let gateway_openapi =
    command to delete an \
    annotation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
    reply after deleting an annotation, matched to the originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"description\":\"The \
    deleted annotation's \
@@ -2314,7 +2373,12 @@ let gateway_openapi =
    `mark` job's worker says the job is complete, with what a `mark` job \
    reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
    a terminal record has no other way to tell a re-run from a first run \
@@ -2332,8 +2396,8 @@ let gateway_openapi =
    resource to \
    annotate.\"},\"params\":{\"$ref\":\"#/components/schemas/MarkJobParams\"}},\"required\":[\"jobType\",\"resourceId\",\"params\"],\"additionalProperties\":false},\"MarkJobDone\":{\"description\":\"What \
    a `mark` job reports when it has done its work, whatever its \
-   motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"What \
-   the model proposed, before anything was checked against the \
+   motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
+   many annotations were proposed, before any was checked against the \
    text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
    the log holds: the annotations committed, after the ones that could not be \
    anchored were dropped and repeats were \
@@ -2388,12 +2452,12 @@ let gateway_openapi =
    command to unarchive a previously archived \
    resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes are expected to be. When present the handler \
-   VERIFIES the file exists and fails loudly if it does not, rather than \
-   succeeding as a no-op. An instruction, not a copy of the stored fact (that \
-   lives on the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -2401,7 +2465,12 @@ let gateway_openapi =
    command to replace the entity types on a \
    resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
    to search the knowledge base's resources by text. The Librarian answers: it \
    matches the text lexically, and when nothing matches, by \
    meaning.\",\"type\":\"object\",\"properties\":{\"search\":{\"description\":\"The \
@@ -2508,42 +2577,39 @@ let gateway_openapi =
    subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
    it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalProfileCommand\":{\"description\":\"Bus \
-   command saying what a principal is called. The gateway emits it when a \
-   principal ACTS, carrying the display name it just verified on its token; a \
-   principal may also emit it itself, for itself, which is how an agent, whose \
-   token carries no name, says what it is called. Either way the gateway \
-   stamps `_userId` with the sender's verified DID, so a principal names only \
-   itself. The Stower persists it as principal:profiled, and only when the \
-   name differs from the latest one recorded for that DID \226\128\148 so the \
-   log holds one line per name a principal has had, not one per act. A name is \
-   a fact ABOUT an identity, never part of the record of an act: no artifact \
-   carries it, and readers resolve it from the profiles projection. Emitted \
-   for a person and for an agent alike; never for a request that merely \
+   command saying what a principal is called. The gateway publishes it when a \
+   principal ACTS, carrying the display name it just verified on its token, a \
+   person's or an agent's. Nobody else may emit it, so a profile is its \
+   issuer's word and never its owner's own. The Stower persists it as \
+   principal:profiled, and only when the name differs from the latest one \
+   recorded for that DID \226\128\148 so the log holds one line per name a \
+   principal has had, not one per act. A name is a fact ABOUT an identity, \
+   never part of the record of an act: no artifact carries it, and readers \
+   resolve it from the profiles projection. Published for a person and for an \
+   agent alike; never for a request that merely \
    reads.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
    principal's DID, injected by the /bus/emit gateway from the verified token. \
    Clients do not set this.\"},\"name\":{\"description\":\"The display name: \
-   from the issuer's `name` claim, as verified on the token that carried an \
-   act, or what the principal said of itself. A token with no name produces no \
-   command from the gateway \226\128\148 the issuer is where a person's name \
-   is set, and absence is recorded as \
-   absence.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"PrincipalProfiledPayload\":{\"description\":\"Payload \
+   the issuer's `name` claim, as verified on the token that carried an act. A \
+   token with no name produces no command: the issuer is where a principal's \
+   name is set, and the name last recorded \
+   stays.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"PrincipalProfiledPayload\":{\"description\":\"Payload \
    for principal:profiled \226\128\148 what this principal is called, as the \
-   issuer's verified `name` claim said or as the principal said of itself, \
-   recorded once per change (system-level, no resourceId). The event's \
-   `userId` is the principal's DID; this payload is the fact about it. \
-   Provenance never reads it: every artifact joins on the DID alone, and this \
-   is projected into profiles.json for readers to resolve against. Two lines \
-   for one DID mean the name changed, and the timestamps say when \226\128\148 \
-   which is why no artifact ever had to freeze a \
+   issuer's verified `name` claim said, recorded once per change \
+   (system-level, no resourceId). The event's `userId` is the principal's DID; \
+   this payload is the fact about it. Provenance never reads it: every \
+   artifact joins on the DID alone, and this is projected into profiles.json \
+   for readers to resolve against. Two lines for one DID mean the name \
+   changed, and the timestamps say when \226\128\148 which is why no artifact \
+   ever had to freeze a \
    copy.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
-   display name as of this event: from the issuer's verified `name` claim, or \
-   what the principal said of \
-   itself.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
-   a principal last said it is called, and when: the profile a \
+   display name as of this event: the issuer's verified `name` \
+   claim.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
+   a principal is called, and since when: the profile its latest \
    `principal:profiled` event \
    gives.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
-   name the principal last \
-   gave.\",\"type\":\"string\"},\"since\":{\"description\":\"The timestamp of \
+   name its issuer last gave \
+   it.\",\"type\":\"string\"},\"since\":{\"description\":\"The timestamp of \
    the event that gave \
    it.\",\"type\":\"string\"}},\"required\":[\"name\",\"since\"],\"additionalProperties\":false},\"ProfilesProjection\":{\"description\":\"What \
    the principals of a knowledge base are called: the file \
@@ -2614,7 +2680,13 @@ let gateway_openapi =
    display made smaller or quicker to show. `anchored-text`: the content's \
    words and where each is. `other`: none of these. Where a rendition came \
    from is not said \
-   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+   this rendition was made with, each thing by its name, as the upload or \
+   command that gave its bytes states: their own word, which nothing checks. \
+   New bytes for a resource's display are a new rendition, so the display \
+   carries what they were made with, or nothing where nothing was stated. A \
+   rendition read from the graph, as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
    event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
@@ -2623,10 +2695,16 @@ let gateway_openapi =
    registry \
    has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/components/schemas/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
    the file goes in the working tree (file://...). No part of its path begins \
-   with a `.`, and no other file is there, whether a resource holds it or \
-   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   with a `.`, unless it is `.` alone. No other file is there, and no resource \
+   holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
    language tag (e.g., en, \
-   es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
+   es-ES).\",\"type\":\"string\"},\"instrument\":{\"description\":\"What this \
+   file was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   adds the file, as the uploader's own word, and the representation shows it. \
+   The display, and each other file, says its \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
    for yield:representation-removed domain \
    event\",\"type\":\"object\",\"properties\":{\"checksum\":{\"description\":\"Checksum \
    of the representation to \
@@ -2653,14 +2731,16 @@ let gateway_openapi =
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"contentChecksum\":{\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"storageUri\":{\"description\":\"Where \
    the clone's bytes are, on the resource's display Representation \
    \226\128\148 the same single home `yield:created` writes \
-   to.\",\"type\":\"string\"},\"parentResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
-   made the clone \226\128\148 the emitter, derived at write time. A clone is \
-   never job-fulfilling. Absent on events written before derivation existed, \
-   whose emitter was their only \
-   party.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
+   to.\",\"type\":\"string\"},\"parentResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   made the clone: its verified emitter, a person or software alike. Set by \
+   the knowledge base at write time, never sent by the \
+   emitter.\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   asked for the clone. A clone fulfils no job, so this is its emitter, as \
+   `generator` is. Set by the knowledge base at write time, never sent by the \
+   emitter.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo, derived at write time: the cloner alone. The value the \
    resource view \
-   carries.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\",\"parentResourceId\"]},\"ResourceCreatedPayload\":{\"description\":\"Payload \
+   carries.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\",\"parentResourceId\",\"generator\",\"creator\",\"wasAttributedTo\"]},\"ResourceCreatedPayload\":{\"description\":\"Payload \
    for yield:created domain \
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"contentChecksum\":{\"description\":\"SHA-256 \
    of \
@@ -2681,17 +2761,19 @@ let gateway_openapi =
    address this resource came from and how it was learned, as the create \
    stated them. The resource's descriptor carries the same. Absent when the \
    create stated \
-   none.\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   none.\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   made this resource: the verified emitter of the create, a person or \
+   software alike. Set by the knowledge base at write time, never sent by the \
+   emitter.\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
    requested this resource \226\128\148 derived by the knowledge base at write \
    time, never sent by the emitter. For a resource created in fulfilment of a \
    job, the requester recorded on that job's job:assigned; otherwise the \
-   emitter itself. Absent on events written before derivation existed, whose \
-   emitter was their only \
-   party.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
+   emitter \
+   itself.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo, derived at write time from `creator` and the executor: \
    both parties when they differ, one when they are the same. The value the \
    resource view carries; readers do not re-derive \
-   it.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\"]},\"ResourceDescriptor\":{\"description\":\"Metadata \
+   it.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\",\"generator\",\"creator\",\"wasAttributedTo\"]},\"ResourceDescriptor\":{\"description\":\"Metadata \
    about a resource (1:1 with its URI). JSON-LD subject is @id. Link to \
    concrete bytes via \
    representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -2710,12 +2792,21 @@ let gateway_openapi =
    id\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"W3C \
    PROV \226\128\148 every party responsible for this resource, derived by the \
    knowledge base at creation from verified identities: `[requester, \
-   generator]` for a resource a job produced, collapsed to the one agent when \
-   the requester produced it. Never accepted from an \
-   emitter.\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"Software \
-   peer that produced this resource (W3C Web Annotation model). Its identity \
-   is the verified emitter of the create; the parameters are the producer's to \
-   state.\"},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
+   generator]` for a resource a job made, collapsed to the one agent when the \
+   requester made it. Never accepted from an \
+   emitter.\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   made this resource (W3C Web Annotation model): the verified emitter of the \
+   write that created it, a person or software alike. Never accepted from an \
+   emitter. What the maker used is `instrument`. A descriptor read from the \
+   graph, as a search's may be, does not carry \
+   it.\"},\"instrument\":{\"description\":\"What the resource was made with, \
+   each thing by its name, as the upload or command that made it states: its \
+   maker's own word, which nothing checks. It says how the resource came to \
+   be, so new content leaves it as it is; what the new content was made with \
+   is on the resource's display. A clone's is its own, and never its source's. \
+   A descriptor read from the record carries it when one was stated. One read \
+   from the graph, as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
    URI this resource description conforms \
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
@@ -2779,8 +2870,10 @@ let gateway_openapi =
    multipart upload that creates a resource. A client sends it to the \
    gateway's `POST /resources`; the gateway forwards it untouched to the \
    Archivist's `POST /resources`, which stores the bytes and records the \
-   resource. One body, two \
-   hops.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
+   resource. One body, two hops. Who made the resource and who asked for it \
+   are never sent: the knowledge base derives `generator`, `creator` and \
+   `wasAttributedTo` from the verified uploader and the cited \
+   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
    resource \
    name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
    bytes, as the part carries them: the resource's \
@@ -2794,29 +2887,29 @@ let gateway_openapi =
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
-   names the location; the server does not derive \
-   one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   names the location; the server does not derive one. No part of its path \
+   begins with a `.`, unless it is `.` \
+   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
-   names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"For \
-   AI-generated resources: the annotation that triggered generation. Nested \
-   into generatedFrom.annotationId on the persisted \
-   event.\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"For \
-   AI-generated resources: the source resource the generating annotation lives \
-   on. Nested into generatedFrom.resourceId on the persisted \
-   event.\"},\"generationPrompt\":{\"description\":\"For AI-generated \
-   resources: the prompt that drove \
-   generation\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
+   names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the content was made for, when it was made for one. Nested into \
+   generatedFrom.annotationId on the persisted \
+   event.\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource the content was made from, which that annotation is on. Nested \
+   into generatedFrom.resourceId on the persisted \
+   event.\"},\"generationPrompt\":{\"description\":\"What whoever made the \
+   content was asked for, in the words they were asked \
+   in.\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
    address the content came from and how it was learned: a JSON-stringified \
    ResourceOrigin. Absent when the uploader knows \
-   none.\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
-   AI-generated resources: JSON-stringified Agent naming the model/worker that \
-   produced the content. Its identity must be the uploading agent's own \
-   \226\128\148 the knowledge base refuses a generator naming anyone else. \
-   `creator` and `wasAttributedTo` are never sent; the knowledge base derives \
-   them from the cited \
-   job.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   none.\",\"type\":\"string\"},\"instrument\":{\"description\":\"What the \
+   content was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   creates the resource, as the uploader's own word. Each file of \
+   `representation` states its own in \
+   `representationFields`.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job this resource fulfils, when a worker is creating it. Forwarded onto \
    yield:create; the knowledge base derives who requested the resource from \
    the cited job's own events, and refuses a worker-role create that cites \
@@ -2826,8 +2919,10 @@ let gateway_openapi =
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
-   `entityTypes`, `originatedFrom` and the generation fields are then not \
-   read.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
+   `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` \
+   and `generationPrompt` are then not read. `instrument` is: it says what the \
+   clone was made \
+   with.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"ResourceView\":{\"description\":\"A \
    resource's materialized view: the file the Archivist writes at \
@@ -2942,7 +3037,7 @@ let gateway_openapi =
    working tree, as its display or as another of its representations. Written \
    as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
-   one URI of a place in the working tree: `file://` and its path from the \
+   one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
    however the record spells \
    it.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
@@ -2955,7 +3050,12 @@ let gateway_openapi =
    the event \
    occurred\",\"type\":\"string\",\"format\":\"date-time\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"DID \
    of the user who triggered the \
-   event\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
+   event\"},\"instrument\":{\"description\":\"What the emitter did this with, \
+   each thing by its name, as the command or upload that appended this event \
+   states it: their own word, which nothing checks. Who they are, `userId`, is \
+   verified. Absent when they stated nothing, and on an event no emitter's \
+   command \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
    this event affects (absent for system \
    events)\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
@@ -3049,7 +3149,7 @@ let gateway_openapi =
    calibration.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"found\":{\"description\":\"Items \
    detection has returned for this unit through the last committed chunk \
    \226\128\148 the numerator a resumed attempt continues from rather than \
-   restarting at zero. Counts what the model reported, before \
+   restarting at zero. Counts what was proposed, before \
    dedupe.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"emitted\":{\"description\":\"Annotations \
    actually committed for this unit through the last committed chunk, after \
    dedupe. With `found` and `errors` it is what the job's terminal result \
@@ -3111,7 +3211,12 @@ let gateway_openapi =
    coordinates, never \
    content.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
    a copy of the stored fact (that lives on the clone's display). Bytes are \
    stored through the byte door BEFORE this command is sent, so this names an \
@@ -3133,7 +3238,12 @@ let gateway_openapi =
    on \
    `yield:create`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Injected \
    by the gateway from the authenticated principal; never supplied by a wire \
-   caller.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
+   caller.\"},\"instrument\":{\"description\":\"What the emitter does this \
+   with, each thing by its name, when they say: a model, an application, a \
+   pen. The knowledge base records it on each event this command appends, \
+   beside the emitter's DID, as their own word. Unlike `_userId`, which the \
+   gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 the uploader \
    wrote them before emitting this. The stored location lives on the clone's \
    display, the one home of a storage \
@@ -3152,14 +3262,21 @@ let gateway_openapi =
    token.\",\"type\":\"object\",\"properties\":{\"token\":{\"type\":\"string\"}},\"required\":[\"token\"]},\"YieldCloneTokenRequest\":{\"description\":\"Bus \
    command to request a clone token for a \
    resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"YieldCreateCommand\":{\"description\":\"Bus \
-   command to create a yielded resource in the knowledge \
-   base.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   command to create a yielded resource in the knowledge base. Who made it and \
+   who asked for it are never sent: the knowledge base derives `generator`, \
+   `creator` and `wasAttributedTo` from the verified emitter and the cited \
+   job.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"_roles\":{\"description\":\"The emitter's capabilities (the \
    token's `roles`), injected by the /bus/emit gateway. Clients do not set \
    this. An emitter carrying the worker role must cite the job this resource \
    fulfils in `jobId`; the Stower refuses the create \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
+   the emitter does this with, each thing by its name, when they say: a model, \
+   an application, a pen. The knowledge base records it on each event this \
+   command appends, beside the emitter's DID, as their own word. Unlike \
+   `_userId`, which the gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job this resource fulfils. Required when the emitter carries the worker \
    role; absent for self-initiated work (a person, or an agent acting on its \
    own). The knowledge base derives who requested this resource from the cited \
@@ -3173,13 +3290,7 @@ let gateway_openapi =
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
    address the content came from and how it was learned. Absent when the \
    emitter knows \
-   none.\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"The \
-   Software peer that produced the content, when software did. Its identity \
-   must be the emitter's own \226\128\148 the knowledge base refuses a \
-   generator naming anyone else, and supplies it from the verified emitter \
-   when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge \
-   base derives them from the emitter and the cited \
-   job.\"}},\"required\":[\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCreateOk\":{\"description\":\"Success \
+   none.\"}},\"required\":[\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCreateOk\":{\"description\":\"Success \
    reply after creating a yielded resource, matched to the originating command \
    by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/YieldedResource\",\"description\":\"The \
@@ -3188,7 +3299,12 @@ let gateway_openapi =
    `yield` job's worker says the job is complete, with what a `yield` job \
    reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
    a terminal record has no other way to tell a re-run from a first run \
@@ -3216,17 +3332,17 @@ let gateway_openapi =
    round-trip before job:complete is \
    emitted\"},\"resourceName\":{\"description\":\"Name of the generated \
    resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True when \
-   the model stopped at the maxTokens ceiling \226\128\148 the artifact is cut \
-   off, not complete. Derived at the producer from the provider's stopReason \
-   ('max_tokens' \226\134\146 true); required because the worker always \
-   knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+   the work stopped at its length limit: the resource is cut off, not \
+   complete. Required, because whoever made it always knows: software that a \
+   model wrote it for, by the provider's stopReason ('max_tokens' \226\134\146 \
+   true).\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
    citations made: the annotations committed on the generated resource, each \
    linking a claim to what it cites. 0 when the job did not ask for \
    `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
-   citations the model wrote in the document uploaded that were not made, \
-   whatever the reason: a source the context did not show, a claim that could \
-   not be placed in the document, or a source the claim had named already. 0 \
-   when the job did not ask for \
+   citations written in the document uploaded that were not made, whatever the \
+   reason: a source the context did not show, a claim that could not be placed \
+   in the document, or a source the claim had named already. 0 when the job \
+   did not ask for \
    `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
    jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"A \
    pending `yield` job, announced with what it is asked to make and without \
@@ -3242,7 +3358,12 @@ let gateway_openapi =
    command to record new bytes of a resource's \
    display.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Where \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Where \
    the new bytes are: the place of the resource's display, which an update \
    leaves where it is. Any other is refused. Working-tree URI, only file:// is \
    supported (e.g. \
@@ -3278,14 +3399,16 @@ let gateway_openapi =
    `agent`, which the issuer stamps on every agent's account and no person's, \
    and `did:web:<domain>:users:<subject>` otherwise. `email` is optional; when \
    present, `email_verified: false` is refused. `name` and `picture` are \
-   displayed when present. Capabilities ride a flat `roles` array: \
-   `xynolog-service` marks a service's account, and `xynolog-worker` grants \
-   the right to claim jobs. definitions/tables/principals/roles.ml states the \
-   claims and the roles. A token whose claims do not make a `UserId` names no \
-   principal and is refused. Whatever route it reaches, the verified holder's \
-   DID is what `POST /bus/emit` stamps as `_userId`, and the token's `roles` \
-   what it stamps as `_roles`. How every name here is formed \226\128\148 the \
-   encoding exactly, with cases \226\128\148 is \
+   displayed when present, and `name` is what the record calls the holder, a \
+   person or an agent: one whose token has never carried a name has none \
+   there. Capabilities ride a flat `roles` array: `xynolog-service` marks a \
+   service's account, and `xynolog-worker` grants the right to claim jobs. \
+   definitions/tables/principals/roles.ml states the claims and the roles. A \
+   token whose claims do not make a `UserId` names no principal and is \
+   refused. Whatever route it reaches, the verified holder's DID is what `POST \
+   /bus/emit` stamps as `_userId`, and the token's `roles` what it stamps as \
+   `_roles`. How every name here is formed \226\128\148 the encoding exactly, \
+   with cases \226\128\148 is \
    definitions/tables/principals/cases.ml.\\n\\n**Refused requests.** A \
    request whose credential is refused is counted against the holder its token \
    names, read without verifying it: the claim the gateway names a holder by, \
@@ -3383,17 +3506,20 @@ let archivist_openapi =
    The Archivist stores the bytes at `storageUri`, outside git, and records \
    the resource \226\128\148 as a clone of the token's source when the upload \
    carries `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
-   `representation` part is then added to it as `POST \
-   /resources/{id}/representations` adds a file. It answers once all of them \
-   are recorded. An upload whose `Idempotency-Key` the Archivist holds for the \
-   same principal makes no new resource: with the same fields and bytes of the \
-   display it is answered with the resource that key made, once each further \
-   file it carries that the resource does not hold is added, and with others \
-   it is refused 422. One that arrives while the first is still being recorded \
-   waits for it. The Archivist holds a key as long as the resource it \
+   `representation` part is stored before the resource is recorded, and \
+   recorded after it, by the rules `POST /resources/{id}/representations` adds \
+   a file by. One that is refused, or cannot be stored, refuses the upload \
+   whole. The Archivist answers once every file is recorded. An upload whose \
+   `Idempotency-Key` the Archivist holds for the same principal makes no new \
+   resource: with the same fields and bytes of the display it is answered with \
+   the resource that key made, once each further file it carries that the \
+   resource does not hold is added, and with others it is refused 422. One \
+   that arrives while the first is still being recorded waits for it. The \
+   Archivist holds a key as long as the resource it \
    made.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    DID of the caller the gateway verified. The record attributes the resource \
-   to it. Believed because only a service account can call this \
+   to it. Believed because only one of the knowledge base's own services can \
+   call this \
    route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}},{\"name\":\"Xynolog-Roles\",\"in\":\"header\",\"required\":false,\"description\":\"That \
    caller's roles, comma-separated; absent when it has none. A worker's \
    `xynolog-worker` is what obliges its upload to cite a \
@@ -3404,21 +3530,25 @@ let archivist_openapi =
    resource is recorded: by this upload, or by the first with its \
    key.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/CreateResourceResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
    or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
-   not a ResourceUpload; the base media type is not supported; `entityTypes`, \
-   `generator` or `originatedFrom` is not what it must be; or \
-   `representationFields` is not, does not describe each `representation` \
-   part, or gives one a place no file may be added at. The message names what \
-   is wrong. Nothing is stored or \
+   not a ResourceUpload; the base media type is not supported; `storageUri` \
+   names no place an upload may; `entityTypes`, `instrument` or \
+   `originatedFrom` is not what it must be; or `representationFields` is not, \
+   does not describe each `representation` part, or gives one a bad \
+   `instrument` or a place no file may be added at. The message names what is \
+   wrong. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"A \
-   `representation` part's `storageUri` is where another file is, or where \
-   another of this upload is to be. Nothing is stored or \
+   `representation` part's `storageUri` is where another file is, where a \
+   resource holds one that is gone, or where another of this upload is to be. \
+   Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names a resource its principal recorded from other fields \
    or other bytes of the display. Nothing is stored or \
-   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
-   bytes could not be stored, or the record refused the resource; the message \
-   says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"A \
+   file could not be stored, or the record refused the resource or a further \
+   file; the message says why. A resource recorded without a further file gets \
+   it when the upload is sent again under its key, unless the file's place is \
+   taken by \
+   then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
    resource's bytes\",\"description\":\"The bytes of the resource's display, \
    or of the representation `checksum` names, streamed, with the media type \
    the record \
@@ -3453,7 +3583,8 @@ let archivist_openapi =
    resource, \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    DID of the caller the gateway verified. The record attributes the addition \
-   to it. Believed because only a service account can call this \
+   to it. Believed because only one of the knowledge base's own services can \
+   call this \
    route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}},{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's name for this upload, as the gateway received it: the same on \
    every attempt at one upload. The Archivist keeps none of it: a repeat is \
@@ -3462,15 +3593,16 @@ let archivist_openapi =
    resource holds the file: added by this upload, or held before \
    it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AddRepresentationResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
    or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
-   not a RepresentationUpload (`rel` `display` among them); the base media \
-   type is not supported; or `storageUri` names no place a file may be added \
-   at. The message names what is \
+   not a RepresentationUpload (`rel` `display` among them); `instrument` is \
+   not what it must be; the base media type is not supported; or `storageUri` \
+   names no place a file may be added at. The message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
    record holds no such resource, or the path's `{id}` is not a `ResourceId` \
    and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
-   file is at `storageUri`: one of this resource or of another, or one of the \
-   working tree's that the record does not hold. Nothing is stored or \
+   file is at `storageUri`, one of the working tree's that the record does not \
+   hold among them, or a resource, this one or another, holds one there that \
+   is gone. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
    bytes could not be stored, or the representation recorded; the message says \
    why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"A \
@@ -3587,16 +3719,15 @@ let archivist_openapi =
    a file added to a resource is for, as Representation's `rel` says it. Never \
    `display`: a resource has one, the file it was created with. Never \
    `anchored-text`: no upload adds \
-   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Web \
-   Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 Person, \
-   Organization, or Software (named member schemas: AgentPerson, \
-   AgentOrganization, AgentSoftware). Software peers are first-class \
-   participants, not a sub-class of \
-   Person.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AgentPerson\"},{\"$ref\":\"#/components/schemas/AgentOrganization\"},{\"$ref\":\"#/components/schemas/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/components/schemas/AgentPerson\",\"Organization\":\"#/components/schemas/AgentOrganization\",\"Software\":\"#/components/schemas/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-   organization \226\128\148 the Organization branch of \
-   Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-   human participant \226\128\148 the Person branch of \
-   Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Who \
+   did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+   identified by its DID and nothing else. Discriminated by @type: Person or \
+   Software (named member schemas: AgentPerson, AgentSoftware). The two are \
+   peers, and are described alike. What an agent used is no part of who it is: \
+   an act says that in its \
+   `instrument`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AgentPerson\"},{\"$ref\":\"#/components/schemas/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/components/schemas/AgentPerson\",\"Software\":\"#/components/schemas/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+   human participant, the Person branch of Agent: who they are, and nothing \
+   else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
    identifier (e.g. \
    did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
    name. ABSENT until resolved: a Person is identified by `@id` and nothing \
@@ -3605,29 +3736,20 @@ let archivist_openapi =
    never freezes a name, which is what lets a correction reach every artifact \
    its subject ever wrote. Absent also means genuinely unknown \226\128\148 a \
    DID this knowledge base has no profile \
-   for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+   for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
    software peer, the Software branch of Agent: an agent, which is an account \
-   as a person is. Its `provider` and `model` are what it says of itself, \
-   attributed to it and not checked; the knowledge base reads neither from its \
-   DID. Its `name` is no part of what it writes: what it last said it is \
-   called is its profile, and readers fill it in, as they do a person's. A \
-   generator the knowledge base supplies, for an agent that supplied none, \
-   carries `@type` and `@id` \
-   alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+   as a person is. It is who it is, and nothing else: the model it ran, and \
+   how that was set, are its act's `instrument`. Its `name` is no part of what \
+   the knowledge base writes: what its issuer calls it is its profile, and \
+   readers fill it in, as they do a \
+   person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
    agent's DID: did:web:<domain>:agents:<subject>, its account at the \
    knowledge base's \
    issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-   the agent last said it is called. ABSENT until resolved: filled in from its \
-   profile when a record is read, as a Person's name is. Absent also where it \
-   has said nothing. Not \
-   parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-   provider (e.g. ollama, \
-   anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-   identifier (e.g. gemma2:27b, \
-   claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-   parameters (temperature, maxTokens, systemPrompt, etc.). Runtime metadata, \
-   not part of \
-   identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnchoredText\":{\"description\":\"Text \
+   the agent is called. ABSENT until resolved: filled in from its profile when \
+   a record is read, as a Person's name is. Absent also where its issuer has \
+   given it no name. Not \
+   parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnchoredText\":{\"description\":\"Text \
    paired with the geometry that indexes it \226\128\148 the minimum needed to \
    turn a range of the text, two offsets counted in Unicode code points, into \
    a selection, or a rectangle into a quote. Whole-resource: a producer \
@@ -3752,20 +3874,25 @@ let archivist_openapi =
    \226\128\148 the authoring moment, carried from the event that created it. \
    Not when a projection happened to write it: a store that rebuilds from the \
    log must preserve this value, never restamp \
-   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"Web \
-   Annotation generator \226\128\148 the Software peer that produced the \
-   annotation, when software did. Absent for a person's own annotation. An \
-   emitter may supply it to carry the model's parameters, but its identity \
-   must be the emitter's own: the knowledge base refuses a generator naming \
-   anyone else, and supplies it from the verified emitter when omitted. One \
-   producer per write \226\128\148 a write carrying the array form is \
-   refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
+   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Web \
+   Annotation generator \226\128\148 who made the annotation: the verified \
+   emitter of the write, a person or software alike. DERIVED by the knowledge \
+   base at write time, never accepted from an emitter (a payload carrying it \
+   is refused). It is the `creator` too, unless one agent asked for the work \
+   and another did it. What the maker used is \
+   `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo \226\128\148 every party responsible for this annotation, \
-   DERIVED by the knowledge base from `creator` and the verified executor of \
-   the write: `[creator, generator]` when one agent requested the work and \
-   software produced it; collapsed to the one agent when requester and \
-   producer are the same. Never accepted from an \
-   emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+   DERIVED by the knowledge base from `creator` and `generator`: `[creator, \
+   generator]` when one agent asked for the work and another did it; collapsed \
+   to the one agent when they are the same. Never accepted from an \
+   emitter.\"},\"instrument\":{\"description\":\"What the annotation was made \
+   with, each thing by its name, as the write that made it states: its maker's \
+   own word, which nothing checks. What a later act was done with, an edit of \
+   the body among them, is on that act's own event and never here. Set by the \
+   knowledge base from the event that made the annotation: a write states it \
+   beside the annotation, and one that carries it here is refused. Xynolog's \
+   own member: the Web Annotation model has none for \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
    an annotation's `body` holds: one body, or a non-empty list of them. There \
    is no empty list: an annotation with nothing to say has no \
    `body`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AnnotationBody\"},{\"description\":\"Non-empty \
@@ -3889,7 +4016,24 @@ let archivist_openapi =
    filter applied (if \
    any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
-   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"JobId\":{\"description\":\"A \
+   etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"Instrument\":{\"description\":\"One \
+   thing an act was done with: a model, a text extractor, an application, a \
+   pen. It is what the one who acted says, recorded as theirs and not checked. \
+   Who acted is never said here: that is the event's `userId`, which the \
+   gateway \
+   verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+   the thing is called. A model's is the identifier its provider gives it \
+   (e.g. gemma2:27b, \
+   claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+   serves the thing, where somebody does (e.g. ollama, \
+   anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+   version of the thing it \
+   was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+   the thing was set (e.g. temperature, maxTokens): names of the writer's \
+   choosing, each with a number, true or false, or a text of at most 256 code \
+   points. A name a credential goes by is refused; a credential under any \
+   other name is recorded as any setting \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
    job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
    `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a URL and \
    one name in a file system, and it is held to that wherever it enters: a \
@@ -3968,17 +4112,29 @@ let archivist_openapi =
    display made smaller or quicker to show. `anchored-text`: the content's \
    words and where each is. `other`: none of these. Where a rendition came \
    from is not said \
-   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+   this rendition was made with, each thing by its name, as the upload or \
+   command that gave its bytes states: their own word, which nothing checks. \
+   New bytes for a resource's display are a new rendition, so the display \
+   carries what they were made with, or nothing where nothing was stated. A \
+   rendition read from the graph, as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
    display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
    type of the file (e.g. application/pdf, image/png): one the media-type \
    registry \
    has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/components/schemas/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
    the file goes in the working tree (file://...). No part of its path begins \
-   with a `.`, and no other file is there, whether a resource holds it or \
-   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   with a `.`, unless it is `.` alone. No other file is there, and no resource \
+   holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
    language tag (e.g., en, \
-   es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
+   es-ES).\",\"type\":\"string\"},\"instrument\":{\"description\":\"What this \
+   file was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   adds the file, as the uploader's own word, and the representation shows it. \
+   The display, and each other file, says its \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
    Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
    which half of the lookup failed \226\128\148 `resource` when the record \
    holds no such resource, `representation` when it holds the resource but not \
@@ -4010,12 +4166,21 @@ let archivist_openapi =
    id\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"W3C \
    PROV \226\128\148 every party responsible for this resource, derived by the \
    knowledge base at creation from verified identities: `[requester, \
-   generator]` for a resource a job produced, collapsed to the one agent when \
-   the requester produced it. Never accepted from an \
-   emitter.\"},\"generator\":{\"$ref\":\"#/components/schemas/OneOrMoreAgents\",\"description\":\"Software \
-   peer that produced this resource (W3C Web Annotation model). Its identity \
-   is the verified emitter of the create; the parameters are the producer's to \
-   state.\"},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
+   generator]` for a resource a job made, collapsed to the one agent when the \
+   requester made it. Never accepted from an \
+   emitter.\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   made this resource (W3C Web Annotation model): the verified emitter of the \
+   write that created it, a person or software alike. Never accepted from an \
+   emitter. What the maker used is `instrument`. A descriptor read from the \
+   graph, as a search's may be, does not carry \
+   it.\"},\"instrument\":{\"description\":\"What the resource was made with, \
+   each thing by its name, as the upload or command that made it states: its \
+   maker's own word, which nothing checks. It says how the resource came to \
+   be, so new content leaves it as it is; what the new content was made with \
+   is on the resource's display. A clone's is its own, and never its source's. \
+   A descriptor read from the record carries it when one was stated. One read \
+   from the graph, as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
    URI this resource description conforms \
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
@@ -4059,8 +4224,10 @@ let archivist_openapi =
    multipart upload that creates a resource. A client sends it to the \
    gateway's `POST /resources`; the gateway forwards it untouched to the \
    Archivist's `POST /resources`, which stores the bytes and records the \
-   resource. One body, two \
-   hops.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
+   resource. One body, two hops. Who made the resource and who asked for it \
+   are never sent: the knowledge base derives `generator`, `creator` and \
+   `wasAttributedTo` from the verified uploader and the cited \
+   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
    resource \
    name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
    bytes, as the part carries them: the resource's \
@@ -4074,29 +4241,29 @@ let archivist_openapi =
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
-   names the location; the server does not derive \
-   one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   names the location; the server does not derive one. No part of its path \
+   begins with a `.`, unless it is `.` \
+   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
-   names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"For \
-   AI-generated resources: the annotation that triggered generation. Nested \
-   into generatedFrom.annotationId on the persisted \
-   event.\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"For \
-   AI-generated resources: the source resource the generating annotation lives \
-   on. Nested into generatedFrom.resourceId on the persisted \
-   event.\"},\"generationPrompt\":{\"description\":\"For AI-generated \
-   resources: the prompt that drove \
-   generation\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
+   names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the content was made for, when it was made for one. Nested into \
+   generatedFrom.annotationId on the persisted \
+   event.\"},\"sourceResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource the content was made from, which that annotation is on. Nested \
+   into generatedFrom.resourceId on the persisted \
+   event.\"},\"generationPrompt\":{\"description\":\"What whoever made the \
+   content was asked for, in the words they were asked \
+   in.\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
    address the content came from and how it was learned: a JSON-stringified \
    ResourceOrigin. Absent when the uploader knows \
-   none.\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
-   AI-generated resources: JSON-stringified Agent naming the model/worker that \
-   produced the content. Its identity must be the uploading agent's own \
-   \226\128\148 the knowledge base refuses a generator naming anyone else. \
-   `creator` and `wasAttributedTo` are never sent; the knowledge base derives \
-   them from the cited \
-   job.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   none.\",\"type\":\"string\"},\"instrument\":{\"description\":\"What the \
+   content was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   creates the resource, as the uploader's own word. Each file of \
+   `representation` states its own in \
+   `representationFields`.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job this resource fulfils, when a worker is creating it. Forwarded onto \
    yield:create; the knowledge base derives who requested the resource from \
    the cited job's own events, and refuses a worker-role create that cites \
@@ -4106,8 +4273,10 @@ let archivist_openapi =
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
-   `entityTypes`, `originatedFrom` and the generation fields are then not \
-   read.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
+   `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` \
+   and `generationPrompt` are then not read. `instrument` is: it says what the \
+   clone was made \
+   with.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"Selector\":{\"description\":\"One \
    W3C selector: a way of finding a segment of a resource. Tell them apart by \
@@ -4130,7 +4299,12 @@ let archivist_openapi =
    the event \
    occurred\",\"type\":\"string\",\"format\":\"date-time\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"DID \
    of the user who triggered the \
-   event\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
+   event\"},\"instrument\":{\"description\":\"What the emitter did this with, \
+   each thing by its name, as the command or upload that appended this event \
+   states it: their own word, which nothing checks. Who they are, `userId`, is \
+   verified. Absent when they stated nothing, and on an event no emitter's \
+   command \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
    this event affects (absent for system \
    events)\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
@@ -4158,10 +4332,11 @@ let archivist_openapi =
    is.\",\"type\":\"string\",\"pattern\":\"^did:\\\\S+$\"}},\"securitySchemes\":{\"serviceAccount\":{\"type\":\"http\",\"scheme\":\"bearer\",\"bearerFormat\":\"JWT\",\"description\":\"`Authorization: \
    Bearer <JWT>` from the knowledge base's trusted issuer \226\128\148 the \
    issuer and audience the `bearerAuth` scheme of the gateway's API names \
-   \226\128\148 carrying `xynolog-service` in its flat `roles` claim: a \
-   service account of this knowledge base. People never call the Archivist; \
-   the gateway does, as itself, and so do the stack's own services: the \
-   Smelter keeps the anchored-text store here.\"}}}}"
+   \226\128\148 carrying `xynolog-service` in its flat `roles` claim: the \
+   account of one of this knowledge base's own services. Neither a person nor \
+   a worker calls the Archivist; the gateway does, as itself, and so do the \
+   stack's other services: the Smelter keeps the anchored-text store \
+   here.\"}}}}"
 [@@ocaml.doc "The Archivist's OpenAPI document, bundled whole."]
 
 let service_schemas =
@@ -4173,16 +4348,15 @@ let service_schemas =
    a file added to a resource is for, as Representation's `rel` says it. Never \
    `display`: a resource has one, the file it was created with. Never \
    `anchored-text`: no upload adds \
-   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Web \
-   Annotation / W3C PROV Agent. Discriminated by @type \226\128\148 Person, \
-   Organization, or Software (named member schemas: AgentPerson, \
-   AgentOrganization, AgentSoftware). Software peers are first-class \
-   participants, not a sub-class of \
-   Person.\",\"oneOf\":[{\"$ref\":\"#/definitions/AgentPerson\"},{\"$ref\":\"#/definitions/AgentOrganization\"},{\"$ref\":\"#/definitions/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/definitions/AgentPerson\",\"Organization\":\"#/definitions/AgentOrganization\",\"Software\":\"#/definitions/AgentSoftware\"}}},\"AgentOrganization\":{\"description\":\"An \
-   organization \226\128\148 the Organization branch of \
-   Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Organization\"]},\"@id\":{\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\",\"name\"],\"additionalProperties\":true},\"AgentPerson\":{\"description\":\"A \
-   human participant \226\128\148 the Person branch of \
-   Agent.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
+   one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Who \
+   did something, or asked for it: a Web Annotation / W3C PROV Agent, \
+   identified by its DID and nothing else. Discriminated by @type: Person or \
+   Software (named member schemas: AgentPerson, AgentSoftware). The two are \
+   peers, and are described alike. What an agent used is no part of who it is: \
+   an act says that in its \
+   `instrument`.\",\"oneOf\":[{\"$ref\":\"#/definitions/AgentPerson\"},{\"$ref\":\"#/definitions/AgentSoftware\"}],\"discriminator\":{\"propertyName\":\"@type\",\"mapping\":{\"Person\":\"#/definitions/AgentPerson\",\"Software\":\"#/definitions/AgentSoftware\"}}},\"AgentPerson\":{\"description\":\"A \
+   human participant, the Person branch of Agent: who they are, and nothing \
+   else.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Person\"]},\"@id\":{\"description\":\"DID-shaped \
    identifier (e.g. \
    did:web:host:users:email%40host)\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"Display \
    name. ABSENT until resolved: a Person is identified by `@id` and nothing \
@@ -4191,29 +4365,20 @@ let service_schemas =
    never freezes a name, which is what lets a correction reach every artifact \
    its subject ever wrote. Absent also means genuinely unknown \226\128\148 a \
    DID this knowledge base has no profile \
-   for.\",\"type\":\"string\"},\"nickname\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"email_sha1\":{\"type\":\"string\"},\"homepage\":{\"type\":\"string\"}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AgentSoftware\":{\"description\":\"A \
+   for.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AgentSoftware\":{\"description\":\"A \
    software peer, the Software branch of Agent: an agent, which is an account \
-   as a person is. Its `provider` and `model` are what it says of itself, \
-   attributed to it and not checked; the knowledge base reads neither from its \
-   DID. Its `name` is no part of what it writes: what it last said it is \
-   called is its profile, and readers fill it in, as they do a person's. A \
-   generator the knowledge base supplies, for an agent that supplied none, \
-   carries `@type` and `@id` \
-   alone.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
+   as a person is. It is who it is, and nothing else: the model it ran, and \
+   how that was set, are its act's `instrument`. Its `name` is no part of what \
+   the knowledge base writes: what its issuer calls it is its profile, and \
+   readers fill it in, as they do a \
+   person's.\",\"type\":\"object\",\"properties\":{\"@type\":{\"type\":\"string\",\"enum\":[\"Software\"]},\"@id\":{\"description\":\"The \
    agent's DID: did:web:<domain>:agents:<subject>, its account at the \
    knowledge base's \
    issuer\",\"type\":\"string\",\"format\":\"uri\"},\"name\":{\"description\":\"What \
-   the agent last said it is called. ABSENT until resolved: filled in from its \
-   profile when a record is read, as a Person's name is. Absent also where it \
-   has said nothing. Not \
-   parsed.\",\"type\":\"string\"},\"provider\":{\"description\":\"Inference \
-   provider (e.g. ollama, \
-   anthropic)\",\"type\":\"string\"},\"model\":{\"description\":\"Model \
-   identifier (e.g. gemma2:27b, \
-   claude-3-5-sonnet)\",\"type\":\"string\"},\"parameters\":{\"description\":\"Inference \
-   parameters (temperature, maxTokens, systemPrompt, etc.). Runtime metadata, \
-   not part of \
-   identity.\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"@type\"],\"additionalProperties\":true},\"AnchorRect\":{\"description\":\"Where \
+   the agent is called. ABSENT until resolved: filled in from its profile when \
+   a record is read, as a Person's name is. Absent also where its issuer has \
+   given it no name. Not \
+   parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnchorRect\":{\"description\":\"Where \
    a clicked annotation's element is on the viewer's screen: its rectangle in \
    viewport pixels, as a DOM rectangle states it. A viewer's own geometry: it \
    rides a viewer's local frames, and a frame another participant's screen \
@@ -4355,20 +4520,25 @@ let service_schemas =
    \226\128\148 the authoring moment, carried from the event that created it. \
    Not when a projection happened to write it: a store that rebuilds from the \
    log must preserve this value, never restamp \
-   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"Web \
-   Annotation generator \226\128\148 the Software peer that produced the \
-   annotation, when software did. Absent for a person's own annotation. An \
-   emitter may supply it to carry the model's parameters, but its identity \
-   must be the emitter's own: the knowledge base refuses a generator naming \
-   anyone else, and supplies it from the verified emitter when omitted. One \
-   producer per write \226\128\148 a write carrying the array form is \
-   refused.\"},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"PROV-O \
+   it.\",\"type\":\"string\",\"format\":\"date-time\"},\"modified\":{\"type\":\"string\",\"format\":\"date-time\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Web \
+   Annotation generator \226\128\148 who made the annotation: the verified \
+   emitter of the write, a person or software alike. DERIVED by the knowledge \
+   base at write time, never accepted from an emitter (a payload carrying it \
+   is refused). It is the `creator` too, unless one agent asked for the work \
+   and another did it. What the maker used is \
+   `instrument`.\"},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo \226\128\148 every party responsible for this annotation, \
-   DERIVED by the knowledge base from `creator` and the verified executor of \
-   the write: `[creator, generator]` when one agent requested the work and \
-   software produced it; collapsed to the one agent when requester and \
-   producer are the same. Never accepted from an \
-   emitter.\"}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
+   DERIVED by the knowledge base from `creator` and `generator`: `[creator, \
+   generator]` when one agent asked for the work and another did it; collapsed \
+   to the one agent when they are the same. Never accepted from an \
+   emitter.\"},\"instrument\":{\"description\":\"What the annotation was made \
+   with, each thing by its name, as the write that made it states: its maker's \
+   own word, which nothing checks. What a later act was done with, an edit of \
+   the body among them, is on that act's own event and never here. Set by the \
+   knowledge base from the event that made the annotation: a write states it \
+   beside the annotation, and one that carries it here is refused. Xynolog's \
+   own member: the Web Annotation model has none for \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
    for mark:added domain \
    event\",\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/definitions/Annotation\"},\"contentChecksum\":{\"description\":\"SHA-256 \
    of resource content at annotation \
@@ -4484,8 +4654,8 @@ let service_schemas =
    number of its last event, in no order: the Archivist's answer to `GET \
    /events`.\",\"type\":\"object\",\"properties\":{\"streams\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ArchivistStream\"}}},\"required\":[\"streams\"],\"additionalProperties\":false},\"AssessingJobParams\":{\"description\":\"What \
    an assessing job takes: passages of the resource are marked, each with an \
-   assessment the model \
-   writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
+   assessment of \
+   it.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"assessing\"]},\"instructions\":{\"description\":\"What \
    to look for, in the caller's words. Added to the \
    prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The stance the \
    assessments are written \
@@ -4498,9 +4668,9 @@ let service_schemas =
    47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"AttributedEvent\":{\"description\":\"A \
    persisted event as a history reply carries it: the stored event, and the \
    agent its `userId` identifies. The agent is derived when the reply is made \
-   \226\128\148 the DID read into a Person or a Software agent, and a Person's \
-   name filled in from the knowledge base's profiles \226\128\148 and is \
-   stored nowhere. A Person the record does not name carries no \
+   \226\128\148 the DID read into a Person or a Software agent, and its `name` \
+   filled in from the knowledge base's profiles \226\128\148 and is stored \
+   nowhere. An agent with no profile carries no \
    `name`.\",\"type\":\"object\",\"allOf\":[{\"$ref\":\"#/definitions/StoredEventResponse\"},{\"type\":\"object\",\"properties\":{\"agent\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
    `userId` \
    is.\"}},\"required\":[\"agent\"]}]},\"BeckonFocusEvent\":{\"description\":\"Emitted \
@@ -4549,7 +4719,12 @@ let service_schemas =
    payload sent on the bind:update-body bus channel to modify annotation \
    bodies.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Branded \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Branded \
    AnnotationId of the annotation whose body is being \
    updated\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Branded \
    ResourceId of the resource the annotation belongs \
@@ -4838,8 +5013,8 @@ let service_schemas =
    additional context (stack trace, field name, \
    etc.)\",\"type\":\"string\"}},\"required\":[\"message\"]},\"CommentingJobParams\":{\"description\":\"What \
    a commenting job takes: passages of the resource are marked, each with a \
-   comment the model \
-   writes.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
+   comment on \
+   it.\",\"type\":\"object\",\"properties\":{\"motivation\":{\"type\":\"string\",\"enum\":[\"commenting\"]},\"instructions\":{\"description\":\"What \
    to look for, in the caller's words. Added to the \
    prompt.\",\"type\":\"string\"},\"tone\":{\"description\":\"The voice the \
    comments are written \
@@ -5020,7 +5195,7 @@ let service_schemas =
    it.\",\"oneOf\":[{\"$ref\":\"#/definitions/OllamaEmbeddingConfig\"},{\"$ref\":\"#/definitions/VoyageEmbeddingConfig\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"ollama\":\"#/definitions/OllamaEmbeddingConfig\",\"voyage\":\"#/definitions/VoyageEmbeddingConfig\"}}},\"Engine\":{\"description\":\"An \
    engine: an inference provider and a model, which software does a job or an \
    actor's step with. An engine is not a principal: the principal that used \
-   one names it on each write it produced with it (`generator`). A person who \
+   one names it on each write it produced with it (`instrument`). A person who \
    does a job uses \
    none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"#/definitions/InferenceProvider\"},\"model\":{\"description\":\"The \
    model identifier, as the provider names \
@@ -5191,7 +5366,12 @@ let service_schemas =
    that owns vocabulary \
    writes.\",\"type\":\"object\",\"properties\":{\"tag\":{\"type\":\"string\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}},\"required\":[\"tag\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddTagSchemaCommand\":{\"description\":\"Bus \
    command to register a tag schema with the KB's runtime registry. Carried on \
    the `frame:add-tag-schema` channel \226\128\148 Frame is the schema-layer \
    flow that owns vocabulary writes. Most-recent registration of a given \
@@ -5199,7 +5379,12 @@ let service_schemas =
    re-registrations are silent; differing content overwrites and logs a \
    warning.\",\"type\":\"object\",\"properties\":{\"schema\":{\"$ref\":\"#/definitions/TagSchema\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}},\"required\":[\"schema\"]},\"GatewayConfig\":{\"description\":\"Everything \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"schema\"]},\"GatewayConfig\":{\"description\":\"Everything \
    the gateway reads at boot: nothing in it is defaulted by the gateway. The \
    launcher writes it for the gateway it starts \226\128\148 from the \
    knowledge base's committed identity and its stack documents \226\128\148 \
@@ -5404,8 +5589,9 @@ let service_schemas =
    URI for the generated resource's content \226\128\148 AUTHORITATIVE: the \
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
-   storageUri \
-   is.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
+   storageUri is. No part of its path begins with a `.`, unless it is `.` \
+   alone. The Archivist refuses the content otherwise, once it is \
+   made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
    instruction, composed with `task` (task = what, prompt = \
    how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
    tags to stamp on the synthesized resource. Used both as a prompt bias for \
@@ -5579,7 +5765,24 @@ let service_schemas =
    `vllm` are servers a deployment runs or reaches, each named for the \
    server's software. Which of them take a key, and what each is called, is \
    definitions/tables/inference/provider_keys.ml's to \
-   say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"JanusGraphConfig\":{\"description\":\"A \
+   say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]},\"Instrument\":{\"description\":\"One \
+   thing an act was done with: a model, a text extractor, an application, a \
+   pen. It is what the one who acted says, recorded as theirs and not checked. \
+   Who acted is never said here: that is the event's `userId`, which the \
+   gateway \
+   verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+   the thing is called. A model's is the identifier its provider gives it \
+   (e.g. gemma2:27b, \
+   claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
+   serves the thing, where somebody does (e.g. ollama, \
+   anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
+   version of the thing it \
+   was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
+   the thing was set (e.g. temperature, maxTokens): names of the writer's \
+   choosing, each with a number, true or false, or a text of at most 256 code \
+   points. A name a credential goes by is refused; a credential under any \
+   other name is recorded as any setting \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JanusGraphConfig\":{\"description\":\"A \
    graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the \
    server must serve HTTP. No service has been run against \
    one.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"janusgraph\"]},\"host\":{\"description\":\"The \
@@ -5787,7 +5990,12 @@ let service_schemas =
    to mark a job as \
    failed\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
    a terminal record has no other way to tell a re-run from a first run \
@@ -5967,11 +6175,10 @@ let service_schemas =
    it.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persistedCount\":{\"description\":\"Annotations \
    actually persisted for it \226\128\148 post-dedupe and \
    post-durability-acknowledgement, so it counts what the event log holds, not \
-   what the model proposed. Beside foundCount this is the per-unit yield the \
-   sizing work is judged by. Present on flows whose units persist as they \
-   complete (a linking job); the tagging flow reports the same fact as \
-   byCategory on its result, because its annotations are built after the \
-   per-category \
+   what was proposed. Beside foundCount this is the per-unit yield the sizing \
+   work is judged by. Present on flows whose units persist as they complete (a \
+   linking job); the tagging flow reports the same fact as byCategory on its \
+   result, because its annotations are built after the per-category \
    loop.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"underReported\":{\"description\":\"Present \
    only when pieces of this unit were accepted at the subdivision floor while \
    a count call said more was present. The unit completed, but incompletely \
@@ -6011,8 +6218,7 @@ let service_schemas =
    job:complete, not on progress. `truncated` qualifies the completion: the \
    same bit `YieldJobDone.truncated` carries, so the two surfaces cannot \
    drift.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"complete-generated\"]},\"truncated\":{\"description\":\"True \
-   when the model stopped at the maxTokens ceiling \226\128\148 the artifact \
-   is cut off, not \
+   when the work stopped at its length limit: the resource is cut off, not \
    complete.\",\"type\":\"boolean\"}},\"required\":[\"code\",\"truncated\"]},\"JobProgressCreatingAnnotations\":{\"description\":\"Writing \
    detected annotations back to the \
    resource.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"creating-annotations\"]},\"count\":{\"description\":\"How \
@@ -6028,8 +6234,8 @@ let service_schemas =
    time.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"detecting-entities\"]},\"entityType\":{\"description\":\"Entity \
    type currently being \
    detected\",\"type\":\"string\"}},\"required\":[\"code\",\"entityType\"]},\"JobProgressGeneratingResource\":{\"description\":\"The \
-   model is generating the \
-   resource.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"generating-resource\"]}},\"required\":[\"code\"]},\"JobProgressLoading\":{\"description\":\"Loading \
+   resource is being \
+   generated.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"generating-resource\"]}},\"required\":[\"code\"]},\"JobProgressLoading\":{\"description\":\"Loading \
    the resource \
    content.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"loading\"]}},\"required\":[\"code\"]},\"JobProgressMessage\":{\"description\":\"What \
    a running job is doing right now, as a code plus typed params \226\128\148 \
@@ -6088,7 +6294,12 @@ let service_schemas =
    to start a \
    job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
    this job is attached to, when applicable. Set for annotation-scoped jobs \
    like generation (from a specific reference). Unset for resource-scoped jobs \
    like bulk reference/tag/highlight \
@@ -6349,14 +6560,15 @@ let service_schemas =
    much a service logs: the least severe level it writes, from error, the most \
    severe, to \
    debug.\",\"type\":\"string\",\"enum\":[\"error\",\"warn\",\"info\",\"http\",\"debug\"]},\"MarkArchiveCommand\":{\"description\":\"Bus \
-   command to archive a resource and optionally remove the file it \
-   names.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   command to archive a \
+   resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes live, so the archive can act on the file. An \
-   instruction to this handler, not a copy of the stored fact (that lives on \
-   the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"},\"keepFile\":{\"type\":\"boolean\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
    worker can gate unit completion on durability rather than on emission. The \
@@ -6369,7 +6581,12 @@ let service_schemas =
    token's `roles`), injected by the /bus/emit gateway. Clients do not set \
    this. An emitter carrying the worker role must cite the job this batch \
    fulfils in `jobId`; the Stower refuses the batch \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
+   the emitter does this with, each thing by its name, when they say: a model, \
+   an application, a pen. The knowledge base records it on each event this \
+   command appends, beside the emitter's DID, as their own word. Unlike \
+   `_userId`, which the gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
    job this batch fulfils. Required when the emitter carries the worker role; \
    absent for self-initiated work (a person, or an agent acting on its own). \
    The knowledge base derives who requested these annotations from the cited \
@@ -6398,7 +6615,12 @@ let service_schemas =
    created annotation's \
    identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"annotationId\"]},\"MarkCreateRequest\":{\"description\":\"Raw \
    annotation creation intent \226\128\148 bus handler assembles the W3C \
-   annotation\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"request\":{\"$ref\":\"#/definitions/CreateAnnotationRequest\"}},\"required\":[\"resourceId\",\"request\"]},\"MarkDelegateTimeoutEvent\":{\"description\":\"The \
+   annotation\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"request\":{\"$ref\":\"#/definitions/CreateAnnotationRequest\"},\"instrument\":{\"description\":\"What \
+   the emitter does this with, each thing by its name, when they say: a model, \
+   an application, a pen. The knowledge base records it on each event this \
+   command appends, beside the emitter's DID, as their own word. Unlike \
+   `_userId`, which the gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"resourceId\",\"request\"]},\"MarkDelegateTimeoutEvent\":{\"description\":\"The \
    payload of `mark:delegate-timeout`, a client-local signal: a delegated job \
    went silent past its deadline, with no progress, no completion and no \
    `job:fail`. A real job failure arrives as `job:fail` and never produces \
@@ -6408,7 +6630,12 @@ let service_schemas =
    command to delete an \
    annotation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
    reply after deleting an annotation, matched to the originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"description\":\"The \
    deleted annotation's \
@@ -6416,7 +6643,12 @@ let service_schemas =
    `mark` job's worker says the job is complete, with what a `mark` job \
    reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
    a terminal record has no other way to tell a re-run from a first run \
@@ -6434,8 +6666,8 @@ let service_schemas =
    resource to \
    annotate.\"},\"params\":{\"$ref\":\"#/definitions/MarkJobParams\"}},\"required\":[\"jobType\",\"resourceId\",\"params\"],\"additionalProperties\":false},\"MarkJobDone\":{\"description\":\"What \
    a `mark` job reports when it has done its work, whatever its \
-   motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"What \
-   the model proposed, before anything was checked against the \
+   motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
+   many annotations were proposed, before any was checked against the \
    text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
    the log holds: the annotations committed, after the ones that could not be \
    anchored were dropped and repeats were \
@@ -6490,12 +6722,12 @@ let service_schemas =
    command to unarchive a previously archived \
    resource.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Optional: \
-   where the resource's bytes are expected to be. When present the handler \
-   VERIFIES the file exists and fails loudly if it does not, rather than \
-   succeeding as a no-op. An instruction, not a copy of the stored fact (that \
-   lives on the display). Working-tree URI, only file:// is \
-   supported.\",\"type\":\"string\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -6503,7 +6735,12 @@ let service_schemas =
    command to replace the entity types on a \
    resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
    to search the knowledge base's resources by text. The Librarian answers: it \
    matches the text lexically, and when nothing matches, by \
    meaning.\",\"type\":\"object\",\"properties\":{\"search\":{\"description\":\"The \
@@ -6643,42 +6880,39 @@ let service_schemas =
    subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
    it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalProfileCommand\":{\"description\":\"Bus \
-   command saying what a principal is called. The gateway emits it when a \
-   principal ACTS, carrying the display name it just verified on its token; a \
-   principal may also emit it itself, for itself, which is how an agent, whose \
-   token carries no name, says what it is called. Either way the gateway \
-   stamps `_userId` with the sender's verified DID, so a principal names only \
-   itself. The Stower persists it as principal:profiled, and only when the \
-   name differs from the latest one recorded for that DID \226\128\148 so the \
-   log holds one line per name a principal has had, not one per act. A name is \
-   a fact ABOUT an identity, never part of the record of an act: no artifact \
-   carries it, and readers resolve it from the profiles projection. Emitted \
-   for a person and for an agent alike; never for a request that merely \
+   command saying what a principal is called. The gateway publishes it when a \
+   principal ACTS, carrying the display name it just verified on its token, a \
+   person's or an agent's. Nobody else may emit it, so a profile is its \
+   issuer's word and never its owner's own. The Stower persists it as \
+   principal:profiled, and only when the name differs from the latest one \
+   recorded for that DID \226\128\148 so the log holds one line per name a \
+   principal has had, not one per act. A name is a fact ABOUT an identity, \
+   never part of the record of an act: no artifact carries it, and readers \
+   resolve it from the profiles projection. Published for a person and for an \
+   agent alike; never for a request that merely \
    reads.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
    principal's DID, injected by the /bus/emit gateway from the verified token. \
    Clients do not set this.\"},\"name\":{\"description\":\"The display name: \
-   from the issuer's `name` claim, as verified on the token that carried an \
-   act, or what the principal said of itself. A token with no name produces no \
-   command from the gateway \226\128\148 the issuer is where a person's name \
-   is set, and absence is recorded as \
-   absence.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"PrincipalProfiledPayload\":{\"description\":\"Payload \
+   the issuer's `name` claim, as verified on the token that carried an act. A \
+   token with no name produces no command: the issuer is where a principal's \
+   name is set, and the name last recorded \
+   stays.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"PrincipalProfiledPayload\":{\"description\":\"Payload \
    for principal:profiled \226\128\148 what this principal is called, as the \
-   issuer's verified `name` claim said or as the principal said of itself, \
-   recorded once per change (system-level, no resourceId). The event's \
-   `userId` is the principal's DID; this payload is the fact about it. \
-   Provenance never reads it: every artifact joins on the DID alone, and this \
-   is projected into profiles.json for readers to resolve against. Two lines \
-   for one DID mean the name changed, and the timestamps say when \226\128\148 \
-   which is why no artifact ever had to freeze a \
+   issuer's verified `name` claim said, recorded once per change \
+   (system-level, no resourceId). The event's `userId` is the principal's DID; \
+   this payload is the fact about it. Provenance never reads it: every \
+   artifact joins on the DID alone, and this is projected into profiles.json \
+   for readers to resolve against. Two lines for one DID mean the name \
+   changed, and the timestamps say when \226\128\148 which is why no artifact \
+   ever had to freeze a \
    copy.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
-   display name as of this event: from the issuer's verified `name` claim, or \
-   what the principal said of \
-   itself.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
-   a principal last said it is called, and when: the profile a \
+   display name as of this event: the issuer's verified `name` \
+   claim.\",\"type\":\"string\"}},\"required\":[\"name\"]},\"Profile\":{\"description\":\"What \
+   a principal is called, and since when: the profile its latest \
    `principal:profiled` event \
    gives.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
-   name the principal last \
-   gave.\",\"type\":\"string\"},\"since\":{\"description\":\"The timestamp of \
+   name its issuer last gave \
+   it.\",\"type\":\"string\"},\"since\":{\"description\":\"The timestamp of \
    the event that gave \
    it.\",\"type\":\"string\"}},\"required\":[\"name\",\"since\"],\"additionalProperties\":false},\"ProfilesProjection\":{\"description\":\"What \
    the principals of a knowledge base are called: the file \
@@ -6759,7 +6993,13 @@ let service_schemas =
    display made smaller or quicker to show. `anchored-text`: the content's \
    words and where each is. `other`: none of these. Where a rendition came \
    from is not said \
-   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
+   this rendition was made with, each thing by its name, as the upload or \
+   command that gave its bytes states: their own word, which nothing checks. \
+   New bytes for a resource's display are a new rendition, so the display \
+   carries what they were made with, or nothing where nothing was stated. A \
+   rendition read from the graph, as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
    event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
@@ -6768,10 +7008,16 @@ let service_schemas =
    registry \
    has.\",\"type\":\"string\"},\"rel\":{\"$ref\":\"#/definitions/AddedRepresentationRole\"},\"storageUri\":{\"description\":\"Where \
    the file goes in the working tree (file://...). No part of its path begins \
-   with a `.`, and no other file is there, whether a resource holds it or \
-   not.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   with a `.`, unless it is `.` alone. No other file is there, and no resource \
+   holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
    language tag (e.g., en, \
-   es-ES).\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
+   es-ES).\",\"type\":\"string\"},\"instrument\":{\"description\":\"What this \
+   file was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   adds the file, as the uploader's own word, and the representation shows it. \
+   The display, and each other file, says its \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
    Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
    which half of the lookup failed \226\128\148 `resource` when the record \
    holds no such resource, `representation` when it holds the resource but not \
@@ -6804,14 +7050,16 @@ let service_schemas =
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"contentChecksum\":{\"type\":\"string\"},\"contentByteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"storageUri\":{\"description\":\"Where \
    the clone's bytes are, on the resource's display Representation \
    \226\128\148 the same single home `yield:created` writes \
-   to.\",\"type\":\"string\"},\"parentResourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
-   made the clone \226\128\148 the emitter, derived at write time. A clone is \
-   never job-fulfilling. Absent on events written before derivation existed, \
-   whose emitter was their only \
-   party.\"},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"PROV-O \
+   to.\",\"type\":\"string\"},\"parentResourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"language\":{\"type\":\"string\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   made the clone: its verified emitter, a person or software alike. Set by \
+   the knowledge base at write time, never sent by the \
+   emitter.\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   asked for the clone. A clone fulfils no job, so this is its emitter, as \
+   `generator` is. Set by the knowledge base at write time, never sent by the \
+   emitter.\"},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo, derived at write time: the cloner alone. The value the \
    resource view \
-   carries.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\",\"parentResourceId\"]},\"ResourceCreatedPayload\":{\"description\":\"Payload \
+   carries.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\",\"parentResourceId\",\"generator\",\"creator\",\"wasAttributedTo\"]},\"ResourceCreatedPayload\":{\"description\":\"Payload \
    for yield:created domain \
    event\",\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"contentChecksum\":{\"description\":\"SHA-256 \
    of \
@@ -6832,17 +7080,19 @@ let service_schemas =
    address this resource came from and how it was learned, as the create \
    stated them. The resource's descriptor carries the same. Absent when the \
    create stated \
-   none.\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   none.\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   made this resource: the verified emitter of the create, a person or \
+   software alike. Set by the knowledge base at write time, never sent by the \
+   emitter.\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
    requested this resource \226\128\148 derived by the knowledge base at write \
    time, never sent by the emitter. For a resource created in fulfilment of a \
    job, the requester recorded on that job's job:assigned; otherwise the \
-   emitter itself. Absent on events written before derivation existed, whose \
-   emitter was their only \
-   party.\"},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"PROV-O \
+   emitter \
+   itself.\"},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"PROV-O \
    wasAttributedTo, derived at write time from `creator` and the executor: \
    both parties when they differ, one when they are the same. The value the \
    resource view carries; readers do not re-derive \
-   it.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\"]},\"ResourceDescriptor\":{\"description\":\"Metadata \
+   it.\"}},\"required\":[\"name\",\"format\",\"contentChecksum\",\"generator\",\"creator\",\"wasAttributedTo\"]},\"ResourceDescriptor\":{\"description\":\"Metadata \
    about a resource (1:1 with its URI). JSON-LD subject is @id. Link to \
    concrete bytes via \
    representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -6861,12 +7111,21 @@ let service_schemas =
    id\",\"oneOf\":[{\"$ref\":\"#/definitions/ResourceId\"},{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/ResourceId\"}}]},\"wasAttributedTo\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"W3C \
    PROV \226\128\148 every party responsible for this resource, derived by the \
    knowledge base at creation from verified identities: `[requester, \
-   generator]` for a resource a job produced, collapsed to the one agent when \
-   the requester produced it. Never accepted from an \
-   emitter.\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"Software \
-   peer that produced this resource (W3C Web Annotation model). Its identity \
-   is the verified emitter of the create; the parameters are the producer's to \
-   state.\"},\"conformsTo\":{\"$ref\":\"#/definitions/OneOrMoreUris\",\"description\":\"Profile/shape \
+   generator]` for a resource a job made, collapsed to the one agent when the \
+   requester made it. Never accepted from an \
+   emitter.\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   made this resource (W3C Web Annotation model): the verified emitter of the \
+   write that created it, a person or software alike. Never accepted from an \
+   emitter. What the maker used is `instrument`. A descriptor read from the \
+   graph, as a search's may be, does not carry \
+   it.\"},\"instrument\":{\"description\":\"What the resource was made with, \
+   each thing by its name, as the upload or command that made it states: its \
+   maker's own word, which nothing checks. It says how the resource came to \
+   be, so new content leaves it as it is; what the new content was made with \
+   is on the resource's display. A clone's is its own, and never its source's. \
+   A descriptor read from the record carries it when one was stated. One read \
+   from the graph, as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/definitions/OneOrMoreUris\",\"description\":\"Profile/shape \
    URI this resource description conforms \
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
@@ -6930,8 +7189,10 @@ let service_schemas =
    multipart upload that creates a resource. A client sends it to the \
    gateway's `POST /resources`; the gateway forwards it untouched to the \
    Archivist's `POST /resources`, which stores the bytes and records the \
-   resource. One body, two \
-   hops.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
+   resource. One body, two hops. Who made the resource and who asked for it \
+   are never sent: the knowledge base derives `generator`, `creator` and \
+   `wasAttributedTo` from the verified uploader and the cited \
+   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
    resource \
    name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
    bytes, as the part carries them: the resource's \
@@ -6945,29 +7206,29 @@ let service_schemas =
    type of the content (e.g. text/plain, text/markdown, \
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
-   names the location; the server does not derive \
-   one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   names the location; the server does not derive one. No part of its path \
+   begins with a `.`, unless it is `.` \
+   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
-   names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"For \
-   AI-generated resources: the annotation that triggered generation. Nested \
-   into generatedFrom.annotationId on the persisted \
-   event.\"},\"sourceResourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"For \
-   AI-generated resources: the source resource the generating annotation lives \
-   on. Nested into generatedFrom.resourceId on the persisted \
-   event.\"},\"generationPrompt\":{\"description\":\"For AI-generated \
-   resources: the prompt that drove \
-   generation\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
+   names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the content was made for, when it was made for one. Nested into \
+   generatedFrom.annotationId on the persisted \
+   event.\"},\"sourceResourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource the content was made from, which that annotation is on. Nested \
+   into generatedFrom.resourceId on the persisted \
+   event.\"},\"generationPrompt\":{\"description\":\"What whoever made the \
+   content was asked for, in the words they were asked \
+   in.\",\"type\":\"string\"},\"originatedFrom\":{\"description\":\"The \
    address the content came from and how it was learned: a JSON-stringified \
    ResourceOrigin. Absent when the uploader knows \
-   none.\",\"type\":\"string\"},\"generator\":{\"description\":\"For \
-   AI-generated resources: JSON-stringified Agent naming the model/worker that \
-   produced the content. Its identity must be the uploading agent's own \
-   \226\128\148 the knowledge base refuses a generator naming anyone else. \
-   `creator` and `wasAttributedTo` are never sent; the knowledge base derives \
-   them from the cited \
-   job.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   none.\",\"type\":\"string\"},\"instrument\":{\"description\":\"What the \
+   content was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   creates the resource, as the uploader's own word. Each file of \
+   `representation` states its own in \
+   `representationFields`.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
    job this resource fulfils, when a worker is creating it. Forwarded onto \
    yield:create; the knowledge base derives who requested the resource from \
    the cited job's own events, and refuses a worker-role create that cites \
@@ -6977,8 +7238,10 @@ let service_schemas =
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
-   `entityTypes`, `originatedFrom` and the generation fields are then not \
-   read.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
+   `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` \
+   and `generationPrompt` are then not read. `instrument` is: it says what the \
+   clone was made \
+   with.\",\"type\":\"string\"},\"archiveOriginal\":{\"description\":\"With \
    `cloneToken`: 'true' archives the source once the clone \
    exists.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"]},\"ResourceView\":{\"description\":\"A \
    resource's materialized view: the file the Archivist writes at \
@@ -7188,7 +7451,7 @@ let service_schemas =
    working tree, as its display or as another of its representations. Written \
    as JSON indented by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
-   one URI of a place in the working tree: `file://` and its path from the \
+   one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
    however the record spells \
    it.\",\"type\":\"string\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"uri\",\"resourceId\"],\"additionalProperties\":false},\"StoredEventResponse\":{\"description\":\"A \
@@ -7201,7 +7464,12 @@ let service_schemas =
    the event \
    occurred\",\"type\":\"string\",\"format\":\"date-time\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"DID \
    of the user who triggered the \
-   event\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Resource \
+   event\"},\"instrument\":{\"description\":\"What the emitter did this with, \
+   each thing by its name, as the command or upload that appended this event \
+   states it: their own word, which nothing checks. Who they are, `userId`, is \
+   verified. Absent when they stated nothing, and on an event no emitter's \
+   command \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Resource \
    this event affects (absent for system \
    events)\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
@@ -7295,7 +7563,7 @@ let service_schemas =
    calibration.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"found\":{\"description\":\"Items \
    detection has returned for this unit through the last committed chunk \
    \226\128\148 the numerator a resumed attempt continues from rather than \
-   restarting at zero. Counts what the model reported, before \
+   restarting at zero. Counts what was proposed, before \
    dedupe.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"emitted\":{\"description\":\"Annotations \
    actually committed for this unit through the last committed chunk, after \
    dedupe. With `found` and `errors` it is what the job's terminal result \
@@ -7499,9 +7767,9 @@ let service_schemas =
    issuer URL, exactly as tokens carry it in \
    `iss`.\",\"type\":\"string\",\"minLength\":1},\"clientId\":{\"description\":\"The \
    client the issuer holds the public half of the worker's key on: the \
-   worker's account at this knowledge base. It is also what the worker says it \
-   is called there \
-   (`principal:profile`).\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"issuer\",\"clientId\"],\"additionalProperties\":false},\"engines\":{\"description\":\"The \
+   worker's account at this knowledge base. What the worker is called there is \
+   the `name` the issuer puts in that account's \
+   token.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"issuer\",\"clientId\"],\"additionalProperties\":false},\"engines\":{\"description\":\"The \
    engines the worker offers this knowledge base, and the jobs it does with \
    each: its own choice, on its own providers' keys. It claims each engine's \
    jobs there for it, so a job no engine here is used for is not claimed at \
@@ -7526,7 +7794,12 @@ let service_schemas =
    coordinates, never \
    content.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
    a copy of the stored fact (that lives on the clone's display). Bytes are \
    stored through the byte door BEFORE this command is sent, so this names an \
@@ -7548,7 +7821,12 @@ let service_schemas =
    on \
    `yield:create`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Injected \
    by the gateway from the authenticated principal; never supplied by a wire \
-   caller.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
+   caller.\"},\"instrument\":{\"description\":\"What the emitter does this \
+   with, each thing by its name, when they say: a model, an application, a \
+   pen. The knowledge base records it on each event this command appends, \
+   beside the emitter's DID, as their own word. Unlike `_userId`, which the \
+   gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 the uploader \
    wrote them before emitting this. The stored location lives on the clone's \
    display, the one home of a storage \
@@ -7567,14 +7845,21 @@ let service_schemas =
    token.\",\"type\":\"object\",\"properties\":{\"token\":{\"type\":\"string\"}},\"required\":[\"token\"]},\"YieldCloneTokenRequest\":{\"description\":\"Bus \
    command to request a clone token for a \
    resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"YieldCreateCommand\":{\"description\":\"Bus \
-   command to create a yielded resource in the knowledge \
-   base.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   command to create a yielded resource in the knowledge base. Who made it and \
+   who asked for it are never sent: the knowledge base derives `generator`, \
+   `creator` and `wasAttributedTo` from the verified emitter and the cited \
+   job.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"_roles\":{\"description\":\"The emitter's capabilities (the \
    token's `roles`), injected by the /bus/emit gateway. Clients do not set \
    this. An emitter carrying the worker role must cite the job this resource \
    fulfils in `jobId`; the Stower refuses the create \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
+   the emitter does this with, each thing by its name, when they say: a model, \
+   an application, a pen. The knowledge base records it on each event this \
+   command appends, beside the emitter's DID, as their own word. Unlike \
+   `_userId`, which the gateway sets, nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
    job this resource fulfils. Required when the emitter carries the worker \
    role; absent for self-initiated work (a person, or an agent acting on its \
    own). The knowledge base derives who requested this resource from the cited \
@@ -7588,13 +7873,7 @@ let service_schemas =
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/definitions/ResourceOrigin\",\"description\":\"The \
    address the content came from and how it was learned. Absent when the \
    emitter knows \
-   none.\"},\"generator\":{\"$ref\":\"#/definitions/OneOrMoreAgents\",\"description\":\"The \
-   Software peer that produced the content, when software did. Its identity \
-   must be the emitter's own \226\128\148 the knowledge base refuses a \
-   generator naming anyone else, and supplies it from the verified emitter \
-   when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge \
-   base derives them from the emitter and the cited \
-   job.\"}},\"required\":[\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCreateOk\":{\"description\":\"Success \
+   none.\"}},\"required\":[\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCreateOk\":{\"description\":\"Success \
    reply after creating a yielded resource, matched to the originating command \
    by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/YieldedResource\",\"description\":\"The \
@@ -7603,7 +7882,12 @@ let service_schemas =
    `yield` job's worker says the job is complete, with what a `yield` job \
    reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
    attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
    the queue re-runs a failed job silently, so an operator reading progress or \
    a terminal record has no other way to tell a re-run from a first run \
@@ -7631,17 +7915,17 @@ let service_schemas =
    round-trip before job:complete is \
    emitted\"},\"resourceName\":{\"description\":\"Name of the generated \
    resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True when \
-   the model stopped at the maxTokens ceiling \226\128\148 the artifact is cut \
-   off, not complete. Derived at the producer from the provider's stopReason \
-   ('max_tokens' \226\134\146 true); required because the worker always \
-   knows.\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
+   the work stopped at its length limit: the resource is cut off, not \
+   complete. Required, because whoever made it always knows: software that a \
+   model wrote it for, by the provider's stopReason ('max_tokens' \226\134\146 \
+   true).\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
    citations made: the annotations committed on the generated resource, each \
    linking a claim to what it cites. 0 when the job did not ask for \
    `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"citationsDropped\":{\"description\":\"The \
-   citations the model wrote in the document uploaded that were not made, \
-   whatever the reason: a source the context did not show, a claim that could \
-   not be placed in the document, or a source the claim had named already. 0 \
-   when the job did not ask for \
+   citations written in the document uploaded that were not made, whatever the \
+   reason: a source the context did not show, a claim that could not be placed \
+   in the document, or a source the claim had named already. 0 when the job \
+   did not ask for \
    `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
    jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"A \
    pending `yield` job, announced with what it is asked to make and without \
@@ -7657,7 +7941,12 @@ let service_schemas =
    command to record new bytes of a resource's \
    display.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Where \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Where \
    the new bytes are: the place of the resource's display, which an update \
    leaves where it is. Any other is refused. Working-tree URI, only file:// is \
    supported (e.g. \
@@ -8758,7 +9047,7 @@ let stack_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Engine.json\",\"description\":\"An \
        engine: an inference provider and a model, which software does a job or \
        an actor's step with. An engine is not a principal: the principal that \
-       used one names it on each write it produced with it (`generator`). A \
+       used one names it on each write it produced with it (`instrument`). A \
        person who does a job uses \
        none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"https://xynolog.org/protocol/InferenceProvider.json\"},\"model\":{\"description\":\"The \
        model identifier, as the provider names \

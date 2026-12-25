@@ -88,36 +88,11 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "Agent",
         Shape {
             kinds: Some(&[Kind::Object]),
-            one_of: &[
-                reference("AgentPerson"),
-                reference("AgentOrganization"),
-                reference("AgentSoftware"),
-            ],
+            one_of: &[reference("AgentPerson"), reference("AgentSoftware")],
             discriminator: Some(Discriminator {
                 property: "@type",
-                mapping: &[("Person", 0), ("Organization", 1), ("Software", 2)],
+                mapping: &[("Person", 0), ("Software", 1)],
             }),
-            ..NONE
-        },
-    ),
-    (
-        "AgentOrganization",
-        Shape {
-            kinds: Some(&[Kind::Object]),
-            required: &["@type", "name"],
-            members: &[
-                ("@id", of(&[Kind::String])),
-                (
-                    "@type",
-                    Shape {
-                        kinds: Some(&[Kind::String]),
-                        enumeration: Some(&[Listed::Text("Organization")]),
-                        ..NONE
-                    },
-                ),
-                ("homepage", of(&[Kind::String])),
-                ("name", of(&[Kind::String])),
-            ],
             ..NONE
         },
     ),
@@ -125,7 +100,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "AgentPerson",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["@type"],
+            required: &["@type", "@id"],
             members: &[
                 ("@id", of(&[Kind::String])),
                 (
@@ -136,12 +111,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("email", of(&[Kind::String])),
-                ("email_sha1", of(&[Kind::String])),
-                ("homepage", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
-                ("nickname", of(&[Kind::String])),
             ],
+            closed: Some(&["@id", "@type", "name"]),
             ..NONE
         },
     ),
@@ -149,7 +121,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "AgentSoftware",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["@type"],
+            required: &["@type", "@id"],
             members: &[
                 ("@id", of(&[Kind::String])),
                 (
@@ -160,11 +132,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("model", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
-                ("parameters", of(&[Kind::Object])),
-                ("provider", of(&[Kind::String])),
             ],
+            closed: Some(&["@id", "@type", "name"]),
             ..NONE
         },
     ),
@@ -498,8 +468,17 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("body", reference("AnnotationBodies")),
                 ("created", of(&[Kind::String])),
                 ("creator", reference("Agent")),
-                ("generator", reference("OneOrMoreAgents")),
+                ("generator", reference("Agent")),
                 ("id", reference("AnnotationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("modified", of(&[Kind::String])),
                 ("motivation", reference("Motivation")),
                 (
@@ -1221,6 +1200,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("_userId", reference("UserId")),
                 ("annotationId", reference("AnnotationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 (
                     "operations",
                     Shape {
@@ -6466,10 +6454,19 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("archiveOriginal", of(&[Kind::Boolean])),
                 ("content", of(&[Kind::String])),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("name", of(&[Kind::String])),
                 ("token", of(&[Kind::String])),
             ],
-            closed: Some(&["archiveOriginal", "content", "name", "token"]),
+            closed: Some(&["archiveOriginal", "content", "instrument", "name", "token"]),
             ..NONE
         },
     ),
@@ -9088,6 +9085,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["tag"],
             members: &[
                 ("_userId", reference("UserId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("tag", of(&[Kind::String])),
             ],
             ..NONE
@@ -9100,6 +9106,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["schema"],
             members: &[
                 ("_userId", reference("UserId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("schema", reference("TagSchema")),
             ],
             ..NONE
@@ -10933,6 +10948,128 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "Instrument",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["name"],
+            members: &[
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "provider",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "settings",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        values: Some(&Shape {
+                            kinds: Some(&[Kind::String, Kind::Number, Kind::Boolean]),
+                            one_of: &[
+                                of(&[Kind::Number]),
+                                of(&[Kind::Boolean]),
+                                Shape {
+                                    kinds: Some(&[Kind::String]),
+                                    max_length: Some(256),
+                                    ..NONE
+                                },
+                            ],
+                            ..NONE
+                        }),
+                        all_of: &[
+                            Shape {
+                                not_all: &[&["token"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["cloneToken"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["accessToken"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["access_token"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["refreshToken"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["refresh_token"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["apiKey"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["api_key"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["clientSecret"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["client_secret"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["secret"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["password"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["authorization"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["Authorization"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["x-api-key"]],
+                                ..NONE
+                            },
+                            Shape {
+                                not_all: &[&["x-goog-api-key"]],
+                                ..NONE
+                            },
+                        ],
+                        min_members: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "version",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["name", "provider", "settings", "version"]),
+            ..NONE
+        },
+    ),
+    (
         "IssuedTokens",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -11769,6 +11906,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("durability", reference("DurabilityEvidence")),
                 ("error", of(&[Kind::String])),
                 ("failureClass", reference("FailureClass")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("jobId", reference("JobId")),
                 ("jobType", reference("JobType")),
                 ("resourceId", reference("ResourceId")),
@@ -12655,6 +12801,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         kinds: Some(&[Kind::Integer]),
                         minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
@@ -14867,9 +15022,16 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["resourceId"],
             members: &[
                 ("_userId", reference("UserId")),
-                ("keepFile", of(&[Kind::Boolean])),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("resourceId", reference("ResourceId")),
-                ("storageUri", of(&[Kind::String])),
             ],
             ..NONE
         },
@@ -14894,6 +15056,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         items: Some(&reference("Annotation")),
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
@@ -14962,6 +15133,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             required: &["resourceId", "request"],
             members: &[
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("request", reference("CreateAnnotationRequest")),
                 ("resourceId", reference("ResourceId")),
             ],
@@ -14988,6 +15168,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             members: &[
                 ("_userId", reference("UserId")),
                 ("annotationId", reference("AnnotationId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("resourceId", reference("ResourceId")),
             ],
             ..NONE
@@ -15027,6 +15216,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("durability", reference("DurabilityEvidence")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("jobId", reference("JobId")),
                 (
                     "jobType",
@@ -15265,8 +15463,16 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["resourceId"],
             members: &[
                 ("_userId", reference("UserId")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("resourceId", reference("ResourceId")),
-                ("storageUri", of(&[Kind::String])),
             ],
             ..NONE
         },
@@ -15304,6 +15510,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         items: Some(&of(&[Kind::String])),
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
@@ -17381,6 +17596,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("language", of(&[Kind::String])),
                 ("mediaType", of(&[Kind::String])),
                 ("modified", of(&[Kind::String])),
@@ -17438,6 +17662,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             required: &["format", "rel", "storageUri"],
             members: &[
                 ("format", of(&[Kind::String])),
+                ("instrument", of(&[Kind::String])),
                 ("language", of(&[Kind::String])),
                 ("rel", reference("AddedRepresentationRole")),
                 ("storageUri", of(&[Kind::String])),
@@ -17573,7 +17798,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "ResourceClonedPayload",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["name", "format", "contentChecksum", "parentResourceId"],
+            required: &[
+                "name",
+                "format",
+                "contentChecksum",
+                "parentResourceId",
+                "generator",
+                "creator",
+                "wasAttributedTo",
+            ],
             members: &[
                 (
                     "contentByteSize",
@@ -17595,6 +17828,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("format", reference("ContentFormat")),
+                ("generator", reference("Agent")),
                 ("language", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
                 ("parentResourceId", reference("ResourceId")),
@@ -17608,7 +17842,14 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "ResourceCreatedPayload",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["name", "format", "contentChecksum"],
+            required: &[
+                "name",
+                "format",
+                "contentChecksum",
+                "generator",
+                "creator",
+                "wasAttributedTo",
+            ],
             members: &[
                 (
                     "contentByteSize",
@@ -17643,7 +17884,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("generationPrompt", of(&[Kind::String])),
-                ("generator", reference("OneOrMoreAgents")),
+                ("generator", reference("Agent")),
                 ("isDraft", of(&[Kind::Boolean])),
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
@@ -17705,7 +17946,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
-                ("generator", reference("OneOrMoreAgents")),
+                ("generator", reference("Agent")),
                 (
                     "hasPart",
                     Shape {
@@ -17736,6 +17977,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                 ..NONE
                             },
                         ],
+                        ..NONE
+                    },
+                ),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
@@ -17929,7 +18179,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("file", reference("Binary")),
                 ("format", of(&[Kind::String])),
                 ("generationPrompt", of(&[Kind::String])),
-                ("generator", of(&[Kind::String])),
+                ("instrument", of(&[Kind::String])),
                 ("isDraft", of(&[Kind::String])),
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
@@ -22093,6 +22343,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             ],
             members: &[
                 ("id", of(&[Kind::String])),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("metadata", reference("EventMetadata")),
                 ("payload", of(&[Kind::Object])),
                 ("resourceId", reference("ResourceId")),
@@ -23920,6 +24179,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("contentChecksum", of(&[Kind::String])),
                 ("format", reference("ContentFormat")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("name", of(&[Kind::String])),
                 ("storageUri", of(&[Kind::String])),
                 ("token", of(&[Kind::String])),
@@ -23969,6 +24237,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("format", reference("ContentFormat")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("language", of(&[Kind::String])),
                 ("name", of(&[Kind::String])),
                 ("parentResourceId", reference("ResourceId")),
@@ -24056,7 +24333,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("generationPrompt", of(&[Kind::String])),
-                ("generator", reference("OneOrMoreAgents")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("isDraft", of(&[Kind::Boolean])),
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
@@ -24094,6 +24379,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("durability", reference("DurabilityEvidence")),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("jobId", reference("JobId")),
                 (
                     "jobType",
@@ -24246,6 +24540,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("contentChecksum", of(&[Kind::String])),
+                (
+                    "instrument",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&reference("Instrument")),
+                        ..NONE
+                    },
+                ),
                 ("resourceId", reference("ResourceId")),
                 ("storageUri", of(&[Kind::String])),
             ],

@@ -1118,10 +1118,10 @@ describe('Bus.request holds a result to what its schema requires', () => {
     [
       'an agent of the type the discriminator names, without what that type requires',
       {
-        resource: { ...resource, wasAttributedTo: { '@type': 'Organization' } },
+        resource: { ...resource, wasAttributedTo: { '@type': 'Software' } },
         lastSequence: 1,
       },
-      'it has no `response.resource.wasAttributedTo.name`',
+      'it has no `response.resource.wasAttributedTo.@id`',
     ],
     [
       'representations that are neither one representation nor a list of them',
@@ -1183,7 +1183,9 @@ describe('Bus.request holds a result to what its schema requires', () => {
     );
     const attributed = {
       ...resource,
-      wasAttributedTo: [{ '@type': 'Person' }],
+      wasAttributedTo: [
+        { '@type': 'Person', '@id': 'did:web:kb.example:users:ada' },
+      ],
     };
     expect(
       await answered({ response: { resource: attributed, lastSequence: 1 } }),

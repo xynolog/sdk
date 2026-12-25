@@ -8,12 +8,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said or as the principal said of itself, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy. */
+/** Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class PrincipalProfiledPayload(
-    /** The display name as of this event: from the issuer's verified `name` claim, or what the principal said of itself. */
+    /** The display name as of this event: the issuer's verified `name` claim. */
     public val name: String,
 ) {
     /** How Java makes a `PrincipalProfiledPayload`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

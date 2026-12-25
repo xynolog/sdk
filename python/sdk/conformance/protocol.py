@@ -44,6 +44,7 @@ from xynolog.types import (
     ConformanceDriverLineUnsupported,
     ConformanceFailure,
     HttpStatus,
+    Instrument,
     TraceCarrier,
 )
 
@@ -60,6 +61,7 @@ __all__ = [
     "exporting",
     "failure",
     "flag",
+    "instrument_of",
     "object_of",
     "optional_text",
     "say",
@@ -91,6 +93,7 @@ class Operation:
 
 
 _LINE: Final = TypeAdapter[dict[str, JsonValue]](dict[str, JsonValue])
+_INSTRUMENT: Final = TypeAdapter[list[Instrument]](list[Instrument])
 
 
 def say(line: ConformanceDriverLine) -> None:
@@ -158,6 +161,16 @@ def texts(args: Arguments, name: str) -> list[str]:
             raise Misuse(f"{name} must be a list of strings")
         found.append(item)
     return found
+
+
+def instrument_of(args: Arguments) -> list[Instrument] | None:
+    """What a case says an act was done with, its `instrument`, when it says anything of it."""
+    if "instrument" not in args:
+        return None
+    try:
+        return _INSTRUMENT.validate_python(args["instrument"])
+    except ValidationError as error:
+        raise Misuse(f"instrument: {error}") from error
 
 
 def _row(member: str) -> str:

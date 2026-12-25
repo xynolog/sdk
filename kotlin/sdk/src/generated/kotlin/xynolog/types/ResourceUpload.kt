@@ -11,7 +11,7 @@ import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 
-/** The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. */
+/** The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -26,30 +26,30 @@ public data class ResourceUpload(
     public val representationFields: String? = null,
     /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
     public val format: String,
-    /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. */
+    /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. */
     public val storageUri: String,
     /** ISO 639-1 language code */
     public val language: String? = null,
     /** JSON-stringified array of entity type names */
     public val entityTypes: String? = null,
-    /** For AI-generated resources: the annotation that triggered generation. Nested into generatedFrom.annotationId on the persisted event. */
+    /** The annotation the content was made for, when it was made for one. Nested into generatedFrom.annotationId on the persisted event. */
     @get:JvmExposeBoxed
     public val sourceAnnotationId: AnnotationId? = null,
-    /** For AI-generated resources: the source resource the generating annotation lives on. Nested into generatedFrom.resourceId on the persisted event. */
+    /** The resource the content was made from, which that annotation is on. Nested into generatedFrom.resourceId on the persisted event. */
     @get:JvmExposeBoxed
     public val sourceResourceId: ResourceId? = null,
-    /** For AI-generated resources: the prompt that drove generation */
+    /** What whoever made the content was asked for, in the words they were asked in. */
     public val generationPrompt: String? = null,
     /** The address the content came from and how it was learned: a JSON-stringified ResourceOrigin. Absent when the uploader knows none. */
     public val originatedFrom: String? = null,
-    /** For AI-generated resources: JSON-stringified Agent naming the model/worker that produced the content. Its identity must be the uploading agent's own — the knowledge base refuses a generator naming anyone else. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the cited job. */
-    public val generator: String? = null,
+    /** What the content was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that creates the resource, as the uploader's own word. Each file of `representation` states its own in `representationFields`. */
+    public val instrument: String? = null,
     /** The job this resource fulfils, when a worker is creating it. Forwarded onto yield:create; the knowledge base derives who requested the resource from the cited job's own events, and refuses a worker-role create that cites none. Absent for a person's own upload. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
     /** 'true' or 'false' — whether the resource is a draft */
     public val isDraft: String? = null,
-    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read. */
+    /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with. */
     public val cloneToken: String? = null,
     /** With `cloneToken`: 'true' archives the source once the clone exists. */
     public val archiveOriginal: String? = null,
@@ -69,7 +69,7 @@ public data class ResourceUpload(
         private var sourceResourceId: ResourceId? = null
         private var generationPrompt: String? = null
         private var originatedFrom: String? = null
-        private var generator: String? = null
+        private var instrument: String? = null
         private var jobId: JobId? = null
         private var isDraft: String? = null
         private var cloneToken: String? = null
@@ -88,7 +88,7 @@ public data class ResourceUpload(
 
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
         public fun originatedFrom(originatedFrom: String?): Builder = apply { this.originatedFrom = originatedFrom }
-        public fun generator(generator: String?): Builder = apply { this.generator = generator }
+        public fun instrument(instrument: String?): Builder = apply { this.instrument = instrument }
 
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
@@ -97,7 +97,7 @@ public data class ResourceUpload(
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: String?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, representation = representation, representationFields = representationFields, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, generator = generator, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, representation = representation, representationFields = representationFields, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

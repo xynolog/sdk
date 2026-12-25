@@ -400,12 +400,16 @@ func (w *worker) hold(job xynolog.HeldJob) {
 }
 
 func (w *worker) start(ctx context.Context, args protocol.Arguments) error {
+	instrument, err := protocol.Instrument(args)
+	if err != nil {
+		return err
+	}
 	held, inSpan, done, err := w.working(ctx, args)
 	if err != nil {
 		return err
 	}
 	defer done()
-	return held.job.Start(inSpan)
+	return held.job.Start(inSpan, instrument)
 }
 
 func (w *worker) progress(ctx context.Context, args protocol.Arguments) error {
@@ -468,12 +472,16 @@ func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
+	instrument, err := protocol.Instrument(args)
+	if err != nil {
+		return err
+	}
 	held, inSpan, done, err := w.working(ctx, args)
 	if err != nil {
 		return err
 	}
 	defer done()
-	return held.job.Commit(inSpan, resource, annotations)
+	return held.job.Commit(inSpan, resource, annotations, instrument)
 }
 
 // complete settles the held job with its verb's result: the verb is read
@@ -481,6 +489,10 @@ func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
 // one, and the gateway refuses one that is the other verb's.
 func (w *worker) complete(ctx context.Context, args protocol.Arguments) error {
 	if _, err := protocol.Object(args, "result"); err != nil {
+		return err
+	}
+	instrument, err := protocol.Instrument(args)
+	if err != nil {
 		return err
 	}
 	held, inSpan, done, err := w.settling(ctx, args)
@@ -494,13 +506,13 @@ func (w *worker) complete(ctx context.Context, args protocol.Arguments) error {
 		if err != nil {
 			return err
 		}
-		return job.Complete(inSpan, result)
+		return job.Complete(inSpan, result, instrument)
 	case *xynolog.HeldYieldJob:
 		result, err := asTheSuiteWroteIt[api.YieldJobResult](args, "result")
 		if err != nil {
 			return err
 		}
-		return job.Complete(inSpan, result)
+		return job.Complete(inSpan, result, instrument)
 	}
 	return protocol.Misused("a held job of no verb this driver knows: %T", held.job)
 }
@@ -532,12 +544,16 @@ func (w *worker) fail(ctx context.Context, args protocol.Arguments) error {
 	if unitCursors != nil {
 		failure.UnitCursors = &unitCursors
 	}
+	instrument, err := protocol.Instrument(args)
+	if err != nil {
+		return err
+	}
 	held, inSpan, done, err := w.settling(ctx, args)
 	if err != nil {
 		return err
 	}
 	defer done()
-	return held.job.Fail(inSpan, message, failure)
+	return held.job.Fail(inSpan, message, failure, instrument)
 }
 
 func (w *worker) cancel(ctx context.Context, args protocol.Arguments) error {

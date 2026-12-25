@@ -7,20 +7,19 @@ use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use xynolog::bus::operation;
 use xynolog::types::{
-    Agent, AgentOrganization, AgentPerson, AgentSoftware, AnchoredTextAnswer,
-    AnchoredTextDeclinedEntry, AnchoredTextDeclinedEntryV, AnchoredTextEntry,
-    AnchoredTextExtractedEntry, BodyOperation, BodyOperationAdd, BodyOperationRemove,
-    BodyOperationReplace, BusEventMessage, BusPingMessage, BusStreamMessage, ConformanceBusFetch,
-    ConformanceHttpFetch, ConformanceStep, ConformanceStepFetchesFetchesItem,
-    ExtractionDeclinedReason, GraphAnnotationNode, GraphResourceNode, HighlightingJobParams, Job,
-    JobCancelled, JobComplete, JobCreateCommand, JobDeclined, JobDeclinedReason, JobFailed,
-    JobFilter, JobPending, JobProgressAnalyzing, JobProgressAnalyzingTags,
-    JobProgressCompleteCreated, JobProgressCompleteGenerated, JobProgressCreatingAnnotations,
-    JobProgressCreatingResource, JobProgressCreatingTagAnnotations, JobProgressDetectingEntities,
-    JobProgressGeneratingResource, JobProgressLoading, JobProgressMessage, JobQueuedEvent,
-    JobResult, JobRunning, JobStoredProgress, JobStoredResult, KnowledgeGraphNodesItem,
-    LinkingJobParams, MarkJobCreateCommand, MarkJobFilter, MarkJobFilterParams, MarkJobParams,
-    Motivation, Signature, TaggingJobParams, YieldJobFilter,
+    Agent, AgentPerson, AgentSoftware, AnchoredTextAnswer, AnchoredTextDeclinedEntry,
+    AnchoredTextDeclinedEntryV, AnchoredTextEntry, AnchoredTextExtractedEntry, BodyOperation,
+    BodyOperationAdd, BodyOperationRemove, BodyOperationReplace, BusEventMessage, BusPingMessage,
+    BusStreamMessage, ConformanceBusFetch, ConformanceHttpFetch, ConformanceStep,
+    ConformanceStepFetchesFetchesItem, ExtractionDeclinedReason, GraphAnnotationNode,
+    GraphResourceNode, HighlightingJobParams, Job, JobCancelled, JobComplete, JobCreateCommand,
+    JobDeclined, JobDeclinedReason, JobFailed, JobFilter, JobPending, JobProgressAnalyzing,
+    JobProgressAnalyzingTags, JobProgressCompleteCreated, JobProgressCompleteGenerated,
+    JobProgressCreatingAnnotations, JobProgressCreatingResource, JobProgressCreatingTagAnnotations,
+    JobProgressDetectingEntities, JobProgressGeneratingResource, JobProgressLoading,
+    JobProgressMessage, JobQueuedEvent, JobResult, JobRunning, JobStoredProgress, JobStoredResult,
+    KnowledgeGraphNodesItem, LinkingJobParams, MarkJobCreateCommand, MarkJobFilter,
+    MarkJobFilterParams, MarkJobParams, Motivation, Signature, TaggingJobParams, YieldJobFilter,
 };
 
 fn metadata() -> Value {
@@ -408,9 +407,12 @@ fn each_member_of_a_union_is_read_and_written_as_itself() {
     each_member::<Agent>(
         Agent::MEMBERS,
         vec![
-            member::<AgentPerson, _>(json!({ "@type": "Person", "name": "Alice" })),
-            member::<AgentOrganization, _>(json!({ "@type": "Organization", "name": "Acme" })),
-            member::<AgentSoftware, _>(json!({ "@type": "Software", "name": "worker" })),
+            member::<AgentPerson, _>(json!({
+                "@type": "Person", "@id": "did:web:example.org:users:alice", "name": "Alice",
+            })),
+            member::<AgentSoftware, _>(json!({
+                "@type": "Software", "@id": "did:web:example.org:agents:worker", "name": "worker",
+            })),
         ],
     );
     each_member::<BusStreamMessage>(
@@ -473,6 +475,24 @@ fn each_member_of_a_union_is_read_and_written_as_itself() {
             ),
         ],
     );
+}
+
+/// An agent is who it is, and nothing else: one that says no id, or anything
+/// more, such as the model it ran, is refused.
+#[test]
+fn an_agent_that_is_not_just_who_it_is_does_not_decode() {
+    let id = "did:web:example.org:agents:worker";
+    for wire in [
+        json!({ "@type": "Software", "name": "worker" }),
+        json!({ "@type": "Software", "@id": id, "provider": "ollama", "model": "gemma3:4b" }),
+        json!({ "@type": "Person", "@id": id, "email": "alice@example.org" }),
+        json!({ "@type": "Organization", "@id": id }),
+    ] {
+        assert!(
+            serde_json::from_value::<Agent>(wire.clone()).is_err(),
+            "{wire} decoded as an agent"
+        );
+    }
 }
 
 #[test]

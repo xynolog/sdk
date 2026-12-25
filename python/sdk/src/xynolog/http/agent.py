@@ -4,8 +4,8 @@ An agent is an account, as a person is: it signs in at its issuer (OIDC
 discovery, then the client-credentials grant, proving itself with a secret or
 with a key), and the token its issuer grants is its bearer at the gateway. The
 gateway names it by that account: its DID (`did`), which the gateway answers
-at `GET /api/users/me`, is who its work is attributed to. The engine it runs is
-no part of it: each write names that itself.
+at `GET /api/users/me`, is who its work is attributed to. The model it runs is
+no part of it: each act says that, as its `instrument`.
 
 An `AgentToken` is a transport's token source, as a person's kept sign-in is:
 it gives the current token and each one after it (`token`), renews the token

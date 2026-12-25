@@ -61,6 +61,32 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as `archivistMessagesHttpRepresentationPlaceTaken`,
   and for its refusal of new content sent to another place than the display's
   (protocol#277).
+- `Instrument` (protocol#279): one thing an act was done with, such as a model,
+  a text extractor, an application or a pen. It has a `name`, and may have a
+  `provider`, a `version` and `settings`: numbers, texts, and true or false,
+  under names of the writer's choosing. It is the caller's own word, which the
+  knowledge base records beside who acted, and never checks. An `Annotation`, a
+  `ResourceDescriptor` and a `Representation` have the `instrument` of the act
+  that made them, and a `StoredEventResponse` its own.
+- The calls that record something take an `instrument`, last and optional:
+  `frame.addEntityType`, `frame.addEntityTypes`, `frame.addTagSchema`,
+  `mark.annotation`, `mark.delete`, `mark.archive`, `mark.unarchive`,
+  `mark.updateEntityTypes` and `bind.body`, and a held job's `start`, `commit`,
+  `complete` and `fail`. An upload states one as `PutBinaryRequest`'s
+  `instrument`, each further file its own as `PutRepresentationRequest`'s, and a
+  clone as `CreateFromTokenOptions`'. Each call says its own, and none is kept
+  for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and `upload` take an `instrument`, and so
+  does each of their `representations`. The worker conformance driver's
+  `start`, `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `@xynolog/core/protocol-data`'s `BusRegistryTable` gains
+  `instrument`.
+- `@xynolog/react-ui` shows what an act was done with, each thing by its name:
+  `HighlightEntry`, `CommentEntry`, `AssessmentEntry`, `TagEntry` and
+  `ReferenceEntry` in the line that names the maker, `HistoryEvent` beside the
+  one who acted, as `Ann, with gemma3:27b`, and `ResourceInfoPanel`, which takes
+  the resource's `instrument`, in a row of its own.
 
 ### Changed
 
@@ -136,6 +162,40 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `extensionForMediaType` answers `undefined` for a media type
   the registry has no row for, where it answered `.dat`, which no row states. A
   caller that must name content of any type gives the extension itself.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `annotationOfSpan` and `annotationOfResource` take no `generator`,
+  and `PutBinaryRequest` and `YieldCreateCommand` have none. An annotation that
+  states a `creator`, a `generator`, a `wasAttributedTo` or an `instrument` of
+  its own is refused. What a generator's `provider`, `model` and `parameters`
+  said, an `Instrument` says in its `provider`, `name` and `settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `AgentSoftware` has no `provider`, `model` or `parameters`, and `AgentPerson`
+  no `nickname`, `email`, `email_sha1` or `homepage`. `AgentOrganization` is
+  gone. An agent's `@id` is required. The `generator` of an `Annotation`, a
+  `ResourceDescriptor` and a `ResourceCreatedPayload` is one agent, never a
+  list, and a `ResourceClonedPayload` has one; both payloads always state
+  `generator`, `creator` and `wasAttributedTo`. This SDK refuses an agent that
+  has any other member, as a log written by an earlier release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: none of them is an `EmittableChannel` any more, or has a
+  schema in `CHANNEL_SCHEMAS`, and the gateway refuses an emit of one. A
+  worker's account needs the role `xynolog-worker` alone.
+- Of the refusals in `service-texts`,
+  `archivistMessagesRefusalsAnnotationWithProvenance` takes the place of
+  `archivistMessagesRefusalsAnnotationWithCreator`,
+  `archivistMessagesRefusalsExecutorNotSoftware`,
+  `archivistMessagesRefusalsGeneratorNotExecutor`,
+  `archivistMessagesRefusalsMultiAgentAnnotation` and
+  `archivistMessagesRefusalsMultiAgentCreate`.
+- **Breaking:** `@xynolog/react-ui`'s `renderAgentLabels` and `creatorName` are
+  gone, and `renderAgentLabel` gives an agent's `name`, or its `@id` where no
+  name is known (protocol#279). `ResourceInfoPanel` has no `generator`: it
+  attributes a resource to those its `wasAttributedTo` names alone. The entry of
+  an annotation, a tag's and a reference's too, names its author, and its maker
+  only where that is another.
 
 ## 0.8.4
 

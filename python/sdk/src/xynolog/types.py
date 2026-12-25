@@ -23,7 +23,6 @@ __all__ = [
     "AddRepresentationResponse",
     "AddedRepresentationRole",
     "Agent",
-    "AgentOrganization",
     "AgentPerson",
     "AgentSoftware",
     "AnchorMethod",
@@ -492,6 +491,7 @@ __all__ = [
     "InferenceProviderKeysProvidersValue",
     "InferenceProviderKeysProvidersValueKey",
     "InferenceSpec",
+    "Instrument",
     "IssuedTokens",
     "Issuer",
     "IssuerKind",
@@ -1095,6 +1095,27 @@ type RepresentationRel = Annotated[
 ]
 
 
+class Instrument(WireModel, frozen=True, extra="forbid"):
+    """
+    One thing an act was done with: a model, a text extractor, an application, a pen. It is what the one who acted says, recorded as theirs and not checked. Who acted is never said here: that is the event's `userId`, which the gateway verified.
+    """
+
+    name: Annotated[
+        str,
+        Field(
+            description="What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5)."
+        ),
+    ]
+    provider: Annotated[str | None, Field(description="Who serves the thing, where somebody does (e.g. ollama, anthropic).")] = None
+    version: Annotated[str | None, Field(description="Which version of the thing it was.")] = None
+    settings: Annotated[
+        dict[str, float | bool | str] | None,
+        Field(
+            description="How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is."
+        ),
+    ] = None
+
+
 class Representation(WireModel, frozen=True, extra="allow"):
     """
     A specific, byte-addressable rendition of a resource (file/asset/variant).
@@ -1131,6 +1152,12 @@ class Representation(WireModel, frozen=True, extra="allow"):
     ] = None
     tags: list[str] | None = None
     rel: RepresentationRel | None = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it."
+        ),
+    ] = None
 
 
 class AddRepresentationResponse(WireModel, frozen=True):
@@ -1149,64 +1176,43 @@ type AddedRepresentationRole = Annotated[
 ]
 
 
-class AgentPerson(WireModel, frozen=True, extra="allow"):
+class AgentPerson(WireModel, frozen=True, extra="forbid"):
     """
-    A human participant — the Person branch of Agent.
+    A human participant, the Person branch of Agent: who they are, and nothing else.
     """
 
     type: Annotated[Literal["Person"], Field(alias="@type")]
-    id: Annotated[str | None, Field(alias="@id", description="DID-shaped identifier (e.g. did:web:host:users:email%40host)")] = None
+    id: Annotated[str, Field(alias="@id", description="DID-shaped identifier (e.g. did:web:host:users:email%40host)")]
     name: Annotated[
         str | None,
         Field(
             description="Display name. ABSENT until resolved: a Person is identified by `@id` and nothing else, and what they are called is recorded once per change on the knowledge base's own log and filled in when a record is read. An artifact therefore never freezes a name, which is what lets a correction reach every artifact its subject ever wrote. Absent also means genuinely unknown — a DID this knowledge base has no profile for."
         ),
     ] = None
-    nickname: str | None = None
-    email: str | None = None
-    email_sha1: str | None = None
-    homepage: str | None = None
 
 
-class AgentOrganization(WireModel, frozen=True, extra="allow"):
+class AgentSoftware(WireModel, frozen=True, extra="forbid"):
     """
-    An organization — the Organization branch of Agent.
-    """
-
-    type: Annotated[Literal["Organization"], Field(alias="@type")]
-    id: Annotated[str | None, Field(alias="@id")] = None
-    name: str
-    homepage: str | None = None
-
-
-class AgentSoftware(WireModel, frozen=True, extra="allow"):
-    """
-    A software peer, the Software branch of Agent: an agent, which is an account as a person is. Its `provider` and `model` are what it says of itself, attributed to it and not checked; the knowledge base reads neither from its DID. Its `name` is no part of what it writes: what it last said it is called is its profile, and readers fill it in, as they do a person's. A generator the knowledge base supplies, for an agent that supplied none, carries `@type` and `@id` alone.
+    A software peer, the Software branch of Agent: an agent, which is an account as a person is. It is who it is, and nothing else: the model it ran, and how that was set, are its act's `instrument`. Its `name` is no part of what the knowledge base writes: what its issuer calls it is its profile, and readers fill it in, as they do a person's.
     """
 
     type: Annotated[Literal["Software"], Field(alias="@type")]
     id: Annotated[
-        str | None,
+        str,
         Field(alias="@id", description="The agent's DID: did:web:<domain>:agents:<subject>, its account at the knowledge base's issuer"),
-    ] = None
+    ]
     name: Annotated[
         str | None,
         Field(
-            description="What the agent last said it is called. ABSENT until resolved: filled in from its profile when a record is read, as a Person's name is. Absent also where it has said nothing. Not parsed."
+            description="What the agent is called. ABSENT until resolved: filled in from its profile when a record is read, as a Person's name is. Absent also where its issuer has given it no name. Not parsed."
         ),
-    ] = None
-    provider: Annotated[str | None, Field(description="Inference provider (e.g. ollama, anthropic)")] = None
-    model: Annotated[str | None, Field(description="Model identifier (e.g. gemma2:27b, claude-3-5-sonnet)")] = None
-    parameters: Annotated[
-        dict[str, JsonValue] | None,
-        Field(description="Inference parameters (temperature, maxTokens, systemPrompt, etc.). Runtime metadata, not part of identity."),
     ] = None
 
 
 type Agent = Annotated[
-    AgentPerson | AgentOrganization | AgentSoftware,
+    AgentPerson | AgentSoftware,
     Field(
-        description="Web Annotation / W3C PROV Agent. Discriminated by @type — Person, Organization, or Software (named member schemas: AgentPerson, AgentOrganization, AgentSoftware). Software peers are first-class participants, not a sub-class of Person.",
+        description="Who did something, or asked for it: a Web Annotation / W3C PROV Agent, identified by its DID and nothing else. Discriminated by @type: Person or Software (named member schemas: AgentPerson, AgentSoftware). The two are peers, and are described alike. What an agent used is no part of who it is: an act says that in its `instrument`.",
         discriminator="type",
     ),
 ]
@@ -1629,16 +1635,22 @@ class Annotation(WireModel, frozen=True):
     ]
     modified: str | None = None
     generator: Annotated[
-        OneOrMoreAgents | None,
+        Agent | None,
         Field(
-            description="Web Annotation generator — the Software peer that produced the annotation, when software did. Absent for a person's own annotation. An emitter may supply it to carry the model's parameters, but its identity must be the emitter's own: the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. One producer per write — a write carrying the array form is refused."
+            description="Web Annotation generator — who made the annotation: the verified emitter of the write, a person or software alike. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused). It is the `creator` too, unless one agent asked for the work and another did it. What the maker used is `instrument`."
         ),
     ] = None
     was_attributed_to: Annotated[
         OneOrMoreAgents | None,
         Field(
             alias="wasAttributedTo",
-            description="PROV-O wasAttributedTo — every party responsible for this annotation, DERIVED by the knowledge base from `creator` and the verified executor of the write: `[creator, generator]` when one agent requested the work and software produced it; collapsed to the one agent when requester and producer are the same. Never accepted from an emitter.",
+            description="PROV-O wasAttributedTo — every party responsible for this annotation, DERIVED by the knowledge base from `creator` and `generator`: `[creator, generator]` when one agent asked for the work and another did it; collapsed to the one agent when they are the same. Never accepted from an emitter.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the annotation was made with, each thing by its name, as the write that made it states: its maker's own word, which nothing checks. What a later act was done with, an edit of the body among them, is on that act's own event and never here. Set by the knowledge base from the event that made the annotation: a write states it beside the annotation, and one that carries it here is refused. Xynolog's own member: the Web Annotation model has none for it."
         ),
     ] = None
 
@@ -1720,7 +1732,7 @@ type InferenceProvider = Annotated[
 
 class Engine(WireModel, frozen=True, extra="forbid"):
     """
-    An engine: an inference provider and a model, which software does a job or an actor's step with. An engine is not a principal: the principal that used one names it on each write it produced with it (`generator`). A person who does a job uses none.
+    An engine: an inference provider and a model, which software does a job or an actor's step with. An engine is not a principal: the principal that used one names it on each write it produced with it (`instrument`). A person who does a job uses none.
     """
 
     provider: InferenceProvider
@@ -1870,6 +1882,12 @@ class StoredEventResponse(WireModel, frozen=True):
     type: Annotated[str, Field(description="Event type (flow verb name, e.g. mark:added)")]
     timestamp: Annotated[str, Field(description="When the event occurred")]
     user_id: Annotated[UserId, Field(alias="userId", description="DID of the user who triggered the event")]
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended."
+        ),
+    ] = None
     resource_id: Annotated[
         ResourceId | None, Field(alias="resourceId", description="Resource this event affects (absent for system events)")
     ] = None
@@ -2199,7 +2217,7 @@ type AssessingJobParamsTone = Annotated[
 
 class AssessingJobParams(WireModel, frozen=True, extra="forbid"):
     """
-    What an assessing job takes: passages of the resource are marked, each with an assessment the model writes.
+    What an assessing job takes: passages of the resource are marked, each with an assessment of it.
     """
 
     motivation: Literal["assessing"]
@@ -2214,7 +2232,7 @@ class AssessingJobParams(WireModel, frozen=True, extra="forbid"):
 
 class AttributedEvent(StoredEventResponse, frozen=True):
     """
-    A persisted event as a history reply carries it: the stored event, and the agent its `userId` identifies. The agent is derived when the reply is made — the DID read into a Person or a Software agent, and a Person's name filled in from the knowledge base's profiles — and is stored nowhere. A Person the record does not name carries no `name`.
+    A persisted event as a history reply carries it: the stored event, and the agent its `userId` identifies. The agent is derived when the reply is made — the DID read into a Person or a Software agent, and its `name` filled in from the knowledge base's profiles — and is stored nowhere. An agent with no profile carries no `name`.
     """
 
     agent: Annotated[Agent, Field(description="Who `userId` is.")]
@@ -2424,6 +2442,12 @@ class BindUpdateBodyCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
     annotation_id: Annotated[
         AnnotationId, Field(alias="annotationId", description="Branded AnnotationId of the annotation whose body is being updated")
     ]
@@ -2529,13 +2553,19 @@ class ResourceDescriptor(WireModel, frozen=True, extra="allow"):
         OneOrMoreAgents | None,
         Field(
             alias="wasAttributedTo",
-            description="W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job produced, collapsed to the one agent when the requester produced it. Never accepted from an emitter.",
+            description="W3C PROV — every party responsible for this resource, derived by the knowledge base at creation from verified identities: `[requester, generator]` for a resource a job made, collapsed to the one agent when the requester made it. Never accepted from an emitter.",
         ),
     ] = None
     generator: Annotated[
-        OneOrMoreAgents | None,
+        Agent | None,
         Field(
-            description="Software peer that produced this resource (W3C Web Annotation model). Its identity is the verified emitter of the create; the parameters are the producer's to state."
+            description="Who made this resource (W3C Web Annotation model): the verified emitter of the write that created it, a person or software alike. Never accepted from an emitter. What the maker used is `instrument`. A descriptor read from the graph, as a search's may be, does not carry it."
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the resource was made with, each thing by its name, as the upload or command that made it states: its maker's own word, which nothing checks. It says how the resource came to be, so new content leaves it as it is; what the new content was made with is on the resource's display. A clone's is its own, and never its source's. A descriptor read from the record carries it when one was stated. One read from the graph, as a search's may be, does not carry it."
         ),
     ] = None
     conforms_to: Annotated[
@@ -2882,10 +2912,10 @@ class BrowseProfilesRequest(WireModel, frozen=True, extra="forbid"):
 
 class Profile(WireModel, frozen=True, extra="forbid"):
     """
-    What a principal last said it is called, and when: the profile a `principal:profiled` event gives.
+    What a principal is called, and since when: the profile its latest `principal:profiled` event gives.
     """
 
-    name: Annotated[str, Field(description="The name the principal last gave.")]
+    name: Annotated[str, Field(description="The name its issuer last gave it.")]
     since: Annotated[str, Field(description="The timestamp of the event that gave it.")]
 
 
@@ -4195,7 +4225,7 @@ type CommentingJobParamsTone = Annotated[
 
 class CommentingJobParams(WireModel, frozen=True, extra="forbid"):
     """
-    What a commenting job takes: passages of the resource are marked, each with a comment the model writes.
+    What a commenting job takes: passages of the resource are marked, each with a comment on it.
     """
 
     motivation: Literal["commenting"]
@@ -4840,7 +4870,7 @@ class UnitCursor(WireModel, frozen=True):
     found: Annotated[
         int,
         Field(
-            description="Items detection has returned for this unit through the last committed chunk — the numerator a resumed attempt continues from rather than restarting at zero. Counts what the model reported, before dedupe."
+            description="Items detection has returned for this unit through the last committed chunk — the numerator a resumed attempt continues from rather than restarting at zero. Counts what was proposed, before dedupe."
         ),
     ]
     emitted: Annotated[
@@ -4999,7 +5029,7 @@ class GenerationJobRequest(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is.",
+            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.",
         ),
     ]
     prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
@@ -5707,12 +5737,18 @@ class CreateAnnotationRequest(WireModel, frozen=True):
 
 class CreateFromTokenOptions(WireModel, frozen=True, extra="forbid"):
     """
-    What creating a resource from a clone token is told: the token, the clone's name and text, and whether the source is archived once the clone exists.
+    What creating a resource from a clone token is told: the token, the clone's name and text, what it was made with, and whether the source is archived once the clone exists.
     """
 
     token: str
     name: str
     content: Annotated[str, Field(description="The clone's text, uploaded as its content.")]
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
     archive_original: Annotated[bool | None, Field(alias="archiveOriginal")] = None
 
 
@@ -6530,6 +6566,12 @@ class FrameAddEntityTypeCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
 
 
 class FrameAddTagSchemaCommand(WireModel, frozen=True):
@@ -6541,6 +6583,12 @@ class FrameAddTagSchemaCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
 
 
@@ -7606,7 +7654,7 @@ class JobProgressAnalyzingTags(WireModel, frozen=True):
 
 class JobProgressGeneratingResource(WireModel, frozen=True):
     """
-    The model is generating the resource.
+    The resource is being generated.
     """
 
     code: Literal["generating-resource"]
@@ -7626,9 +7674,7 @@ class JobProgressCompleteGenerated(WireModel, frozen=True):
     """
 
     code: Literal["complete-generated"]
-    truncated: Annotated[
-        bool, Field(description="True when the model stopped at the maxTokens ceiling — the artifact is cut off, not complete.")
-    ]
+    truncated: Annotated[bool, Field(description="True when the work stopped at its length limit: the resource is cut off, not complete.")]
 
 
 class JobProgressDetectingEntities(WireModel, frozen=True):
@@ -7719,7 +7765,7 @@ class JobProgressCompletedItemsItem(WireModel, frozen=True):
         int | None,
         Field(
             alias="persistedCount",
-            description="Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what the model proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop.",
+            description="Annotations actually persisted for it — post-dedupe and post-durability-acknowledgement, so it counts what the event log holds, not what was proposed. Beside foundCount this is the per-unit yield the sizing work is judged by. Present on flows whose units persist as they complete (a linking job); the tagging flow reports the same fact as byCategory on its result, because its annotations are built after the per-category loop.",
         ),
     ] = None
     under_reported: Annotated[JobProgressCompletedItemsItemUnderReported | None, Field(alias="underReported")] = None
@@ -7822,7 +7868,7 @@ class MarkJobDone(WireModel, frozen=True, extra="forbid"):
     What a `mark` job reports when it has done its work, whatever its motivation.
     """
 
-    found: Annotated[int, Field(description="What the model proposed, before anything was checked against the text.")]
+    found: Annotated[int, Field(description="How many annotations were proposed, before any was checked against the text.")]
     persisted: Annotated[
         int,
         Field(
@@ -7868,7 +7914,7 @@ class YieldJobDone(WireModel, frozen=True, extra="forbid"):
     truncated: Annotated[
         bool,
         Field(
-            description="True when the model stopped at the maxTokens ceiling — the artifact is cut off, not complete. Derived at the producer from the provider's stopReason ('max_tokens' → true); required because the worker always knows."
+            description="True when the work stopped at its length limit: the resource is cut off, not complete. Required, because whoever made it always knows: software that a model wrote it for, by the provider's stopReason ('max_tokens' → true)."
         ),
     ]
     citations: Annotated[
@@ -7881,7 +7927,7 @@ class YieldJobDone(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="citationsDropped",
-            description="The citations the model wrote in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`.",
+            description="The citations written in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`.",
         ),
     ]
 
@@ -8218,6 +8264,12 @@ class MarkJobCompleteCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[Literal["mark"], Field(alias="jobType")]
@@ -8247,6 +8299,12 @@ class YieldJobCompleteCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -8394,6 +8452,12 @@ class JobFailCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -8699,6 +8763,12 @@ class JobStartCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     job_id: Annotated[JobId, Field(alias="jobId")]
@@ -9726,22 +9796,20 @@ class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
 
 class MarkArchiveCommand(WireModel, frozen=True):
     """
-    Bus command to archive a resource and optionally remove the file it names.
+    Bus command to archive a resource.
     """
 
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    storage_uri: Annotated[
-        str | None,
+    instrument: Annotated[
+        list[Instrument] | None,
         Field(
-            alias="storageUri",
-            description="Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.",
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
-    keep_file: Annotated[bool | None, Field(alias="keepFile")] = None
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
 
 
 class MarkCommitCommand(WireModel, frozen=True):
@@ -9758,6 +9826,12 @@ class MarkCommitCommand(WireModel, frozen=True):
         Field(
             alias="_roles",
             description="The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this batch fulfils in `jobId`; the Stower refuses the batch otherwise.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
     job_id: Annotated[
@@ -9823,6 +9897,12 @@ class MarkCreateRequest(WireModel, frozen=True):
 
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     request: CreateAnnotationRequest
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
 
 
 class MarkDelegateTimeoutEvent(WireModel, frozen=True):
@@ -9842,6 +9922,12 @@ class MarkDeleteCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
     resource_id: Annotated[ResourceId | None, Field(alias="resourceId")] = None
@@ -9908,14 +9994,13 @@ class MarkUnarchiveCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    storage_uri: Annotated[
-        str | None,
+    instrument: Annotated[
+        list[Instrument] | None,
         Field(
-            alias="storageUri",
-            description="Optional: where the resource's bytes are expected to be. When present the handler VERIFIES the file exists and fails loudly if it does not, rather than succeeding as a no-op. An instruction, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported.",
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
+    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
 
 
 class MarkUpdateBodyCommand(WireModel, frozen=True):
@@ -9941,6 +10026,12 @@ class MarkUpdateEntityTypesCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     current_entity_types: Annotated[list[str], Field(alias="currentEntityTypes")]
     updated_entity_types: Annotated[list[str], Field(alias="updatedEntityTypes")]
@@ -10234,7 +10325,12 @@ class MediaTypesRegistryMediaTypesItem(WireModel, frozen=True, extra="forbid"):
     media_type: Annotated[SupportedMediaType, Field(alias="mediaType")]
     extension: Annotated[str, Field(description="A file extension, with its dot.")]
     label: Annotated[str, Field(description="The name a person reads.")]
-    render: Annotated[str, Field(description="The viewer a reader mounts, one of `render`.")]
+    render: Annotated[
+        str,
+        Field(
+            description="The viewer a reader mounts, one of `render`. It does not say that every reader can show every file of the type: one that cannot show a file says so, and offers its download."
+        ),
+    ]
     anchoring: Annotated[str, Field(description="The annotation model, one of `anchoring`.")]
     text_source: Annotated[str, Field(alias="textSource", description="Where its text comes from, one of `textSource`.")]
     authorable: bool
@@ -10421,7 +10517,7 @@ class PermissionDenied(WireModel, frozen=True, extra="forbid"):
 
 class PrincipalProfileCommand(WireModel, frozen=True):
     """
-    Bus command saying what a principal is called. The gateway emits it when a principal ACTS, carrying the display name it just verified on its token; a principal may also emit it itself, for itself, which is how an agent, whose token carries no name, says what it is called. Either way the gateway stamps `_userId` with the sender's verified DID, so a principal names only itself. The Stower persists it as principal:profiled, and only when the name differs from the latest one recorded for that DID — so the log holds one line per name a principal has had, not one per act. A name is a fact ABOUT an identity, never part of the record of an act: no artifact carries it, and readers resolve it from the profiles projection. Emitted for a person and for an agent alike; never for a request that merely reads.
+    Bus command saying what a principal is called. The gateway publishes it when a principal ACTS, carrying the display name it just verified on its token, a person's or an agent's. Nobody else may emit it, so a profile is its issuer's word and never its owner's own. The Stower persists it as principal:profiled, and only when the name differs from the latest one recorded for that DID — so the log holds one line per name a principal has had, not one per act. A name is a fact ABOUT an identity, never part of the record of an act: no artifact carries it, and readers resolve it from the profiles projection. Published for a person and for an agent alike; never for a request that merely reads.
     """
 
     user_id: Annotated[
@@ -10434,22 +10530,17 @@ class PrincipalProfileCommand(WireModel, frozen=True):
     name: Annotated[
         str,
         Field(
-            description="The display name: from the issuer's `name` claim, as verified on the token that carried an act, or what the principal said of itself. A token with no name produces no command from the gateway — the issuer is where a person's name is set, and absence is recorded as absence."
+            description="The display name: the issuer's `name` claim, as verified on the token that carried an act. A token with no name produces no command: the issuer is where a principal's name is set, and the name last recorded stays."
         ),
     ]
 
 
 class PrincipalProfiledPayload(WireModel, frozen=True):
     """
-    Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said or as the principal said of itself, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
+    Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change (system-level, no resourceId). The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
     """
 
-    name: Annotated[
-        str,
-        Field(
-            description="The display name as of this event: from the issuer's verified `name` claim, or what the principal said of itself."
-        ),
-    ]
+    name: Annotated[str, Field(description="The display name as of this event: the issuer's verified `name` claim.")]
 
 
 class PrincipalsRolesRolesItem(WireModel, frozen=True, extra="forbid"):
@@ -10579,9 +10670,11 @@ class PutRepresentationRequest:
     """Media type of the file (e.g. application/pdf, image/png): one the media-type registry has."""
     rel: AddedRepresentationRole
     storage_uri: str
-    """Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not."""
+    """Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone."""
     language: str | None = None
     """IETF BCP 47 language tag (e.g., en, es-ES)."""
+    instrument: list[Instrument] | None = None
+    """What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it."""
 
 
 @final
@@ -10598,7 +10691,7 @@ class PutBinaryRequest:
     format: str
     """Media type of the content (e.g. text/plain, text/markdown, image/png)"""
     storage_uri: str
-    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one."""
+    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone."""
     language: str | None = None
     """ISO 639-1 language code"""
     representations: list[PutRepresentationRequest] | None = None
@@ -10607,14 +10700,14 @@ class PutBinaryRequest:
     source_annotation_id: AnnotationId | None = None
     source_resource_id: ResourceId | None = None
     generation_prompt: str | None = None
-    """For AI-generated resources: the prompt that drove generation"""
+    """What whoever made the content was asked for, in the words they were asked in."""
     originated_from: ResourceOrigin | None = None
-    generator: OneOrMoreAgents | None = None
-    """The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."""
+    instrument: list[Instrument] | None = None
+    """What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."""
     job_id: JobId | None = None
     is_draft: bool | None = None
     clone_token: str | None = None
-    """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read."""
+    """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with."""
     archive_original: bool | None = None
 
 
@@ -10726,10 +10819,16 @@ class RepresentationFields(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the file goes in the working tree (file://...). No part of its path begins with a `.`, and no other file is there, whether a resource holds it or not.",
+            description="Where the file goes in the working tree (file://...). No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.",
         ),
     ]
     language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
+    instrument: Annotated[
+        str | None,
+        Field(
+            description="What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own."
+        ),
+    ] = None
 
 
 type RepresentationNotFoundCode = Annotated[
@@ -10817,19 +10916,25 @@ class ResourceClonedPayload(WireModel, frozen=True):
     parent_resource_id: Annotated[ResourceId, Field(alias="parentResourceId")]
     entity_types: Annotated[list[str] | None, Field(alias="entityTypes")] = None
     language: str | None = None
-    creator: Annotated[
-        Agent | None,
+    generator: Annotated[
+        Agent,
         Field(
-            description="Who made the clone — the emitter, derived at write time. A clone is never job-fulfilling. Absent on events written before derivation existed, whose emitter was their only party."
+            description="Who made the clone: its verified emitter, a person or software alike. Set by the knowledge base at write time, never sent by the emitter."
         ),
-    ] = None
+    ]
+    creator: Annotated[
+        Agent,
+        Field(
+            description="Who asked for the clone. A clone fulfils no job, so this is its emitter, as `generator` is. Set by the knowledge base at write time, never sent by the emitter."
+        ),
+    ]
     was_attributed_to: Annotated[
-        OneOrMoreAgents | None,
+        OneOrMoreAgents,
         Field(
             alias="wasAttributedTo",
             description="PROV-O wasAttributedTo, derived at write time: the cloner alone. The value the resource view carries.",
         ),
-    ] = None
+    ]
 
 
 class ResourceCreatedPayloadGeneratedFrom(WireModel, frozen=True):
@@ -10876,20 +10981,25 @@ class ResourceCreatedPayload(WireModel, frozen=True):
             description="The address this resource came from and how it was learned, as the create stated them. The resource's descriptor carries the same. Absent when the create stated none.",
         ),
     ] = None
-    generator: OneOrMoreAgents | None = None
-    creator: Annotated[
-        Agent | None,
+    generator: Annotated[
+        Agent,
         Field(
-            description="Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself. Absent on events written before derivation existed, whose emitter was their only party."
+            description="Who made this resource: the verified emitter of the create, a person or software alike. Set by the knowledge base at write time, never sent by the emitter."
         ),
-    ] = None
+    ]
+    creator: Annotated[
+        Agent,
+        Field(
+            description="Who requested this resource — derived by the knowledge base at write time, never sent by the emitter. For a resource created in fulfilment of a job, the requester recorded on that job's job:assigned; otherwise the emitter itself."
+        ),
+    ]
     was_attributed_to: Annotated[
-        OneOrMoreAgents | None,
+        OneOrMoreAgents,
         Field(
             alias="wasAttributedTo",
             description="PROV-O wasAttributedTo, derived at write time from `creator` and the executor: both parties when they differ, one when they are the same. The value the resource view carries; readers do not re-derive it.",
         ),
-    ] = None
+    ]
 
 
 class ResourceErrorEvent(WireModel, frozen=True):
@@ -10962,7 +11072,7 @@ class ResourceUpdatedPayload(WireModel, frozen=True):
 
 class ResourceUpload(WireModel, frozen=True):
     """
-    The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops.
+    The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job.
     """
 
     name: Annotated[str, Field(description="Human-readable resource name")]
@@ -10985,7 +11095,7 @@ class ResourceUpload(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one.",
+            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.",
         ),
     ]
     language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None
@@ -10994,18 +11104,19 @@ class ResourceUpload(WireModel, frozen=True):
         AnnotationId | None,
         Field(
             alias="sourceAnnotationId",
-            description="For AI-generated resources: the annotation that triggered generation. Nested into generatedFrom.annotationId on the persisted event.",
+            description="The annotation the content was made for, when it was made for one. Nested into generatedFrom.annotationId on the persisted event.",
         ),
     ] = None
     source_resource_id: Annotated[
         ResourceId | None,
         Field(
             alias="sourceResourceId",
-            description="For AI-generated resources: the source resource the generating annotation lives on. Nested into generatedFrom.resourceId on the persisted event.",
+            description="The resource the content was made from, which that annotation is on. Nested into generatedFrom.resourceId on the persisted event.",
         ),
     ] = None
     generation_prompt: Annotated[
-        str | None, Field(alias="generationPrompt", description="For AI-generated resources: the prompt that drove generation")
+        str | None,
+        Field(alias="generationPrompt", description="What whoever made the content was asked for, in the words they were asked in."),
     ] = None
     originated_from: Annotated[
         str | None,
@@ -11014,10 +11125,10 @@ class ResourceUpload(WireModel, frozen=True):
             description="The address the content came from and how it was learned: a JSON-stringified ResourceOrigin. Absent when the uploader knows none.",
         ),
     ] = None
-    generator: Annotated[
+    instrument: Annotated[
         str | None,
         Field(
-            description="For AI-generated resources: JSON-stringified Agent naming the model/worker that produced the content. Its identity must be the uploading agent's own — the knowledge base refuses a generator naming anyone else. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the cited job."
+            description="What the content was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that creates the resource, as the uploader's own word. Each file of `representation` states its own in `representationFields`."
         ),
     ] = None
     job_id: Annotated[
@@ -11032,7 +11143,7 @@ class ResourceUpload(WireModel, frozen=True):
         str | None,
         Field(
             alias="cloneToken",
-            description="A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom` and the generation fields are then not read.",
+            description="A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with.",
         ),
     ] = None
     archive_original: Annotated[
@@ -12769,7 +12880,7 @@ class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
     uri: Annotated[
         str,
         Field(
-            description="The one URI of a place in the working tree: `file://` and its path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it."
+            description="The one URI of a path in the working tree: `file://` and the path from the knowledge base's root, with no `/` before it and no empty or `.` part, however the record spells it."
         ),
     ]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
@@ -13327,7 +13438,7 @@ class WorkerKnowledgeBaseConfigIdentity(WireModel, frozen=True, extra="forbid"):
         str,
         Field(
             alias="clientId",
-            description="The client the issuer holds the public half of the worker's key on: the worker's account at this knowledge base. It is also what the worker says it is called there (`principal:profile`).",
+            description="The client the issuer holds the public half of the worker's key on: the worker's account at this knowledge base. What the worker is called there is the `name` the issuer puts in that account's token.",
         ),
     ]
 
@@ -13655,6 +13766,12 @@ class YieldCloneCreateCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
     token: str
     name: str
     storage_uri: Annotated[
@@ -13700,6 +13817,12 @@ class YieldClonePersistCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Injected by the gateway from the authenticated principal; never supplied by a wire caller."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     name: str
     storage_uri: Annotated[
@@ -13760,7 +13883,7 @@ class YieldCreateCommandGeneratedFrom(WireModel, frozen=True):
 
 class YieldCreateCommand(WireModel, frozen=True):
     """
-    Bus command to create a yielded resource in the knowledge base.
+    Bus command to create a yielded resource in the knowledge base. Who made it and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified emitter and the cited job.
     """
 
     user_id: Annotated[
@@ -13772,6 +13895,12 @@ class YieldCreateCommand(WireModel, frozen=True):
         Field(
             alias="_roles",
             description="The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this resource fulfils in `jobId`; the Stower refuses the create otherwise.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
     job_id: Annotated[
@@ -13804,12 +13933,6 @@ class YieldCreateCommand(WireModel, frozen=True):
             description="The address the content came from and how it was learned. Absent when the emitter knows none.",
         ),
     ] = None
-    generator: Annotated[
-        OneOrMoreAgents | None,
-        Field(
-            description="The Software peer that produced the content, when software did. Its identity must be the emitter's own — the knowledge base refuses a generator naming anyone else, and supplies it from the verified emitter when omitted. `creator` and `wasAttributedTo` are never sent; the knowledge base derives them from the emitter and the cited job."
-        ),
-    ] = None
 
 
 class YieldCreateOk(WireModel, frozen=True):
@@ -13828,6 +13951,12 @@ class YieldUpdateCommand(WireModel, frozen=True):
     user_id: Annotated[
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     storage_uri: Annotated[

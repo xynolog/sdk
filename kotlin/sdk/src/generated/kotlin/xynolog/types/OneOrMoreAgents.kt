@@ -24,22 +24,15 @@ internal object OneOrMoreAgentsSerializer : SignatureUnionSerializer<OneOrMoreAg
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("@type"),
-                allowed = null,
+                required = listOf("@type", "@id"),
+                allowed = listOf("@type", "@id", "name"),
                 fixed = listOf("@type" to listOf(Literal.Text("Person"))),
                 values = null,
             ),
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("@type", "name"),
-                allowed = null,
-                fixed = listOf("@type" to listOf(Literal.Text("Organization"))),
-                values = null,
-            ),
-            Signature(
-                kind = Kind.OBJECT,
-                required = listOf("@type"),
-                allowed = null,
+                required = listOf("@type", "@id"),
+                allowed = listOf("@type", "@id", "name"),
                 fixed = listOf("@type" to listOf(Literal.Text("Software"))),
                 values = null,
             ),

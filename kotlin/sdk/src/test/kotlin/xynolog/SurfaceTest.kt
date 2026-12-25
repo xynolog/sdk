@@ -51,6 +51,7 @@ import xynolog.types.GatherAnnotationOptions
 import xynolog.types.GatherResourceOptions
 import xynolog.types.GatheredContext
 import xynolog.types.GenerationJobParams
+import xynolog.types.Instrument
 import xynolog.types.JobListRequest
 import xynolog.types.JobPollOptions
 import xynolog.types.MarkJobParams
@@ -94,9 +95,24 @@ private class Args(private val stated: JsonObject, private val fixtures: JsonObj
     fun annotation(name: String = "annotationId"): AnnotationId = AnnotationId(text(name))
 
     fun job(): JobId = JobId(text("jobId"))
+
+    /** What the case says the call is made with: null where it says nothing. */
+    fun instrument(): List<Instrument>? = stated("instrument", INSTRUMENT)
 }
 
 private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
+
+private val INSTRUMENT = list(Instrument.serializer())
+
+/** What a case says a file was made with: null where it says nothing. */
+private fun JsonObject.instrument(): List<Instrument>? = get("instrument")?.let { wireJson.decodeFromJsonElement(INSTRUMENT, it) }
+
+/** `value` with nothing in each `instrument` it states. */
+private fun withNothingNamed(value: JsonElement): JsonElement = when (value) {
+    is JsonObject -> JsonObject(value.mapValues { (name, member) -> if (name == "instrument") JsonArray(emptyList()) else withNothingNamed(member) })
+    is JsonArray -> JsonArray(value.map(::withNothingNamed))
+    else -> value
+}
 
 /** A file a case adds to a resource beside its display. */
 private fun added(data: JsonObject): PutRepresentationRequest = PutRepresentationRequest(
@@ -104,6 +120,7 @@ private fun added(data: JsonObject): PutRepresentationRequest = PutRepresentatio
     format = data.text("format"),
     rel = wireJson.decodeFromJsonElement(AddedRepresentationRole.serializer(), data.getValue("rel")),
     storageUri = data.text("storageUri"),
+    instrument = data.instrument(),
 )
 
 /** A method as a case calls it. */
@@ -113,9 +130,9 @@ private fun <T> list(of: KSerializer<T>) = ListSerializer(of)
 
 /** Each method this SDK has, as its cases call it, by `namespace.method`. */
 private val calls: Map<String, Call> = mapOf(
-    "frame.addEntityType" to { c, a -> c.frame.addEntityType(a.text("type")) },
-    "frame.addEntityTypes" to { c, a -> c.frame.addEntityTypes(a.texts("types")) },
-    "frame.addTagSchema" to { c, a -> c.frame.addTagSchema(a.read("schema", TagSchema.serializer())) },
+    "frame.addEntityType" to { c, a -> c.frame.addEntityType(a.text("type"), a.instrument()) },
+    "frame.addEntityTypes" to { c, a -> c.frame.addEntityTypes(a.texts("types"), a.instrument()) },
+    "frame.addTagSchema" to { c, a -> c.frame.addTagSchema(a.read("schema", TagSchema.serializer()), a.instrument()) },
     "browse.resource" to { c, a -> c.browse.resource(a.resource()).fresh() },
     "browse.resources" to { c, a -> c.browse.resources(a.stated("filters", BrowseResourcesRequest.serializer())).fresh() },
     "browse.annotations" to { c, a -> c.browse.annotations(a.resource()).fresh() },
@@ -136,18 +153,18 @@ private val calls: Map<String, Call> = mapOf(
     "browse.click" to { c, a -> c.browse.click(a.annotation(), a.stated("anchorRect", AnchorRect.serializer())) },
     "browse.openResource" to { c, a -> c.browse.openResource(a.resource()) },
     "browse.resourceViewed" to { c, a -> c.browse.resourceViewed(a.resource()) },
-    "mark.annotation" to { c, a -> c.mark.annotation(a.read("input", CreateAnnotationRequest.serializer())) },
-    "mark.delete" to { c, a -> c.mark.delete(a.resource(), a.annotation()) },
-    "mark.archive" to { c, a -> c.mark.archive(a.resource()) },
-    "mark.unarchive" to { c, a -> c.mark.unarchive(a.resource()) },
-    "mark.updateEntityTypes" to { c, a -> c.mark.updateEntityTypes(a.resource(), a.texts("current"), a.texts("updated")) },
+    "mark.annotation" to { c, a -> c.mark.annotation(a.read("input", CreateAnnotationRequest.serializer()), a.instrument()) },
+    "mark.delete" to { c, a -> c.mark.delete(a.resource(), a.annotation(), a.instrument()) },
+    "mark.archive" to { c, a -> c.mark.archive(a.resource(), a.instrument()) },
+    "mark.unarchive" to { c, a -> c.mark.unarchive(a.resource(), a.instrument()) },
+    "mark.updateEntityTypes" to { c, a -> c.mark.updateEntityTypes(a.resource(), a.texts("current"), a.texts("updated"), a.instrument()) },
     "mark.delegate" to { c, a -> c.mark.delegate(a.resource(), a.read("params", MarkJobParams.serializer())).await() },
     "mark.request" to { c, a ->
         c.mark.request(a.resource("source"), a.read("selector", AnnotationSelector.serializer()), a.read("motivation", Motivation.serializer()))
     },
     "mark.submit" to { c, a -> c.mark.submit(a.read("input", MarkSubmitEvent.serializer())) },
     "mark.reportDeleteError" to { c, a -> c.mark.reportDeleteError(a.read("input", ResourceErrorEvent.serializer())) },
-    "bind.body" to { c, a -> c.bind.body(a.resource(), a.annotation(), a.read("operations", list(BindBodyOperation.serializer()))) },
+    "bind.body" to { c, a -> c.bind.body(a.resource(), a.annotation(), a.read("operations", list(BindBodyOperation.serializer())), a.instrument()) },
     "bind.initiate" to { c, a -> c.bind.initiate(a.read("input", BindInitiateCommand.serializer())) },
     "bind.reportBodyError" to { c, a -> c.bind.reportBodyError(a.read("input", ResourceErrorEvent.serializer())) },
     "gather.resource" to { c, a -> c.gather.resource(a.resource(), a.stated("options", GatherResourceOptions.serializer())) },
@@ -172,6 +189,7 @@ private val calls: Map<String, Call> = mapOf(
                 format = data.text("format"),
                 storageUri = data.text("storageUri"),
                 representations = data["representations"]?.jsonArray?.map { added(it.jsonObject) },
+                instrument = data.instrument(),
             ),
         )
     },
@@ -236,11 +254,16 @@ class SurfaceTest {
 
     @TestFactory
     fun eachCaseDoesWhatItsRowSays(): List<DynamicTest> = rows.flatMap { (method, row) ->
-        val (route, name) = routeOf(row.via)
-        row.cases.mapIndexed { index, case ->
-            DynamicTest.dynamicTest("$method ${case.why ?: "#${index + 1}"}") {
-                held(method, Step(route, name, resolved(case.sends, fixtures).jsonObject), Args(case.args.jsonObject, fixtures), case)
-            }
+        row.cases.mapIndexed { index, case -> DynamicTest.dynamicTest("$method ${case.why ?: "#${index + 1}"}") { held(method, row, case) } }
+    }
+
+    /** The gateway refuses an `instrument` that names nothing, in its own words, so one reaches it as it was given. */
+    @TestFactory
+    fun anInstrumentThatNamesNothingIsSentAsItIsGiven(): List<DynamicTest> = rows.flatMap { (method, row) ->
+        row.cases.mapNotNull { case ->
+            val stated = wireJson.encodeToJsonElement(ClientSurfaceCasesItem.serializer(), case)
+            val namingNothing = withNothingNamed(stated)
+            if (namingNothing == stated) null else DynamicTest.dynamicTest(method) { held(method, row, wireJson.decodeFromJsonElement(ClientSurfaceCasesItem.serializer(), namingNothing)) }
         }
     }
 
@@ -255,8 +278,10 @@ class SurfaceTest {
         }
     }
 
-    private fun held(method: String, first: Step, args: Args, case: ClientSurfaceCasesItem) = runBlocking {
-        val (route, name, sends) = first
+    private fun held(method: String, row: ClientSurfaceMethodsItem, case: ClientSurfaceCasesItem) = runBlocking {
+        val (route, name) = routeOf(row.via)
+        val sends = resolved(case.sends, fixtures).jsonObject
+        val args = Args(case.args.jsonObject, fixtures)
         val recording = Recording()
         XynologClient(recording, recording, recording, ClientTiming()).use { client ->
             val call = calls.getValue(method)
@@ -280,7 +305,7 @@ class SurfaceTest {
                 else -> {
                     case.answers?.let { recording.answer(name, resolved(it, fixtures)) }
                     val running = launch(Dispatchers.Default) { call(client, args) }
-                    for ((at, step) in (listOf(first) + thenOf(case)).withIndex()) {
+                    for ((at, step) in (listOf(Step(route, name, sends)) + thenOf(case)).withIndex()) {
                         withTimeout(5_000) { while (recording.did.size <= at) delay(5) }
                         val did = recording.did[at]
                         // A request is an emit on its operation's request channel, as a drive is on its own.

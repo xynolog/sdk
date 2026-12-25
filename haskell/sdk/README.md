@@ -277,6 +277,8 @@ annotations and anchored text. `Content.putBinary` uploads a resource, a
 `putBinaryRequestRepresentations` any further ones, each a
 `PutRepresentationRequest` whose `putRepresentationRequestRel` says what it is
 for. `Content.putRepresentation` adds such a file to a resource there is. Each
+request states what its own file was made with, as its
+`putBinaryRequestInstrument` or `putRepresentationRequestInstrument`. Each
 file is a `ByteSource` of either kind. `Held` is a file's path: the SDK opens the
 file for each sending and closes it however the sending ends. One upload has
 one length: the size of its files when the upload begins, which every progress
@@ -314,6 +316,16 @@ module exports beside it, generated from Protocol's client surface:
 `Browse.resource :: BrowseNamespace -> BrowseNamespaceResource`, where
 `BrowseNamespaceResource` is `ResourceId -> Query ResourceDescriptor`. See the
 [builder guide](https://github.com/xynolog/docs/blob/main/builder/README.md) for the shared model.
+
+The methods of Frame, Mark and Bind that record something take last a
+`Maybe [Instrument]`: what it was done with, such as a model, a text extractor,
+an application or a pen. Each has an `instrumentName`, and maybe an
+`instrumentProvider`, an `instrumentVersion` and `instrumentSettings`. It is the
+caller's own word, which the knowledge base records beside who acted, and never
+checks; `Nothing` states none. An upload states one in its request, and a clone
+in its `CreateFromTokenOptions`. Each call says its own, and none is kept for
+the next. Who acted is never sent: the knowledge base names them, a person or
+software alike, from the account that made the call.
 
 ## Delegation
 
@@ -520,7 +532,11 @@ the basic multilingual plane. PDF spans use the anchored text's page rectangles.
 `ReconciledSpan` its anchor method names; only a fuzzy match carries a
 `MatchQuality`. `textSpanOf` is the span it found, as `annotationOfSpan` takes
 one. A worker that finds its spans another
-way builds the `TextSpan` itself.
+way builds the `TextSpan` itself. The builders set no `annotationCreator`,
+`annotationGenerator`, `annotationWasAttributedTo` or `annotationInstrument`:
+the knowledge base sets those, from the account that sends the annotation and
+the instrument sent beside it, and refuses an annotation that arrives with any
+of them.
 
 ```haskell
 {-# LANGUAGE OverloadedStrings #-}
@@ -529,14 +545,14 @@ import Data.Time (UTCTime)
 import Xynolog.Types
 import qualified Xynolog.Annotations as Annotations
 
-highlight :: IO UTCTime -> ResourceId -> Agent -> IO (Maybe Annotation)
-highlight wall resource generator =
+highlight :: IO UTCTime -> ResourceId -> IO (Maybe Annotation)
+highlight wall resource =
   case Annotations.reconcile "Ada Lovelace wrote the first algorithm."
     (QuotedText "Ada Lovelace" Nothing Nothing) of
     Nothing -> pure Nothing
     Just found -> Just <$> Annotations.annotationOfSpan wall
       (Annotations.TextContent "Ada Lovelace wrote the first algorithm.")
-      (Annotations.textSpanOf found) resource MotivationHighlighting generator Nothing
+      (Annotations.textSpanOf found) resource MotivationHighlighting Nothing
 ```
 
 Set the existing cross-SDK `XYNOLOG_BUS_LOG` switch to a nonempty value to
@@ -572,34 +588,60 @@ or a `YieldDescription` as its verb is, and whoever holds it reads them there
 and never decodes `params` again. A yield job's `annotationId` is the
 annotation its context is focused on.
 
+A worker says what it did a job with, as the last argument of `start`, `commit`,
+`complete` and `fail`. The example states its model, and who provides it, as it
+starts a job and as it completes it, and hands your `mark` and `yield` the same,
+for each `commit` and for the upload of what a yield job made. A worker that
+fails a job because its own work failed states it on that `fail`. Each message
+carries what its call was given, and the job keeps none for the next. A failure
+the SDK sends of itself, as when the worker stops while it holds a job, carries
+none. The worker says nothing else about itself: the knowledge base names it,
+from the account it signed in with.
+
 ```haskell
 {-# LANGUAGE GADTs #-}
+{-# LANGUAGE OverloadedStrings #-}
 module WorkerExample where
 
 import Control.Exception (bracket)
+import Data.Text (Text)
 import qualified Xynolog.Client as Client
 import qualified Xynolog.Job as Job
 import qualified Xynolog.Worker as Worker
-import Xynolog.Types (ClaimOptions, MarkJobResult, YieldJobResult)
+import Xynolog.Types (ClaimOptions, Instrument (..), MarkJobResult, YieldJobResult)
+
+model, provider :: Text
+model = "gemma3:4b"
+provider = "ollama"
 
 runWorker :: Client.Client -> ClaimOptions
-  -> (Worker.HeldJob MarkJobResult -> IO MarkJobResult)
-  -> (Worker.HeldJob YieldJobResult -> IO YieldJobResult)
+  -> (Worker.HeldJob MarkJobResult -> Maybe [Instrument] -> IO MarkJobResult)
+  -> (Worker.HeldJob YieldJobResult -> Maybe [Instrument] -> IO YieldJobResult)
   -> IO ()
 runWorker client options mark yield =
   bracket (Job.claim (Client.job client) options) Worker.stop loop
   where
+    instrument = Just
+      [ Instrument
+          { instrumentName = model,
+            instrumentProvider = Just provider,
+            instrumentVersion = Nothing,
+            instrumentSettings = Nothing
+          }
+      ]
     loop claims = do
       next <- Worker.next claims
       case next of
         Nothing -> pure ()
         Just (Worker.HeldMark job) -> do
-          Worker.start job
-          mark job >>= Worker.complete job
+          Worker.start job instrument
+          result <- mark job instrument
+          Worker.complete job result instrument
           loop claims
         Just (Worker.HeldYield job) -> do
-          Worker.start job
-          yield job >>= Worker.complete job
+          Worker.start job instrument
+          result <- yield job instrument
+          Worker.complete job result instrument
           loop claims
 ```
 

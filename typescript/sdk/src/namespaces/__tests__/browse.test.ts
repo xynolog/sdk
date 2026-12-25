@@ -21,6 +21,7 @@ import type {
 import type { Annotation } from '@xynolog/core';
 import type { ResourceDescriptor } from '@xynolog/core';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
+import { madeBy } from '../../__tests__/fixtures/made-by';
 import { keptPersister } from '../../cache-persister';
 import { TestStorage } from '../../session/__tests__/test-storage-helpers';
 
@@ -757,6 +758,7 @@ describe('Browse', () => {
           name: 'Created',
           format: ContentFormat('text/plain'),
           contentChecksum: 'sha256-test',
+          ...madeBy(STORED.userId),
         },
       });
       await firstDefined(browse.resource(RID));
@@ -788,6 +790,7 @@ describe('Browse', () => {
           format: ContentFormat('text/plain'),
           contentChecksum: 'sha256-test',
           parentResourceId: resourceId('res-parent'),
+          ...madeBy(STORED.userId),
         },
       });
       await firstDefined(browse.resource(RID));

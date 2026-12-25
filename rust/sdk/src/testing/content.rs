@@ -86,6 +86,7 @@ impl Held {
                 rel: Some(rel_of(request.rel)),
                 storage_uri: Some(request.storage_uri),
                 language: request.language,
+                instrument: request.instrument,
                 ..Representation::new(request.format)
             },
             bytes,
@@ -318,6 +319,7 @@ impl ContentTransport for InMemoryContent {
                 rel: Some(RepresentationRel::Display),
                 storage_uri: Some(request.storage_uri.clone()),
                 language: request.language.clone(),
+                instrument: request.instrument.clone(),
                 ..Representation::new(request.format.clone())
             };
             let mut held = Files::of(Held::of(display, bytes.clone()));

@@ -1,50 +1,51 @@
 module B = Bus_registry
 module R = Records
 
-let annotation client (input : R.Create_annotation_request.t) =
+let annotation client ?instrument (input : R.Create_annotation_request.t) =
   Client_core.answer client B.Operations.mark_create_request
     (R.Mark_create_request.to_json
-       { resource_id = input.target.source; request = input })
+       { resource_id = input.target.source; request = input; instrument })
     (Client_core.read Models.mark_create_ok (fun model ->
          (R.Mark_create_ok.of_model model).response))
 
-let delete client resource annotation =
+let delete client ?instrument resource annotation =
   Client_core.answer client B.Operations.mark_delete
     (R.Mark_delete_command.to_json
        {
          field_user_id = None;
+         instrument;
          annotation_id = Identifiers.Annotation_id.to_string annotation;
          resource_id = Some (Identifiers.Resource_id.to_string resource);
        })
     Client_core.read_nothing
 
-let archive client resource =
+let archive client ?instrument resource =
   Client_core.answer client B.Operations.mark_archive
     (R.Mark_archive_command.to_json
        {
          field_user_id = None;
+         instrument;
          resource_id = Identifiers.Resource_id.to_string resource;
-         storage_uri = None;
-         keep_file = None;
        })
     Client_core.read_nothing
 
-let unarchive client resource =
+let unarchive client ?instrument resource =
   Client_core.answer client B.Operations.mark_unarchive
     (R.Mark_unarchive_command.to_json
        {
          field_user_id = None;
+         instrument;
          resource_id = Identifiers.Resource_id.to_string resource;
-         storage_uri = None;
        })
     Client_core.read_nothing
 
-let update_entity_types client resource ~current ~updated =
+let update_entity_types client ?instrument resource ~current ~updated =
   Client_core.answer client B.Operations.mark_update_entity_types
     (R.Mark_update_entity_types_command.to_json
        {
          resource_id = Identifiers.Resource_id.to_string resource;
          field_user_id = None;
+         instrument;
          current_entity_types = current;
          updated_entity_types = updated;
        })

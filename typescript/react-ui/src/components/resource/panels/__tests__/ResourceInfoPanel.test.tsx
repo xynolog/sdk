@@ -43,6 +43,7 @@ vi.mock('../../../../contexts/TranslationContext', () => ({
       createdAt: 'Created',
       modifiedAt: 'Modified',
       attributedTo: 'Attributed to',
+      madeWith: 'Made with',
       derivedFrom: 'Derived from',
     };
     return translations[key] || key;
@@ -616,7 +617,7 @@ describe('ResourceInfoPanel Component', () => {
           wasAttributedTo={{
             '@type': 'Person',
             name: 'Alice',
-            '@id': 'https://example.org/alice',
+            '@id': 'did:web:example.com:users:alice',
           }}
         />,
       );
@@ -629,12 +630,47 @@ describe('ResourceInfoPanel Component', () => {
         <ResourceInfoPanel
           {...defaultProps}
           wasAttributedTo={[
-            { '@type': 'Person', name: 'Alice' },
-            { '@type': 'Person', name: 'Bob' },
+            {
+              '@type': 'Person',
+              '@id': 'did:web:example.com:users:alice',
+              name: 'Alice',
+            },
+            {
+              '@type': 'Software',
+              '@id': 'did:web:example.com:agents:my-highlighter',
+              name: 'my-highlighter',
+            },
           ]}
         />,
       );
-      expect(screen.getByText('Alice, Bob')).toBeInTheDocument();
+      expect(screen.getByText('Alice, my-highlighter')).toBeInTheDocument();
+    });
+
+    it('shows what the resource was made with, each thing by its name', () => {
+      renderWithEventBus(
+        <ResourceInfoPanel
+          {...defaultProps}
+          instrument={[
+            { name: 'gemma3:27b', provider: 'ollama' },
+            { name: 'Tesseract', version: '5.4.1' },
+          ]}
+        />,
+      );
+      expect(screen.getByText('Provenance')).toBeInTheDocument();
+      expect(screen.getByText('Made with')).toBeInTheDocument();
+      expect(screen.getByText('gemma3:27b, Tesseract')).toBeInTheDocument();
+    });
+
+    it('says nothing of what a resource was made with where its maker did not', () => {
+      renderWithEventBus(
+        <ResourceInfoPanel
+          {...defaultProps}
+          dateCreated="2024-01-15T10:30:00Z"
+          instrument={[]}
+        />,
+      );
+      expect(screen.getByText('Provenance')).toBeInTheDocument();
+      expect(screen.queryByText('Made with')).not.toBeInTheDocument();
     });
 
     it('should render wasDerivedFrom when provided — the id is the unresolved fallback', () => {
@@ -718,37 +754,6 @@ describe('ResourceInfoPanel Component', () => {
       // second one's text node is ", urn:…:b" — matched loosely on purpose.
       expect(screen.getByText(/res-a/)).toBeInTheDocument();
       expect(screen.getByText(/res-b/)).toBeInTheDocument();
-    });
-
-    it('falls back to generator for attribution when wasAttributedTo is absent', () => {
-      renderWithEventBus(
-        <ResourceInfoPanel
-          {...defaultProps}
-          generator={{ '@type': 'Software', name: 'Xynolog AI' } as never}
-        />,
-      );
-      expect(screen.getByText('Attributed to')).toBeInTheDocument();
-      expect(screen.getByText('Xynolog AI')).toBeInTheDocument();
-    });
-
-    it('renders a Software peer by its name, then its provider and model', () => {
-      renderWithEventBus(
-        <ResourceInfoPanel
-          {...defaultProps}
-          generator={
-            {
-              '@type': 'Software',
-              '@id': 'did:web:example.com:agents:xynolog-worker',
-              name: 'my-highlighter',
-              provider: 'ollama',
-              model: 'gemma2:27b',
-            } as never
-          }
-        />,
-      );
-      expect(
-        screen.getByText('my-highlighter (ollama gemma2:27b)'),
-      ).toBeInTheDocument();
     });
   });
 

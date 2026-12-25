@@ -38,6 +38,12 @@ package xynolog
 // what its commits observed and states it when it settles, so a worker says
 // neither which job a batch is for nor how its commits went.
 //
+// A HELD JOB SAYS WHAT EACH ACT WAS DONE WITH (WORKER-CONTRACT L9). Start,
+// Commit, Complete and Fail each take an instrument, nil for none stated, and
+// the message carries what that call was given: the job keeps none for the
+// next. The question a commit asks carries none, and neither does a failure
+// the SDK says of itself, which is not the worker's act.
+//
 // EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
 // trace: the claiming runs as the client's, never in the context of the code
 // that settled the job before it. A held job states the trace its reply
@@ -57,10 +63,10 @@ package xynolog
 //			continue // the host judges: bus.unauthorized means stop
 //		}
 //		...
-//		job.Start(ctx)
+//		job.Start(ctx, &instrument)
 //		switch held := job.(type) {
 //		case *xynolog.HeldMarkJob:
-//			held.Complete(ctx, result)
+//			held.Complete(ctx, result, &instrument)
 //		}
 //	}
 //
@@ -219,7 +225,7 @@ type HeldJob interface {
 	// cancelled.
 	Settled() bool
 	// Start says job:start: the job's first message, said once.
-	Start(ctx context.Context) error
+	Start(ctx context.Context, instrument *[]api.Instrument) error
 	// Progress says job:report-progress. It counts as activity.
 	Progress(ctx context.Context, progress api.JobProgress) error
 	// Checkpoint says job:checkpoint: what a later attempt resumes from. It
@@ -227,9 +233,9 @@ type HeldJob interface {
 	Checkpoint(ctx context.Context, checkpoint api.JobCheckpoint) error
 	// Commit says mark:commit for this job, and returns once the batch is
 	// established.
-	Commit(ctx context.Context, resourceID api.ResourceId, annotations []api.Annotation) error
+	Commit(ctx context.Context, resourceID api.ResourceId, annotations []api.Annotation, instrument *[]api.Instrument) error
 	// Fail settles the job: job:fail.
-	Fail(ctx context.Context, message string, failure api.JobFailure) error
+	Fail(ctx context.Context, message string, failure api.JobFailure, instrument *[]api.Instrument) error
 	// Cancel settles the job: job:cancel.
 	Cancel(ctx context.Context, reached api.JobReached) error
 
@@ -355,7 +361,7 @@ func say[P any](ctx context.Context, h *heldJob, c bus.Emittable[P], payload P) 
 	return err
 }
 
-func (h *heldJob) Start(ctx context.Context) error {
+func (h *heldJob) Start(ctx context.Context, instrument *[]api.Instrument) error {
 	saying := bus.JobStart.Channel()
 	h.mu.Lock()
 	if err := h.unsettled(saying); err != nil {
@@ -370,6 +376,7 @@ func (h *heldJob) Start(ctx context.Context) error {
 	h.mu.Unlock()
 	return say(ctx, h, bus.JobStart, api.JobStartCommand{
 		ResourceId: h.record.ResourceId, JobId: h.record.JobId, JobType: h.record.JobType, Attempt: h.attempt(), AnnotationId: h.anchor(),
+		Instrument: instrument,
 	})
 }
 
@@ -415,7 +422,7 @@ func (h *heldJob) Checkpoint(ctx context.Context, checkpoint api.JobCheckpoint) 
 // A commit that was not established fails as its unanswered request did,
 // with that request's own failure. What was observed leaves by the job's
 // settle, the one place it can still be told.
-func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotations []api.Annotation) error {
+func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotations []api.Annotation, instrument *[]api.Instrument) error {
 	h.mu.Lock()
 	err := h.unsettled(bus.MarkCommit.Request().Channel())
 	h.mu.Unlock()
@@ -427,7 +434,9 @@ func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotat
 		return nil
 	}
 	jobID := h.record.JobId
-	unanswered := h.answered(ctx, bus.MarkCommit.Request().Channel(), bus.MarkCommit.Replies(), api.MarkCommitCommand{ResourceId: resourceID, Annotations: annotations, JobId: &jobID})
+	unanswered := h.answered(ctx, bus.MarkCommit.Request().Channel(), bus.MarkCommit.Replies(), api.MarkCommitCommand{
+		ResourceId: resourceID, Annotations: annotations, JobId: &jobID, Instrument: instrument,
+	})
 	if unanswered == nil {
 		h.observe(api.DurabilityEvidenceAcknowledged)
 		return nil
@@ -509,7 +518,7 @@ func (h *heldJob) observed() *api.DurabilityEvidence {
 // the record's budget and the failure's class, and what a commit that was not
 // established observed. A settle the gateway did not take still releases the
 // job, and fails.
-func (h *heldJob) Fail(ctx context.Context, message string, failure api.JobFailure) error {
+func (h *heldJob) Fail(ctx context.Context, message string, failure api.JobFailure, instrument *[]api.Instrument) error {
 	if err := h.settling(bus.JobFail.Channel()); err != nil {
 		return err
 	}
@@ -525,7 +534,7 @@ func (h *heldJob) Fail(ctx context.Context, message string, failure api.JobFailu
 	return say(ctx, h, bus.JobFail, api.JobFailCommand{
 		ResourceId: h.record.ResourceId, JobId: h.record.JobId, JobType: h.record.JobType, Attempt: h.attempt(), AnnotationId: h.anchor(),
 		Error: message, CompletedUnits: failure.CompletedUnits, UnitCursors: failure.UnitCursors,
-		FailureClass: failure.FailureClass, WillRetry: &willRetry, Durability: notEstablished,
+		FailureClass: failure.FailureClass, WillRetry: &willRetry, Durability: notEstablished, Instrument: instrument,
 	})
 }
 
@@ -552,7 +561,7 @@ func (h *heldJob) failFor(ctx context.Context, reason string) {
 	if h.Settled() {
 		return
 	}
-	_ = h.Fail(ctx, reason, api.JobFailure{})
+	_ = h.Fail(ctx, reason, api.JobFailure{}, nil)
 }
 
 // HeldMarkJob is a mark job this worker holds, from its claim until it
@@ -571,7 +580,7 @@ func (j *HeldMarkJob) Description() api.MarkJobParams { return j.description }
 
 // Complete settles the job: job:complete, with what a mark job reports, and
 // how its commits were established.
-func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult) error {
+func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult, instrument *[]api.Instrument) error {
 	if err := j.settling(bus.JobComplete.Channel()); err != nil {
 		return err
 	}
@@ -579,7 +588,7 @@ func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult) er
 	var completed api.JobCompleteCommand
 	if err := completed.From(api.MarkJobCompleteCommand{
 		ResourceId: j.record.ResourceId, JobId: j.record.JobId, JobType: api.MarkJobCompleteCommandJobTypeMark, Attempt: j.attempt(),
-		Result: &result, Durability: j.observed(),
+		Result: &result, Durability: j.observed(), Instrument: instrument,
 	}); err != nil {
 		return err
 	}
@@ -602,7 +611,7 @@ func (j *HeldYieldJob) Description() api.GenerationJobParams { return j.descript
 
 // Complete settles the job: job:complete, with what a yield job reports, and
 // how its commits were established.
-func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult) error {
+func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult, instrument *[]api.Instrument) error {
 	if err := j.settling(bus.JobComplete.Channel()); err != nil {
 		return err
 	}
@@ -610,7 +619,7 @@ func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult) 
 	var completed api.JobCompleteCommand
 	if err := completed.From(api.YieldJobCompleteCommand{
 		ResourceId: j.record.ResourceId, JobId: j.record.JobId, JobType: api.YieldJobCompleteCommandJobTypeYield, Attempt: j.attempt(),
-		AnnotationId: j.anchor(), Result: &result, Durability: j.observed(),
+		AnnotationId: j.anchor(), Result: &result, Durability: j.observed(), Instrument: instrument,
 	}); err != nil {
 		return err
 	}
@@ -1207,7 +1216,7 @@ func (c *Claims) claimNext() (HeldJob, *api.ClaimRefusal, bool) {
 	held.over, held.end = context.WithCancel(context.Background())
 	if notItsParams != nil {
 		deterministic := api.FailureClassDeterministic
-		_ = held.Fail(life, notItsParams.Error(), api.JobFailure{FailureClass: &deterministic})
+		_ = held.Fail(life, notItsParams.Error(), api.JobFailure{FailureClass: &deterministic}, nil)
 		return nil, nil, true
 	}
 	return job, nil, false

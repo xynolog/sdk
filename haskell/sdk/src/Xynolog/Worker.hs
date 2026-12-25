@@ -390,7 +390,7 @@ claimLoop claims = forever $ mask $ \restore -> do
               $ Bus.emit
                 (wire claims)
                 JobFail
-                (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandDurability = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = kind, jobFailCommandResourceId = jobParamsResourceId sent, jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
+                (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandInstrument = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandDurability = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = kind, jobFailCommandResourceId = jobParamsResourceId sent, jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
                 NoScope
                 Nothing
             atomically (wakeIdle claims)
@@ -429,7 +429,7 @@ hold claims restore carrier running some described = do
         writeTVar (runtime claims) current {held = Just job, heldAt = Just now, lastActive = Just now, lastClaim = Just (snd now), stallReported = False}
         writeTQueue (jobs claims) job
         pure True
-  unless kept (void (restore (trySync (withSome job (\value -> fail value stoppedMessage Nothing)))))
+  unless kept (void (restore (trySync (withSome job (\value -> fail value stoppedMessage Nothing Nothing)))))
 
 checkStalls :: Claims -> IO () -> IO ()
 checkStalls claims ready = do
@@ -495,7 +495,7 @@ stopNow claims = mask $ \restore -> do
       mapM_ waitCatch active
       forM_ previous $ \job -> withSome job $ \value -> do
         over <- atomically (settled value)
-        unless over (void (restore (trySync (fail value stoppedMessage Nothing))))
+        unless over (void (restore (trySync (fail value stoppedMessage Nothing Nothing))))
     )
     `finally` finish
 
@@ -513,14 +513,17 @@ markActivity job = do
   now <- stamp (heldClaims job)
   atomically (modifyTVar' (runtime (heldClaims job)) (\current -> current {lastActive = Just now}))
 
-start :: HeldJob result -> IO ()
-start job = withMVar (heldGate job) $ \() -> do
+-- | 'start', 'commit', 'complete' and 'fail' each take last what that act was
+-- done with. Its message states that and nothing an earlier call was given
+-- (WORKER-CONTRACT L9).
+start :: HeldJob result -> Maybe [Instrument] -> IO ()
+start job instrument = withMVar (heldGate job) $ \() -> do
   atomically $ do
     unsettled job
     before <- readTVar (heldState job)
     unless (before == Claimed) (throwSTM StartAlreadySaid)
     writeTVar (heldState job) Begun
-  emit job JobStart (JobStartCommand {jobStartCommandUserId = Nothing, jobStartCommandAnnotationId = (annotationId job), jobStartCommandAttempt = (Just (attempt job)), jobStartCommandJobId = (jobId job), jobStartCommandJobType = (jobType job), jobStartCommandResourceId = (resourceId job)})
+  emit job JobStart (JobStartCommand {jobStartCommandUserId = Nothing, jobStartCommandInstrument = instrument, jobStartCommandAnnotationId = (annotationId job), jobStartCommandAttempt = (Just (attempt job)), jobStartCommandJobId = (jobId job), jobStartCommandJobType = (jobType job), jobStartCommandResourceId = (resourceId job)})
 
 progress :: HeldJob result -> JobProgress -> IO ()
 progress job value = withMVar (heldGate job) $ \() -> do
@@ -551,15 +554,15 @@ observeDurability :: HeldJob result -> DurabilityEvidence -> IO ()
 observeDurability job observed = atomically $ modifyTVar' (heldDurability job) $ \prior ->
   case prior of Just value | weakness value >= weakness observed -> prior; _ -> Just observed
 
-commit :: HeldJob result -> ResourceId -> [Annotation] -> IO ()
-commit job resource annotations = withMVar (heldGate job) $ \() -> do
+commit :: HeldJob result -> ResourceId -> [Annotation] -> Maybe [Instrument] -> IO ()
+commit job resource annotations instrument = withMVar (heldGate job) $ \() -> do
   atomically (unsettled job)
   case reverse annotations of
     [] -> pure ()
     lastAnnotation : _ -> do
       let claims = heldClaims job
           timeoutMs = commitWaitMs claims
-          send = withinTrace (trace job) $ Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) (Just timeoutMs)
+          send = withinTrace (trace job) $ Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandInstrument = instrument, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) (Just timeoutMs)
       result <- try send
       case result of
         Right _ -> observeDurability job DurabilityEvidenceAcknowledged
@@ -606,20 +609,20 @@ settle job completed action = withMVar (heldGate job) $ \() -> mask $ \restore -
   atomically (unsettled job >> writeTVar (heldState job) Settled)
   restore action `finally` release job completed
 
-complete :: HeldJob result -> result -> IO ()
-complete job result = settle job True $ do
+complete :: HeldJob result -> result -> Maybe [Instrument] -> IO ()
+complete job result instrument = settle job True $ do
   durability <- readTVarIO (heldDurability job)
   let payload = case heldDescription job of
         MarkDescription _ ->
           JobCompleteCommandMarkJobCompleteCommand
-            (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandAttempt = (Just (attempt job)), markJobCompleteCommandDurability = durability, markJobCompleteCommandJobId = (jobId job), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (resourceId job), markJobCompleteCommandResult = (Just result)})
+            (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandInstrument = instrument, markJobCompleteCommandAttempt = (Just (attempt job)), markJobCompleteCommandDurability = durability, markJobCompleteCommandJobId = (jobId job), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (resourceId job), markJobCompleteCommandResult = (Just result)})
         YieldDescription _ ->
           JobCompleteCommandYieldJobCompleteCommand
-            (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandAnnotationId = (annotationId job), yieldJobCompleteCommandAttempt = (Just (attempt job)), yieldJobCompleteCommandDurability = durability, yieldJobCompleteCommandJobId = (jobId job), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (resourceId job), yieldJobCompleteCommandResult = (Just result)})
+            (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandInstrument = instrument, yieldJobCompleteCommandAnnotationId = (annotationId job), yieldJobCompleteCommandAttempt = (Just (attempt job)), yieldJobCompleteCommandDurability = durability, yieldJobCompleteCommandJobId = (jobId job), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (resourceId job), yieldJobCompleteCommandResult = (Just result)})
   emit job Ch.JobComplete payload
 
-fail :: HeldJob result -> Text -> Maybe JobFailure -> IO ()
-fail job message failure = settle job False $ do
+fail :: HeldJob result -> Text -> Maybe JobFailure -> Maybe [Instrument] -> IO ()
+fail job message failure instrument = settle job False $ do
   observed <- readTVarIO (heldDurability job)
   let durability = observed >>= \value -> if weakness value > weakness DurabilityEvidenceProbeConfirmed then Just value else Nothing
       classification = failure >>= jobFailureFailureClass
@@ -628,7 +631,7 @@ fail job message failure = settle job False $ do
   emit
     job
     JobFail
-    (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandAnnotationId = (annotationId job), jobFailCommandAttempt = (Just (attempt job)), jobFailCommandCompletedUnits = units, jobFailCommandDurability = durability, jobFailCommandError = message, jobFailCommandFailureClass = classification, jobFailCommandJobId = (jobId job), jobFailCommandJobType = (jobType job), jobFailCommandResourceId = (resourceId job), jobFailCommandUnitCursors = cursors, jobFailCommandWillRetry = (Just (willRetryAfter (heldBudget job) classification))})
+    (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandInstrument = instrument, jobFailCommandAnnotationId = (annotationId job), jobFailCommandAttempt = (Just (attempt job)), jobFailCommandCompletedUnits = units, jobFailCommandDurability = durability, jobFailCommandError = message, jobFailCommandFailureClass = classification, jobFailCommandJobId = (jobId job), jobFailCommandJobType = (jobType job), jobFailCommandResourceId = (resourceId job), jobFailCommandUnitCursors = cursors, jobFailCommandWillRetry = (Just (willRetryAfter (heldBudget job) classification))})
 
 cancel :: HeldJob result -> Maybe JobReached -> IO ()
 cancel job reached =

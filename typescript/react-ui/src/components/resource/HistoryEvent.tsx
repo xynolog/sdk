@@ -17,6 +17,7 @@ import {
   getResourceCreationDetails,
 } from './event-formatting';
 import { renderAgentLabel } from './panels/agent-label';
+import { renderInstrumentLabel } from './panels/instrument-label';
 
 type TranslateFn = (
   key: string,
@@ -56,6 +57,7 @@ export function HistoryEvent({
   const creationDetails = getResourceCreationDetails(event);
   const entityTypes = getEventEntityTypes(event);
   const actor = renderAgentLabel(event.agent);
+  const used = renderInstrumentLabel(event.instrument);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Store callback in ref to avoid including in dependency arrays
@@ -146,7 +148,9 @@ export function HistoryEvent({
             {formatEventType(event.type, t, event.payload)}
           </span>
         )}
-        {actor && <span className="xynolog-history-event__user">{actor}</span>}
+        <span className="xynolog-history-event__user">
+          {used ? t('actorWith', { actor, used }) : actor}
+        </span>
         <span className="xynolog-history-event__timestamp">
           {formatRelativeTime(event.timestamp, t)}
         </span>

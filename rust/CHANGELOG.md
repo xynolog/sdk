@@ -68,6 +68,29 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as
   `archivist_messages_http_representation_place_taken`, and for its refusal of
   new content sent to another place than the display's (protocol#277).
+- `types::Instrument` (protocol#279): one thing an act was done with, such as a
+  model, a text extractor, an application or a pen. It has a `name`, and may
+  have a `provider`, a `version` and `settings`: numbers, texts, and true or
+  false, each a `types::InstrumentSettingsValue`, under names of the writer's
+  choosing. It is the caller's own word, which the knowledge base records beside
+  who acted, and never checks. A `types::Annotation`, a
+  `types::ResourceDescriptor` and a `types::Representation` have the
+  `instrument` of the act that made them, and a `types::StoredEventResponse`
+  its own.
+- The calls that record something take an `instrument`, last, `None` for none:
+  `frame.add_entity_type`, `frame.add_entity_types`, `frame.add_tag_schema`,
+  `mark.annotation`, `mark.delete`, `mark.archive`, `mark.unarchive`,
+  `mark.update_entity_types` and `bind.body`, and a held job's `start`,
+  `commit`, `complete` and `fail`. An upload states one as
+  `PutBinaryRequest`'s `instrument`, each further file its own as
+  `PutRepresentationRequest`'s, and a clone as `CreateFromTokenOptions`'. Each
+  call says its own, and none is kept for the next. A failure the SDK says of
+  itself carries none.
+- The sdk conformance driver's `put` and its uploads take an `instrument`, and
+  so does each of their `representations`. The worker conformance driver's
+  `start`, `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `xynolog::protocol_data::BusRegistry` gains `instrument`.
 
 ### Changed
 
@@ -154,6 +177,43 @@ the coming release's, and gathers its changes as they land.
   name was read as another.
 - An upload of a file whose `format` holds a line break fails as `error` before
   it begins. The rest of the format was sent as a header of the file's part.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `annotation_of_span` and `annotation_of_resource` take no
+  `generator`, and a `types::PutBinaryRequest` and a
+  `types::YieldCreateCommand` have none. An annotation that states a `creator`,
+  a `generator`, a `was_attributed_to` or an `instrument` of its own is refused.
+  What a generator's `provider`, `model` and `parameters` said, a
+  `types::Instrument` says in its `provider`, `name` and `settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279). A
+  `types::AgentSoftware` has no `provider`, `model` or `parameters`, and a
+  `types::AgentPerson` no `nickname`, `email`, `email_sha1` or `homepage`;
+  neither has a `rest`. `types::AgentOrganization` is gone. An agent's `id` is
+  required, and its `new` takes it. The `generator` of a `types::Annotation`, a
+  `types::ResourceDescriptor` and a `types::ResourceCreatedPayload` is one
+  `types::Agent`, never a list, and a `types::ResourceClonedPayload` has one;
+  both payloads always state `generator`, `creator` and `was_attributed_to`.
+  This SDK refuses an agent that has any other member, as a log written by an
+  earlier release may hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: their `may_emit` is `channels::MayEmit::Nobody`,
+  `channels::CHANNEL_SCHEMAS` names no schema for them, and the gateway refuses
+  an emit of one. A worker's account needs the role `xynolog-worker` alone.
+- **Breaking:** each call that takes an `instrument` states it, `None` for none,
+  and what implements `prelude::FrameNamespace`, `prelude::MarkNamespace` or
+  `prelude::BindNamespace` takes it too. A struct literal of a type that has
+  gained one states it. A type that can hold one, such as a
+  `types::Annotation`, is not `Eq` or `Hash`, for a setting can be a number. A
+  match that lists every `gateway_http::ResourceUploadField` states
+  `Instrument`, where it stated `Generator`.
+- `service_texts::archivist_messages_refusals_annotation_with_provenance` takes
+  the place of `archivist_messages_refusals_annotation_with_creator`,
+  `archivist_messages_refusals_executor_not_software`,
+  `archivist_messages_refusals_generator_not_executor`,
+  `archivist_messages_refusals_multi_agent_annotation` and
+  `archivist_messages_refusals_multi_agent_create`.
 
 ### Fixed
 

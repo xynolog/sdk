@@ -398,13 +398,15 @@ private actor Driver {
               file: byteSourceOf(try base64Bytes(added)), format: try added.text("format"),
               rel: try added.decoded("rel", as: AddedRepresentationRole.self),
               storageUri: try added.text("storageUri"),
-              language: try added.optionalText("language"))
+              language: try added.optionalText("language"),
+              instrument: try added.optional("instrument", as: [Instrument].self))
           },
         entityTypes: args["entityTypes"] == nil ? nil : try args.texts("entityTypes"),
         sourceAnnotationId: try args.optionalText("sourceAnnotationId").map(AnnotationId.init),
         sourceResourceId: try args.optionalText("sourceResourceId").map(ResourceId.init),
         generationPrompt: try args.optionalText("generationPrompt"),
         originatedFrom: try args.optional("originatedFrom", as: ResourceOrigin.self),
+        instrument: try args.optional("instrument", as: [Instrument].self),
         jobId: try args.optionalText("jobId").map(JobId.init),
         isDraft: try args.optionalBool("isDraft"), cloneToken: try args.optionalText("cloneToken"),
         archiveOriginal: try args.optionalBool("archiveOriginal"))

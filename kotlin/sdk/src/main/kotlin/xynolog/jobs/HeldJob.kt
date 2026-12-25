@@ -31,6 +31,7 @@ import xynolog.types.FailureClass
 import xynolog.types.GatheredContextFocusAnnotation
 import xynolog.types.GenerationJobParams
 import xynolog.types.HeldJobRecord
+import xynolog.types.Instrument
 import xynolog.types.JobCancelCommand
 import xynolog.types.JobCheckpoint
 import xynolog.types.JobCheckpointCommand
@@ -152,6 +153,12 @@ private fun heldRecord(claimed: JobRunning): HeldJobRecord = HeldJobRecord(
  * once it is settled: so `use` lets go of a job that nobody settled, and
  * the queue does not wait for its sweep to learn of it.
  *
+ * `start`, `commit`, `complete` and `fail` each send the `instrument` they are
+ * given, what the worker did it with, as it is given (WORKER-CONTRACT L9). The
+ * job keeps none from one call for the next, and a failure that is not the
+ * worker's to say, of a job it was stopped holding or let go of unsettled,
+ * carries none.
+ *
  * Its values are the claimed record's (WORKER-CONTRACT R1, R2); `trace` is
  * the trace its reply arrived in, which a worker's span for the job
  * continues, and a fresh one of its own for a reply that arrived in none
@@ -211,17 +218,22 @@ public sealed class HeldJob(
     }
 
     /** `job:start`: the job's first message, said once. */
-    public suspend fun start() {
+    public suspend fun start(instrument: List<Instrument>? = null) {
         synchronized(this) {
             check(!settledAt) { "Job ${jobId.value} is already settled: it cannot say ${Channels.JOB_START.name}" }
             check(!begun) { "job:start is a held job's first message, said once: job ${jobId.value} has already said more" }
             begun = true
         }
-        sent { holder.wire.emit(Channels.JOB_START, JobStartCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId)) }
+        sent {
+            holder.wire.emit(
+                Channels.JOB_START,
+                JobStartCommand(resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, instrument = instrument),
+            )
+        }
     }
 
     /** `start`, for Java. */
-    public fun startFuture(): CompletableFuture<Unit> = holder.scope.futureOf { start() }
+    public fun startFuture(instrument: List<Instrument>? = null): CompletableFuture<Unit> = holder.scope.futureOf { start(instrument) }
 
     /** `job:report-progress`. Counts as activity. */
     public suspend fun progress(progress: JobProgress) {
@@ -257,10 +269,10 @@ public sealed class HeldJob(
      * what was observed is said when the job settles. A batch of no
      * annotations is no commit.
      */
-    public suspend fun commit(resourceId: ResourceId, annotations: List<Annotation>) {
+    public suspend fun commit(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>? = null) {
         unsettled(Operations.MARK_COMMIT.request.name)
         if (annotations.isEmpty()) return
-        val batch = MarkCommitCommand(jobId = jobId, resourceId = resourceId, annotations = annotations)
+        val batch = MarkCommitCommand(jobId = jobId, resourceId = resourceId, annotations = annotations, instrument = instrument)
         try {
             answered(Operations.MARK_COMMIT, wireJson.encodeToJsonElement(MarkCommitCommand.serializer(), batch).jsonObject)
         } catch (unanswered: BusRequestError) {
@@ -277,7 +289,8 @@ public sealed class HeldJob(
 
     /** `commit`, for Java. */
     @JvmExposeBoxed
-    public fun commitFuture(resourceId: ResourceId, annotations: List<Annotation>): CompletableFuture<Unit> = holder.scope.futureOf { commit(resourceId, annotations) }
+    public fun commitFuture(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>? = null): CompletableFuture<Unit> =
+        holder.scope.futureOf { commit(resourceId, annotations, instrument) }
 
     /**
      * What asking whether the annotation is on the resource observes. Only the
@@ -319,16 +332,17 @@ public sealed class HeldJob(
      * established observed. `failure` is what the worker knows beside the
      * error: the failure's class, and what the job had reached.
      */
-    public suspend fun fail(error: String, failure: JobFailure? = null) {
+    public suspend fun fail(error: String, failure: JobFailure? = null, instrument: List<Instrument>? = null) {
         settling(Channels.JOB_FAIL.name)
-        failed(error, failure)
+        failed(error, failure, instrument)
     }
 
     /** `fail`, for Java. */
-    public fun failFuture(error: String, failure: JobFailure?): CompletableFuture<Unit> = holder.scope.futureOf { fail(error, failure) }
+    public fun failFuture(error: String, failure: JobFailure?, instrument: List<Instrument>? = null): CompletableFuture<Unit> =
+        holder.scope.futureOf { fail(error, failure, instrument) }
 
     /** Say `job:fail` for a job settled already, and release it. */
-    private suspend fun failed(error: String, failure: JobFailure?) {
+    private suspend fun failed(error: String, failure: JobFailure?, instrument: List<Instrument>?) {
         // Stated only when a commit was not established: otherwise the failure says nothing of the job's commits.
         val observed = synchronized(this) { durability }
         val notEstablished = observed != null && weakness(observed) > weakness(DurabilityEvidence.ProbeConfirmed)
@@ -344,6 +358,7 @@ public sealed class HeldJob(
             failureClass = failure?.failureClass,
             willRetry = willRetryAfter(retryCount, maxRetries, failure?.failureClass),
             durability = if (notEstablished) observed else null,
+            instrument = instrument,
         )
         try {
             sent { holder.wire.emit(Channels.JOB_FAIL, said) }
@@ -361,7 +376,7 @@ public sealed class HeldJob(
     internal suspend fun failFor(reason: String) {
         if (!settlingIfUnsettled()) return
         try {
-            failed(reason, null)
+            failed(reason, failure = null, instrument = null)
         } catch (_: XynologError) {
             // Released all the same.
         }
@@ -400,7 +415,7 @@ public sealed class HeldJob(
         if (!settlingIfUnsettled()) return
         holder.scope.launch(callersTrace()) {
             try {
-                failed(LET_GO_UNSETTLED, null)
+                failed(LET_GO_UNSETTLED, failure = null, instrument = null)
             } catch (_: XynologError) {
                 // Released all the same: the dispatcher's sweep concludes it.
             }
@@ -421,14 +436,21 @@ public class HeldMarkJob internal constructor(
     private val wire = holder.wire
 
     /** Settle: `job:complete`, with what a `mark` job reports, and how its commits were established. */
-    public suspend fun complete(result: MarkJobResult) {
+    public suspend fun complete(result: MarkJobResult, instrument: List<Instrument>? = null) {
         settling(Channels.JOB_COMPLETE.name)
-        val said = MarkJobCompleteCommand(resourceId = resourceId, jobId = jobId, attempt = attempt, result = result, durability = durabilityForCompletion())
+        val said = MarkJobCompleteCommand(
+            resourceId = resourceId,
+            jobId = jobId,
+            attempt = attempt,
+            result = result,
+            durability = durabilityForCompletion(),
+            instrument = instrument,
+        )
         completed { wire.emit(Channels.JOB_COMPLETE, said) }
     }
 
     /** `complete`, for Java. */
-    public fun completeFuture(result: MarkJobResult): CompletableFuture<Unit> = scope.futureOf { complete(result) }
+    public fun completeFuture(result: MarkJobResult, instrument: List<Instrument>? = null): CompletableFuture<Unit> = scope.futureOf { complete(result, instrument) }
 }
 
 /** A `yield` job this worker holds, from its claim until it settles it. */
@@ -444,12 +466,20 @@ public class HeldYieldJob internal constructor(
     private val wire = holder.wire
 
     /** Settle: `job:complete`, with what a `yield` job reports, and how its commits were established. */
-    public suspend fun complete(result: YieldJobResult) {
+    public suspend fun complete(result: YieldJobResult, instrument: List<Instrument>? = null) {
         settling(Channels.JOB_COMPLETE.name)
-        val said = YieldJobCompleteCommand(resourceId = resourceId, jobId = jobId, attempt = attempt, annotationId = annotationId, result = result, durability = durabilityForCompletion())
+        val said = YieldJobCompleteCommand(
+            resourceId = resourceId,
+            jobId = jobId,
+            attempt = attempt,
+            annotationId = annotationId,
+            result = result,
+            durability = durabilityForCompletion(),
+            instrument = instrument,
+        )
         completed { wire.emit(Channels.JOB_COMPLETE, said) }
     }
 
     /** `complete`, for Java. */
-    public fun completeFuture(result: YieldJobResult): CompletableFuture<Unit> = scope.futureOf { complete(result) }
+    public fun completeFuture(result: YieldJobResult, instrument: List<Instrument>? = null): CompletableFuture<Unit> = scope.futureOf { complete(result, instrument) }
 }

@@ -12,7 +12,7 @@ from xynolog._spans import nearest_stretch
 from xynolog.annotations import AnchorMethod, MatchQuality, QuotedText, ReconciledSpan, annotation_of_span, reconcile, text_quote_selector
 from xynolog.identifiers import ResourceId
 from xynolog.protocol_data import AnnotationsReconcileCasesCasesItem
-from xynolog.types import AgentSoftware, AnnotationTarget, ReconciledSpanFuzzyMatch
+from xynolog.types import AnnotationTarget, ReconciledSpanFuzzyMatch
 
 TABLE: Final = protocol_data.annotations_reconcile_cases(PROTOCOL)
 FOUND: Final = objects([case.reconciled for case in TABLE.cases if case.reconciled is not None], "the spans the table reconciles")
@@ -51,13 +51,7 @@ def test_how_a_span_was_found_is_one_of_the_ways_the_table_states_and_no_other()
 def test_a_reconciled_span_is_one_the_builder_takes_as_it_is(case: AnnotationsReconcileCasesCasesItem) -> None:
     span = reconcile(case.text, QuotedText.model_validate(case.quoted))
     assert span is not None
-    built = annotation_of_span(
-        case.text,
-        span,
-        resource_id=ResourceId("res-1"),
-        motivation="highlighting",
-        generator=AgentSoftware(type="Software", provider="ollama", model="gemma3"),
-    )
+    built = annotation_of_span(case.text, span, resource_id=ResourceId("res-1"), motivation="highlighting")
     assert isinstance(built.target, AnnotationTarget)
     assert built.target.selector is not None
     quote = text_quote_selector(built.target.selector)

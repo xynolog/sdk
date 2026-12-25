@@ -31,7 +31,7 @@ struct YieldNamespace: YieldNamespaceProtocol {
     let upload = content.putBinary(
       PutBinaryRequest(
         name: options.name, file: byteSourceOf(Data(options.content.utf8)), format: format,
-        storageUri: storageUri,
+        storageUri: storageUri, instrument: options.instrument,
         cloneToken: options.token, archiveOriginal: options.archiveOriginal))
     return try await upload.completed()
   }

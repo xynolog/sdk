@@ -31,7 +31,6 @@ import type {
   PutBinaryRequest,
   PutRepresentationRequest,
   Representation,
-  RepresentationFields,
   RepresentationRel,
   ResourceId,
   TransportTiming,
@@ -60,6 +59,7 @@ import type {
   ResourceRepresentation,
   ResourceRepresentationStream,
 } from '@xynolog/core';
+import { doneWith } from './instrument';
 import { TESTING_CREATE_TEST_SESSION_KB } from './option-defaults';
 import { keptIn } from './session/storage';
 import { InMemorySessionStorage } from './session/session-storage';
@@ -121,7 +121,12 @@ function heldAs(
   files: HeldFile[],
   data: Binary,
   rel: RepresentationRel,
-  { format, storageUri, language }: Omit<RepresentationFields, 'rel'>,
+  {
+    format,
+    storageUri,
+    language,
+    instrument,
+  }: Omit<PutRepresentationRequest, 'file' | 'rel'>,
 ): Representation {
   const checksum = Array.from(sha256(data), (byte) =>
     byte.toString(16).padStart(2, '0'),
@@ -133,6 +138,7 @@ function heldAs(
     rel,
     storageUri,
     ...(language === undefined ? {} : { language }),
+    ...doneWith(instrument),
     checksum,
     byteSize: data.length,
   };

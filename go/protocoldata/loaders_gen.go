@@ -26,6 +26,7 @@ var Tables = []Table{
 	{Name: "AnnotationsReaderCases", Load: protocoltable.Untyped(LoadAnnotationsReaderCases)},
 	{Name: "AnnotationsReconcileCases", Load: protocoltable.Untyped(LoadAnnotationsReconcileCases)},
 	{Name: "AnnotationsRegionCases", Load: protocoltable.Untyped(LoadAnnotationsRegionCases)},
+	{Name: "AnnotationsSvgSizeCases", Load: protocoltable.Untyped(LoadAnnotationsSvgSizeCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: protocoltable.Untyped(LoadArchivistDefaultEntityTypes)},
 	{Name: "ArchivistLayout", Load: protocoltable.Untyped(LoadArchivistLayout)},
 	{Name: "ArchivistMessages", Load: protocoltable.Untyped(LoadArchivistMessages)},
@@ -174,6 +175,12 @@ func LoadAnnotationsReconcileCases(root string) AnnotationsReconcileCases {
 // the tree laid at root.
 func LoadAnnotationsRegionCases(root string) AnnotationsRegionCases {
 	return protocoltable.Load[AnnotationsRegionCases](root, "specs/src/annotations/region-cases.json")
+}
+
+// LoadAnnotationsSvgSizeCases is specs/src/annotations/svg-size-cases.json of
+// the tree laid at root.
+func LoadAnnotationsSvgSizeCases(root string) AnnotationsSvgSizeCases {
+	return protocoltable.Load[AnnotationsSvgSizeCases](root, "specs/src/annotations/svg-size-cases.json")
 }
 
 // LoadArchivistDefaultEntityTypes is
@@ -844,6 +851,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json",
 	"https://xynolog.org/protocol/AnnotationsRegionCases.json",
+	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
 	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
 	"https://xynolog.org/protocol/AnchoredTextEntries.json",
 	"https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -947,7 +955,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AddRepresentationResponse.json",
 	"https://xynolog.org/protocol/AddedRepresentationRole.json",
 	"https://xynolog.org/protocol/Agent.json",
-	"https://xynolog.org/protocol/AgentOrganization.json",
 	"https://xynolog.org/protocol/AgentPerson.json",
 	"https://xynolog.org/protocol/AgentSoftware.json",
 	"https://xynolog.org/protocol/AnchorRect.json",
@@ -1090,6 +1097,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/InferenceLimitsRequest.json",
 	"https://xynolog.org/protocol/InferenceLimitsResult.json",
 	"https://xynolog.org/protocol/InferenceProvider.json",
+	"https://xynolog.org/protocol/Instrument.json",
 	"https://xynolog.org/protocol/Job.json",
 	"https://xynolog.org/protocol/JobAssignCommand.json",
 	"https://xynolog.org/protocol/JobAssignedPayload.json",
@@ -1517,6 +1525,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json":                  "specs/src/annotations/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json":               "specs/src/annotations/AnnotationsReconcileCases.json",
 	"https://xynolog.org/protocol/AnnotationsRegionCases.json":                  "specs/src/annotations/AnnotationsRegionCases.json",
+	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json":                 "specs/src/annotations/AnnotationsSvgSizeCases.json",
 	"https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json":               "specs/src/archivist/AnchoredTextDeclinedEntry.json",
 	"https://xynolog.org/protocol/AnchoredTextEntries.json":                     "specs/src/archivist/AnchoredTextEntries.json",
 	"https://xynolog.org/protocol/AnchoredTextEntry.json":                       "specs/src/archivist/AnchoredTextEntry.json",
@@ -1620,7 +1629,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AddRepresentationResponse.json":               "specs/src/components/schemas/AddRepresentationResponse.json",
 	"https://xynolog.org/protocol/AddedRepresentationRole.json":                 "specs/src/components/schemas/AddedRepresentationRole.json",
 	"https://xynolog.org/protocol/Agent.json":                                   "specs/src/components/schemas/Agent.json",
-	"https://xynolog.org/protocol/AgentOrganization.json":                       "specs/src/components/schemas/AgentOrganization.json",
 	"https://xynolog.org/protocol/AgentPerson.json":                             "specs/src/components/schemas/AgentPerson.json",
 	"https://xynolog.org/protocol/AgentSoftware.json":                           "specs/src/components/schemas/AgentSoftware.json",
 	"https://xynolog.org/protocol/AnchorRect.json":                              "specs/src/components/schemas/AnchorRect.json",
@@ -1763,6 +1771,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/InferenceLimitsRequest.json":                  "specs/src/components/schemas/InferenceLimitsRequest.json",
 	"https://xynolog.org/protocol/InferenceLimitsResult.json":                   "specs/src/components/schemas/InferenceLimitsResult.json",
 	"https://xynolog.org/protocol/InferenceProvider.json":                       "specs/src/components/schemas/InferenceProvider.json",
+	"https://xynolog.org/protocol/Instrument.json":                              "specs/src/components/schemas/Instrument.json",
 	"https://xynolog.org/protocol/Job.json":                                     "specs/src/components/schemas/Job.json",
 	"https://xynolog.org/protocol/JobAssignCommand.json":                        "specs/src/components/schemas/JobAssignCommand.json",
 	"https://xynolog.org/protocol/JobAssignedPayload.json":                      "specs/src/components/schemas/JobAssignedPayload.json",

@@ -118,7 +118,7 @@ public sealed class MarkStateUnit : IStateUnit
                 Target = target,
                 Motivation = submission.Motivation,
                 Body = submission.Body,
-            }, cancellation).ConfigureAwait(Spawning.Captures);
+            }, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
             lock (work.Gate)
                 if (work.Active && ReferenceEquals(PendingAnnotation.Value, composed)) PendingAnnotation.Set(null);
         }

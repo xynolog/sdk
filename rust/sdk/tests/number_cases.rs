@@ -1,12 +1,13 @@
 //! A number a payload holds is written as every Xynolog SDK writes it,
 //! whatever text it was read as: protocol/specs/src/json/number-cases.json.
-//! Each case is run twice: its `read` as a `JobProgress`'s `percentage`, a
-//! `number` member, and as a member an `AgentSoftware` carries in its open
-//! extension (`rest`) without naming it. Each time the frame's text is read
-//! as the transport reads a frame (JSON text, then the type through
-//! `read_as`), made a payload as an emit makes one (`bus::payload_of`) and
-//! written as the HTTP transport writes an emit's body
-//! (`json_number::to_string`). What is written is held to the case's
+//! Each case is run three times: its `read` as a `JobProgress`'s
+//! `percentage`, a `number` member; as a setting of an `Instrument`, a
+//! number that is one member of a union; and as a member a `Representation`
+//! carries in its open extension (`rest`) without naming it. Each time the
+//! frame's text is read as the transport reads a frame (JSON text, then the
+//! type through `read_as`), made a payload as an emit makes one
+//! (`bus::payload_of`) and written as the HTTP transport writes an emit's
+//! body (`json_number::to_string`). What is written is held to the case's
 //! `written`, byte for byte. A NaN or an infinity has no JSON text, so
 //! writing one is refused (RFC 8785 § 3.2.2.3), whoever holds it, and a
 //! signal that holds one returns the refusal and publishes nothing.
@@ -24,7 +25,9 @@ use xynolog::json_number::to_string;
 use xynolog::prelude::*;
 use xynolog::protocol_data;
 use xynolog::testing::{TestClientOptions, as_id, create_test_client};
-use xynolog::types::{AgentSoftware, AnchorRect, BrowseClickEvent, JobProgress};
+use xynolog::types::{
+    AnchorRect, BrowseClickEvent, Instrument, InstrumentSettingsValue, JobProgress, Representation,
+};
 use xynolog::{Held, read_as};
 
 /// `text`, a frame's payload, read as a `T` and written back.
@@ -37,13 +40,14 @@ fn written_back<T: Held + DeserializeOwned + serde::Serialize>(
     to_string(&payload).map_err(|error| error.to_string())
 }
 
-/// Every case of the table whose `read`, the last member of a payload that
-/// opens with `opening`, is not written back as a `T` as its `written` in
-/// that place.
+/// Every case of the table whose `read`, in a payload between `before` and
+/// `after`, is not written back as a `T` as its `written` in that place. A
+/// payload's members are written in the order of their names.
 fn every_case_written_back_as<T: Held + DeserializeOwned + serde::Serialize>(
-    opening: &str,
+    before: &str,
+    after: &str,
 ) -> Vec<String> {
-    let holding = |number: &str| format!("{opening}{number}}}");
+    let holding = |number: &str| format!("{before}{number}{after}");
     let cases = protocol_data::json_number_cases(&protocol::root())
         .expect("the table reads as its type")
         .cases;
@@ -63,13 +67,23 @@ fn every_case_written_back_as<T: Held + DeserializeOwned + serde::Serialize>(
 
 #[test]
 fn every_number_is_written_as_the_table_says() {
-    let failed = every_case_written_back_as::<JobProgress>(r#"{"percentage":"#);
+    let failed = every_case_written_back_as::<JobProgress>(r#"{"percentage":"#, "}");
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+#[test]
+fn every_number_a_union_holds_is_written_as_the_table_says() {
+    let failed = every_case_written_back_as::<Instrument>(
+        r#"{"name":"a model","settings":{"temperature":"#,
+        "}}",
+    );
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
 #[test]
 fn every_number_an_open_member_carries_is_written_as_the_table_says() {
-    let failed = every_case_written_back_as::<AgentSoftware>(r#"{"@type":"Software","carried":"#);
+    let failed =
+        every_case_written_back_as::<Representation>(r#"{"mediaType":"text/plain","seen":"#, "}");
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
@@ -92,6 +106,14 @@ fn refused(payload: &impl serde::Serialize, why: &str) {
 fn a_number_member_with_no_json_text_is_refused() {
     for number in NO_JSON_TEXT {
         refused(&JobProgress::new(number), &format!("percentage {number}"));
+        let set = Instrument {
+            settings: Some(BTreeMap::from([(
+                "temperature".to_owned(),
+                InstrumentSettingsValue::Number(number),
+            )])),
+            ..Instrument::new("a model")
+        };
+        refused(&set, &format!("a setting of {number}"));
     }
 }
 

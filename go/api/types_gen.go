@@ -80,16 +80,16 @@ func (e AddedRepresentationRole) Valid() bool {
 	return false
 }
 
-// Agent Web Annotation / W3C PROV Agent. Discriminated by @type — Person,
-// Organization, or Software (named member schemas: AgentPerson,
-// AgentOrganization, AgentSoftware). Software peers are first-class
-// participants, not a sub-class of Person.
+// Agent Who did something, or asked for it: a Web Annotation / W3C PROV
+// Agent, identified by its DID and nothing else. Discriminated by @type:
+// Person or Software (named member schemas: AgentPerson, AgentSoftware). The
+// two are peers, and are described alike. What an agent used is no part of
+// who it is: an act says that in its `instrument`.
 type Agent struct {
 	union[AgentMember]
 }
 
-// AgentMember is a member of Agent: AgentPerson, AgentOrganization,
-// AgentSoftware.
+// AgentMember is a member of Agent: AgentPerson, AgentSoftware.
 type AgentMember interface {
 	memberOfAgent()
 }
@@ -103,92 +103,29 @@ func (u Agent) Member() (any, error) { return u.member("Agent", agentMembers) }
 // agentMembers is what each member of Agent admits, and how a value of it is
 // read.
 var agentMembers = []unionMember{
-	{"AgentPerson", readAs[AgentPerson], []signature{{kind: objectKind, required: []string{"@type"}, fixed: []fixedValues{{"@type", []any{"Person"}}}}}},
-	{"AgentOrganization", readAs[AgentOrganization], []signature{{kind: objectKind, required: []string{"@type", "name"}, fixed: []fixedValues{{"@type", []any{"Organization"}}}}}},
-	{"AgentSoftware", readAs[AgentSoftware], []signature{{kind: objectKind, required: []string{"@type"}, fixed: []fixedValues{{"@type", []any{"Software"}}}}}},
+	{"AgentPerson", readAs[AgentPerson], []signature{{kind: objectKind, required: []string{"@type", "@id"}, allowed: []string{"@type", "@id", "name"}, fixed: []fixedValues{{"@type", []any{"Person"}}}}}},
+	{"AgentSoftware", readAs[AgentSoftware], []signature{{kind: objectKind, required: []string{"@type", "@id"}, allowed: []string{"@type", "@id", "name"}, fixed: []fixedValues{{"@type", []any{"Software"}}}}}},
 }
 
 func (Agent) memberOfOneOrMoreAgents() {}
 
-// AgentOrganization An organization — the Organization branch of Agent.
-type AgentOrganization struct {
-	Type     AgentOrganizationType `json:"@type"`
-	Id       *string               `json:"@id,omitempty"`
-	Name     string                `json:"name"`
-	Homepage *string               `json:"homepage,omitempty"`
-	// AdditionalProperties is every member the schema does not name, as it came.
-	AdditionalProperties map[string]any `json:"-"`
-}
-
-func (AgentOrganization) memberOfAgent()         {}
-func (AgentOrganization) told() (string, string) { return "@type", "Organization" }
-
-// MarshalJSON writes v with the members its schema does not name, and each
-// list its schema requires that Go holds as nil as the empty list.
-func (v AgentOrganization) MarshalJSON() ([]byte, error) {
-	type written AgentOrganization
-	return writeOpen(written(v), v.AdditionalProperties)
-}
-
-// UnmarshalJSON reads v, and each member its schema does not name into its
-// AdditionalProperties.
-func (v *AgentOrganization) UnmarshalJSON(raw []byte) error {
-	type read AgentOrganization
-	return readOpen(raw, (*read)(v), &v.AdditionalProperties)
-}
-
-type AgentOrganizationType string
-
-// The values of AgentOrganizationType.
-const (
-	AgentOrganizationTypeOrganization AgentOrganizationType = "Organization"
-)
-
-// Valid is whether e is one of AgentOrganizationType's values.
-func (e AgentOrganizationType) Valid() bool {
-	switch e {
-	case AgentOrganizationTypeOrganization:
-		return true
-	}
-	return false
-}
-
-// AgentPerson A human participant — the Person branch of Agent.
+// AgentPerson A human participant, the Person branch of Agent: who they are,
+// and nothing else.
 type AgentPerson struct {
 	Type AgentPersonType `json:"@type"`
 	// Id DID-shaped identifier (e.g. did:web:host:users:email%40host)
-	Id *string `json:"@id,omitempty"`
+	Id string `json:"@id"`
 	// Name Display name. ABSENT until resolved: a Person is identified by `@id`
 	// and nothing else, and what they are called is recorded once per change on
 	// the knowledge base's own log and filled in when a record is read. An
 	// artifact therefore never freezes a name, which is what lets a correction
 	// reach every artifact its subject ever wrote. Absent also means genuinely
 	// unknown — a DID this knowledge base has no profile for.
-	Name      *string `json:"name,omitempty"`
-	Nickname  *string `json:"nickname,omitempty"`
-	Email     *string `json:"email,omitempty"`
-	EmailSha1 *string `json:"email_sha1,omitempty"`
-	Homepage  *string `json:"homepage,omitempty"`
-	// AdditionalProperties is every member the schema does not name, as it came.
-	AdditionalProperties map[string]any `json:"-"`
+	Name *string `json:"name,omitempty"`
 }
 
 func (AgentPerson) memberOfAgent()         {}
 func (AgentPerson) told() (string, string) { return "@type", "Person" }
-
-// MarshalJSON writes v with the members its schema does not name, and each
-// list its schema requires that Go holds as nil as the empty list.
-func (v AgentPerson) MarshalJSON() ([]byte, error) {
-	type written AgentPerson
-	return writeOpen(written(v), v.AdditionalProperties)
-}
-
-// UnmarshalJSON reads v, and each member its schema does not name into its
-// AdditionalProperties.
-func (v *AgentPerson) UnmarshalJSON(raw []byte) error {
-	type read AgentPerson
-	return readOpen(raw, (*read)(v), &v.AdditionalProperties)
-}
 
 type AgentPersonType string
 
@@ -207,48 +144,23 @@ func (e AgentPersonType) Valid() bool {
 }
 
 // AgentSoftware A software peer, the Software branch of Agent: an agent,
-// which is an account as a person is. Its `provider` and `model` are what it
-// says of itself, attributed to it and not checked; the knowledge base reads
-// neither from its DID. Its `name` is no part of what it writes: what it last
-// said it is called is its profile, and readers fill it in, as they do a
-// person's. A generator the knowledge base supplies, for an agent that
-// supplied none, carries `@type` and `@id` alone.
+// which is an account as a person is. It is who it is, and nothing else: the
+// model it ran, and how that was set, are its act's `instrument`. Its `name`
+// is no part of what the knowledge base writes: what its issuer calls it is
+// its profile, and readers fill it in, as they do a person's.
 type AgentSoftware struct {
 	Type AgentSoftwareType `json:"@type"`
 	// Id The agent's DID: did:web:<domain>:agents:<subject>, its account at the
 	// knowledge base's issuer
-	Id *string `json:"@id,omitempty"`
-	// Name What the agent last said it is called. ABSENT until resolved: filled
-	// in from its profile when a record is read, as a Person's name is. Absent
-	// also where it has said nothing. Not parsed.
+	Id string `json:"@id"`
+	// Name What the agent is called. ABSENT until resolved: filled in from its
+	// profile when a record is read, as a Person's name is. Absent also where
+	// its issuer has given it no name. Not parsed.
 	Name *string `json:"name,omitempty"`
-	// Provider Inference provider (e.g. ollama, anthropic)
-	Provider *string `json:"provider,omitempty"`
-	// Model Model identifier (e.g. gemma2:27b, claude-3-5-sonnet)
-	Model *string `json:"model,omitempty"`
-	// Parameters Inference parameters (temperature, maxTokens, systemPrompt,
-	// etc.). Runtime metadata, not part of identity.
-	Parameters *map[string]any `json:"parameters,omitempty"`
-	// AdditionalProperties is every member the schema does not name, as it came.
-	AdditionalProperties map[string]any `json:"-"`
 }
 
 func (AgentSoftware) memberOfAgent()         {}
 func (AgentSoftware) told() (string, string) { return "@type", "Software" }
-
-// MarshalJSON writes v with the members its schema does not name, and each
-// list its schema requires that Go holds as nil as the empty list.
-func (v AgentSoftware) MarshalJSON() ([]byte, error) {
-	type written AgentSoftware
-	return writeOpen(written(v), v.AdditionalProperties)
-}
-
-// UnmarshalJSON reads v, and each member its schema does not name into its
-// AdditionalProperties.
-func (v *AgentSoftware) UnmarshalJSON(raw []byte) error {
-	type read AgentSoftware
-	return readOpen(raw, (*read)(v), &v.AdditionalProperties)
-}
 
 type AgentSoftwareType string
 
@@ -615,19 +527,26 @@ type Annotation struct {
 	// it.
 	Created  string  `json:"created"`
 	Modified *string `json:"modified,omitempty"`
-	// Generator Web Annotation generator — the Software peer that produced the
-	// annotation, when software did. Absent for a person's own annotation. An
-	// emitter may supply it to carry the model's parameters, but its identity
-	// must be the emitter's own: the knowledge base refuses a generator naming
-	// anyone else, and supplies it from the verified emitter when omitted. One
-	// producer per write — a write carrying the array form is refused.
-	Generator *OneOrMoreAgents `json:"generator,omitempty"`
+	// Generator Web Annotation generator — who made the annotation: the verified
+	// emitter of the write, a person or software alike. DERIVED by the knowledge
+	// base at write time, never accepted from an emitter (a payload carrying it
+	// is refused). It is the `creator` too, unless one agent asked for the work
+	// and another did it. What the maker used is `instrument`.
+	Generator *Agent `json:"generator,omitempty"`
 	// WasAttributedTo PROV-O wasAttributedTo — every party responsible for this
-	// annotation, DERIVED by the knowledge base from `creator` and the verified
-	// executor of the write: `[creator, generator]` when one agent requested the
-	// work and software produced it; collapsed to the one agent when requester
-	// and producer are the same. Never accepted from an emitter.
+	// annotation, DERIVED by the knowledge base from `creator` and `generator`:
+	// `[creator, generator]` when one agent asked for the work and another did
+	// it; collapsed to the one agent when they are the same. Never accepted from
+	// an emitter.
 	WasAttributedTo *OneOrMoreAgents `json:"wasAttributedTo,omitempty"`
+	// Instrument What the annotation was made with, each thing by its name, as
+	// the write that made it states: its maker's own word, which nothing checks.
+	// What a later act was done with, an edit of the body among them, is on that
+	// act's own event and never here. Set by the knowledge base from the event
+	// that made the annotation: a write states it beside the annotation, and one
+	// that carries it here is refused. Xynolog's own member: the Web Annotation
+	// model has none for it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 }
 
 // AnnotationAddedPayload Payload for mark:added domain event
@@ -1398,7 +1317,7 @@ func (v ArchivistStreamsResponse) MarshalJSON() ([]byte, error) {
 }
 
 // AssessingJobParams What an assessing job takes: passages of the resource
-// are marked, each with an assessment the model writes.
+// are marked, each with an assessment of it.
 type AssessingJobParams struct {
 	Motivation AssessingJobParamsMotivation `json:"motivation"`
 	// Instructions What to look for, in the caller's words. Added to the prompt.
@@ -1454,9 +1373,9 @@ func (e AssessingJobParamsTone) Valid() bool {
 
 // AttributedEvent A persisted event as a history reply carries it: the stored
 // event, and the agent its `userId` identifies. The agent is derived when the
-// reply is made — the DID read into a Person or a Software agent, and a
-// Person's name filled in from the knowledge base's profiles — and is stored
-// nowhere. A Person the record does not name carries no `name`.
+// reply is made — the DID read into a Person or a Software agent, and its
+// `name` filled in from the knowledge base's profiles — and is stored
+// nowhere. An agent with no profile carries no `name`.
 type AttributedEvent struct {
 	// Id Unique event ID (UUID)
 	Id string `json:"id"`
@@ -1466,6 +1385,11 @@ type AttributedEvent struct {
 	Timestamp string `json:"timestamp"`
 	// UserId DID of the user who triggered the event
 	UserId UserId `json:"userId"`
+	// Instrument What the emitter did this with, each thing by its name, as the
+	// command or upload that appended this event states it: their own word,
+	// which nothing checks. Who they are, `userId`, is verified. Absent when
+	// they stated nothing, and on an event no emitter's command appended.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// ResourceId Resource this event affects (absent for system events)
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 	// Version Event schema version
@@ -1637,6 +1561,11 @@ type BindUpdateBodyCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// AnnotationId Branded AnnotationId of the annotation whose body is being
 	// updated
 	AnnotationId AnnotationId `json:"annotationId"`
@@ -3837,7 +3766,7 @@ func (e CommandErrorCode) Valid() bool {
 }
 
 // CommentingJobParams What a commenting job takes: passages of the resource
-// are marked, each with a comment the model writes.
+// are marked, each with a comment on it.
 type CommentingJobParams struct {
 	Motivation CommentingJobParamsMotivation `json:"motivation"`
 	// Instructions What to look for, in the caller's words. Added to the prompt.
@@ -5374,14 +5303,19 @@ type CreateAnnotationRequest struct {
 }
 
 // CreateFromTokenOptions What creating a resource from a clone token is told:
-// the token, the clone's name and text, and whether the source is archived
-// once the clone exists.
+// the token, the clone's name and text, what it was made with, and whether
+// the source is archived once the clone exists.
 type CreateFromTokenOptions struct {
 	Token string `json:"token"`
 	Name  string `json:"name"`
 	// Content The clone's text, uploaded as its content.
-	Content         string `json:"content"`
-	ArchiveOriginal *bool  `json:"archiveOriginal,omitempty"`
+	Content string `json:"content"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument      *[]Instrument `json:"instrument,omitempty"`
+	ArchiveOriginal *bool         `json:"archiveOriginal,omitempty"`
 }
 
 // CreateResourceResponse The id of the resource an upload created. The
@@ -6126,7 +6060,7 @@ func (EmptyObject) memberOfJobStoredResult()   {}
 
 // Engine An engine: an inference provider and a model, which software does a
 // job or an actor's step with. An engine is not a principal: the principal
-// that used one names it on each write it produced with it (`generator`). A
+// that used one names it on each write it produced with it (`instrument`). A
 // person who does a job uses none.
 type Engine struct {
 	Provider InferenceProvider `json:"provider"`
@@ -6186,6 +6120,11 @@ type EnrichedResourceEvent struct {
 	Timestamp string `json:"timestamp"`
 	// UserId DID of the user who triggered the event
 	UserId UserId `json:"userId"`
+	// Instrument What the emitter did this with, each thing by its name, as the
+	// command or upload that appended this event states it: their own word,
+	// which nothing checks. Who they are, `userId`, is verified. Absent when
+	// they stated nothing, and on an event no emitter's command appended.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// ResourceId Resource this event affects (absent for system events)
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 	// Version Event schema version
@@ -6929,6 +6868,11 @@ type FrameAddEntityTypeCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 }
 
 // FrameAddTagSchemaCommand Bus command to register a tag schema with the KB's
@@ -6942,6 +6886,11 @@ type FrameAddTagSchemaCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 }
 
 // FrameRefusal A frame refused, given to its readers in its place: by its
@@ -7716,7 +7665,9 @@ type GenerationJobParams struct {
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
 	// from the title. Not empty, and there is no fallback: the gateway refuses a
-	// `job:create` whose storageUri is.
+	// `job:create` whose storageUri is. No part of its path begins with a `.`,
+	// unless it is `.` alone. The Archivist refuses the content otherwise, once
+	// it is made.
 	StorageUri string `json:"storageUri"`
 	// Prompt Refining instruction, composed with `task` (task = what, prompt =
 	// how).
@@ -7787,7 +7738,9 @@ type GenerationJobRequest struct {
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
 	// from the title. Not empty, and there is no fallback: the gateway refuses a
-	// `job:create` whose storageUri is.
+	// `job:create` whose storageUri is. No part of its path begins with a `.`,
+	// unless it is `.` alone. The Archivist refuses the content otherwise, once
+	// it is made.
 	StorageUri string `json:"storageUri"`
 	// Prompt Refining instruction, composed with `task` (task = what, prompt =
 	// how).
@@ -8653,6 +8606,66 @@ type InferenceSpec struct {
 	Engines ArchivistEngines `json:"engines"`
 }
 
+// Instrument One thing an act was done with: a model, a text extractor, an
+// application, a pen. It is what the one who acted says, recorded as theirs
+// and not checked. Who acted is never said here: that is the event's
+// `userId`, which the gateway verified.
+type Instrument struct {
+	// Name What the thing is called. A model's is the identifier its provider
+	// gives it (e.g. gemma2:27b, claude-sonnet-5).
+	Name string `json:"name"`
+	// Provider Who serves the thing, where somebody does (e.g. ollama,
+	// anthropic).
+	Provider *string `json:"provider,omitempty"`
+	// Version Which version of the thing it was.
+	Version *string `json:"version,omitempty"`
+	// Settings How the thing was set (e.g. temperature, maxTokens): names of the
+	// writer's choosing, each with a number, true or false, or a text of at most
+	// 256 code points. A name a credential goes by is refused; a credential
+	// under any other name is recorded as any setting is.
+	Settings *map[string]InstrumentSettingsValue `json:"settings,omitempty"`
+}
+
+type InstrumentSettingsValue struct {
+	union[InstrumentSettingsValueMember]
+}
+
+// InstrumentSettingsValueMember is a member of InstrumentSettingsValue:
+// InstrumentSettingsValueNumber, InstrumentSettingsValueBoolean,
+// InstrumentSettingsValueText.
+type InstrumentSettingsValueMember interface {
+	memberOfInstrumentSettingsValue()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u InstrumentSettingsValue) Member() (any, error) {
+	return u.member("InstrumentSettingsValue", instrumentSettingsValueMembers)
+}
+
+// instrumentSettingsValueMembers is what each member of
+// InstrumentSettingsValue admits, and how a value of it is read.
+var instrumentSettingsValueMembers = []unionMember{
+	{"InstrumentSettingsValueNumber", readAs[InstrumentSettingsValueNumber], []signature{{kind: numberKind}}},
+	{"InstrumentSettingsValueBoolean", readAs[InstrumentSettingsValueBoolean], []signature{{kind: booleanKind}}},
+	{"InstrumentSettingsValueText", readAs[InstrumentSettingsValueText], []signature{{kind: textKind}}},
+}
+
+// InstrumentSettingsValueBoolean is a InstrumentSettingsValue that is
+// boolean.
+type InstrumentSettingsValueBoolean bool
+
+func (InstrumentSettingsValueBoolean) memberOfInstrumentSettingsValue() {}
+
+// InstrumentSettingsValueNumber is a InstrumentSettingsValue that is number.
+type InstrumentSettingsValueNumber float64
+
+func (InstrumentSettingsValueNumber) memberOfInstrumentSettingsValue() {}
+
+// InstrumentSettingsValueText is a InstrumentSettingsValue that is text.
+type InstrumentSettingsValueText string
+
+func (InstrumentSettingsValueText) memberOfInstrumentSettingsValue() {}
+
 // IssuedTokens The tokens an issuer issued at the end of a sign-in.
 type IssuedTokens struct {
 	// Access The access token: short-lived, sent as a Bearer token.
@@ -9387,10 +9400,15 @@ type JobEventRefusedData struct {
 type JobFailCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
-	JobId      JobId      `json:"jobId"`
-	JobType    JobType    `json:"jobType"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	ResourceId ResourceId    `json:"resourceId"`
+	JobId      JobId         `json:"jobId"`
+	JobType    JobType       `json:"jobType"`
 	// Attempt Which attempt produced this event, 1-based (a first run is 1).
 	// ALWAYS present: the queue re-runs a failed job silently, so an operator
 	// reading progress or a terminal record has no other way to tell a re-run
@@ -9811,8 +9829,8 @@ func (e JobProgressCompleteCreatedCode) Valid() bool {
 // carries, so the two surfaces cannot drift.
 type JobProgressCompleteGenerated struct {
 	Code JobProgressCompleteGeneratedCode `json:"code"`
-	// Truncated True when the model stopped at the maxTokens ceiling — the
-	// artifact is cut off, not complete.
+	// Truncated True when the work stopped at its length limit: the resource is
+	// cut off, not complete.
 	Truncated bool `json:"truncated"`
 }
 
@@ -9842,8 +9860,8 @@ type JobProgressCompletedItemsItem struct {
 	FoundCount int `json:"foundCount"`
 	// PersistedCount Annotations actually persisted for it — post-dedupe and
 	// post-durability-acknowledgement, so it counts what the event log holds,
-	// not what the model proposed. Beside foundCount this is the per-unit yield
-	// the sizing work is judged by. Present on flows whose units persist as they
+	// not what was proposed. Beside foundCount this is the per-unit yield the
+	// sizing work is judged by. Present on flows whose units persist as they
 	// complete (a linking job); the tagging flow reports the same fact as
 	// byCategory on its result, because its annotations are built after the
 	// per-category loop.
@@ -10010,7 +10028,7 @@ func (e JobProgressDetectingEntitiesCode) Valid() bool {
 	return false
 }
 
-// JobProgressGeneratingResource The model is generating the resource.
+// JobProgressGeneratingResource The resource is being generated.
 type JobProgressGeneratingResource struct {
 	Code JobProgressGeneratingResourceCode `json:"code"`
 }
@@ -10280,10 +10298,15 @@ func (e JobRunningStatus) Valid() bool {
 type JobStartCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
-	JobId      JobId      `json:"jobId"`
-	JobType    JobType    `json:"jobType"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	ResourceId ResourceId    `json:"resourceId"`
+	JobId      JobId         `json:"jobId"`
+	JobType    JobType       `json:"jobType"`
 	// AnnotationId Annotation this job is attached to, when applicable. Set for
 	// annotation-scoped jobs like generation (from a specific reference). Unset
 	// for resource-scoped jobs like bulk reference/tag/highlight detection.
@@ -11777,19 +11800,17 @@ func (v LogsFollowResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// MarkArchiveCommand Bus command to archive a resource and optionally remove
-// the file it names.
+// MarkArchiveCommand Bus command to archive a resource.
 type MarkArchiveCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
-	// StorageUri Optional: where the resource's bytes live, so the archive can
-	// act on the file. An instruction to this handler, not a copy of the stored
-	// fact (that lives on the display). Working-tree URI, only file:// is
-	// supported.
-	StorageUri *string `json:"storageUri,omitempty"`
-	KeepFile   *bool   `json:"keepFile,omitempty"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	ResourceId ResourceId    `json:"resourceId"`
 }
 
 // MarkCommitCommand Bus command to persist a detection unit's annotations as
@@ -11808,6 +11829,11 @@ type MarkCommitCommand struct {
 	// role must cite the job this batch fulfils in `jobId`; the Stower refuses
 	// the batch otherwise.
 	Roles *[]string `json:"_roles,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// JobId The job this batch fulfils. Required when the emitter carries the
 	// worker role; absent for self-initiated work (a person, or an agent acting
 	// on its own). The knowledge base derives who requested these annotations
@@ -11874,6 +11900,11 @@ type MarkCreateOkResponse struct {
 type MarkCreateRequest struct {
 	ResourceId ResourceId              `json:"resourceId"`
 	Request    CreateAnnotationRequest `json:"request"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 }
 
 // MarkDelegateTimeoutEvent The payload of `mark:delegate-timeout`, a
@@ -11890,9 +11921,14 @@ type MarkDelegateTimeoutEvent struct {
 type MarkDeleteCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId       *UserId      `json:"_userId,omitempty"`
-	AnnotationId AnnotationId `json:"annotationId"`
-	ResourceId   *ResourceId  `json:"resourceId,omitempty"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument   *[]Instrument `json:"instrument,omitempty"`
+	AnnotationId AnnotationId  `json:"annotationId"`
+	ResourceId   *ResourceId   `json:"resourceId,omitempty"`
 }
 
 // MarkDeleteOk Success reply after deleting an annotation, matched to the
@@ -11912,7 +11948,12 @@ type MarkDeleteOkResponse struct {
 type MarkJobCompleteCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId                       `json:"_userId,omitempty"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument                 `json:"instrument,omitempty"`
 	ResourceId ResourceId                    `json:"resourceId"`
 	JobId      JobId                         `json:"jobId"`
 	JobType    MarkJobCompleteCommandJobType `json:"jobType"`
@@ -11984,8 +12025,8 @@ func (e MarkJobCreateCommandJobType) Valid() bool {
 // MarkJobDone What a `mark` job reports when it has done its work, whatever
 // its motivation.
 type MarkJobDone struct {
-	// Found What the model proposed, before anything was checked against the
-	// text.
+	// Found How many annotations were proposed, before any was checked against
+	// the text.
 	Found int `json:"found"`
 	// Persisted What the log holds: the annotations committed, after the ones
 	// that could not be anchored were dropped and repeats were collapsed.
@@ -12158,14 +12199,13 @@ type MarkSubmitEvent struct {
 type MarkUnarchiveCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
-	// StorageUri Optional: where the resource's bytes are expected to be. When
-	// present the handler VERIFIES the file exists and fails loudly if it does
-	// not, rather than succeeding as a no-op. An instruction, not a copy of the
-	// stored fact (that lives on the display). Working-tree URI, only file:// is
-	// supported.
-	StorageUri *string `json:"storageUri,omitempty"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	ResourceId ResourceId    `json:"resourceId"`
 }
 
 // MarkUpdateBodyCommand Bus command to update an annotation's body with patch
@@ -12193,9 +12233,14 @@ type MarkUpdateEntityTypesCommand struct {
 	ResourceId ResourceId `json:"resourceId"`
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId             *UserId  `json:"_userId,omitempty"`
-	CurrentEntityTypes []string `json:"currentEntityTypes"`
-	UpdatedEntityTypes []string `json:"updatedEntityTypes"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument         *[]Instrument `json:"instrument,omitempty"`
+	CurrentEntityTypes []string      `json:"currentEntityTypes"`
+	UpdatedEntityTypes []string      `json:"updatedEntityTypes"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -12816,7 +12861,9 @@ type MediaTypesRegistryMediaTypesItem struct {
 	Extension string `json:"extension"`
 	// Label The name a person reads.
 	Label string `json:"label"`
-	// Render The viewer a reader mounts, one of `render`.
+	// Render The viewer a reader mounts, one of `render`. It does not say that
+	// every reader can show every file of the type: one that cannot show a file
+	// says so, and offers its download.
 	Render string `json:"render"`
 	// Anchoring The annotation model, one of `anchoring`.
 	Anchoring string `json:"anchoring"`
@@ -13040,7 +13087,7 @@ func (u OneOrMoreAgents) Member() (any, error) {
 // oneOrMoreAgentsMembers is what each member of OneOrMoreAgents admits, and
 // how a value of it is read.
 var oneOrMoreAgentsMembers = []unionMember{
-	{"Agent", readAs[Agent], []signature{{kind: objectKind, required: []string{"@type"}, fixed: []fixedValues{{"@type", []any{"Person"}}}}, {kind: objectKind, required: []string{"@type", "name"}, fixed: []fixedValues{{"@type", []any{"Organization"}}}}, {kind: objectKind, required: []string{"@type"}, fixed: []fixedValues{{"@type", []any{"Software"}}}}}},
+	{"Agent", readAs[Agent], []signature{{kind: objectKind, required: []string{"@type", "@id"}, allowed: []string{"@type", "@id", "name"}, fixed: []fixedValues{{"@type", []any{"Person"}}}}, {kind: objectKind, required: []string{"@type", "@id"}, allowed: []string{"@type", "@id", "name"}, fixed: []fixedValues{{"@type", []any{"Software"}}}}}},
 	{"OneOrMoreAgentsList", readAs[OneOrMoreAgentsList], []signature{{kind: listKind}}},
 }
 
@@ -13373,39 +13420,36 @@ type PermissionDenied struct {
 type PersistedEventId string
 
 // PrincipalProfileCommand Bus command saying what a principal is called. The
-// gateway emits it when a principal ACTS, carrying the display name it just
-// verified on its token; a principal may also emit it itself, for itself,
-// which is how an agent, whose token carries no name, says what it is called.
-// Either way the gateway stamps `_userId` with the sender's verified DID, so
-// a principal names only itself. The Stower persists it as
-// principal:profiled, and only when the name differs from the latest one
-// recorded for that DID — so the log holds one line per name a principal has
-// had, not one per act. A name is a fact ABOUT an identity, never part of the
-// record of an act: no artifact carries it, and readers resolve it from the
-// profiles projection. Emitted for a person and for an agent alike; never for
-// a request that merely reads.
+// gateway publishes it when a principal ACTS, carrying the display name it
+// just verified on its token, a person's or an agent's. Nobody else may emit
+// it, so a profile is its issuer's word and never its owner's own. The Stower
+// persists it as principal:profiled, and only when the name differs from the
+// latest one recorded for that DID — so the log holds one line per name a
+// principal has had, not one per act. A name is a fact ABOUT an identity,
+// never part of the record of an act: no artifact carries it, and readers
+// resolve it from the profiles projection. Published for a person and for an
+// agent alike; never for a request that merely reads.
 type PrincipalProfileCommand struct {
 	// UserId The principal's DID, injected by the /bus/emit gateway from the
 	// verified token. Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	// Name The display name: from the issuer's `name` claim, as verified on the
-	// token that carried an act, or what the principal said of itself. A token
-	// with no name produces no command from the gateway — the issuer is where a
-	// person's name is set, and absence is recorded as absence.
+	// Name The display name: the issuer's `name` claim, as verified on the token
+	// that carried an act. A token with no name produces no command: the issuer
+	// is where a principal's name is set, and the name last recorded stays.
 	Name string `json:"name"`
 }
 
 // PrincipalProfiledPayload Payload for principal:profiled — what this
-// principal is called, as the issuer's verified `name` claim said or as the
-// principal said of itself, recorded once per change (system-level, no
-// resourceId). The event's `userId` is the principal's DID; this payload is
-// the fact about it. Provenance never reads it: every artifact joins on the
-// DID alone, and this is projected into profiles.json for readers to resolve
-// against. Two lines for one DID mean the name changed, and the timestamps
-// say when — which is why no artifact ever had to freeze a copy.
+// principal is called, as the issuer's verified `name` claim said, recorded
+// once per change (system-level, no resourceId). The event's `userId` is the
+// principal's DID; this payload is the fact about it. Provenance never reads
+// it: every artifact joins on the DID alone, and this is projected into
+// profiles.json for readers to resolve against. Two lines for one DID mean
+// the name changed, and the timestamps say when — which is why no artifact
+// ever had to freeze a copy.
 type PrincipalProfiledPayload struct {
-	// Name The display name as of this event: from the issuer's verified `name`
-	// claim, or what the principal said of itself.
+	// Name The display name as of this event: the issuer's verified `name`
+	// claim.
 	Name string `json:"name"`
 }
 
@@ -13453,10 +13497,10 @@ type ProducedBytes struct {
 
 func (ProducedBytes) memberOfByteSource() {}
 
-// Profile What a principal last said it is called, and when: the profile a
+// Profile What a principal is called, and since when: the profile its latest
 // `principal:profiled` event gives.
 type Profile struct {
-	// Name The name the principal last gave.
+	// Name The name its issuer last gave it.
 	Name string `json:"name"`
 	// Since The timestamp of the event that gave it.
 	Since string `json:"since"`
@@ -13624,7 +13668,8 @@ type PutBinaryRequest struct {
 	// image/png)
 	Format string
 	// StorageUri Where the content lives (file://... for local). Required — the
-	// client names the location; the server does not derive one.
+	// client names the location; the server does not derive one. No part of its
+	// path begins with a `.`, unless it is `.` alone.
 	StorageUri string
 	// Language ISO 639-1 language code
 	Language *string
@@ -13634,22 +13679,22 @@ type PutBinaryRequest struct {
 	EntityTypes        *[]string
 	SourceAnnotationId *AnnotationId
 	SourceResourceId   *ResourceId
-	// GenerationPrompt For AI-generated resources: the prompt that drove
-	// generation
+	// GenerationPrompt What whoever made the content was asked for, in the words
+	// they were asked in.
 	GenerationPrompt *string
 	OriginatedFrom   *ResourceOrigin
-	// Generator The Software peer that produced the content, when software did.
-	// Its identity must be the emitter's own — the knowledge base refuses a
-	// generator naming anyone else, and supplies it from the verified emitter
-	// when omitted. `creator` and `wasAttributedTo` are never sent; the
-	// knowledge base derives them from the emitter and the cited job.
-	Generator *OneOrMoreAgents
-	JobId     *JobId
-	IsDraft   *bool
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument
+	JobId      *JobId
+	IsDraft    *bool
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
-	// entity types; `language`, `entityTypes`, `originatedFrom` and the
-	// generation fields are then not read.
+	// entity types; `language`, `entityTypes`, `originatedFrom`,
+	// `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then
+	// not read. `instrument` is: it says what the clone was made with.
 	CloneToken      *string
 	ArchiveOriginal *bool
 }
@@ -13665,11 +13710,19 @@ type PutRepresentationRequest struct {
 	Format string
 	Rel    AddedRepresentationRole
 	// StorageUri Where the file goes in the working tree (file://...). No part
-	// of its path begins with a `.`, and no other file is there, whether a
-	// resource holds it or not.
+	// of its path begins with a `.`, unless it is `.` alone. No other file is
+	// there, and no resource holds one there, by whatever name of the place,
+	// though the file be gone.
 	StorageUri string
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string
+	// Instrument What this rendition was made with, each thing by its name, as
+	// the upload or command that gave its bytes states: their own word, which
+	// nothing checks. New bytes for a resource's display are a new rendition, so
+	// the display carries what they were made with, or nothing where nothing was
+	// stated. A rendition read from the graph, as a search's may be, does not
+	// carry it.
+	Instrument *[]Instrument
 }
 
 // QdrantVectorsConfig A vector index kept in a Qdrant server, asked over its
@@ -13967,6 +14020,13 @@ type Representation struct {
 	// `anchored-text`: the content's words and where each is. `other`: none of
 	// these. Where a rendition came from is not said here.
 	Rel *RepresentationRel `json:"rel,omitempty"`
+	// Instrument What this rendition was made with, each thing by its name, as
+	// the upload or command that gave its bytes states: their own word, which
+	// nothing checks. New bytes for a resource's display are a new rendition, so
+	// the display carries what they were made with, or nothing where nothing was
+	// stated. A rendition read from the graph, as a search's may be, does not
+	// carry it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// AdditionalProperties is every member the schema does not name, as it came.
 	AdditionalProperties map[string]any `json:"-"`
 }
@@ -14001,11 +14061,18 @@ type RepresentationFields struct {
 	Format string                  `json:"format"`
 	Rel    AddedRepresentationRole `json:"rel"`
 	// StorageUri Where the file goes in the working tree (file://...). No part
-	// of its path begins with a `.`, and no other file is there, whether a
-	// resource holds it or not.
+	// of its path begins with a `.`, unless it is `.` alone. No other file is
+	// there, and no resource holds one there, by whatever name of the place,
+	// though the file be gone.
 	StorageUri string `json:"storageUri"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
+	// Instrument What this file was made with, when the uploader says: a
+	// JSON-stringified array of Instrument, never empty. The knowledge base
+	// records it on the event that adds the file, as the uploader's own word,
+	// and the representation shows it. The display, and each other file, says
+	// its own.
+	Instrument *string `json:"instrument,omitempty"`
 }
 
 // RepresentationNotFound The Archivist's 404 for a resource's bytes: an
@@ -14089,11 +14156,18 @@ type RepresentationUpload struct {
 	Format string                  `json:"format"`
 	Rel    AddedRepresentationRole `json:"rel"`
 	// StorageUri Where the file goes in the working tree (file://...). No part
-	// of its path begins with a `.`, and no other file is there, whether a
-	// resource holds it or not.
+	// of its path begins with a `.`, unless it is `.` alone. No other file is
+	// there, and no resource holds one there, by whatever name of the place,
+	// though the file be gone.
 	StorageUri string `json:"storageUri"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
+	// Instrument What this file was made with, when the uploader says: a
+	// JSON-stringified array of Instrument, never empty. The knowledge base
+	// records it on the event that adds the file, as the uploader's own word,
+	// and the representation shows it. The display, and each other file, says
+	// its own.
+	Instrument *string `json:"instrument,omitempty"`
 	// File The bytes, as the part carries them.
 	File Binary `json:"file"`
 }
@@ -14188,13 +14262,16 @@ type ResourceClonedPayload struct {
 	ParentResourceId ResourceId `json:"parentResourceId"`
 	EntityTypes      *[]string  `json:"entityTypes,omitempty"`
 	Language         *string    `json:"language,omitempty"`
-	// Creator Who made the clone — the emitter, derived at write time. A clone
-	// is never job-fulfilling. Absent on events written before derivation
-	// existed, whose emitter was their only party.
-	Creator *Agent `json:"creator,omitempty"`
+	// Generator Who made the clone: its verified emitter, a person or software
+	// alike. Set by the knowledge base at write time, never sent by the emitter.
+	Generator Agent `json:"generator"`
+	// Creator Who asked for the clone. A clone fulfils no job, so this is its
+	// emitter, as `generator` is. Set by the knowledge base at write time, never
+	// sent by the emitter.
+	Creator Agent `json:"creator"`
 	// WasAttributedTo PROV-O wasAttributedTo, derived at write time: the cloner
 	// alone. The value the resource view carries.
-	WasAttributedTo *OneOrMoreAgents `json:"wasAttributedTo,omitempty"`
+	WasAttributedTo OneOrMoreAgents `json:"wasAttributedTo"`
 }
 
 // ResourceCreatedPayload Payload for yield:created domain event
@@ -14226,19 +14303,21 @@ type ResourceCreatedPayload struct {
 	// OriginatedFrom The address this resource came from and how it was learned,
 	// as the create stated them. The resource's descriptor carries the same.
 	// Absent when the create stated none.
-	OriginatedFrom *ResourceOrigin  `json:"originatedFrom,omitempty"`
-	Generator      *OneOrMoreAgents `json:"generator,omitempty"`
+	OriginatedFrom *ResourceOrigin `json:"originatedFrom,omitempty"`
+	// Generator Who made this resource: the verified emitter of the create, a
+	// person or software alike. Set by the knowledge base at write time, never
+	// sent by the emitter.
+	Generator Agent `json:"generator"`
 	// Creator Who requested this resource — derived by the knowledge base at
 	// write time, never sent by the emitter. For a resource created in
 	// fulfilment of a job, the requester recorded on that job's job:assigned;
-	// otherwise the emitter itself. Absent on events written before derivation
-	// existed, whose emitter was their only party.
-	Creator *Agent `json:"creator,omitempty"`
+	// otherwise the emitter itself.
+	Creator Agent `json:"creator"`
 	// WasAttributedTo PROV-O wasAttributedTo, derived at write time from
 	// `creator` and the executor: both parties when they differ, one when they
 	// are the same. The value the resource view carries; readers do not
 	// re-derive it.
-	WasAttributedTo *OneOrMoreAgents `json:"wasAttributedTo,omitempty"`
+	WasAttributedTo OneOrMoreAgents `json:"wasAttributedTo"`
 }
 
 // ResourceCreatedPayloadGeneratedFrom What this resource was generated from:
@@ -14277,13 +14356,22 @@ type ResourceDescriptor struct {
 	WasDerivedFrom *ResourceDescriptorWasDerivedFrom `json:"wasDerivedFrom,omitempty"`
 	// WasAttributedTo W3C PROV — every party responsible for this resource,
 	// derived by the knowledge base at creation from verified identities:
-	// `[requester, generator]` for a resource a job produced, collapsed to the
-	// one agent when the requester produced it. Never accepted from an emitter.
+	// `[requester, generator]` for a resource a job made, collapsed to the one
+	// agent when the requester made it. Never accepted from an emitter.
 	WasAttributedTo *OneOrMoreAgents `json:"wasAttributedTo,omitempty"`
-	// Generator Software peer that produced this resource (W3C Web Annotation
-	// model). Its identity is the verified emitter of the create; the parameters
-	// are the producer's to state.
-	Generator *OneOrMoreAgents `json:"generator,omitempty"`
+	// Generator Who made this resource (W3C Web Annotation model): the verified
+	// emitter of the write that created it, a person or software alike. Never
+	// accepted from an emitter. What the maker used is `instrument`. A
+	// descriptor read from the graph, as a search's may be, does not carry it.
+	Generator *Agent `json:"generator,omitempty"`
+	// Instrument What the resource was made with, each thing by its name, as the
+	// upload or command that made it states: its maker's own word, which nothing
+	// checks. It says how the resource came to be, so new content leaves it as
+	// it is; what the new content was made with is on the resource's display. A
+	// clone's is its own, and never its source's. A descriptor read from the
+	// record carries it when one was stated. One read from the graph, as a
+	// search's may be, does not carry it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// ConformsTo Profile/shape URI this resource description conforms to.
 	ConformsTo *OneOrMoreUris `json:"conformsTo,omitempty"`
 	// AvailableFormats Convenience set summarizing media types across
@@ -14613,7 +14701,9 @@ type ResourceUpdatedPayload struct {
 // ResourceUpload The multipart upload that creates a resource. A client sends
 // it to the gateway's `POST /resources`; the gateway forwards it untouched to
 // the Archivist's `POST /resources`, which stores the bytes and records the
-// resource. One body, two hops.
+// resource. One body, two hops. Who made the resource and who asked for it
+// are never sent: the knowledge base derives `generator`, `creator` and
+// `wasAttributedTo` from the verified uploader and the cited job.
 type ResourceUpload struct {
 	// Name Human-readable resource name
 	Name string `json:"name"`
@@ -14631,32 +14721,33 @@ type ResourceUpload struct {
 	// image/png)
 	Format string `json:"format"`
 	// StorageUri Where the content lives (file://... for local). Required — the
-	// client names the location; the server does not derive one.
+	// client names the location; the server does not derive one. No part of its
+	// path begins with a `.`, unless it is `.` alone.
 	StorageUri string `json:"storageUri"`
 	// Language ISO 639-1 language code
 	Language *string `json:"language,omitempty"`
 	// EntityTypes JSON-stringified array of entity type names
 	EntityTypes *string `json:"entityTypes,omitempty"`
-	// SourceAnnotationId For AI-generated resources: the annotation that
-	// triggered generation. Nested into generatedFrom.annotationId on the
-	// persisted event.
+	// SourceAnnotationId The annotation the content was made for, when it was
+	// made for one. Nested into generatedFrom.annotationId on the persisted
+	// event.
 	SourceAnnotationId *AnnotationId `json:"sourceAnnotationId,omitempty"`
-	// SourceResourceId For AI-generated resources: the source resource the
-	// generating annotation lives on. Nested into generatedFrom.resourceId on
-	// the persisted event.
+	// SourceResourceId The resource the content was made from, which that
+	// annotation is on. Nested into generatedFrom.resourceId on the persisted
+	// event.
 	SourceResourceId *ResourceId `json:"sourceResourceId,omitempty"`
-	// GenerationPrompt For AI-generated resources: the prompt that drove
-	// generation
+	// GenerationPrompt What whoever made the content was asked for, in the words
+	// they were asked in.
 	GenerationPrompt *string `json:"generationPrompt,omitempty"`
 	// OriginatedFrom The address the content came from and how it was learned: a
 	// JSON-stringified ResourceOrigin. Absent when the uploader knows none.
 	OriginatedFrom *string `json:"originatedFrom,omitempty"`
-	// Generator For AI-generated resources: JSON-stringified Agent naming the
-	// model/worker that produced the content. Its identity must be the uploading
-	// agent's own — the knowledge base refuses a generator naming anyone else.
-	// `creator` and `wasAttributedTo` are never sent; the knowledge base derives
-	// them from the cited job.
-	Generator *string `json:"generator,omitempty"`
+	// Instrument What the content was made with, when the uploader says: a
+	// JSON-stringified array of Instrument, never empty. The knowledge base
+	// records it on the event that creates the resource, as the uploader's own
+	// word. Each file of `representation` states its own in
+	// `representationFields`.
+	Instrument *string `json:"instrument,omitempty"`
 	// JobId The job this resource fulfils, when a worker is creating it.
 	// Forwarded onto yield:create; the knowledge base derives who requested the
 	// resource from the cited job's own events, and refuses a worker-role create
@@ -14666,8 +14757,9 @@ type ResourceUpload struct {
 	IsDraft *string `json:"isDraft,omitempty"`
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
-	// entity types; `language`, `entityTypes`, `originatedFrom` and the
-	// generation fields are then not read.
+	// entity types; `language`, `entityTypes`, `originatedFrom`,
+	// `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then
+	// not read. `instrument` is: it says what the clone was made with.
 	CloneToken *string `json:"cloneToken,omitempty"`
 	// ArchiveOriginal With `cloneToken`: 'true' archives the source once the
 	// clone exists.
@@ -15153,13 +15245,22 @@ type ScoredResource struct {
 	WasDerivedFrom *ResourceDescriptorWasDerivedFrom `json:"wasDerivedFrom,omitempty"`
 	// WasAttributedTo W3C PROV — every party responsible for this resource,
 	// derived by the knowledge base at creation from verified identities:
-	// `[requester, generator]` for a resource a job produced, collapsed to the
-	// one agent when the requester produced it. Never accepted from an emitter.
+	// `[requester, generator]` for a resource a job made, collapsed to the one
+	// agent when the requester made it. Never accepted from an emitter.
 	WasAttributedTo *OneOrMoreAgents `json:"wasAttributedTo,omitempty"`
-	// Generator Software peer that produced this resource (W3C Web Annotation
-	// model). Its identity is the verified emitter of the create; the parameters
-	// are the producer's to state.
-	Generator *OneOrMoreAgents `json:"generator,omitempty"`
+	// Generator Who made this resource (W3C Web Annotation model): the verified
+	// emitter of the write that created it, a person or software alike. Never
+	// accepted from an emitter. What the maker used is `instrument`. A
+	// descriptor read from the graph, as a search's may be, does not carry it.
+	Generator *Agent `json:"generator,omitempty"`
+	// Instrument What the resource was made with, each thing by its name, as the
+	// upload or command that made it states: its maker's own word, which nothing
+	// checks. It says how the resource came to be, so new content leaves it as
+	// it is; what the new content was made with is on the resource's display. A
+	// clone's is its own, and never its source's. A descriptor read from the
+	// record carries it when one was stated. One read from the graph, as a
+	// search's may be, does not carry it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// ConformsTo Profile/shape URI this resource description conforms to.
 	ConformsTo *OneOrMoreUris `json:"conformsTo,omitempty"`
 	// AvailableFormats Convenience set summarizing media types across
@@ -17538,9 +17639,9 @@ func (v StatusSnapshotResult) MarshalJSON() ([]byte, error) {
 // working tree, as its display or as another of its representations. Written
 // as JSON indented by two spaces, `uri` first.
 type StorageUriEntry struct {
-	// Uri The one URI of a place in the working tree: `file://` and its path
-	// from the knowledge base's root, with no `/` before it and no empty or `.`
-	// part, however the record spells it.
+	// Uri The one URI of a path in the working tree: `file://` and the path from
+	// the knowledge base's root, with no `/` before it and no empty or `.` part,
+	// however the record spells it.
 	Uri        string     `json:"uri"`
 	ResourceId ResourceId `json:"resourceId"`
 }
@@ -17556,6 +17657,11 @@ type StoredEventResponse struct {
 	Timestamp string `json:"timestamp"`
 	// UserId DID of the user who triggered the event
 	UserId UserId `json:"userId"`
+	// Instrument What the emitter did this with, each thing by its name, as the
+	// command or upload that appended this event states it: their own word,
+	// which nothing checks. Who they are, `userId`, is verified. Absent when
+	// they stated nothing, and on an event no emitter's command appended.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// ResourceId Resource this event affects (absent for system events)
 	ResourceId *ResourceId `json:"resourceId,omitempty"`
 	// Version Event schema version
@@ -18137,7 +18243,7 @@ type UnitCursor struct {
 	Size int `json:"size"`
 	// Found Items detection has returned for this unit through the last
 	// committed chunk — the numerator a resumed attempt continues from rather
-	// than restarting at zero. Counts what the model reported, before dedupe.
+	// than restarting at zero. Counts what was proposed, before dedupe.
 	Found int `json:"found"`
 	// Emitted Annotations actually committed for this unit through the last
 	// committed chunk, after dedupe. With `found` and `errors` it is what the
@@ -19033,8 +19139,8 @@ type WorkerKnowledgeBaseConfigIdentity struct {
 	// Issuer The issuer URL, exactly as tokens carry it in `iss`.
 	Issuer string `json:"issuer"`
 	// ClientId The client the issuer holds the public half of the worker's key
-	// on: the worker's account at this knowledge base. It is also what the
-	// worker says it is called there (`principal:profile`).
+	// on: the worker's account at this knowledge base. What the worker is called
+	// there is the `name` the issuer puts in that account's token.
 	ClientId string `json:"clientId"`
 }
 
@@ -19357,8 +19463,13 @@ type YieldCloneCreateCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	Token  string  `json:"token"`
-	Name   string  `json:"name"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	Token      string        `json:"token"`
+	Name       string        `json:"name"`
 	// StorageUri Where the caller already wrote the clone's bytes — an
 	// instruction, not a copy of the stored fact (that lives on the clone's
 	// display). Bytes are stored through the byte door BEFORE this command is
@@ -19392,7 +19503,12 @@ type YieldClonePersistCommand struct {
 	// UserId Injected by the gateway from the authenticated principal; never
 	// supplied by a wire caller.
 	UserId *UserId `json:"_userId,omitempty"`
-	Name   string  `json:"name"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	Name       string        `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are — the uploader
 	// wrote them before emitting this. The stored location lives on the clone's
 	// display, the one home of a storage URI.
@@ -19428,7 +19544,9 @@ type YieldCloneTokenRequest struct {
 }
 
 // YieldCreateCommand Bus command to create a yielded resource in the
-// knowledge base.
+// knowledge base. Who made it and who asked for it are never sent: the
+// knowledge base derives `generator`, `creator` and `wasAttributedTo` from
+// the verified emitter and the cited job.
 type YieldCreateCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
@@ -19438,6 +19556,11 @@ type YieldCreateCommand struct {
 	// role must cite the job this resource fulfils in `jobId`; the Stower
 	// refuses the create otherwise.
 	Roles *[]string `json:"_roles,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
 	// JobId The job this resource fulfils. Required when the emitter carries the
 	// worker role; absent for self-initiated work (a person, or an agent acting
 	// on its own). The knowledge base derives who requested this resource from
@@ -19461,12 +19584,6 @@ type YieldCreateCommand struct {
 	// OriginatedFrom The address the content came from and how it was learned.
 	// Absent when the emitter knows none.
 	OriginatedFrom *ResourceOrigin `json:"originatedFrom,omitempty"`
-	// Generator The Software peer that produced the content, when software did.
-	// Its identity must be the emitter's own — the knowledge base refuses a
-	// generator naming anyone else, and supplies it from the verified emitter
-	// when omitted. `creator` and `wasAttributedTo` are never sent; the
-	// knowledge base derives them from the emitter and the cited job.
-	Generator *OneOrMoreAgents `json:"generator,omitempty"`
 }
 
 type YieldCreateCommandGeneratedFrom struct {
@@ -19486,7 +19603,12 @@ type YieldCreateOk struct {
 type YieldJobCompleteCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId                        `json:"_userId,omitempty"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument                  `json:"instrument,omitempty"`
 	ResourceId ResourceId                     `json:"resourceId"`
 	JobId      JobId                          `json:"jobId"`
 	JobType    YieldJobCompleteCommandJobType `json:"jobType"`
@@ -19567,19 +19689,19 @@ type YieldJobDone struct {
 	ResourceId ResourceId `json:"resourceId"`
 	// ResourceName Name of the generated resource
 	ResourceName string `json:"resourceName"`
-	// Truncated True when the model stopped at the maxTokens ceiling — the
-	// artifact is cut off, not complete. Derived at the producer from the
-	// provider's stopReason ('max_tokens' → true); required because the worker
-	// always knows.
+	// Truncated True when the work stopped at its length limit: the resource is
+	// cut off, not complete. Required, because whoever made it always knows:
+	// software that a model wrote it for, by the provider's stopReason
+	// ('max_tokens' → true).
 	Truncated bool `json:"truncated"`
 	// Citations The citations made: the annotations committed on the generated
 	// resource, each linking a claim to what it cites. 0 when the job did not
 	// ask for `cite`.
 	Citations int `json:"citations"`
-	// CitationsDropped The citations the model wrote in the document uploaded
-	// that were not made, whatever the reason: a source the context did not
-	// show, a claim that could not be placed in the document, or a source the
-	// claim had named already. 0 when the job did not ask for `cite`.
+	// CitationsDropped The citations written in the document uploaded that were
+	// not made, whatever the reason: a source the context did not show, a claim
+	// that could not be placed in the document, or a source the claim had named
+	// already. 0 when the job did not ask for `cite`.
 	CitationsDropped int `json:"citationsDropped"`
 }
 
@@ -19670,8 +19792,13 @@ var yieldJobResultMembers = []unionMember{
 type YieldUpdateCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	ResourceId ResourceId    `json:"resourceId"`
 	// StorageUri Where the new bytes are: the place of the resource's display,
 	// which an update leaves where it is. Any other is refused. Working-tree
 	// URI, only file:// is supported (e.g. file://docs/overview.md).

@@ -5,7 +5,8 @@ import type { Annotation } from '@xynolog/core';
 import { getAnnotationExactText } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { useHoverEmitter } from '../../../hooks/useHoverEmitter';
-import { creatorName, renderAgentLabels } from './agent-label';
+import { renderAgentLabel } from './agent-label';
+import { MakerLine } from './MakerLine';
 
 // W3C Annotation TextualBody type
 interface TextualBody {
@@ -112,16 +113,12 @@ export function AssessmentEntry({
 
       {/* Metadata */}
       <div className="xynolog-annotation-entry__metadata">
-        {creatorName(assessment.creator) && (
-          <>By {creatorName(assessment.creator)} • </>
+        {assessment.creator && (
+          <>By {renderAgentLabel(assessment.creator)} • </>
         )}
         {formatRelativeTime(assessment.created || new Date().toISOString())}
       </div>
-      {assessment.generator && renderAgentLabels(assessment.generator) && (
-        <div className="xynolog-annotation-entry__metadata">
-          Via {renderAgentLabels(assessment.generator)}
-        </div>
-      )}
+      <MakerLine annotation={assessment} />
     </div>
   );
 }

@@ -48,6 +48,8 @@ public data class Representation(
     public val tags: kotlin.collections.List<String>? = null,
     /** What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here. */
     public val rel: RepresentationRel? = null,
+    /** What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     /** Every property the schema does not name, as it came. */
     @Transient
     public val rest: JsonObject = JsonObject(emptyMap()),
@@ -72,6 +74,7 @@ public data class Representation(
         private var conformsTo: OneOrMoreUris? = null
         private var tags: kotlin.collections.List<String>? = null
         private var rel: RepresentationRel? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
         private var rest: JsonObject = JsonObject(emptyMap())
 
         public fun id(id: String?): Builder = apply { this.id = id }
@@ -90,9 +93,10 @@ public data class Representation(
         public fun conformsTo(conformsTo: OneOrMoreUris?): Builder = apply { this.conformsTo = conformsTo }
         public fun tags(tags: kotlin.collections.List<String>?): Builder = apply { this.tags = tags }
         public fun rel(rel: RepresentationRel?): Builder = apply { this.rel = rel }
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
         public fun rest(rest: JsonObject): Builder = apply { this.rest = rest }
 
-        public fun build(): Representation = Representation(id = id, type = type, mediaType = mediaType, storageUri = storageUri, filename = filename, byteSize = byteSize, checksum = checksum, encoding = encoding, language = language, width = width, height = height, duration = duration, created = created, modified = modified, conformsTo = conformsTo, tags = tags, rel = rel, rest = rest)
+        public fun build(): Representation = Representation(id = id, type = type, mediaType = mediaType, storageUri = storageUri, filename = filename, byteSize = byteSize, checksum = checksum, encoding = encoding, language = language, width = width, height = height, duration = duration, created = created, modified = modified, conformsTo = conformsTo, tags = tags, rel = rel, instrument = instrument, rest = rest)
     }
 
     public companion object {

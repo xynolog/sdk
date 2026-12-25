@@ -288,6 +288,7 @@ public sealed partial class TransportTests
                         File = FileOf(data),
                         Format = Text(data, "format"),
                         StorageUri = Text(data, "storageUri"),
+                        Instrument = SurfaceInstrument(data),
                         Representations = data.TryGetProperty("representations", out var further) ? further.EnumerateArray().Select(RepresentationOf).ToArray() : null,
                     }, deadline.Token), created, new CreateResourceResponse { ResourceId = created });
                     break;
@@ -308,6 +309,7 @@ public sealed partial class TransportTests
             Format = Text(data, "format"),
             Rel = data.GetProperty("rel").Deserialize<AddedRepresentationRole>(),
             StorageUri = Text(data, "storageUri"),
+            Instrument = SurfaceInstrument(data),
         };
     }
 
@@ -334,8 +336,9 @@ public sealed partial class TransportTests
     private static ResourceDescriptor SourceResource() => Required<ResourceDescriptor>(
         SurfaceFixture("context").GetProperty("focus").GetProperty("resource"));
 
-    /// <summary>Holds an upload to what a surface case says it sends: the text members under their own names, each file's
-    /// bytes as <c>content</c> beside what is stated of it, and the resource a file is added to by its id.</summary>
+    /// <summary>Holds an upload to what a surface case says it sends: the text members under their own names, an
+    /// instrument as the JSON its text is, each file's bytes as <c>content</c> beside what is stated of it, and the
+    /// resource a file is added to by its id.</summary>
     private static async Task VerifyUploadAsync(HttpRequestMessage request, JsonElement expected, CancellationToken cancellation)
     {
         Assert.Equal(HttpMethod.Post, request.Method);
@@ -361,9 +364,11 @@ public sealed partial class TransportTests
                         var file = further.Dequeue();
                         Assert.Equal(file.MediaType, fields["format"]?.GetValue<string>());
                         fields["content"] = file.Text;
+                        if (fields["instrument"] is { } instrument) fields["instrument"] = JsonNode.Parse(instrument.GetValue<string>());
                     }
                     actual["representations"] = described;
                     break;
+                case "instrument": actual[part.Name] = JsonNode.Parse(part.Text); break;
                 default: actual[part.Name] = part.Text; break;
             }
         }

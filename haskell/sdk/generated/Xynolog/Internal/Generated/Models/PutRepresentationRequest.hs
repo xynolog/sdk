@@ -7,11 +7,13 @@ module Xynolog.Internal.Generated.Models.PutRepresentationRequest (PutRepresenta
 import Data.Text (Text)
 import Xynolog.Internal.Generated.Models.AddedRepresentationRole
 import Xynolog.Internal.Generated.Models.ByteSource
+import Xynolog.Internal.Generated.Models.Instrument
 
 data PutRepresentationRequest = PutRepresentationRequest
   { putRepresentationRequestFile :: ByteSource,
     putRepresentationRequestFormat :: Text,
     putRepresentationRequestRel :: AddedRepresentationRole,
     putRepresentationRequestStorageUri :: Text,
-    putRepresentationRequestLanguage :: Maybe Text
+    putRepresentationRequestLanguage :: Maybe Text,
+    putRepresentationRequestInstrument :: Maybe [Instrument]
   }

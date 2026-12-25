@@ -36,6 +36,7 @@ import type { CacheState } from '@xynolog/core';
 import { Gather } from '../gather';
 import { Match } from '../match';
 import { inMemoryTransport } from '../../__tests__/helpers/in-memory-transport';
+import { madeBy } from '../../__tests__/fixtures/made-by';
 
 const RID = resourceId('res-1');
 
@@ -123,17 +124,19 @@ function harness(matchKind: 'lexical' | 'semantic' = 'lexical') {
 }
 
 function created(rId: ResourceId): StoredEvent<EventOfType<'yield:created'>> {
+  const userId = 'did:web:test:users:test' as UserId;
   return {
     id: `evt-created-${rId}`,
     type: 'yield:created',
     resourceId: rId,
-    userId: 'did:web:test:users:test' as UserId,
+    userId,
     version: 1,
     timestamp: '2026-01-01T00:00:00Z',
     payload: {
       name: `Imported ${rId}`,
       format: ContentFormat('text/plain'),
       contentChecksum: 'sha256-test',
+      ...madeBy(userId),
     },
     metadata: { sequenceNumber: 1 } as EventMetadata,
   };

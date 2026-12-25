@@ -136,7 +136,7 @@ const (
 	resourceUploadFieldSourceResourceId     = "sourceResourceId"
 	resourceUploadFieldGenerationPrompt     = "generationPrompt"
 	resourceUploadFieldOriginatedFrom       = "originatedFrom"
-	resourceUploadFieldGenerator            = "generator"
+	resourceUploadFieldInstrument           = "instrument"
 	resourceUploadFieldJobId                = "jobId"
 	resourceUploadFieldIsDraft              = "isDraft"
 	resourceUploadFieldCloneToken           = "cloneToken"
@@ -158,7 +158,7 @@ var resourceUploadFields = []uploadField{
 	{name: resourceUploadFieldSourceResourceId, required: false},
 	{name: resourceUploadFieldGenerationPrompt, required: false},
 	{name: resourceUploadFieldOriginatedFrom, required: false},
-	{name: resourceUploadFieldGenerator, required: false},
+	{name: resourceUploadFieldInstrument, required: false},
 	{name: resourceUploadFieldJobId, required: false},
 	{name: resourceUploadFieldIsDraft, required: false},
 	{name: resourceUploadFieldCloneToken, required: false},
@@ -171,6 +171,7 @@ const (
 	representationUploadFieldRel        = "rel"
 	representationUploadFieldStorageUri = "storageUri"
 	representationUploadFieldLanguage   = "language"
+	representationUploadFieldInstrument = "instrument"
 	representationUploadFieldFile       = "file"
 )
 
@@ -181,6 +182,7 @@ var representationUploadFields = []uploadField{
 	{name: representationUploadFieldRel, required: true},
 	{name: representationUploadFieldStorageUri, required: true},
 	{name: representationUploadFieldLanguage, required: false},
+	{name: representationUploadFieldInstrument, required: false},
 	{name: representationUploadFieldFile, required: true},
 }
 

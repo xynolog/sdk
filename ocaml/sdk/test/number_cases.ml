@@ -1,9 +1,9 @@
 (* Each case of Protocol's number cases, its text read as a number member of
    an AnchorRect and written back: by the model the JSON decodes to, and by
    the record read from that model; and its text read as a float and written
-   by Json.write, the SDK's writer of JSON text. Each is read again as a
-   member an open payload carries without naming it: in a yield:create
-   payload, as its generator's, an open extension, and written back in the
+   by Json.write, the SDK's writer of JSON text. Each is read again in a
+   yield:create payload, as a setting of its instrument and as a member the
+   payload, an open one, carries without naming it, and written back in the
    emit request that sends it; and in a Yojson value, as the SDK reads a
    payload it carries, and written back by Json.write. A NaN or an infinity,
    which no JSON number is (RFC 8785, 3.2.2.3), is refused wherever the SDK
@@ -41,12 +41,12 @@ let case (row : T.cases_item) () =
         "the JSON text" row.written
         (Xynolog.Json.write (`Float (float_of_string row.read)))
 
-(* A yield:create payload whose generator carries [number] as a member its
-   type does not name. *)
+(* A yield:create payload that carries [number] twice: as a setting of its
+   instrument, and as a member its type does not name. *)
 let carrying number =
   Printf.sprintf
-    {|{"name":"Notes","storageUri":"file://notes.md","contentChecksum":"sha256-0","byteSize":1,"format":"text/markdown","generator":{"@type":"Software","carried":%s}}|}
-    number
+    {|{"name":"Notes","storageUri":"file://notes.md","contentChecksum":"sha256-0","byteSize":1,"format":"text/markdown","instrument":[{"name":"gemma3:27b","settings":{"temperature":%s}}],"carried":%s}|}
+    number number
 
 let carried (row : T.cases_item) () =
   (match
@@ -97,6 +97,16 @@ let progress percentage =
            percentage;
            progress = None;
          })
+
+(* A setting of an instrument, as an upload states it. *)
+let setting value =
+  Xynolog.Records.Instrument.to_model
+    {
+      name = "gemma3:27b";
+      provider = None;
+      version = None;
+      settings = Some [ ("temperature", Number value) ];
+    }
 
 (* A float in an open payload, as Worker.commit writes its annotations. *)
 let open_payload score =
@@ -272,6 +282,8 @@ let () =
       ( "non-finite",
         [
           Alcotest.test_case "a named member" `Quick (refused progress);
+          Alcotest.test_case "a setting of an instrument" `Quick
+            (refused setting);
           Alcotest.test_case "an open payload" `Quick (refused open_payload);
           Alcotest.test_case "a bus log line" `Quick (refused bus_log_line);
           Alcotest.test_case "a cache's put" `Quick cache_put;

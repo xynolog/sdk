@@ -415,6 +415,11 @@ let held_parameters st owner = function
         (fun name -> List.find_opt (fun (p : parameter) -> p.name = name) held)
         stated
 
+(* Whether a part of an [allOf] that states [keys] alone says only what a value
+   is not: a rule, which adds nothing to what the value is. *)
+let refuses_only keys =
+  List.for_all (fun key -> key = "not" || annotation key) keys
+
 (* An [inline] at [place], each one a writer declares held to be the one
    schema its name names. A schema written in the place of a [$ref] to a
    place is the inline where that place is stated, named as it is there. *)
@@ -514,6 +519,13 @@ and form_of st ~register ~name (s : D.t) : form * composition option =
           (Alias (Nullable (classify st ~register place inner)), None)
       | None -> (
           match (n.all_of, union_members s) with
+          | Some parts, _
+            when List.for_all
+                   (function
+                     | D.Node { keys; _ } -> refuses_only keys | _ -> false)
+                   parts ->
+              let owners = D.owners st.definitions name s in
+              (merged st ~register ~name ~owners (D.meant s), None)
           | Some parts, _ ->
               let owners = D.owners st.definitions name s in
               let composition =

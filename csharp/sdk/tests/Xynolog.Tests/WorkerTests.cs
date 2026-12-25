@@ -108,7 +108,7 @@ public sealed partial class TransportTests
         var job = Assert.IsType<HeldMarkJob>(await next);
 
         var result = new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 3, Persisted = 2 });
-        var completed = job.CompleteAsync(result, deadline.Token);
+        var completed = job.CompleteAsync(result, cancellation: deadline.Token);
         var refused = job.FailAsync("late failure", cancellation: deadline.Token);
         await completed;
         await Assert.ThrowsAsync<InvalidOperationException>(() => refused);
@@ -145,7 +145,7 @@ public sealed partial class TransportTests
         var job = Assert.IsType<HeldYieldJob>(await next);
         Assert.Equal(annotation.Id, job.AnnotationId);
 
-        await job.StartAsync(deadline.Token);
+        await job.StartAsync(cancellation: deadline.Token);
         var start = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
         Assert.Equal(annotation.Id, Required<JobStartCommand>(start.GetProperty("payload")).AnnotationId);
         await job.ProgressAsync(new JobProgress { Percentage = 50 }, deadline.Token);
@@ -161,7 +161,7 @@ public sealed partial class TransportTests
             Truncated = false,
             Citations = 0,
             CitationsDropped = 0,
-        }), deadline.Token);
+        }), cancellation: deadline.Token);
         var completed = await ReadJobRequestAsync(server, BusChannels.JobComplete.Name, deadline.Token);
         Assert.Equal(annotation.Id, Required<YieldJobCompleteCommand>(completed.GetProperty("payload")).AnnotationId);
         var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
@@ -211,7 +211,7 @@ public sealed partial class TransportTests
         var job = Assert.IsType<HeldMarkJob>(await next);
 
         var annotation = ReaderCaseAnnotation();
-        var committing = job.CommitAsync(job.ResourceId, [annotation], deadline.Token);
+        var committing = job.CommitAsync(job.ResourceId, [annotation], cancellation: deadline.Token);
         await ReadJobRequestAsync(server, BusOperations.MarkCommit.Request.Name, deadline.Token);
         await clock.WaitForAsync(unacknowledged);
         clock.Advance(unacknowledged);
@@ -233,6 +233,103 @@ public sealed partial class TransportTests
         Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
         await worker.StopAsync().WaitAsync(deadline.Token);
         return Required<JobFailCommand>(failed.GetProperty("payload")).Durability;
+    }
+
+    // WORKER-CONTRACT L9: a start, each commit, and the completion or the failure that settles a job carry the instrument
+    // their own call was given, and none where it was given none. Every other call here is given one, under a name of its
+    // own, so one the job kept would be seen on the next.
+    [Theory]
+    [InlineData(JobType.Mark, false, true)]
+    [InlineData(JobType.Mark, false, false)]
+    [InlineData(JobType.Yield, false, true)]
+    [InlineData(JobType.Yield, false, false)]
+    [InlineData(JobType.Mark, true, true)]
+    [InlineData(JobType.Mark, true, false)]
+    public async Task AHeldJobsMessagesEachCarryTheInstrumentTheirOwnCallWasGiven(JobType type, bool fails, bool given)
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token",
+            WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels), new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var annotation = ReaderCaseAnnotation();
+        server.Answer = sent =>
+        {
+            if (Text(sent, "channel") == BusOperations.MarkCommit.Request.Name)
+                Reply(server, sent, BusOperations.MarkCommit.Result.Name, new MarkCommitOk { Response = new MarkCommitOkResponse { Persisted = 1, AnnotationIds = [annotation.Id] } });
+        };
+        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield" } }));
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
+        var next = worker.NextAsync(deadline.Token);
+        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult
+        {
+            Response = type == JobType.Mark ? RunningMarkJob() : RunningJob("job-1", type, 0, Members(GenerationParameters())),
+        });
+        var job = await next ?? throw new InvalidOperationException("No job was handed out");
+
+        await HoldAsync("start", BusChannels.JobStart.Name, instrument => job.StartAsync(instrument, deadline.Token));
+        foreach (var commit in new[] { "first commit", "second commit" })
+            await HoldAsync(commit, BusOperations.MarkCommit.Request.Name, instrument => job.CommitAsync(job.ResourceId, [annotation], instrument, deadline.Token));
+        if (fails) await HoldAsync("failure", BusChannels.JobFail.Name, instrument => job.FailAsync("the model did not answer", instrument: instrument, cancellation: deadline.Token));
+        else await HoldAsync("completion", BusChannels.JobComplete.Name, CompleteAsync);
+
+        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
+        await worker.StopAsync().WaitAsync(deadline.Token);
+
+        async Task HoldAsync(string call, string channel, Func<Instrument[]?, Task> make)
+        {
+            await make(given ? [new Instrument { Name = call }] : null);
+            var payload = (await ReadJobRequestAsync(server, channel, deadline.Token)).GetProperty("payload");
+            Assert.Equal(given ? "[{\"name\":\"" + call + "\"}]" : null, payload.TryGetProperty("instrument", out var instrument) ? instrument.GetRawText() : null);
+            given = !given;
+        }
+
+        Task CompleteAsync(Instrument[]? instrument) => job switch
+        {
+            HeldMarkJob marking => marking.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 2, Persisted = 2 }), instrument, deadline.Token),
+            HeldYieldJob generating => generating.CompleteAsync(new YieldJobResult.YieldJobDone(new YieldJobDone
+            {
+                ResourceId = ResourceId.Parse("res-2"),
+                ResourceName = "Generated",
+                Truncated = false,
+                Citations = 0,
+                CitationsDropped = 0,
+            }), instrument, deadline.Token),
+            var other => throw new InvalidOperationException("Held as neither verb's: " + other),
+        };
+    }
+
+    // WORKER-CONTRACT L8 and L9: a worker stopped while it holds a job fails it in the SDK's own words, which are not the
+    // worker's code's, so they carry no instrument, though its start did.
+    [Fact]
+    public async Task AWorkerStoppedWhileItHoldsAJobFailsItWithNoInstrument()
+    {
+        using var server = new Handler();
+        using var http = new HttpClient(server);
+        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
+        using var client = new XynologClient(transport, new ClientTiming());
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await OpenAsync(transport);
+        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
+        var next = worker.NextAsync(deadline.Token);
+        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
+        var job = Assert.IsType<HeldMarkJob>(await next);
+        await job.StartAsync([new Instrument { Name = "gemma3:27b", Provider = "ollama" }], deadline.Token);
+        var started = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
+        Assert.True(started.GetProperty("payload").TryGetProperty("instrument", out _));
+
+        await worker.StopAsync().WaitAsync(deadline.Token);
+        var failed = await ReadJobRequestAsync(server, BusChannels.JobFail.Name, deadline.Token);
+        const string failure = """
+            {"resourceId":"res-1","jobId":"job-1","jobType":"mark","attempt":1,"error":"The worker stopped while it held the job","willRetry":true}
+            """;
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(failure), failed.GetProperty("payload")),
+            failed.GetProperty("payload").GetRawText());
     }
 
     // A job whose params are not its job type's is failed at once, deterministically, and never handed out: no job:start,
@@ -343,11 +440,11 @@ public sealed partial class TransportTests
         var job = Assert.IsType<HeldMarkJob>(await next);
         Assert.NotEqual(default, job.Trace);
         var held = job.Trace.TraceId.ToHexString();
-        await job.StartAsync(deadline.Token);
+        await job.StartAsync(cancellation: deadline.Token);
         var (started, startedTrace) = await SentAsync();
         Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
         Assert.Equal(held, TraceOf(startedTrace));
-        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 9, Persisted = 7 }), deadline.Token);
+        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 9, Persisted = 7 }), cancellation: deadline.Token);
         var (completed, completedTrace) = await SentAsync();
         Assert.Equal(BusChannels.JobComplete.Name, Text(completed, "channel"));
         Assert.Equal(held, TraceOf(completedTrace));
@@ -456,7 +553,7 @@ public sealed partial class TransportTests
             Response = RunningJob("job-1", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
         });
         var job = Assert.IsType<HeldMarkJob>(await next);
-        await job.StartAsync(deadline.Token);
+        await job.StartAsync(cancellation: deadline.Token);
         var (started, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
         var traceparent = (await server.EmitTraces.Reader.ReadAsync(deadline.Token) ?? throw new InvalidOperationException("job:start was sent under no trace")).Split('-');
@@ -585,7 +682,7 @@ public sealed partial class TransportTests
         PushRawFrame(server, BusChannels.JobQueued.Name, "job-8");
         while (worker.Vitals().LastQueuedEventAt is null) await Task.Delay(1, deadline.Token);
         Assert.False(server.Emits.Reader.TryPeek(out _));
-        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 0, Persisted = 0 }), deadline.Token);
+        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 0, Persisted = 0 }), cancellation: deadline.Token);
         var (completion, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
         Assert.Equal(BusChannels.JobComplete.Name, Text(completion, "channel"));
         var (settled, _) = await server.Emits.Reader.ReadAsync(deadline.Token);

@@ -153,7 +153,7 @@ public enum ResourceUploadField: String, Sendable, CaseIterable {
   case sourceResourceId
   case generationPrompt
   case originatedFrom
-  case generator
+  case instrument
   case jobId
   case isDraft
   case cloneToken
@@ -166,6 +166,7 @@ public enum RepresentationUploadField: String, Sendable, CaseIterable {
   case rel
   case storageUri
   case language
+  case instrument
   case file
 }
 

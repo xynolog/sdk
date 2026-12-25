@@ -581,17 +581,31 @@ private let wordsBytes = Data("Las palabras".utf8)
 private let words = PutRepresentationRequest(
   file: byteSourceOf(wordsBytes), format: "text/plain", rel: .other,
   storageUri: "file://sketch.txt", language: "es")
+/// What a model made something with: the model as it was set, and the app that asked it.
+private let modelAndApp = [
+  Instrument(
+    name: "gemma3:27b", provider: "ollama",
+    settings: ["temperature": .number(0.2), "seeded": .boolean(true), "style": .text("plain")]),
+  Instrument(name: "notes-app", version: "3.1"),
+]
+/// `words`, stating every member a further file has.
+private let wordsSayingWhatMadeThem = {
+  var made = words
+  made.instrument = modelAndApp
+  return made
+}()
 @Test func aFormCarriesEveryMemberARequestStates() async throws {
   let request = try PutBinaryRequest(
     name: sampleUpload.name, file: sampleUpload.file, format: sampleUpload.format,
-    storageUri: sampleUpload.storageUri, language: "en", representations: [words],
+    storageUri: sampleUpload.storageUri, language: "en",
+    representations: [wordsSayingWhatMadeThem],
     entityTypes: ["Person"], sourceAnnotationId: AnnotationId("ann-1"),
     sourceResourceId: ResourceId("res-1"), generationPrompt: "Write it.",
     originatedFrom: ResourceOrigin(address: "https://example.org/sample?page=1", learned: .read),
-    generator: .agent(.agentSoftware(AgentSoftware(name: "a-model"))), jobId: JobId("job-1"),
+    instrument: modelAndApp, jobId: JobId("job-1"),
     isDraft: true, cloneToken: "a-token", archiveOriginal: false)
   expectEveryMemberStated(of: request)
-  expectEveryMemberStated(of: words)
+  expectEveryMemberStated(of: wordsSayingWhatMadeThem)
   let form = try await formSent(of: request)
   // The generated forms' members, so one either gains fails here until it is sent.
   #expect(form.map(\.member).sorted() == ResourceUploadField.allCases.map(\.rawValue).sorted())
@@ -603,8 +617,8 @@ private let words = PutRepresentationRequest(
       == [Set(RepresentationUploadField.allCases.filter { $0 != .file }.map(\.rawValue))])
 }
 @Test func anAddedFilesFormCarriesEveryMemberItsRequestStates() async throws {
-  expectEveryMemberStated(of: words)
-  let form = try await formSent(adding: words)
+  expectEveryMemberStated(of: wordsSayingWhatMadeThem)
+  let form = try await formSent(adding: wordsSayingWhatMadeThem)
   #expect(
     form.map(\.member).sorted() == RepresentationUploadField.allCases.map(\.rawValue).sorted())
 }
@@ -778,6 +792,52 @@ func anUploadOfSeveralFilesReportsOneCountAndTheirSizeOnlyWhenEachStatesIts(
       == .object(["address": .string(origin.address), "learned": .string("given")]))
   let without = try await formSent(of: sampleUpload)
   #expect(text(of: "originatedFrom", in: without) == nil)
+}
+// Each file's instrument is its own: the display's in the form's field, a further file's in what
+// describes that file, and an added file's in its own form. An empty one, which the gateway refuses
+// in its own words, is sent as it is given.
+@Test(arguments: [modelAndApp, []])
+func anUploadSendsEachFilesInstrumentAsItsJSONText(instrument: [Xynolog.Instrument]) async throws {
+  let stated = try encoded(instrument)
+  var made = drawing
+  made.instrument = instrument
+  var request = sample(from: sampleUpload.file, with: [words, made])
+  request.instrument = instrument
+  let form = try await formSent(of: request)
+  #expect(try readJSON(JSONValue.self, from: #require(text(of: "instrument", in: form))) == stated)
+  let described = try readJSON(
+    [RepresentationFields].self, from: #require(text(of: "representationFields", in: form)))
+  #expect(described.count == 2)
+  #expect(described.first?.instrument == nil)
+  let further = try #require(described.last?.instrument)
+  #expect(try readJSON(JSONValue.self, from: Data(further.utf8)) == stated)
+  let alone = try await formSent(adding: made)
+  #expect(try readJSON(JSONValue.self, from: #require(text(of: "instrument", in: alone))) == stated)
+}
+// JSON holds no text for a NaN or an infinity, so an upload whose instrument is set to one, the
+// display's, a further file's or an added file's, fails before the gateway is sent anything.
+@Test func anInstrumentSetToANumberWithNoFiniteValueIsRefusedUnsent() async throws {
+  for nonFinite in [Double.nan, .infinity, -.infinity] {
+    let instrument = [Instrument(name: "gemma3:27b", settings: ["temperature": .number(nonFinite)])]
+    var display = sampleUpload
+    display.instrument = instrument
+    var further = words
+    further.instrument = instrument
+    let uploads = [display, sample(from: sampleUpload.file, with: [further])]
+    let (_, arrivals) = try await uploading([created]) { [further] transport in
+      for upload in uploads {
+        await #expect(throws: EncodingError.self, "\(nonFinite)") {
+          try await transport.putBinary(upload).completed()
+        }
+      }
+      await #expect(throws: EncodingError.self, "\(nonFinite)") {
+        try await transport.putRepresentation(
+          resource: ResourceId("res-1"), request: further
+        ).completed()
+      }
+    }
+    #expect(arrivals.isEmpty)
+  }
 }
 /// What the gateway answers an upload that added a representation, and that representation.
 private let added = UploadReply.answer(

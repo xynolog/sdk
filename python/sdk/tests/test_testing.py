@@ -68,6 +68,7 @@ from xynolog.types import (
     GetResourceResponse,
     HealthResponse,
     HttpEndpoint,
+    Instrument,
     KbTarget,
     MediaTokenResponse,
     ProducedBytes,
@@ -607,7 +608,14 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
 
 
 def the_outline(file: ByteSource) -> PutRepresentationRequest:
-    return PutRepresentationRequest(file=file, format="text/markdown", rel="source", storage_uri="file://outline.md", language="en")
+    return PutRepresentationRequest(
+        file=file,
+        format="text/markdown",
+        rel="source",
+        storage_uri="file://outline.md",
+        language="en",
+        instrument=[Instrument(name="notes-app", version="3.1")],
+    )
 
 
 def test_content_in_memory_keeps_every_file_of_a_resource_and_gives_each_by_its_checksum() -> None:
@@ -650,6 +658,7 @@ def test_content_in_memory_keeps_every_file_of_a_resource_and_gives_each_by_its_
             "language": "en",
             "checksum": checksum,
             "byteSize": 7,
+            "instrument": [{"name": "notes-app", "version": "3.1"}],
         }
 
         display = ResourceRepresentation(data=b"some notes", content_type="text/plain")
@@ -676,7 +685,7 @@ def test_content_in_memory_stores_bytes_a_resource_holds_once_and_gives_the_repr
     def again(data: bytes) -> PutRepresentationRequest:
         return PutRepresentationRequest(file=byte_source_of(data), format="application/json", rel="other", storage_uri="file://again.json")
 
-    def as_uploaded(data: bytes, **said: str) -> JsonObject:
+    def as_uploaded(data: bytes, **said: JsonValue) -> JsonObject:
         return {**said, "checksum": hashlib.sha256(data).hexdigest(), "byteSize": len(data)}
 
     put = PutBinaryRequest(
@@ -685,6 +694,7 @@ def test_content_in_memory_stores_bytes_a_resource_holds_once_and_gives_the_repr
         format="text/plain",
         storage_uri="file://notes.txt",
         language="en",
+        instrument=[Instrument(name="Apple Pencil")],
         # The second of these is the first again, and the third the display.
         representations=[the_outline(byte_source_of(b"# Notes")), again(b"# Notes"), again(b"some notes")],
     )
@@ -692,8 +702,22 @@ def test_content_in_memory_stores_bytes_a_resource_holds_once_and_gives_the_repr
     async def scenario() -> None:
         content = InMemoryContent()
         resource = (await content.put_binary(put)).resource_id
-        display = as_uploaded(b"some notes", mediaType="text/plain", rel="display", storageUri="file://notes.txt", language="en")
-        outline = as_uploaded(b"# Notes", mediaType="text/markdown", rel="source", storageUri="file://outline.md", language="en")
+        display = as_uploaded(
+            b"some notes",
+            mediaType="text/plain",
+            rel="display",
+            storageUri="file://notes.txt",
+            language="en",
+            instrument=[{"name": "Apple Pencil"}],
+        )
+        outline = as_uploaded(
+            b"# Notes",
+            mediaType="text/markdown",
+            rel="source",
+            storageUri="file://outline.md",
+            language="en",
+            instrument=[{"name": "notes-app", "version": "3.1"}],
+        )
         added = as_uploaded(b"{}", mediaType="application/json", rel="other", storageUri="file://again.json")
         for data, held in ((b"some notes", display), (b"# Notes", outline), (b"{}", added)):
             for _ in range(2):

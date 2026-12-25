@@ -76,7 +76,8 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
      * Create a resource as a clone of the one `options.token` was made from.
      * The source is read first; the clone's content then goes by the upload
      * path, in the format its source's allows and under a name made from its
-     * own. `archiveOriginal` archives the source once the clone exists.
+     * own, with the `instrument` the options state. `archiveOriginal` archives
+     * the source once the clone exists.
      */
     override suspend fun createFromToken(options: CreateFromTokenOptions): CreateResourceResponse {
         val format = cloneFormat(primaryMediaType(fromToken(options.token)))
@@ -87,6 +88,7 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
             storageUri = storageUri(options.name, format),
             cloneToken = options.token,
             archiveOriginal = options.archiveOriginal,
+            instrument = options.instrument,
         )
         return content.putBinary(clone).use { it.await() }
     }

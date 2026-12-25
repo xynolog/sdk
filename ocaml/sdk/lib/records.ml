@@ -364,6 +364,7 @@ module Create_from_token_options = struct
     token : string;
     name : string;
     content : string;
+    instrument : [ `Instrument ] Models.t list option;
     archive_original : bool option;
   }
 
@@ -374,8 +375,11 @@ module Create_from_token_options = struct
         let* token = required string "token" members in
         let* name = required string "name" members in
         let* content = required string "content" members in
+        let* instrument =
+          optional (list (model Models.instrument)) "instrument" members
+        in
         let* archive_original = optional bool "archiveOriginal" members in
-        Ok { token; name; content; archive_original }
+        Ok { token; name; content; instrument; archive_original }
     | _ -> malformed ""
 
   let to_json : t -> Yojson.Safe.t =
@@ -386,6 +390,7 @@ module Create_from_token_options = struct
           ("token", Some (json_string value.token));
           ("name", Some (json_string value.name));
           ("content", Some (json_string value.content));
+          ("instrument", Option.map (json_list json_model) value.instrument);
           ("archiveOriginal", Option.map json_bool value.archive_original);
         ]
 end
@@ -1973,6 +1978,7 @@ module Put_representation_request = struct
     rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
+    instrument : [ `Instrument ] Models.t list option;
   }
 end
 
@@ -2107,59 +2113,12 @@ module Put_binary_request = struct
     source_resource_id : Identifiers.Resource_id.t option;
     generation_prompt : string option;
     originated_from : [ `ResourceOrigin ] Models.t option;
-    generator : [ `OneOrMoreAgents ] Models.t option;
+    instrument : [ `Instrument ] Models.t list option;
     job_id : Identifiers.Job_id.t option;
     is_draft : bool option;
     clone_token : string option;
     archive_original : bool option;
   }
-end
-
-module Agent_organization = struct
-  module Field_type = struct
-    type t = Organization
-
-    let to_string = function Organization -> "Organization"
-    let of_string = function "Organization" -> Some Organization | _ -> None
-  end
-
-  type t = {
-    field_type : Field_type.t;
-    field_id : string option;
-    name : string;
-    homepage : string option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    let record =
-      {
-        field_type = required reader (enum Field_type.of_string) "@type";
-        field_id = maybe reader string "@id";
-        name = required reader string "name";
-        homepage = maybe reader string "homepage";
-        extra = [];
-      }
-    in
-    { record with extra = rest reader }
-
-  let of_model (model : [ `AgentOrganization ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write_open
-      [
-        ("@type", Some ((json_enum Field_type.to_string) value.field_type));
-        ("@id", Option.map json_string value.field_id);
-        ("name", Some (json_string value.name));
-        ("homepage", Option.map json_string value.homepage);
-      ]
-      value.extra
-
-  let to_model value =
-    Models.decode Models.agent_organization
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Agent_person = struct
@@ -2172,46 +2131,28 @@ module Agent_person = struct
 
   type t = {
     field_type : Field_type.t;
-    field_id : string option;
+    field_id : string;
     name : string option;
-    nickname : string option;
-    email : string option;
-    email_sha1 : string option;
-    homepage : string option;
-    extra : (string * Yojson.Raw.t) list;
   }
 
   let project fields =
     let reader = start fields in
-    let record =
-      {
-        field_type = required reader (enum Field_type.of_string) "@type";
-        field_id = maybe reader string "@id";
-        name = maybe reader string "name";
-        nickname = maybe reader string "nickname";
-        email = maybe reader string "email";
-        email_sha1 = maybe reader string "email_sha1";
-        homepage = maybe reader string "homepage";
-        extra = [];
-      }
-    in
-    { record with extra = rest reader }
+    {
+      field_type = required reader (enum Field_type.of_string) "@type";
+      field_id = required reader string "@id";
+      name = maybe reader string "name";
+    }
 
   let of_model (model : [ `AgentPerson ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write_open
+    write
       [
         ("@type", Some ((json_enum Field_type.to_string) value.field_type));
-        ("@id", Option.map json_string value.field_id);
+        ("@id", Some (json_string value.field_id));
         ("name", Option.map json_string value.name);
-        ("nickname", Option.map json_string value.nickname);
-        ("email", Option.map json_string value.email);
-        ("email_sha1", Option.map json_string value.email_sha1);
-        ("homepage", Option.map json_string value.homepage);
       ]
-      value.extra
 
   let to_model value =
     Models.decode Models.agent_person (Yojson.Raw.to_string (to_json value))
@@ -2227,43 +2168,28 @@ module Agent_software = struct
 
   type t = {
     field_type : Field_type.t;
-    field_id : string option;
+    field_id : string;
     name : string option;
-    provider : string option;
-    model : string option;
-    parameters : (string * Yojson.Raw.t) list option;
-    extra : (string * Yojson.Raw.t) list;
   }
 
   let project fields =
     let reader = start fields in
-    let record =
-      {
-        field_type = required reader (enum Field_type.of_string) "@type";
-        field_id = maybe reader string "@id";
-        name = maybe reader string "name";
-        provider = maybe reader string "provider";
-        model = maybe reader string "model";
-        parameters = maybe reader (map raw) "parameters";
-        extra = [];
-      }
-    in
-    { record with extra = rest reader }
+    {
+      field_type = required reader (enum Field_type.of_string) "@type";
+      field_id = required reader string "@id";
+      name = maybe reader string "name";
+    }
 
   let of_model (model : [ `AgentSoftware ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write_open
+    write
       [
         ("@type", Some ((json_enum Field_type.to_string) value.field_type));
-        ("@id", Option.map json_string value.field_id);
+        ("@id", Some (json_string value.field_id));
         ("name", Option.map json_string value.name);
-        ("provider", Option.map json_string value.provider);
-        ("model", Option.map json_string value.model);
-        ("parameters", Option.map (json_map json_raw) value.parameters);
       ]
-      value.extra
 
   let to_model value =
     Models.decode Models.agent_software (Yojson.Raw.to_string (to_json value))
@@ -3324,31 +3250,6 @@ module Fragment_selector = struct
 
   let to_model value =
     Models.decode Models.fragment_selector
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Frame_add_entity_type_command = struct
-  type t = { tag : string; field_user_id : string option }
-
-  let project fields =
-    let reader = start fields in
-    {
-      tag = required reader string "tag";
-      field_user_id = maybe reader string "_userId";
-    }
-
-  let of_model (model : [ `FrameAddEntityTypeCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("tag", Some (json_string value.tag));
-        ("_userId", Option.map json_string value.field_user_id);
-      ]
-
-  let to_model value =
-    Models.decode Models.frame_add_entity_type_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -4425,46 +4326,6 @@ module Mark_job_done = struct
     Models.decode Models.mark_job_done (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_start_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    annotation_id : string option;
-    attempt : int option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      annotation_id = maybe reader string "annotationId";
-      attempt = maybe reader int "attempt";
-    }
-
-  let of_model (model : [ `JobStartCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("attempt", Option.map json_int value.attempt);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_start_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Job_assign_command = struct
   type t = {
     field_user_id : string option;
@@ -4788,40 +4649,6 @@ module Local_endpoint = struct
     Models.decode Models.local_endpoint (Yojson.Raw.to_string (to_json value))
 end
 
-module Mark_archive_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string option;
-    keep_file : bool option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
-      storage_uri = maybe reader string "storageUri";
-      keep_file = maybe reader bool "keepFile";
-    }
-
-  let of_model (model : [ `MarkArchiveCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
-        ("storageUri", Option.map json_string value.storage_uri);
-        ("keepFile", Option.map json_bool value.keep_file);
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_archive_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Mark_create_ok_response = struct
   type t = { annotation_id : string }
 
@@ -4837,104 +4664,6 @@ module Mark_create_ok_response = struct
 
   let to_model value =
     Models.decode Models.mark_create_ok_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_delete_command = struct
-  type t = {
-    field_user_id : string option;
-    annotation_id : string;
-    resource_id : string option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      annotation_id = required reader string "annotationId";
-      resource_id = maybe reader string "resourceId";
-    }
-
-  let of_model (model : [ `MarkDeleteCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("annotationId", Some (json_string value.annotation_id));
-        ("resourceId", Option.map json_string value.resource_id);
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_delete_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_unarchive_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
-      storage_uri = maybe reader string "storageUri";
-    }
-
-  let of_model (model : [ `MarkUnarchiveCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
-        ("storageUri", Option.map json_string value.storage_uri);
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_unarchive_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_update_entity_types_command = struct
-  type t = {
-    resource_id : string;
-    field_user_id : string option;
-    current_entity_types : string list;
-    updated_entity_types : string list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      resource_id = required reader string "resourceId";
-      field_user_id = maybe reader string "_userId";
-      current_entity_types = required reader (list string) "currentEntityTypes";
-      updated_entity_types = required reader (list string) "updatedEntityTypes";
-    }
-
-  let of_model (model : [ `MarkUpdateEntityTypesCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("resourceId", Some (json_string value.resource_id));
-        ("_userId", Option.map json_string value.field_user_id);
-        ( "currentEntityTypes",
-          Some ((json_list json_string) value.current_entity_types) );
-        ( "updatedEntityTypes",
-          Some ((json_list json_string) value.updated_entity_types) );
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_update_entity_types_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -5116,6 +4845,7 @@ module Representation_fields = struct
     rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
+    instrument : string option;
   }
 
   let project fields =
@@ -5126,6 +4856,7 @@ module Representation_fields = struct
         required reader (enum Enums.Added_representation_role.of_string) "rel";
       storage_uri = required reader string "storageUri";
       language = maybe reader string "language";
+      instrument = maybe reader string "instrument";
     }
 
   let of_model (model : [ `RepresentationFields ] Models.t) =
@@ -5140,6 +4871,7 @@ module Representation_fields = struct
         );
         ("storageUri", Some (json_string value.storage_uri));
         ("language", Option.map json_string value.language);
+        ("instrument", Option.map json_string value.instrument);
       ]
 
   let to_model value =
@@ -5153,6 +4885,7 @@ module Representation_upload = struct
     rel : Enums.Added_representation_role.t;
     storage_uri : string;
     language : string option;
+    instrument : string option;
     file : Binary.t;
   }
 
@@ -5164,6 +4897,7 @@ module Representation_upload = struct
         required reader (enum Enums.Added_representation_role.of_string) "rel";
       storage_uri = required reader string "storageUri";
       language = maybe reader string "language";
+      instrument = maybe reader string "instrument";
       file = required reader (tabled Binary.of_json) "file";
     }
 
@@ -5179,6 +4913,7 @@ module Representation_upload = struct
         );
         ("storageUri", Some (json_string value.storage_uri));
         ("language", Option.map json_string value.language);
+        ("instrument", Option.map json_string value.instrument);
         ("file", Some ((json_tabled Binary.to_json) value.file));
       ]
 
@@ -5727,52 +5462,6 @@ module Weave_rebuild_command = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Yield_clone_create_command = struct
-  type t = {
-    field_user_id : string option;
-    token : string;
-    name : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-    format : Content_format.t;
-    archive_original : bool option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      token = required reader string "token";
-      name = required reader string "name";
-      storage_uri = required reader string "storageUri";
-      content_checksum = required reader string "contentChecksum";
-      byte_size = required reader int "byteSize";
-      format = required reader (tabled Content_format.of_json) "format";
-      archive_original = maybe reader bool "archiveOriginal";
-    }
-
-  let of_model (model : [ `YieldCloneCreateCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("token", Some (json_string value.token));
-        ("name", Some (json_string value.name));
-        ("storageUri", Some (json_string value.storage_uri));
-        ("contentChecksum", Some (json_string value.content_checksum));
-        ("byteSize", Some (json_int value.byte_size));
-        ("format", Some ((json_tabled Content_format.to_json) value.format));
-        ("archiveOriginal", Option.map json_bool value.archive_original);
-      ]
-
-  let to_model value =
-    Models.decode Models.yield_clone_create_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Yield_clone_resource_request = struct
   type t = { token : string }
 
@@ -5805,92 +5494,6 @@ module Yield_clone_token_request = struct
 
   let to_model value =
     Models.decode Models.yield_clone_token_request
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_clone_persist_command = struct
-  type t = {
-    field_user_id : string option;
-    name : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-    format : Content_format.t;
-    language : string option;
-    entity_types : string list option;
-    parent_resource_id : string;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      name = required reader string "name";
-      storage_uri = required reader string "storageUri";
-      content_checksum = required reader string "contentChecksum";
-      byte_size = required reader int "byteSize";
-      format = required reader (tabled Content_format.of_json) "format";
-      language = maybe reader string "language";
-      entity_types = maybe reader (list string) "entityTypes";
-      parent_resource_id = required reader string "parentResourceId";
-    }
-
-  let of_model (model : [ `YieldClonePersistCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("name", Some (json_string value.name));
-        ("storageUri", Some (json_string value.storage_uri));
-        ("contentChecksum", Some (json_string value.content_checksum));
-        ("byteSize", Some (json_int value.byte_size));
-        ("format", Some ((json_tabled Content_format.to_json) value.format));
-        ("language", Option.map json_string value.language);
-        ("entityTypes", Option.map (json_list json_string) value.entity_types);
-        ("parentResourceId", Some (json_string value.parent_resource_id));
-      ]
-
-  let to_model value =
-    Models.decode Models.yield_clone_persist_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_update_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
-      storage_uri = required reader string "storageUri";
-      content_checksum = required reader string "contentChecksum";
-      byte_size = required reader int "byteSize";
-    }
-
-  let of_model (model : [ `YieldUpdateCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
-        ("storageUri", Some (json_string value.storage_uri));
-        ("contentChecksum", Some (json_string value.content_checksum));
-        ("byteSize", Some (json_int value.byte_size));
-      ]
-
-  let to_model value =
-    Models.decode Models.yield_update_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -6060,7 +5663,7 @@ module Resource_upload = struct
     source_resource_id : string option;
     generation_prompt : string option;
     originated_from : string option;
-    generator : string option;
+    instrument : string option;
     job_id : string option;
     is_draft : string option;
     clone_token : string option;
@@ -6083,7 +5686,7 @@ module Resource_upload = struct
       source_resource_id = maybe reader string "sourceResourceId";
       generation_prompt = maybe reader string "generationPrompt";
       originated_from = maybe reader string "originatedFrom";
-      generator = maybe reader string "generator";
+      instrument = maybe reader string "instrument";
       job_id = maybe reader string "jobId";
       is_draft = maybe reader string "isDraft";
       clone_token = maybe reader string "cloneToken";
@@ -6112,7 +5715,7 @@ module Resource_upload = struct
         ("sourceResourceId", Option.map json_string value.source_resource_id);
         ("generationPrompt", Option.map json_string value.generation_prompt);
         ("originatedFrom", Option.map json_string value.originated_from);
-        ("generator", Option.map json_string value.generator);
+        ("instrument", Option.map json_string value.instrument);
         ("jobId", Option.map json_string value.job_id);
         ("isDraft", Option.map json_string value.is_draft);
         ("cloneToken", Option.map json_string value.clone_token);
@@ -9095,6 +8698,53 @@ module One_or_more_uris = struct
     Models.decode Models.one_or_more_uris (Yojson.Raw.to_string (to_json value))
 end
 
+module Instrument_settings_value = struct
+  type t = Number of float | Boolean of bool | Text of string
+
+  let members =
+    [
+      [
+        {
+          kind = Number_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Boolean_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Text_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Number (float value)
+    | 1 -> Boolean (bool value)
+    | 2 -> Text (string value)
+    | _ -> assert false
+
+  let to_json = function
+    | Number value -> json_float value
+    | Boolean value -> json_bool value
+    | Text value -> json_string value
+end
+
 module Mark_job_filter_params = struct
   type t = { motivation : Enums.Motivation.t }
 
@@ -11889,6 +11539,41 @@ module Conformance_driver_line_stalled = struct
     write [ ("stalled", Some (json_string value.stalled)) ]
 end
 
+module Instrument = struct
+  type t = {
+    name : string;
+    provider : string option;
+    version : string option;
+    settings : (string * Instrument_settings_value.t) list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader string "name";
+      provider = maybe reader string "provider";
+      version = maybe reader string "version";
+      settings = maybe reader (map Instrument_settings_value.read) "settings";
+    }
+
+  let of_model (model : [ `Instrument ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some (json_string value.name));
+        ("provider", Option.map json_string value.provider);
+        ("version", Option.map json_string value.version);
+        ( "settings",
+          Option.map (json_map Instrument_settings_value.to_json) value.settings
+        );
+      ]
+
+  let to_model value =
+    Models.decode Models.instrument (Yojson.Raw.to_string (to_json value))
+end
+
 module Browse_click_event = struct
   type t = { annotation_id : string; anchor_rect : Anchor_rect.t option }
 
@@ -12327,74 +12012,6 @@ module Job_created_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_fail_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    error : string;
-    completed_units : string list option;
-    unit_cursors : (string * Unit_cursor.t) list option;
-    failure_class : Enums.Failure_class.t option;
-    will_retry : bool option;
-    durability : Enums.Durability_evidence.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      annotation_id = maybe reader string "annotationId";
-      error = required reader string "error";
-      completed_units = maybe reader (list string) "completedUnits";
-      unit_cursors =
-        maybe reader (map (record Unit_cursor.project)) "unitCursors";
-      failure_class =
-        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
-      will_retry = maybe reader bool "willRetry";
-      durability =
-        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
-    }
-
-  let of_model (model : [ `JobFailCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("error", Some (json_string value.error));
-        ( "completedUnits",
-          Option.map (json_list json_string) value.completed_units );
-        ( "unitCursors",
-          Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
-        ( "failureClass",
-          Option.map
-            (json_enum Enums.Failure_class.to_string)
-            value.failure_class );
-        ("willRetry", Option.map json_bool value.will_retry);
-        ( "durability",
-          Option.map
-            (json_enum Enums.Durability_evidence.to_string)
-            value.durability );
-      ]
-
-  let to_model value =
-    Models.decode Models.job_fail_command (Yojson.Raw.to_string (to_json value))
-end
-
 module Job_checkpoint_command = struct
   type t = {
     field_user_id : string option;
@@ -12531,114 +12148,6 @@ module Mark_delete_ok = struct
     Models.decode Models.mark_delete_ok (Yojson.Raw.to_string (to_json value))
 end
 
-module Representation = struct
-  module Rel = struct
-    type t =
-      | Display
-      | Source
-      | Thumbnail
-      | Preview
-      | Optimized
-      | Anchored_text
-      | Other
-
-    let to_string = function
-      | Display -> "display"
-      | Source -> "source"
-      | Thumbnail -> "thumbnail"
-      | Preview -> "preview"
-      | Optimized -> "optimized"
-      | Anchored_text -> "anchored-text"
-      | Other -> "other"
-
-    let of_string = function
-      | "display" -> Some Display
-      | "source" -> Some Source
-      | "thumbnail" -> Some Thumbnail
-      | "preview" -> Some Preview
-      | "optimized" -> Some Optimized
-      | "anchored-text" -> Some Anchored_text
-      | "other" -> Some Other
-      | _ -> None
-  end
-
-  type t = {
-    field_id : string option;
-    field_type : One_or_more_strings.t option;
-    media_type : string;
-    storage_uri : string option;
-    filename : string option;
-    byte_size : int option;
-    checksum : string option;
-    encoding : string option;
-    language : string option;
-    width : int option;
-    height : int option;
-    duration : float option;
-    created : string option;
-    modified : string option;
-    conforms_to : One_or_more_uris.t option;
-    tags : string list option;
-    rel : Rel.t option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    let record =
-      {
-        field_id = maybe reader string "@id";
-        field_type = maybe reader One_or_more_strings.read "@type";
-        media_type = required reader string "mediaType";
-        storage_uri = maybe reader string "storageUri";
-        filename = maybe reader string "filename";
-        byte_size = maybe reader int "byteSize";
-        checksum = maybe reader string "checksum";
-        encoding = maybe reader string "encoding";
-        language = maybe reader string "language";
-        width = maybe reader int "width";
-        height = maybe reader int "height";
-        duration = maybe reader float "duration";
-        created = maybe reader string "created";
-        modified = maybe reader string "modified";
-        conforms_to = maybe reader One_or_more_uris.read "conformsTo";
-        tags = maybe reader (list string) "tags";
-        rel = maybe reader (enum Rel.of_string) "rel";
-        extra = [];
-      }
-    in
-    { record with extra = rest reader }
-
-  let of_model (model : [ `Representation ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write_open
-      [
-        ("@id", Option.map json_string value.field_id);
-        ("@type", Option.map One_or_more_strings.to_json value.field_type);
-        ("mediaType", Some (json_string value.media_type));
-        ("storageUri", Option.map json_string value.storage_uri);
-        ("filename", Option.map json_string value.filename);
-        ("byteSize", Option.map json_int value.byte_size);
-        ("checksum", Option.map json_string value.checksum);
-        ("encoding", Option.map json_string value.encoding);
-        ("language", Option.map json_string value.language);
-        ("width", Option.map json_int value.width);
-        ("height", Option.map json_int value.height);
-        ("duration", Option.map json_float value.duration);
-        ("created", Option.map json_string value.created);
-        ("modified", Option.map json_string value.modified);
-        ("conformsTo", Option.map One_or_more_uris.to_json value.conforms_to);
-        ("tags", Option.map (json_list json_string) value.tags);
-        ("rel", Option.map (json_enum Rel.to_string) value.rel);
-      ]
-      value.extra
-
-  let to_model value =
-    Models.decode Models.representation (Yojson.Raw.to_string (to_json value))
-end
-
 module Status_response = struct
   type t = {
     status : string;
@@ -12674,52 +12183,6 @@ module Status_response = struct
 
   let to_model value =
     Models.decode Models.status_response (Yojson.Raw.to_string (to_json value))
-end
-
-module Stored_event_response = struct
-  type t = {
-    id : string;
-    type_ : string;
-    timestamp : string;
-    user_id : string;
-    resource_id : string option;
-    version : int;
-    payload : (string * Yojson.Raw.t) list;
-    metadata : Event_metadata.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      id = required reader string "id";
-      type_ = required reader string "type";
-      timestamp = required reader string "timestamp";
-      user_id = required reader string "userId";
-      resource_id = maybe reader string "resourceId";
-      version = required reader int "version";
-      payload = required reader (map raw) "payload";
-      metadata = required reader (record Event_metadata.project) "metadata";
-    }
-
-  let of_model (model : [ `StoredEventResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("id", Some (json_string value.id));
-        ("type", Some (json_string value.type_));
-        ("timestamp", Some (json_string value.timestamp));
-        ("userId", Some (json_string value.user_id));
-        ("resourceId", Option.map json_string value.resource_id);
-        ("version", Some (json_int value.version));
-        ("payload", Some ((json_map json_raw) value.payload));
-        ("metadata", Some (Event_metadata.to_json value.metadata));
-      ]
-
-  let to_model value =
-    Models.decode Models.stored_event_response
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Tag_schema = struct
@@ -14692,18 +14155,15 @@ module Selector = struct
 end
 
 module Agent = struct
-  type t =
-    | AgentPerson of Agent_person.t
-    | AgentOrganization of Agent_organization.t
-    | AgentSoftware of Agent_software.t
+  type t = AgentPerson of Agent_person.t | AgentSoftware of Agent_software.t
 
   let members =
     [
       [
         {
           kind = Object_kind;
-          required = [ "@type" ];
-          allowed = None;
+          required = [ "@type"; "@id" ];
+          allowed = Some [ "@type"; "@id"; "name" ];
           fixed = [ ("@type", [ Text_value "Person" ]) ];
           values = None;
         };
@@ -14711,17 +14171,8 @@ module Agent = struct
       [
         {
           kind = Object_kind;
-          required = [ "@type"; "name" ];
-          allowed = None;
-          fixed = [ ("@type", [ Text_value "Organization" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "@type" ];
-          allowed = None;
+          required = [ "@type"; "@id" ];
+          allowed = Some [ "@type"; "@id"; "name" ];
           fixed = [ ("@type", [ Text_value "Software" ]) ];
           values = None;
         };
@@ -14731,15 +14182,13 @@ module Agent = struct
   let read value =
     match member members value with
     | 0 -> AgentPerson ((record Agent_person.project) value)
-    | 1 -> AgentOrganization ((record Agent_organization.project) value)
-    | 2 -> AgentSoftware ((record Agent_software.project) value)
+    | 1 -> AgentSoftware ((record Agent_software.project) value)
     | _ -> assert false
 
   let of_model (model : [ `Agent ] Models.t) = read (Models.json model)
 
   let to_json = function
     | AgentPerson value -> Agent_person.to_json value
-    | AgentOrganization value -> Agent_organization.to_json value
     | AgentSoftware value -> Agent_software.to_json value
 
   let to_model value =
@@ -17134,34 +16583,13 @@ module Conformance_driver_line_refused = struct
     write [ ("refused", Some (Conformance_failure.to_json value.refused)) ]
 end
 
-module Add_representation_response = struct
-  type t = { representation : Representation.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      representation =
-        required reader (record Representation.project) "representation";
-    }
-
-  let of_model (model : [ `AddRepresentationResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [ ("representation", Some (Representation.to_json value.representation)) ]
-
-  let to_model value =
-    Models.decode Models.add_representation_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Attributed_event = struct
   type t = {
     id : string;
     type_ : string;
     timestamp : string;
     user_id : string;
+    instrument : Instrument.t list option;
     resource_id : string option;
     version : int;
     payload : (string * Yojson.Raw.t) list;
@@ -17176,6 +16604,7 @@ module Attributed_event = struct
       type_ = required reader string "type";
       timestamp = required reader string "timestamp";
       user_id = required reader string "userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
       resource_id = maybe reader string "resourceId";
       version = required reader int "version";
       payload = required reader (map raw) "payload";
@@ -17193,6 +16622,8 @@ module Attributed_event = struct
         ("type", Some (json_string value.type_));
         ("timestamp", Some (json_string value.timestamp));
         ("userId", Some (json_string value.user_id));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
         ("resourceId", Option.map json_string value.resource_id);
         ("version", Some (json_int value.version));
         ("payload", Some ((json_map json_raw) value.payload));
@@ -17256,14 +16687,51 @@ module Browse_directory_result_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Frame_add_entity_type_command = struct
+  type t = {
+    tag : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      tag = required reader string "tag";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+    }
+
+  let of_model (model : [ `FrameAddEntityTypeCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("tag", Some (json_string value.tag));
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+
+  let to_model value =
+    Models.decode Models.frame_add_entity_type_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Frame_add_tag_schema_command = struct
-  type t = { schema : Tag_schema.t; field_user_id : string option }
+  type t = {
+    schema : Tag_schema.t;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+  }
 
   let project fields =
     let reader = start fields in
     {
       schema = required reader (record Tag_schema.project) "schema";
       field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
     }
 
   let of_model (model : [ `FrameAddTagSchemaCommand ] Models.t) =
@@ -17274,6 +16742,8 @@ module Frame_add_tag_schema_command = struct
       [
         ("schema", Some (Tag_schema.to_json value.schema));
         ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
       ]
 
   let to_model value =
@@ -17342,6 +16812,78 @@ module Get_tag_schemas_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_fail_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    attempt : int option;
+    annotation_id : string option;
+    error : string;
+    completed_units : string list option;
+    unit_cursors : (string * Unit_cursor.t) list option;
+    failure_class : Enums.Failure_class.t option;
+    will_retry : bool option;
+    durability : Enums.Durability_evidence.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      resource_id = required reader string "resourceId";
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      attempt = maybe reader int "attempt";
+      annotation_id = maybe reader string "annotationId";
+      error = required reader string "error";
+      completed_units = maybe reader (list string) "completedUnits";
+      unit_cursors =
+        maybe reader (map (record Unit_cursor.project)) "unitCursors";
+      failure_class =
+        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
+      will_retry = maybe reader bool "willRetry";
+      durability =
+        maybe reader (enum Enums.Durability_evidence.of_string) "durability";
+    }
+
+  let of_model (model : [ `JobFailCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("resourceId", Some (json_string value.resource_id));
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("attempt", Option.map json_int value.attempt);
+        ("annotationId", Option.map json_string value.annotation_id);
+        ("error", Some (json_string value.error));
+        ( "completedUnits",
+          Option.map (json_list json_string) value.completed_units );
+        ( "unitCursors",
+          Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
+        ( "failureClass",
+          Option.map
+            (json_enum Enums.Failure_class.to_string)
+            value.failure_class );
+        ("willRetry", Option.map json_bool value.will_retry);
+        ( "durability",
+          Option.map
+            (json_enum Enums.Durability_evidence.to_string)
+            value.durability );
+      ]
+
+  let to_model value =
+    Models.decode Models.job_fail_command (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_progress = struct
   type t = {
     percentage : float;
@@ -17406,6 +16948,50 @@ module Job_progress = struct
 
   let to_model value =
     Models.decode Models.job_progress (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_start_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    annotation_id : string option;
+    attempt : int option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      resource_id = required reader string "resourceId";
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      annotation_id = maybe reader string "annotationId";
+      attempt = maybe reader int "attempt";
+    }
+
+  let of_model (model : [ `JobStartCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("resourceId", Some (json_string value.resource_id));
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("annotationId", Option.map json_string value.annotation_id);
+        ("attempt", Option.map json_int value.attempt);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_start_command
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Kb_target = struct
@@ -17504,25 +17090,305 @@ module New_knowledge_base = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Representation_added_payload = struct
-  type t = { representation : Representation.t }
+module Mark_archive_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+  }
 
   let project fields =
     let reader = start fields in
     {
-      representation =
-        required reader (record Representation.project) "representation";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      resource_id = required reader string "resourceId";
     }
 
-  let of_model (model : [ `RepresentationAddedPayload ] Models.t) =
+  let of_model (model : [ `MarkArchiveCommand ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
-      [ ("representation", Some (Representation.to_json value.representation)) ]
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("resourceId", Some (json_string value.resource_id));
+      ]
 
   let to_model value =
-    Models.decode Models.representation_added_payload
+    Models.decode Models.mark_archive_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_delete_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    annotation_id : string;
+    resource_id : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      annotation_id = required reader string "annotationId";
+      resource_id = maybe reader string "resourceId";
+    }
+
+  let of_model (model : [ `MarkDeleteCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("annotationId", Some (json_string value.annotation_id));
+        ("resourceId", Option.map json_string value.resource_id);
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_delete_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_unarchive_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      resource_id = required reader string "resourceId";
+    }
+
+  let of_model (model : [ `MarkUnarchiveCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("resourceId", Some (json_string value.resource_id));
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_unarchive_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_update_entity_types_command = struct
+  type t = {
+    resource_id : string;
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    current_entity_types : string list;
+    updated_entity_types : string list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = required reader string "resourceId";
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      current_entity_types = required reader (list string) "currentEntityTypes";
+      updated_entity_types = required reader (list string) "updatedEntityTypes";
+    }
+
+  let of_model (model : [ `MarkUpdateEntityTypesCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Some (json_string value.resource_id));
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ( "currentEntityTypes",
+          Some ((json_list json_string) value.current_entity_types) );
+        ( "updatedEntityTypes",
+          Some ((json_list json_string) value.updated_entity_types) );
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_update_entity_types_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Representation = struct
+  module Rel = struct
+    type t =
+      | Display
+      | Source
+      | Thumbnail
+      | Preview
+      | Optimized
+      | Anchored_text
+      | Other
+
+    let to_string = function
+      | Display -> "display"
+      | Source -> "source"
+      | Thumbnail -> "thumbnail"
+      | Preview -> "preview"
+      | Optimized -> "optimized"
+      | Anchored_text -> "anchored-text"
+      | Other -> "other"
+
+    let of_string = function
+      | "display" -> Some Display
+      | "source" -> Some Source
+      | "thumbnail" -> Some Thumbnail
+      | "preview" -> Some Preview
+      | "optimized" -> Some Optimized
+      | "anchored-text" -> Some Anchored_text
+      | "other" -> Some Other
+      | _ -> None
+  end
+
+  type t = {
+    field_id : string option;
+    field_type : One_or_more_strings.t option;
+    media_type : string;
+    storage_uri : string option;
+    filename : string option;
+    byte_size : int option;
+    checksum : string option;
+    encoding : string option;
+    language : string option;
+    width : int option;
+    height : int option;
+    duration : float option;
+    created : string option;
+    modified : string option;
+    conforms_to : One_or_more_uris.t option;
+    tags : string list option;
+    rel : Rel.t option;
+    instrument : Instrument.t list option;
+    extra : (string * Yojson.Raw.t) list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    let record =
+      {
+        field_id = maybe reader string "@id";
+        field_type = maybe reader One_or_more_strings.read "@type";
+        media_type = required reader string "mediaType";
+        storage_uri = maybe reader string "storageUri";
+        filename = maybe reader string "filename";
+        byte_size = maybe reader int "byteSize";
+        checksum = maybe reader string "checksum";
+        encoding = maybe reader string "encoding";
+        language = maybe reader string "language";
+        width = maybe reader int "width";
+        height = maybe reader int "height";
+        duration = maybe reader float "duration";
+        created = maybe reader string "created";
+        modified = maybe reader string "modified";
+        conforms_to = maybe reader One_or_more_uris.read "conformsTo";
+        tags = maybe reader (list string) "tags";
+        rel = maybe reader (enum Rel.of_string) "rel";
+        instrument =
+          maybe reader (list (record Instrument.project)) "instrument";
+        extra = [];
+      }
+    in
+    { record with extra = rest reader }
+
+  let of_model (model : [ `Representation ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write_open
+      [
+        ("@id", Option.map json_string value.field_id);
+        ("@type", Option.map One_or_more_strings.to_json value.field_type);
+        ("mediaType", Some (json_string value.media_type));
+        ("storageUri", Option.map json_string value.storage_uri);
+        ("filename", Option.map json_string value.filename);
+        ("byteSize", Option.map json_int value.byte_size);
+        ("checksum", Option.map json_string value.checksum);
+        ("encoding", Option.map json_string value.encoding);
+        ("language", Option.map json_string value.language);
+        ("width", Option.map json_int value.width);
+        ("height", Option.map json_int value.height);
+        ("duration", Option.map json_float value.duration);
+        ("created", Option.map json_string value.created);
+        ("modified", Option.map json_string value.modified);
+        ("conformsTo", Option.map One_or_more_uris.to_json value.conforms_to);
+        ("tags", Option.map (json_list json_string) value.tags);
+        ("rel", Option.map (json_enum Rel.to_string) value.rel);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+      ]
+      value.extra
+
+  let to_model value =
+    Models.decode Models.representation (Yojson.Raw.to_string (to_json value))
+end
+
+module Stored_event_response = struct
+  type t = {
+    id : string;
+    type_ : string;
+    timestamp : string;
+    user_id : string;
+    instrument : Instrument.t list option;
+    resource_id : string option;
+    version : int;
+    payload : (string * Yojson.Raw.t) list;
+    metadata : Event_metadata.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      id = required reader string "id";
+      type_ = required reader string "type";
+      timestamp = required reader string "timestamp";
+      user_id = required reader string "userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      resource_id = maybe reader string "resourceId";
+      version = required reader int "version";
+      payload = required reader (map raw) "payload";
+      metadata = required reader (record Event_metadata.project) "metadata";
+    }
+
+  let of_model (model : [ `StoredEventResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("id", Some (json_string value.id));
+        ("type", Some (json_string value.type_));
+        ("timestamp", Some (json_string value.timestamp));
+        ("userId", Some (json_string value.user_id));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("resourceId", Option.map json_string value.resource_id);
+        ("version", Some (json_int value.version));
+        ("payload", Some ((json_map json_raw) value.payload));
+        ("metadata", Some (Event_metadata.to_json value.metadata));
+      ]
+
+  let to_model value =
+    Models.decode Models.stored_event_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -17541,6 +17407,225 @@ module Tag_schema_added_payload = struct
 
   let to_model value =
     Models.decode Models.tag_schema_added_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Yield_clone_create_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    token : string;
+    name : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+    format : Content_format.t;
+    archive_original : bool option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      token = required reader string "token";
+      name = required reader string "name";
+      storage_uri = required reader string "storageUri";
+      content_checksum = required reader string "contentChecksum";
+      byte_size = required reader int "byteSize";
+      format = required reader (tabled Content_format.of_json) "format";
+      archive_original = maybe reader bool "archiveOriginal";
+    }
+
+  let of_model (model : [ `YieldCloneCreateCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("token", Some (json_string value.token));
+        ("name", Some (json_string value.name));
+        ("storageUri", Some (json_string value.storage_uri));
+        ("contentChecksum", Some (json_string value.content_checksum));
+        ("byteSize", Some (json_int value.byte_size));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
+        ("archiveOriginal", Option.map json_bool value.archive_original);
+      ]
+
+  let to_model value =
+    Models.decode Models.yield_clone_create_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Yield_create_command = struct
+  type t = {
+    field_user_id : string option;
+    field_roles : string list option;
+    instrument : Instrument.t list option;
+    job_id : string option;
+    name : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+    format : Content_format.t;
+    language : string option;
+    entity_types : string list option;
+    is_draft : bool option;
+    generated_from : Yield_create_command_generated_from.t option;
+    generation_prompt : string option;
+    originated_from : Resource_origin.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      field_roles = maybe reader (list string) "_roles";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      job_id = maybe reader string "jobId";
+      name = required reader string "name";
+      storage_uri = required reader string "storageUri";
+      content_checksum = required reader string "contentChecksum";
+      byte_size = required reader int "byteSize";
+      format = required reader (tabled Content_format.of_json) "format";
+      language = maybe reader string "language";
+      entity_types = maybe reader (list string) "entityTypes";
+      is_draft = maybe reader bool "isDraft";
+      generated_from =
+        maybe reader
+          (record Yield_create_command_generated_from.project)
+          "generatedFrom";
+      generation_prompt = maybe reader string "generationPrompt";
+      originated_from =
+        maybe reader (record Resource_origin.project) "originatedFrom";
+    }
+
+  let of_model (model : [ `YieldCreateCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("_roles", Option.map (json_list json_string) value.field_roles);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("jobId", Option.map json_string value.job_id);
+        ("name", Some (json_string value.name));
+        ("storageUri", Some (json_string value.storage_uri));
+        ("contentChecksum", Some (json_string value.content_checksum));
+        ("byteSize", Some (json_int value.byte_size));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
+        ("language", Option.map json_string value.language);
+        ("entityTypes", Option.map (json_list json_string) value.entity_types);
+        ("isDraft", Option.map json_bool value.is_draft);
+        ( "generatedFrom",
+          Option.map Yield_create_command_generated_from.to_json
+            value.generated_from );
+        ("generationPrompt", Option.map json_string value.generation_prompt);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
+      ]
+
+  let to_model value =
+    Models.decode Models.yield_create_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Yield_clone_persist_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    name : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+    format : Content_format.t;
+    language : string option;
+    entity_types : string list option;
+    parent_resource_id : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      name = required reader string "name";
+      storage_uri = required reader string "storageUri";
+      content_checksum = required reader string "contentChecksum";
+      byte_size = required reader int "byteSize";
+      format = required reader (tabled Content_format.of_json) "format";
+      language = maybe reader string "language";
+      entity_types = maybe reader (list string) "entityTypes";
+      parent_resource_id = required reader string "parentResourceId";
+    }
+
+  let of_model (model : [ `YieldClonePersistCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("name", Some (json_string value.name));
+        ("storageUri", Some (json_string value.storage_uri));
+        ("contentChecksum", Some (json_string value.content_checksum));
+        ("byteSize", Some (json_int value.byte_size));
+        ("format", Some ((json_tabled Content_format.to_json) value.format));
+        ("language", Option.map json_string value.language);
+        ("entityTypes", Option.map (json_list json_string) value.entity_types);
+        ("parentResourceId", Some (json_string value.parent_resource_id));
+      ]
+
+  let to_model value =
+    Models.decode Models.yield_clone_persist_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Yield_update_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    resource_id : string;
+    storage_uri : string;
+    content_checksum : string;
+    byte_size : int;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      resource_id = required reader string "resourceId";
+      storage_uri = required reader string "storageUri";
+      content_checksum = required reader string "contentChecksum";
+      byte_size = required reader int "byteSize";
+    }
+
+  let of_model (model : [ `YieldUpdateCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("resourceId", Some (json_string value.resource_id));
+        ("storageUri", Some (json_string value.storage_uri));
+        ("contentChecksum", Some (json_string value.content_checksum));
+        ("byteSize", Some (json_int value.byte_size));
+      ]
+
+  let to_model value =
+    Models.decode Models.yield_update_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -17675,6 +17760,7 @@ module Mark_job_complete_command = struct
 
   type t = {
     field_user_id : string option;
+    instrument : Instrument.t list option;
     resource_id : string;
     job_id : string;
     job_type : Job_type.t;
@@ -17687,6 +17773,7 @@ module Mark_job_complete_command = struct
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
       resource_id = required reader string "resourceId";
       job_id = required reader string "jobId";
       job_type = required reader (enum Job_type.of_string) "jobType";
@@ -17703,6 +17790,8 @@ module Mark_job_complete_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
         ("resourceId", Some (json_string value.resource_id));
         ("jobId", Some (json_string value.job_id));
         ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
@@ -17729,6 +17818,7 @@ module Yield_job_complete_command = struct
 
   type t = {
     field_user_id : string option;
+    instrument : Instrument.t list option;
     resource_id : string;
     job_id : string;
     job_type : Job_type.t;
@@ -17742,6 +17832,7 @@ module Yield_job_complete_command = struct
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
       resource_id = required reader string "resourceId";
       job_id = required reader string "jobId";
       job_type = required reader (enum Job_type.of_string) "jobType";
@@ -17759,6 +17850,8 @@ module Yield_job_complete_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
         ("resourceId", Some (json_string value.resource_id));
         ("jobId", Some (json_string value.job_id));
         ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
@@ -17797,32 +17890,6 @@ module Tag_schemas_projection = struct
 
   let to_model value =
     Models.decode Models.tag_schemas_projection
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Archivist_events_response = struct
-  type t = { events : Stored_event_response.t list; last_sequence : int }
-
-  let project fields =
-    let reader = start fields in
-    {
-      events =
-        required reader (list (record Stored_event_response.project)) "events";
-      last_sequence = required reader int "lastSequence";
-    }
-
-  let of_model (model : [ `ArchivistEventsResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("events", Some ((json_list Stored_event_response.to_json) value.events));
-        ("lastSequence", Some (json_int value.last_sequence));
-      ]
-
-  let to_model value =
-    Models.decode Models.archivist_events_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -18343,22 +18410,15 @@ module One_or_more_agents = struct
       [
         {
           kind = Object_kind;
-          required = [ "@type" ];
-          allowed = None;
+          required = [ "@type"; "@id" ];
+          allowed = Some [ "@type"; "@id"; "name" ];
           fixed = [ ("@type", [ Text_value "Person" ]) ];
           values = None;
         };
         {
           kind = Object_kind;
-          required = [ "@type"; "name" ];
-          allowed = None;
-          fixed = [ ("@type", [ Text_value "Organization" ]) ];
-          values = None;
-        };
-        {
-          kind = Object_kind;
-          required = [ "@type" ];
-          allowed = None;
+          required = [ "@type"; "@id" ];
+          allowed = Some [ "@type"; "@id"; "name" ];
           fixed = [ ("@type", [ Text_value "Software" ]) ];
           values = None;
         };
@@ -18433,54 +18493,6 @@ module Job_filter = struct
 
   let to_model value =
     Models.decode Models.job_filter (Yojson.Raw.to_string (to_json value))
-end
-
-module Resource_descriptor_representations = struct
-  type t = Representation of Representation.t | List of Representation.t list
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "mediaType" ];
-          allowed = None;
-          fixed =
-            [
-              ( "rel",
-                [
-                  Text_value "display";
-                  Text_value "source";
-                  Text_value "thumbnail";
-                  Text_value "preview";
-                  Text_value "optimized";
-                  Text_value "anchored-text";
-                  Text_value "other";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = List_kind;
-          required = [];
-          allowed = None;
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> Representation ((record Representation.project) value)
-    | 1 -> List ((list (record Representation.project)) value)
-    | _ -> assert false
-
-  let to_json = function
-    | Representation value -> Representation.to_json value
-    | List value -> (json_list Representation.to_json) value
 end
 
 module Inference_limits_result_response = struct
@@ -19984,6 +19996,28 @@ module Conformance_driver_line_emission_emission_state = struct
         Conformance_driver_line_emission_emission_state_failed.to_json value
 end
 
+module Add_representation_response = struct
+  type t = { representation : Representation.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      representation =
+        required reader (record Representation.project) "representation";
+    }
+
+  let of_model (model : [ `AddRepresentationResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("representation", Some (Representation.to_json value.representation)) ]
+
+  let to_model value =
+    Models.decode Models.add_representation_response
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Annotation_target = struct
   module Type_ = struct
     type t = SpecificResource
@@ -20340,6 +20374,28 @@ module Mark_requested_event = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Representation_added_payload = struct
+  type t = { representation : Representation.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      representation =
+        required reader (record Representation.project) "representation";
+    }
+
+  let of_model (model : [ `RepresentationAddedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("representation", Some (Representation.to_json value.representation)) ]
+
+  let to_model value =
+    Models.decode Models.representation_added_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Resource_cloned_payload = struct
   type t = {
     name : string;
@@ -20350,8 +20406,9 @@ module Resource_cloned_payload = struct
     parent_resource_id : string;
     entity_types : string list option;
     language : string option;
-    creator : Agent.t option;
-    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t;
+    creator : Agent.t;
+    was_attributed_to : One_or_more_agents.t;
   }
 
   let project fields =
@@ -20365,8 +20422,10 @@ module Resource_cloned_payload = struct
       parent_resource_id = required reader string "parentResourceId";
       entity_types = maybe reader (list string) "entityTypes";
       language = maybe reader string "language";
-      creator = maybe reader Agent.read "creator";
-      was_attributed_to = maybe reader One_or_more_agents.read "wasAttributedTo";
+      generator = required reader Agent.read "generator";
+      creator = required reader Agent.read "creator";
+      was_attributed_to =
+        required reader One_or_more_agents.read "wasAttributedTo";
     }
 
   let of_model (model : [ `ResourceClonedPayload ] Models.t) =
@@ -20383,9 +20442,10 @@ module Resource_cloned_payload = struct
         ("parentResourceId", Some (json_string value.parent_resource_id));
         ("entityTypes", Option.map (json_list json_string) value.entity_types);
         ("language", Option.map json_string value.language);
-        ("creator", Option.map Agent.to_json value.creator);
+        ("generator", Some (Agent.to_json value.generator));
+        ("creator", Some (Agent.to_json value.creator));
         ( "wasAttributedTo",
-          Option.map One_or_more_agents.to_json value.was_attributed_to );
+          Some (One_or_more_agents.to_json value.was_attributed_to) );
       ]
 
   let to_model value =
@@ -20407,9 +20467,9 @@ module Resource_created_payload = struct
     generated_from : Resource_created_payload_generated_from.t option;
     generation_prompt : string option;
     originated_from : Resource_origin.t option;
-    generator : One_or_more_agents.t option;
-    creator : Agent.t option;
-    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t;
+    creator : Agent.t;
+    was_attributed_to : One_or_more_agents.t;
   }
 
   let project fields =
@@ -20431,9 +20491,10 @@ module Resource_created_payload = struct
       generation_prompt = maybe reader string "generationPrompt";
       originated_from =
         maybe reader (record Resource_origin.project) "originatedFrom";
-      generator = maybe reader One_or_more_agents.read "generator";
-      creator = maybe reader Agent.read "creator";
-      was_attributed_to = maybe reader One_or_more_agents.read "wasAttributedTo";
+      generator = required reader Agent.read "generator";
+      creator = required reader Agent.read "creator";
+      was_attributed_to =
+        required reader One_or_more_agents.read "wasAttributedTo";
     }
 
   let of_model (model : [ `ResourceCreatedPayload ] Models.t) =
@@ -20457,268 +20518,15 @@ module Resource_created_payload = struct
         ("generationPrompt", Option.map json_string value.generation_prompt);
         ( "originatedFrom",
           Option.map Resource_origin.to_json value.originated_from );
-        ("generator", Option.map One_or_more_agents.to_json value.generator);
-        ("creator", Option.map Agent.to_json value.creator);
+        ("generator", Some (Agent.to_json value.generator));
+        ("creator", Some (Agent.to_json value.creator));
         ( "wasAttributedTo",
-          Option.map One_or_more_agents.to_json value.was_attributed_to );
+          Some (One_or_more_agents.to_json value.was_attributed_to) );
       ]
 
   let to_model value =
     Models.decode Models.resource_created_payload
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Resource_descriptor = struct
-  type t = {
-    field_context : Resource_descriptor_context.t;
-    field_id : string;
-    field_type : One_or_more_strings.t option;
-    name : string;
-    description : string option;
-    identifier : Resource_descriptor_identifier.t option;
-    about : One_or_more_strings.t option;
-    same_as : string list option;
-    is_part_of : string list option;
-    has_part : string list option;
-    license : string option;
-    version : string option;
-    date_created : string option;
-    date_modified : string option;
-    was_derived_from : Resource_descriptor_was_derived_from.t option;
-    was_attributed_to : One_or_more_agents.t option;
-    generator : One_or_more_agents.t option;
-    conforms_to : One_or_more_uris.t option;
-    available_formats : string list option;
-    representations : Resource_descriptor_representations.t;
-    archived : bool option;
-    entity_types : string list option;
-    is_draft : bool option;
-    source_annotation_id : string option;
-    source_resource_id : string option;
-    originated_from : Resource_origin.t option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    let record =
-      {
-        field_context =
-          required reader Resource_descriptor_context.read "@context";
-        field_id = required reader string "@id";
-        field_type = maybe reader One_or_more_strings.read "@type";
-        name = required reader string "name";
-        description = maybe reader string "description";
-        identifier =
-          maybe reader Resource_descriptor_identifier.read "identifier";
-        about = maybe reader One_or_more_strings.read "about";
-        same_as = maybe reader (list string) "sameAs";
-        is_part_of = maybe reader (list string) "isPartOf";
-        has_part = maybe reader (list string) "hasPart";
-        license = maybe reader string "license";
-        version = maybe reader string "version";
-        date_created = maybe reader string "dateCreated";
-        date_modified = maybe reader string "dateModified";
-        was_derived_from =
-          maybe reader Resource_descriptor_was_derived_from.read
-            "wasDerivedFrom";
-        was_attributed_to =
-          maybe reader One_or_more_agents.read "wasAttributedTo";
-        generator = maybe reader One_or_more_agents.read "generator";
-        conforms_to = maybe reader One_or_more_uris.read "conformsTo";
-        available_formats = maybe reader (list string) "availableFormats";
-        representations =
-          required reader Resource_descriptor_representations.read
-            "representations";
-        archived = maybe reader bool "archived";
-        entity_types = maybe reader (list string) "entityTypes";
-        is_draft = maybe reader bool "isDraft";
-        source_annotation_id = maybe reader string "sourceAnnotationId";
-        source_resource_id = maybe reader string "sourceResourceId";
-        originated_from =
-          maybe reader (record Resource_origin.project) "originatedFrom";
-        extra = [];
-      }
-    in
-    { record with extra = rest reader }
-
-  let of_model (model : [ `ResourceDescriptor ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write_open
-      [
-        ( "@context",
-          Some (Resource_descriptor_context.to_json value.field_context) );
-        ("@id", Some (json_string value.field_id));
-        ("@type", Option.map One_or_more_strings.to_json value.field_type);
-        ("name", Some (json_string value.name));
-        ("description", Option.map json_string value.description);
-        ( "identifier",
-          Option.map Resource_descriptor_identifier.to_json value.identifier );
-        ("about", Option.map One_or_more_strings.to_json value.about);
-        ("sameAs", Option.map (json_list json_string) value.same_as);
-        ("isPartOf", Option.map (json_list json_string) value.is_part_of);
-        ("hasPart", Option.map (json_list json_string) value.has_part);
-        ("license", Option.map json_string value.license);
-        ("version", Option.map json_string value.version);
-        ("dateCreated", Option.map json_string value.date_created);
-        ("dateModified", Option.map json_string value.date_modified);
-        ( "wasDerivedFrom",
-          Option.map Resource_descriptor_was_derived_from.to_json
-            value.was_derived_from );
-        ( "wasAttributedTo",
-          Option.map One_or_more_agents.to_json value.was_attributed_to );
-        ("generator", Option.map One_or_more_agents.to_json value.generator);
-        ("conformsTo", Option.map One_or_more_uris.to_json value.conforms_to);
-        ( "availableFormats",
-          Option.map (json_list json_string) value.available_formats );
-        ( "representations",
-          Some
-            (Resource_descriptor_representations.to_json value.representations)
-        );
-        ("archived", Option.map json_bool value.archived);
-        ("entityTypes", Option.map (json_list json_string) value.entity_types);
-        ("isDraft", Option.map json_bool value.is_draft);
-        ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
-        ("sourceResourceId", Option.map json_string value.source_resource_id);
-        ( "originatedFrom",
-          Option.map Resource_origin.to_json value.originated_from );
-      ]
-      value.extra
-
-  let to_model value =
-    Models.decode Models.resource_descriptor
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Scored_resource = struct
-  type t = {
-    field_context : Resource_descriptor_context.t;
-    field_id : string;
-    field_type : One_or_more_strings.t option;
-    name : string;
-    description : string option;
-    identifier : Resource_descriptor_identifier.t option;
-    about : One_or_more_strings.t option;
-    same_as : string list option;
-    is_part_of : string list option;
-    has_part : string list option;
-    license : string option;
-    version : string option;
-    date_created : string option;
-    date_modified : string option;
-    was_derived_from : Resource_descriptor_was_derived_from.t option;
-    was_attributed_to : One_or_more_agents.t option;
-    generator : One_or_more_agents.t option;
-    conforms_to : One_or_more_uris.t option;
-    available_formats : string list option;
-    representations : Resource_descriptor_representations.t;
-    archived : bool option;
-    entity_types : string list option;
-    is_draft : bool option;
-    source_annotation_id : string option;
-    source_resource_id : string option;
-    originated_from : Resource_origin.t option;
-    score : float option;
-    match_reason : string option;
-    extra : (string * Yojson.Raw.t) list;
-  }
-
-  let project fields =
-    let reader = start fields in
-    let record =
-      {
-        field_context =
-          required reader Resource_descriptor_context.read "@context";
-        field_id = required reader string "@id";
-        field_type = maybe reader One_or_more_strings.read "@type";
-        name = required reader string "name";
-        description = maybe reader string "description";
-        identifier =
-          maybe reader Resource_descriptor_identifier.read "identifier";
-        about = maybe reader One_or_more_strings.read "about";
-        same_as = maybe reader (list string) "sameAs";
-        is_part_of = maybe reader (list string) "isPartOf";
-        has_part = maybe reader (list string) "hasPart";
-        license = maybe reader string "license";
-        version = maybe reader string "version";
-        date_created = maybe reader string "dateCreated";
-        date_modified = maybe reader string "dateModified";
-        was_derived_from =
-          maybe reader Resource_descriptor_was_derived_from.read
-            "wasDerivedFrom";
-        was_attributed_to =
-          maybe reader One_or_more_agents.read "wasAttributedTo";
-        generator = maybe reader One_or_more_agents.read "generator";
-        conforms_to = maybe reader One_or_more_uris.read "conformsTo";
-        available_formats = maybe reader (list string) "availableFormats";
-        representations =
-          required reader Resource_descriptor_representations.read
-            "representations";
-        archived = maybe reader bool "archived";
-        entity_types = maybe reader (list string) "entityTypes";
-        is_draft = maybe reader bool "isDraft";
-        source_annotation_id = maybe reader string "sourceAnnotationId";
-        source_resource_id = maybe reader string "sourceResourceId";
-        originated_from =
-          maybe reader (record Resource_origin.project) "originatedFrom";
-        score = maybe reader float "score";
-        match_reason = maybe reader string "matchReason";
-        extra = [];
-      }
-    in
-    { record with extra = rest reader }
-
-  let of_model (model : [ `ScoredResource ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write_open
-      [
-        ( "@context",
-          Some (Resource_descriptor_context.to_json value.field_context) );
-        ("@id", Some (json_string value.field_id));
-        ("@type", Option.map One_or_more_strings.to_json value.field_type);
-        ("name", Some (json_string value.name));
-        ("description", Option.map json_string value.description);
-        ( "identifier",
-          Option.map Resource_descriptor_identifier.to_json value.identifier );
-        ("about", Option.map One_or_more_strings.to_json value.about);
-        ("sameAs", Option.map (json_list json_string) value.same_as);
-        ("isPartOf", Option.map (json_list json_string) value.is_part_of);
-        ("hasPart", Option.map (json_list json_string) value.has_part);
-        ("license", Option.map json_string value.license);
-        ("version", Option.map json_string value.version);
-        ("dateCreated", Option.map json_string value.date_created);
-        ("dateModified", Option.map json_string value.date_modified);
-        ( "wasDerivedFrom",
-          Option.map Resource_descriptor_was_derived_from.to_json
-            value.was_derived_from );
-        ( "wasAttributedTo",
-          Option.map One_or_more_agents.to_json value.was_attributed_to );
-        ("generator", Option.map One_or_more_agents.to_json value.generator);
-        ("conformsTo", Option.map One_or_more_uris.to_json value.conforms_to);
-        ( "availableFormats",
-          Option.map (json_list json_string) value.available_formats );
-        ( "representations",
-          Some
-            (Resource_descriptor_representations.to_json value.representations)
-        );
-        ("archived", Option.map json_bool value.archived);
-        ("entityTypes", Option.map (json_list json_string) value.entity_types);
-        ("isDraft", Option.map json_bool value.is_draft);
-        ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
-        ("sourceResourceId", Option.map json_string value.source_resource_id);
-        ( "originatedFrom",
-          Option.map Resource_origin.to_json value.originated_from );
-        ("score", Option.map json_float value.score);
-        ("matchReason", Option.map json_string value.match_reason);
-      ]
-      value.extra
-
-  let to_model value =
-    Models.decode Models.scored_resource (Yojson.Raw.to_string (to_json value))
 end
 
 module Specific_resource = struct
@@ -20763,80 +20571,6 @@ module Specific_resource = struct
 
   let to_model value =
     Models.decode Models.specific_resource
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_create_command = struct
-  type t = {
-    field_user_id : string option;
-    field_roles : string list option;
-    job_id : string option;
-    name : string;
-    storage_uri : string;
-    content_checksum : string;
-    byte_size : int;
-    format : Content_format.t;
-    language : string option;
-    entity_types : string list option;
-    is_draft : bool option;
-    generated_from : Yield_create_command_generated_from.t option;
-    generation_prompt : string option;
-    originated_from : Resource_origin.t option;
-    generator : One_or_more_agents.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
-      job_id = maybe reader string "jobId";
-      name = required reader string "name";
-      storage_uri = required reader string "storageUri";
-      content_checksum = required reader string "contentChecksum";
-      byte_size = required reader int "byteSize";
-      format = required reader (tabled Content_format.of_json) "format";
-      language = maybe reader string "language";
-      entity_types = maybe reader (list string) "entityTypes";
-      is_draft = maybe reader bool "isDraft";
-      generated_from =
-        maybe reader
-          (record Yield_create_command_generated_from.project)
-          "generatedFrom";
-      generation_prompt = maybe reader string "generationPrompt";
-      originated_from =
-        maybe reader (record Resource_origin.project) "originatedFrom";
-      generator = maybe reader One_or_more_agents.read "generator";
-    }
-
-  let of_model (model : [ `YieldCreateCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
-        ("jobId", Option.map json_string value.job_id);
-        ("name", Some (json_string value.name));
-        ("storageUri", Some (json_string value.storage_uri));
-        ("contentChecksum", Some (json_string value.content_checksum));
-        ("byteSize", Some (json_int value.byte_size));
-        ("format", Some ((json_tabled Content_format.to_json) value.format));
-        ("language", Option.map json_string value.language);
-        ("entityTypes", Option.map (json_list json_string) value.entity_types);
-        ("isDraft", Option.map json_bool value.is_draft);
-        ( "generatedFrom",
-          Option.map Yield_create_command_generated_from.to_json
-            value.generated_from );
-        ("generationPrompt", Option.map json_string value.generation_prompt);
-        ( "originatedFrom",
-          Option.map Resource_origin.to_json value.originated_from );
-        ("generator", Option.map One_or_more_agents.to_json value.generator);
-      ]
-
-  let to_model value =
-    Models.decode Models.yield_create_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -21073,6 +20807,32 @@ module Anchored_text_write = struct
 
   let to_model value =
     Models.decode Models.anchored_text_write
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Archivist_events_response = struct
+  type t = { events : Stored_event_response.t list; last_sequence : int }
+
+  let project fields =
+    let reader = start fields in
+    {
+      events =
+        required reader (list (record Stored_event_response.project)) "events";
+      last_sequence = required reader int "lastSequence";
+    }
+
+  let of_model (model : [ `ArchivistEventsResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("events", Some ((json_list Stored_event_response.to_json) value.events));
+        ("lastSequence", Some (json_int value.last_sequence));
+      ]
+
+  let to_model value =
+    Models.decode Models.archivist_events_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -21545,6 +21305,54 @@ module Worker_engine_health = struct
   let to_model value =
     Models.decode Models.worker_engine_health
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Resource_descriptor_representations = struct
+  type t = Representation of Representation.t | List of Representation.t list
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "mediaType" ];
+          allowed = None;
+          fixed =
+            [
+              ( "rel",
+                [
+                  Text_value "display";
+                  Text_value "source";
+                  Text_value "thumbnail";
+                  Text_value "preview";
+                  Text_value "optimized";
+                  Text_value "anchored-text";
+                  Text_value "other";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = List_kind;
+          required = [];
+          allowed = None;
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> Representation ((record Representation.project) value)
+    | 1 -> List ((list (record Representation.project)) value)
+    | _ -> assert false
+
+  let to_json = function
+    | Representation value -> Representation.to_json value
+    | List value -> (json_list Representation.to_json) value
 end
 
 module Job_stored_progress = struct
@@ -22607,37 +22415,6 @@ module Browse_events_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Clone_resource_with_token_response = struct
-  type t = {
-    token : string;
-    expires_at : string;
-    resource : Resource_descriptor.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      token = required reader string "token";
-      expires_at = required reader string "expiresAt";
-      resource = required reader (record Resource_descriptor.project) "resource";
-    }
-
-  let of_model (model : [ `CloneResourceWithTokenResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("token", Some (json_string value.token));
-        ("expiresAt", Some (json_string value.expires_at));
-        ("resource", Some (Resource_descriptor.to_json value.resource));
-      ]
-
-  let to_model value =
-    Models.decode Models.clone_resource_with_token_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Gather_referenced_by_result = struct
   type t = { response : Get_referenced_by_response.t }
 
@@ -22660,143 +22437,267 @@ module Gather_referenced_by_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Get_resource_by_token_response = struct
-  type t = { source_resource : Resource_descriptor.t; expires_at : string }
-
-  let project fields =
-    let reader = start fields in
-    {
-      source_resource =
-        required reader (record Resource_descriptor.project) "sourceResource";
-      expires_at = required reader string "expiresAt";
-    }
-
-  let of_model (model : [ `GetResourceByTokenResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "sourceResource",
-          Some (Resource_descriptor.to_json value.source_resource) );
-        ("expiresAt", Some (json_string value.expires_at));
-      ]
-
-  let to_model value =
-    Models.decode Models.get_resource_by_token_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module List_resources_response = struct
+module Resource_descriptor = struct
   type t = {
-    resources : Resource_descriptor.t list;
-    total : int;
-    offset : int;
-    limit : int;
+    field_context : Resource_descriptor_context.t;
+    field_id : string;
+    field_type : One_or_more_strings.t option;
+    name : string;
+    description : string option;
+    identifier : Resource_descriptor_identifier.t option;
+    about : One_or_more_strings.t option;
+    same_as : string list option;
+    is_part_of : string list option;
+    has_part : string list option;
+    license : string option;
+    version : string option;
+    date_created : string option;
+    date_modified : string option;
+    was_derived_from : Resource_descriptor_was_derived_from.t option;
+    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t option;
+    instrument : Instrument.t list option;
+    conforms_to : One_or_more_uris.t option;
+    available_formats : string list option;
+    representations : Resource_descriptor_representations.t;
+    archived : bool option;
+    entity_types : string list option;
+    is_draft : bool option;
+    source_annotation_id : string option;
+    source_resource_id : string option;
+    originated_from : Resource_origin.t option;
+    extra : (string * Yojson.Raw.t) list;
   }
 
   let project fields =
     let reader = start fields in
-    {
-      resources =
-        required reader (list (record Resource_descriptor.project)) "resources";
-      total = required reader int "total";
-      offset = required reader int "offset";
-      limit = required reader int "limit";
-    }
+    let record =
+      {
+        field_context =
+          required reader Resource_descriptor_context.read "@context";
+        field_id = required reader string "@id";
+        field_type = maybe reader One_or_more_strings.read "@type";
+        name = required reader string "name";
+        description = maybe reader string "description";
+        identifier =
+          maybe reader Resource_descriptor_identifier.read "identifier";
+        about = maybe reader One_or_more_strings.read "about";
+        same_as = maybe reader (list string) "sameAs";
+        is_part_of = maybe reader (list string) "isPartOf";
+        has_part = maybe reader (list string) "hasPart";
+        license = maybe reader string "license";
+        version = maybe reader string "version";
+        date_created = maybe reader string "dateCreated";
+        date_modified = maybe reader string "dateModified";
+        was_derived_from =
+          maybe reader Resource_descriptor_was_derived_from.read
+            "wasDerivedFrom";
+        was_attributed_to =
+          maybe reader One_or_more_agents.read "wasAttributedTo";
+        generator = maybe reader Agent.read "generator";
+        instrument =
+          maybe reader (list (record Instrument.project)) "instrument";
+        conforms_to = maybe reader One_or_more_uris.read "conformsTo";
+        available_formats = maybe reader (list string) "availableFormats";
+        representations =
+          required reader Resource_descriptor_representations.read
+            "representations";
+        archived = maybe reader bool "archived";
+        entity_types = maybe reader (list string) "entityTypes";
+        is_draft = maybe reader bool "isDraft";
+        source_annotation_id = maybe reader string "sourceAnnotationId";
+        source_resource_id = maybe reader string "sourceResourceId";
+        originated_from =
+          maybe reader (record Resource_origin.project) "originatedFrom";
+        extra = [];
+      }
+    in
+    { record with extra = rest reader }
 
-  let of_model (model : [ `ListResourcesResponse ] Models.t) =
+  let of_model (model : [ `ResourceDescriptor ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write
+    write_open
       [
-        ( "resources",
-          Some ((json_list Resource_descriptor.to_json) value.resources) );
-        ("total", Some (json_int value.total));
-        ("offset", Some (json_int value.offset));
-        ("limit", Some (json_int value.limit));
+        ( "@context",
+          Some (Resource_descriptor_context.to_json value.field_context) );
+        ("@id", Some (json_string value.field_id));
+        ("@type", Option.map One_or_more_strings.to_json value.field_type);
+        ("name", Some (json_string value.name));
+        ("description", Option.map json_string value.description);
+        ( "identifier",
+          Option.map Resource_descriptor_identifier.to_json value.identifier );
+        ("about", Option.map One_or_more_strings.to_json value.about);
+        ("sameAs", Option.map (json_list json_string) value.same_as);
+        ("isPartOf", Option.map (json_list json_string) value.is_part_of);
+        ("hasPart", Option.map (json_list json_string) value.has_part);
+        ("license", Option.map json_string value.license);
+        ("version", Option.map json_string value.version);
+        ("dateCreated", Option.map json_string value.date_created);
+        ("dateModified", Option.map json_string value.date_modified);
+        ( "wasDerivedFrom",
+          Option.map Resource_descriptor_was_derived_from.to_json
+            value.was_derived_from );
+        ( "wasAttributedTo",
+          Option.map One_or_more_agents.to_json value.was_attributed_to );
+        ("generator", Option.map Agent.to_json value.generator);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("conformsTo", Option.map One_or_more_uris.to_json value.conforms_to);
+        ( "availableFormats",
+          Option.map (json_list json_string) value.available_formats );
+        ( "representations",
+          Some
+            (Resource_descriptor_representations.to_json value.representations)
+        );
+        ("archived", Option.map json_bool value.archived);
+        ("entityTypes", Option.map (json_list json_string) value.entity_types);
+        ("isDraft", Option.map json_bool value.is_draft);
+        ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
+        ("sourceResourceId", Option.map json_string value.source_resource_id);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
       ]
+      value.extra
 
   let to_model value =
-    Models.decode Models.list_resources_response
+    Models.decode Models.resource_descriptor
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Match_search_result = struct
-  type t = { reference_id : string; response : Scored_resource.t list }
-
-  let project fields =
-    let reader = start fields in
-    {
-      reference_id = required reader string "referenceId";
-      response =
-        required reader (list (record Scored_resource.project)) "response";
-    }
-
-  let of_model (model : [ `MatchSearchResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("referenceId", Some (json_string value.reference_id));
-        ("response", Some ((json_list Scored_resource.to_json) value.response));
-      ]
-
-  let to_model value =
-    Models.decode Models.match_search_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Match_resources_response = struct
-  module Match_kind = struct
-    type t = Lexical | Semantic
-
-    let to_string = function Lexical -> "lexical" | Semantic -> "semantic"
-
-    let of_string = function
-      | "lexical" -> Some Lexical
-      | "semantic" -> Some Semantic
-      | _ -> None
-  end
-
+module Scored_resource = struct
   type t = {
-    resources : Resource_descriptor.t list;
-    total : int;
-    offset : int;
-    limit : int;
-    match_kind : Match_kind.t;
+    field_context : Resource_descriptor_context.t;
+    field_id : string;
+    field_type : One_or_more_strings.t option;
+    name : string;
+    description : string option;
+    identifier : Resource_descriptor_identifier.t option;
+    about : One_or_more_strings.t option;
+    same_as : string list option;
+    is_part_of : string list option;
+    has_part : string list option;
+    license : string option;
+    version : string option;
+    date_created : string option;
+    date_modified : string option;
+    was_derived_from : Resource_descriptor_was_derived_from.t option;
+    was_attributed_to : One_or_more_agents.t option;
+    generator : Agent.t option;
+    instrument : Instrument.t list option;
+    conforms_to : One_or_more_uris.t option;
+    available_formats : string list option;
+    representations : Resource_descriptor_representations.t;
+    archived : bool option;
+    entity_types : string list option;
+    is_draft : bool option;
+    source_annotation_id : string option;
+    source_resource_id : string option;
+    originated_from : Resource_origin.t option;
+    score : float option;
+    match_reason : string option;
+    extra : (string * Yojson.Raw.t) list;
   }
 
   let project fields =
     let reader = start fields in
-    {
-      resources =
-        required reader (list (record Resource_descriptor.project)) "resources";
-      total = required reader int "total";
-      offset = required reader int "offset";
-      limit = required reader int "limit";
-      match_kind = required reader (enum Match_kind.of_string) "matchKind";
-    }
+    let record =
+      {
+        field_context =
+          required reader Resource_descriptor_context.read "@context";
+        field_id = required reader string "@id";
+        field_type = maybe reader One_or_more_strings.read "@type";
+        name = required reader string "name";
+        description = maybe reader string "description";
+        identifier =
+          maybe reader Resource_descriptor_identifier.read "identifier";
+        about = maybe reader One_or_more_strings.read "about";
+        same_as = maybe reader (list string) "sameAs";
+        is_part_of = maybe reader (list string) "isPartOf";
+        has_part = maybe reader (list string) "hasPart";
+        license = maybe reader string "license";
+        version = maybe reader string "version";
+        date_created = maybe reader string "dateCreated";
+        date_modified = maybe reader string "dateModified";
+        was_derived_from =
+          maybe reader Resource_descriptor_was_derived_from.read
+            "wasDerivedFrom";
+        was_attributed_to =
+          maybe reader One_or_more_agents.read "wasAttributedTo";
+        generator = maybe reader Agent.read "generator";
+        instrument =
+          maybe reader (list (record Instrument.project)) "instrument";
+        conforms_to = maybe reader One_or_more_uris.read "conformsTo";
+        available_formats = maybe reader (list string) "availableFormats";
+        representations =
+          required reader Resource_descriptor_representations.read
+            "representations";
+        archived = maybe reader bool "archived";
+        entity_types = maybe reader (list string) "entityTypes";
+        is_draft = maybe reader bool "isDraft";
+        source_annotation_id = maybe reader string "sourceAnnotationId";
+        source_resource_id = maybe reader string "sourceResourceId";
+        originated_from =
+          maybe reader (record Resource_origin.project) "originatedFrom";
+        score = maybe reader float "score";
+        match_reason = maybe reader string "matchReason";
+        extra = [];
+      }
+    in
+    { record with extra = rest reader }
 
-  let of_model (model : [ `MatchResourcesResponse ] Models.t) =
+  let of_model (model : [ `ScoredResource ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write
+    write_open
       [
-        ( "resources",
-          Some ((json_list Resource_descriptor.to_json) value.resources) );
-        ("total", Some (json_int value.total));
-        ("offset", Some (json_int value.offset));
-        ("limit", Some (json_int value.limit));
-        ("matchKind", Some ((json_enum Match_kind.to_string) value.match_kind));
+        ( "@context",
+          Some (Resource_descriptor_context.to_json value.field_context) );
+        ("@id", Some (json_string value.field_id));
+        ("@type", Option.map One_or_more_strings.to_json value.field_type);
+        ("name", Some (json_string value.name));
+        ("description", Option.map json_string value.description);
+        ( "identifier",
+          Option.map Resource_descriptor_identifier.to_json value.identifier );
+        ("about", Option.map One_or_more_strings.to_json value.about);
+        ("sameAs", Option.map (json_list json_string) value.same_as);
+        ("isPartOf", Option.map (json_list json_string) value.is_part_of);
+        ("hasPart", Option.map (json_list json_string) value.has_part);
+        ("license", Option.map json_string value.license);
+        ("version", Option.map json_string value.version);
+        ("dateCreated", Option.map json_string value.date_created);
+        ("dateModified", Option.map json_string value.date_modified);
+        ( "wasDerivedFrom",
+          Option.map Resource_descriptor_was_derived_from.to_json
+            value.was_derived_from );
+        ( "wasAttributedTo",
+          Option.map One_or_more_agents.to_json value.was_attributed_to );
+        ("generator", Option.map Agent.to_json value.generator);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("conformsTo", Option.map One_or_more_uris.to_json value.conforms_to);
+        ( "availableFormats",
+          Option.map (json_list json_string) value.available_formats );
+        ( "representations",
+          Some
+            (Resource_descriptor_representations.to_json value.representations)
+        );
+        ("archived", Option.map json_bool value.archived);
+        ("entityTypes", Option.map (json_list json_string) value.entity_types);
+        ("isDraft", Option.map json_bool value.is_draft);
+        ("sourceAnnotationId", Option.map json_string value.source_annotation_id);
+        ("sourceResourceId", Option.map json_string value.source_resource_id);
+        ( "originatedFrom",
+          Option.map Resource_origin.to_json value.originated_from );
+        ("score", Option.map json_float value.score);
+        ("matchReason", Option.map json_string value.match_reason);
       ]
+      value.extra
 
   let to_model value =
-    Models.decode Models.match_resources_response
-      (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.scored_resource (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_running = struct
@@ -23422,67 +23323,6 @@ module Browse_engines_result_response = struct
     write [ ("engines", Some ((json_list Engine_entry.to_json) value.engines)) ]
 end
 
-module Browse_resource_result_response = struct
-  type t = { resource : Resource_descriptor.t; last_sequence : int }
-
-  let project fields =
-    let reader = start fields in
-    {
-      resource = required reader (record Resource_descriptor.project) "resource";
-      last_sequence = required reader int "lastSequence";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ("resource", Some (Resource_descriptor.to_json value.resource));
-        ("lastSequence", Some (json_int value.last_sequence));
-      ]
-end
-
-module Gathered_context_focus_resource = struct
-  module Kind = struct
-    type t = Resource
-
-    let to_string = function Resource -> "resource"
-    let of_string = function "resource" -> Some Resource | _ -> None
-  end
-
-  type t = {
-    kind : Kind.t;
-    resource : Resource_descriptor.t;
-    summary : string option;
-    suggested_references : string list option;
-    content : Gathered_context_focus_resource_content.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      kind = required reader (enum Kind.of_string) "kind";
-      resource = required reader (record Resource_descriptor.project) "resource";
-      summary = maybe reader string "summary";
-      suggested_references = maybe reader (list string) "suggestedReferences";
-      content =
-        maybe reader
-          (record Gathered_context_focus_resource_content.project)
-          "content";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ("kind", Some ((json_enum Kind.to_string) value.kind));
-        ("resource", Some (Resource_descriptor.to_json value.resource));
-        ("summary", Option.map json_string value.summary);
-        ( "suggestedReferences",
-          Option.map (json_list json_string) value.suggested_references );
-        ( "content",
-          Option.map Gathered_context_focus_resource_content.to_json
-            value.content );
-      ]
-end
-
 module
   Client_option_defaults_defaults_item_schema_reference_type_arguments_value =
 struct
@@ -23793,74 +23633,173 @@ module Browse_engines_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_resource_result = struct
-  type t = { response : Browse_resource_result_response.t }
+module Clone_resource_with_token_response = struct
+  type t = {
+    token : string;
+    expires_at : string;
+    resource : Resource_descriptor.t;
+  }
 
   let project fields =
     let reader = start fields in
     {
-      response =
-        required reader
-          (record Browse_resource_result_response.project)
-          "response";
+      token = required reader string "token";
+      expires_at = required reader string "expiresAt";
+      resource = required reader (record Resource_descriptor.project) "resource";
     }
 
-  let of_model (model : [ `BrowseResourceResult ] Models.t) =
+  let of_model (model : [ `CloneResourceWithTokenResponse ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ( "response",
-          Some (Browse_resource_result_response.to_json value.response) );
+        ("token", Some (json_string value.token));
+        ("expiresAt", Some (json_string value.expires_at));
+        ("resource", Some (Resource_descriptor.to_json value.resource));
       ]
 
   let to_model value =
-    Models.decode Models.browse_resource_result
+    Models.decode Models.clone_resource_with_token_response
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_resources_result = struct
-  type t = { response : List_resources_response.t }
+module Get_resource_by_token_response = struct
+  type t = { source_resource : Resource_descriptor.t; expires_at : string }
 
   let project fields =
     let reader = start fields in
     {
-      response =
-        required reader (record List_resources_response.project) "response";
+      source_resource =
+        required reader (record Resource_descriptor.project) "sourceResource";
+      expires_at = required reader string "expiresAt";
     }
 
-  let of_model (model : [ `BrowseResourcesResult ] Models.t) =
+  let of_model (model : [ `GetResourceByTokenResponse ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
-      [ ("response", Some (List_resources_response.to_json value.response)) ]
+      [
+        ( "sourceResource",
+          Some (Resource_descriptor.to_json value.source_resource) );
+        ("expiresAt", Some (json_string value.expires_at));
+      ]
 
   let to_model value =
-    Models.decode Models.browse_resources_result
+    Models.decode Models.get_resource_by_token_response
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Match_resources_result = struct
-  type t = { response : Match_resources_response.t }
+module List_resources_response = struct
+  type t = {
+    resources : Resource_descriptor.t list;
+    total : int;
+    offset : int;
+    limit : int;
+  }
 
   let project fields =
     let reader = start fields in
     {
-      response =
-        required reader (record Match_resources_response.project) "response";
+      resources =
+        required reader (list (record Resource_descriptor.project)) "resources";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
     }
 
-  let of_model (model : [ `MatchResourcesResult ] Models.t) =
+  let of_model (model : [ `ListResourcesResponse ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
-      [ ("response", Some (Match_resources_response.to_json value.response)) ]
+      [
+        ( "resources",
+          Some ((json_list Resource_descriptor.to_json) value.resources) );
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
+      ]
 
   let to_model value =
-    Models.decode Models.match_resources_result
+    Models.decode Models.list_resources_response
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Match_search_result = struct
+  type t = { reference_id : string; response : Scored_resource.t list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      reference_id = required reader string "referenceId";
+      response =
+        required reader (list (record Scored_resource.project)) "response";
+    }
+
+  let of_model (model : [ `MatchSearchResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("referenceId", Some (json_string value.reference_id));
+        ("response", Some ((json_list Scored_resource.to_json) value.response));
+      ]
+
+  let to_model value =
+    Models.decode Models.match_search_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Match_resources_response = struct
+  module Match_kind = struct
+    type t = Lexical | Semantic
+
+    let to_string = function Lexical -> "lexical" | Semantic -> "semantic"
+
+    let of_string = function
+      | "lexical" -> Some Lexical
+      | "semantic" -> Some Semantic
+      | _ -> None
+  end
+
+  type t = {
+    resources : Resource_descriptor.t list;
+    total : int;
+    offset : int;
+    limit : int;
+    match_kind : Match_kind.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resources =
+        required reader (list (record Resource_descriptor.project)) "resources";
+      total = required reader int "total";
+      offset = required reader int "offset";
+      limit = required reader int "limit";
+      match_kind = required reader (enum Match_kind.of_string) "matchKind";
+    }
+
+  let of_model (model : [ `MatchResourcesResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "resources",
+          Some ((json_list Resource_descriptor.to_json) value.resources) );
+        ("total", Some (json_int value.total));
+        ("offset", Some (json_int value.offset));
+        ("limit", Some (json_int value.limit));
+        ("matchKind", Some ((json_enum Match_kind.to_string) value.match_kind));
+      ]
+
+  let to_model value =
+    Models.decode Models.match_resources_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -24097,6 +24036,67 @@ module Annotation_bodies = struct
   let to_model value =
     Models.decode Models.annotation_bodies
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Browse_resource_result_response = struct
+  type t = { resource : Resource_descriptor.t; last_sequence : int }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource = required reader (record Resource_descriptor.project) "resource";
+      last_sequence = required reader int "lastSequence";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("resource", Some (Resource_descriptor.to_json value.resource));
+        ("lastSequence", Some (json_int value.last_sequence));
+      ]
+end
+
+module Gathered_context_focus_resource = struct
+  module Kind = struct
+    type t = Resource
+
+    let to_string = function Resource -> "resource"
+    let of_string = function "resource" -> Some Resource | _ -> None
+  end
+
+  type t = {
+    kind : Kind.t;
+    resource : Resource_descriptor.t;
+    summary : string option;
+    suggested_references : string list option;
+    content : Gathered_context_focus_resource_content.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      kind = required reader (enum Kind.of_string) "kind";
+      resource = required reader (record Resource_descriptor.project) "resource";
+      summary = maybe reader string "summary";
+      suggested_references = maybe reader (list string) "suggestedReferences";
+      content =
+        maybe reader
+          (record Gathered_context_focus_resource_content.project)
+          "content";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("kind", Some ((json_enum Kind.to_string) value.kind));
+        ("resource", Some (Resource_descriptor.to_json value.resource));
+        ("summary", Option.map json_string value.summary);
+        ( "suggestedReferences",
+          Option.map (json_list json_string) value.suggested_references );
+        ( "content",
+          Option.map Gathered_context_focus_resource_content.to_json
+            value.content );
+      ]
 end
 
 module Job = struct
@@ -24336,8 +24336,9 @@ module Annotation = struct
     creator : Agent.t option;
     created : string;
     modified : string option;
-    generator : One_or_more_agents.t option;
+    generator : Agent.t option;
     was_attributed_to : One_or_more_agents.t option;
+    instrument : Instrument.t list option;
   }
 
   let project fields =
@@ -24353,8 +24354,9 @@ module Annotation = struct
       creator = maybe reader Agent.read "creator";
       created = required reader string "created";
       modified = maybe reader string "modified";
-      generator = maybe reader One_or_more_agents.read "generator";
+      generator = maybe reader Agent.read "generator";
       was_attributed_to = maybe reader One_or_more_agents.read "wasAttributedTo";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
     }
 
   let of_model (model : [ `Annotation ] Models.t) =
@@ -24374,9 +24376,11 @@ module Annotation = struct
         ("creator", Option.map Agent.to_json value.creator);
         ("created", Some (json_string value.created));
         ("modified", Option.map json_string value.modified);
-        ("generator", Option.map One_or_more_agents.to_json value.generator);
+        ("generator", Option.map Agent.to_json value.generator);
         ( "wasAttributedTo",
           Option.map One_or_more_agents.to_json value.was_attributed_to );
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
       ]
 
   let to_model value =
@@ -24386,6 +24390,7 @@ end
 module Bind_update_body_command = struct
   type t = {
     field_user_id : string option;
+    instrument : Instrument.t list option;
     annotation_id : string;
     resource_id : string;
     operations : Bind_body_operation.t list;
@@ -24395,6 +24400,7 @@ module Bind_update_body_command = struct
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
       annotation_id = required reader string "annotationId";
       resource_id = required reader string "resourceId";
       operations =
@@ -24408,6 +24414,8 @@ module Bind_update_body_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
         ("annotationId", Some (json_string value.annotation_id));
         ("resourceId", Some (json_string value.resource_id));
         ( "operations",
@@ -24416,6 +24424,55 @@ module Bind_update_body_command = struct
 
   let to_model value =
     Models.decode Models.bind_update_body_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Browse_resource_result = struct
+  type t = { response : Browse_resource_result_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader
+          (record Browse_resource_result_response.project)
+          "response";
+    }
+
+  let of_model (model : [ `BrowseResourceResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "response",
+          Some (Browse_resource_result_response.to_json value.response) );
+      ]
+
+  let to_model value =
+    Models.decode Models.browse_resource_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Browse_resources_result = struct
+  type t = { response : List_resources_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record List_resources_response.project) "response";
+    }
+
+  let of_model (model : [ `BrowseResourcesResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("response", Some (List_resources_response.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.browse_resources_result
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -24532,6 +24589,28 @@ module Mark_submit_event = struct
 
   let to_model value =
     Models.decode Models.mark_submit_event
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Match_resources_result = struct
+  type t = { response : Match_resources_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record Match_resources_response.project) "response";
+    }
+
+  let of_model (model : [ `MatchResourcesResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("response", Some (Match_resources_response.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.match_resources_result
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -24806,6 +24885,7 @@ module Enriched_resource_event = struct
     type_ : string;
     timestamp : string;
     user_id : string;
+    instrument : Instrument.t list option;
     resource_id : string option;
     version : int;
     payload : (string * Yojson.Raw.t) list;
@@ -24820,6 +24900,7 @@ module Enriched_resource_event = struct
       type_ = required reader string "type";
       timestamp = required reader string "timestamp";
       user_id = required reader string "userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
       resource_id = maybe reader string "resourceId";
       version = required reader int "version";
       payload = required reader (map raw) "payload";
@@ -24837,6 +24918,8 @@ module Enriched_resource_event = struct
         ("type", Some (json_string value.type_));
         ("timestamp", Some (json_string value.timestamp));
         ("userId", Some (json_string value.user_id));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
         ("resourceId", Option.map json_string value.resource_id);
         ("version", Some (json_int value.version));
         ("payload", Some ((json_map json_raw) value.payload));
@@ -25017,6 +25100,7 @@ module Mark_commit_command = struct
   type t = {
     field_user_id : string option;
     field_roles : string list option;
+    instrument : Instrument.t list option;
     job_id : string option;
     resource_id : string;
     annotations : Annotation.t list;
@@ -25027,6 +25111,7 @@ module Mark_commit_command = struct
     {
       field_user_id = maybe reader string "_userId";
       field_roles = maybe reader (list string) "_roles";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
       job_id = maybe reader string "jobId";
       resource_id = required reader string "resourceId";
       annotations =
@@ -25041,6 +25126,8 @@ module Mark_commit_command = struct
       [
         ("_userId", Option.map json_string value.field_user_id);
         ("_roles", Option.map (json_list json_string) value.field_roles);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
         ("jobId", Option.map json_string value.job_id);
         ("resourceId", Some (json_string value.resource_id));
         ("annotations", Some ((json_list Annotation.to_json) value.annotations));
@@ -25052,7 +25139,11 @@ module Mark_commit_command = struct
 end
 
 module Mark_create_request = struct
-  type t = { resource_id : string; request : Create_annotation_request.t }
+  type t = {
+    resource_id : string;
+    request : Create_annotation_request.t;
+    instrument : Instrument.t list option;
+  }
 
   let project fields =
     let reader = start fields in
@@ -25060,6 +25151,7 @@ module Mark_create_request = struct
       resource_id = required reader string "resourceId";
       request =
         required reader (record Create_annotation_request.project) "request";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
     }
 
   let of_model (model : [ `MarkCreateRequest ] Models.t) =
@@ -25070,6 +25162,8 @@ module Mark_create_request = struct
       [
         ("resourceId", Some (json_string value.resource_id));
         ("request", Some (Create_annotation_request.to_json value.request));
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
       ]
 
   let to_model value =

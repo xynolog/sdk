@@ -82,7 +82,7 @@ internal static class ResourceUploadField
     internal const string SourceResourceId = "sourceResourceId";
     internal const string GenerationPrompt = "generationPrompt";
     internal const string OriginatedFrom = "originatedFrom";
-    internal const string Generator = "generator";
+    internal const string Instrument = "instrument";
     internal const string JobId = "jobId";
     internal const string IsDraft = "isDraft";
     internal const string CloneToken = "cloneToken";
@@ -95,6 +95,7 @@ internal static class RepresentationUploadField
     internal const string Rel = "rel";
     internal const string StorageUri = "storageUri";
     internal const string Language = "language";
+    internal const string Instrument = "instrument";
     internal const string File = "file";
 }
 

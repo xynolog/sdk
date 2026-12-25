@@ -17,12 +17,13 @@ data RepresentationUpload = RepresentationUpload
     representationUploadRel :: AddedRepresentationRole,
     representationUploadStorageUri :: Text,
     representationUploadLanguage :: Maybe Text,
+    representationUploadInstrument :: Maybe Text,
     representationUploadFile :: Binary
   }
   deriving (Eq, Show)
 
-instance FromJSON RepresentationUpload where parseJSON = checked "RepresentationUpload" $ withObject "RepresentationUpload" (\fields -> RepresentationUpload <$> (fields .: "format") <*> (fields .: "rel") <*> (fields .: "storageUri") <*> optional fields "language" <*> (fields .: "file"))
+instance FromJSON RepresentationUpload where parseJSON = checked "RepresentationUpload" $ withObject "RepresentationUpload" (\fields -> RepresentationUpload <$> (fields .: "format") <*> (fields .: "rel") <*> (fields .: "storageUri") <*> optional fields "language" <*> optional fields "instrument" <*> (fields .: "file"))
 
-instance ToJSON RepresentationUpload where toJSON value = Object (KM.fromList (concat [[("format", toJSON (representationUploadFormat value))], [("rel", toJSON (representationUploadRel value))], [("storageUri", toJSON (representationUploadStorageUri value))], optionalPair "language" (representationUploadLanguage value), [("file", toJSON (representationUploadFile value))]]))
+instance ToJSON RepresentationUpload where toJSON value = Object (KM.fromList (concat [[("format", toJSON (representationUploadFormat value))], [("rel", toJSON (representationUploadRel value))], [("storageUri", toJSON (representationUploadStorageUri value))], optionalPair "language" (representationUploadLanguage value), optionalPair "instrument" (representationUploadInstrument value), [("file", toJSON (representationUploadFile value))]]))
 
 instance Held RepresentationUpload where heldAs _ = Component "RepresentationUpload"

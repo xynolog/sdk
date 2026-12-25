@@ -198,6 +198,17 @@ when the client has a gateway. A namespace's methods are its trait's
 `use xynolog::prelude::*;`. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/blob/main/contract/flows/README.md).
 
+Each method of `frame`, `mark` and `bind` that records something takes an
+`instrument`, last, `None` for none: what it was done with, such as a model, a
+text extractor, an application or a pen. It is a list of `Instrument`s
+(`xynolog::types`), each with a `name`, and maybe a `provider`, a `version` and
+`settings`. An upload states one in its `PutBinaryRequest`, each further file
+its own in its `PutRepresentationRequest`, and a clone in its
+`CreateFromTokenOptions`. It is the caller's own word, which the knowledge base
+records beside who acted, and never checks. Who acted is never sent: the
+knowledge base names them, a person or software alike, from the account that
+made the call.
+
 ## Three ways to use it
 
 One client, `XynologClient`, serves all three. What differs is what its
@@ -279,12 +290,16 @@ whole worker is shown, compiled and run, in
 What a worker does with a job it holds is its own. One that marks a text
 asks a model what to mark, and the model quotes the text. `annotations` turns
 what it quoted into annotations, and the job commits them. Here `job` is a
-`mark` job the worker holds, `text` the text of its resource, `quoted` what a
-model quoted of it, and `generator` the agent the worker signed in as, with
-the engine it ran.
+`mark` job the worker holds, `text` the text of its resource, and `quoted`
+what a model quoted of it.
 
 ```rust
-job.start().await?;
+// What the work is done with: the model, and who provides it.
+let used = vec![Instrument {
+    provider: Some("ollama".to_owned()),
+    ..Instrument::new("gemma3:4b")
+}];
+job.start(Some(used.clone())).await?;
 let resource_id = job.resource_id().clone();
 
 // The words a model quoted are found in the text, or they are not in it:
@@ -300,28 +315,32 @@ for quote in quoted {
         &TextSpan::from(found),
         &resource_id,
         Motivation::Highlighting,
-        generator,
         None,
     )?);
 }
 
-// The job commits what was built, and says what became of the work.
+// The job commits what was built, and says what became of the work. Each
+// call says for itself what it was done with.
 let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
-job.commit(&resource_id, highlights).await?;
-job.complete(result.into()).await?;
+job.commit(&resource_id, highlights, Some(used.clone()))
+    .await?;
+job.complete(result.into(), Some(used)).await?;
 ```
 
 | Function | What it does |
 |---|---|
 | `reconcile(text, &quoted)` | Finds the words a model quoted in a text. `quoted` is a `QuotedText`: the `exact` words, and maybe the `prefix` and `suffix` the model says stand around them. The answer is `Some(ReconciledSpan)`, or `None`. A `ReconciledSpan` is the span the words are (`start`, `end`, `exact`, and the text's own `prefix` and `suffix`), as the variant of how it was found: `UniqueMatch`, `ContextRecovered`, `FirstOfMany` or `FuzzyMatch`, and only a fuzzy match states the `match_quality` of the search that found it. `TextSpan::from` it is the span alone. Words the text does not have character for character are looked for without regard to white space and the forms of quotation marks and dashes, then without regard to letter case, then within a twentieth of their length in edits. |
-| `annotation_of_span(text, &span, &resource_id, motivation, &generator, body)` | Builds the annotation of a span: its selectors, its id, and the body and generator as given. `text` is the resource's text, or in its place a PDF's `&AnchoredText`, whose annotation states a rectangle for each line the span touches. A span that is not the text's is an `Err` of an `errors::SpanRefusal`, which displays as its code: `span-out-of-range`, `exact-mismatch`, `prefix-mismatch`, `suffix-mismatch`, `nothing-located`, `exact-not-covered`, `item-out-of-range`. The last is said of a PDF's anchored text and not of the span: one of its items is no stretch of its text, so no span of it is built. |
-| `annotation_of_resource(&resource_id, motivation, generator, body)` | Builds an annotation of a resource as a whole, with no selector: the link from a source to what was generated from it is one. |
+| `annotation_of_span(text, &span, &resource_id, motivation, body)` | Builds the annotation of a span: its selectors, its id, and the body as given. `text` is the resource's text, or in its place a PDF's `&AnchoredText`, whose annotation states a rectangle for each line the span touches. A span that is not the text's is an `Err` of an `errors::SpanRefusal`, which displays as its code: `span-out-of-range`, `exact-mismatch`, `prefix-mismatch`, `suffix-mismatch`, `nothing-located`, `exact-not-covered`, `item-out-of-range`. The last is said of a PDF's anchored text and not of the span: one of its items is no stretch of its text, so no span of it is built. |
+| `annotation_of_resource(&resource_id, motivation, body)` | Builds an annotation of a resource as a whole, with no selector: the link from a source to what was generated from it is one. |
 
 `reconcile` is one way to find a model's words in a text, with its own
 tolerance for a misquote. A worker that finds its spans another way gives
 `annotation_of_span` a `TextSpan` of its own. The builders make nothing a
 payload written by hand could not, so nothing a knowledge base relies on
-rests on them.
+rests on them. Neither says who made an annotation or what with: the knowledge
+base sets both, from the account that commits it and the `instrument` of the
+commit, and refuses an annotation that states a `creator`, a `generator`, a
+`was_attributed_to` or an `instrument` of its own.
 
 An annotation's id is derived from what the annotation is: its resource, its
 motivation, its body and where it is. A worker that builds the same
@@ -352,13 +371,20 @@ builders to the same answers.
   `MarkJobParams` or a `GenerationJobParams`, so its params are never
   decoded again. A held `yield` job's `annotation_id` is the annotation its
   description's context is focused on.
-- **A held job commits for itself.** `job.commit(&resource_id, annotations)`
-  sends the batch as `mark:commit`, citing the job, and returns once the
-  record has it. When no acknowledgement arrives it asks whether the batch's
-  last annotation is on the resource, and a commit that is not established
-  returns the failure of its unanswered request. A batch of no annotations
-  sends nothing. A worker that commits names `JOB_COMMIT_CHANNELS` in its
-  stream as well.
+- **A held job commits for itself.**
+  `job.commit(&resource_id, annotations, instrument)` sends the batch as
+  `mark:commit`, citing the job, and returns once the record has it. When no
+  acknowledgement arrives it asks whether the batch's last annotation is on
+  the resource, and a commit that is not established returns the failure of
+  its unanswered request. A batch of no annotations sends nothing. A worker
+  that commits names `JOB_COMMIT_CHANNELS` in its stream as well.
+- **Each act says what it was done with.** `start`, `commit`, `complete` and
+  `fail` take an `instrument`, `None` for none. A worker states it on `start`,
+  on each `commit`, on the upload of what a `yield` job made, and on
+  `complete`, or on `fail` when its own work failed. The job keeps none from
+  one call for the next, and a failure the SDK says of itself carries none. A
+  worker never says who did the work: the knowledge base names it, from the
+  account it signed in with.
 - **A held job settles once.** `complete`, `fail` and `cancel` each take the
   job by value, say the outcome and let it go, so settling twice does not
   compile. `complete` says how the job's commits were established, and
@@ -473,7 +499,7 @@ println!("{resource_id}, {} characters", resource_id.len());
 Nothing makes one but its constructor, and decoding goes through it: an id
 in an answer has passed the same rule as one a caller made, and an answer
 carrying one that does not fails to decode. One kind is never taken for
-another: `mark.delete(&annotation_id, &resource_id)` does not compile.
+another: `mark.delete(&annotation_id, &resource_id, None)` does not compile.
 
 ## Sessions
 

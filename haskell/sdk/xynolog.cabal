@@ -229,7 +229,6 @@ library internal
     Xynolog.Internal.Generated.Models.AddRepresentationResponse
     Xynolog.Internal.Generated.Models.AddedRepresentationRole
     Xynolog.Internal.Generated.Models.Agent
-    Xynolog.Internal.Generated.Models.AgentOrganization
     Xynolog.Internal.Generated.Models.AgentPerson
     Xynolog.Internal.Generated.Models.AgentSoftware
     Xynolog.Internal.Generated.Models.AnchorMethod
@@ -478,6 +477,7 @@ library internal
     Xynolog.Internal.Generated.Models.InferenceLimitsResult
     Xynolog.Internal.Generated.Models.InferenceProvider
     Xynolog.Internal.Generated.Models.InferenceProviderKeys
+    Xynolog.Internal.Generated.Models.Instrument
     Xynolog.Internal.Generated.Models.IssuedTokens
     Xynolog.Internal.Generated.Models.Issuer
     Xynolog.Internal.Generated.Models.JanusGraphConfig

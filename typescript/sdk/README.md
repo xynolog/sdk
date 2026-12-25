@@ -236,6 +236,14 @@ Beside the eight are `job`, and `auth` and `system` when the client has a
 gateway. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/tree/main/contract/flows).
 
+The calls of `frame`, `mark` and `bind` that record something take an `instrument`, last and
+optional: what it was done with, such as a model, a text extractor, an application or a pen, each
+an `Instrument` with a `name`, and maybe a `provider`, a `version` and `settings`. An upload
+states its own in its request, and so does each further file it holds. It is your own word, which
+the knowledge base records beside who acted, and never checks. Each call says its own, and none
+is kept for the next. Who acted is never sent: the knowledge base names them, a person or
+software alike, from the account that made the call.
+
 ## One call, two ways to consume
 
 Every long-lived value is an `Observable` with an explicit one-shot path — from the same
@@ -280,17 +288,12 @@ returns hands out the jobs the worker comes to hold, one at a time, and a held j
 own lifecycle.
 
 ```ts
-import { annotationOfSpan, reconcile, type Annotation, type QuotedText } from '@xynolog/sdk';
-import type { components } from '@xynolog/core';
+import { annotationOfSpan, reconcile, type Annotation, type Instrument, type QuotedText } from '@xynolog/sdk';
 
 /** Your model: the passages of a text worth a highlight, each as the words it quotes. */
 declare function passagesOf(text: string): Promise<QuotedText[]>;
 
-await client.wire.emit('principal:profile', { name: 'my-highlighter' });   // what it is called, said as itself
-const engine = { provider: 'ollama', model: 'gemma3' };      // the model this worker runs
-const generator: components['schemas']['Agent'] = {          // what its annotations say made them
-  '@type': 'Software', '@id': agent.did, ...engine,
-};
+const instrument: Instrument[] = [{ name: 'gemma3', provider: 'ollama' }];   // what it works with: the model it runs
 const claims = client.job.claim({
   accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
 });
@@ -298,25 +301,25 @@ claims.refused$.subscribe((refusal) => console.error(`claim refused: ${refusal.m
 claims.subscribe(async (job) => {
   // A completion is its verb's, so the verb is checked before `complete` is called.
   if (job.jobType !== 'mark') return job.fail(`this worker runs no ${job.jobType} job`);
-  await job.start();
+  await job.start(instrument);
   const text = await client.browse.resourceContent(job.resourceId);
   const quoted = await passagesOf(text);
 
   const annotations: Annotation[] = [];
   for (const words of quoted) {
     const span = reconcile(text, words);                      // where the text has the words, or null
-    if (span) annotations.push(annotationOfSpan({ text, resourceId: job.resourceId, generator, motivation: 'highlighting', span }));
+    if (span) annotations.push(annotationOfSpan({ text, resourceId: job.resourceId, motivation: 'highlighting', span }));
   }
-  await job.commit(job.resourceId, annotations);              // resolves once the record has them
-  await job.complete({ found: quoted.length, persisted: annotations.length });   // settles: the next job is claimed
+  await job.commit(job.resourceId, annotations, instrument);  // resolves once the record has them
+  await job.complete({ found: quoted.length, persisted: annotations.length }, instrument);   // settles: the next job is claimed
 });
 ```
 
 - **A worker is an agent, and an agent is an account.** It signs in with its service account,
   whose token is its bearer, and the gateway names it by that account: `startAgentSession`,
   given the `ServiceToken` of its account as `service`, signs it in, learns its DID, and keeps
-  the token fresh. The engine it runs is no part of
-  who it is: what it commits names that in its `generator`.
+  the token fresh. The model it runs is no part of who it is: each act says that, as its
+  `instrument`.
 - **A worker signs in with a key.** Its credential is a `KeyCredential`: its issuer, its
   client id, and the RSA key the launcher hands it as `XYNOLOG_OIDC_CLIENT_KEY`, a PKCS#8
   PEM that `privateKeyFromPem` reads. Each grant carries an assertion signed for it alone,
@@ -332,18 +335,26 @@ claims.subscribe(async (job) => {
   (`renew(refused)`), and the agent session renews it so too, on its schedule: a token renewed
   already gives the one held, so a token both are refused, or that falls due, is renewed by
   one grant.
-- **It says what it is called**, as itself, on `principal:profile`. Readers name an agent by
-  the last name it said, as they name a person, so a `generator` carries no name of its own.
+- **Its issuer says what it is called**, as it does of a person: the `name` claim of its
+  token, by which readers name the agent.
+- **It says what it used**, as the `instrument` of each call that takes one: `job.start`, each
+  `job.commit`, the upload of what a `yield` job made, `job.complete`, and `job.fail` when its
+  own work failed. Each message carries what its call was given, and the job keeps none for the
+  next. A failure the SDK says of itself, as when the claims stop while a job is held, carries
+  none. The worker says nothing else about itself: the knowledge base names it, from the account
+  it signed in as.
 - **Its stream names `JOB_CLAIM_CHANNELS`**, and the reply channels of whatever else it
   awaits. A client whose stream does not is refused at once, as `bus.unsubscribed`.
 - **The SDK builds what a worker commits.** `reconcile(text, quoted)` finds the words a model
   quoted in a text: a span of the text's own, with its offsets, or `null` when they are
-  nowhere in it. `annotationOfSpan` builds the annotation of a span (its selectors, its
-  `generator`, its `body` if it has one), with an id derived from what the annotation is, so
-  that committing it again after a retry writes nothing new; given a PDF's `anchored` text in
-  place of `text`, it anchors the span by where it is on the page. A span that is not the
-  text's throws a `SpanRefusedError`, whose `code` names the refusal.
-  `annotationOfResource` builds an annotation of a resource as a whole, with no selector.
+  nowhere in it. `annotationOfSpan` builds the annotation of a span (its selectors, and its
+  `body` if it has one), with an id derived from what the annotation is, so that committing it
+  again after a retry writes nothing new; given a PDF's `anchored` text in place of `text`, it
+  anchors the span by where it is on the page. A span that is not the text's throws a
+  `SpanRefusedError`, whose `code` names the refusal. `annotationOfResource` builds an
+  annotation of a resource as a whole, with no selector. Neither says who made the annotation
+  or what with: the knowledge base sets both, and refuses an annotation that arrives with
+  either.
   `reconcile` is one way to find a model's words in a text, with its own tolerance for a
   misquote: a worker that finds spans another way gives `annotationOfSpan` its own span. The
   builders make nothing a hand-written payload could not, so nothing a knowledge base relies
@@ -352,8 +363,8 @@ claims.subscribe(async (job) => {
   them, a `MarkJobParams` for a `mark` job and a `GenerationJobParams` for a `yield` job,
   without the members of `JobParams` the dispatcher adds. A job whose params are not its verb's is
   failed at once and never handed out.
-- **A held job commits for itself**: `job.commit(resourceId, annotations)` sends the batch
-  as `mark:commit`, citing the job, and resolves once the record has it. When no
+- **A held job commits for itself**: `job.commit(resourceId, annotations, instrument)` sends
+  the batch as `mark:commit`, citing the job, and resolves once the record has it. When no
   acknowledgement arrives it asks whether the batch's last annotation is on the resource,
   and a commit that is not established rejects with the failure of its unanswered request.
   The job says how its commits were established when it settles. A worker that commits

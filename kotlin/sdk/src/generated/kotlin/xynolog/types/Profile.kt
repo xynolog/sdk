@@ -6,11 +6,11 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a principal last said it is called, and when: the profile a `principal:profiled` event gives. */
+/** What a principal is called, and since when: the profile its latest `principal:profiled` event gives. */
 @Generated
 @Serializable
 public data class Profile(
-    /** The name the principal last gave. */
+    /** The name its issuer last gave it. */
     public val name: String,
     /** The timestamp of the event that gave it. */
     public val since: String,

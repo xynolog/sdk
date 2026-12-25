@@ -307,6 +307,23 @@ let () =
               if contains haskell "Show" then
                 Alcotest.failf "a Show in:\n%s" haskell);
         ] );
+      ( "rules",
+        [
+          holds "a map whose allOf is one rule is read as the map"
+            [
+              ( "Labels",
+                Author.schema ~type_:[ Object ]
+                  ~additional_properties:(Author.schema ~type_:[ String ] ())
+                  ~all_of:
+                    [
+                      Author.schema
+                        ~not_:(Author.schema ~required:[ "name" ] ())
+                        ();
+                    ]
+                  () );
+            ]
+            [ "KM.KeyMap Text" ];
+        ] );
       ( "constructors",
         [
           refused "a union's constructor that a component's spells"

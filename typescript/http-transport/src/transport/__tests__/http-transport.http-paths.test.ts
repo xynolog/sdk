@@ -582,14 +582,6 @@ describe('HttpTransport — HTTP wire shape', () => {
     });
 
     test('appends the full set of provenance fields', async () => {
-      const agent = {
-        '@type': 'Software' as const,
-        '@id': 'did:web:example.com:agents:xynolog-worker',
-        name: 'ollama gemma4:26b',
-        provider: 'ollama',
-        model: 'gemma4:26b',
-      };
-
       await content.putBinary({
         name: 'Generated Summary',
         file: new Blob(['# Summary\n']),
@@ -602,7 +594,14 @@ describe('HttpTransport — HTTP wire shape', () => {
           address: 'https://example.org/report',
           learned: 'read',
         },
-        generator: agent,
+        instrument: [
+          {
+            name: 'gemma4:26b',
+            provider: 'ollama',
+            settings: { temperature: 0.2, stream: true },
+          },
+          { name: 'notes-app', version: '3.1' },
+        ],
         isDraft: true,
         language: 'en',
       });
@@ -614,9 +613,9 @@ describe('HttpTransport — HTTP wire shape', () => {
       expect(form.get('originatedFrom')).toBe(
         '{"address":"https://example.org/report","learned":"read"}',
       );
-      const generatorRaw = form.get('generator');
-      expect(typeof generatorRaw).toBe('string');
-      expect(JSON.parse(generatorRaw as string)).toEqual(agent);
+      expect(form.get('instrument')).toBe(
+        '[{"name":"gemma4:26b","provider":"ollama","settings":{"temperature":0.2,"stream":true}},{"name":"notes-app","version":"3.1"}]',
+      );
       expect(form.get('isDraft')).toBe('true');
       expect(form.get('language')).toBe('en');
     });
@@ -641,6 +640,57 @@ describe('HttpTransport — HTTP wire shape', () => {
         ]);
       });
     }
+
+    test("a further file's instrument is its own, JSON text in what is stated of that file, and none is stated of a file that has none", async () => {
+      await content.putBinary({
+        name: 'A sketch',
+        file: new Blob(['a picture']),
+        format: 'image/png',
+        storageUri: 'file://docs/sketch.png',
+        representations: [
+          {
+            file: new Blob(['strokes']),
+            format: 'application/vnd.apple.drawing',
+            rel: 'source',
+            storageUri: 'file://docs/sketch.drawing',
+            instrument: [{ name: 'Apple Pencil' }],
+          },
+          {
+            file: new Blob(['the words in it']),
+            format: 'text/plain',
+            rel: 'other',
+            storageUri: 'file://docs/sketch.txt',
+          },
+        ],
+      });
+
+      const form = getPostedForm();
+      expect(form.has('instrument')).toBe(false);
+      expect(JSON.parse(String(form.get('representationFields')))).toEqual([
+        {
+          format: 'application/vnd.apple.drawing',
+          rel: 'source',
+          storageUri: 'file://docs/sketch.drawing',
+          instrument: '[{"name":"Apple Pencil"}]',
+        },
+        {
+          format: 'text/plain',
+          rel: 'other',
+          storageUri: 'file://docs/sketch.txt',
+        },
+      ]);
+    });
+
+    test('an instrument that names nothing is sent as it was given, for the gateway to refuse', async () => {
+      await content.putBinary({
+        name: 'Alone',
+        file: new Blob(['x']),
+        format: 'text/plain',
+        storageUri: 'file://docs/alone.txt',
+        instrument: [],
+      });
+      expect(getPostedForm().get('instrument')).toBe('[]');
+    });
 
     test("a further file that is a File keeps its own name and type, as the display's does", async () => {
       await content.putBinary({

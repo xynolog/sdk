@@ -50,6 +50,17 @@ public data class GraphCodecCasesProperties(
     public val source: String? = null,
 )
 
+/** `instrument` of the model of GraphCodecCases. */
+@Generated
+@Serializable
+public data class GraphCodecCasesInstrument(
+    public val name: String,
+    public val provider: String? = null,
+    public val version: String? = null,
+    @Serializable(with = StatedJsonSerializer::class)
+    public val settings: JsonElement? = null,
+)
+
 /** `json` of the model of GraphCodecCases. */
 @Generated
 @Serializable
@@ -59,6 +70,7 @@ public data class GraphCodecCasesJson(
     public val selector: JsonElement? = null,
     @Serializable(with = StatedJsonSerializer::class)
     public val generator: JsonElement? = null,
+    public val instrument: List<GraphCodecCasesInstrument>? = null,
 )
 
 /** `annotation_stored` of the model of GraphCodecCases. */
@@ -82,10 +94,13 @@ public data class GraphCodecCasesReadProperties(
     public val type: String,
     public val motivation: GraphCodecCasesMotivation? = null,
     public val created: String? = null,
+    public val modified: String? = null,
     public val source: String? = null,
     public val exact: String? = null,
     public val selector: String? = null,
     public val creator: String? = null,
+    public val generator: String? = null,
+    public val instrument: String? = null,
 )
 
 /** `read` of the model of GraphCodecCases. */

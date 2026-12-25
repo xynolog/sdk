@@ -134,6 +134,7 @@ export type {
   // The options the client's methods take
   ClaimOptions,
   CreateFromTokenOptions,
+  Instrument,
   ResourceSearchFilters,
   // The timing a caller may set, of the client and of its HTTP transport
   ClientTiming,

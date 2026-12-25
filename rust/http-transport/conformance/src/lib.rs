@@ -12,6 +12,7 @@ use opentelemetry::{Context, KeyValue, global};
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
+use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::future::Future;
@@ -222,6 +223,17 @@ pub fn texts(args: &Arguments, name: &str) -> Result<Vec<String>, Ended> {
                 .collect()
         })
         .ok_or_else(|| Ended::Misuse(format!("{name} must be a list of strings")))
+}
+
+/// What a case states as the wire carries it, as the SDK's type for it. One
+/// the type refuses is the suite's mistake.
+pub fn typed<T: DeserializeOwned>(value: &Value, name: &str) -> Result<T, Ended> {
+    serde_json::from_value(value.clone())
+        .map_err(|error| Ended::Misuse(format!("{name} is not what the SDK takes: {error}")))
+}
+
+pub fn optional<T: DeserializeOwned>(args: &Arguments, name: &str) -> Result<Option<T>, Ended> {
+    args.get(name).map(|value| typed(value, name)).transpose()
 }
 
 fn milliseconds(args: &Arguments, name: &str) -> Result<Duration, Ended> {

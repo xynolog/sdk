@@ -85,7 +85,8 @@ class YieldNamespace:
         The source is read first. The clone's content then goes by the upload
         path, in the format its source's allows
         (`xynolog.media_types.clone_format`) and under a name made from its
-        own. `options.archive_original` archives the source once the clone exists.
+        own. `options.archive_original` archives the source once the clone
+        exists, and `options.instrument` says what the clone was made with.
         """
         source = await self.from_token(options.token)
         format_ = clone_format(primary_media_type(source))
@@ -95,6 +96,7 @@ class YieldNamespace:
                 file=byte_source_of(options.content.encode()),
                 format=format_.media_type,
                 storage_uri=storage_uri(options.name, format_),
+                instrument=options.instrument,
                 clone_token=options.token,
                 archive_original=options.archive_original,
             )

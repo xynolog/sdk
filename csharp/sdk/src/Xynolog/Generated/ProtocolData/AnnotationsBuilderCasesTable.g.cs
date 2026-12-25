@@ -11,16 +11,6 @@ public sealed record AnnotationsBuilderCasesUnstated
     [global::Xynolog.Serialization.Wire("resources")] public required global::System.Collections.Generic.IReadOnlyList<string> Resources { get; init; }
 }
 
-[global::Xynolog.Serialization.WireObject]
-public sealed record AnnotationsBuilderCasesGenerator
-{
-    [global::Xynolog.Serialization.Wire("@type")] public string Type => "Software";
-    [global::Xynolog.Serialization.Wire("@id")] public string? Id { get; init; }
-    [global::Xynolog.Serialization.Wire("provider")] public string? Provider { get; init; }
-    [global::Xynolog.Serialization.Wire("model")] public string? Model { get; init; }
-    [global::Xynolog.Serialization.Wire("parameters")] public global::System.Text.Json.JsonElement? Parameters { get; init; }
-}
-
 [global::Xynolog.Serialization.WireEnum]
 public enum AnnotationsBuilderCasesMotivation
 {
@@ -37,7 +27,6 @@ public sealed record AnnotationsBuilderCasesTextBuilt
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("text")] public required string Text { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesGenerator Generator { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesMotivation Motivation { get; init; }
     [global::Xynolog.Serialization.Wire("span")] public required global::System.Text.Json.JsonElement Span { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
@@ -60,7 +49,6 @@ public sealed record AnnotationsBuilderCasesTextRefused
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("text")] public required string Text { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesGenerator Generator { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesMotivation Motivation { get; init; }
     [global::Xynolog.Serialization.Wire("span")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesSpan Span { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
@@ -73,7 +61,6 @@ public sealed record AnnotationsBuilderCasesPdfBuilt
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("anchored")] public required global::System.Text.Json.JsonElement Anchored { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesGenerator Generator { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesMotivation Motivation { get; init; }
     [global::Xynolog.Serialization.Wire("span")] public required global::System.Text.Json.JsonElement Span { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
@@ -86,7 +73,6 @@ public sealed record AnnotationsBuilderCasesPdfRefused
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("anchored")] public required global::System.Text.Json.JsonElement Anchored { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesGenerator Generator { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesMotivation Motivation { get; init; }
     [global::Xynolog.Serialization.Wire("span")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesSpan Span { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
@@ -96,7 +82,7 @@ public sealed record AnnotationsBuilderCasesPdfRefused
 [global::Xynolog.Serialization.WireUnion(typeof(AnnotationsBuilderCasesCasesItem.TextBuilt), typeof(AnnotationsBuilderCasesCasesItem.TextRefused), typeof(AnnotationsBuilderCasesCasesItem.PdfBuilt), typeof(AnnotationsBuilderCasesCasesItem.PdfRefused))]
 public closed record AnnotationsBuilderCasesCasesItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "text", "resourceId", "generator", "motivation", "span", "annotation"], ["why", "text", "resourceId", "generator", "motivation", "span", "body", "annotation"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "text", "resourceId", "generator", "motivation", "span", "refused"], ["why", "text", "resourceId", "generator", "motivation", "span", "body", "refused"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "anchored", "resourceId", "generator", "motivation", "span", "annotation"], ["why", "anchored", "resourceId", "generator", "motivation", "span", "body", "annotation"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "anchored", "resourceId", "generator", "motivation", "span", "refused"], ["why", "anchored", "resourceId", "generator", "motivation", "span", "body", "refused"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "text", "resourceId", "motivation", "span", "annotation"], ["why", "text", "resourceId", "motivation", "span", "body", "annotation"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "text", "resourceId", "motivation", "span", "refused"], ["why", "text", "resourceId", "motivation", "span", "body", "refused"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "anchored", "resourceId", "motivation", "span", "annotation"], ["why", "anchored", "resourceId", "motivation", "span", "body", "annotation"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "anchored", "resourceId", "motivation", "span", "refused"], ["why", "anchored", "resourceId", "motivation", "span", "body", "refused"], [], null)]];
     public sealed record TextBuilt(global::Xynolog.Protocol.AnnotationsBuilderCasesTextBuilt Value) : AnnotationsBuilderCasesCasesItem;
     public sealed record TextRefused(global::Xynolog.Protocol.AnnotationsBuilderCasesTextRefused Value) : AnnotationsBuilderCasesCasesItem;
     public sealed record PdfBuilt(global::Xynolog.Protocol.AnnotationsBuilderCasesPdfBuilt Value) : AnnotationsBuilderCasesCasesItem;
@@ -109,7 +95,6 @@ public sealed record AnnotationsBuilderCasesResourcesItem
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("motivation")] public required global::Xynolog.Protocol.AnnotationsBuilderCasesMotivation Motivation { get; init; }
-    [global::Xynolog.Serialization.Wire("generator")] public global::Xynolog.Protocol.AnnotationsBuilderCasesGenerator? Generator { get; init; }
     [global::Xynolog.Serialization.Wire("body")] public global::System.Text.Json.JsonElement? Body { get; init; }
     [global::Xynolog.Serialization.Wire("annotation")] public required global::System.Text.Json.JsonElement Annotation { get; init; }
 }

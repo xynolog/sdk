@@ -10,6 +10,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Annotation
 import Xynolog.Internal.Generated.Models.EventMetadata
+import Xynolog.Internal.Generated.Models.Instrument
 import Xynolog.Internal.Generated.Models.ResourceId
 import Xynolog.Internal.Generated.Models.StoredEventResponse
 import Xynolog.Internal.Generated.Models.UserId
@@ -20,6 +21,7 @@ data EnrichedResourceEvent = EnrichedResourceEvent
     enrichedResourceEventType :: Text,
     enrichedResourceEventTimestamp :: Text,
     enrichedResourceEventUserId :: UserId,
+    enrichedResourceEventInstrument :: Maybe [Instrument],
     enrichedResourceEventResourceId :: Maybe ResourceId,
     enrichedResourceEventVersion :: Integer,
     enrichedResourceEventPayload :: StoredEventResponsePayload,
@@ -28,8 +30,8 @@ data EnrichedResourceEvent = EnrichedResourceEvent
   }
   deriving (Eq, Show)
 
-instance FromJSON EnrichedResourceEvent where parseJSON = checked "EnrichedResourceEvent" $ withObject "EnrichedResourceEvent" (\fields -> EnrichedResourceEvent <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata") <*> optional fields "annotation")
+instance FromJSON EnrichedResourceEvent where parseJSON = checked "EnrichedResourceEvent" $ withObject "EnrichedResourceEvent" (\fields -> EnrichedResourceEvent <$> (fields .: "id") <*> (fields .: "type") <*> (fields .: "timestamp") <*> (fields .: "userId") <*> optional fields "instrument" <*> optional fields "resourceId" <*> (fields .: "version") <*> (fields .: "payload") <*> (fields .: "metadata") <*> optional fields "annotation")
 
-instance ToJSON EnrichedResourceEvent where toJSON value = Object (KM.fromList (concat [[("id", toJSON (enrichedResourceEventId value))], [("type", toJSON (enrichedResourceEventType value))], [("timestamp", toJSON (enrichedResourceEventTimestamp value))], [("userId", toJSON (enrichedResourceEventUserId value))], optionalPair "resourceId" (enrichedResourceEventResourceId value), [("version", toJSON (enrichedResourceEventVersion value))], [("payload", toJSON (enrichedResourceEventPayload value))], [("metadata", toJSON (enrichedResourceEventMetadata value))], optionalPair "annotation" (enrichedResourceEventAnnotation value)]))
+instance ToJSON EnrichedResourceEvent where toJSON value = Object (KM.fromList (concat [[("id", toJSON (enrichedResourceEventId value))], [("type", toJSON (enrichedResourceEventType value))], [("timestamp", toJSON (enrichedResourceEventTimestamp value))], [("userId", toJSON (enrichedResourceEventUserId value))], optionalPair "instrument" (enrichedResourceEventInstrument value), optionalPair "resourceId" (enrichedResourceEventResourceId value), [("version", toJSON (enrichedResourceEventVersion value))], [("payload", toJSON (enrichedResourceEventPayload value))], [("metadata", toJSON (enrichedResourceEventMetadata value))], optionalPair "annotation" (enrichedResourceEventAnnotation value)]))
 
 instance Held EnrichedResourceEvent where heldAs _ = Component "EnrichedResourceEvent"

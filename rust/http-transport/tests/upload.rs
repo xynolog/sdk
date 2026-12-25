@@ -30,9 +30,10 @@ use xynolog::testing::as_id;
 use xynolog::timing::REQUEST_RETRY_PAUSE;
 use xynolog::transport::{BoxFuture, ContentTransport, Failures, Transport, Upload};
 use xynolog::types::{
-    AddRepresentationResponse, AddedRepresentationRole, ByteSource, ByteStream, PutBinaryRequest,
-    PutRepresentationRequest, ResourceId, ServiceTelemetryLogLinesBusOpsItem, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, byte_source_of,
+    AddRepresentationResponse, AddedRepresentationRole, ByteSource, ByteStream, Instrument,
+    InstrumentSettingsValue, PutBinaryRequest, PutRepresentationRequest, ResourceId,
+    ServiceTelemetryLogLinesBusOpsItem, UploadProgress, UploadProgressFinished,
+    UploadProgressProgress, UploadProgressStarted, byte_source_of,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -1521,23 +1522,27 @@ async fn a_further_file_that_cannot_be_opened_fails_the_upload_and_nothing_is_se
     assert_eq!(gateway.began(), 0, "nothing is sent");
 }
 
-/// A format that holds a line break would write a header of its own in its
-/// file's part: whichever file it is of, the upload fails as `error`, reported
+/// An upload of each file `stated` describes, by its format and what it was
+/// made with, fails as `error` with the refusal beside them, whether the file
+/// is the display, a further file or one added to a resource. It is reported
 /// on the error stream, before a source is opened or anything is sent.
-#[tokio::test]
-async fn an_upload_of_a_file_whose_format_holds_a_line_break_fails_before_it_begins() {
+async fn fails_before_it_begins(
+    stated: impl IntoIterator<Item = (&'static str, Option<Vec<Instrument>>, String)>,
+) {
     let gateway = Scripted::start(Vec::new()).await;
     let transport = transport(gateway.origin.clone(), None);
     let mut failures = transport.failures();
     let content = HttpContentTransport::new(&transport);
-    for broken in ["text/plain\r\nX-Part: 1", "text/plain\nX-Part: 1", "\r"] {
+    for (format, instrument, refusal) in stated {
         let (source, openings) = sized_source(&Bytes::from_static(b"never sent"));
         let of_the_display = PutBinaryRequest {
-            format: broken.to_owned(),
+            format: format.to_owned(),
+            instrument: instrument.clone(),
             ..upload_of(source.clone())
         };
         let added = PutRepresentationRequest {
-            format: broken.to_owned(),
+            format: format.to_owned(),
+            instrument,
             ..further(source.clone())
         };
         let of_a_further_file = PutBinaryRequest {
@@ -1554,10 +1559,7 @@ async fn an_upload_of_a_file_whose_format_holds_a_line_break_fails_before_it_beg
             (added_reports, added.expect_err("an added file's")),
         ] {
             assert_eq!(failed.code, TransportErrorCode::Error);
-            assert_eq!(
-                failed.message,
-                format!("the format {broken:?} holds a line break")
-            );
+            assert_eq!(failed.message, refusal);
             assert_eq!(reports, Vec::new());
             told_its_failure(&mut failures, &failed).await;
         }
@@ -1565,6 +1567,43 @@ async fn an_upload_of_a_file_whose_format_holds_a_line_break_fails_before_it_beg
     }
     tokio::time::sleep(REQUEST_RETRY_PAUSE * 3).await;
     assert_eq!(gateway.began(), 0, "nothing is sent");
+}
+
+/// A format that holds a line break would write a header of its own in its
+/// file's part.
+#[tokio::test]
+async fn an_upload_of_a_file_whose_format_holds_a_line_break_fails_before_it_begins() {
+    fails_before_it_begins(
+        ["text/plain\r\nX-Part: 1", "text/plain\nX-Part: 1", "\r"].map(|broken| {
+            let refusal = format!("the format {broken:?} holds a line break");
+            (broken, None, refusal)
+        }),
+    )
+    .await;
+}
+
+/// A NaN or an infinity has no JSON text, so what a file was made with is not
+/// written with one.
+#[tokio::test]
+async fn an_upload_of_a_file_whose_instrument_holds_no_json_number_fails_before_it_begins() {
+    fails_before_it_begins([f64::NAN, f64::INFINITY, f64::NEG_INFINITY].map(|number| {
+        let model = Instrument {
+            settings: Some(
+                [(
+                    "temperature".to_owned(),
+                    InstrumentSettingsValue::Number(number),
+                )]
+                .into(),
+            ),
+            ..Instrument::new("a-model")
+        };
+        let refusal = format!(
+            "an upload that does not serialize: {number} is no JSON number: JSON has no text for a \
+             NaN or an infinity (RFC 8785 § 3.2.2.3)"
+        );
+        ("text/plain", Some(vec![model]), refusal)
+    }))
+    .await;
 }
 
 /// Each file has one length for the whole upload: a further held file of

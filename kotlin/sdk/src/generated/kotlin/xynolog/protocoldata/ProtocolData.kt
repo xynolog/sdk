@@ -35,6 +35,10 @@ public object ProtocolData {
     @JvmStatic
     public fun annotationsRegionCases(root: Path): AnnotationsRegionCasesTable = readTable(root, "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable.serializer())
 
+    /** specs/src/annotations/svg-size-cases.json of the tree laid at `root`, read as `AnnotationsSvgSizeCasesTable`. */
+    @JvmStatic
+    public fun annotationsSvgSizeCases(root: Path): AnnotationsSvgSizeCasesTable = readTable(root, "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable.serializer())
+
     /** specs/src/archivist/default-entity-types.json of the tree laid at `root`, read as `ArchivistDefaultEntityTypes`. */
     @JvmStatic
     public fun archivistDefaultEntityTypes(root: Path): xynolog.types.ArchivistDefaultEntityTypes = readTable(root, "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer())
@@ -494,6 +498,7 @@ public object ProtocolData {
             Table("annotationsReaderCases", "specs/src/annotations/reader-cases.json", AnnotationsReaderCasesTable.serializer()),
             Table("annotationsReconcileCases", "specs/src/annotations/reconcile-cases.json", AnnotationsReconcileCasesTable.serializer()),
             Table("annotationsRegionCases", "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable.serializer()),
+            Table("annotationsSvgSizeCases", "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable.serializer()),
             Table("archivistDefaultEntityTypes", "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer()),
             Table("archivistLayout", "specs/src/archivist/layout.json", xynolog.types.ArchivistLayout.serializer()),
             Table("archivistMessages", "specs/src/archivist/messages.json", xynolog.types.ArchivistMessages.serializer()),
@@ -622,6 +627,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsReaderCases.json",
             "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
             "https://xynolog.org/protocol/AnnotationsRegionCases.json",
+            "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json",
             "https://xynolog.org/protocol/AnchoredTextEntries.json",
             "https://xynolog.org/protocol/AnchoredTextEntry.json",
@@ -725,7 +731,6 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AddRepresentationResponse.json",
             "https://xynolog.org/protocol/AddedRepresentationRole.json",
             "https://xynolog.org/protocol/Agent.json",
-            "https://xynolog.org/protocol/AgentOrganization.json",
             "https://xynolog.org/protocol/AgentPerson.json",
             "https://xynolog.org/protocol/AgentSoftware.json",
             "https://xynolog.org/protocol/AnchorRect.json",
@@ -868,6 +873,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/InferenceLimitsRequest.json",
             "https://xynolog.org/protocol/InferenceLimitsResult.json",
             "https://xynolog.org/protocol/InferenceProvider.json",
+            "https://xynolog.org/protocol/Instrument.json",
             "https://xynolog.org/protocol/Job.json",
             "https://xynolog.org/protocol/JobAssignCommand.json",
             "https://xynolog.org/protocol/JobAssignedPayload.json",
@@ -1296,6 +1302,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsReaderCases.json" to "specs/src/annotations/AnnotationsReaderCases.json",
             "https://xynolog.org/protocol/AnnotationsReconcileCases.json" to "specs/src/annotations/AnnotationsReconcileCases.json",
             "https://xynolog.org/protocol/AnnotationsRegionCases.json" to "specs/src/annotations/AnnotationsRegionCases.json",
+            "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" to "specs/src/annotations/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json" to "specs/src/archivist/AnchoredTextDeclinedEntry.json",
             "https://xynolog.org/protocol/AnchoredTextEntries.json" to "specs/src/archivist/AnchoredTextEntries.json",
             "https://xynolog.org/protocol/AnchoredTextEntry.json" to "specs/src/archivist/AnchoredTextEntry.json",
@@ -1399,7 +1406,6 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AddRepresentationResponse.json" to "specs/src/components/schemas/AddRepresentationResponse.json",
             "https://xynolog.org/protocol/AddedRepresentationRole.json" to "specs/src/components/schemas/AddedRepresentationRole.json",
             "https://xynolog.org/protocol/Agent.json" to "specs/src/components/schemas/Agent.json",
-            "https://xynolog.org/protocol/AgentOrganization.json" to "specs/src/components/schemas/AgentOrganization.json",
             "https://xynolog.org/protocol/AgentPerson.json" to "specs/src/components/schemas/AgentPerson.json",
             "https://xynolog.org/protocol/AgentSoftware.json" to "specs/src/components/schemas/AgentSoftware.json",
             "https://xynolog.org/protocol/AnchorRect.json" to "specs/src/components/schemas/AnchorRect.json",
@@ -1542,6 +1548,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/InferenceLimitsRequest.json" to "specs/src/components/schemas/InferenceLimitsRequest.json",
             "https://xynolog.org/protocol/InferenceLimitsResult.json" to "specs/src/components/schemas/InferenceLimitsResult.json",
             "https://xynolog.org/protocol/InferenceProvider.json" to "specs/src/components/schemas/InferenceProvider.json",
+            "https://xynolog.org/protocol/Instrument.json" to "specs/src/components/schemas/Instrument.json",
             "https://xynolog.org/protocol/Job.json" to "specs/src/components/schemas/Job.json",
             "https://xynolog.org/protocol/JobAssignCommand.json" to "specs/src/components/schemas/JobAssignCommand.json",
             "https://xynolog.org/protocol/JobAssignedPayload.json" to "specs/src/components/schemas/JobAssignedPayload.json",

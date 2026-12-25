@@ -23,13 +23,6 @@ member :: Key -> Value -> Maybe Value
 member key (Object fields) = KM.lookup key fields
 member _ _ = Nothing
 
--- | [value] with [change] made to each row of its member [rows].
-eachRow :: Key -> (Value -> Value) -> Value -> Value
-eachRow rows change = at rows within
-  where
-    within (Array items) = Array (fmap change items)
-    within other = other
-
 -- | [value] with [change] made to its member [key], where it is an object
 -- that states one.
 at :: Key -> (Value -> Value) -> Value -> Value
@@ -57,11 +50,11 @@ protocolDataCases protocol = do
   require
     "a table stating a member its model does not was read"
     (isLeft (parseEither parseJSON (unstated retry) :: Either String ProtocolData.RetryCasesTable))
-  builders <- toJSON <$> ProtocolData.annotationsBuilderCases protocol
-  let softwareNoMore = at "@type" (const (String "Person"))
+  payloads <- toJSON <$> ProtocolData.vectorsPayloadCases protocol
+  let cosineNoMore = at "distance" (const (String "Dot"))
   require
     "a table stating a constant other than its model's was read"
-    (isLeft (parseEither parseJSON (eachRow "cases" (at "generator" softwareNoMore) builders) :: Either String ProtocolData.AnnotationsBuilderCasesTable))
+    (isLeft (parseEither parseJSON (at "collections" (at "resources" cosineNoMore) payloads) :: Either String ProtocolData.VectorsPayloadCasesTable))
   putStrLn
     ( "PASS ProtocolData: "
         ++ show (length ProtocolData.tables)

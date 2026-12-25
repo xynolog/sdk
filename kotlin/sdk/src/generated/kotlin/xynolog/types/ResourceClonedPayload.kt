@@ -25,10 +25,12 @@ public data class ResourceClonedPayload(
     public val parentResourceId: ResourceId,
     public val entityTypes: kotlin.collections.List<String>? = null,
     public val language: String? = null,
-    /** Who made the clone — the emitter, derived at write time. A clone is never job-fulfilling. Absent on events written before derivation existed, whose emitter was their only party. */
-    public val creator: Agent? = null,
+    /** Who made the clone: its verified emitter, a person or software alike. Set by the knowledge base at write time, never sent by the emitter. */
+    public val generator: Agent,
+    /** Who asked for the clone. A clone fulfils no job, so this is its emitter, as `generator` is. Set by the knowledge base at write time, never sent by the emitter. */
+    public val creator: Agent,
     /** PROV-O wasAttributedTo, derived at write time: the cloner alone. The value the resource view carries. */
-    public val wasAttributedTo: OneOrMoreAgents? = null,
+    public val wasAttributedTo: OneOrMoreAgents,
 ) {
     /** How Java makes a `ResourceClonedPayload`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -36,28 +38,27 @@ public data class ResourceClonedPayload(
         private val format: ContentFormat,
         private val contentChecksum: String,
         private val parentResourceId: ResourceId,
+        private val generator: Agent,
+        private val creator: Agent,
+        private val wasAttributedTo: OneOrMoreAgents,
     ) {
         private var contentByteSize: Long? = null
         private var storageUri: String? = null
         private var entityTypes: kotlin.collections.List<String>? = null
         private var language: String? = null
-        private var creator: Agent? = null
-        private var wasAttributedTo: OneOrMoreAgents? = null
 
         public fun contentByteSize(contentByteSize: Long?): Builder = apply { this.contentByteSize = contentByteSize }
         public fun storageUri(storageUri: String?): Builder = apply { this.storageUri = storageUri }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
         public fun language(language: String?): Builder = apply { this.language = language }
-        public fun creator(creator: Agent?): Builder = apply { this.creator = creator }
-        public fun wasAttributedTo(wasAttributedTo: OneOrMoreAgents?): Builder = apply { this.wasAttributedTo = wasAttributedTo }
 
-        public fun build(): ResourceClonedPayload = ResourceClonedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, storageUri = storageUri, parentResourceId = parentResourceId, entityTypes = entityTypes, language = language, creator = creator, wasAttributedTo = wasAttributedTo)
+        public fun build(): ResourceClonedPayload = ResourceClonedPayload(name = name, format = format, contentChecksum = contentChecksum, contentByteSize = contentByteSize, storageUri = storageUri, parentResourceId = parentResourceId, entityTypes = entityTypes, language = language, generator = generator, creator = creator, wasAttributedTo = wasAttributedTo)
     }
 
     public companion object {
         /** A builder of a `ResourceClonedPayload` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(name: String, format: ContentFormat, contentChecksum: String, parentResourceId: ResourceId): Builder = Builder(name, format, contentChecksum, parentResourceId)
+        public fun builder(name: String, format: ContentFormat, contentChecksum: String, parentResourceId: ResourceId, generator: Agent, creator: Agent, wasAttributedTo: OneOrMoreAgents): Builder = Builder(name, format, contentChecksum, parentResourceId, generator, creator, wasAttributedTo)
     }
 }

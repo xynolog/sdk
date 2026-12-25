@@ -61,6 +61,28 @@ the coming release's, and gathers its changes as they land.
   added to a resource, such as `archivistMessagesHttpRepresentationPlaceTaken`,
   and for its refusal of new content sent to another place than the display's
   (protocol#277).
+- `Instrument` (protocol#279): one thing an act was done with, such as a model,
+  a text extractor, an application or a pen. It has a `name`, and may have a
+  `provider`, a `version` and `settings`: numbers, texts, and true or false,
+  under names of the writer's choosing. It is the caller's own word, which the
+  knowledge base records beside who acted, and never checks. An `Annotation`, a
+  `ResourceDescriptor` and a `Representation` have the `instrument` of the act
+  that made them, and a `StoredEventResponse` its own. `OpenTelemetrySdk` has an
+  `Instrument` too: a file that imports both says which it means, as
+  `Xynolog.Instrument` or `OpenTelemetrySdk.Instrument`.
+- The calls that record something take an `instrument`, last and optional:
+  `frame.addEntityType`, `frame.addEntityTypes`, `frame.addTagSchema`,
+  `mark.annotation`, `mark.delete`, `mark.archive`, `mark.unarchive`,
+  `mark.updateEntityTypes` and `bind.body`, and a held job's `start`, `commit`,
+  `complete` and `fail`. An upload states one as `PutBinaryRequest.instrument`,
+  each further file its own as `PutRepresentationRequest.instrument`, and a
+  clone as `CreateFromTokenOptions.instrument`. Each call says its own, and none
+  is kept for the next. A failure the SDK says of itself carries none.
+- The sdk conformance driver's `put` and `upload` take an `instrument`, and so
+  does each of their `representations`. The worker conformance driver's `start`,
+  `commit`, `complete` and `fail` take one.
+- The bus registry states which commands may say what they were done with
+  (protocol#279): `ProtocolData.BusRegistryTable` gains `instrument`.
 
 ### Changed
 
@@ -123,6 +145,39 @@ the coming release's, and gathers its changes as they land.
   answer `nil` for a media type the registry has no row for, where they
   answered `.dat`, which no row states, or a name that ended in it. A caller
   that must name content of any type gives the extension itself.
+- **Breaking:** who made something is never sent (protocol#279): the knowledge
+  base names the maker, a person or software alike, from the account that made
+  the call. `OfSpan` and `OfResource`, which `annotationOfSpan` and
+  `annotationOfResource` build from, have no `generator`, nor do
+  `PutBinaryRequest` and `YieldCreateCommand`. An annotation that states a
+  `creator`, a `generator`, a `wasAttributedTo` or an `instrument` of its own is
+  refused. What a generator's `provider`, `model` and `parameters` said, an
+  `Instrument` says in its `provider`, `name` and `settings`.
+- **Breaking:** an agent is who it is, and nothing else (protocol#279).
+  `AgentSoftware` has no `provider`, `model` or `parameters`, and `AgentPerson`
+  no `nickname`, `email`, `emailSha1` or `homepage`; neither has a `rest`.
+  `AgentOrganization` is gone. An agent's `id` is required. The `generator` of
+  an `Annotation`, a `ResourceDescriptor` and a `ResourceCreatedPayload` is one
+  agent, never a list, and a `ResourceClonedPayload` has one; both payloads
+  always state `generator`, `creator` and `wasAttributedTo`. This SDK refuses an
+  agent that has any other member, as a log written by an earlier release may
+  hold.
+- **Breaking:** an agent does not say what it is called (protocol#289): its
+  issuer does, in the `name` claim of its token, by which readers name it, as
+  they name a person. Nobody may emit `principal:profile`, `session:joined` or
+  `session:left`: `channelSchemas` names no schema for them, and the gateway
+  refuses an emit of one. A worker's account needs the role `xynolog-worker`
+  alone.
+- **Breaking:** a type of your own that conforms to `FrameNamespaceProtocol`,
+  `MarkNamespaceProtocol`, `BindNamespaceProtocol`, `HeldJob`, `HeldMarkJob` or
+  `HeldYieldJob` must take the `instrument` too.
+- Of the service texts' refusals,
+  `archivistMessagesRefusalsAnnotationWithProvenance` takes the place of
+  `archivistMessagesRefusalsAnnotationWithCreator`,
+  `archivistMessagesRefusalsExecutorNotSoftware`,
+  `archivistMessagesRefusalsGeneratorNotExecutor`,
+  `archivistMessagesRefusalsMultiAgentAnnotation` and
+  `archivistMessagesRefusalsMultiAgentCreate`.
 
 ### Fixed
 

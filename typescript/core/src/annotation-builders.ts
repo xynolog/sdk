@@ -33,7 +33,6 @@ import {
   type TextOffsets,
 } from './text-offsets';
 import type {
-  Agent,
   TextQuoteSelector,
   Annotation,
   Motivation,
@@ -421,9 +420,10 @@ function anchorOf(span: TextSpan): string {
  * The annotation's selectors are made from the span, and its `id` is derived
  * from what it is (the resource, the motivation, the body and where the span
  * is), so building the same annotation again builds the same id, and
- * committing it again writes nothing new. `generator` says what made it;
- * who asked for it is no member of an annotation a builder makes, and is
- * derived where the annotation is recorded. `created` is the moment it is
+ * committing it again writes nothing new. Who made it, who asked for it and
+ * what it was made with are no members of an annotation a builder makes: the
+ * first two are derived where the annotation is recorded, and the last is
+ * said beside it, by the call that sends it. `created` is the moment it is
  * built.
  *
  * `body` is one body or a list of them, or nothing: an annotation whose
@@ -436,7 +436,6 @@ function anchorOf(span: TextSpan): string {
 export function annotationOfSpan(
   of: {
     resourceId: ResourceId;
-    generator: Agent;
     motivation: Motivation;
     span: TextSpan;
     body?: Annotation['body'];
@@ -445,7 +444,7 @@ export function annotationOfSpan(
     | { anchored: AnchoredText; text?: never }
   ),
 ): Annotation {
-  const { resourceId, generator, motivation, span, body } = of;
+  const { resourceId, motivation, span, body } = of;
   const selector =
     of.text !== undefined
       ? selectorsInText(of.text, span, of)
@@ -460,7 +459,6 @@ export function annotationOfSpan(
       body,
     }),
     motivation,
-    generator,
     created: new Date().toISOString(),
     target: { type: 'SpecificResource', source: resourceId, selector },
     ...(body !== undefined ? { body } : {}),
@@ -474,22 +472,19 @@ export function annotationOfSpan(
  *
  * Its `id` is derived as a span's annotation's is, from the resource, the
  * motivation and the body: it is anchored nowhere on the resource, and its
- * anchor is the empty string. `generator` says what made it, when something
- * is given; `created` is the moment it is built.
+ * anchor is the empty string. `created` is the moment it is built.
  */
 export function annotationOfResource(of: {
   resourceId: ResourceId;
   motivation: Motivation;
-  generator?: Agent;
   body?: Annotation['body'];
 }): Annotation {
-  const { resourceId, motivation, generator, body } = of;
+  const { resourceId, motivation, body } = of;
   return {
     '@context': 'http://www.w3.org/ns/anno.jsonld',
     type: 'Annotation',
     id: annotationIdFor({ resourceId, motivation, anchor: '', body }),
     motivation,
-    ...(generator !== undefined ? { generator } : {}),
     created: new Date().toISOString(),
     target: { source: resourceId },
     ...(body !== undefined ? { body } : {}),

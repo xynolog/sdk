@@ -15,6 +15,7 @@ public sealed record ResourceClonedPayload
     [global::Xynolog.Serialization.Wire("parentResourceId")] public required global::Xynolog.Identifiers.ResourceId ParentResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
-    [global::Xynolog.Serialization.Wire("creator")] public global::Xynolog.Types.Agent? Creator { get; init; }
-    [global::Xynolog.Serialization.Wire("wasAttributedTo")] public global::Xynolog.Types.OneOrMoreAgents? WasAttributedTo { get; init; }
+    [global::Xynolog.Serialization.Wire("generator")] public required global::Xynolog.Types.Agent Generator { get; init; }
+    [global::Xynolog.Serialization.Wire("creator")] public required global::Xynolog.Types.Agent Creator { get; init; }
+    [global::Xynolog.Serialization.Wire("wasAttributedTo")] public required global::Xynolog.Types.OneOrMoreAgents WasAttributedTo { get; init; }
 }
