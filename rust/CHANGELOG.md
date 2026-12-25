@@ -185,6 +185,18 @@ the coming release's, and gathers its changes as they land.
   reads Protocol's new `annotations/svg-size-cases.json`, the size of an SVG, in
   whose pixels a region of it is counted, as `AnnotationsSvgSizeCases`. The SDK
   draws no region, so it runs none of its cases.
+- **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
+  name no file. `types::MarkArchiveCommand` has no `storage_uri` and no
+  `keep_file`, and `types::MarkUnarchiveCommand` has no `storage_uri`.
+  `mark.archive` and `mark.unarchive` never sent one. The service text
+  `archivist_messages_refusals_unarchive_without_file` is gone with them.
+- Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
+  place, one whose path has a part that begins with a `.` and is not `.` alone.
+  `yield_.resource` fails for such a place, and a generation that names one
+  fails once its content is made. `yield_.create_from_token` fails for a title
+  with no letter a to z and no digit, whose clone would be stored under the
+  extension alone, such as `.md`. `service_texts` gains the words of the
+  refusal, `archivist_messages_refusals_storage_uri_hidden`.
 - Protocol f801b06 (protocol#291): a gateway gives a caller that asks for one a
   range of a resource's bytes. The SDK reads them whole, as before.
   `gateway_http` names its headers: `REQUEST_HEADER_RANGE`,
