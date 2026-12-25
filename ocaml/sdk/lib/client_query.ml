@@ -44,42 +44,62 @@ let join_limits engines limits =
 
 type asked =
   | Annotations of Identifiers.Resource_id.t
+  | Conversation of Identifiers.Conversation_id.t
+  | Conversation_run of Identifiers.Conversation_id.t * Identifiers.Run_id.t
   | Operation of Bus_registry.packed_operation
 
-(* What a live query's key asks: a resource's annotations, or one bus
-   operation's answer. A name no query has, or annotations of a resource whose
-   id does not read, asks nothing: the caller's misuse, refused where the
-   query is made. *)
-let asked (name, resource, _) =
+(* What a live query's key asks: a resource's annotations, a conversation, a
+   run over one, or one bus operation's answer. A name no query has, or a read
+   of an id that does not read, asks nothing: the caller's misuse, refused
+   where the query is made. *)
+let asked (name, subject, argument) =
+  let id of_string stated =
+    Option.bind stated (fun id -> Result.to_option (of_string id))
+  in
+  let conversation () = id Identifiers.Conversation_id.of_string subject in
   match List.assoc_opt name Live_query.operations with
   | Some operation -> Some (Operation operation)
   | None when name = Live_facts.Query.annotations ->
-      Option.bind resource (fun id ->
-          Result.to_option (Identifiers.Resource_id.of_string id))
+      id Identifiers.Resource_id.of_string subject
       |> Option.map (fun id -> Annotations id)
+  | None when name = Live_facts.Query.conversation ->
+      Option.map (fun id -> Conversation id) (conversation ())
+  | None when name = Live_facts.Query.conversation_run ->
+      Option.bind (conversation ()) (fun conversation ->
+          id Identifiers.Run_id.of_string argument
+          |> Option.map (fun run -> Conversation_run (conversation, run)))
   | None -> None
 
-let misused (name, resource, _) =
+let misused (name, subject, _) =
   "no live query asks " ^ name
-  ^ Option.fold ~none:"" ~some:(fun id -> " of " ^ id) resource
+  ^ Option.fold ~none:"" ~some:(fun id -> " of " ^ id) subject
 
 (* Whether [name] asks for a page: its key's argument is the request it sends,
    and its value the whole answer. *)
 let paged name =
-  List.mem name Live_facts.Query.[ resources; matched_resources; referenced_by ]
+  List.mem name
+    Live_facts.Query.
+      [ resources; matched_resources; referenced_by; conversations ]
 
 let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
     ~client_id ~key () =
   let timeout_ms = timing.bus_request_timeout_ms in
+  let content name read =
+    match Strict_json.read (read ()) with
+    | Ok answered -> Ok answered
+    | Error _ -> Request_outcome.unreadable name
+    | exception Http_wire.Failed failure ->
+        Error (Request_outcome.of_http failure)
+  in
   let load ((name, resource, argument) as query) =
     match asked query with
     | None -> invalid_arg (misused query)
-    | Some (Annotations id) -> (
-        match Strict_json.read (Http_wire.annotations http id) with
-        | Ok annotations -> Ok annotations
-        | Error _ -> Request_outcome.unreadable "annotations"
-        | exception Http_wire.Failed failure ->
-            Error (Request_outcome.of_http failure))
+    | Some (Annotations id) ->
+        content name (fun () -> Http_wire.annotations http id)
+    | Some (Conversation id) ->
+        content name (fun () -> Http_wire.conversation http id)
+    | Some (Conversation_run (id, run)) ->
+        content name (fun () -> Http_wire.conversation_run http id run)
     | Some (Operation (B.Operation operation)) ->
         let field name = Option.map (fun value -> (name, `String value)) in
         let payload =
@@ -130,13 +150,15 @@ let make ~(timing : Client_timing.client) ?restore ?save ~sw ~clock ~bus ~http
             (fun json -> if paged name then json else J.member name json)
             (read ())
   in
-  let hold (_, id, _) =
+  (* No resource's scope carries the events of a conversation. *)
+  let hold ((_, id, _) as query) =
     match
-      Option.bind id (fun id ->
-          Result.to_option (Identifiers.Resource_id.of_string id))
+      ( asked query,
+        Option.bind id (fun id ->
+            Result.to_option (Identifiers.Resource_id.of_string id)) )
     with
-    | None -> Fun.id
-    | Some resource ->
+    | Some (Conversation _ | Conversation_run _), _ | _, None -> Fun.id
+    | _, Some resource ->
         Subscription.hold_scope bus { resource; channels = scoped_channels }
   in
   Live_query.make ~window_ms:timing.invalidation_window_ms ?restore ?save ~sw

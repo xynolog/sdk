@@ -38,6 +38,34 @@ let representation client resource request ~on_progress =
           Http_wire.put_representation (Client_core.http client) resource
             request ~on_progress))
 
+let message client conversation turn request ~on_progress =
+  Upload.make (fun () ->
+      Client_core.gateway Models.create_resource_response
+        R.Create_resource_response.of_model (fun () ->
+          Http_wire.put_message (Client_core.http client) conversation turn
+            request ~on_progress))
+
+let turn client ?prior_turn_id ?run_id ?instrument conversation turn resource =
+  Client_core.answer client B.Operations.yield_add_turn
+    (R.Yield_add_turn_command.to_json
+       {
+         field_user_id = None;
+         instrument;
+         conversation_id = Identifiers.Conversation_id.to_string conversation;
+         turn_id = Identifiers.Turn_id.to_string turn;
+         resource_id = Identifiers.Resource_id.to_string resource;
+         prior_turn_id = Option.map Identifiers.Turn_id.to_string prior_turn_id;
+         run_id = Option.map Identifiers.Run_id.to_string run_id;
+       })
+    Client_core.read_nothing
+
+let given_text client request ~on_progress =
+  Upload.make (fun () ->
+      Client_core.gateway Models.create_resource_response
+        R.Create_resource_response.of_model (fun () ->
+          Http_wire.put_given_text (Client_core.http client) request
+            ~on_progress))
+
 let clone_token client resource =
   Client_core.answer client B.Operations.yield_clone_token_requested
     (R.Yield_clone_token_request.to_json

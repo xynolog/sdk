@@ -264,46 +264,12 @@ let received_traced () =
       Alcotest.failf "%d bus.recv:job:created spans were recorded"
         (List.length spans)
 
-(* An emit given no trace, an upload, then a read of a resource's content
-   whole, as a stream, and as its graph, annotations and anchored text, from a
-   gateway that answers each, each made where [around] runs them; gives the
-   traceparent each request was sent with, in turn, and the bus log lines
-   written. *)
-let requests ?(around = fun made -> made ()) () =
-  Eio_mock.Backend.run_full @@ fun env ->
-  Switch.run @@ fun sw ->
-  let clock =
-    Clock.make
-      ~monotonic:(Eio.Stdenv.mono_clock env)
-      ~wall:(Eio.Stdenv.clock env)
-      ~jitter:(Random.State.make [| 1 |])
-  in
-  let session =
-    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
-      ~initial_token:(Some "token")
-      ~renew:(fun ~holding:_ -> Session.Refused)
-      ()
-  in
-  let sent_with = ref [] in
-  let call ~sw:_ ~meth ~path:_ ~query:_ ~headers ~body =
-    sent_with := !sent_with @ [ List.assoc_opt "traceparent" headers ];
-    ignore (Served_body.text body);
-    if meth = "POST" then
-      ( 202,
-        [],
-        Eio.Flow.string_source
-          {|{"resourceId":"uploaded","representation":{"mediaType":"text/plain"}}|}
-      )
-    else
-      ( 200,
-        [ ("content-type", "application/json") ],
-        Eio.Flow.string_source "{}" )
-  in
-  let http =
-    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
-      ~key:(fun () -> "upload-key")
-      ~on_error:ignore ~call ()
-  in
+let conversation = Result.get_ok (Identifiers.Conversation_id.of_string "c-1")
+let run = Result.get_ok (Identifiers.Run_id.of_string "run-1")
+
+(* An emit given no trace, uploads, then a read of a resource's content whole,
+   as a stream, and as its graph, annotations and anchored text. *)
+let spanned http =
   let request : Records.Put_binary_request.t =
     {
       name = "A name";
@@ -325,59 +291,114 @@ let requests ?(around = fun made -> made ()) () =
     }
   in
   let resource = Result.get_ok (Identifiers.Resource_id.of_string "res-1") in
-  let lines =
-    captured @@ fun () ->
-    around @@ fun () ->
-    ignore
-      (Http_wire.emit http ~client_id:"requests-test"
-         Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
-    let outline file : Records.Put_representation_request.t =
-      {
-        file;
-        format = "text/plain";
-        rel = Source;
-        storage_uri = "file://uploads/a-name.md";
-        language = None;
-        instrument = None;
-      }
-    in
-    let sized = Byte_source.byte_source_of "its outline" in
-    let unsized =
-      Records.Byte_source.Produced
-        {
-          open_ = (fun () -> Eio.Flow.string_source "its outline");
-          length = None;
-        }
-    in
-    List.iter
-      (fun source ->
-        ignore
-          (Http_wire.put http
-             { request with representations = Some [ outline source ] }
-             ~on_progress:ignore);
-        ignore
-          (Http_wire.put_representation http resource (outline source)
-             ~on_progress:ignore))
-      [ sized; unsized ];
-    List.iter
-      (fun checksum ->
-        Http_wire.with_content http ~streaming:false ?checksum resource
-          (fun ~content_type:_ _ -> ());
-        Http_wire.with_content http ~streaming:true ?checksum resource
-          (fun ~content_type:_ _ -> ()))
-      [ None; Some "9f86d081" ];
-    ignore (Http_wire.graph http resource);
-    ignore (Http_wire.annotations http resource);
-    ignore (Http_wire.anchored_text http resource)
+  ignore
+    (Http_wire.emit http ~client_id:"requests-test"
+       Bus_registry.Channels.beckon_sparkle {|{"annotationId":"ann-1"}|});
+  let outline file : Records.Put_representation_request.t =
+    {
+      file;
+      format = "text/plain";
+      rel = Source;
+      storage_uri = "file://uploads/a-name.md";
+      language = None;
+      instrument = None;
+    }
   in
+  let message file : Records.Put_message_request.t =
+    {
+      name = "In the hills";
+      file;
+      format = "text/markdown";
+      prior_turn_id = None;
+      run_id = Some run;
+      instrument = None;
+    }
+  in
+  let turn = Result.get_ok (Identifiers.Turn_id.of_string "t-2") in
+  let sized = Byte_source.byte_source_of "its outline" in
+  let unsized =
+    Records.Byte_source.Produced
+      {
+        open_ = (fun () -> Eio.Flow.string_source "its outline");
+        length = None;
+      }
+  in
+  List.iter
+    (fun source ->
+      ignore
+        (Http_wire.put http
+           { request with representations = Some [ outline source ] }
+           ~on_progress:ignore);
+      ignore
+        (Http_wire.put_representation http resource (outline source)
+           ~on_progress:ignore);
+      ignore
+        (Http_wire.put_message http conversation turn (message source)
+           ~on_progress:ignore);
+      ignore
+        (Http_wire.put_given_text http
+           { made_as = Tool_definitions; file = source }
+           ~on_progress:ignore))
+    [ sized; unsized ];
+  List.iter
+    (fun checksum ->
+      Http_wire.with_content http ~streaming:false ?checksum resource
+        (fun ~content_type:_ _ -> ());
+      Http_wire.with_content http ~streaming:true ?checksum resource
+        (fun ~content_type:_ _ -> ()))
+    [ None; Some "9f86d081" ];
+  ignore (Http_wire.graph http resource);
+  ignore (Http_wire.annotations http resource);
+  ignore (Http_wire.anchored_text http resource)
+
+(* The requests [made] makes of a gateway that answers each, where [around]
+   runs them: the traceparent each was sent with, in turn, and the bus log
+   lines written. *)
+let requests ?(around = fun made -> made ()) made =
+  Eio_mock.Backend.run_full @@ fun env ->
+  Switch.run @@ fun sw ->
+  let clock =
+    Clock.make
+      ~monotonic:(Eio.Stdenv.mono_clock env)
+      ~wall:(Eio.Stdenv.clock env)
+      ~jitter:(Random.State.make [| 1 |])
+  in
+  let session =
+    Session.start ~timing:Client_timing.transport_defaults ~sw ~clock
+      ~initial_token:(Some "token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let sent_with = ref [] in
+  let call ~sw:_ ~meth ~path:_ ~query:_ ~headers ~body =
+    sent_with := !sent_with @ [ List.assoc_opt "traceparent" headers ];
+    ignore (Served_body.text body);
+    if meth = "GET" then
+      ( 200,
+        [ ("content-type", "application/json") ],
+        Eio.Flow.string_source "{}" )
+    else
+      ( 202,
+        [],
+        Eio.Flow.string_source
+          {|{"resourceId":"uploaded","representation":{"mediaType":"text/plain"}}|}
+      )
+  in
+  let http =
+    Http_wire.make ~timing:Client_timing.transport_defaults ~clock ~session
+      ~key:(fun () -> "upload-key")
+      ~on_error:ignore ~call ()
+  in
+  let lines = captured (fun () -> around (fun () -> made http)) in
   Session.close session;
   (!sent_with, lines)
 
-(* What each request's line says, on its channel: an emit's payload; an upload's
-   name, or, for a file added to a resource, the resource and the file's rel,
-   then its format, where it is stored and the size of its files together, when
-   the source of each states its own; and a read's resource, which read it is,
-   and the checksum it names. *)
+(* What each line of [spanned] says, on its channel: an emit's payload; an
+   upload's name, or, for a file added to a resource, the resource and the
+   file's rel, or, for a message, its conversation and turn, or, for a text a
+   model is given, which one it is, then its format, where it is stored and the
+   size of its files together, when the source of each states its own; and a
+   read's resource, which read it is, and the checksum it names. *)
 let said =
   let read asked =
     (Lines.Get, "content", `Assoc (("resourceId", `String "res-1") :: asked))
@@ -407,12 +428,39 @@ let said =
          ]
         @ size) )
   in
+  let message size =
+    ( Lines.Put,
+      "content",
+      `Assoc
+        ([
+           ("conversationId", `String "c-1");
+           ("turnId", `String "t-2");
+           ("name", `String "In the hills");
+           ("format", `String "text/markdown");
+         ]
+        @ size) )
+  in
+  let given size =
+    ( Lines.Put,
+      "content",
+      `Assoc
+        ([
+           ("madeAs", `String "tool-definitions");
+           ("format", `String "application/json");
+         ]
+        @ size) )
+  in
+  let outline = [ ("sizeBytes", `Int 11) ] in
   [
     (Lines.Emit, "beckon:sparkle", `Assoc [ ("annotationId", `String "ann-1") ]);
     put [ ("sizeBytes", `Int 27) ];
-    added [ ("sizeBytes", `Int 11) ];
+    added outline;
+    message outline;
+    given outline;
     put [];
     added [];
+    message [];
+    given [];
     read [];
     kind "stream";
     read [ checksum ];
@@ -424,7 +472,7 @@ let said =
 
 (* Each request is written once, on its channel, in the trace it is sent with,
    and says what it emits, reads or uploads. *)
-let written_in sent lines =
+let written_in said sent lines =
   Alcotest.(check (list string))
     "each request's line, in the trace it is sent with"
     (List.map2
@@ -438,12 +486,12 @@ let written_in sent lines =
 (* With no OpenTelemetry tracer installed, an emit given no trace and a content
    request are sent in no trace, and their lines show none. *)
 let untraced () =
-  let sent, lines = requests () in
+  let sent, lines = requests spanned in
   Alcotest.(check (list (option string)))
     "each request is sent once, with no traceparent"
     (List.map (fun _ -> None) said)
     sent;
-  written_in sent lines
+  written_in said sent lines
 
 (* With a tracer installed that records them, an emit given no trace and each
    content request are sent in the trace of the span the tracer recorded for
@@ -451,12 +499,12 @@ let untraced () =
 let traced () =
   Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
     (fun recorded ->
-      let sent, lines = requests () in
+      let sent, lines = requests spanned in
       Alcotest.(check (list string))
         "each request is sent in its recorded span's context"
         (List.map Recorded_tracer.trace_of (recorded ()))
         (List.map (fun sent -> String.sub (Option.get sent) 0 52) sent);
-      written_in sent lines)
+      written_in said sent lines)
 
 (* With a tracer installed whose sampler drops every span, an emit given no
    trace and each content request, made in a span the sampler dropped or in
@@ -479,7 +527,7 @@ let dropped () =
   Recorded_tracer.with_tracer Otel.Trace_sampler.always_off (fun _ ->
       List.iter
         (fun (where, around) ->
-          let sent, lines = requests ~around () in
+          let sent, lines = requests ~around spanned in
           Alcotest.(check (list (option (pair string string))))
             ("each request made in the " ^ where
            ^ " is sent in its trace, unsampled")
@@ -490,8 +538,50 @@ let dropped () =
                     | [ _; trace; _; flags ] -> (trace, flags)
                     | _ -> (sent, "")))
                sent);
-          written_in sent lines)
+          written_in said sent lines)
         [ ("dropped span", in_caller); ("dropped span's child", in_callee) ])
+
+(* The reads of a conversation and of a run over one, which have no span of
+   their own. *)
+let conversation_reads http =
+  ignore (Http_wire.conversation http conversation);
+  ignore (Http_wire.conversation_run http conversation run)
+
+let conversation_said =
+  [
+    (Lines.Get, "content", `Assoc [ ("conversationId", `String "c-1") ]);
+    ( Lines.Get,
+      "content",
+      `Assoc [ ("conversationId", `String "c-1"); ("runId", `String "run-1") ]
+    );
+  ]
+
+let conversation_untraced () =
+  let sent, lines = requests conversation_reads in
+  Alcotest.(check (list (option string)))
+    "each read is sent once, with no traceparent" [ None; None ] sent;
+  written_in conversation_said sent lines
+
+(* Each read made in a caller's span is sent, and its line written, in that
+   span, the one span there is. *)
+let conversation_traced () =
+  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
+    (fun recorded ->
+      let around made =
+        Opentelemetry.Trace_provider.with_ "caller" (fun _ -> made ())
+      in
+      let sent, lines = requests ~around conversation_reads in
+      let caller =
+        match recorded () with
+        | [ caller ] -> Recorded_tracer.trace_of caller
+        | spans ->
+            Alcotest.failf "%d spans were recorded, not the caller's alone"
+              (List.length spans)
+      in
+      Alcotest.(check (list string))
+        "each read is sent in the caller's span" [ caller; caller ]
+        (List.map (fun sent -> String.sub (Option.get sent) 0 52) sent);
+      written_in conversation_said sent lines)
 
 let () =
   Unix.putenv Service_environment.xynolog_bus_log "1";
@@ -513,5 +603,10 @@ let () =
           Alcotest.test_case "untraced" `Quick untraced;
           Alcotest.test_case "traced" `Quick traced;
           Alcotest.test_case "dropped" `Quick dropped;
+        ] );
+      ( "reads of a conversation",
+        [
+          Alcotest.test_case "untraced" `Quick conversation_untraced;
+          Alcotest.test_case "in the caller's span" `Quick conversation_traced;
         ] );
     ]

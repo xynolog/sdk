@@ -263,7 +263,8 @@ let query (t : t) query_key read =
         query_key;
         read = (fun held -> read (Yojson.Safe.Util.member "annotations" held));
       }
-  | Some (Operation _) -> { cache = t.cache; query_key; read }
+  | Some (Conversation _ | Conversation_run _ | Operation _) ->
+      { cache = t.cache; query_key; read }
 
 let observe query ~on_state ~on_close =
   Live_query.observe query.cache query.query_key ~on_close ~on_state:(function

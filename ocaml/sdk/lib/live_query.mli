@@ -28,6 +28,8 @@ val fresh : ('key, 'value) t -> 'key -> ('value, Request_failure.t) result
 val invalidate : ('key, 'value) t -> 'key -> unit
 
 type key = string * string option * string option
+(** A live query's name, what it is about, a resource or a conversation, and
+    what else it states: an annotation, a run, or the request of a page. *)
 
 val operations : (string * Bus_registry.packed_operation) list
 

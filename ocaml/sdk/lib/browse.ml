@@ -140,11 +140,42 @@ let resources client ?(filters : R.Browse_resources_request.t option) () =
                    {
                      archived = None;
                      entity_type = None;
+                     made_for_conversation = None;
                      offset = None;
                      limit = None;
                    }))) )
     (Client_core.read Models.list_resources_response
        R.List_resources_response.of_model)
+
+let conversations client ?(filters : R.Browse_conversations_request.t option) ()
+    =
+  Client_core.query client
+    ( Live_facts.Query.conversations,
+      None,
+      Some
+        (Yojson.Raw.to_string
+           (R.Browse_conversations_request.to_json
+              (Option.value filters
+                 ~default:
+                   { conversation_ids = None; offset = None; limit = None })))
+    )
+    (Client_core.read Models.list_conversations_response
+       R.List_conversations_response.of_model)
+
+let conversation client id =
+  Client_core.query client
+    ( Live_facts.Query.conversation,
+      Some (Identifiers.Conversation_id.to_string id),
+      None )
+    (Client_core.read Models.conversation R.Conversation.of_model)
+
+let conversation_run client id run =
+  Client_core.query client
+    ( Live_facts.Query.conversation_run,
+      Some (Identifiers.Conversation_id.to_string id),
+      Some (Identifiers.Run_id.to_string run) )
+    (Client_core.read Models.conversation_run_detail
+       R.Conversation_run_detail.of_model)
 
 let entity_types client =
   Client_core.query client
