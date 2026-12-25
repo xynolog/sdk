@@ -24,7 +24,7 @@ public sealed class ServiceTextsTests
     [Fact]
     public void APathIsFilledAndAnEventFilesNumberIsWrittenInItsDigits()
     {
-        Assert.Equal(".xynolog/events/2b/bb/res-1", ServiceTexts.ArchivistLayoutEventStreamPath(shard: "2b/bb", resourceId: "res-1"));
+        Assert.Equal(".xynolog/events/2b/bb/res-1", ServiceTexts.ArchivistLayoutStreamsResourcePath(shard: "2b/bb", resourceId: "res-1"));
         Assert.Equal("events-000007.jsonl", ServiceTexts.ArchivistLayoutEventFileName(number: 7));
         Assert.Equal("events-1234567.jsonl", ServiceTexts.ArchivistLayoutEventFileName(number: 1234567));
     }

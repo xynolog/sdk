@@ -120,6 +120,11 @@
  (libraries protocol_root xynolog served_body upload_request eio.mock yojson alcotest))
 
 (test
+ (name frame_behavior)
+ (modules frame_behavior)
+ (libraries xynolog eio.mock yojson alcotest))
+
+(test
  (name persisted_cases)
  (modules persisted_cases)
  (libraries table_storage protocol_root xynolog eio.mock mtime yojson base64 alcotest))

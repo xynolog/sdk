@@ -39,6 +39,9 @@ internal sealed class LiveDriver : IDisposable
                 case "delete":
                     await Client.Mark.DeleteAsync(ResourceId.Parse(Text(args, "resource")), AnnotationId.Parse(Text(args, "annotation"))).ConfigureAwait(false);
                     break;
+                case "addEntityType": answer = new { value = await Client.Frame.AddEntityTypeAsync(Text(args, "type")).ConfigureAwait(false) }; break;
+                case "addEntityTypes": answer = new { value = await Client.Frame.AddEntityTypesAsync(Required<string[]>(args, "types")).ConfigureAwait(false) }; break;
+                case "addTagSchema": answer = new { value = await Client.Frame.AddTagSchemaAsync(Required<TagSchema>(args, "schema")).ConfigureAwait(false) }; break;
                 case "markDelegate":
                     var mark = Client.Mark.Delegate(ResourceId.Parse(Text(args, "resource")), Required<MarkJobParams>(args, "params"));
                     Follow(Text(args, "observer"), mark);

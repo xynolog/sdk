@@ -27,7 +27,7 @@ func TestATextWithNoPlaceholderIsItsText(t *testing.T) {
 }
 
 func TestAPathIsFilledAndAnEventFilesNumberIsWrittenInItsDigits(t *testing.T) {
-	if got := ArchivistLayoutEventStreamPath("2b/bb", "res-1"); got != ".xynolog/events/2b/bb/res-1" {
+	if got := ArchivistLayoutStreamsResourcePath("2b/bb", "res-1"); got != ".xynolog/events/2b/bb/res-1" {
 		t.Fatalf("got %q", got)
 	}
 	if got := ArchivistLayoutEventFileName(7); got != "events-000007.jsonl" {

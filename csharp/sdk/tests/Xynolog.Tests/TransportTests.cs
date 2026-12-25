@@ -446,7 +446,7 @@ public sealed partial class TransportTests
             {
                 channel = result,
                 correlationId = sent.Body.GetProperty("correlationId").GetString(),
-                payload = new { },
+                payload = new FrameAddOk { Response = new FrameAddOkResponse { Changed = true } },
             });
             server.Stream.Push("event: bus-event\ndata: " + frame + "\n\n");
         }
@@ -455,7 +455,7 @@ public sealed partial class TransportTests
         {
             var args = example.Args;
             var instrument = SurfaceInstrument(args);
-            var call = method switch
+            Task call = method switch
             {
                 "addEntityType" => client.Frame.AddEntityTypeAsync(args.GetProperty("type").Deserialize<string>() ?? throw new InvalidOperationException("Missing type"), instrument),
                 "addEntityTypes" => client.Frame.AddEntityTypesAsync(args.GetProperty("types").Deserialize<string[]>() ?? throw new InvalidOperationException("Missing types"), instrument),

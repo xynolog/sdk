@@ -10,9 +10,11 @@ import {
   annotationId,
   isAnnotationId,
   isJobId,
+  isPrincipalDid,
   isResourceId,
   isUserId,
   jobId,
+  principalDid,
   resourceId,
   userId,
   type AnnotationId,
@@ -34,6 +36,7 @@ const MAKES: Record<string, (value: string) => string> = {
   AnnotationId: annotationId,
   JobId: jobId,
   UserId: userId,
+  PrincipalDid: principalDid,
   KbDid: identifiers.kbDid,
 };
 const ASKS: Record<string, (value: string) => boolean> = {
@@ -41,6 +44,7 @@ const ASKS: Record<string, (value: string) => boolean> = {
   AnnotationId: isAnnotationId,
   JobId: isJobId,
   UserId: isUserId,
+  PrincipalDid: isPrincipalDid,
   KbDid: isKbDid,
 };
 

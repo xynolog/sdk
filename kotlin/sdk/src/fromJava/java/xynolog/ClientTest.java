@@ -149,8 +149,8 @@ final class ClientTest {
     @Test
     void aPromiseIsAFutureAndTheYieldNamespaceIsAQualifiedCall() throws Exception {
         try (Opened opened = new Opened()) {
-            opened.gateway.answer = body -> reply("frame:entity-type-add-ok", "{}", body);
-            opened.client.getFrame().addEntityTypeFuture("Person", null).get(10, SECONDS);
+            opened.gateway.answer = body -> reply("frame:entity-type-add-ok", "{\"response\":{\"changed\":true}}", body);
+            assertTrue(opened.client.getFrame().addEntityTypeFuture("Person", null).get(10, SECONDS));
             assertTrue(opened.gateway.next().contains("\"payload\":{\"tag\":\"Person\"}"));
             // Java's contextual `yield` is a statement's, and a namespace reached through its getter is no statement.
             assertNotNull(opened.client.getYield());
