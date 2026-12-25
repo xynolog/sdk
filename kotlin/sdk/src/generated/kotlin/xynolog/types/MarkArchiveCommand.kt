@@ -11,7 +11,7 @@ import xynolog.Generated
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** Bus command to archive a resource and optionally remove the file it names. */
+/** Bus command to archive a resource. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -22,25 +22,17 @@ public data class MarkArchiveCommand(
     public val userId: UserId? = null,
     @get:JvmExposeBoxed
     public val resourceId: ResourceId,
-    /** Optional: where the resource's bytes live, so the archive can act on the file. An instruction to this handler, not a copy of the stored fact (that lives on the display). Working-tree URI, only file:// is supported. */
-    public val storageUri: String? = null,
-    public val keepFile: Boolean? = null,
 ) {
     /** How Java makes a `MarkArchiveCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val resourceId: ResourceId,
     ) {
         private var userId: UserId? = null
-        private var storageUri: String? = null
-        private var keepFile: Boolean? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
-        public fun storageUri(storageUri: String?): Builder = apply { this.storageUri = storageUri }
-        public fun keepFile(keepFile: Boolean?): Builder = apply { this.keepFile = keepFile }
-
-        public fun build(): MarkArchiveCommand = MarkArchiveCommand(userId = userId, resourceId = resourceId, storageUri = storageUri, keepFile = keepFile)
+        public fun build(): MarkArchiveCommand = MarkArchiveCommand(userId = userId, resourceId = resourceId)
     }
 
     public companion object {

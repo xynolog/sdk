@@ -26,11 +26,11 @@ delete (MarkNamespace wire _ _) resource mark =
 
 archive :: MarkNamespace -> MarkNamespaceArchive
 archive (MarkNamespace wire _ _) resource =
-  void (Bus.request wire MarkArchiveOperation (MarkArchiveCommand {markArchiveCommandUserId = Nothing, markArchiveCommandKeepFile = Nothing, markArchiveCommandResourceId = resource, markArchiveCommandStorageUri = Nothing}) Nothing)
+  void (Bus.request wire MarkArchiveOperation (MarkArchiveCommand Nothing resource) Nothing)
 
 unarchive :: MarkNamespace -> MarkNamespaceUnarchive
 unarchive (MarkNamespace wire _ _) resource =
-  void (Bus.request wire MarkUnarchiveOperation (MarkUnarchiveCommand Nothing resource Nothing) Nothing)
+  void (Bus.request wire MarkUnarchiveOperation (MarkUnarchiveCommand Nothing resource) Nothing)
 
 updateEntityTypes :: MarkNamespace -> MarkNamespaceUpdateEntityTypes
 updateEntityTypes (MarkNamespace wire _ _) resource current updated =

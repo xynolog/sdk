@@ -172,16 +172,16 @@ internal object ServiceTextRows {
             filled = ServiceTexts.archivistMessagesRefusalsStorageUriOutside(uri = "{uri}"),
         ),
         ServiceTextRow(
-            function = "archivistMessagesRefusalsChecksumMismatch",
+            function = "archivistMessagesRefusalsStorageUriHidden",
             table = "archivist/messages.json",
             place = listOf("refusals", "13", "message"),
-            filled = ServiceTexts.archivistMessagesRefusalsChecksumMismatch(uri = "{uri}", expected = "{expected}", actual = "{actual}"),
+            filled = ServiceTexts.archivistMessagesRefusalsStorageUriHidden(uri = "{uri}"),
         ),
         ServiceTextRow(
-            function = "archivistMessagesRefusalsUnarchiveWithoutFile",
+            function = "archivistMessagesRefusalsChecksumMismatch",
             table = "archivist/messages.json",
             place = listOf("refusals", "14", "message"),
-            filled = ServiceTexts.archivistMessagesRefusalsUnarchiveWithoutFile(uri = "{uri}"),
+            filled = ServiceTexts.archivistMessagesRefusalsChecksumMismatch(uri = "{uri}", expected = "{expected}", actual = "{actual}"),
         ),
         ServiceTextRow(
             function = "archivistMessagesRefusalsEntityTypeNotRegistered",
@@ -400,33 +400,21 @@ internal object ServiceTextRows {
             filled = ServiceTexts.archivistMessagesHttpUploadPlaceInvalid(refusal = "{refusal}"),
         ),
         ServiceTextRow(
-            function = "archivistMessagesHttpUploadPlaceHidden",
-            table = "archivist/messages.json",
-            place = listOf("http", "25", "error"),
-            filled = ServiceTexts.archivistMessagesHttpUploadPlaceHidden(uri = "{uri}"),
-        ),
-        ServiceTextRow(
             function = "archivistMessagesHttpUploadPlaceTaken",
             table = "archivist/messages.json",
-            place = listOf("http", "26", "error"),
+            place = listOf("http", "25", "error"),
             filled = ServiceTexts.archivistMessagesHttpUploadPlaceTaken(uri = "{uri}"),
         ),
         ServiceTextRow(
             function = "archivistMessagesHttpRepresentationPlaceInvalid",
             table = "archivist/messages.json",
-            place = listOf("http", "27", "error"),
+            place = listOf("http", "26", "error"),
             filled = ServiceTexts.archivistMessagesHttpRepresentationPlaceInvalid(refusal = "{refusal}"),
-        ),
-        ServiceTextRow(
-            function = "archivistMessagesHttpRepresentationPlaceHidden",
-            table = "archivist/messages.json",
-            place = listOf("http", "28", "error"),
-            filled = ServiceTexts.archivistMessagesHttpRepresentationPlaceHidden(uri = "{uri}"),
         ),
         ServiceTextRow(
             function = "archivistMessagesHttpRepresentationPlaceTaken",
             table = "archivist/messages.json",
-            place = listOf("http", "29", "error"),
+            place = listOf("http", "27", "error"),
             filled = ServiceTexts.archivistMessagesHttpRepresentationPlaceTaken(uri = "{uri}"),
         ),
         ServiceTextRow(

@@ -190,27 +190,29 @@ func ArchivistMessagesRefusalsStorageUriScheme(uri string) string {
 
 // ArchivistMessagesRefusalsStorageUriOutside fills
 // protocol/specs/src/archivist/messages.json, /refusals/12/message. A storage
-// URI that names the working tree's root, or has a `..` part: `{uri}` is the
-// URI.
+// URI that begins `file://` and either names the working tree's root or has a
+// `..` part: `{uri}` is the URI.
 func ArchivistMessagesRefusalsStorageUriOutside(uri string) string {
 	return "Invalid storage URI (must name a file inside the working tree): " + uri
 }
 
+// ArchivistMessagesRefusalsStorageUriHidden fills
+// protocol/specs/src/archivist/messages.json, /refusals/13/message. A storage
+// URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and
+// has a part that begins `.`, what prints nothing passed over, and is not `.`
+// alone: the event log, the project file and git's own files are in such
+// places. `{uri}` is the URI.
+func ArchivistMessagesRefusalsStorageUriHidden(uri string) string {
+	return "Invalid storage URI (must not name a hidden file or directory): " + uri
+}
+
 // ArchivistMessagesRefusalsChecksumMismatch fills
-// protocol/specs/src/archivist/messages.json, /refusals/13/message. Content
+// protocol/specs/src/archivist/messages.json, /refusals/14/message. Content
 // registered whose file is not the checksum expected: `{uri}` is the URI,
 // `{expected}` the first 8 characters of the checksum expected, and
 // `{actual}` the first 8 of the file's.
 func ArchivistMessagesRefusalsChecksumMismatch(uri string, expected string, actual string) string {
 	return "Checksum mismatch for " + uri + ": expected " + expected + "... but got " + actual + "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?"
-}
-
-// ArchivistMessagesRefusalsUnarchiveWithoutFile fills
-// protocol/specs/src/archivist/messages.json, /refusals/14/message. A
-// `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the
-// URI.
-func ArchivistMessagesRefusalsUnarchiveWithoutFile(uri string) string {
-	return "Cannot unarchive: file not found at " + uri
 }
 
 // ArchivistMessagesRefusalsEntityTypeNotRegistered fills
@@ -427,12 +429,11 @@ func ArchivistMessagesHttpUploadKeyReused() string {
 }
 
 // ArchivistMessagesHttpUploadRefused fills
-// protocol/specs/src/archivist/messages.json, /http/18/error. A display whose
-// `storageUri` names no place in the working tree, bytes that could not be
-// stored, the display's or a further file's, or a record that is refused:
-// `{refusal}` says why. For a file that could not be stored it has the file's
-// `storageUri`, and for a refused resource it is as `refusals` states it for
-// `yield:create`, or `yield:clone-create` with a clone token.
+// protocol/specs/src/archivist/messages.json, /http/18/error. Bytes that
+// could not be stored, the display's or a further file's, or a record that is
+// refused: `{refusal}` says why. For a file that could not be stored it has
+// the file's `storageUri`, and for a refused resource it is as `refusals`
+// states it for `yield:create`, or `yield:clone-create` with a clone token.
 func ArchivistMessagesHttpUploadRefused(refusal string) string {
 	return refusal
 }
@@ -474,25 +475,16 @@ func ArchivistMessagesHttpRepresentationRefused(refusal string) string {
 }
 
 // ArchivistMessagesHttpUploadPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/24/error. A
-// `representation` part's `storageUri` that names no place in the working
-// tree: `{refusal}` is the refusal's message, as `refusals` states it for
-// `storage-uri-scheme` or `storage-uri-outside`.
+// protocol/specs/src/archivist/messages.json, /http/24/error. The display's,
+// or a `representation` part's, `storageUri` that names no place an upload
+// may: `{refusal}` is the refusal's message, as `refusals` states it for
+// `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 func ArchivistMessagesHttpUploadPlaceInvalid(refusal string) string {
 	return refusal
 }
 
-// ArchivistMessagesHttpUploadPlaceHidden fills
-// protocol/specs/src/archivist/messages.json, /http/25/error. A
-// `representation` part's `storageUri` with a part that begins `.` and is
-// neither `.` nor `..`, as the event log's and git's own files have: `{uri}`
-// is the URI.
-func ArchivistMessagesHttpUploadPlaceHidden(uri string) string {
-	return "Invalid storage URI (must not name a hidden file or directory): " + uri
-}
-
 // ArchivistMessagesHttpUploadPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/26/error. A
+// protocol/specs/src/archivist/messages.json, /http/25/error. A
 // `representation` part's `storageUri` where another file is, by whatever
 // name of the place: the storage-uri index has an entry for it; the working
 // tree has something there that is not a file of these bytes, or a file or a
@@ -503,24 +495,16 @@ func ArchivistMessagesHttpUploadPlaceTaken(uri string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/27/error. A `storageUri`
-// that names no place in the working tree: `{refusal}` is the refusal's
-// message, as `refusals` states it for `storage-uri-scheme` or
-// `storage-uri-outside`.
+// protocol/specs/src/archivist/messages.json, /http/26/error. A `storageUri`
+// that names no place an upload may: `{refusal}` is the refusal's message, as
+// `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
+// `storage-uri-hidden`.
 func ArchivistMessagesHttpRepresentationPlaceInvalid(refusal string) string {
 	return refusal
 }
 
-// ArchivistMessagesHttpRepresentationPlaceHidden fills
-// protocol/specs/src/archivist/messages.json, /http/28/error. A `storageUri`
-// with a part that begins `.` and is neither `.` nor `..`, as the event log's
-// and git's own files have: `{uri}` is the URI.
-func ArchivistMessagesHttpRepresentationPlaceHidden(uri string) string {
-	return "Invalid storage URI (must not name a hidden file or directory): " + uri
-}
-
 // ArchivistMessagesHttpRepresentationPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/29/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/27/error. A `storageUri`
 // where another file is, by whatever name of the place: the storage-uri index
 // has an entry for it; the working tree has something there that is not a
 // file of these bytes, or a file or a link to nothing where one of its

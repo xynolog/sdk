@@ -2789,9 +2789,10 @@ let tools : tool list =
          (e.g. text/plain, text/markdown, \
          image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
          the content lives (file://... for local). Required \226\128\148 the \
-         client names the location; the server does not derive \
-         one.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-         language \
+         client names the location; the server does not derive one. No part of \
+         its path begins with a `.`, unless it is `.` \
+         alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO \
+         639-1 language \
          code\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"description\":\"Bytes \
          held whole: all of them at once, read as often as wanted. In JSON, \
          the standard base64 of the bytes, padded (RFC 4648 section 4), as \
@@ -2836,8 +2837,10 @@ let tools : tool list =
          URI for the generated resource's content \226\128\148 AUTHORITATIVE: \
          the worker writes exactly here and never derives a location from the \
          title. Not empty, and there is no fallback: the gateway refuses a \
-         `job:create` whose storageUri \
-         is.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
+         `job:create` whose storageUri is. No part of its path begins with a \
+         `.`, unless it is `.` alone. The Archivist refuses the content \
+         otherwise, once it is \
+         made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
          instruction, composed with `task` (task = what, prompt = \
          how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
          tags to stamp on the synthesized resource. Used both as a prompt bias \

@@ -24,8 +24,6 @@ let archive client resource =
        {
          field_user_id = None;
          resource_id = Identifiers.Resource_id.to_string resource;
-         storage_uri = None;
-         keep_file = None;
        })
     Client_core.read_nothing
 
@@ -35,7 +33,6 @@ let unarchive client resource =
        {
          field_user_id = None;
          resource_id = Identifiers.Resource_id.to_string resource;
-         storage_uri = None;
        })
     Client_core.read_nothing
 

@@ -77,14 +77,14 @@ public object ServiceTexts {
     /** A storage URI that does not begin `file://`: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/11/message. */
     public fun archivistMessagesRefusalsStorageUriScheme(uri: String): String = "Invalid storage URI (must start with file://): " + uri
 
-    /** A storage URI that names the working tree's root, or has a `..` part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message. */
+    /** A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message. */
     public fun archivistMessagesRefusalsStorageUriOutside(uri: String): String = "Invalid storage URI (must name a file inside the working tree): " + uri
 
-    /** Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/13/message. */
-    public fun archivistMessagesRefusalsChecksumMismatch(uri: String, expected: String, actual: String): String = "Checksum mismatch for " + uri + ": expected " + expected + "... but got " + actual + "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?"
+    /** A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/13/message. */
+    public fun archivistMessagesRefusalsStorageUriHidden(uri: String): String = "Invalid storage URI (must not name a hidden file or directory): " + uri
 
-    /** A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/14/message. */
-    public fun archivistMessagesRefusalsUnarchiveWithoutFile(uri: String): String = "Cannot unarchive: file not found at " + uri
+    /** Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/14/message. */
+    public fun archivistMessagesRefusalsChecksumMismatch(uri: String, expected: String, actual: String): String = "Checksum mismatch for " + uri + ": expected " + expected + "... but got " + actual + "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?"
 
     /** Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/15/message. */
     public fun archivistMessagesRefusalsEntityTypeNotRegistered(types: String): String = "Entity type not registered: " + types
@@ -173,7 +173,7 @@ public object ServiceTexts {
     /** An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/17/error. */
     public fun archivistMessagesHttpUploadKeyReused(): String = "This Idempotency-Key names a resource recorded from other fields or other bytes"
 
-    /** A display whose `storageUri` names no place in the working tree, bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/18/error. */
+    /** Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/18/error. */
     public fun archivistMessagesHttpUploadRefused(refusal: String): String = refusal
 
     /** A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/19/error. */
@@ -191,22 +191,16 @@ public object ServiceTexts {
     /** Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/23/error. */
     public fun archivistMessagesHttpRepresentationRefused(refusal: String): String = refusal
 
-    /** A `representation` part's `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/24/error. */
+    /** The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/24/error. */
     public fun archivistMessagesHttpUploadPlaceInvalid(refusal: String): String = refusal
 
-    /** A `representation` part's `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/25/error. */
-    public fun archivistMessagesHttpUploadPlaceHidden(uri: String): String = "Invalid storage URI (must not name a hidden file or directory): " + uri
-
-    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error. */
+    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/25/error. */
     public fun archivistMessagesHttpUploadPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
-    /** A `storageUri` that names no place in the working tree: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme` or `storage-uri-outside`. protocol/specs/src/archivist/messages.json, /http/27/error. */
+    /** A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/26/error. */
     public fun archivistMessagesHttpRepresentationPlaceInvalid(refusal: String): String = refusal
 
-    /** A `storageUri` with a part that begins `.` and is neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error. */
-    public fun archivistMessagesHttpRepresentationPlaceHidden(uri: String): String = "Invalid storage URI (must not name a hidden file or directory): " + uri
-
-    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/29/error. */
+    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it; the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be; or another file of the same upload is to be there, inside it or around it. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/27/error. */
     public fun archivistMessagesHttpRepresentationPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
     /** A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what. */

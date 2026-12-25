@@ -2443,7 +2443,9 @@ export interface components {
        * Storage URI for the generated resource's content — AUTHORITATIVE: the
        * worker writes exactly here and never derives a location from the title.
        * Not empty, and there is no fallback: the gateway refuses a `job:create`
-       * whose storageUri is.
+       * whose storageUri is. No part of its path begins with a `.`, unless it
+       * is `.` alone. The Archivist refuses the content otherwise, once it is
+       * made.
        */
       storageUri: string;
       /**
@@ -4318,10 +4320,7 @@ export interface components {
       /** The roles whose containers were followed. */
       services: components['schemas']['ServiceRole'][];
     };
-    /**
-     * Bus command to archive a resource and optionally remove the file it
-     * names.
-     */
+    /** Bus command to archive a resource. */
     MarkArchiveCommand: {
       /**
        * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
@@ -4329,14 +4328,6 @@ export interface components {
        */
       _userId?: components['schemas']['UserId'];
       resourceId: components['schemas']['ResourceId'];
-      /**
-       * Optional: where the resource's bytes live, so the archive can act on
-       * the file. An instruction to this handler, not a copy of the stored fact
-       * (that lives on the display). Working-tree URI, only file:// is
-       * supported.
-       */
-      storageUri?: string;
-      keepFile?: boolean;
     };
     /**
      * Bus command to persist a detection unit's annotations as one acknowledged
@@ -4588,14 +4579,6 @@ export interface components {
        */
       _userId?: components['schemas']['UserId'];
       resourceId: components['schemas']['ResourceId'];
-      /**
-       * Optional: where the resource's bytes are expected to be. When present
-       * the handler VERIFIES the file exists and fails loudly if it does not,
-       * rather than succeeding as a no-op. An instruction, not a copy of the
-       * stored fact (that lives on the display). Working-tree URI, only file://
-       * is supported.
-       */
-      storageUri?: string;
     };
     /** Bus command to update an annotation's body with patch operations. */
     MarkUpdateBodyCommand: {
@@ -5501,7 +5484,8 @@ export interface components {
       format: string;
       /**
        * Where the content lives (file://... for local). Required — the client
-       * names the location; the server does not derive one.
+       * names the location; the server does not derive one. No part of its path
+       * begins with a `.`, unless it is `.` alone.
        */
       storageUri: string;
       /** ISO 639-1 language code */
@@ -11489,9 +11473,7 @@ export type LogsFollowParams = components['schemas']['LogsFollowParams'];
  */
 export type LogsFollowResult = components['schemas']['LogsFollowResult'];
 
-/**
- * Bus command to archive a resource and optionally remove the file it names.
- */
+/** Bus command to archive a resource. */
 export type MarkArchiveCommand = components['schemas']['MarkArchiveCommand'];
 
 /**
@@ -13273,7 +13255,8 @@ export type PutBinaryRequest = {
   format: string;
   /**
    * Where the content lives (file://... for local). Required — the client names
-   * the location; the server does not derive one.
+   * the location; the server does not derive one. No part of its path begins
+   * with a `.`, unless it is `.` alone.
    */
   storageUri: string;
   /** ISO 639-1 language code */

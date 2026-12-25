@@ -157,6 +157,18 @@ the coming release's, and gathers its changes as they land.
 - Protocol 9068158 (protocol#282): `annotationsSvgSizeCases` reads Protocol's
   new `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a
   region of it is counted, as `AnnotationsSvgSizeCasesTable`.
+- **Breaking:** Protocol 9c22d47 (protocol#285): an archive and an unarchive
+  name no file. `MarkArchiveCommand` has no `storageUri` and no `keepFile`, and
+  `MarkUnarchiveCommand` has no `storageUri`. `mark.archive` and
+  `mark.unarchive` never sent one. The service text
+  `archivistMessagesRefusalsUnarchiveWithoutFile` is gone with them.
+- Protocol 9c22d47 (protocol#287): the Archivist refuses a file in a hidden
+  place, one whose path has a part that begins with a `.` and is not `.` alone.
+  `yield.resource` fails for such a place, and a generation that names one fails
+  once its content is made. `yield.createFromToken` fails for a title with no
+  letter a to z and no digit, whose clone would be stored under the extension
+  alone, such as `.md`. `service-texts` gains the words of the refusal,
+  `archivistMessagesRefusalsStorageUriHidden`.
 
 ### Fixed
 

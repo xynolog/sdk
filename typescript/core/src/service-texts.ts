@@ -294,8 +294,8 @@ export function archivistMessagesRefusalsStorageUriScheme(placeholders: {
 }
 
 /**
- * A storage URI that names the working tree's root, or has a `..` part: `{uri}`
- * is the URI.
+ * A storage URI that begins `file://` and either names the working tree's root
+ * or has a `..` part: `{uri}` is the URI.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/12/message.
  */
@@ -306,11 +306,25 @@ export function archivistMessagesRefusalsStorageUriOutside(placeholders: {
 }
 
 /**
+ * A storage URI that is neither `storage-uri-scheme`'s nor
+ * `storage-uri-outside`'s and has a part that begins `.`, what prints nothing
+ * passed over, and is not `.` alone: the event log, the project file and git's
+ * own files are in such places. `{uri}` is the URI.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/13/message.
+ */
+export function archivistMessagesRefusalsStorageUriHidden(placeholders: {
+  readonly uri: string;
+}): string {
+  return `Invalid storage URI (must not name a hidden file or directory): ${placeholders.uri}`;
+}
+
+/**
  * Content registered whose file is not the checksum expected: `{uri}` is the
  * URI, `{expected}` the first 8 characters of the checksum expected, and
  * `{actual}` the first 8 of the file's.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/13/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/14/message.
  */
 export function archivistMessagesRefusalsChecksumMismatch(placeholders: {
   readonly uri: string;
@@ -319,18 +333,6 @@ export function archivistMessagesRefusalsChecksumMismatch(placeholders: {
 }): string {
   return `Checksum mismatch for ${placeholders.uri}: expected ${placeholders.expected}... but got ${placeholders.actual}...
 The file on disk differs from the recorded checksum. Has it been modified since staging?`;
-}
-
-/**
- * A `mark:unarchive` naming a storage URI with no file at it: `{uri}` is the
- * URI.
- *
- * protocol/specs/src/archivist/messages.json, /refusals/14/message.
- */
-export function archivistMessagesRefusalsUnarchiveWithoutFile(placeholders: {
-  readonly uri: string;
-}): string {
-  return `Cannot unarchive: file not found at ${placeholders.uri}`;
 }
 
 /**
@@ -619,11 +621,11 @@ export function archivistMessagesHttpUploadKeyReused(): string {
 }
 
 /**
- * A display whose `storageUri` names no place in the working tree, bytes that
- * could not be stored, the display's or a further file's, or a record that is
- * refused: `{refusal}` says why. For a file that could not be stored it has the
- * file's `storageUri`, and for a refused resource it is as `refusals` states it
- * for `yield:create`, or `yield:clone-create` with a clone token.
+ * Bytes that could not be stored, the display's or a further file's, or a
+ * record that is refused: `{refusal}` says why. For a file that could not be
+ * stored it has the file's `storageUri`, and for a refused resource it is as
+ * `refusals` states it for `yield:create`, or `yield:clone-create` with a clone
+ * token.
  *
  * protocol/specs/src/archivist/messages.json, /http/18/error.
  */
@@ -685,9 +687,9 @@ export function archivistMessagesHttpRepresentationRefused(placeholders: {
 }
 
 /**
- * A `representation` part's `storageUri` that names no place in the working
- * tree: `{refusal}` is the refusal's message, as `refusals` states it for
- * `storage-uri-scheme` or `storage-uri-outside`.
+ * The display's, or a `representation` part's, `storageUri` that names no place
+ * an upload may: `{refusal}` is the refusal's message, as `refusals` states it
+ * for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
  *
  * protocol/specs/src/archivist/messages.json, /http/24/error.
  */
@@ -698,26 +700,13 @@ export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
 }
 
 /**
- * A `representation` part's `storageUri` with a part that begins `.` and is
- * neither `.` nor `..`, as the event log's and git's own files have: `{uri}` is
- * the URI.
- *
- * protocol/specs/src/archivist/messages.json, /http/25/error.
- */
-export function archivistMessagesHttpUploadPlaceHidden(placeholders: {
-  readonly uri: string;
-}): string {
-  return `Invalid storage URI (must not name a hidden file or directory): ${placeholders.uri}`;
-}
-
-/**
  * A `representation` part's `storageUri` where another file is, by whatever
  * name of the place: the storage-uri index has an entry for it; the working
  * tree has something there that is not a file of these bytes, or a file or a
  * link to nothing where one of its directories would be; or another file of the
  * same upload is to be there, inside it or around it. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/26/error.
+ * protocol/specs/src/archivist/messages.json, /http/25/error.
  */
 export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
   readonly uri: string;
@@ -726,28 +715,16 @@ export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
 }
 
 /**
- * A `storageUri` that names no place in the working tree: `{refusal}` is the
- * refusal's message, as `refusals` states it for `storage-uri-scheme` or
- * `storage-uri-outside`.
+ * A `storageUri` that names no place an upload may: `{refusal}` is the
+ * refusal's message, as `refusals` states it for `storage-uri-scheme`,
+ * `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/27/error.
+ * protocol/specs/src/archivist/messages.json, /http/26/error.
  */
 export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
   readonly refusal: string;
 }): string {
   return `${placeholders.refusal}`;
-}
-
-/**
- * A `storageUri` with a part that begins `.` and is neither `.` nor `..`, as
- * the event log's and git's own files have: `{uri}` is the URI.
- *
- * protocol/specs/src/archivist/messages.json, /http/28/error.
- */
-export function archivistMessagesHttpRepresentationPlaceHidden(placeholders: {
-  readonly uri: string;
-}): string {
-  return `Invalid storage URI (must not name a hidden file or directory): ${placeholders.uri}`;
 }
 
 /**
@@ -757,7 +734,7 @@ export function archivistMessagesHttpRepresentationPlaceHidden(placeholders: {
  * of its directories would be; or another file of the same upload is to be
  * there, inside it or around it. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/29/error.
+ * protocol/specs/src/archivist/messages.json, /http/27/error.
  */
 export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
   readonly uri: string;

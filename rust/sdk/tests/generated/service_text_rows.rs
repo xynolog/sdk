@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 362] {
+pub fn rows() -> [Row; 360] {
     [
         Row {
             function: "archivist_layout_event_stream_path",
@@ -197,20 +197,20 @@ pub fn rows() -> [Row; 362] {
             filled: archivist_messages_refusals_storage_uri_outside("{uri}"),
         },
         Row {
-            function: "archivist_messages_refusals_checksum_mismatch",
+            function: "archivist_messages_refusals_storage_uri_hidden",
             table: "archivist/messages.json",
             place: &["refusals", "13", "message"],
+            filled: archivist_messages_refusals_storage_uri_hidden("{uri}"),
+        },
+        Row {
+            function: "archivist_messages_refusals_checksum_mismatch",
+            table: "archivist/messages.json",
+            place: &["refusals", "14", "message"],
             filled: archivist_messages_refusals_checksum_mismatch(
                 "{uri}",
                 "{expected}",
                 "{actual}",
             ),
-        },
-        Row {
-            function: "archivist_messages_refusals_unarchive_without_file",
-            table: "archivist/messages.json",
-            place: &["refusals", "14", "message"],
-            filled: archivist_messages_refusals_unarchive_without_file("{uri}"),
         },
         Row {
             function: "archivist_messages_refusals_entity_type_not_registered",
@@ -429,33 +429,21 @@ pub fn rows() -> [Row; 362] {
             filled: archivist_messages_http_upload_place_invalid("{refusal}"),
         },
         Row {
-            function: "archivist_messages_http_upload_place_hidden",
-            table: "archivist/messages.json",
-            place: &["http", "25", "error"],
-            filled: archivist_messages_http_upload_place_hidden("{uri}"),
-        },
-        Row {
             function: "archivist_messages_http_upload_place_taken",
             table: "archivist/messages.json",
-            place: &["http", "26", "error"],
+            place: &["http", "25", "error"],
             filled: archivist_messages_http_upload_place_taken("{uri}"),
         },
         Row {
             function: "archivist_messages_http_representation_place_invalid",
             table: "archivist/messages.json",
-            place: &["http", "27", "error"],
+            place: &["http", "26", "error"],
             filled: archivist_messages_http_representation_place_invalid("{refusal}"),
-        },
-        Row {
-            function: "archivist_messages_http_representation_place_hidden",
-            table: "archivist/messages.json",
-            place: &["http", "28", "error"],
-            filled: archivist_messages_http_representation_place_hidden("{uri}"),
         },
         Row {
             function: "archivist_messages_http_representation_place_taken",
             table: "archivist/messages.json",
-            place: &["http", "29", "error"],
+            place: &["http", "27", "error"],
             filled: archivist_messages_http_representation_place_taken("{uri}"),
         },
         Row {

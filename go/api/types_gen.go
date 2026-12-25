@@ -7716,7 +7716,9 @@ type GenerationJobParams struct {
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
 	// from the title. Not empty, and there is no fallback: the gateway refuses a
-	// `job:create` whose storageUri is.
+	// `job:create` whose storageUri is. No part of its path begins with a `.`,
+	// unless it is `.` alone. The Archivist refuses the content otherwise, once
+	// it is made.
 	StorageUri string `json:"storageUri"`
 	// Prompt Refining instruction, composed with `task` (task = what, prompt =
 	// how).
@@ -7787,7 +7789,9 @@ type GenerationJobRequest struct {
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
 	// from the title. Not empty, and there is no fallback: the gateway refuses a
-	// `job:create` whose storageUri is.
+	// `job:create` whose storageUri is. No part of its path begins with a `.`,
+	// unless it is `.` alone. The Archivist refuses the content otherwise, once
+	// it is made.
 	StorageUri string `json:"storageUri"`
 	// Prompt Refining instruction, composed with `task` (task = what, prompt =
 	// how).
@@ -11777,19 +11781,12 @@ func (v LogsFollowResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// MarkArchiveCommand Bus command to archive a resource and optionally remove
-// the file it names.
+// MarkArchiveCommand Bus command to archive a resource.
 type MarkArchiveCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId     *UserId    `json:"_userId,omitempty"`
 	ResourceId ResourceId `json:"resourceId"`
-	// StorageUri Optional: where the resource's bytes live, so the archive can
-	// act on the file. An instruction to this handler, not a copy of the stored
-	// fact (that lives on the display). Working-tree URI, only file:// is
-	// supported.
-	StorageUri *string `json:"storageUri,omitempty"`
-	KeepFile   *bool   `json:"keepFile,omitempty"`
 }
 
 // MarkCommitCommand Bus command to persist a detection unit's annotations as
@@ -12160,12 +12157,6 @@ type MarkUnarchiveCommand struct {
 	// Clients do not set this.
 	UserId     *UserId    `json:"_userId,omitempty"`
 	ResourceId ResourceId `json:"resourceId"`
-	// StorageUri Optional: where the resource's bytes are expected to be. When
-	// present the handler VERIFIES the file exists and fails loudly if it does
-	// not, rather than succeeding as a no-op. An instruction, not a copy of the
-	// stored fact (that lives on the display). Working-tree URI, only file:// is
-	// supported.
-	StorageUri *string `json:"storageUri,omitempty"`
 }
 
 // MarkUpdateBodyCommand Bus command to update an annotation's body with patch
@@ -13626,7 +13617,8 @@ type PutBinaryRequest struct {
 	// image/png)
 	Format string
 	// StorageUri Where the content lives (file://... for local). Required — the
-	// client names the location; the server does not derive one.
+	// client names the location; the server does not derive one. No part of its
+	// path begins with a `.`, unless it is `.` alone.
 	StorageUri string
 	// Language ISO 639-1 language code
 	Language *string
@@ -14636,7 +14628,8 @@ type ResourceUpload struct {
 	// image/png)
 	Format string `json:"format"`
 	// StorageUri Where the content lives (file://... for local). Required — the
-	// client names the location; the server does not derive one.
+	// client names the location; the server does not derive one. No part of its
+	// path begins with a `.`, unless it is `.` alone.
 	StorageUri string `json:"storageUri"`
 	// Language ISO 639-1 language code
 	Language *string `json:"language,omitempty"`

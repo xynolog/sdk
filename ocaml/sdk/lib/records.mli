@@ -1926,12 +1926,7 @@ module Local_endpoint : sig
 end
 
 module Mark_archive_command : sig
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string option;
-    keep_file : bool option;
-  }
+  type t = { field_user_id : string option; resource_id : string }
 
   val of_model : [ `MarkArchiveCommand ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
@@ -1965,11 +1960,7 @@ module Mark_delete_command : sig
 end
 
 module Mark_unarchive_command : sig
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    storage_uri : string option;
-  }
+  type t = { field_user_id : string option; resource_id : string }
 
   val of_model : [ `MarkUnarchiveCommand ] Models.t -> t
   val to_json : t -> Yojson.Raw.t

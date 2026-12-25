@@ -26,7 +26,7 @@ public data class ResourceUpload(
     public val representationFields: String? = null,
     /** Media type of the content (e.g. text/plain, text/markdown, image/png) */
     public val format: String,
-    /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. */
+    /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. */
     public val storageUri: String,
     /** ISO 639-1 language code */
     public val language: String? = null,
