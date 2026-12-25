@@ -2,31 +2,35 @@
 
 package xynolog.jobs
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import xynolog.bus.Operation
 import xynolog.bus.Operations
 import xynolog.bus.UNDECODED
 import xynolog.bus.readOf
-import xynolog.bus.resultOf
 import xynolog.bus.said
 import xynolog.channels.Channels
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
+import xynolog.errors.TransportError
+import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ResourceId
+import xynolog.namespaces.isAskedAgain
 import xynolog.telemetry.callersTrace
 import xynolog.telemetry.futureOf
 import xynolog.telemetry.inTheJobsTrace
 import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.Annotation
-import xynolog.types.BrowseAnnotationRequest
-import xynolog.types.DurabilityEvidence
 import xynolog.types.FailureClass
 import xynolog.types.GatheredContextFocusAnnotation
 import xynolog.types.GenerationJobParams
@@ -59,16 +63,6 @@ internal const val STOPPED_WHILE_HELD = "The worker stopped while it held the jo
 
 /** The error of a job let go of without being settled. */
 private const val LET_GO_UNSETTLED = "The worker let go of the job without settling it"
-
-/**
- * How weak an observation of a commit is, as evidence that the batch is on
- * the record. The two a commit is not established by are equally weak.
- */
-private fun weakness(evidence: DurabilityEvidence): Int = when (evidence) {
-    DurabilityEvidence.Acknowledged -> 0
-    DurabilityEvidence.ProbeConfirmed -> 1
-    DurabilityEvidence.ProbeRefused, DurabilityEvidence.ProbeUnreachable -> 2
-}
 
 /** What a claimed job's params come to, read as its job type's schema (WORKER-CONTRACT R3). */
 internal sealed interface ParamsRead {
@@ -148,7 +142,7 @@ private fun heldRecord(claimed: JobRunning): HeldJobRecord = HeldJobRecord(
  * verb's. It says its own start, progress and checkpoints, and it settles
  * once: `complete`, `fail` and `cancel` each say the outcome and release the
  * job in one call, and a second is refused. It commits for itself, citing
- * itself, and says how its commits were established when it settles.
+ * itself, and settling it ends a commit that still waits for the record.
  * Closing it settles it as a failure if nothing else has, and does nothing
  * once it is settled: so `use` lets go of a job that nobody settled, and
  * the queue does not wait for its sweep to learn of it.
@@ -184,34 +178,24 @@ public sealed class HeldJob(
     public val cancelled: Watched<Boolean> = cancelling.reading()
 
     private var begun = false
-    private var settledAt = false
 
-    /** The weakest of what this job's commits observed: none until one is committed. */
-    private var durability: DurabilityEvidence? = null
+    /** Complete from the moment the job is asked to settle, which ends each commit that waits then (WORKER-CONTRACT L10). */
+    private val settlement = Job()
 
     /** Whether the job has been settled: completed, failed or cancelled. */
-    public val settled: Boolean get() = synchronized(this) { settledAt }
+    public val settled: Boolean get() = settlement.isCompleted
 
-    private fun unsettled(saying: String): Unit = synchronized(this) {
-        check(!settledAt) { "Job ${jobId.value} is already settled: it cannot say $saying" }
-    }
+    private fun unsettled(saying: String): Unit = check(!settled) { "Job ${jobId.value} is already settled: it cannot say $saying" }
 
     /** The job is settled from the moment it is asked to be, so a second settle is refused while the first is on its way. */
-    internal fun settling(saying: String): Unit = synchronized(this) {
-        check(!settledAt) { "Job ${jobId.value} is already settled: it cannot say $saying" }
-        settledAt = true
-    }
+    internal fun settling(saying: String): Unit = check(settlingIfUnsettled()) { "Job ${jobId.value} is already settled: it cannot say $saying" }
 
     /** Settle it, if nothing has: whether this did. */
-    private fun settlingIfUnsettled(): Boolean = synchronized(this) {
-        if (settledAt) return false
-        settledAt = true
-        true
-    }
+    private fun settlingIfUnsettled(): Boolean = settlement.complete()
 
     private fun working(saying: String) {
         synchronized(this) {
-            check(!settledAt) { "Job ${jobId.value} is already settled: it cannot say $saying" }
+            check(!settled) { "Job ${jobId.value} is already settled: it cannot say $saying" }
             begun = true
         }
         holder.active()
@@ -220,7 +204,7 @@ public sealed class HeldJob(
     /** `job:start`: the job's first message, said once. */
     public suspend fun start(instrument: List<Instrument>? = null) {
         synchronized(this) {
-            check(!settledAt) { "Job ${jobId.value} is already settled: it cannot say ${Channels.JOB_START.name}" }
+            check(!settled) { "Job ${jobId.value} is already settled: it cannot say ${Channels.JOB_START.name}" }
             check(!begun) { "job:start is a held job's first message, said once: job ${jobId.value} has already said more" }
             begun = true
         }
@@ -260,77 +244,116 @@ public sealed class HeldJob(
     public fun checkpointFuture(checkpoint: JobCheckpoint): CompletableFuture<Unit> = holder.scope.futureOf { checkpoint(checkpoint) }
 
     /**
-     * `mark:commit` for this job, returning once the batch is established: the
-     * record acknowledged it, or, when no acknowledgement came, answered that
-     * the batch's last annotation is on the resource (WORKER-CONTRACT A4, A5).
-     * The record appends a batch in order, so the last being there says all
-     * of it is; a batch is never sent a second time to find out. A commit
-     * that was not established throws what its unanswered request threw, and
-     * what was observed is said when the job settles. A batch of no
-     * annotations is no commit.
+     * `mark:commit` for this job: a batch of annotations on `resourceId`,
+     * returning once the record has answered that it holds the batch
+     * (WORKER-CONTRACT A4). A batch of no annotations is no commit, and
+     * nothing is sent.
+     *
+     * While the record has not answered, or has answered what cannot be read,
+     * the batch is sent again, as it was at the call, for up to twice the
+     * claims' `markCommitTimeoutMs` (A5). It may be on the record already, and
+     * is then recorded once all the same: an annotation is recorded once, by
+     * its `id`. The record's refusal fails the commit at once, with its
+     * reason. Any other failure is the last sending's own, a `BusRequestError`
+     * or a `TransportError`, and the record may hold the batch in spite of it.
+     *
+     * A commit still waiting when the job is settled, or its worker stops,
+     * ends then, as `bus.closed` (L10); a cancellation asked of the job ends
+     * none. To abandon one, cancel the coroutine that awaits it, or from Java
+     * the future: nothing more is sent.
      */
-    public suspend fun commit(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>? = null) {
-        unsettled(Operations.MARK_COMMIT.request.name)
-        if (annotations.isEmpty()) return
-        val batch = MarkCommitCommand(jobId = jobId, resourceId = resourceId, annotations = annotations, instrument = instrument)
-        try {
-            answered(Operations.MARK_COMMIT, wireJson.encodeToJsonElement(MarkCommitCommand.serializer(), batch).jsonObject)
-        } catch (unanswered: BusRequestError) {
-            // The record's refusal, and every other failure of the request, is the commit's as it is: only an
-            // acknowledgement that did not arrive leaves what the record holds unknown.
-            if (unanswered.reason != BusRequestErrorCode.Timeout) throw unanswered
-            val observed = askWhetherRecorded(resourceId, annotations.last().id)
-            observe(observed)
-            if (observed != DurabilityEvidence.ProbeConfirmed) throw unanswered
-            return
-        }
-        observe(DurabilityEvidence.Acknowledged)
-    }
+    public suspend fun commit(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>? = null): Unit =
+        committed(batchOf(resourceId, annotations, instrument))
 
     /** `commit`, for Java. */
     @JvmExposeBoxed
-    public fun commitFuture(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>? = null): CompletableFuture<Unit> =
-        holder.scope.futureOf { commit(resourceId, annotations, instrument) }
-
-    /**
-     * What asking whether the annotation is on the resource observes. Only the
-     * annotation establishes the commit. A failure reply is an answer, and not
-     * the annotation; `peer-unavailable` alone is no answer, since it is the
-     * gateway's word that no service is connected to give one.
-     */
-    private suspend fun askWhetherRecorded(resourceId: ResourceId, annotationId: AnnotationId): DurabilityEvidence {
-        val question = BrowseAnnotationRequest(resourceId = resourceId, annotationId = annotationId)
-        try {
-            answered(Operations.BROWSE_ANNOTATION_REQUESTED, wireJson.encodeToJsonElement(BrowseAnnotationRequest.serializer(), question).jsonObject)
-        } catch (unconfirmed: XynologError) {
-            val refused = unconfirmed is BusRequestError && unconfirmed.failure != null && unconfirmed.reason != BusRequestErrorCode.PeerUnavailable
-            return if (refused) DurabilityEvidence.ProbeRefused else DurabilityEvidence.ProbeUnreachable
-        }
-        return DurabilityEvidence.ProbeConfirmed
+    public fun commitFuture(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>? = null): CompletableFuture<Unit> {
+        // Taken before the future begins, which may be after its caller has changed its lists.
+        val batch = batchOf(resourceId, annotations, instrument)
+        return holder.scope.futureOf { committed(batch) }
     }
 
-    /** One of a commit's requests, waiting as long as a commit waits. What it is answered with is not read: that the record answered establishes it. */
-    private suspend fun answered(operation: Operation<*, *, *>, payload: JsonObject) {
-        sent { resultOf(holder.transport, operation, payload, holder.markCommitTimeoutMs, holder.clock) }
+    /** The batch as it is now, whatever its caller does with its lists from here on. */
+    private fun batchOf(resourceId: ResourceId, annotations: List<Annotation>, instrument: List<Instrument>?): MarkCommitCommand =
+        MarkCommitCommand(jobId = jobId, resourceId = resourceId, annotations = annotations.toList(), instrument = instrument?.toList())
+
+    private suspend fun committed(batch: MarkCommitCommand) {
+        unsettled(Operations.MARK_COMMIT.request.name)
+        if (batch.annotations.isEmpty()) return
+        untilSettled { sent { establish(batch) } }
+    }
+
+    /**
+     * Do a commit's `work` until the job is settled: the work is then given up
+     * at once, the settle does not wait for it, and the commit fails as
+     * `bus.closed` (WORKER-CONTRACT L10).
+     */
+    private suspend fun untilSettled(work: suspend () -> Unit) {
+        try {
+            coroutineScope {
+                val waiting = coroutineContext.job
+                val watching = settlement.invokeOnCompletion { waiting.cancel() }
+                try {
+                    work()
+                } finally {
+                    watching.dispose()
+                }
+            }
+        } catch (ended: CancellationException) {
+            // A caller that has abandoned its commit is told that and nothing else, settled or not.
+            currentCoroutineContext().ensureActive()
+            if (!settled) throw ended
+            throw BusRequestError(BusRequestErrorCode.Closed, "Job ${jobId.value} was settled while ${Operations.MARK_COMMIT.request.name} waited for the record")
+        }
+    }
+
+    /**
+     * Send `batch` until the record answers for it, or until twice
+     * `markCommitTimeoutMs` from here is spent (WORKER-CONTRACT A5). A commit
+     * that is over fails as its last sending did.
+     */
+    private suspend fun establish(batch: MarkCommitCommand) {
+        val eachMs = holder.markCommitTimeoutMs
+        val began = holder.clock.markNow()
+        fun left(): Long = 2 * eachMs - began.elapsedNow().inWholeMilliseconds
+        var timedOut = false
+        var unread = false
+        while (true) {
+            val withinMs = minOf(eachMs, left())
+            val failed = try {
+                holder.wire.request(Operations.MARK_COMMIT, batch, withinMs)
+                return
+            } catch (failure: XynologError) {
+                failure
+            }
+            val againMs = when {
+                failed is BusRequestError && failed.reason == BusRequestErrorCode.Timeout -> {
+                    if (timedOut || withinMs < eachMs) throw failed
+                    timedOut = true
+                    0L
+                }
+                isAskedAgain(failed) -> holder.markCommitAgainMs
+                failed is TransportError && failed.reason == TransportErrorCode.Error && !unread -> {
+                    unread = true
+                    holder.markCommitAgainMs
+                }
+                else -> throw failed
+            }
+            if (againMs >= left()) throw failed
+            delay(againMs)
+            // A wait can run past its end, and then past the commit's.
+            if (left() <= 0) throw failed
+        }
     }
 
     /** Send in the job's own trace, whoever sends (T1). */
     private suspend fun <T> sent(send: suspend () -> T): T = withContext(inTheJobsTrace(trace)) { send() }
 
-    /** Remember `evidence` if it is weaker than what is remembered; of two equally weak, the first seen is kept. */
-    private fun observe(evidence: DurabilityEvidence): Unit = synchronized(this) {
-        val held = durability
-        if (held == null || weakness(evidence) > weakness(held)) durability = evidence
-    }
-
-    /** How the job's commits were established, for its completion. */
-    internal fun durabilityForCompletion(): DurabilityEvidence? = synchronized(this) { durability }
-
     /**
      * Settle: `job:fail`, saying whether the queue will retry, from the
-     * record's budget and the failure's class, and what a commit that was not
-     * established observed. `failure` is what the worker knows beside the
-     * error: the failure's class, and what the job had reached.
+     * record's budget and the failure's class. `failure` is what the worker
+     * knows beside the error: the failure's class, and what the job had
+     * reached.
      */
     public suspend fun fail(error: String, failure: JobFailure? = null, instrument: List<Instrument>? = null) {
         settling(Channels.JOB_FAIL.name)
@@ -343,9 +366,6 @@ public sealed class HeldJob(
 
     /** Say `job:fail` for a job settled already, and release it. */
     private suspend fun failed(error: String, failure: JobFailure?, instrument: List<Instrument>?) {
-        // Stated only when a commit was not established: otherwise the failure says nothing of the job's commits.
-        val observed = synchronized(this) { durability }
-        val notEstablished = observed != null && weakness(observed) > weakness(DurabilityEvidence.ProbeConfirmed)
         val said = JobFailCommand(
             resourceId = resourceId,
             jobId = jobId,
@@ -357,7 +377,6 @@ public sealed class HeldJob(
             unitCursors = failure?.unitCursors,
             failureClass = failure?.failureClass,
             willRetry = willRetryAfter(retryCount, maxRetries, failure?.failureClass),
-            durability = if (notEstablished) observed else null,
             instrument = instrument,
         )
         try {
@@ -435,7 +454,7 @@ public class HeldMarkJob internal constructor(
     private val scope = holder.scope
     private val wire = holder.wire
 
-    /** Settle: `job:complete`, with what a `mark` job reports, and how its commits were established. */
+    /** Settle: `job:complete`, with what a `mark` job reports. */
     public suspend fun complete(result: MarkJobResult, instrument: List<Instrument>? = null) {
         settling(Channels.JOB_COMPLETE.name)
         val said = MarkJobCompleteCommand(
@@ -443,7 +462,6 @@ public class HeldMarkJob internal constructor(
             jobId = jobId,
             attempt = attempt,
             result = result,
-            durability = durabilityForCompletion(),
             instrument = instrument,
         )
         completed { wire.emit(Channels.JOB_COMPLETE, said) }
@@ -465,7 +483,7 @@ public class HeldYieldJob internal constructor(
     private val scope = holder.scope
     private val wire = holder.wire
 
-    /** Settle: `job:complete`, with what a `yield` job reports, and how its commits were established. */
+    /** Settle: `job:complete`, with what a `yield` job reports. */
     public suspend fun complete(result: YieldJobResult, instrument: List<Instrument>? = null) {
         settling(Channels.JOB_COMPLETE.name)
         val said = YieldJobCompleteCommand(
@@ -474,7 +492,6 @@ public class HeldYieldJob internal constructor(
             attempt = attempt,
             annotationId = annotationId,
             result = result,
-            durability = durabilityForCompletion(),
             instrument = instrument,
         )
         completed { wire.emit(Channels.JOB_COMPLETE, said) }

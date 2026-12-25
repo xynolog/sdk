@@ -15,6 +15,7 @@ import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import io.opentelemetry.sdk.trace.export.SpanExporter
 import io.opentelemetry.sdk.trace.samplers.Sampler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -24,8 +25,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonArray
@@ -38,6 +41,7 @@ import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -51,16 +55,28 @@ import xynolog.PROTOCOL
 import xynolog.Recording
 import xynolog.Timings
 import xynolog.XynologClient
+import xynolog.bus.Operations
+import xynolog.bus.replyChannelsFor
 import xynolog.channels.Channels
+import xynolog.codeOf
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
+import xynolog.errors.RequestFailureCode
+import xynolog.errors.TransportError
+import xynolog.errors.TransportErrorCode
+import xynolog.errors.UNRECOGNIZED_FAILURE
+import xynolog.errors.XynologError
+import xynolog.errors.busRequestCodeOf
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.protocoldata.ProtocolData
 import xynolog.resolved
+import xynolog.retry.FOLLOW
+import xynolog.retry.RetryFacts
 import xynolog.telemetry.callersTrace
 import xynolog.telemetry.continuing
+import xynolog.testing.Delay
 import xynolog.testing.Deliver
 import xynolog.testing.DropReply
 import xynolog.testing.FaultAction
@@ -70,7 +86,6 @@ import xynolog.types.ClaimOptions
 import xynolog.types.ClaimRefusal
 import xynolog.types.CommandErrorCode
 import xynolog.types.ConnectionState
-import xynolog.types.DurabilityEvidence
 import xynolog.types.Engine
 import xynolog.types.FailureClass
 import xynolog.types.GenerationJobParams
@@ -92,7 +107,10 @@ import xynolog.types.WorkerEngineHealth
 import xynolog.types.YieldJobDone
 import xynolog.types.wireJson
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 
 /** Every job: a mark job of each motivation, and a yield job. */
 private val EVERY_FILTER = JsonArray(
@@ -104,7 +122,6 @@ private val TAGGING: List<JobFilter> = wireJson.decodeFromJsonElement(
     JsonArray(listOf(obj("jobType" to "mark", "params" to obj("motivation" to "tagging")))),
 )
 private val RESOURCE = ResourceId("res-1")
-private val NOT_THERE = obj("message" to "Annotation not found", "code" to "not-found")
 
 /** How long a test may take: one that waits for what never comes fails, rather than waits for good. */
 private val LIMIT = 10.seconds
@@ -112,8 +129,14 @@ private val LIMIT = 10.seconds
 /** What a worker's stream names: what claiming reads, and what a commit awaits. */
 private val WORKER: List<String> = JOB_CLAIM_CHANNELS + JOB_COMMIT_CHANNELS
 
-/** How long a commit's requests wait here. */
+/** How long each sending of a commit waits for its answer here: a commit has twice this in all. */
 private const val QUICK = 200L
+
+/** How long a commit waits here before it sends its batch again, after any failure but a timeout. */
+private const val AGAIN = 50L
+
+/** What the gateway says of a commit while nobody who records annotations is connected. */
+private val NOBODY_CONNECTED = obj("message" to "nobody answers mark:commit", "code" to "peer-unavailable")
 
 /** What a worker did something with, as a message carries it: a model, and what it read a PDF's text by. */
 private val MODEL = JsonArray(listOf(obj("name" to "gemma3:27b", "provider" to "ollama", "settings" to obj("temperature" to 0.2))))
@@ -137,15 +160,18 @@ private fun generation(context: JsonObject): JsonObject = obj("title" to "A summ
 private fun made(id: String): Annotation = wireJson.decodeFromJsonElement(serializer<Annotation>(), annotation(id))
 
 /**
- * A client over a desk, on the test's clock. Its work is the test's
- * background work, so a test that fails before it stops its claims leaves no
- * timer running for good.
+ * A client over a desk, on the test's clock, its time read off `time`. Its
+ * work is the test's background work, so a test that fails before it stops
+ * its claims leaves no timer running for good.
  */
-private class World(test: TestScope, channels: Collection<String>, wire: List<FaultAction> = emptyList()) {
+private class World(test: TestScope, channels: Collection<String>, wire: List<FaultAction> = emptyList(), time: TimeSource = test.testScheduler.timeSource) {
     val clock = StandardTestDispatcher(test.testScheduler)
     val desk = Desk(clock, channels, wire)
     private val gateway = Recording()
-    val client = XynologClient(desk.transport, gateway, gateway, ClientTiming(), null, clock + SupervisorJob(test.backgroundScope.coroutineContext.job), test.testScheduler.timeSource)
+    val client = XynologClient(desk.transport, gateway, gateway, ClientTiming(), null, clock + SupervisorJob(test.backgroundScope.coroutineContext.job), time)
+
+    /** Each sending of a commit, in order. */
+    fun commits(): List<Frame> = desk.transport.emitted.filter { it.channel == "mark:commit" }
 
     fun over() {
         client.close()
@@ -203,6 +229,25 @@ private fun installed(sampler: Sampler): KeptSpans {
 private suspend fun held(claims: Claims): HeldJob = checkNotNull(claims.next()) { "the claims ended" }
 
 private suspend fun finish(job: HeldJob) = assertInstanceOf(HeldMarkJob::class.java, job).complete(MarkJobDone(found = 0, persisted = 0))
+
+/** The code `commit` failed with: null when it was established. */
+private suspend fun failureOf(commit: suspend () -> Unit): String? = try {
+    commit()
+    null
+} catch (failed: XynologError) {
+    codeOf(failed)
+}
+
+/** A way a held job comes to be settled: `end`, which says `says`. */
+private class Ending(val name: String, val says: String, val end: suspend (Claims, HeldJob) -> Unit)
+
+private val ENDINGS = listOf(
+    Ending("a completion", "job:complete") { _, job -> finish(job) },
+    Ending("a failure", "job:fail") { _, job -> job.fail("the model timed out") },
+    Ending("a cancel", "job:cancel") { _, job -> job.cancel() },
+    Ending("letting go of the job", "job:fail") { _, job -> job.close() },
+    Ending("a stop of the worker", "job:fail") { claims, _ -> claims.stop() },
+)
 
 /** A span of the trace `digit` names, made current: as a worker's code is inside the span it opened for a job. */
 private fun <T> inSpan(digit: Char, work: () -> T): T {
@@ -496,7 +541,7 @@ class ClaimsTest {
                 "job:start" to identity,
                 "job:report-progress" to JsonObject(identity + obj("percentage" to 40, "progress" to obj("percentage" to 40))),
                 "job:checkpoint" to obj("jobId" to "job-1", "completedUnits" to JsonArray(listOf(JsonPrimitive("Person"))), "unitCursors" to obj("Place" to cursor)),
-                "job:complete" to JsonObject(identity + obj("result" to obj("found" to 9, "persisted" to 7), "durability" to "acknowledged")),
+                "job:complete" to JsonObject(identity + obj("result" to obj("found" to 9, "persisted" to 7))),
             ),
             w.desk.said(),
         )
@@ -755,154 +800,340 @@ class ClaimsTest {
         w.over()
     }
 
-    // Commits (A1, A4, A5, A6).
+    // Commits (A1, A4, A5), and what ends one that waits (L10).
 
-    /** A worker holding `job-1` on a wire where each commit observes as `observed` says, in order; and what each commit did. */
-    private suspend fun TestScope.committing(vararg observed: DurabilityEvidence, then: suspend (World, HeldJob, List<BusRequestError?>) -> Unit) {
-        val wire = mutableListOf<FaultAction>(Deliver)
-        for (how in observed) {
-            when (how) {
-                DurabilityEvidence.Acknowledged -> wire += Deliver
-                DurabilityEvidence.ProbeConfirmed, DurabilityEvidence.ProbeRefused -> wire += listOf(DropReply, Deliver)
-                DurabilityEvidence.ProbeUnreachable -> wire += listOf(DropReply, DropReply)
-            }
-        }
-        // The claim the settle makes.
-        wire += Deliver
-        val w = World(this, WORKER, wire = wire)
+    /**
+     * A worker holding `job-1`, whose commits wait `QUICK` for each answer and
+     * `AGAIN` before most sendings. Its claim is answered, `replies` says what
+     * becomes of the reply to each request after it, and every later reply
+     * comes.
+     */
+    private suspend fun TestScope.committing(vararg replies: FaultAction, test: suspend (World, Claims, HeldJob) -> Unit) {
+        // A schedule begins again at its end, so this one is longer than what a test sends.
+        val w = World(this, WORKER, wire = listOf<FaultAction>(Deliver) + replies + List(20) { Deliver })
         w.desk.offered += running("job-1")
-        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
-        val job = held(claims)
-        val did = observed.mapIndexed { at, how ->
-            if (how == DurabilityEvidence.ProbeRefused) w.desk.askedOf["ann-$at"] = NOT_THERE
-            try {
-                job.commit(RESOURCE, listOf(made("ann-$at")))
-                null
-            } catch (failed: BusRequestError) {
-                failed
-            }
-        }
-        then(w, job, did)
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK, markCommitAgainMs = AGAIN))
+        test(w, claims, held(claims))
         claims.stop()
         w.over()
     }
 
     @Test
-    fun aCommitCitesTheJobAndIsEstablishedWhenTheRecordAcknowledgesIt() = runTest(timeout = LIMIT) {
-        committing(DurabilityEvidence.Acknowledged) { w, job, did ->
-            assertEquals(listOf(null), did)
-            assertSent(listOf(obj("jobId" to "job-1", "resourceId" to "res-1", "annotations" to JsonArray(listOf(annotation("ann-0"))))), w.desk.sent("mark:commit"))
-            assertEquals(emptyList<JsonObject>(), w.desk.sent("browse:annotation-requested"), "nothing is asked")
-            finish(job)
-            assertEquals(JsonPrimitive("acknowledged"), w.desk.sent("job:complete").single()["durability"])
+    fun whatAStreamNamesForAWorkersCommitsIsTheRepliesOfACommit() {
+        assertEquals(listOf("mark:commit-ok", "mark:commit-failed"), JOB_COMMIT_CHANNELS)
+        assertEquals(replyChannelsFor(Operations.MARK_COMMIT), JOB_COMMIT_CHANNELS, "as the registry has them")
+    }
+
+    @Test
+    fun aCommitCitesTheJobAndIsEstablishedWhenTheRecordAcknowledgesItAndNotBefore() = runTest(timeout = LIMIT) {
+        committing(Delay(AGAIN)) { w, _, job ->
+            // A job commits on more than one resource: here, on one that is not its own.
+            val commit = async { job.commit(ResourceId("res-new"), listOf(made("ann-1"), made("ann-2"))) }
+            advanceTimeBy(AGAIN)
+            assertSent(listOf(obj("jobId" to "job-1", "resourceId" to "res-new", "annotations" to JsonArray(listOf(annotation("ann-1"), annotation("ann-2"))))), w.desk.sent("mark:commit"))
+            assertFalse(commit.isCompleted, "the record has not answered")
+            runCurrent()
+            assertTrue(commit.isCompleted)
+            commit.await()
+            assertEquals(1, w.commits().size)
+            assertEquals(emptyList<Pair<String, JsonObject>>(), w.desk.said(), "a commit is no lifecycle message")
         }
     }
 
     @Test
-    fun aBatchOfNoAnnotationsIsNoCommitAndAJobThatCommittedNothingStatesNothing() = runTest(timeout = LIMIT) {
-        committing { w, job, _ ->
+    fun aBatchOfNoAnnotationsIsNoCommit() = runTest(timeout = LIMIT) {
+        committing { w, _, job ->
             job.commit(RESOURCE, emptyList())
-            assertEquals(emptyList<JsonObject>(), w.desk.sent("mark:commit"))
-            finish(job)
-            assertNull(w.desk.sent("job:complete").single()["durability"])
+            assertEquals(emptyList<Frame>(), w.commits())
         }
     }
 
     @Test
-    fun aCommitTheRecordRefusesRaisesItsReasonAndNothingIsAskedOrObserved() = runTest(timeout = LIMIT) {
-        val w = World(this, WORKER)
+    fun aCommitTheRecordRefusesFailsAtOnceWithItsReasonAndIsNotSentAgain() = runTest(timeout = LIMIT) {
+        committing { w, _, job ->
+            w.desk.commitRefusals += obj("message" to "the record could not append")
+            val began = currentTime
+            val refused = assertThrows<BusRequestError> { job.commit(RESOURCE, listOf(made("ann-1"))) }
+            assertEquals(BusRequestErrorCode.Rejected to "the record could not append", refused.reason to refused.message)
+            assertEquals(began, currentTime)
+            advanceTimeBy(3 * QUICK)
+            runCurrent()
+            assertEquals(1, w.commits().size)
+        }
+    }
+
+    @Test
+    fun aCommitNobodyAnswersIsSentAgainAtOnceAsARequestOfItsOwn() = runTest(timeout = LIMIT) {
+        committing(DropReply) { w, _, job ->
+            val began = currentTime
+            job.commit(RESOURCE, listOf(made("ann-1"), made("ann-2")), instrument(MODEL))
+            assertEquals(QUICK, currentTime - began)
+            assertEquals(2, w.commits().size)
+            val (first, second) = w.commits()
+            assertEquals(first.payload, second.payload)
+            assertNotNull(first.correlationId)
+            assertNotNull(second.correlationId)
+            assertNotEquals(first.correlationId, second.correlationId)
+        }
+    }
+
+    @Test
+    fun aCommitNobodyEverAnswersFailsAsItsSecondSendingDid() = runTest(timeout = LIMIT) {
+        committing(DropReply, DropReply) { w, _, job ->
+            val began = currentTime
+            assertEquals(BusRequestErrorCode.Timeout.code, failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) })
+            assertEquals(2 * QUICK, currentTime - began)
+            advanceTimeBy(3 * QUICK)
+            runCurrent()
+            assertEquals(2, w.commits().size)
+        }
+    }
+
+    @Test
+    fun anAnswerThatCannotBeReadIsNoYesAndTheBatchIsSentAgainOnce() = runTest(timeout = LIMIT) {
+        for ((unread, outcome) in listOf(1 to null, 2 to TransportErrorCode.Error.code)) {
+            committing { w, _, job ->
+                // Each a `mark:commit-ok` that says nothing of what was persisted.
+                w.desk.transport.queueReply("mark:commit", List(unread) { null })
+                val began = currentTime
+                assertEquals(outcome, failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) }, "$unread unread")
+                assertEquals(AGAIN, currentTime - began, "$unread unread")
+                assertEquals(2, w.commits().size, "$unread unread")
+            }
+        }
+    }
+
+    @Test
+    fun aSecondAnswerThatCannotBeReadFailsTheCommitWhateverCameBetween() = runTest(timeout = LIMIT) {
+        committing { w, _, job ->
+            w.desk.commitRefusals += listOf(null, NOBODY_CONNECTED)
+            w.desk.transport.queueReply("mark:commit", listOf(null, null))
+            assertEquals(TransportErrorCode.Error.code, failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) })
+            assertEquals(3, w.commits().size)
+        }
+    }
+
+    @TestFactory
+    fun aCommitIsSentAgainAfterAFailureTheFollowRuleNamesAndOnceAfterAnErrorAndAfterNoOther(): List<DynamicTest> {
+        val answered = CommandErrorCode.entries.map { met(it.value, busRequestCodeOf(it)) { desk -> desk.commitRefusals += obj("message" to "refused", "code" to it.value) } }
+        val unrecognized = listOf(
+            met("a code from a later peer", UNRECOGNIZED_FAILURE) { desk -> desk.commitRefusals += obj("message" to "refused", "code" to "not-a-code-yet") },
+            met("no code", UNRECOGNIZED_FAILURE) { desk -> desk.commitRefusals += obj("message" to "refused") },
+        )
+        val unsent = TransportErrorCode.entries.map { met("the transport's ${it.code}", it) { desk -> desk.commitEmitFailures += TransportError(it, "refused") } }
+        return answered + unrecognized + unsent
+    }
+
+    /** What a commit does whose first sending meets the failure `failing` gives the desk, which is the client's `code`, and whose next is answered. */
+    private fun met(stated: String, code: RequestFailureCode, failing: (Desk) -> Unit): DynamicTest = DynamicTest.dynamicTest("under $stated") {
+        runTest(timeout = LIMIT) {
+            committing { w, _, job ->
+                failing(w.desk)
+                val began = currentTime
+                val failed = failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) }
+                val again = FOLLOW.retryable(RetryFacts(keyed = false, code = code)) || code == TransportErrorCode.Error
+                assertEquals(if (again) null else code.code, failed)
+                assertEquals(if (again) 2 else 1, w.commits().size)
+                assertEquals(if (again) AGAIN else 0L, currentTime - began)
+            }
+        }
+    }
+
+    @Test
+    fun aCommitIsOverAtOnceWhenItsNextSendingWouldBeginAtTheEndOfItsTime() = runTest(timeout = LIMIT) {
+        committing { w, _, job ->
+            w.desk.commitRefusals += List(20) { NOBODY_CONNECTED }
+            val began = currentTime
+            assertEquals(BusRequestErrorCode.PeerUnavailable.code, failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) })
+            // Sent every 50 of its 400 ms from its call: the ninth would begin at its end.
+            assertEquals(8, w.commits().size)
+            assertEquals(2 * QUICK - AGAIN, currentTime - began, "it does not wait for its end")
+        }
+    }
+
+    @Test
+    fun aSendingIsGivenOnlyWhatIsLeftOfItsCommitsTimeAndOneNobodyAnswersInThatIsTheLast() = runTest(timeout = LIMIT) {
+        committing(*Array<FaultAction>(5) { Deliver }, DropReply) { w, _, job ->
+            w.desk.commitRefusals += List(5) { NOBODY_CONNECTED }
+            val began = currentTime
+            assertEquals(BusRequestErrorCode.Timeout.code, failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) })
+            // The sixth is sent at 250 of its 400 ms.
+            assertEquals(6, w.commits().size)
+            assertEquals(2 * QUICK, currentTime - began)
+        }
+    }
+
+    @Test
+    fun aWaitThatRunsPastItsCommitsTimeIsFollowedByNoSending() = runTest(timeout = LIMIT) {
+        // It moves when the test moves it: past the commit's end in one step, as on a machine that slept through the wait.
+        val time = TestTimeSource()
+        val w = World(this, WORKER, time = time)
         w.desk.offered += running("job-1")
-        w.desk.refusingCommits = true
-        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
+        w.desk.commitRefusals += NOBODY_CONNECTED
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK, markCommitAgainMs = AGAIN))
         val job = held(claims)
-        val refused = assertThrows<BusRequestError> { job.commit(RESOURCE, listOf(made("ann-1"))) }
-        assertEquals("the record could not append", refused.message)
-        assertEquals(emptyList<JsonObject>(), w.desk.sent("browse:annotation-requested"))
-        job.fail("the record refused")
-        assertNull(w.desk.sent("job:fail").single()["durability"])
+        val commit = async { failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) } }
+        runCurrent()
+        time += (2 * QUICK).milliseconds
+        assertEquals(BusRequestErrorCode.PeerUnavailable.code, commit.await(), "it fails as its last sending did")
+        assertEquals(1, w.commits().size)
         claims.stop()
         w.over()
     }
 
     @Test
-    fun aCommitNobodyAcknowledgesAsksAboutTheBatchsLastAnnotationAndIsEstablishedWhenItIsThere() = runTest(timeout = LIMIT) {
-        committing(DurabilityEvidence.ProbeConfirmed) { w, job, did ->
-            assertEquals(listOf(null), did)
-            assertEquals(listOf("ann-0"), w.desk.sent("browse:annotation-requested").map { (it.getValue("annotationId") as JsonPrimitive).content })
-            finish(job)
-            assertEquals(JsonPrimitive("probe-confirmed"), w.desk.sent("job:complete").single()["durability"])
-        }
-    }
-
-    @Test
-    fun theQuestionIsAskedOfTheBatchsLastAnnotationAndSaysNothingOfWhatTheBatchWasMadeWith() = runTest(timeout = LIMIT) {
-        val w = World(this, WORKER, wire = listOf(Deliver, DropReply, Deliver, Deliver))
+    fun aCommitsWaitsAreTheTimingTablesWhenItsClaimStatesNone() = runTest(timeout = LIMIT) {
+        val w = World(this, WORKER, wire = listOf<FaultAction>(Deliver, DropReply) + List(5) { Deliver })
         w.desk.offered += running("job-1")
-        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
+        w.desk.commitRefusals += listOf(null, NOBODY_CONNECTED)
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
         val job = held(claims)
-        job.commit(RESOURCE, listOf(made("ann-first"), made("ann-last")), instrument(MODEL))
-        assertSent(listOf(obj("resourceId" to "res-1", "annotationId" to "ann-last")), w.desk.sent("browse:annotation-requested"))
+        val began = currentTime
+        job.commit(RESOURCE, listOf(made("ann-1")))
+        assertEquals(Timings.MARK_COMMIT_TIMEOUT_MS + Timings.MARK_COMMIT_AGAIN_MS, currentTime - began)
+        assertEquals(3, w.commits().size)
         claims.stop()
         w.over()
     }
 
     @TestFactory
-    fun answeredWithAFailureTheCommitRaisesWhatItsRequestDidAndTheFailureSaysWhetherAServiceAnswered(): List<DynamicTest> = (
-        CommandErrorCode.entries.map { it.value to obj("message" to "refused", "code" to it.value) } +
-            ("a code from a later peer" to obj("message" to "a code from a later peer", "code" to "not-a-code-yet")) +
-            ("no code" to obj("message" to "the view is unreadable"))
-        ).map { (stated, failure) ->
-        DynamicTest.dynamicTest("under $stated") {
-            runTest(timeout = LIMIT) {
-                val w = World(this, WORKER, wire = listOf(Deliver, DropReply, Deliver, Deliver))
-                w.desk.offered += running("job-1")
-                w.desk.askedOf["ann-1"] = failure
-                val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
-                val job = held(claims)
-                val unacknowledged = assertThrows<BusRequestError> { job.commit(RESOURCE, listOf(made("ann-1"))) }
-                assertEquals(BusRequestErrorCode.Timeout, unacknowledged.reason)
-                job.fail("the batch did not land", JobFailure(failureClass = FailureClass.Deterministic))
-                val failed = w.desk.sent("job:fail").single()
-                val observed = if (stated == CommandErrorCode.PeerUnavailable.value) "probe-unreachable" else "probe-refused"
-                assertEquals(JsonPrimitive(observed), failed["durability"])
-                assertEquals(JsonPrimitive(false), failed["willRetry"])
-                claims.stop()
-                w.over()
+    fun whatSettlesAJobDoesNotWaitForItsCommitWhichFailsAsClosedAndIsNotSentAgain(): List<DynamicTest> = ENDINGS.flatMap { ending ->
+        listOf("waits for an answer" to DropReply, "waits between two sendings" to Deliver).map { (waiting, reply) ->
+            DynamicTest.dynamicTest("${ending.name} while a commit $waiting") {
+                runTest(timeout = LIMIT) {
+                    committing(reply) { w, claims, job ->
+                        if (reply == Deliver) w.desk.commitRefusals += NOBODY_CONNECTED
+                        val commit = async { failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) } }
+                        advanceTimeBy(AGAIN / 2)
+                        assertEquals(1, w.commits().size)
+                        assertEquals(if (reply == Deliver) 0 else 1, w.desk.transport.pendingReplies.size, "the commit $waiting")
+                        assertFalse(commit.isCompleted)
+                        val settled = currentTime
+                        ending.end(claims, job)
+                        runCurrent()
+                        assertEquals(1, w.desk.sent(ending.says).size)
+                        assertTrue(commit.isCompleted)
+                        assertEquals(settled, currentTime)
+                        assertEquals(BusRequestErrorCode.Closed.code, commit.await())
+                        assertEquals(emptyList<String>(), w.desk.transport.pendingReplies)
+                        advanceTimeBy(3 * QUICK)
+                        runCurrent()
+                        assertEquals(1, w.commits().size)
+                    }
+                }
             }
         }
     }
 
     @Test
-    fun notAnsweredTheCommitRaisesTheSameAndTheFailureSaysNobodyAnswered() = runTest(timeout = LIMIT) {
-        committing(DurabilityEvidence.ProbeUnreachable) { w, job, did ->
-            assertEquals(BusRequestErrorCode.Timeout, did.single()?.reason)
-            job.fail("the batch may not have landed")
-            assertEquals(JsonPrimitive("probe-unreachable"), w.desk.sent("job:fail").single()["durability"])
+    fun aCancellationAskedOfTheJobEndsNoCommit() = runTest(timeout = LIMIT) {
+        committing(DropReply) { w, _, job ->
+            val commit = async { job.commit(RESOURCE, listOf(made("ann-1"))) }
+            advanceTimeBy(AGAIN)
+            w.desk.relay("job:cancel-requested", obj("jobId" to "job-1"))
+            runCurrent()
+            assertTrue(job.cancelled.value)
+            assertFalse(commit.isCompleted)
+            commit.await()
+            assertEquals(2, w.commits().size, "it is sent again all the same")
         }
     }
 
     @Test
-    fun aCompletionSaysTheWeakestOfWhatTheJobsCommitsObservedAndAFailureNothingWhenAllWereEstablished() = runTest(timeout = LIMIT) {
-        committing(DurabilityEvidence.Acknowledged, DurabilityEvidence.ProbeConfirmed, DurabilityEvidence.Acknowledged) { w, job, _ ->
-            finish(job)
-            assertEquals(JsonPrimitive("probe-confirmed"), w.desk.sent("job:complete").single()["durability"])
+    fun aCallerThatAbandonsItsCommitMeetsItsOwnCancellationAndNothingMoreIsSent() = runTest(timeout = LIMIT) {
+        for (reply in listOf(DropReply, Deliver)) {
+            committing(reply) { w, _, job ->
+                // Refused at once, the commit is abandoned between two sendings, and otherwise as it waits for its answer.
+                if (reply == Deliver) w.desk.commitRefusals += NOBODY_CONNECTED
+                // A timeout answers null for its own cancellation, and throws whatever else came.
+                assertNull(withTimeoutOrNull(AGAIN / 2) { job.commit(RESOURCE, listOf(made("ann-1"))) })
+                assertEquals(emptyList<String>(), w.desk.transport.pendingReplies)
+                advanceTimeBy(3 * QUICK)
+                runCurrent()
+                assertEquals(1, w.commits().size)
+                assertEquals(emptyList<Pair<String, JsonObject>>(), w.desk.said(), "the job is still held")
+                job.commit(RESOURCE, listOf(made("ann-2")))
+                assertEquals(2, w.commits().size, "and commits again")
+            }
         }
-        committing(DurabilityEvidence.ProbeConfirmed) { w, job, _ ->
-            job.fail("the model refused")
-            assertNull(w.desk.sent("job:fail").single()["durability"])
+    }
+
+    @Test
+    fun aCallerCancelledAsItsJobIsSettledMeetsItsOwnCancellationWhicheverCameFirst() = runTest(timeout = LIMIT) {
+        for (settledFirst in listOf(false, true)) {
+            committing(DropReply) { _, _, job ->
+                var ended: Throwable? = null
+                val commit = launch {
+                    try {
+                        job.commit(RESOURCE, listOf(made("ann-1")))
+                    } catch (thrown: Throwable) {
+                        ended = thrown
+                        throw thrown
+                    }
+                }
+                runCurrent()
+                if (settledFirst) job.fail("the model timed out")
+                commit.cancel(CancellationException("the caller is done"))
+                if (!settledFirst) job.fail("the model timed out")
+                runCurrent()
+                assertTrue(commit.isCancelled)
+                assertEquals("the caller is done", assertInstanceOf(CancellationException::class.java, ended).message)
+            }
         }
-        committing(DurabilityEvidence.ProbeUnreachable, DurabilityEvidence.ProbeRefused) { w, job, _ ->
-            job.fail("the batches may not have landed")
-            assertEquals(JsonPrimitive("probe-unreachable"), w.desk.sent("job:fail").single()["durability"], "of two equally weak, the first seen")
+    }
+
+    @Test
+    fun aCommitSendsTheBatchItWasCalledWithWhateverItsCallerDoesWithItsListsSince() = runTest(timeout = LIMIT) {
+        val calls = listOf<suspend TestScope.(HeldJob, MutableList<Annotation>, MutableList<Instrument>) -> Unit>(
+            { job, annotations, instrument ->
+                val commit = async { job.commit(RESOURCE, annotations, instrument) }
+                runCurrent()
+                annotations.clear()
+                instrument.clear()
+                commit.await()
+            },
+            // Java's call returns before anything is sent.
+            { job, annotations, instrument ->
+                val commit = job.commitFuture(RESOURCE, annotations, instrument)
+                annotations.clear()
+                instrument.clear()
+                advanceTimeBy(QUICK)
+                runCurrent()
+                assertTrue(commit.isDone)
+                commit.join()
+            },
+        )
+        for (call in calls) {
+            committing(DropReply) { w, _, job ->
+                call(job, mutableListOf(made("ann-1"), made("ann-2")), instrument(MODEL).toMutableList())
+                val batch = obj("jobId" to "job-1", "resourceId" to "res-1", "annotations" to JsonArray(listOf(annotation("ann-1"), annotation("ann-2"))), "instrument" to MODEL)
+                assertSent(listOf(batch, batch), w.desk.sent("mark:commit"))
+            }
         }
+    }
+
+    @Test
+    fun aCommitOnAStreamThatDoesNotNameItsRepliesFailsAndNothingIsSent() = runTest(timeout = LIMIT) {
+        // A worker that never commits names nothing more than its claims read.
+        val w = World(this, JOB_CLAIM_CHANNELS)
+        w.desk.offered += running("job-1")
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING))
+        val job = held(claims)
+        assertEquals(BusRequestErrorCode.Unsubscribed.code, failureOf { job.commit(RESOURCE, listOf(made("ann-1"))) })
+        assertEquals(emptyList<Frame>(), w.commits())
+        claims.stop()
+        w.over()
     }
 
     @Test
     fun aSettledJobCommitsNothing() = runTest(timeout = LIMIT) {
-        committing { w, job, _ ->
+        committing { w, _, job ->
             finish(job)
-            assertThrows<IllegalStateException> { job.commit(RESOURCE, listOf(made("ann-9"))) }
-            assertEquals(emptyList<JsonObject>(), w.desk.sent("mark:commit"))
+            for (batch in listOf(listOf(made("ann-9")), emptyList())) {
+                val refused = assertThrows<IllegalStateException> { job.commit(RESOURCE, batch) }
+                assertTrue(refused.message!!.contains("already settled: it cannot say mark:commit"), refused.message)
+            }
+            assertEquals(emptyList<Frame>(), w.commits())
         }
     }
 
@@ -1076,10 +1307,11 @@ class ClaimsTest {
 
     @Test
     fun whatAHeldJobSaysFromASpanOfAnotherTraceIsSaidInTheJobsTrace() = runTest(timeout = LIMIT) {
-        // The commit's acknowledgement is lost, so it asks whether its batch is recorded; every other reply comes.
-        val w = World(this, WORKER, wire = listOf(Deliver, DropReply) + List(5) { Deliver })
+        // The commit is sent again at once, its first answer lost, and again after a wait, its second a refusal; every other reply comes.
+        val w = World(this, WORKER, wire = listOf<FaultAction>(Deliver, DropReply) + List(10) { Deliver })
         w.desk.offered += listOf(running("job-1"), running("job-2"), running("job-3"))
-        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK))
+        w.desk.commitRefusals += listOf(null, NOBODY_CONNECTED)
+        val claims = w.client.job.claim(ClaimOptions(EVERYTHING, markCommitTimeoutMs = QUICK, markCommitAgainMs = AGAIN))
         // Each is said by code serving something else, in a span of another trace.
         val completed = held(claims)
         inSpan('c') {
@@ -1097,11 +1329,9 @@ class ClaimsTest {
         inSpan('c') { async(callersTrace()) { cancelled.cancel() } }.await()
         val completedIn = traceIdOf(completed.trace)
         assertEquals(
-            listOf("job:start", "job:report-progress", "job:checkpoint", "mark:commit", "job:complete").map { it to completedIn },
+            listOf("job:start", "job:report-progress", "job:checkpoint", "mark:commit", "mark:commit", "mark:commit", "job:complete").map { it to completedIn },
             sentFor(w, completed),
         )
-        val asked = w.desk.transport.emitted.filter { it.channel == "browse:annotation-requested" }
-        assertEquals(listOf(completedIn), asked.map { it.trace?.let(::traceIdOf) }, "the question of an unacknowledged commit is the job's")
         assertEquals(listOf("job:fail" to traceIdOf(failed.trace)), sentFor(w, failed))
         assertEquals(listOf("job:cancel" to traceIdOf(cancelled.trace)), sentFor(w, cancelled))
         claims.stop()

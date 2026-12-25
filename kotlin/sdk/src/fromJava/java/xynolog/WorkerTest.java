@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.opentelemetry.api.GlobalOpenTelemetry;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlinx.coroutines.flow.StateFlowKt;
@@ -30,6 +32,7 @@ import kotlinx.serialization.json.JsonElementKt;
 import kotlinx.serialization.json.JsonObject;
 import org.junit.jupiter.api.Test;
 import xynolog.annotations.AnnotationsKt;
+import xynolog.errors.BusRequestError;
 import xynolog.errors.BusRequestErrorCode;
 import xynolog.http.HttpContentTransport;
 import xynolog.http.HttpTransport;
@@ -242,6 +245,25 @@ final class WorkerTest {
             claims.stopFuture().get(10, SECONDS);
             // The job never stalled, and the stalls end with the claims.
             assertEquals(List.of(), all(stalls.asPublisher()).get(10, SECONDS));
+        }
+    }
+
+    @Test
+    void aSettleDoesNotWaitForAJavaWorkersCommitWhichFailsAsClosed() throws Exception {
+        try (Opened opened = new Opened()) {
+            var answered = opened.gateway.answer;
+            // The record answers no commit.
+            opened.gateway.answer = body -> body.contains("\"channel\":\"mark:commit\"") ? null : answered.apply(body);
+            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(List.<JobFilter>of(YieldJobFilter.builder().build())).build());
+            HeldJob held = claims.nextFuture().get(10, SECONDS);
+            CompletableFuture<?> commit = held.commitFuture(new ResourceId("res-1"), List.of(AnnotationsKt.annotationOfResource(new ResourceId("res-1"), Motivation.Highlighting)), null);
+            opened.next("mark:commit");
+            assertFalse(commit.isDone());
+            held.failFuture("the model timed out", JobFailure.builder().build(), null).get(10, SECONDS);
+            opened.next("job:fail");
+            Throwable failed = assertThrows(ExecutionException.class, () -> commit.get(10, SECONDS)).getCause();
+            assertEquals(BusRequestErrorCode.Closed, assertInstanceOf(BusRequestError.class, failed).getReason());
+            claims.stopFuture().get(10, SECONDS);
         }
     }
 
