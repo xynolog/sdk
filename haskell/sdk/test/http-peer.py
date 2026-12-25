@@ -12,7 +12,7 @@ import socket
 import sys
 import threading
 from collections.abc import Sequence
-from typing import Literal, TypedDict, override
+from typing import Literal, NamedTuple, TypedDict, override
 
 
 class State(TypedDict):
@@ -42,6 +42,20 @@ class Controls(TypedDict):
     refusedOperations: list[str]
 
 
+class Upload(NamedTuple):
+    """One of the gateway's uploads, as the OpenAPI document states it."""
+
+    method: str
+    path: re.Pattern[str]
+    keyed: bool
+    answer: str
+
+
+def of_path(path: str) -> re.Pattern[str]:
+    """What matches a path whatever its parameters are."""
+    return re.compile("[^/]+".join(map(re.escape, re.split(r"{[^}]*}", path))))
+
+
 given = json.loads(pathlib.Path(sys.argv[1]).read_text())
 fixtures = given["fixtures"]
 registry = given["registry"]
@@ -50,11 +64,13 @@ for path, item in given["openapi"]["paths"].items():
     for method, operation in item.items():
         if isinstance(operation, dict) and "operationId" in operation:
             routes[operation["operationId"]] = (method.upper(), path)
-# Each upload's path, whatever resource it names, and the schema of its answer.
-uploads = [
-    (re.compile("[^/]+".join(map(re.escape, routes[operation][1].split("{id}")))), schema)
-    for operation, schema in [("uploadResource", "CreateResourceResponse"), ("uploadRepresentation", "AddRepresentationResponse")]
-]
+uploads: list[Upload] = []
+for method, path in routes.values():
+    operation = given["openapi"]["paths"][path][method.lower()]
+    if "multipart/form-data" in operation.get("requestBody", {}).get("content", {}):
+        keyed = any(parameter.get("name") == "Idempotency-Key" for parameter in operation["parameters"])
+        answer = operation["responses"]["202"]["content"]["application/json"]["schema"]["$ref"]
+        uploads.append(Upload(method, of_path(path), keyed, answer.rsplit("/", 1)[-1]))
 # A form's part, as a client writes one: its name, its file's name and media type when it is a file's, and its bytes.
 form_part = re.compile(
     rb'\r\nContent-Disposition: form-data; name="([^"]*)"(?:; filename="([^"]*)"\r\nContent-Type: ([^\r\n]*))?\r\n\r\n(.*)', re.DOTALL
@@ -117,9 +133,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(encoded)
         self.wfile.flush()
 
-    def upload_answer(self) -> str | None:
-        """The schema an upload to this path is answered with, or None when none is made there."""
-        return next((schema for path, schema in uploads if path.fullmatch(self.path)), None)
+    def upload(self) -> Upload | None:
+        """The upload this request is, or None when it is none."""
+        return next((upload for upload in uploads if upload.method == self.command and upload.path.fullmatch(self.path)), None)
 
     def form(self, raw: bytes) -> list[dict[str, str | None]]:
         """The parts of a multipart form, in the order they came, each its bytes in base64."""
@@ -151,7 +167,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.handle_request(b"")
 
     def do_POST(self) -> None:
-        if self.upload_answer():
+        self.receive()
+
+    def do_PUT(self) -> None:
+        self.receive()
+
+    def receive(self) -> None:
+        if self.upload():
             stated = int(self.headers.get("Content-Length", 0))
             with gate:
                 faultable = stated > controls["faultedUploadsOver"]
@@ -287,13 +309,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             received.put((frame, "e-" + result + ":" + body["correlationId"]))
             self.reply({"subscribers": 1}, 202)
             return
-        answer = self.upload_answer()
-        if answer and self.command == "POST":
-            assert record["key"], "upload has no idempotency key"
+        upload = self.upload()
+        if upload:
+            assert (record["key"] is not None) == upload.keyed, "upload has no idempotency key its route takes, or one it does not"
             parts = self.form(raw)
             with gate:
                 state["uploads"].append(
                     {
+                        "method": self.command,
                         "path": self.path,
                         "parts": parts,
                         "key": record["key"],
@@ -309,11 +332,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if unanswered:
                 self.close_connection = True
             elif refusal:
-                self.reply({"error": "retry this keyed upload"}, refusal, headers=[("Retry-After", "0")])
+                self.reply({"error": "retry this upload"}, refusal, headers=[("Retry-After", "0")])
             elif self.headers.get("Authorization", "").startswith("Bearer renew-"):
                 self.reply({"error": "upload credential refused"}, 401)
             else:
-                self.reply(fixtures[answer], 202)
+                self.reply(fixtures[upload.answer], 202)
             return
         for operation, schema in [
             ("getHealth", "HealthResponse"),
@@ -324,6 +347,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         ]:
             if self.path == routes[operation][1]:
                 self.reply(fixtures[schema])
+                return
+        for operation, schema in [("getConversation", "Conversation"), ("getConversationRun", "ConversationRunDetail")]:
+            method, path = routes[operation]
+            if self.command == method and of_path(path).fullmatch(self.path):
+                if self.path.endswith("/unheld"):
+                    self.reply({"error": "the knowledge base holds none of that id"}, 404)
+                else:
+                    self.reply(fixtures[schema])
                 return
         content_prefix = routes["getResourceRepresentation"][1].split("{id}")[0]
         if self.path.startswith(content_prefix):

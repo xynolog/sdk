@@ -17,7 +17,7 @@ else runs it. Explicit `close` stops the worker before its transport;
 EOF exits without settling a held job, as the worker protocol requires.
 
 `LiveMain.hs` implements the live-query protocol over the public client. It
-observes all ten query families, fresh reads and invalidation, deletion and
+observes all thirteen query families, fresh reads and invalidation, deletion and
 Mark/Yield delegation. One storage survives close/reopen for persisted-cache
 cases. `LiveQueries.hs` is generated from the refresh table. Both executables
 share protocol decoding and reply formatting in `DriverProtocol.hs`.

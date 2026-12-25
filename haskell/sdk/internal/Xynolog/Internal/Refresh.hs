@@ -40,12 +40,14 @@ import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Required qualified as Required
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Transport qualified as Transport
-import Xynolog.Types (Annotation, AnnotationId, BusFrame (..), BusFramePayload (..), ConnectionState (..), ResourceId)
+import Xynolog.Types (Annotation, AnnotationId, BusFrame (..), BusFramePayload (..), ConnectionState (..), ConversationId, ResourceId, RunId)
 
 data SubjectInfo = SubjectInfo
   { subjectWhen :: Maybe Text,
     subjectResource :: Maybe ResourceId,
     subjectAnnotation :: Maybe AnnotationId,
+    subjectConversation :: Maybe ConversationId,
+    subjectRun :: Maybe RunId,
     subjectWritten :: Maybe Annotation
   }
   deriving (Eq, Show)
@@ -98,13 +100,13 @@ readPart (Just way) value = memberAt way value >>= traverse (\raw -> case fromJS
 subject :: Text -> Value -> Maybe SubjectInfo
 subject channel value = do
   row <- chosen
-  let Fact.Row _ label _ (Fact.Ways resource annotation carried) _ _ _ = row
-  SubjectInfo label <$> readPart resource value <*> readPart annotation value <*> readPart carried value
+  let Fact.Row _ label _ (Fact.Ways resource annotation conversation run carried) _ _ _ = row
+  SubjectInfo label <$> readPart resource value <*> readPart annotation value <*> readPart conversation value <*> readPart run value <*> readPart carried value
   where
     ofChannel = [row | row@(Fact.Row on _ _ _ _ _ _) <- Fact.rows, on == channel]
     split label = find (\(Fact.Row _ condition _ _ _ _ _) -> condition == Just label) ofChannel
     chosen = case (split "enriched", split "unenriched") of
-      (Just enriched@(Fact.Row _ _ _ (Fact.Ways _ _ carried) _ _ _), Just unenriched) ->
+      (Just enriched@(Fact.Row _ _ _ (Fact.Ways _ _ _ _ carried) _ _ _), Just unenriched) ->
         maybe unenriched (const enriched) <$> (readPart carried value :: Maybe (Maybe Annotation))
       _ -> case ofChannel of
         [one] -> Just one
@@ -158,7 +160,7 @@ newRefresher local wire options settings controls = mask $ \restore -> do
   begin `onException` (detach `finally` Lifetime.close life)
 
 nothingNamed :: SubjectInfo
-nothingNamed = SubjectInfo Nothing Nothing Nothing Nothing
+nothingNamed = SubjectInfo Nothing Nothing Nothing Nothing Nothing Nothing
 
 -- | A frame on one of the table's channels: its row, or, when its reading
 -- refuses it or a member its row names is not what it names, the row of an

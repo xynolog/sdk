@@ -1,4 +1,4 @@
-module Xynolog.Client (Client, CachePersistence (..), newClient, fromHttp, keepIn, baseUrl, transport, content, wire, bus, frame, bind, beckon, browse, gather, match, mark, yield, job, auth, system, state, dispose) where
+module Xynolog.Client (Client, CachePersistence (..), newClient, fromHttp, keepIn, baseUrl, transport, content, wire, bus, frame, bind, beckon, browse, gather, match, mark, yield, job, conversation, auth, system, state, dispose) where
 
 import Control.Concurrent.STM
 import Control.Exception (bracketOnError, finally, onException)
@@ -12,6 +12,7 @@ import Xynolog.Beckon (BeckonNamespace, newBeckon)
 import Xynolog.Bind (BindNamespace, newBind)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Content qualified as Content
+import Xynolog.Conversation (ConversationNamespace, newConversation)
 import Xynolog.EventBus qualified as Local
 import Xynolog.Frame (FrameNamespace, newFrame)
 import Xynolog.Gateway (GatewayOperations)
@@ -56,6 +57,7 @@ data Client = Client
     clientFollower :: Delegation.Follower,
     clientRefresh :: Refresh.Refresher,
     clientJob :: JobNamespace,
+    clientConversation :: ConversationNamespace,
     clientAuth :: Maybe AuthNamespace,
     clientSystem :: Maybe SystemNamespace,
     clientKeeping :: TVar Keeping,
@@ -119,6 +121,7 @@ construct carrier contents gateway options timing transportTiming keeping places
                       follower
                       refresher
                       (newJob typed local carrier options timing)
+                      (newConversation typed)
                       (newAuth <$> gateway)
                       (newSystem <$> gateway)
                       keeping
@@ -211,6 +214,9 @@ yield Client {clientYield = value} = value
 
 job :: Client -> JobNamespace
 job Client {clientJob = value} = value
+
+conversation :: Client -> ConversationNamespace
+conversation Client {clientConversation = value} = value
 
 auth :: Client -> Maybe AuthNamespace
 auth Client {clientAuth = value} = value

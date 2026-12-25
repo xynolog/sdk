@@ -99,6 +99,9 @@ queryOf client args = do
     Annotation -> do identity <- resource; mark <- need args "annotation"; pure (toJSON <$> Browse.annotation (Client.browse client) identity mark)
     Events -> fmap toJSON . Browse.events (Client.browse client) <$> resource
     ReferencedBy -> do identity <- resource; chosen <- filters >>= decode . Object; pure (toJSON <$> Gather.referencedBy (Client.gather client) identity (Just chosen))
+    Conversations -> do chosen <- filters >>= decode . Object; pure (toJSON <$> Browse.conversations (Client.browse client) (Just chosen))
+    Conversation -> fmap toJSON . Browse.conversation (Client.browse client) <$> need args "conversation"
+    ConversationRun -> do within <- need args "conversation"; identity <- need args "run"; pure (toJSON <$> Browse.conversationRun (Client.browse client) within identity)
     Resources -> do chosen <- filters >>= decode . Object; pure (toJSON <$> Browse.resources (Client.browse client) (Just chosen))
     MatchedResources -> do wanted <- need args "search"; chosen <- filters >>= decode . Object; pure (toJSON <$> Match.resources (Client.match client) wanted (Just chosen))
     EntityTypes -> pure (toJSON <$> Browse.entityTypes (Client.browse client))

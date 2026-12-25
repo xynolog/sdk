@@ -177,6 +177,24 @@ unionMemberCases = do
     require (show kind ++ " did not admit " ++ show value) (admittedBy (unstated kind) value)
   require "a boolean was admitted as text" (not (admittedBy (unstated TextKind) (Bool True)))
 
+-- What refers to a resource says by its kind which it is, an annotation or a
+-- conversation, and an answer whose reference says none is refused.
+referenceCases :: IO ()
+referenceCases = do
+  annotation <- either (ioError . userError) pure (sampleNamed "AnnotationReference")
+  conversation <- either (ioError . userError) pure (sampleNamed "ConversationReference")
+  let readPage references =
+        Types.getReferencedByResponseReferencedBy
+          <$> parseEither parseJSON (Object (KM.fromList [("referencedBy", Array (V.fromList references)), ("total", Number 2), ("offset", Number 0), ("limit", Number 50)]))
+      kindless reference = case reference of
+        Object members -> Object (KM.delete "kind" members)
+        _ -> error "a reference is not an object"
+  case readPage [annotation, conversation] of
+    Right [Types.IncomingReferenceAnnotationReference _, Types.IncomingReferenceConversationReference _] -> pure ()
+    other -> ioError (userError ("references were not read as their kinds say: " ++ show other))
+  forM_ [annotation, conversation] $ \reference ->
+    require ("a reference of no kind was read: " ++ show (kindless reference)) (isLeft (readPage [kindless reference]))
+
 identifierCases :: FilePath -> IO ()
 identifierCases protocol = do
   kinds <- ProtocolData.identifiersKinds protocol
@@ -608,6 +626,7 @@ runCases root = do
   schemaCases
   enumerationValueCases
   unionMemberCases
+  referenceCases
   requiredWalkerCases
   putStrLn "PASS Required-table samples, null presence, open members, exact numbers and enums"
   resourceCases protocol

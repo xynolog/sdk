@@ -34,6 +34,7 @@ import Xynolog.Channels
 import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
+import Xynolog.Conversation qualified as Conversation
 import Xynolog.Errors (BusRequestError (..))
 import Xynolog.EventBus qualified as Local
 import Xynolog.Frame qualified as Frame
@@ -132,11 +133,31 @@ withAnswers fixtures answerOverride action = do
               representation <- decode (object ("mediaType" .= putRepresentationRequestFormat asked : "checksum" .= show (hash bytes :: Digest SHA256) : "byteSize" .= sizeOf bytes : filter ((/= "format") . fst) stated))
               uploading progress (sizeOf bytes) identity (AddRepresentationResponse representation)
           )
+          ( \within identity (PutMessageRequest name file format prior run instrument) progress -> do
+              bytes <- bytesOf file
+              record
+                "putMessage"
+                ( ["conversationId" .= within, "turnId" .= identity, "name" .= name, "content" .= decodeUtf8 bytes, "format" .= format]
+                    <> stating "priorTurnId" prior
+                    <> stating "runId" run
+                    <> stating "instrument" instrument
+                )
+              created <- fixture fixtures "CreateResourceResponse"
+              uploading progress (sizeOf bytes) (createResourceResponseResourceId created) created
+          )
+          ( \(PutGivenTextRequest madeAs file) progress -> do
+              bytes <- bytesOf file
+              record "putGivenText" ["madeAs" .= madeAs, "content" .= decodeUtf8 bytes]
+              created <- fixture fixtures "CreateResourceResponse"
+              uploading progress (sizeOf bytes) (createResourceResponseResourceId created) created
+          )
           (\identity checksum -> record "getBinary" ("resourceId" .= identity : stating "checksum" checksum) >> pure (ResourceRepresentation {resourceRepresentationData = Binary "surface", resourceRepresentationContentType = "text/plain"}))
           (\identity checksum consume -> record "getBinaryStream" ("resourceId" .= identity : stating "checksum" checksum) >> consume ResourceRepresentationStream {resourceRepresentationStreamStream = Stream.yield "surface", resourceRepresentationStreamContentType = "text/plain"})
           (\identity -> record "getResourceGraph" ["resourceId" .= identity] >> fixture fixtures "GetResourceResponse")
           (\identity -> record "getAnnotations" ["resourceId" .= identity] >> fixture fixtures "GetAnnotationsResponse")
           (\identity -> record "getAnchoredText" ["resourceId" .= identity] >> fixture fixtures "AnchoredTextAnswer")
+          (\identity -> record "getConversation" ["conversationId" .= identity] >> fixture fixtures "Conversation")
+          (\within identity -> record "getConversationRun" ["conversationId" .= within, "runId" .= identity] >> fixture fixtures "ConversationRunDetail")
           (pure ())
       gatewayCall :: (FromJSON result) => Text -> Value -> Text -> IO result
       gatewayCall name input schema = atomically (writeTQueue calls (Called ("gateway:" <> name) input)) >> fixture fixtures schema
@@ -316,6 +337,12 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     identity <- field "resourceId" args
     mark <- field "annotationId" args
     void (Cache.fresh (Browse.annotation (Client.browse client) identity mark))
+  ("browse", "conversations") -> optional "filters" args >>= void . Cache.fresh . Browse.conversations (Client.browse client)
+  ("browse", "conversation") -> field "conversationId" args >>= void . Cache.fresh . Browse.conversation (Client.browse client)
+  ("browse", "conversationRun") -> do
+    within <- field "conversationId" args
+    identity <- field "runId" args
+    void (Cache.fresh (Browse.conversationRun (Client.browse client) within identity))
   ("browse", "entityTypes") -> void (Cache.fresh (Browse.entityTypes (Client.browse client)))
   ("browse", "tagSchemas") -> void (Cache.fresh (Browse.tagSchemas (Client.browse client)))
   ("browse", "engines") -> void (Cache.fresh (Browse.engines (Client.browse client)))
@@ -386,6 +413,10 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     current <- field "current" args
     updated <- field "updated" args
     doneWith (Mark.updateEntityTypes (Client.mark client) identity current updated)
+  ("mark", "nameConversation") -> do
+    identity <- field "conversationId" args
+    name <- field "name" args
+    doneWith (Mark.nameConversation (Client.mark client) identity name)
   ("mark", "delegate") -> do
     identity <- field "resourceId" args
     params <- field "params" args
@@ -423,6 +454,30 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     identity <- field "resourceId" args
     upload <- field "data" args >>= addedFile
     Yield.representation (Client.yield client) identity upload >>= void . Running.await
+  ("yield", "message") -> do
+    within <- field "conversationId" args
+    identity <- field "turnId" args
+    input <- field "data" args
+    upload <-
+      PutMessageRequest
+        <$> field "name" input
+        <*> (Content.byteSourceOf . encodeUtf8 <$> field "file" input)
+        <*> field "format" input
+        <*> optional "priorTurnId" input
+        <*> optional "runId" input
+        <*> optional "instrument" input
+    Yield.message (Client.yield client) within identity upload >>= void . Running.await
+  ("yield", "turn") -> do
+    within <- field "conversationId" args
+    identity <- field "turnId" args
+    said <- field "resourceId" args
+    prior <- optional "priorTurnId" args
+    run <- optional "runId" args
+    doneWith (Yield.turn (Client.yield client) within identity said prior run)
+  ("yield", "givenText") -> do
+    input <- field "data" args
+    upload <- PutGivenTextRequest <$> field "madeAs" input <*> (Content.byteSourceOf . encodeUtf8 <$> field "file" input)
+    Yield.givenText (Client.yield client) upload >>= void . Running.await
   ("yield", "delegate") -> do
     params <- field "params" args
     stall <- optional "stallDeadlineMs" args
@@ -444,6 +499,33 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     options <- field "options" args
     bracket (Job.claim (Client.job client) options) Worker.stop $ \claims ->
       void (Worker.next claims)
+  ("conversation", "startRun") -> do
+    within <- field "conversationId" args
+    run <- field "runId" args
+    answers <- field "answersTurnId" args
+    shownFrom <- field "shownFromTurnId" args
+    given <- field "givenResourceIds" args
+    callsShownFrom <- optional "callsShownFromTurnId" args
+    doneWith (Conversation.startRun (Client.conversation client) within run answers shownFrom given callsShownFrom)
+  ("conversation", "callTools") -> do
+    within <- field "conversationId" args
+    run <- field "runId" args
+    calls <- field "calls" args
+    said <- optional "said" args
+    doneWith (Conversation.callTools (Client.conversation client) within run calls said)
+  ("conversation", "returnTool") -> do
+    within <- field "conversationId" args
+    run <- field "runId" args
+    call <- field "callId" args
+    outcome <- field "outcome" args
+    told <- field "told" args
+    doneWith (Conversation.returnTool (Client.conversation client) within run call outcome told)
+  ("conversation", "endRun") -> do
+    within <- field "conversationId" args
+    run <- field "runId" args
+    outcome <- field "outcome" args
+    reason <- optional "reason" args
+    doneWith (Conversation.endRun (Client.conversation client) within run outcome reason)
   ("auth", "me") -> auth >>= void . Auth.me
   ("auth", "mediaToken") -> do resource <- field "resourceId" args; auth >>= \value -> void (Auth.mediaToken value resource)
   ("auth", "protectedResourceMetadata") -> auth >>= void . Auth.protectedResourceMetadata

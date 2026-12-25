@@ -116,6 +116,31 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.ServiceTexts` gains a function for the path of a directory that the
   Archivist's storage cannot flush, which the Archivist logs when it starts,
   `archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory` (protocol#300).
+- Conversations are kept in the knowledge base (protocol#303). A conversation
+  is turns, each naming the one it comes after, and each turn's message is a
+  resource. `Yield.message` uploads one as a turn, `Yield.turn` makes a
+  resource the knowledge base has a turn, and `Mark.nameConversation` names the
+  conversation. Their ids are kinds of their own, `ConversationId`, `TurnId`,
+  `RunId` and `CallId`, and the caller makes them.
+- `Client.conversation`, whose methods are `Xynolog.Conversation`'s: what is
+  recorded of a model run over a conversation (protocol#303). `startRun` says
+  what the model is given and shown, `callTools` each tool it calls, with its
+  arguments, a `ToolArguments` of any JSON, `returnTool` what came of one, and
+  `endRun` that the run ended with no answer. `Yield.givenText` keeps a text a
+  model is given, its instructions or the definitions of its tools: the same
+  text is one resource.
+- `Browse.conversations`, `Browse.conversation` and `Browse.conversationRun`:
+  live queries of the conversations a knowledge base has, of one, as a
+  `Conversation`, and of one run over it, as a `ConversationRunDetail`
+  (protocol#303). They are asked again when a turn is added, a conversation is
+  named, and a run starts or ends.
+- `resourceDescriptorMadeAs`, `scoredResourceMadeAs` and
+  `resourceCreatedPayloadMadeAs` say that a resource was made as a message, as
+  instructions or as the definitions of tools, a `MadeAs`, and
+  `browseResourcesRequestMadeForConversation` admits those alone, or none of
+  them (protocol#303).
+- The sdk conformance drivers take `put-message`, `put-given-text`,
+  `conversation` and `conversation-run`, and observe the three queries.
 
 ### Changed
 
@@ -298,6 +323,23 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesRefusalsStorageUriTaken`,
   `archivistMessagesHttpUploadPlaceEmpty` and
   `archivistMessagesHttpRepresentationPlaceEmpty`.
+- **Breaking:** what refers to a resource is an annotation or a conversation
+  (protocol#303): `getReferencedByResponseReferencedBy` holds
+  `IncomingReference`s, each an `AnnotationReference`, which takes the place of
+  `GetReferencedByResponseReferencedByItem`, or a `ConversationReference`. Each
+  says which it is by its kind, and a reply whose references have none is
+  refused.
+- **Breaking:** a `ContentTransport` has a `putMessage` and a `putGivenText`,
+  after its `putRepresentation`, and a `getConversation` and a
+  `getConversationRun`, after its `getAnchoredText` (protocol#303). A
+  `BrowseResourcesRequest` states its
+  `browseResourcesRequestMadeForConversation`, and a `ResourceDescriptor`, a
+  `ScoredResource` and a `ResourceCreatedPayload` what each was made as, so a
+  record of any of them built whole states it.
+- An upload carries an `Idempotency-Key` where its route takes one. A message's
+  path names it, so it carries none and is sent again as any other; a text a
+  model is given carries none, and the client does not send it again but with a
+  renewed credential (protocol#303).
 
 ### Fixed
 

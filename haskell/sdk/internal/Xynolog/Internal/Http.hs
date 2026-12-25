@@ -14,10 +14,13 @@ module Xynolog.Internal.Http
     jsonOnce,
     Resend (..),
     exchange,
+    PathId (..),
+    filledPath,
     currentToken,
     renew,
     quarantine,
     jsonBody,
+    formMediaType,
     deadline,
     pause,
     raceOwned,
@@ -228,10 +231,33 @@ renew http refused = withMVar (renewing http) $ \() -> do
       atomically (writeTVar (replacements http) (Just (refused, usable)))
       currentToken http
 
+-- | What a route's path is of: an id, which one of its parameters names.
+data PathId = OfResource ResourceId | OfConversation ConversationId | OfTurn TurnId | OfRun RunId
+
+-- | A path with each of its parameters filled by the id it names, or, where
+-- none of these ids is that parameter's, why there is none. An id is one
+-- segment of the path as it is: the rule it is held to admits nothing a URL
+-- would carry otherwise.
+filledPath :: Text -> [PathId] -> Either Text Text
+filledPath written ids = case Text.breakOn "{" written of
+  (literal, "") -> Right literal
+  (literal, opened) ->
+    let (parameter, rest) = Text.breakOn "}" (Text.drop 1 opened)
+     in case lookup parameter (map parameterOf ids) of
+          Nothing -> Left ("HTTP path parameter was not supplied: " <> parameter)
+          Just identity -> ((literal <> identity) <>) <$> filledPath (Text.drop 1 rest) ids
+  where
+    parameterOf ofPath = case ofPath of
+      OfResource identity -> ("id", resourceIdValue identity)
+      OfConversation identity -> ("conversationId", conversationIdValue identity)
+      OfTurn identity -> ("turnId", turnIdValue identity)
+      OfRun identity -> ("runId", runIdValue identity)
+
 -- | A request carrying @trace@, the headers of the trace it is sent in.
-request :: Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Query -> Maybe Text -> RequestHeaders -> RequestBody -> IO Request
-request http route resource query token trace body =
-  pure $
+request :: Http -> HttpRoute requestBodyType answer -> [PathId] -> Query -> Maybe Text -> RequestHeaders -> RequestBody -> IO Request
+request http route ids query token trace body = do
+  rendered <- either (\unfilled -> throwIO (HttpFailure (TransportError Code.TransportBadRequest unfilled Nothing Nothing) False)) pure (filledPath (routePath route) ids)
+  pure
     (template http)
       { method = routeMethod route,
         path = Char8.dropWhileEnd (== '/') (path (template http)) <> encodeUtf8 rendered,
@@ -243,8 +269,6 @@ request http route resource query token trace body =
         cookieJar = Nothing,
         checkResponse = \_ _ -> pure ()
       }
-  where
-    rendered = Text.replace "{id}" (maybe "" resourceIdValue resource) (routePath route)
 
 checked :: (FromJSON value, ToJSON value) => value -> IO value
 checked value = case fromJSON (toJSON value) of
@@ -292,7 +316,7 @@ data Resend = AsTheRuleSays | OnlyUnanswered
 exchange ::
   Http ->
   HttpRoute requestBodyType answer ->
-  Maybe ResourceId ->
+  [PathId] ->
   Query ->
   IO RequestBody ->
   Maybe Text ->
@@ -302,7 +326,7 @@ exchange ::
   RequestHeaders ->
   (Response BodyReader -> IO value) ->
   IO value
-exchange http route resource query body key override resend trace headers consume = do
+exchange http route ids query body key override resend trace headers consume = do
   requiredHeaders <- case (routeRequiredHeaders route, key) of
     ([], Nothing) -> pure []
     ([name], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
@@ -314,7 +338,7 @@ exchange http route resource query body key override resend trace headers consum
           (routeAuthenticated route && sent == Nothing)
           (throwIO (HttpFailure (TransportError Code.TransportUnauthorized "No usable credential" (Just 401) Nothing) False))
         fresh <- body
-        base <- request http route resource query sent trace fresh
+        base <- request http route ids query sent trace fresh
         let asked =
               base
                 { requestHeaders =
@@ -331,10 +355,10 @@ exchange http route resource query body key override resend trace headers consum
               EmitOnBus -> openScoped http Timing.emitTimeoutMs asked consumeAnswer
               _ -> bracket (open http asked) responseClose consumeAnswer
         let bounded = case route of
-              UploadResource -> one
-              UploadRepresentation -> one
               GetResourceRepresentation -> one
               EmitOnBus -> one
+              -- An upload is as long as its files are.
+              _ | routeRequestMediaType route == Just formMediaType -> one
               _ -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) one
         outcome <- try bounded
         case either Left id outcome of
@@ -354,8 +378,9 @@ exchange http route resource query body key override resend trace headers consum
                       if replacement /= Nothing then attempt retries else throwIO problem
                 Nothing -> throwIO problem
               else
-                -- A read or keyed request that got no answer is sent once more, whoever's token it
-                -- carries; one answered is sent again only as the transport rule says.
+                -- A request that is keyed, or whose method the transport rule repeats, is sent once more
+                -- when it got no answer, whoever's token it carries; one answered is sent again only as
+                -- that rule says.
                 if (case route of EmitOnBus -> False; _ -> True)
                   && retries == (0 :: Int)
                   && not (expired problem)
@@ -421,16 +446,20 @@ report http action =
                 Handler (Transport.raiseTransportError (transport http))
               ]
 
+-- | The media type an upload's form is sent as, which its boundary follows.
+formMediaType :: Bytes.ByteString
+formMediaType = "multipart/form-data"
+
 jsonBody :: (ToJSON requestBodyType) => HttpRoute requestBodyType answer -> requestBodyType -> IO RequestBody
 jsonBody route payload = case routeRequestMediaType route of
   Nothing -> pure (RequestBodyBS Bytes.empty)
   Just media | media == "application/json" || "+json" `Bytes.isSuffixOf` media -> either (\unwritten -> throwIO (TransportError Code.TransportError unwritten Nothing Nothing)) (pure . RequestBodyLBS) (wireJson payload)
   _ -> throwIO (TransportError Code.TransportBadRequest "HTTP route requires a non-JSON body" Nothing Nothing)
 
-json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe ResourceId -> Maybe Text -> Resend -> requestBodyType -> IO answer
-json http route resource override resend payload = report http $ do
+json :: (ToJSON requestBodyType, FromJSON answer) => Http -> HttpRoute requestBodyType answer -> Maybe Text -> Resend -> requestBodyType -> IO answer
+json http route override resend payload = report http $ do
   trace <- Telemetry.outgoingHeaders
-  exchange http route resource [] (jsonBody route payload) Nothing override resend trace [] (readJson route)
+  exchange http route [] [] (jsonBody route payload) Nothing override resend trace [] (readJson route)
 
 -- | A JSON answer, read whole and checked against its route's schema.
 readJson :: (FromJSON answer) => HttpRoute requestBodyType answer -> Response BodyReader -> IO answer
@@ -442,7 +471,7 @@ readJson route response = Bytes.concat <$> brConsume (responseBody response) >>=
 jsonOnce :: (FromJSON answer) => Http -> HttpRoute () answer -> Text -> IO answer
 jsonOnce http route token = report http $ do
   trace <- Telemetry.outgoingHeaders
-  asked <- request http route Nothing [] (Just token) trace (RequestBodyBS Bytes.empty)
+  asked <- request http route [] [] (Just token) trace (RequestBodyBS Bytes.empty)
   deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) $
     bracket (open http asked) responseClose $ \response ->
       if statusCode (responseStatus response) == routeStatus route
@@ -478,7 +507,7 @@ emit http frame = Telemetry.sending frame $ do
   key <- UUID.toText <$> httpNewId (options http)
   let body =
         BusEmitRequest {busEmitRequestChannel = (busFrameChannel frame), busEmitRequestClientId = (Just (clientId http)), busEmitRequestCorrelationId = (busFrameCorrelationId frame), busEmitRequestPayload = (BusEmitRequestPayload (busFramePayloadAdditionalProperties (busFramePayload frame))), busEmitRequestScope = (busFrameScope frame)}
-      sending = exchange http EmitOnBus Nothing [] (jsonBody EmitOnBus body) (Just key) Nothing AsTheRuleSays trace [] $ \response -> do
+      sending = exchange http EmitOnBus [] [] (jsonBody EmitOnBus body) (Just key) Nothing AsTheRuleSays trace [] $ \response -> do
         let count = do
               bytes <- deadline http Timing.emitTimeoutMs (Bytes.concat <$> brConsume (responseBody response))
               pure $ either (const Nothing) busEmitAcceptedSubscribers (Json.readJson bytes)
