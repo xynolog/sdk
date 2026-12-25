@@ -443,7 +443,11 @@ describe('readOfShape', () => {
 
 describe('membersOf', () => {
   it('is the names of the members a schema states, and none for one that states none', () => {
-    expect(membersOf('JobParams')).toEqual(['resourceId', 'schema']);
+    expect(membersOf('JobParams')).toEqual([
+      'annotationId',
+      'resourceId',
+      'schema',
+    ]);
     expect(membersOf('ResourceId')).toEqual([]);
   });
 

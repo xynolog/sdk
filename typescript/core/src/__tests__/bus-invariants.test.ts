@@ -115,6 +115,7 @@ const FROZEN_BRIDGED = [
   'job:complete',
   'job:fail',
   'job:conclude',
+  'job:announce',
   'smelt:settled',
   'job:status-result',
   'job:status-failed',
