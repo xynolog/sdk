@@ -1036,7 +1036,8 @@ let writers =
              [
                Bus.Registry.Envelope { component = "A" };
                Void;
-               Stored_event { payload = "P"; enriched = false; system = false };
+               Stored_event
+                 { payload = "P"; enriched = false; stream = Resource };
                Schema { component = "Missing" };
              ]));
   ]

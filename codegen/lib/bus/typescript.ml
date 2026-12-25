@@ -280,7 +280,7 @@ let protocol (bus : Registry.t) =
     }
 
 (* The catalog is the channels of the record, in their order: the payload
-   each names, and the system flag of those that belong to no resource. *)
+   each names, and which are in no resource's stream. *)
 let persisted (bus : Registry.t) =
   let recorded = Registry.recorded bus in
   let catalog_k = T.T_index (T_name "PersistedEventCatalog", T_name "K") in
@@ -340,17 +340,17 @@ let persisted (bus : Registry.t) =
                          ( T_paren (T_typeof "PERSISTED_EVENT_PAYLOADS"),
                            T_name "K" ) );
                });
-          T.type_alias "SystemEventType" ~export:false
+          T.type_alias "EventTypeOfNoResource" ~export:false
             ~about:
               [
                 Doc
-                  "System event types — persisted events that have no \
-                   resourceId.";
+                  "The persisted event types in no resource's stream, which \
+                   have no resourceId.";
               ]
             (T_union
                (List.filter_map
                   (fun (event, (stored : Registry.stored_event)) ->
-                    if stored.system then Some (str event) else None)
+                    if stored.stream = Resource then None else Some (str event))
                   recorded));
           T.type_alias "EventOfType"
             ~about:
@@ -370,7 +370,7 @@ let persisted (bus : Registry.t) =
                {
                  layout = Rows;
                  check = T_name "K";
-                 extends = T_name "SystemEventType";
+                 extends = T_name "EventTypeOfNoResource";
                  then_ =
                    event
                      [
