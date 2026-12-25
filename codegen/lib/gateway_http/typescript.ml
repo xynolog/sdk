@@ -89,6 +89,19 @@ let file (m : Model.t) =
                   ]
                 ~as_const:true "gatewayApiKeys"
                 (S.rows (List.map api_key m.api_keys));
+              S.const
+                ~about:
+                  [
+                    Doc
+                      "The media type a text a model is given is sent as, by \
+                       which text it is: what the knowledge base keeps it as.";
+                  ]
+                ~as_const:true "givenTextFormats"
+                (S.rows
+                   (List.map
+                      (fun (value, format) ->
+                        S.entry (Quoted value) (Str format))
+                      m.given_text_formats));
             ];
         };
   }

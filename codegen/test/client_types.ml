@@ -17,6 +17,7 @@ let model client_secret_form =
     client_secret_form;
     bus_frame = [];
     api_keys = [];
+    given_text_formats = [];
   }
 
 let refused = function

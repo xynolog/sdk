@@ -177,6 +177,38 @@ let keyed =
              model.routes));
   ]
 
+(* The media type a given text is sent as is the one the knowledge base's own
+   cases keep its kind as. *)
+let given =
+  let module T = Tables.Archivist_conversation_file_cases in
+  let stated = spec.tables.archivist_conversation_file_cases.given in
+  let refused why cases () =
+    match M.given_text_formats cases with
+    | Ok _ -> Alcotest.fail "read what it should refuse"
+    | Error errors ->
+        Alcotest.(check (list string))
+          "why" [ why ]
+          (List.map (fun (e : Decode.error) -> e.message) errors)
+  in
+  [
+    case "each kind of given text has the media type it is kept as" (fun () ->
+        Alcotest.(check (list (pair string string)))
+          "formats"
+          [
+            ("instructions", "text/plain");
+            ("tool-definitions", "application/json");
+          ]
+          (or_fail (M.derive spec)).given_text_formats);
+    case "a kind no case keeps is refused"
+      (refused "states no media type of a text given as tool-definitions"
+         (List.filter
+            (fun (c : T.given_item) -> c.made_as = Instructions)
+            stated));
+    case "a kind kept as two media types is refused"
+      (refused "states more than one media type of a text given as instructions"
+         ({ (List.hd stated) with format = "text/markdown" } :: stated));
+  ]
+
 let () =
   Alcotest.run "uploads"
     [
@@ -185,4 +217,5 @@ let () =
       ("files", files);
       ("paths", paths);
       ("keyed", keyed);
+      ("given", given);
     ]

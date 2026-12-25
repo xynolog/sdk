@@ -7,8 +7,10 @@
    answer with, a header of both in both; every query parameter they take; the
    members of each upload, the multipart form an operation is sent; the form a service account posts with a client secret
    (session/ClientSecretForm.json), whose grant the client assertion's
-   grantType refers to; the members of a bus frame (BusFrame); and where each credential the gateway
-   takes as a key goes, and by what name. Each SDK's writer names them in
+   grantType refers to; the members of a bus frame (BusFrame); where each credential the gateway
+   takes as a key goes, and by what name; and the media type a text a model is
+   given is sent as, which its upload states nowhere
+   (archivist/conversation-file-cases.json). Each SDK's writer names them in
    its language; filling a path and encoding a body stay the SDK's own. *)
 
 let ( let* ) = Result.bind
@@ -56,7 +58,12 @@ type t = {
   client_secret_form : form_member list;  (** In the schema's order. *)
   bus_frame : string list;
   api_keys : (string * api_key) list;  (** By the security scheme's name. *)
+  given_text_formats : (string * string) list;
+      (** Each word of [given_text_kind], in the schema's order, and the media
+          type of a text given to a model as that. *)
 }
+
+let given_text_kind = "GivenTextKind"
 
 (* A header's name as words, lower case, for a writer to case as its
    language names a constant ([WWW-Authenticate] is [www], [authenticate]). *)
@@ -328,6 +335,31 @@ let client_secret_form (spec : Spec.t) =
                unstated))
   | _ -> Error [ refusal secret_form "" "is no object of named members" ]
 
+(* The media type of each kind of text a model is given, as the [cases] that
+   keep one of that kind state it, which is one. *)
+let given_text_formats
+    (cases : Tables.Archivist_conversation_file_cases.given_item list) =
+  let module T = Tables.Archivist_conversation_file_cases in
+  each
+    (fun kind ->
+      let word = T.given_text_kind_value kind in
+      let refused message =
+        Error
+          [
+            refusal "archivist/conversation-file-cases.json" "/given"
+              (Printf.sprintf "states %s of a text given as %s" message word);
+          ]
+      in
+      match
+        List.filter (fun (c : T.given_item) -> c.made_as = kind) cases
+        |> List.map (fun (c : T.given_item) -> c.format)
+        |> List.sort_uniq compare
+      with
+      | [ format ] -> Ok (word, format)
+      | [] -> refused "no media type"
+      | _ -> refused "more than one media type")
+    T.given_text_kind_all
+
 let derive (spec : Spec.t) =
   let* operations = operations spec in
   let* routes =
@@ -348,6 +380,9 @@ let derive (spec : Spec.t) =
         | _, _ -> None)
       spec.gateway.components.security_schemes
   in
+  let* given_text_formats =
+    given_text_formats spec.tables.archivist_conversation_file_cases.given
+  in
   Ok
     {
       routes;
@@ -358,4 +393,5 @@ let derive (spec : Spec.t) =
       client_secret_form;
       bus_frame;
       api_keys;
+      given_text_formats;
     }

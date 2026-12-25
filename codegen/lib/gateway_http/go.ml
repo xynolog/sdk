@@ -152,6 +152,27 @@ let client_secret_form (m : Model.t) =
               (List.map value m.client_secret_form);
           ]))
 
+let given_text_formats (m : Model.t) =
+  G.Var
+    (G.spec
+       ~doc:
+         (G.prose
+            "givenTextFormats is the media type a text a model is given is \
+             sent as, by which text it is: what the knowledge base keeps it \
+             as.")
+       "givenTextFormats"
+       (G.lines
+          ~of_:
+            (G.Map (G.Named ("api." ^ Model.given_text_kind), G.Named "string"))
+          (List.map
+             (fun (value, format) ->
+               G.element
+                 ~key:
+                   (G.Name
+                      ("api." ^ Model.given_text_kind ^ Naming.variant value))
+                 (G.Quoted format))
+             m.given_text_formats)))
+
 let headers way about named =
   G.Consts
     {
@@ -285,6 +306,7 @@ let file (m : Model.t) =
                     spacing = Packed;
                   };
                 client_secret_form m;
+                given_text_formats m;
               ];
         };
   }

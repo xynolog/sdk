@@ -220,6 +220,55 @@ let client_secret_form (m : Model.t) =
            };
        })
 
+let given_text_format (m : Model.t) =
+  decl
+    ~doc:
+      (docs
+         "The media type a text a model is given is sent as, by which text it \
+          is: what the knowledge base keeps it as.")
+    []
+    (S.Func
+       {
+         name = "givenTextFormat";
+         generics = [];
+         params =
+           [
+             {
+               S.label = Some "of";
+               name = "madeAs";
+               type_ = S.Named Model.given_text_kind;
+               default = None;
+             };
+           ];
+         async = false;
+         throws = false;
+         result = Some (S.Named "String");
+         body =
+           {
+             layout = S.Lines;
+             stmts =
+               [
+                 S.Switch
+                   {
+                     subject = S.Name "madeAs";
+                     layout = S.Lines;
+                     cases =
+                       List.map
+                         (fun (value, format) ->
+                           {
+                             S.patterns =
+                               [
+                                 S.Implicit_member
+                                   (Swift_sdk.Models.enum_case value);
+                               ];
+                             body = [ S.Return (Some (S.String format)) ];
+                           })
+                         m.given_text_formats;
+                   };
+               ];
+           };
+       })
+
 let file (spec : Spec.t) (m : Model.t) =
   {
     Output.path;
@@ -248,6 +297,6 @@ let file (spec : Spec.t) (m : Model.t) =
                    m.queried;
                ]
               @ List.map upload_fields m.uploads
-              @ [ client_secret_form m ]);
+              @ [ client_secret_form m; given_text_format m ]);
         };
   }

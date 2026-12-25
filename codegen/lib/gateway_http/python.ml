@@ -111,6 +111,32 @@ let client_secret_form (m : Model.t) =
           ];
     }
 
+let given_text_formats (m : Model.t) =
+  P.assign "GIVEN_TEXT_FORMATS"
+    ~annotation:
+      (P.sub "Final"
+         [
+           P.item
+             (P.sub "Mapping"
+                [ P.item (P.Name Model.given_text_kind); P.item (P.Name "str") ]);
+         ])
+    ~value:
+      (P.call "MappingProxyType"
+         [
+           P.item
+             (P.Dict
+                (P.items ~magic:true
+                   (List.map
+                      (fun (value, format) ->
+                        P.entry (P.Str value) (P.Str format))
+                      m.given_text_formats)));
+         ])
+    ~doc:
+      (P.As_is
+         "The media type a text a model is given is sent as, by which text it \
+          is: what the\n\
+          knowledge base keeps it as.")
+
 let file (m : Model.t) =
   let routes = List.map route_name m.routes in
   let media_names =
@@ -124,7 +150,7 @@ let file (m : Model.t) =
   in
   let exported =
     List.sort compare
-      (("GatewayRoute" :: "client_secret_form" :: routes)
+      (("GIVEN_TEXT_FORMATS" :: "GatewayRoute" :: "client_secret_form" :: routes)
       @ media_names
       @ List.map (fun (way, h) -> header_name way h) (headers m)
       @ List.map query_name m.queried
@@ -148,7 +174,9 @@ let file (m : Model.t) =
           imports =
             [
               [
+                P.From ("collections.abc", [ "Mapping" ]);
                 P.From ("dataclasses", [ "dataclass" ]);
+                P.From ("types", [ "MappingProxyType" ]);
                 P.From ("typing", [ "Final"; "final" ]);
               ];
               [
@@ -158,7 +186,8 @@ let file (m : Model.t) =
                       (function
                         | Model.Fixed { type_; _ } -> Some type_
                         | Filled _ -> None)
-                      m.client_secret_form );
+                      m.client_secret_form
+                    @ [ Model.given_text_kind ] );
               ];
             ];
           body =
@@ -196,6 +225,7 @@ let file (m : Model.t) =
                      (fun member -> constant (bus_frame_name member) member)
                      m.bus_frame);
                 client_secret_form m;
+                given_text_formats m;
               ];
         };
   }

@@ -87,6 +87,21 @@ let client_secret_form (m : Model.t) =
                | Filled name -> O.tuple [ O.string name; O.ident name ])
              m.client_secret_form)))
 
+let given_text_format (m : Model.t) =
+  let module_ = "Enums." ^ Ocaml_sdk.Enums.module_name Model.given_text_kind in
+  O.let_ "given_text_format"
+    ~about:
+      "The media type a text a model is given is sent as, by which text it is: \
+       what the knowledge base keeps it as."
+    (O.function_
+       (List.map
+          (fun (value, format) ->
+            O.case
+              (O.Pattern.construct
+                 (module_ ^ "." ^ Ocaml_sdk.Enums.constructor value))
+              (O.string format))
+          m.given_text_formats))
+
 let file (m : Model.t) =
   O.implementation ~path
     ~banner:
@@ -115,6 +130,7 @@ let file (m : Model.t) =
              (fun member -> O.let_ (Text.snake member) (O.string member))
              m.bus_frame);
         client_secret_form m;
+        given_text_format m;
       ])
 
 (* The Archivist's HTTP operations as the OCaml SDK states them
