@@ -698,6 +698,7 @@ pub(crate) fn refuses_credential(status: u16, body: Option<&Value>) -> bool {
 pub(crate) fn method_of(route: &Route) -> reqwest::Method {
     match route.method {
         Method::Get => reqwest::Method::GET,
+        Method::Put => reqwest::Method::PUT,
         Method::Post => reqwest::Method::POST,
     }
 }

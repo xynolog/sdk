@@ -10,9 +10,13 @@
 //! knowledge base, and no file replaces one: bytes a resource does not hold
 //! yet, sent to a `storage_uri` where a file is already, of any resource or
 //! of the same upload, fail as `conflict`, and nothing of that upload is
-//! stored.
+//! stored. A message put to a turn twice is one resource, and so is a text a
+//! model is given, whoever gives it. What an upload says of a conversation the
+//! double keeps nowhere but in its calls: a conversation and a run are read as
+//! a test seeded them.
 
 use crate::errors::TransportError;
+use crate::gateway_http::given_text_format;
 use crate::locked;
 use crate::service_texts::{
     archivist_messages_http_representation_place_taken, archivist_messages_http_upload_place_taken,
@@ -20,10 +24,11 @@ use crate::service_texts::{
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
     AddRepresentationResponse, AddedRepresentationRole, AnchoredTextAnswer, Binary, ByteSource,
-    CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, Opened, PutBinaryRequest,
-    PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
-    ResourceRepresentation, ResourceRepresentationStream, UploadProgress, UploadProgressProgress,
-    UploadProgressStarted,
+    Conversation, ConversationId, ConversationRunDetail, CreateResourceResponse,
+    GetAnnotationsResponse, GetResourceResponse, Opened, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
+    ResourceRepresentation, ResourceRepresentationStream, RunId, TurnId, UploadProgress,
+    UploadProgressProgress, UploadProgressStarted,
 };
 use ring::digest::{SHA256, digest};
 use serde_json::json;
@@ -50,6 +55,20 @@ pub enum ContentCall {
         request: Box<PutRepresentationRequest>,
         bytes: bytes::Bytes,
     },
+    /// An upload of a message to a turn, and the bytes its source gave when it
+    /// was opened.
+    PutMessage {
+        conversation_id: ConversationId,
+        turn_id: TurnId,
+        request: Box<PutMessageRequest>,
+        bytes: bytes::Bytes,
+    },
+    /// An upload of a text a model is given, and the bytes its source gave
+    /// when it was opened.
+    PutGivenText {
+        request: PutGivenTextRequest,
+        bytes: bytes::Bytes,
+    },
     GetBinary {
         resource_id: ResourceId,
         checksum: Option<String>,
@@ -61,6 +80,8 @@ pub enum ContentCall {
     GetResourceGraph(ResourceId),
     GetAnnotations(ResourceId),
     GetAnchoredText(ResourceId),
+    GetConversation(ConversationId),
+    GetConversationRun(ConversationId, RunId),
 }
 
 /// A file a resource holds: what the resource says of it, and its bytes.
@@ -166,12 +187,26 @@ struct Inner {
     graphs: Mutex<HashMap<ResourceId, GetResourceResponse>>,
     annotations: Mutex<HashMap<ResourceId, GetAnnotationsResponse>>,
     anchored_texts: Mutex<HashMap<ResourceId, AnchoredTextAnswer>>,
+    /// The resource each turn's message is.
+    messages: Mutex<HashMap<(ConversationId, TurnId), ResourceId>>,
+    /// The resource each text a model is given is, by its bytes.
+    given_texts: Mutex<HashMap<bytes::Bytes, ResourceId>>,
+    conversations: Mutex<HashMap<ConversationId, Conversation>>,
+    conversation_runs: Mutex<HashMap<(ConversationId, RunId), ConversationRunDetail>>,
     calls: Mutex<Vec<ContentCall>>,
 }
 
-fn not_found(what: &str, resource_id: &ResourceId) -> TransportError {
+/// Keep `files` among those `stored` as a new resource's, under an id of this
+/// double's making.
+fn keep(stored: &mut HashMap<ResourceId, Files>, files: Files) -> ResourceId {
+    let resource_id: ResourceId = super::as_id(&format!("test-content-{}", stored.len() + 1));
+    stored.insert(resource_id.clone(), files);
+    resource_id
+}
+
+fn not_found(what: &str, of: impl std::fmt::Display) -> TransportError {
     TransportError::of_status(
-        format!("InMemoryContent: no {what} stored for {resource_id}"),
+        format!("InMemoryContent: no {what} stored for {of}"),
         404,
         None,
     )
@@ -217,6 +252,18 @@ impl InMemoryContent {
     /// Store `answer` as what a read of `resource_id`'s anchored text gives.
     pub fn seed_anchored_text(&self, resource_id: &ResourceId, answer: AnchoredTextAnswer) {
         locked(&self.inner.anchored_texts).insert(resource_id.clone(), answer);
+    }
+
+    /// Store `conversation` as what a read of it gives.
+    pub fn seed_conversation(&self, conversation: Conversation) {
+        locked(&self.inner.conversations)
+            .insert(conversation.conversation_id.clone(), conversation);
+    }
+
+    /// Store `run` as what a read of it gives.
+    pub fn seed_conversation_run(&self, run: ConversationRunDetail) {
+        locked(&self.inner.conversation_runs)
+            .insert((run.conversation_id.clone(), run.run.run_id.clone()), run);
     }
 
     /// Every call made, in order.
@@ -364,9 +411,7 @@ impl ContentTransport for InMemoryContent {
                 held.hold(Held::added(further, bytes), is_taken)
                     .ok_or_else(|| refused(&place))?;
             }
-            let resource_id: ResourceId =
-                super::as_id(&format!("test-content-{}", stored.len() + 1));
-            stored.insert(resource_id.clone(), held);
+            let resource_id = keep(&mut stored, held);
             let created = CreateResourceResponse {
                 resource_id: resource_id.clone(),
             };
@@ -400,6 +445,71 @@ impl ContentTransport for InMemoryContent {
                     conflict(archivist_messages_http_representation_place_taken(&place))
                 })?;
             Ok((resource_id, AddRepresentationResponse { representation }))
+        })
+    }
+
+    /// Answered with the resource the turn's message is: one of this double's
+    /// making, or the one put there before.
+    fn put_message(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        request: PutMessageRequest,
+    ) -> Upload<CreateResourceResponse> {
+        let turn = (conversation_id.clone(), turn_id.clone());
+        self.upload(vec![request.file.clone()], move |inner, mut files| {
+            let bytes = files.remove(0);
+            let resource_id = locked(&inner.messages)
+                .entry(turn.clone())
+                .or_insert_with(|| {
+                    let display = Representation {
+                        rel: Some(RepresentationRel::Display),
+                        instrument: request.instrument.clone(),
+                        ..Representation::new(request.format.clone())
+                    };
+                    keep(
+                        &mut locked(&inner.stored),
+                        Files::of(Held::of(display, bytes.clone())),
+                    )
+                })
+                .clone();
+            let (conversation_id, turn_id) = turn;
+            locked(&inner.calls).push(ContentCall::PutMessage {
+                conversation_id,
+                turn_id,
+                request: Box::new(request),
+                bytes,
+            });
+            let created = CreateResourceResponse {
+                resource_id: resource_id.clone(),
+            };
+            Ok((resource_id, created))
+        })
+    }
+
+    /// Answered with the resource that holds the text: one of this double's
+    /// making, or the one that held it before.
+    fn put_given_text(&self, request: PutGivenTextRequest) -> Upload<CreateResourceResponse> {
+        self.upload(vec![request.file.clone()], move |inner, mut files| {
+            let bytes = files.remove(0);
+            let resource_id = locked(&inner.given_texts)
+                .entry(bytes.clone())
+                .or_insert_with(|| {
+                    let display = Representation {
+                        rel: Some(RepresentationRel::Display),
+                        ..Representation::new(given_text_format(request.made_as))
+                    };
+                    keep(
+                        &mut locked(&inner.stored),
+                        Files::of(Held::of(display, bytes.clone())),
+                    )
+                })
+                .clone();
+            locked(&inner.calls).push(ContentCall::PutGivenText { request, bytes });
+            let created = CreateResourceResponse {
+                resource_id: resource_id.clone(),
+            };
+            Ok((resource_id, created))
         })
     }
 
@@ -471,6 +581,32 @@ impl ContentTransport for InMemoryContent {
                 .get(resource_id)
                 .cloned()
                 .ok_or_else(|| not_found("anchored text", resource_id))
+        })
+    }
+
+    fn get_conversation<'a>(
+        &'a self,
+        conversation_id: &'a ConversationId,
+    ) -> BoxFuture<'a, Result<Conversation, TransportError>> {
+        Box::pin(async move {
+            locked(&self.inner.calls).push(ContentCall::GetConversation(conversation_id.clone()));
+            locked(&self.inner.conversations)
+                .get(conversation_id)
+                .cloned()
+                .ok_or_else(|| not_found("conversation", conversation_id))
+        })
+    }
+
+    fn get_conversation_run<'a>(
+        &'a self,
+        conversation_id: &'a ConversationId,
+        run_id: &'a RunId,
+    ) -> BoxFuture<'a, Result<ConversationRunDetail, TransportError>> {
+        Box::pin(async move {
+            let run = (conversation_id.clone(), run_id.clone());
+            let read = locked(&self.inner.conversation_runs).get(&run).cloned();
+            locked(&self.inner.calls).push(ContentCall::GetConversationRun(run.0, run.1));
+            read.ok_or_else(|| not_found("run", format!("{conversation_id}/{run_id}")))
         })
     }
 }

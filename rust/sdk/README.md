@@ -181,18 +181,18 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, and add a file to one | `yield_.resource`, `yield_.representation`, `yield_.delegate` |
-| | `mark` | Annotate a resource | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
+| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield_.resource`, `yield_.representation`, `yield_.message`, `yield_.delegate` |
+| | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.add_entity_types`, `frame.add_tag_schema` |
-| Reading | `browse` | Navigate, read and observe, including the knowledge base's engines | `browse.resource`, `browse.annotations`, `browse.engines`, `browse.click` |
+| Reading | `browse` | Navigate, read and observe, including conversations and the knowledge base's engines | `browse.resource`, `browse.annotations`, `browse.conversations`, `browse.engines`, `browse.click` |
 | | `match_` | Search the corpus: resources by text, and candidates for a reference | `match_.resources`, `match_.search` |
 | | `gather` | Assemble grounding context around a resource or an annotation, and list what refers to a resource | `gather.resource`, `gather.annotation`, `gather.referenced_by` |
 | Attention | `beckon` | Direct attention across participants | `beckon.hover`, `beckon.sparkle`, `beckon.open_resource` |
 
 `yield` and `match` are Rust's own words, so those two namespaces take a
-trailing underscore. Beside the eight are `job`, and `auth` and `system`
-when the client has a gateway. A namespace's methods are its trait's
+trailing underscore. Beside the eight are `job` and `conversation`, and `auth`
+and `system` when the client has a gateway. A namespace's methods are its trait's
 (`BrowseNamespace`, `MarkNamespace`, …), generated from Protocol's
 `client/surface.json`, and a caller brings them all in with
 `use xynolog::prelude::*;`. What each flow means is in
@@ -208,6 +208,65 @@ its own in its `PutRepresentationRequest`, and a clone in its
 records beside who acted, and never checks. Who acted is never sent: the
 knowledge base names them, a person or software alike, from the account that
 made the call.
+
+## Conversations
+
+A conversation is turns, each a message and the turn it comes after, so two
+turns after one are two branches. A message is a resource, which people and
+software annotate and refer to as any other. The caller makes the ids: a
+conversation begins with its first turn, and a message sent again under one
+turn's id is that turn. Given `question` and `answer`, each a `ByteSource`:
+
+```rust
+// A conversation begins with its first turn.
+let first = PutMessageRequest::new("Where does it begin?", question, "text/markdown");
+client
+    .yield_
+    .message(&conversation_id, &asked, first)
+    .await?;
+
+// What a model is given is recorded before the model is asked.
+let given = client
+    .yield_
+    .given_text(PutGivenTextRequest {
+        made_as: GivenTextKind::Instructions,
+        file: byte_source_of("Answer in one sentence."),
+    })
+    .await?;
+let model = Some(vec![Instrument::new("gemma3:27b")]);
+client
+    .conversation
+    .start_run(
+        &conversation_id,
+        &run_id,
+        &asked,
+        &asked,
+        vec![given.resource_id],
+        None,
+        model.clone(),
+    )
+    .await?;
+
+// Its answer is a turn after the question, and ends the run.
+let answered = PutMessageRequest {
+    prior_turn_id: Some(asked),
+    run_id: Some(run_id),
+    instrument: model,
+    ..PutMessageRequest::new("In the hills", answer, "text/markdown")
+};
+client
+    .yield_
+    .message(&conversation_id, &answer_id, answered)
+    .await?;
+```
+
+A run is one time a model is asked. `conversation.start_run` records what it is
+given and shown before it is asked, `conversation.call_tools` each tool it
+calls before that is run, and `conversation.return_tool` what came of the call.
+The turn that has its answer ends the run, and `conversation.end_run` ends one
+that has none. `browse.conversations`, `browse.conversation` and
+`browse.conversation_run` are live queries as the others are. No event says
+that a run called a tool, so a run is read again when it ends.
 
 ## Three ways to use it
 

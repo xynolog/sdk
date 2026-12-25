@@ -2,7 +2,8 @@
 //! of the SDK conformance suite cannot stage, because they need a client
 //! whose token is renewed while its upload is refused, or one whose upload
 //! is cancelled; when an upload is sent once more, and when it is not; and an
-//! upload of several files, and of one more file of a resource.
+//! upload of several files, of one more file of a resource, of a message and
+//! of a text a model is given.
 
 use axum::Json;
 use axum::Router;
@@ -30,10 +31,10 @@ use xynolog::testing::as_id;
 use xynolog::timing::REQUEST_RETRY_PAUSE;
 use xynolog::transport::{BoxFuture, ContentTransport, Failures, Transport, Upload};
 use xynolog::types::{
-    AddRepresentationResponse, AddedRepresentationRole, ByteSource, ByteStream, Instrument,
-    InstrumentSettingsValue, PutBinaryRequest, PutRepresentationRequest, ResourceId,
-    ServiceTelemetryLogLinesBusOpsItem, UploadProgress, UploadProgressFinished,
-    UploadProgressProgress, UploadProgressStarted, byte_source_of,
+    AddRepresentationResponse, AddedRepresentationRole, ByteSource, ByteStream, GivenTextKind,
+    Instrument, InstrumentSettingsValue, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, ResourceId, ServiceTelemetryLogLinesBusOpsItem, UploadProgress,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, byte_source_of,
 };
 use xynolog_http_transport::content::HttpContentTransport;
 use xynolog_http_transport::transport::{
@@ -333,6 +334,20 @@ const OF_A_RESOURCE: &str = "POST /resources";
 /// An upload of one more file of the resource `res-1`.
 const OF_A_REPRESENTATION: &str = "POST /resources/res-1/representations";
 
+/// An upload of a message, as the turn `t-1` of the conversation `c-1`.
+const OF_A_MESSAGE: &str = "PUT /conversations/c-1/turns/t-1";
+
+/// An upload of a text a model is given.
+const OF_A_GIVEN_TEXT: &str = "POST /given-texts";
+
+/// Each upload the scripted gateway answers as its script says.
+const UPLOADS: [&str; 4] = [
+    OF_A_RESOURCE,
+    OF_A_REPRESENTATION,
+    OF_A_MESSAGE,
+    OF_A_GIVEN_TEXT,
+];
+
 /// The representation the scripted gateway answers a file added with: one the
 /// resource held before it, which is not as the upload states.
 fn held_before() -> serde_json::Value {
@@ -413,7 +428,9 @@ async fn serve(
     let mut connection = BufReader::new(connection);
     while let Some(sending) = read_request(&mut connection, &began).await {
         let accepted = match sending.target.as_str() {
-            OF_A_RESOURCE => Some(json!({ "resourceId": "uploaded" })),
+            OF_A_RESOURCE | OF_A_MESSAGE | OF_A_GIVEN_TEXT => {
+                Some(json!({ "resourceId": "uploaded" }))
+            }
             OF_A_REPRESENTATION => Some(json!({ "representation": held_before() })),
             _ => None,
         };
@@ -465,7 +482,7 @@ async fn read_request(
     }
     let (target, _version) = line.trim_end().rsplit_once(' ')?;
     let target = target.to_owned();
-    if [OF_A_RESOURCE, OF_A_REPRESENTATION].contains(&target.as_str()) {
+    if UPLOADS.contains(&target.as_str()) {
         began.fetch_add(1, Ordering::SeqCst);
     }
     let mut credential = None;
@@ -1699,6 +1716,104 @@ async fn a_file_added_to_a_resource_is_sent_again_and_renewed_as_an_upload_is_an
     );
 }
 
+/// A message, its bytes given by `source`.
+fn message(source: ByteSource) -> PutMessageRequest {
+    PutMessageRequest {
+        run_id: Some("run-1".parse().expect("a run's id")),
+        ..PutMessageRequest::new("In the hills", source, "text/markdown")
+    }
+}
+
+/// A text a model is given, its bytes given by `source`.
+fn instructions(source: ByteSource) -> PutGivenTextRequest {
+    PutGivenTextRequest {
+        made_as: GivenTextKind::Instructions,
+        file: source,
+    }
+}
+
+/// A message's path names it, so it carries no key and is sent once more all
+/// the same, after a status that promises recovery and with a renewed
+/// credential: the same fields and bytes to the same turn.
+#[tokio::test]
+async fn a_message_carries_no_key_and_is_sent_again_to_its_turn() {
+    let gateway = Scripted::start(vec![
+        Answer::Refused(503),
+        Answer::Refused(401),
+        Answer::Accepted,
+    ])
+    .await;
+    let renews = Arc::new(Renews::default());
+    let transport = transport(gateway.origin.clone(), Some(renews));
+    let bytes = Bytes::from_static(b"It begins in the hills.");
+    let (source, openings) = sized_source(&bytes);
+
+    let (reports, said) = reported(HttpContentTransport::new(&transport).put_message(
+        &"c-1".parse().expect("a conversation's id"),
+        &"t-1".parse().expect("a turn's id"),
+        message(source),
+    ))
+    .await;
+
+    let said = said.expect("the third sending is accepted");
+    assert_eq!(said.resource_id, "uploaded");
+    assert_eq!(openings.all_released().await, 3);
+    let arrived = gateway.arrived();
+    assert_eq!(arrived.len(), 3);
+    let first = &arrived[0];
+    assert_eq!(first.target, OF_A_MESSAGE);
+    assert_eq!(first.key, None, "a message carries no key");
+    assert!(sends(first, &bytes), "every byte is sent");
+    for again in &arrived[1..] {
+        assert_eq!(
+            again,
+            &Sending {
+                credential: again.credential.clone(),
+                ..first.clone()
+            },
+            "it is sent again with its fields and bytes"
+        );
+    }
+    let size = bytes.len() as u64;
+    assert_eq!(sent_of(&reports, Some(size), &said.resource_id), size);
+}
+
+/// A text a model is given is neither keyed nor put, so the client does not
+/// send it again when it cannot tell whether it arrived. A refused credential
+/// says it did not, and it is sent again with a renewed one.
+#[tokio::test]
+async fn a_given_text_is_sent_again_only_with_a_renewed_credential() {
+    for (script, status) in [
+        (vec![Answer::Refused(503)], Some(503)),
+        (vec![Answer::Unanswered], None),
+    ] {
+        let gateway = Scripted::start(script).await;
+        let transport = transport(gateway.origin.clone(), None);
+        let failed = HttpContentTransport::new(&transport)
+            .put_given_text(instructions(byte_source_of("Answer in one sentence.")))
+            .await
+            .expect_err("it is not sent again");
+        assert_eq!(failed.status, status);
+        assert_eq!(failed.code, TransportErrorCode::Unavailable);
+        assert_eq!(gateway.arrived().len(), 1);
+    }
+
+    let gateway = Scripted::start(vec![Answer::Refused(401), Answer::Accepted]).await;
+    let renews = Arc::new(Renews::default());
+    let transport = transport(gateway.origin.clone(), Some(renews));
+    let given = HttpContentTransport::new(&transport)
+        .put_given_text(instructions(byte_source_of("Answer in one sentence.")))
+        .await
+        .expect("the second sending is accepted");
+    assert_eq!(given.resource_id, "uploaded");
+    let arrived = gateway.arrived();
+    assert_eq!(arrived.len(), 2);
+    for sending in &arrived {
+        assert_eq!(sending.target, OF_A_GIVEN_TEXT);
+        assert_eq!(sending.key, None, "a given text carries no key");
+    }
+}
+
 /// A file refused is not sent again, and only its last sending's failure is
 /// reported.
 #[tokio::test]
@@ -1725,8 +1840,12 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
     /// Where these uploads go, and no other test's here does: the log is the
     /// process's.
     const LOGGED: &str = "file://uploads/logged";
+    /// What no other test's message here is called, for the same reason.
+    const LOGGED_MESSAGE: &str = "A message that is logged";
     capture();
     let gateway = Scripted::start(vec![
+        Answer::Accepted,
+        Answer::Accepted,
         Answer::Accepted,
         Answer::Accepted,
         Answer::Accepted,
@@ -1759,6 +1878,24 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
             .await
             .expect("the file is added");
     }
+    content
+        .put_message(
+            &"c-1".parse().expect("a conversation's id"),
+            &"t-1".parse().expect("a turn's id"),
+            PutMessageRequest {
+                name: LOGGED_MESSAGE.to_owned(),
+                ..message(byte_source_of("It begins in the hills."))
+            },
+        )
+        .await
+        .expect("the message is made");
+    content
+        .put_given_text(PutGivenTextRequest {
+            made_as: GivenTextKind::ToolDefinitions,
+            file: byte_source_of("[]"),
+        })
+        .await
+        .expect("the text is kept");
 
     let head = service_telemetry_log_lines()
         .expect("the log-lines table")
@@ -1770,7 +1907,11 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
         .iter()
         .filter_map(|line| line.strip_prefix(&head))
         .map(|payload| serde_json::from_str(payload).expect("the line's payload"))
-        .filter(|payload: &serde_json::Value| payload["storageUri"] == LOGGED)
+        .filter(|payload: &serde_json::Value| {
+            payload["storageUri"] == LOGGED
+                || payload["name"] == LOGGED_MESSAGE
+                || payload["madeAs"] == "tool-definitions"
+        })
         .collect();
     let made = json!({ "name": "Of a source", "format": "text/plain", "storageUri": LOGGED });
     let added = json!({
@@ -1789,6 +1930,11 @@ async fn an_upload_is_logged_with_what_it_states_and_the_size_of_all_its_files_o
             sized(&added, strokes.len()),
             made,
             added,
+            json!({
+                "conversationId": "c-1", "turnId": "t-1", "name": LOGGED_MESSAGE,
+                "format": "text/markdown", "sizeBytes": "It begins in the hills.".len(),
+            }),
+            json!({ "madeAs": "tool-definitions", "format": "application/json", "sizeBytes": 2 }),
         ]
     );
 }

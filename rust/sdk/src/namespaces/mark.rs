@@ -1,5 +1,5 @@
-//! Mark: annotations, a resource's own metadata, and the annotating of a
-//! resource delegated as a job. Each write is confirmed: it resolves when the
+//! Mark: annotations, a resource's own metadata, a conversation's name, and
+//! the annotating of a resource delegated as a job. Each write is confirmed: it resolves when the
 //! knowledge base says it is recorded, and fails with the failure it
 //! answered. Each takes an `instrument`, what the caller did it with, which
 //! is recorded beside who did it. What changed then arrives on the `browse`
@@ -7,19 +7,20 @@
 
 use super::follow::{Delegation, Following, follow};
 use crate::channels::{
-    MarkArchive, MarkCreateRequest as CreateRequest, MarkDelete, MarkDeleteError, MarkRequested,
-    MarkSubmit, MarkUnarchive, MarkUpdateEntityTypes,
+    MarkArchive, MarkCreateRequest as CreateRequest, MarkDelete, MarkDeleteError,
+    MarkNameConversation, MarkRequested, MarkSubmit, MarkUnarchive, MarkUpdateEntityTypes,
 };
 use crate::client::Links;
 use crate::errors::XynologError;
 use crate::prelude::MarkNamespace;
 use crate::types::Envelope;
-use crate::types::{AnnotationId, ResourceId};
+use crate::types::{AnnotationId, ConversationId, ResourceId};
 use crate::types::{
     AnnotationSelector, CreateAnnotationRequest, Instrument, MarkArchiveCommand,
     MarkCreateOkResponse, MarkCreateRequest, MarkDeleteCommand, MarkJobCompleteCommand,
-    MarkJobCreateCommand, MarkJobParams, MarkRequestedEvent, MarkSubmitEvent, MarkUnarchiveCommand,
-    MarkUpdateEntityTypesCommand, Motivation, ResourceErrorEvent,
+    MarkJobCreateCommand, MarkJobParams, MarkNameConversationCommand, MarkRequestedEvent,
+    MarkSubmitEvent, MarkUnarchiveCommand, MarkUpdateEntityTypesCommand, Motivation,
+    ResourceErrorEvent,
 };
 
 pub struct Mark {
@@ -113,6 +114,25 @@ impl MarkNamespace for Mark {
                 instrument,
                 current_entity_types: current,
                 updated_entity_types: updated,
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// Name a conversation: its title from now on. The last name given it is
+    /// its name.
+    async fn name_conversation(
+        &self,
+        conversation_id: &ConversationId,
+        name: &str,
+        instrument: Option<Vec<Instrument>>,
+    ) -> Result<(), XynologError> {
+        self.links
+            .request::<MarkNameConversation>(&MarkNameConversationCommand {
+                conversation_id: conversation_id.clone(),
+                name: name.to_owned(),
+                _user_id: None,
+                instrument,
             })
             .await?;
         Ok(())

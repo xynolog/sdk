@@ -5,8 +5,8 @@
 //! the event carries, and ends the ones whose entity is gone.
 //!
 //! A client has one refresher. What each event names (its resource, its
-//! annotation, the value it carries) it reads where the table's row says it
-//! is. It states for itself only which namespace's cache answers each query
+//! annotation, its conversation and run, the value it carries) it reads where
+//! the table's row says it is. It states for itself only which namespace's cache answers each query
 //! of the table: `gather` what refers to a resource, `match_` the searches,
 //! `browse` the rest; a match over the table's own enum, so a query added to
 //! the table does not compile until it is answered here.
@@ -34,7 +34,8 @@ use crate::transport::{Frame, Lagged};
 use crate::types::ConnectionState;
 use crate::types::FrameRefusal;
 use crate::types::{
-    Annotation, AnnotationId, GetReferencedByResponse, MatchResourcesResponse, ResourceId,
+    Annotation, AnnotationId, ConversationId, GetReferencedByResponse, MatchResourcesResponse,
+    ResourceId, RunId,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -148,6 +149,8 @@ pub(super) struct Subject {
     pub(super) when: Option<RefreshWhen>,
     pub(super) resource: Option<ResourceId>,
     pub(super) annotation: Option<AnnotationId>,
+    pub(super) conversation: Option<ConversationId>,
+    pub(super) run: Option<RunId>,
     pub(super) written: Option<Annotation>,
 }
 
@@ -232,6 +235,8 @@ fn subject(trigger: RefreshTrigger, frame: Frame) -> Result<Subject, Unreadable>
         when,
         resource: named(&event, row.names.resource)?,
         annotation: named(&event, row.names.annotation)?,
+        conversation: named(&event, row.names.conversation)?,
+        run: named(&event, row.names.run)?,
         written: named(&event, row.carries)?,
     })
 }
@@ -479,9 +484,34 @@ impl Refresher {
                     self.again(&browse.annotation, id, window);
                 }
             }
+            CacheQuery::Conversation => {
+                let conversations = match reach {
+                    Reach::Held => browse.conversation.keys(),
+                    Reach::Subject => subject.conversation.iter().cloned().collect(),
+                };
+                for id in conversations {
+                    let window = format!("{}/{id}", query.name());
+                    self.again(&browse.conversation, id, window);
+                }
+            }
+            CacheQuery::ConversationRun => {
+                // The run the event names; when it names none, each one held
+                // of the conversation it names.
+                for key in browse.conversation_run.keys() {
+                    let (conversation, run) = &key;
+                    let reached = reach == Reach::Held
+                        || (Some(conversation) == subject.conversation.as_ref()
+                            && subject.run.as_ref().is_none_or(|named| named == run));
+                    if reached {
+                        let window = format!("{}/{conversation}/{run}", query.name());
+                        self.again(&browse.conversation_run, key, window);
+                    }
+                }
+            }
             // An event does not say which lists it changes, nor which
             // searches would now find its resource.
             CacheQuery::Resources => self.all_again(&browse.resources, query.name()),
+            CacheQuery::Conversations => self.all_again(&browse.conversations, query.name()),
             CacheQuery::MatchedResources => self.all_again(&self.matched_resources, query.name()),
             CacheQuery::EntityTypes => {
                 self.again(&browse.entity_types, WholeKey, query.name().to_owned());
@@ -567,6 +597,11 @@ mod tests {
                 held::<Refresher, _, _>(|refresher| &refresher.referenced_by)
             }
             CacheQuery::Resources => held::<browse::Live, _, _>(|live| &live.resources),
+            CacheQuery::Conversations => held::<browse::Live, _, _>(|live| &live.conversations),
+            CacheQuery::Conversation => held::<browse::Live, _, _>(|live| &live.conversation),
+            CacheQuery::ConversationRun => {
+                held::<browse::Live, _, _>(|live| &live.conversation_run)
+            }
             CacheQuery::MatchedResources => {
                 held::<Refresher, _, _>(|refresher| &refresher.matched_resources)
             }

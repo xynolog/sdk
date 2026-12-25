@@ -1,19 +1,27 @@
 //! Bytes over the gateway's HTTP transport, as
 //! `xynolog::transport::ContentTransport`: an upload of a resource with its
-//! further files (`POST /resources`), or of one more file of a resource
-//! (`POST /resources/{id}/representations`), a resource's bytes whole or as a
+//! further files (`POST /resources`), of one more file of a resource
+//! (`POST /resources/{id}/representations`), of a message
+//! (`PUT /conversations/{conversationId}/turns/{turnId}`) or of a text a model
+//! is given (`POST /given-texts`), a resource's bytes whole or as a
 //! stream, its display's or those of the representation a `checksum` names
 //! (`GET /resources/{id}`), its description as linked data
 //! (`GET /resources/{id}/jsonld`), its annotations
 //! (`GET /resources/{id}/annotations`), and its anchored text
-//! (`GET /resources/{id}/anchored-text`). Bytes never ride the bus.
+//! (`GET /resources/{id}/anchored-text`), and a conversation
+//! (`GET /conversations/{conversationId}`) and a run over it
+//! (`GET /conversations/{conversationId}/runs/{runId}`). Bytes never ride the
+//! bus.
 //!
 //! It uses the bus transport's token, its retry rule and its error stream,
 //! so a request here is refused, renewed and reported as any other. An
-//! upload carries one `Idempotency-Key`, the same on every sending of it, as
-//! an emit does, and so is sent once more, as a read is, when the gateway
-//! answered it with a status that promises recovery or did not answer at
-//! all. Every sending is the same key, fields and bytes: each opens the
+//! upload whose route takes an `Idempotency-Key` carries one, the same on
+//! every sending of it, as an emit does, and so is sent once more, as a read
+//! is, when the gateway answered it with a status that promises recovery or
+//! did not answer at all. So is a message, which its path names and which is
+//! put there. A text a model is given is neither keyed nor put, and is sent
+//! once more only with a renewed token. Every sending is the same key, fields
+//! and bytes: each opens the
 //! `ByteSource` of each of the upload's files afresh, a held file as much as
 //! a produced source, and states its length only when every opening does, the
 //! body otherwise sent chunked. A source that cannot be opened fails the
@@ -36,9 +44,11 @@ use tokio::sync::mpsc;
 use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
-    GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS, GET_RESOURCE_JSON_LD,
-    GET_RESOURCE_REPRESENTATION, REQUEST_HEADER_IDEMPOTENCY_KEY, RepresentationUploadField,
-    ResourceUploadField, Route, UPLOAD_REPRESENTATION, UPLOAD_RESOURCE, representation_target,
+    GET_CONVERSATION, GET_CONVERSATION_RUN, GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS,
+    GET_RESOURCE_JSON_LD, GET_RESOURCE_REPRESENTATION, GivenTextUploadField, MessageUploadField,
+    REQUEST_HEADER_IDEMPOTENCY_KEY, RepresentationUploadField, ResourceUploadField, Route,
+    UPLOAD_GIVEN_TEXT, UPLOAD_MESSAGE, UPLOAD_REPRESENTATION, UPLOAD_RESOURCE, given_text_format,
+    representation_target,
 };
 use xynolog::json_number;
 use xynolog::trace::active_trace;
@@ -53,8 +63,12 @@ use xynolog::types::ResourceRepresentationStream;
 use xynolog::types::Schema;
 use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::{AddRepresentationResponse, CreateResourceResponse, RepresentationFields};
-use xynolog::types::{AnnotationId, JobId};
-use xynolog::types::{ByteSource, ByteStream, Opened, PutBinaryRequest, PutRepresentationRequest};
+use xynolog::types::{AnnotationId, ConversationId, JobId, RunId, TurnId};
+use xynolog::types::{
+    ByteSource, ByteStream, Opened, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest,
+};
+use xynolog::types::{Conversation, ConversationRunDetail};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
 
 /// How much of an upload's body is handed to the connection at a time: the
@@ -183,6 +197,46 @@ fn representation_parts(
     Ok(text.map(Part::Text).into_iter().collect())
 }
 
+/// What an upload of a message sends as `member`. Every member of
+/// `MessageUpload` is named, so one it gains or loses does not compile.
+fn message_parts(
+    request: &PutMessageRequest,
+    member: MessageUploadField,
+) -> Result<Vec<Part>, TransportError> {
+    let text = match member {
+        MessageUploadField::File => {
+            return Ok(vec![Part::File {
+                filename: request.name.clone(),
+                format: request.format.clone(),
+                source: request.file.clone(),
+            }]);
+        }
+        MessageUploadField::Name => Some(request.name.clone()),
+        MessageUploadField::Format => Some(request.format.clone()),
+        MessageUploadField::PriorTurnId => {
+            stated(request.prior_turn_id.as_ref().map(TurnId::as_str))
+        }
+        MessageUploadField::RunId => stated(request.run_id.as_ref().map(RunId::as_str)),
+        MessageUploadField::Instrument => request.instrument.as_ref().map(written).transpose()?,
+    };
+    Ok(text.map(Part::Text).into_iter().collect())
+}
+
+/// What an upload of a text a model is given sends as `member`. Every member
+/// of `GivenTextUpload` is named, so one it gains or loses does not compile.
+/// The upload names no file, so its part is named by which text it is.
+fn given_text_parts(request: &PutGivenTextRequest, member: GivenTextUploadField) -> Vec<Part> {
+    let made_as = request.made_as.as_str().to_owned();
+    vec![match member {
+        GivenTextUploadField::MadeAs => Part::Text(made_as),
+        GivenTextUploadField::File => Part::File {
+            filename: made_as,
+            format: given_text_format(request.made_as).to_owned(),
+            source: request.file.clone(),
+        },
+    }]
+}
+
 /// The part a further file of a resource is sent as. The upload names no
 /// such file, so its part is named by the end of its place.
 fn further_file(request: &PutRepresentationRequest) -> Part {
@@ -292,6 +346,26 @@ impl Form {
                 member.name(),
                 member.required(),
                 representation_parts(request, member)?,
+            ))
+        }))
+    }
+
+    fn of_message(request: &PutMessageRequest) -> Result<Form, TransportError> {
+        Form::of(MessageUploadField::ALL.map(|member| {
+            Ok((
+                member.name(),
+                member.required(),
+                message_parts(request, member)?,
+            ))
+        }))
+    }
+
+    fn of_given_text(request: &PutGivenTextRequest) -> Result<Form, TransportError> {
+        Form::of(GivenTextUploadField::ALL.map(|member| {
+            Ok((
+                member.name(),
+                member.required(),
+                given_text_parts(request, member),
             ))
         }))
     }
@@ -474,6 +548,39 @@ impl ContentTransport for HttpContentTransport {
         )
     }
 
+    fn put_message(
+        &self,
+        conversation_id: &ConversationId,
+        turn_id: &TurnId,
+        request: PutMessageRequest,
+    ) -> Upload<CreateResourceResponse> {
+        self.upload(
+            UPLOAD_MESSAGE,
+            UPLOAD_MESSAGE.path_for_turn(conversation_id, turn_id),
+            Form::of_message(&request),
+            json!({
+                "conversationId": conversation_id,
+                "turnId": turn_id,
+                "name": request.name,
+                "format": request.format,
+            }),
+            request.format,
+            |created: &CreateResourceResponse| created.resource_id.clone(),
+        )
+    }
+
+    fn put_given_text(&self, request: PutGivenTextRequest) -> Upload<CreateResourceResponse> {
+        let format = given_text_format(request.made_as).to_owned();
+        self.upload(
+            UPLOAD_GIVEN_TEXT,
+            UPLOAD_GIVEN_TEXT.path.to_owned(),
+            Form::of_given_text(&request),
+            json!({ "madeAs": request.made_as, "format": format }),
+            format,
+            |created: &CreateResourceResponse| created.resource_id.clone(),
+        )
+    }
+
     fn get_binary<'a>(
         &'a self,
         resource_id: &'a ResourceId,
@@ -619,6 +726,55 @@ impl ContentTransport for HttpContentTransport {
             .await
         })
     }
+
+    fn get_conversation<'a>(
+        &'a self,
+        conversation_id: &'a ConversationId,
+    ) -> BoxFuture<'a, Result<Conversation, TransportError>> {
+        Box::pin(async move {
+            bus_log(
+                ServiceTelemetryLogLinesBusOpsItem::GET,
+                "content",
+                &json!({ "conversationId": conversation_id }),
+                None,
+                None,
+                active_trace().as_ref(),
+            );
+            self.shared
+                .answer(
+                    method_of(&GET_CONVERSATION),
+                    &GET_CONVERSATION.path_for_conversation(conversation_id),
+                    true,
+                    |builder| builder,
+                )
+                .await
+        })
+    }
+
+    fn get_conversation_run<'a>(
+        &'a self,
+        conversation_id: &'a ConversationId,
+        run_id: &'a RunId,
+    ) -> BoxFuture<'a, Result<ConversationRunDetail, TransportError>> {
+        Box::pin(async move {
+            bus_log(
+                ServiceTelemetryLogLinesBusOpsItem::GET,
+                "content",
+                &json!({ "conversationId": conversation_id, "runId": run_id }),
+                None,
+                None,
+                active_trace().as_ref(),
+            );
+            self.shared
+                .answer(
+                    method_of(&GET_CONVERSATION_RUN),
+                    &GET_CONVERSATION_RUN.path_for_run(conversation_id, run_id),
+                    true,
+                    |builder| builder,
+                )
+                .await
+        })
+    }
 }
 
 impl HttpContentTransport {
@@ -656,7 +812,7 @@ impl HttpContentTransport {
                 total_bytes: size,
                 ..UploadProgressStarted::new()
             }));
-            let key = idempotency_key();
+            let key = route.keyed.then(idempotency_key);
             let lent = Lent::default();
             let answer: T = xynolog_telemetry::content_put(&format, size, async {
                 bus_log(
@@ -704,10 +860,14 @@ impl HttpContentTransport {
                             Some(length) => builder.header(reqwest::header::CONTENT_LENGTH, length),
                             None => builder,
                         };
+                        let builder = match key {
+                            Some(key) => {
+                                builder.header(REQUEST_HEADER_IDEMPOTENCY_KEY, key.as_str())
+                            }
+                            None => builder,
+                        };
                         let opened = opened.into_iter().map(|opened| lent.lend(opened)).collect();
-                        Ok(builder
-                            .header(REQUEST_HEADER_IDEMPOTENCY_KEY, key.as_str())
-                            .body(form.body(opened, progress.clone(), reported.clone())))
+                        Ok(builder.body(form.body(opened, progress.clone(), reported.clone())))
                     })
                     .await
             })
@@ -770,8 +930,8 @@ mod tests {
     use super::*;
     use xynolog::testing::as_id;
     use xynolog::types::{
-        AddedRepresentationRole, ByteSource, Instrument, InstrumentSettingsValue, OriginLearned,
-        ResourceOrigin, byte_source_of,
+        AddedRepresentationRole, ByteSource, GivenTextKind, Instrument, InstrumentSettingsValue,
+        OriginLearned, ResourceOrigin, byte_source_of,
     };
 
     fn request() -> PutBinaryRequest {
@@ -965,6 +1125,69 @@ mod tests {
             !text(before(&form)).contains("language"),
             "an absent field is not sent"
         );
+    }
+
+    #[test]
+    fn a_form_of_a_message_carries_what_it_says_of_its_turn_and_the_file_under_its_name() {
+        let first = PutMessageRequest::new(
+            "Where?",
+            byte_source_of("Where does it begin?"),
+            "text/plain",
+        );
+        let form = Form::of_message(&first).expect("a form");
+        let boundary = &form.boundary;
+        assert_eq!(
+            text(before(&form)),
+            format!(
+                "--{boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nWhere?\r\n\
+                 --{boundary}\r\nContent-Disposition: form-data; name=\"format\"\r\n\r\ntext/plain\r\n\
+                 --{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"Where?\"\r\nContent-Type: text/plain\r\n\r\n"
+            )
+        );
+        assert_eq!(text(&form.after), format!("\r\n--{boundary}--\r\n"));
+
+        let answer = PutMessageRequest {
+            prior_turn_id: Some("t-1".parse().expect("a turn's id")),
+            run_id: Some("run-1".parse().expect("a run's id")),
+            instrument: Some(vec![Instrument::new("gemma3:27b")]),
+            ..first
+        };
+        let form = Form::of_message(&answer).expect("a form");
+        assert_eq!(field(&form, "priorTurnId").as_deref(), Some("t-1"));
+        assert_eq!(field(&form, "runId").as_deref(), Some("run-1"));
+        assert_eq!(
+            field(&form, "instrument").as_deref(),
+            Some(r#"[{"name":"gemma3:27b"}]"#)
+        );
+    }
+
+    /// The upload names no file and states no format: its part is named by
+    /// which text it is, and has the media type the knowledge base keeps that
+    /// text as.
+    #[test]
+    fn a_form_of_a_given_text_carries_which_text_it_is_and_its_bytes() {
+        for (made_as, word, format) in [
+            (GivenTextKind::Instructions, "instructions", "text/plain"),
+            (
+                GivenTextKind::ToolDefinitions,
+                "tool-definitions",
+                "application/json",
+            ),
+        ] {
+            let form = Form::of_given_text(&PutGivenTextRequest {
+                made_as,
+                file: byte_source_of("[]"),
+            })
+            .expect("a form");
+            let boundary = &form.boundary;
+            assert_eq!(
+                text(before(&form)),
+                format!(
+                    "--{boundary}\r\nContent-Disposition: form-data; name=\"madeAs\"\r\n\r\n{word}\r\n\
+                     --{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{word}\"\r\nContent-Type: {format}\r\n\r\n"
+                )
+            );
+        }
     }
 
     /// The text `form` sends as its member `name`, or none when it sends no

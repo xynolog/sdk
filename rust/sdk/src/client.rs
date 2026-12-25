@@ -23,7 +23,8 @@ use crate::channels::{Channel, Request};
 use crate::errors::{SessionErrorCode, XynologError};
 use crate::event_bus::EventBus;
 use crate::namespaces::{
-    Auth, Beckon, Bind, Browse, Frame, Gather, Job, Mark, Match, Refresher, System, Yield,
+    Auth, Beckon, Bind, Browse, Conversation, Frame, Gather, Job, Mark, Match, Refresher, System,
+    Yield,
 };
 use crate::resume::CoupledBookmarks;
 use crate::session::SignInKept;
@@ -170,6 +171,10 @@ pub struct XynologClient {
     /// their cancellation, and a worker's claiming of them.
     /// Its methods are [`JobNamespace`](crate::prelude::JobNamespace)'s.
     pub job: Job,
+    /// Running a model over a conversation: what is recorded of the run.
+    /// Its methods are
+    /// [`ConversationNamespace`](crate::prelude::ConversationNamespace)'s.
+    pub conversation: Conversation,
     /// The gateway's view of who is signed in.
     /// Its methods are [`AuthNamespace`](crate::prelude::AuthNamespace)'s.
     pub auth: Option<Auth>,
@@ -217,7 +222,8 @@ impl XynologClient {
             match_,
             yield_: Yield::new(links.clone(), content),
             beckon: Beckon::new(links.clone()),
-            job: Job::new(links),
+            job: Job::new(links.clone()),
+            conversation: Conversation::new(links),
             auth: gateway.clone().map(Auth::new),
             system: gateway.map(System::new),
         }

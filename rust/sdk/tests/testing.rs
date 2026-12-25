@@ -34,10 +34,12 @@ use xynolog::transport::{ContentTransport, Events, Failures, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AddedRepresentationRole, AnchoredTextAnswer, ByteSource, HttpEndpoint, HttpEndpointProtocol,
-    Instrument, KbEndpoint, KbTarget, KnowledgeBase, PutBinaryRequest, PutRepresentationRequest,
-    Representation, RepresentationRel, ResourceId, UploadProgress, UploadProgressFinished,
-    UploadProgressProgress, UploadProgressStarted, UserResponse, byte_source_of,
+    AddedRepresentationRole, AnchoredTextAnswer, ByteSource, Conversation, ConversationRunDetail,
+    GivenTextKind, HttpEndpoint, HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget,
+    KnowledgeBase, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, Representation, RepresentationRel, ResourceId, UploadProgress,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
+    byte_source_of,
 };
 
 fn message(error: XynologError) -> String {
@@ -632,6 +634,118 @@ async fn an_upload_to_the_content_double_reports_its_size_its_bytes_and_the_reso
 
     assert_eq!(created.resource_id, "test-content-1");
     assert_eq!(reports, reports_of(10, &created.resource_id));
+}
+
+/// A message put to a turn twice is one resource, and so is a text a model is
+/// given; another turn's is another. Each is read as any resource is.
+#[tokio::test]
+async fn a_turns_message_and_a_given_text_are_each_one_resource_however_often_they_are_sent() {
+    let client = create_test_client(TestClientOptions::new(ClientTiming::default())).client;
+    let conversation = "c-1".parse().expect("a conversation's id");
+    let message = || {
+        PutMessageRequest::new(
+            "Asked",
+            byte_source_of("Where does it begin?"),
+            "text/plain",
+        )
+    };
+    let mut asked = Vec::new();
+    for turn in ["t-1", "t-1", "t-2"] {
+        let turn = turn.parse().expect("a turn's id");
+        let made = client.yield_.message(&conversation, &turn, message()).await;
+        asked.push(made.expect("it was stored").resource_id);
+    }
+    assert_eq!(
+        asked,
+        ["test-content-1", "test-content-1", "test-content-2"]
+    );
+
+    let mut given = Vec::new();
+    for (made_as, text) in [
+        (GivenTextKind::Instructions, "Answer in one sentence."),
+        (GivenTextKind::Instructions, "Answer in one sentence."),
+        (GivenTextKind::ToolDefinitions, "[]"),
+    ] {
+        let file = byte_source_of(text);
+        let kept = client
+            .yield_
+            .given_text(PutGivenTextRequest { made_as, file })
+            .await;
+        given.push(kept.expect("it was stored").resource_id);
+    }
+    assert_eq!(
+        given,
+        ["test-content-3", "test-content-3", "test-content-4"]
+    );
+
+    for (resource_id, text, content_type) in [
+        (&asked[0], "Where does it begin?", "text/plain"),
+        (&given[0], "Answer in one sentence.", "text/plain"),
+        (&given[2], "[]", "application/json"),
+    ] {
+        let read = client
+            .browse
+            .resource_representation(resource_id, None)
+            .await
+            .expect("it is a resource");
+        assert_eq!(
+            (&read.data.0[..], read.content_type.as_str()),
+            (text.as_bytes(), content_type)
+        );
+    }
+}
+
+/// A conversation and a run are read as the test seeded them, over no bus,
+/// and one nobody seeded is refused by name.
+#[tokio::test(start_paused = true)]
+async fn a_conversation_and_a_run_are_read_as_the_test_seeded_them() {
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
+    let conversation_id = "c-1".parse().expect("a conversation's id");
+    let run_id = "run-1".parse().expect("a run's id");
+    let browse = &test.client.browse;
+
+    let unread = browse.conversation(&conversation_id).fresh().await;
+    assert!(
+        unread
+            .expect_err("nothing was seeded")
+            .to_string()
+            .contains("conversation stored for c-1")
+    );
+    let unread = browse
+        .conversation_run(&conversation_id, &run_id)
+        .fresh()
+        .await;
+    assert!(
+        unread
+            .expect_err("nothing was seeded")
+            .to_string()
+            .contains("run stored for c-1/run-1")
+    );
+
+    let conversation: Conversation = serde_json::from_value(json!({
+        "conversationId": "c-1", "title": "Asked", "turns": [], "runs": [],
+    }))
+    .expect("a conversation");
+    let run: ConversationRunDetail = serde_json::from_value(json!({
+        "conversationId": "c-1",
+        "run": {
+            "runId": "run-1", "answersTurnId": "t-1", "given": [], "shownFromTurnId": "t-1",
+            "by": { "@type": "Person", "@id": "did:web:example.org:users:ada" },
+            "started": "2026-01-01T00:00:00.000Z", "state": "open",
+        },
+        "steps": [],
+    }))
+    .expect("a run");
+    test.content.seed_conversation(conversation.clone());
+    test.content.seed_conversation_run(run.clone());
+    let read = browse.conversation(&conversation_id).fresh().await;
+    assert_eq!(read.expect("it was seeded"), conversation);
+    let read = browse
+        .conversation_run(&conversation_id, &run_id)
+        .fresh()
+        .await;
+    assert_eq!(read.expect("it was seeded"), run);
+    assert!(test.transport.emitted().is_empty());
 }
 
 /// The SHA-256 of `test`, as a representation states it.

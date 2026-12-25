@@ -1,6 +1,7 @@
 //! The namespaces of a client (`crate::client::XynologClient`), one per flow
-//! of the protocol and three beside them: `frame`, `browse`, `mark`, `bind`,
-//! `gather`, `match_`, `yield_` and `beckon`; and `job`, `auth` and `system`.
+//! of the protocol and four beside them: `frame`, `browse`, `mark`, `bind`,
+//! `gather`, `match_`, `yield_` and `beckon`; and `job`, `conversation`,
+//! `auth` and `system`.
 //!
 //! Each is the crate's own type, implementing its namespace's trait of
 //! `crate::prelude`, which protocol/specs/src/client/surface.json states: a
@@ -26,6 +27,7 @@ mod auth;
 mod beckon;
 mod bind;
 mod browse;
+mod conversation;
 mod follow;
 mod frame;
 mod gather;
@@ -41,6 +43,7 @@ pub(crate) use beckon::Beckon;
 pub(crate) use bind::Bind;
 pub(crate) use browse::Browse;
 pub use browse::WholeKey;
+pub(crate) use conversation::Conversation;
 pub use follow::Delegation;
 pub(crate) use frame::Frame;
 pub(crate) use gather::Gather;
