@@ -27,7 +27,6 @@ public data class JobFailedPayload(
     public val failureClass: FailureClass? = null,
     /** Whether the worker computed that the queue would re-queue this job (same predicate the queue applies, `willRetryAfter`), or, of the sweep, whether the dispatcher re-queued it. Absent means the worker stated nothing. Without it a reader of the log cannot tell a run recovering across several job:failed events from that many dead jobs. */
     public val willRetry: Boolean? = null,
-    public val durability: DurabilityEvidence? = null,
 ) {
     /** How Java makes a `JobFailedPayload`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -39,7 +38,6 @@ public data class JobFailedPayload(
         private var annotationId: AnnotationId? = null
         private var failureClass: FailureClass? = null
         private var willRetry: Boolean? = null
-        private var durability: DurabilityEvidence? = null
 
         public fun attempt(attempt: Long?): Builder = apply { this.attempt = attempt }
 
@@ -48,9 +46,8 @@ public data class JobFailedPayload(
 
         public fun failureClass(failureClass: FailureClass?): Builder = apply { this.failureClass = failureClass }
         public fun willRetry(willRetry: Boolean?): Builder = apply { this.willRetry = willRetry }
-        public fun durability(durability: DurabilityEvidence?): Builder = apply { this.durability = durability }
 
-        public fun build(): JobFailedPayload = JobFailedPayload(jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, error = error, failureClass = failureClass, willRetry = willRetry, durability = durability)
+        public fun build(): JobFailedPayload = JobFailedPayload(jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, error = error, failureClass = failureClass, willRetry = willRetry)
     }
 
     public companion object {

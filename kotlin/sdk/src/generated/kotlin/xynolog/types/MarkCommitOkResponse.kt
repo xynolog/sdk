@@ -14,9 +14,9 @@ import xynolog.identifiers.AnnotationId
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class MarkCommitOkResponse(
-    /** Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'. */
+    /** Annotations the command named that are durable in the event log. Equals the batch size on success, on a first commit and on a retry alike — the commit appends only what the resource does not already hold and, of a job's batch, what nobody has removed from it since the job was first assigned, so a wholly-redundant retry has still succeeded and says so. Not an append tally: a caller must never have to read a 0 as 'all good'. */
     public val persisted: Long,
-    /** Ids the batch covers, whether appended now or already present. */
+    /** Ids the batch covers, whether appended now, already present, or removed since the job was first assigned. */
     public val annotationIds: kotlin.collections.List<AnnotationId>,
 ) {
     /** How Java makes a `MarkCommitOkResponse`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

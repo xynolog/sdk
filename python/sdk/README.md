@@ -622,12 +622,15 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   names the worker, from the account it signed in as.
 - **A held job commits for itself**:
   `await job.commit(resource_id, annotations, instrument)` sends the batch as
-  `mark:commit`, citing the job, and returns once the record has it. When no
-  acknowledgement arrives it asks whether the batch's last annotation is on the
-  resource, and a commit that is not established raises the failure of its
-  unanswered request. The job says how its commits were established when it
-  settles. A worker that commits names `JOB_COMMIT_CHANNELS` in its stream as
-  well.
+  `mark:commit`, citing the job, and returns once the record says it has it.
+  When no answer comes, or one that cannot be read, it sends the same batch
+  again, for up to two minutes: an annotation is recorded once, by its `id`. A
+  commit the record refuses fails at once. One that fails for want of an answer
+  raises the failure of its last sending, and the record may hold the batch all
+  the same. One still waiting when the job is settled, or when the worker
+  stops, fails as `bus.closed`. To abandon one, cancel the task that awaits it.
+  A batch of no annotations sends nothing. A worker that commits names
+  `JOB_COMMIT_CHANNELS` in its stream as well.
 - **It claims when it is idle**: when its stream opens, each time a job
   settles, when a job it accepts is announced, and when its stream opens
   again. A claim answered with nothing pending is no refusal, and the worker
@@ -669,11 +672,10 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
   when there is one): for what is done for the job where its block does not
   reach, such as another task, which enters it with
   `with xynolog.telemetry.continuing(job.trace):`. Every message the job
-  sends, its lifecycle, its commits and the question an unacknowledged commit
-  asks, is in its trace wherever it is sent from: in the span current there
-  when that span is of the job's trace, so a worker's spans for the job nest,
-  and continuing the job's trace when a span of another trace is current, or
-  none.
+  sends, its lifecycle and each sending of its commits, is in its trace
+  wherever it is sent from: in the span current there when that span is of the
+  job's trace, so a worker's spans for the job nest, and continuing the job's
+  trace when a span of another trace is current, or none.
   A job whose reply arrived in no trace has one all the same, begun for it
   alone as its reply is read, and every message the SDK sends for it on its
   own, a failure for params that are not its job type's or a stop's, is sent

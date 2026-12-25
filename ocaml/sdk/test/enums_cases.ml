@@ -101,26 +101,6 @@ let () =
     (Model.of_string "launcher" = Some Model.Launcher);
   Alcotest.check Alcotest.bool "Control_sender rejects unknown values" true
     (Model.of_string "" = None);
-  let module Model = Xynolog.Enums.Durability_evidence in
-  Alcotest.check Alcotest.string "Durability_evidence encode" "acknowledged"
-    (Model.to_string Model.Acknowledged);
-  Alcotest.check Alcotest.bool "Durability_evidence decode" true
-    (Model.of_string "acknowledged" = Some Model.Acknowledged);
-  Alcotest.check Alcotest.string "Durability_evidence encode" "probe-confirmed"
-    (Model.to_string Model.Probe_confirmed);
-  Alcotest.check Alcotest.bool "Durability_evidence decode" true
-    (Model.of_string "probe-confirmed" = Some Model.Probe_confirmed);
-  Alcotest.check Alcotest.string "Durability_evidence encode" "probe-refused"
-    (Model.to_string Model.Probe_refused);
-  Alcotest.check Alcotest.bool "Durability_evidence decode" true
-    (Model.of_string "probe-refused" = Some Model.Probe_refused);
-  Alcotest.check Alcotest.string "Durability_evidence encode"
-    "probe-unreachable"
-    (Model.to_string Model.Probe_unreachable);
-  Alcotest.check Alcotest.bool "Durability_evidence decode" true
-    (Model.of_string "probe-unreachable" = Some Model.Probe_unreachable);
-  Alcotest.check Alcotest.bool "Durability_evidence rejects unknown values" true
-    (Model.of_string "" = None);
   let module Model = Xynolog.Enums.Extraction_declined_reason in
   Alcotest.check Alcotest.string "Extraction_declined_reason encode"
     "no-text-layer"

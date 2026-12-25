@@ -181,12 +181,19 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEventFailed` when the queue will try the job again, and a `JobError` of
   `JobFailed`, with its `jobErrorFailureClass`, when it will not.
-- A commit nobody acknowledged is `DurabilityEvidenceProbeRefused` when the
-  question whether its last annotation is recorded is answered with any failure
-  but `peer-unavailable` (protocol#270, protocol#278), where only a failure with
-  no code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
-  `DurabilityEvidenceProbeUnreachable`, as `peer-unavailable` still is: it says
-  that no service is connected to answer.
+- **Breaking:** `Worker.commit` sends a batch nobody answered for again, for up
+  to two minutes, twice `claimOptionsMarkCommitTimeoutMs`, where it asked
+  whether the batch's last annotation was on the record (protocol#302). The new
+  `claimOptionsMarkCommitAgainMs` states how long it waits before it sends one
+  again after a failure other than a timeout. A `mark:commit-ok` that cannot be
+  read is still no yes: the batch is sent again, once, where the commit failed
+  at once. `Worker.complete`, `Worker.fail`, `Worker.cancel` and `Worker.stop`
+  end a commit that waits, which fails as `BusRequestClosed`, where they waited
+  for it. `DurabilityEvidence` is gone, and with it the `durability` members,
+  such as `markJobCompleteCommandDurability` and `jobFailCommandDurability`.
+  `jobCommitChannels` names the replies of `mark:commit` alone, so a worker that
+  asks for an annotation names `browse:annotation-result` and
+  `browse:annotation-failed` itself.
 - Protocol 9068158 (protocol#282):
   `Xynolog.ProtocolData.annotationsSvgSizeCases` reads Protocol's new
   `annotations/svg-size-cases.json`, the size of an SVG, in whose pixels a

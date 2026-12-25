@@ -32136,7 +32136,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/CursorsPath.json";
     "https://xynolog.org/protocol/DirEntry.json";
     "https://xynolog.org/protocol/DirectoryEntry.json";
-    "https://xynolog.org/protocol/DurabilityEvidence.json";
     "https://xynolog.org/protocol/Engine.json";
     "https://xynolog.org/protocol/EngineEntry.json";
     "https://xynolog.org/protocol/EngineLimits.json";
@@ -33019,8 +33018,6 @@ let schema root id =
         "specs/src/components/schemas/DirEntry.json"
     | "https://xynolog.org/protocol/DirectoryEntry.json" ->
         "specs/src/components/schemas/DirectoryEntry.json"
-    | "https://xynolog.org/protocol/DurabilityEvidence.json" ->
-        "specs/src/components/schemas/DurabilityEvidence.json"
     | "https://xynolog.org/protocol/Engine.json" ->
         "specs/src/components/schemas/Engine.json"
     | "https://xynolog.org/protocol/EngineEntry.json" ->
@@ -34513,43 +34510,81 @@ let worker_suite : string -> corpus_case list =
         Printed_tree.json root "conformance/worker/cases/commit-ack-lost.json";
     };
     {
+      name = "commit-ack-unreadable";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-ack-unreadable.json";
+    };
+    {
+      name = "commit-ack-unreadable-twice";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-ack-unreadable-twice.json";
+    };
+    {
       name = "commit-acknowledged";
       json =
         Printed_tree.json root
           "conformance/worker/cases/commit-acknowledged.json";
     };
     {
+      name = "commit-cancel-requested";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-cancel-requested.json";
+    };
+    {
       name = "commit-empty";
       json = Printed_tree.json root "conformance/worker/cases/commit-empty.json";
     };
     {
-      name = "commit-probe-any-refusal";
+      name = "commit-forbidden";
       json =
-        Printed_tree.json root
-          "conformance/worker/cases/commit-probe-any-refusal.json";
+        Printed_tree.json root "conformance/worker/cases/commit-forbidden.json";
     };
     {
-      name = "commit-probe-peer-unavailable";
+      name = "commit-gateway-unavailable";
       json =
         Printed_tree.json root
-          "conformance/worker/cases/commit-probe-peer-unavailable.json";
+          "conformance/worker/cases/commit-gateway-unavailable.json";
     };
     {
-      name = "commit-probe-refused";
+      name = "commit-given-up";
       json =
-        Printed_tree.json root
-          "conformance/worker/cases/commit-probe-refused.json";
+        Printed_tree.json root "conformance/worker/cases/commit-given-up.json";
     };
     {
-      name = "commit-probe-unreachable";
+      name = "commit-never-acknowledged";
       json =
         Printed_tree.json root
-          "conformance/worker/cases/commit-probe-unreachable.json";
+          "conformance/worker/cases/commit-never-acknowledged.json";
+    };
+    {
+      name = "commit-peer-unavailable";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-peer-unavailable.json";
     };
     {
       name = "commit-refused";
       json =
         Printed_tree.json root "conformance/worker/cases/commit-refused.json";
+    };
+    {
+      name = "commit-refused-at-last";
+      json =
+        Printed_tree.json root
+          "conformance/worker/cases/commit-refused-at-last.json";
+    };
+    {
+      name = "commit-stopped";
+      json =
+        Printed_tree.json root "conformance/worker/cases/commit-stopped.json";
+    };
+    {
+      name = "commit-time-spent";
+      json =
+        Printed_tree.json root "conformance/worker/cases/commit-time-spent.json";
     };
     {
       name = "fail-final";

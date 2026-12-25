@@ -175,7 +175,6 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "DispatcherConfig": return try roundTrip(DispatcherConfig.self, value)
   case "DispatcherHealth": return try roundTrip(DispatcherHealth.self, value)
   case "DispatcherMessages": return try roundTrip(DispatcherMessages.self, value)
-  case "DurabilityEvidence": return try roundTrip(DurabilityEvidence.self, value)
   case "EmbeddingConfig": return try roundTrip(EmbeddingConfig.self, value)
   case "EmbeddingRequests": return try roundTrip(EmbeddingRequests.self, value)
   case "Engine": return try roundTrip(Engine.self, value)

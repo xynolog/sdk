@@ -32,13 +32,16 @@ val claim :
   ?on_settled:(bool -> unit) ->
   ?timeout_ms:int ->
   ?commit_timeout_ms:int ->
+  ?commit_again_ms:int ->
   accepts:Yojson.Safe.t ->
   unit ->
   claim
-(** Claim a job, in [trace], a trace of the claim's own (WORKER-CONTRACT T1),
-    its commits waiting [commit_timeout_ms] unless a commit says otherwise. A
-    claim that fails is refused with the bus code it failed with, or with none
-    when its failure has none (ClaimRefusal). *)
+(** Claim a job, in [trace], a trace of the claim's own (WORKER-CONTRACT T1).
+    Each sending of its commits waits [commit_timeout_ms] for the record's
+    answer, unless the commit says otherwise. A batch no answer came for is sent
+    again at once, and one sent again after any other failure [commit_again_ms]
+    after it. A claim that fails is refused with the bus code it failed with, or
+    with none when its failure has none (ClaimRefusal). *)
 
 val trace : held -> Records.Trace_carrier.t
 (** The trace the job's [job:claimed] reply was delivered in, or, when it was
@@ -82,10 +85,23 @@ val commit :
   unit ->
   (unit, Request_failure.t) result
 (** Commit [annotations] to [resource], saying what they were made with when
-    [instrument] says so. It is established by the record's acknowledgement, or,
-    when none arrives in time, by asking whether the last is there. A commit
-    that is not established fails with its request's own failure. Raises
+    [instrument] says so. It is [Ok] once the record says it has them
+    (WORKER-CONTRACT A5). The record's refusal fails it at once, with the
+    record's reason. When no answer comes, or one that cannot be read, the same
+    batch is sent again, for up to twice [timeout_ms] from the call. An
+    annotation is recorded once, by its [id], however often it is sent. A commit
+    that is over fails as its last sending did, and the record may hold the
+    batch all the same.
+
+    A settle of the job, or its worker's stop, ends a commit that waits, as
+    [bus.closed]. To abandon one, cancel its fiber. Either way it is not sent
+    again. No annotations are no commit: nothing is sent. Raises
     [Invalid_argument] for a job that is settled. *)
+
+val end_commits : held -> unit
+(** End each commit of the job that waits for the record, as [bus.closed], and
+    leave the job as it is: what a worker that stops without settling its job
+    does (WORKER-CONTRACT L10). *)
 
 val cancel : ?reached:Records.Job_reached.t -> held -> unit
 (** Cancel the job, saying how far it got when [reached] says so. *)

@@ -134,7 +134,10 @@ pub const REFRESH: RetryRule = RetryRule {
 /// (`crate::state::JobsStateUnit`), asked the same: one that failed with such
 /// a code is begun again after the same wait, and after any other the jobs
 /// are listed at the stream's next opening, or the next announcement that
-/// cannot be read (§ Following every job).
+/// cannot be read (§ Following every job). And a held job's commit
+/// (`crate::claims`), asked the same of each sending of its batch: one that
+/// failed with such a code is followed by another
+/// (protocol/contract/WORKER-CONTRACT.md A5).
 pub const FOLLOW: RetryRule = RetryRule {
     name: "follow",
     retryable: |facts| {

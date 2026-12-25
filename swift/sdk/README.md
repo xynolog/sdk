@@ -273,6 +273,16 @@ says each claim refused for a reason other than nothing pending, and
 the latest `errorsKeptForFirstReaderCount` are kept for its first reader. Both
 end when the claims end.
 
+A held job's `commit` sends its batch as `mark:commit`, citing the job, and
+returns once the record says it has it. When no answer comes, or one that cannot
+be read, it sends the same batch again, for up to two minutes: an annotation is
+recorded once, by its `id`. A commit the record refuses fails at once. One that
+fails for want of an answer throws the failure of its last sending, and the
+record may hold the batch all the same. One still waiting when the job is
+settled, or when the worker stops, fails as `busClosed`: neither waits for it.
+To abandon one, cancel the task that awaits it. A batch of no annotations sends
+nothing.
+
 ## Registry and state units
 
 Use `newXynologBrowser` with a `SessionStorage` and an `HttpSessionFactory`
@@ -432,8 +442,10 @@ has, from the call, its emit included, `busRequestTimeoutMs` (of the
 client takes one too), or the `timeoutMs:` its caller gives, on the client's clock
 and over any transport, to be answered; then it fails as `busTimeout`, and an
 emit still in flight is given up, with no attempt after it. A worker's claim
-waits its `ClaimOptions.jobClaimTimeoutMs`, and a held
-job's commit its `markCommitTimeoutMs`, the same way. `frames` on a
+waits its `ClaimOptions.jobClaimTimeoutMs` the same way, and each sending of a
+held job's commit its `markCommitTimeoutMs`, or what is left of the commit's
+time, which is twice that. `markCommitAgainMs` is how long a commit waits after
+a sending that did not time out before the next. `frames` on a
 `ScopedChannel` requires a resource and holds that resource only while the read
 is alive. Breaking, cancellation, completion or disposal releases the hold.
 A `Typed` sequence gives `Heard.delivered` with its original `ReceivedFrame`,

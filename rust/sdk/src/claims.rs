@@ -34,11 +34,10 @@
 //! failed.
 //!
 //! A HELD JOB COMMITS FOR ITSELF. `commit` sends a batch of annotations to
-//! the record, citing the job, and returns once the batch is established: the
-//! record acknowledged it, or, when no acknowledgement came, answered that
-//! the batch's last annotation is on the resource. The job remembers the
-//! weakest of what its commits observed and states it when it settles, so a
-//! worker says neither which job a batch is for nor how its commits went.
+//! the record, citing the job, and returns once the record has answered. A
+//! batch nobody answered for is sent again, which records nothing twice, and
+//! nothing else is asked. So a worker says neither which job a batch is for
+//! nor how its commits went.
 //!
 //! A HELD JOB SAYS WHAT EACH CALL WAS GIVEN, AND KEEPS NONE OF IT
 //! (WORKER-CONTRACT L9). `start`, `commit`, `complete` and `fail` each take
@@ -70,57 +69,50 @@
 //! sends for it on its own, a failure for params that are not its job type's
 //! or for a stop, is sent in the job's trace.
 
-use crate::bus::{self, Bus, Operation, payload_of};
+use crate::bus::Bus;
 use crate::channels::{
-    BrowseAnnotationRequested, Channel, JobCancel, JobCancelRequested, JobCheckpoint, JobClaim,
-    JobComplete, JobFail, JobQueued, JobReportProgress, JobStart, MarkCommit, Request,
+    Channel, JobCancel, JobCancelRequested, JobCheckpoint, JobClaim, JobComplete, JobFail,
+    JobQueued, JobReportProgress, JobStart, MarkCommit,
 };
 use crate::errors::{
-    BusRequestErrorCode, RequestFailure, TransportError, TransportErrorCode, XynologError,
+    BusRequestError, BusRequestErrorCode, RequestFailure, TransportError, TransportErrorCode,
+    XynologError,
 };
 use crate::job_filter::job_matches_filter;
 use crate::kept_for_first_reader::KeptForFirstReader;
 use crate::locked;
 use crate::required::read_as;
+use crate::retry::{FOLLOW, RetryFacts};
 use crate::rfc3339::to_the_millisecond;
-use crate::timing::{HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_TIMEOUT};
+use crate::timing::{
+    HELD_JOB_STALL, HELD_JOB_STALL_CHECK, JOB_CLAIM_TIMEOUT, MARK_COMMIT_AGAIN, MARK_COMMIT_TIMEOUT,
+};
 use crate::trace::{active_in, begun, continuing};
 use crate::transport::{Events, Transport};
 use crate::types::{
-    Annotation, AnnotationId, BrowseAnnotationRequest, ClaimOptions, ClaimRefusal,
-    DurabilityEvidence, Engine, FailureClass, GatheredContextFocus, GenerationJobParams,
-    HeldJobRecord, HeldJobStall, Instrument, JobCancelCommand, JobCancelRequest,
-    JobCheckpointCommand, JobClaimCommand, JobCompleteCommand, JobFailCommand, JobFailure,
-    JobFilter, JobId, JobMetadata, JobParams, JobProgress, JobReached, JobReportProgressCommand,
-    JobRunning, JobStartCommand, JobType, MarkCommitCommand, MarkJobCompleteCommand, MarkJobParams,
-    MarkJobResult, ResourceId, Schema, TraceCarrier, UnitCursor, WorkerActiveJob,
-    WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand, YieldJobResult,
+    Annotation, AnnotationId, ClaimOptions, ClaimRefusal, Engine, FailureClass,
+    GatheredContextFocus, GenerationJobParams, HeldJobRecord, HeldJobStall, Instrument,
+    JobCancelCommand, JobCancelRequest, JobCheckpointCommand, JobClaimCommand, JobCompleteCommand,
+    JobFailCommand, JobFailure, JobFilter, JobId, JobMetadata, JobParams, JobProgress, JobReached,
+    JobReportProgressCommand, JobRunning, JobStartCommand, JobType, MarkCommitCommand,
+    MarkJobCompleteCommand, MarkJobParams, MarkJobResult, ResourceId, Schema, TraceCarrier,
+    UnitCursor, WorkerActiveJob, WorkerEngineHealth, WorkerVitals, YieldJobCompleteCommand,
+    YieldJobResult,
 };
 use crate::types::{ConnectionState, Envelope};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::future::Future;
+use std::mem::replace;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 use tokio::sync::{Notify, mpsc, watch};
-use tokio::time::{Instant, MissedTickBehavior};
+use tokio::time::{Instant, MissedTickBehavior, sleep_until};
 
 include!("generated/worker_channels.rs");
 include!("generated/held_job.rs");
-
-/// How weak an observation of a commit is, as evidence that the batch is on
-/// the record. The two a commit is not established by are equally weak: one
-/// says the record's answer was not the annotation, the other that nobody
-/// answered, and neither says more than the other.
-const fn weakness(evidence: DurabilityEvidence) -> u8 {
-    match evidence {
-        DurabilityEvidence::Acknowledged => 0,
-        DurabilityEvidence::ProbeConfirmed => 1,
-        DurabilityEvidence::ProbeRefused | DurabilityEvidence::ProbeUnreachable => 2,
-    }
-}
 
 /// Whether a failed attempt is retried: exactly when its class is one the
 /// queue retries and the job has retries left, on the record before the
@@ -154,9 +146,12 @@ struct ClaimTiming {
     pub held_job_stall: Duration,
     /// How often a held job is looked at for a stall.
     pub held_job_stall_check: Duration,
-    /// How long a commit waits for the record to acknowledge it, and then,
-    /// when no acknowledgement came, for the answer to its question.
+    /// How long one sending of a commit waits for the record's answer. The
+    /// commit has twice this, from its call.
     pub mark_commit: Duration,
+    /// How long after a sending failed the commit is sent again, where it did
+    /// not fail by waiting.
+    pub mark_commit_again: Duration,
 }
 
 impl ClaimTiming {
@@ -167,6 +162,7 @@ impl ClaimTiming {
             held_job_stall: stated(options.held_job_stall_ms, HELD_JOB_STALL),
             held_job_stall_check: stated(options.held_job_stall_check_ms, HELD_JOB_STALL_CHECK),
             mark_commit: stated(options.mark_commit_timeout_ms, MARK_COMMIT_TIMEOUT),
+            mark_commit_again: stated(options.mark_commit_again_ms, MARK_COMMIT_AGAIN),
         }
     }
 }
@@ -201,29 +197,15 @@ struct Holding {
     /// begun for it when that reply arrived in none.
     trace: TraceCarrier,
     /// Settled once, by whoever is first: the handle, the worker's stop, or
-    /// the handle's drop.
-    settled: AtomicBool,
+    /// the handle's drop. A commit that waits for the record ends with it.
+    settled: watch::Sender<bool>,
     cancelled: watch::Sender<bool>,
-    /// The weakest of what this job's commits observed, across every batch
-    /// and every resource it committed on: the strongest thing still true of
-    /// the job as a whole. None until a batch is committed, and never a
-    /// default: a job that commits nothing states nothing.
-    durability: Mutex<Option<DurabilityEvidence>>,
 }
 
 impl Holding {
-    /// Remember `evidence` if it is weaker than what is remembered. Of two
-    /// equally weak, the first seen is kept.
-    fn observe(&self, evidence: DurabilityEvidence) {
-        let mut remembered = locked(&self.durability);
-        if remembered.is_none_or(|kept| weakness(evidence) > weakness(kept)) {
-            *remembered = Some(evidence);
-        }
-    }
-
-    /// What this job's commits observed, as its completion states it.
-    fn observed(&self) -> Option<DurabilityEvidence> {
-        *locked(&self.durability)
+    /// Settle the job. False when it was settled already.
+    fn settle(&self) -> bool {
+        !self.settled.send_replace(true)
     }
 
     fn fail(
@@ -241,12 +223,6 @@ impl Holding {
             unit_cursors: failure.unit_cursors,
             failure_class: failure.failure_class,
             will_retry: Some(will_retry),
-            // Stated only when a commit was not established: what is weaker
-            // than any observation that establishes one. Otherwise the
-            // failure says nothing of the job's commits.
-            durability: self.observed().filter(|observed| {
-                weakness(*observed) > weakness(DurabilityEvidence::ProbeConfirmed)
-            }),
             ..JobFailCommand::new(
                 self.record.resource_id.clone(),
                 self.record.job_id.clone(),
@@ -293,57 +269,44 @@ impl Inner {
         locked(&self.state).last_activity = Some((Instant::now(), SystemTime::now()));
     }
 
-    /// One of a commit's requests, waited on for `mark_commit`. It fails as a
-    /// bus request fails. What answers it is not read: that an answer came
-    /// on its result channel is all a commit asks, so the answer is not held
-    /// to its type here.
-    async fn ask<R: Request>(&self, payload: &R::Payload) -> Result<(), XynologError> {
-        bus::request(
-            &*self.transport,
-            &Operation::of::<R>(),
-            payload_of(payload)?,
-            self.timing.mark_commit,
-        )
-        .await?;
-        Ok(())
-    }
-
-    /// Is the annotation on the resource? Asked of the LAST annotation of a
-    /// batch nobody acknowledged, and that is enough: the record appends a
-    /// batch in order and stops at the first annotation it cannot append
-    /// (WORKER-CONTRACT A5), so the last being there says every one before
-    /// it is. One question, where asking of each would be a round trip for
-    /// each annotation.
-    ///
-    /// Every answer but the annotation fails the commit, and the asymmetry is
-    /// deliberate. The record appends only the annotations it does not hold,
-    /// so a job retried over a batch that had landed costs one more run of
-    /// the batch's unit; a wrong "it is there" loses the batch silently,
-    /// which is what the acknowledgement exists to prevent. A question nobody
-    /// answered is neither yes nor no. It is said as its own observation, and
-    /// it does not establish the commit.
-    async fn ask_whether_recorded(
-        &self,
-        resource_id: &ResourceId,
-        annotation_id: AnnotationId,
-    ) -> DurabilityEvidence {
-        let question = BrowseAnnotationRequest {
-            resource_id: resource_id.clone(),
-            annotation_id,
-        };
-        match self.ask::<BrowseAnnotationRequested>(&question).await {
-            Ok(()) => DurabilityEvidence::ProbeConfirmed,
-            // A failure reply is an answer, and not the annotation, so it
-            // does not establish the commit: the job says what was observed,
-            // and its reader judges. Only `PeerUnavailable` is no answer: it
-            // is the gateway's word that no service is connected to give one.
-            Err(XynologError::Bus(answered))
-                if answered.failure.is_some()
-                    && answered.code != BusRequestErrorCode::PeerUnavailable =>
+    /// Send `batch` until the record answers for it, or until twice
+    /// `mark_commit` from the call is spent (WORKER-CONTRACT A5). A commit
+    /// that is over fails as its last sending did.
+    async fn establish(&self, batch: &MarkCommitCommand) -> Result<(), RequestFailure> {
+        let each = self.timing.mark_commit;
+        let ends = Instant::now() + 2 * each;
+        let (mut timed_out, mut unread) = (false, false);
+        loop {
+            let within = each.min(ends.saturating_duration_since(Instant::now()));
+            let failed = match self.wire.request::<MarkCommit>(batch, Some(within)).await {
+                Ok(_) => return Ok(()),
+                Err(failed) => failed,
+            };
+            let code = failed.code();
+            let again = if code == BusRequestErrorCode::Timeout.into() {
+                if replace(&mut timed_out, true) || within < each {
+                    return Err(failed);
+                }
+                Duration::ZERO
+            } else if FOLLOW.retryable(&RetryFacts {
+                code: Some(code),
+                ..RetryFacts::default()
+            }) || (code == TransportErrorCode::Error.into()
+                && !replace(&mut unread, true))
             {
-                DurabilityEvidence::ProbeRefused
+                self.timing.mark_commit_again
+            } else {
+                return Err(failed);
+            };
+            let next = Instant::now() + again;
+            if next >= ends {
+                return Err(failed);
             }
-            Err(_) => DurabilityEvidence::ProbeUnreachable,
+            sleep_until(next).await;
+            // A wait can end late: on a machine that slept, or a busy one.
+            if Instant::now() >= ends {
+                return Err(failed);
+            }
         }
     }
 
@@ -385,7 +348,7 @@ impl Inner {
     /// settled already. The failure states no class, so the record's retry
     /// budget decides what becomes of the job.
     async fn fail_held(&self, holding: &Arc<Holding>, error: &str) {
-        if holding.settled.swap(true, Ordering::SeqCst) {
+        if !holding.settle() {
             return;
         }
         let failed = holding.fail(error, JobFailure::default(), None);
@@ -401,7 +364,7 @@ impl Inner {
         let held = locked(&self.state).held.clone();
         if let Some(holding) = held
             && holding.record.job_id == *job_id
-            && !holding.settled.load(Ordering::SeqCst)
+            && !*holding.settled.borrow()
         {
             holding.cancelled.send_replace(true);
         }
@@ -481,7 +444,7 @@ impl Core {
     }
 
     fn unsettled(&self, saying: &str) -> Result<(), XynologError> {
-        if self.holding.settled.load(Ordering::SeqCst) {
+        if *self.holding.settled.borrow() {
             return Err(here(format!(
                 "Job {} is already settled: it cannot say {saying}",
                 self.holding.record.job_id
@@ -499,7 +462,7 @@ impl Core {
         payload: C::Payload,
         completed: bool,
     ) -> Result<(), XynologError> {
-        if self.holding.settled.swap(true, Ordering::SeqCst) {
+        if !self.holding.settle() {
             // Its worker stopped, and failed it, while the work went on.
             return Err(here(format!(
                 "Job {} is already settled: it cannot say {}",
@@ -517,7 +480,7 @@ impl Core {
 
 impl Drop for Core {
     fn drop(&mut self) {
-        if self.holding.settled.load(Ordering::SeqCst) {
+        if *self.holding.settled.borrow() {
             return;
         }
         let (inner, holding) = (self.inner.clone(), self.holding.clone());
@@ -530,7 +493,7 @@ impl Drop for Core {
             // Nothing is left to say it with. The job is released, and the
             // dispatcher's sweep concludes it.
             Err(_) => {
-                if !holding.settled.swap(true, Ordering::SeqCst) {
+                if holding.settle() {
                     inner.released(&holding, false);
                 }
             }
@@ -713,27 +676,23 @@ impl<V> Held<V> {
     }
 
     /// `mark:commit` for this job: a batch of annotations on `resource_id`,
-    /// each recorded with `instrument`. It returns `Ok` once the batch is
-    /// established.
+    /// each recorded with `instrument`. It returns `Ok` once the record has
+    /// answered that it holds the batch.
     ///
-    /// It sends the batch to the record and WAITS for the record to say it
-    /// has it. The gateway taking the message says nothing of the record: a
-    /// record that is down discards a batch the gateway accepted, and a job
-    /// that counted the batch as done would report work that never landed.
+    /// The gateway taking the message says nothing of the record: a record
+    /// that is down discards a batch the gateway accepted, and a job that
+    /// counted the batch as done would report work that never landed. So the
+    /// commit waits for the record's own answer.
     ///
-    /// A commit the record does not acknowledge in time is not thereby lost.
-    /// If the gateway goes down after the record appended the batch, the
-    /// acknowledgement cannot be routed, and a job failed on that would be
-    /// failed over annotations that are on the record. So the outcome follows
-    /// what the record holds, and not the arrival of a message: the record
-    /// is asked. A batch is never sent a second time to find out. That would
-    /// double the work, and where the acknowledgement was lost because the
-    /// gateway is down, the second commit would only time out as the first
-    /// did.
+    /// Where none comes, or one that cannot be read, the batch is sent again,
+    /// for up to twice `mark_commit_timeout_ms`. It may be on the record
+    /// already, and is then recorded once all the same: an annotation is
+    /// recorded once, by its `id`. The record's refusal fails the commit at
+    /// once, with its reason. Any other failure is the last sending's own, and
+    /// the record may hold the batch in spite of it.
     ///
-    /// A commit that was not established fails as its unanswered request
-    /// did, with that request's own failure. What was observed leaves by the
-    /// job's settle, the one place it can still be told.
+    /// A commit still waiting when the worker stops ends then, as
+    /// `bus.closed`. To abandon one, drop its future: it is not sent again.
     pub async fn commit(
         &self,
         resource_id: &ResourceId,
@@ -742,45 +701,33 @@ impl<V> Held<V> {
     ) -> Result<(), XynologError> {
         self.core.unsettled(MarkCommit::NAME)?;
         // A batch of no annotations is no commit: there is nothing to establish.
-        let Some(last) = annotations.last().map(|last| last.id.clone()) else {
+        if annotations.is_empty() {
             return Ok(());
-        };
+        }
         let (inner, holding) = (&self.core.inner, &self.core.holding);
         let batch = MarkCommitCommand {
             instrument,
             job_id: Some(holding.record.job_id.clone()),
             ..MarkCommitCommand::new(resource_id.clone(), annotations)
         };
-        let unanswered = match self.core.in_trace(inner.ask::<MarkCommit>(&batch)).await {
-            Ok(()) => {
-                holding.observe(DurabilityEvidence::Acknowledged);
-                return Ok(());
-            }
-            // The record's refusal, and every other failure of the request,
-            // is the commit's failure as it is. Only an acknowledgement that
-            // did not arrive leaves what the record holds unknown.
-            Err(XynologError::Bus(unanswered))
-                if unanswered.code == BusRequestErrorCode::Timeout =>
-            {
-                unanswered
-            }
-            Err(failed) => return Err(failed),
-        };
-        let observed = self
-            .core
-            .in_trace(inner.ask_whether_recorded(resource_id, last))
-            .await;
-        holding.observe(observed);
-        if observed == DurabilityEvidence::ProbeConfirmed {
-            Ok(())
-        } else {
-            Err(unanswered.into())
+        let mut settled = holding.settled.subscribe();
+        tokio::select! {
+            biased;
+            _ = settled.wait_for(|settled| *settled) => Err(BusRequestError::new(
+                BusRequestErrorCode::Closed,
+                format!(
+                    "Job {} was settled while {} waited for the record",
+                    holding.record.job_id,
+                    MarkCommit::NAME
+                ),
+            )
+            .into()),
+            established = self.core.in_trace(inner.establish(&batch)) => Ok(established?),
         }
     }
 
     /// Settle: `job:fail`. It says whether the queue will retry, from the
-    /// record's budget and the failure's class, and what a commit that was
-    /// not established observed.
+    /// record's budget and the failure's class.
     pub async fn fail(
         self,
         error: impl Into<String>,
@@ -815,8 +762,7 @@ impl<V> Held<V> {
 }
 
 impl Held<MarkJobParams> {
-    /// Settle: `job:complete`, with what a `mark` job reports, and how its
-    /// commits were established.
+    /// Settle: `job:complete`, with what a `mark` job reports.
     pub async fn complete(
         self,
         result: MarkJobResult,
@@ -827,7 +773,6 @@ impl Held<MarkJobParams> {
             instrument,
             attempt: Some(holding.attempt),
             result: Some(result),
-            durability: holding.observed(),
             ..MarkJobCompleteCommand::new(
                 holding.record.resource_id.clone(),
                 holding.record.job_id.clone(),
@@ -840,8 +785,7 @@ impl Held<MarkJobParams> {
 }
 
 impl Held<GenerationJobParams> {
-    /// Settle: `job:complete`, with what a `yield` job reports, and how its
-    /// commits were established.
+    /// Settle: `job:complete`, with what a `yield` job reports.
     pub async fn complete(
         self,
         result: YieldJobResult,
@@ -853,7 +797,6 @@ impl Held<GenerationJobParams> {
             attempt: Some(holding.attempt),
             annotation_id: holding.annotation_id.clone(),
             result: Some(result),
-            durability: holding.observed(),
             ..YieldJobCompleteCommand::new(
                 holding.record.resource_id.clone(),
                 holding.record.job_id.clone(),
@@ -887,7 +830,7 @@ impl HeldJob {
     /// Whether the job is settled already: its worker stopped, and failed
     /// it, before it was handed out.
     fn settled(&self) -> bool {
-        either!(self, job => job.core.holding.settled.load(Ordering::SeqCst))
+        either!(self, job => *job.core.holding.settled.borrow())
     }
 
     /// The job as its claim handed it.
@@ -1014,9 +957,8 @@ fn held(
         attempt: attempt_of(&metadata),
         annotation_id: description.anchor(),
         trace,
-        settled: AtomicBool::new(false),
+        settled: watch::channel(false).0,
         cancelled: watch::channel(false).0,
-        durability: Mutex::new(None),
         record: HeldJobRecord {
             job_id: metadata.id.clone(),
             job_type: metadata.r#type,

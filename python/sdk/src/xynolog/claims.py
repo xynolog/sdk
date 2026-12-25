@@ -37,18 +37,18 @@ checkpoints, and it settles once: `complete`, `fail` and `cancel` each say
 the outcome and release the job in one call, and a second is refused.
 
 A HELD JOB COMMITS FOR ITSELF. `commit` sends a batch of annotations to the
-record, citing the job, and returns once the batch is established: the record
-acknowledged it, or, when no acknowledgement came, answered that the batch's
-last annotation is on the resource. The job remembers the weakest of what its
-commits observed and states it when it settles, so a worker says neither
-which job a batch is for nor how its commits went.
+record, citing the job, and returns once the record has answered that it
+holds the batch. A batch nobody answered for is sent again, which records
+nothing twice, and nothing else is asked. So a worker says neither which job a
+batch is for nor how its commits went. A settle waits for no commit, and
+neither does a stop: a commit that still waits for the record ends with its
+job (WORKER-CONTRACT L10).
 
 A HELD JOB KEEPS NO INSTRUMENT (WORKER-CONTRACT L9). `start`, `commit`,
 `complete` and `fail` each take an `instrument`, what that one act was done
 with, and the message says what its own call was given: a call given none says
-none, whatever the one before it was given. The question a commit asks of the
-record says none, and so does a failure this module says of itself, which is
-no act of the worker's.
+none, whatever the one before it was given. A failure this module says of
+itself says none: it is no act of the worker's.
 
 EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
 trace, whatever span is current where the idle moment came: the settle of the
@@ -95,8 +95,8 @@ from xynolog._instrument import carried
 from xynolog._kept_for_first_reader import KeptForFirstReader, Latest
 from xynolog._reading import Reading
 from xynolog._worker_channels import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
-from xynolog.bus import Bus, answer_of, request
-from xynolog.channel import Channel, Operation
+from xynolog.bus import Bus, answer_of
+from xynolog.channel import Channel
 from xynolog.channels import (
     JOB_CANCEL,
     JOB_CANCEL_REQUESTED,
@@ -107,20 +107,19 @@ from xynolog.channels import (
     JOB_REPORT_PROGRESS,
     JOB_START,
 )
-from xynolog.errors import BusRequestError, XynologError
+from xynolog.errors import BusRequestError, TransportError, XynologError
 from xynolog.events import Events
 from xynolog.identifiers import AnnotationId, ResourceId
 from xynolog.job_filter import job_matches_filter
 from xynolog.model import WireModel, written
-from xynolog.operations import BROWSE_ANNOTATION_REQUESTED, JOB_CLAIM, MARK_COMMIT
+from xynolog.operations import JOB_CLAIM, MARK_COMMIT
 from xynolog.required import decoded_as, said
-from xynolog.timing import HELD_JOB_STALL_CHECK_MS, HELD_JOB_STALL_MS, JOB_CLAIM_TIMEOUT_MS, MARK_COMMIT_TIMEOUT_MS
+from xynolog.retry import FOLLOW, RetryFacts
+from xynolog.timing import HELD_JOB_STALL_CHECK_MS, HELD_JOB_STALL_MS, JOB_CLAIM_TIMEOUT_MS, MARK_COMMIT_AGAIN_MS, MARK_COMMIT_TIMEOUT_MS
 from xynolog.transport import Frame, Transport
 from xynolog.types import (
     Annotation,
-    BrowseAnnotationRequest,
     ClaimRefusal,
-    DurabilityEvidence,
     FailureClass,
     Fault,
     FrameRefusal,
@@ -206,24 +205,6 @@ def _retried(failure_class: FailureClass | None) -> bool:
             assert_never(failure_class)
 
 
-def _weakness(evidence: DurabilityEvidence) -> int:
-    """How weak an observation of a commit is, as evidence that the batch is on the record.
-
-    The two a commit is not established by are equally weak: one says the
-    question was refused, the other that nobody answered it, and neither says
-    more than the other.
-    """
-    match evidence:
-        case "acknowledged":
-            return 0
-        case "probe-confirmed":
-            return 1
-        case "probe-refused" | "probe-unreachable":
-            return 2
-        case _:
-            assert_never(evidence)
-
-
 def _instant_or_none(at: datetime | None) -> str | None:
     return None if at is None else instant(at)
 
@@ -287,10 +268,11 @@ def _anchor_of(generation: GenerationJobParams) -> AnnotationId | None:
 class _Holder:
     """What a held job asks of the claiming that handed it out."""
 
-    transport: Transport
     wire: Bus
     mark_commit_timeout_ms: int
-    """How long each of a commit's requests waits to be answered."""
+    """How long one sending of a commit waits for the record's answer. The commit has twice this in all."""
+    mark_commit_again_ms: int
+    """How long after a sending failed the batch is sent again, where it did not fail for want of time."""
     filters: tuple[Mapping[str, JsonValue], ...]
     """Each filter of the claim, as the wire carries it."""
     active: Callable[[], None]
@@ -343,13 +325,8 @@ class _Held(HeldJobRecordMembers):
         self._cancelled: Final = cancelled
         self._begun = False
         self._settled = False
-        self._durability: DurabilityEvidence | None = None
-        """The weakest of what this job's commits observed, across every batch and every resource it committed on.
-
-        The strongest thing still true of the job as a whole. None until a
-        batch is committed, and never a default: a job that commits nothing
-        states nothing.
-        """
+        self._committing: Final[set[asyncio.Task[None]]] = set()
+        """The commits that wait for the record. The job's settle ends each."""
 
     @property
     def cancelled(self) -> Watched[bool]:
@@ -419,122 +396,101 @@ class _Held(HeldJobRecordMembers):
             JobCheckpointCommand(job_id=self.job_id, completed_units=checkpoint.completed_units, unit_cursors=checkpoint.unit_cursors),
         )
 
-    async def commit(
+    def commit(
         self, resource_id: ResourceId, annotations: Sequence[Annotation], instrument: Sequence[Instrument] | None = None
-    ) -> None:
-        """`mark:commit` for this job: returns once the batch is established.
+    ) -> Coroutine[object, object, None]:
+        """`mark:commit` for this job. Awaited, it returns once the record has answered that it holds the batch.
 
-        It sends the batch to the record and WAITS for the record to say it
-        has it. The gateway taking the message says nothing of the record: a
-        record that is down discards a batch the gateway accepted, and a job
-        that counted the batch as done would report work that never landed.
+        The gateway taking the message says nothing of the record: a record
+        that is down discards a batch the gateway accepted, and a job that
+        counted the batch as done would report work that never landed. So the
+        commit waits for the record's own answer.
 
-        A commit the record does not acknowledge in time is not thereby lost.
-        If the gateway goes down after the record appended the batch, the
-        acknowledgement cannot be routed, and a job failed on that would be
-        failed over annotations that are on the record. So the outcome
-        follows what the record holds, and not the arrival of a message: the
-        record is asked. A batch is never sent a second time to find out.
-        That would double the work, and where the acknowledgement was lost
-        because the gateway is down, the second commit would only time out as
-        the first did.
+        Where none comes, or one that cannot be read, the batch is sent
+        again, for up to twice `mark_commit_timeout_ms`. It may be on the
+        record already, and is then recorded once all the same: an annotation
+        is recorded once, by its `id`. The record's refusal fails the commit
+        at once, with its reason. Any other failure is the last sending's
+        own, and the record may hold the batch in spite of it.
 
-        A commit that was not established raises what its unanswered request
-        raised: that request's own failure. What was observed leaves by the
-        job's settle, the one place it can still be told.
+        A commit still waiting when the job is settled, or when its worker
+        stops, ends then, as `bus.closed`. To abandon one, cancel the task
+        that awaits it: the batch is not sent again, and the job is still
+        held.
+
+        The batch is taken at this call. What its caller does with the list
+        afterwards changes nothing that is sent, even before the commit is
+        awaited.
         """
+        return self._commit(
+            MarkCommitCommand(resource_id=resource_id, annotations=list(annotations), job_id=self.job_id, instrument=carried(instrument))
+        )
+
+    async def _commit(self, batch: MarkCommitCommand) -> None:
         self._unsettled(MARK_COMMIT.request.name)
-        if not annotations:
+        if not batch.annotations:
             # A batch of no annotations is no commit: there is nothing to establish.
             return
-        batch = MarkCommitCommand(
-            resource_id=resource_id, annotations=list(annotations), job_id=self.job_id, instrument=carried(instrument)
-        )
-        try:
-            await self._answered(MARK_COMMIT, batch)
-        except BusRequestError as unanswered:
-            # The record's refusal, and every other failure of the request, is
-            # the commit's failure as it is. Only an acknowledgement that did
-            # not arrive leaves what the record holds unknown.
-            if unanswered.code != "bus.timeout":
-                raise
-            observed = await self._ask_whether_recorded(resource_id, annotations[-1].id)
-            self._observe(observed)
-            if observed != "probe-confirmed":
-                raise
-            return
-        self._observe("acknowledged")
+        # In a task of its own, which the job's settle can end and leave its
+        # caller running. A cancellation of the caller ends it too, and is
+        # raised here once it has ended.
+        establishing = asyncio.create_task(self._establish(batch))
+        self._committing.add(establishing)
+        establishing.add_done_callback(self._committing.discard)
+        await asyncio.gather(establishing, return_exceptions=True)
+        if establishing.cancelled():
+            raise BusRequestError("bus.closed", f"Job {self.job_id} was settled while {MARK_COMMIT.request.name} waited for the record")
+        establishing.result()
 
-    async def _ask_whether_recorded(self, resource_id: ResourceId, annotation_id: AnnotationId) -> DurabilityEvidence:
-        """What asking whether the annotation is on the resource observes.
+    async def _establish(self, batch: MarkCommitCommand) -> None:
+        """Send `batch` until the record answers for it, or until twice `mark_commit_timeout_ms` is spent (WORKER-CONTRACT A5).
 
-        Asked of the LAST annotation of a batch nobody acknowledged, and that
-        is enough: the record appends a batch in order and stops at the first
-        annotation it cannot append (WORKER-CONTRACT A5), so the last being
-        there says every one before it is. One question, where asking of each
-        would be a round trip for each annotation.
-
-        Every answer but the annotation fails the commit, and the asymmetry
-        is deliberate. The record appends only the annotations it does not
-        hold, so a job retried over a batch that had landed costs one more
-        run of the batch's unit; a wrong "it is there" loses the batch
-        silently, which is what the acknowledgement exists to prevent. A
-        question nobody answered is neither yes nor no. It is said as its own
-        observation, and it does not establish the commit.
+        Each sending is a request of its own, in the job's trace. A commit
+        that is over raises what its last sending raised.
         """
-        try:
-            await self._answered(BROWSE_ANNOTATION_REQUESTED, BrowseAnnotationRequest(resource_id=resource_id, annotation_id=annotation_id))
-        except XynologError as unconfirmed:
-            # A failure reply is an answer, and not the annotation, so it does
-            # not establish the commit: the job says what was observed, and
-            # its reader judges. Only `peer-unavailable` is no answer: it is
-            # the gateway's word that no service is connected to give one.
-            refused = (
-                isinstance(unconfirmed, BusRequestError) and unconfirmed.failure is not None and unconfirmed.code != "bus.peer-unavailable"
-            )
-            return "probe-refused" if refused else "probe-unreachable"
-        return "probe-confirmed"
-
-    async def _answered[Q: WireModel, R: WireModel, F: WireModel](self, operation: Operation[Q, R, F], payload: Q) -> None:
-        """One of a commit's requests, awaited for the commit's wait: it returns once it is answered, and raises as a bus request does.
-
-        What it is answered with is not read. That the record answered is
-        what establishes a commit, so an acknowledgement, or an answer to the
-        question, that this SDK cannot type is the answer it is all the same.
-        """
-        with telemetry.in_trace(self.trace):
-            await request(
-                self._holder.transport,
-                operation,
-                operation.request.encode(payload),
-                timeout_ms=self._holder.mark_commit_timeout_ms,
-            )
+        loop = asyncio.get_running_loop()
+        each_ms = self._holder.mark_commit_timeout_ms
+        ends = loop.time() + 2 * each_ms / 1000
+        timed_out = unread = False
+        while True:
+            within_ms = min(each_ms, max(0, round((ends - loop.time()) * 1000)))
+            try:
+                with telemetry.in_trace(self.trace):
+                    await self._holder.wire.request(MARK_COMMIT, batch, timeout_ms=within_ms)
+                return
+            except (BusRequestError, TransportError) as failed:
+                code = failed.code
+                if code == "bus.timeout":
+                    if timed_out or within_ms < each_ms:
+                        raise
+                    timed_out, again_ms = True, 0
+                elif FOLLOW.retryable(RetryFacts(code=code)):
+                    again_ms = self._holder.mark_commit_again_ms
+                elif code == "error" and not unread:
+                    unread, again_ms = True, self._holder.mark_commit_again_ms
+                else:
+                    raise
+                if loop.time() + again_ms / 1000 >= ends:
+                    raise
+                await asyncio.sleep(again_ms / 1000)
+                # A wait can run past its end, and then past the commit's.
+                if loop.time() >= ends:
+                    raise
 
     async def _said[P: WireModel](self, channel: Channel[P], payload: P) -> None:
         """One of the job's messages that awaits no answer, sent in the job's trace."""
         with telemetry.in_trace(self.trace):
             await self._holder.wire.emit(channel, payload)
 
-    def _observe(self, evidence: DurabilityEvidence) -> None:
-        """Remember `evidence` if it is weaker than what is remembered. Of two equally weak, the first seen is kept."""
-        if self._durability is None or _weakness(evidence) > _weakness(self._durability):
-            self._durability = evidence
-
     async def fail(self, error: str, failure: JobFailure | None = None, instrument: Sequence[Instrument] | None = None) -> None:
         """Settle: `job:fail`.
 
         It says whether the queue will retry, from the record's budget and
-        the failure's class, and what a commit that was not established
-        observed. `failure` is what the worker knows beside the error: the
-        failure's class, and what the job had reached.
+        the failure's class. `failure` is what the worker knows beside the
+        error: the failure's class, and what the job had reached.
         """
         self._settling(JOB_FAIL.name)
         stated = JobFailure() if failure is None else failure
-        # Stated only when a commit was not established: what is weaker than
-        # any observation that establishes one. Otherwise the failure says
-        # nothing of the job's commits.
-        observed = self._durability
-        not_established = observed is not None and _weakness(observed) > _weakness("probe-confirmed")
         failed = JobFailCommand(
             resource_id=self.resource_id,
             job_id=self.job_id,
@@ -546,7 +502,6 @@ class _Held(HeldJobRecordMembers):
             unit_cursors=stated.unit_cursors,
             failure_class=stated.failure_class,
             will_retry=will_retry_after(self.retry_count, self.max_retries, stated.failure_class),
-            durability=observed if not_established else None,
             instrument=carried(instrument),
         )
         try:
@@ -577,9 +532,16 @@ class _Held(HeldJobRecordMembers):
             self._holder.released(self, False)
 
     def _settling(self, saying: str) -> None:
-        """The job is settled from the moment it is asked to be, so a second settle is refused while the first is on its way."""
+        """The job is settled from the moment it is asked to be.
+
+        So a second settle is refused while the first is on its way. And each
+        commit that waits for the record ends here, before the outcome is
+        sent: nothing of it is sent after (WORKER-CONTRACT L10).
+        """
         self._unsettled(saying)
         self._settled = True
+        for establishing in self._committing:
+            establishing.cancel()
 
     async def __aenter__(self) -> Self:
         # The block runs in the trace the job's reply arrived in.
@@ -638,7 +600,7 @@ class HeldMarkJob(_Held):
         return "mark"
 
     async def complete(self, result: MarkJobResult, instrument: Sequence[Instrument] | None = None) -> None:
-        """Settle: `job:complete`, with what a `mark` job reports, and how its commits were established."""
+        """Settle: `job:complete`, with what a `mark` job reports."""
         self._settling(JOB_COMPLETE.name)
         completed = MarkJobCompleteCommand(
             resource_id=self.resource_id,
@@ -646,7 +608,6 @@ class HeldMarkJob(_Held):
             job_type="mark",
             attempt=self.attempt,
             result=result,
-            durability=self._durability,
             instrument=carried(instrument),
         )
         try:
@@ -682,7 +643,7 @@ class HeldYieldJob(_Held):
         return "yield"
 
     async def complete(self, result: YieldJobResult, instrument: Sequence[Instrument] | None = None) -> None:
-        """Settle: `job:complete`, with what a `yield` job reports, and how its commits were established."""
+        """Settle: `job:complete`, with what a `yield` job reports."""
         self._settling(JOB_COMPLETE.name)
         completed = YieldJobCompleteCommand(
             resource_id=self.resource_id,
@@ -691,7 +652,6 @@ class HeldYieldJob(_Held):
             attempt=self.attempt,
             annotation_id=self.annotation_id,
             result=result,
-            durability=self._durability,
             instrument=carried(instrument),
         )
         try:
@@ -731,6 +691,7 @@ class Claims:
         held_job_stall_ms: int = HELD_JOB_STALL_MS,
         held_job_stall_check_ms: int = HELD_JOB_STALL_CHECK_MS,
         mark_commit_timeout_ms: int = MARK_COMMIT_TIMEOUT_MS,
+        mark_commit_again_ms: int = MARK_COMMIT_AGAIN_MS,
     ) -> None:
         self._transport: Final = transport
         self._spawn: Final = run
@@ -742,9 +703,9 @@ class Claims:
         self._held_job_stall_ms: Final = held_job_stall_ms
         self._held_job_stall_check_ms: Final = held_job_stall_check_ms
         self._holder: Final = _Holder(
-            transport=transport,
             wire=wire,
             mark_commit_timeout_ms=mark_commit_timeout_ms,
+            mark_commit_again_ms=mark_commit_again_ms,
             filters=self._filters,
             active=self._active,
             released=self._released,
@@ -1039,8 +1000,9 @@ class Claims:
         """Stop claiming.
 
         A job still held is failed first, and this returns once that has been
-        said, or could not be. A claim in flight is waited for, up to its
-        timeout: a job it is answered with is failed too.
+        said, or could not be. A commit of it that waits for the record is not
+        waited for: it fails, as `bus.closed`. A claim in flight is waited
+        for, up to its timeout: a job it is answered with is failed too.
         """
         held = self._held
         self._end()

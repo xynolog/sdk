@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it. What its commits observed is the held job's own to state. */
+/** What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it. */
 @Generated
 @Serializable
 public data class JobFailure(

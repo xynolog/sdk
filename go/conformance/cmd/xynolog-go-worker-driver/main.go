@@ -456,9 +456,8 @@ func (w *worker) checkpoint(ctx context.Context, args protocol.Arguments) error 
 	return held.job.Checkpoint(inSpan, checkpoint)
 }
 
-// commit is the held job committing for itself: it cites its own id, and
-// remembers what the commit observed for its settle. A case states an
-// annotation as the wire carries one.
+// commit is the held job committing for itself: it cites its own id. A case
+// states an annotation as the wire carries one.
 func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
 	text, err := protocol.Text(args, "resourceId")
 	if err != nil {

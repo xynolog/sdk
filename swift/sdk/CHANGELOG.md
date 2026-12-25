@@ -168,12 +168,22 @@ the coming release's, and gathers its changes as they land.
   worker went silent is given as the `job:fail` it stands for: a
   `JobEvent.failed` when the queue will try the job again, and `job.failed`
   with its `failureClass` when it will not.
-- A commit nobody acknowledged is `DurabilityEvidence.probeRefused` when the
-  question whether its last annotation is recorded is answered with any failure
-  but `peer-unavailable` (protocol#278), where only `not-found` and a failure
-  with no code the SDK knows were. `unauthorized` and `none-pending` were
-  `probeUnreachable`, as `peer-unavailable` still is: it says that no service is
-  connected to answer.
+- **Breaking:** a held job sends a batch again when nobody answers its commit
+  (protocol#302), where it asked the record whether the batch's last annotation
+  was there. `commit` does so for up to twice `markCommitTimeoutMs`, two minutes
+  unless a worker states another, and then throws the failure of its last
+  sending. An answer that cannot be read is no longer a yes: after a
+  `mark:commit-ok` that is not its channel's the batch is sent again, once.
+  `complete`, `fail`, `cancel` and the claims' `stop` end a commit that waits
+  for the record, which fails as `busClosed`, where they waited behind it. The
+  job's other messages no longer wait behind one either. `ClaimOptions` has a
+  new `markCommitAgainMs`, how long a commit waits to send its batch again after
+  any failure but a timeout, which is followed at once.
+  `DurabilityEvidence` is gone, and the `durability` of `JobFailCommand`,
+  `MarkJobCompleteCommand`, `YieldJobCompleteCommand`, `JobFailedPayload` and
+  `JobCompletedPayload` with it. `jobCommitChannels` names the replies of
+  `mark:commit` alone: a worker that asks for an annotation names the replies of
+  `browse:annotation-requested` itself.
 - **Breaking:** `extensionForMediaType` and `storageFileName` answer `nil` for a
   media type the registry has no row for, where they answered `.dat`, which no
   row states, or a name that ended in it. A caller that must name content of any

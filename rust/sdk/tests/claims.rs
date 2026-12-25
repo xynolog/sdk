@@ -5,8 +5,7 @@
 //! are the same rules over a transport the test answers by hand, where a
 //! moment between two frames can be chosen: the stand-in dispatcher below
 //! answers each `job:claim` with what a test offered, refused, or with
-//! nothing pending, and the stand-in record answers each commit and each
-//! question a commit asks.
+//! nothing pending, and the stand-in record answers each commit.
 
 mod protocol;
 
@@ -17,25 +16,24 @@ use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::time::Instant;
 use xynolog::bus::reply_channels_for;
 use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use xynolog::prelude::*;
 use xynolog::protocol_data;
+use xynolog::retry::{FOLLOW, RetryFacts};
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
 use xynolog::transport::{Events, Frame};
 use xynolog::types::BusFrame;
 use xynolog::types::ConnectionState;
-use xynolog::types::DurabilityEvidence::{
-    Acknowledged, ProbeConfirmed, ProbeRefused, ProbeUnreachable,
-};
 use xynolog::types::FrameRefusal;
 use xynolog::types::{
-    Annotation, ClaimOptions, CommandErrorCode, DurabilityEvidence, Engine, FailureClass,
-    FrameRefusalReason, GenerationJobParams, Instrument, JobFilter, JobProgress, JobType,
-    MarkJobDone, MarkJobParams, ResourceId, YieldJobResult,
+    Annotation, ClaimOptions, Engine, FailureClass, FrameRefusalReason, GenerationJobParams,
+    Instrument, JobFilter, JobProgress, JobType, MarkJobDone, MarkJobParams, ResourceId,
+    YieldJobResult,
 };
 use xynolog::types::{
     ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailCommand, JobFailure, JobReached,
@@ -43,19 +41,17 @@ use xynolog::types::{
 };
 
 /// What the stand-in dispatcher answers the next claims with, and what the
-/// stand-in record answers a commit and a question with.
+/// stand-in record answers the next commits with.
 ///
-/// The record acknowledges every commit and has every annotation it is asked
-/// after, unless a test gives it a failure to answer with. Whether its answer
-/// arrives is the wire's: a reply the schedule drops is one nobody got.
+/// The record acknowledges every commit a test gives it no failure to answer
+/// with. Whether its answer arrives is the wire's: a reply the schedule drops
+/// is one nobody got.
 #[derive(Default)]
 struct Queue {
     offered: Mutex<VecDeque<Value>>,
     refusals: Mutex<VecDeque<Value>>,
-    /// The failure the record refuses a commit with.
-    commit_refused: Mutex<Option<Value>>,
-    /// The failure the record answers a question with.
-    question_failed: Mutex<Option<Value>>,
+    /// The failures the record answers the next commits with.
+    commits_refused: Mutex<VecDeque<Value>>,
 }
 
 /// The context of code inside the span `span_id` of the trace `trace_id`.
@@ -207,15 +203,6 @@ fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
                     json!({ "persisted": ids.len(), "annotationIds": ids }),
                 ))
             }
-            "browse:annotation-requested" => {
-                let asked = payload
-                    .get("annotationId")
-                    .and_then(Value::as_str)
-                    .ok_or_else(nothing)?;
-                Ok(Some(json!({
-                    "annotation": annotated(asked), "resource": null, "resolvedResource": null,
-                })))
-            }
             _ => Err(nothing()),
         }
     });
@@ -232,10 +219,11 @@ fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
                 .is_empty()
                 .then(|| json!({ "message": "No pending job matches", "code": "none-pending" }))
         }
-        "mark:commit" => deciding.commit_refused.lock().expect("the record").clone(),
-        "browse:annotation-requested" => {
-            deciding.question_failed.lock().expect("the record").clone()
-        }
+        "mark:commit" => deciding
+            .commits_refused
+            .lock()
+            .expect("the record")
+            .pop_front(),
         _ => None,
     });
     let client = create_test_client(TestClientOptions {
@@ -403,40 +391,20 @@ impl World {
         });
     }
 
-    /// The record refuses every commit with `failure`.
-    fn refuse_commits(&self, failure: Value) {
-        *self.queue.commit_refused.lock().expect("the record") = Some(failure);
+    /// The next commits are answered with `failures`, each with one.
+    fn refuse_commits(&self, failures: impl IntoIterator<Item = Value>) {
+        let mut refused = self.queue.commits_refused.lock().expect("the record");
+        refused.extend(failures);
     }
 
-    /// The record answers every question with `failure`, or with the
-    /// annotation asked after when there is none.
-    fn answer_questions(&self, failure: Option<Value>) {
-        *self.queue.question_failed.lock().expect("the record") = failure;
-    }
-
-    /// A worker's claims whose commits wait `QUICK_COMMIT`.
+    /// A worker's claims whose commits wait `QUICK_COMMIT`, and are sent
+    /// again `AGAIN` after they fail.
     fn quick_claims(&self) -> Claims {
         self.client.job.claim(ClaimOptions {
             mark_commit_timeout_ms: Some(millis(QUICK_COMMIT)),
+            mark_commit_again_ms: Some(millis(AGAIN)),
             ..ClaimOptions::new(everything())
         })
-    }
-
-    /// Commit one annotation, with the record played so that the commit
-    /// observes `how`, in a world whose wire is played for it
-    /// (`world_observing`).
-    async fn commit_observing(
-        &self,
-        job: &HeldJob,
-        how: DurabilityEvidence,
-        id: &str,
-    ) -> Result<(), XynologError> {
-        self.answer_questions(
-            (how == ProbeRefused)
-                .then(|| json!({ "message": "Annotation not found", "code": "not-found" })),
-        );
-        job.commit(&resource("res-1"), vec![annotation(id)], None)
-            .await
     }
 
     /// Everything said that is not a request: the lifecycle, in order.
@@ -445,8 +413,7 @@ impl World {
             .emitted()
             .into_iter()
             .filter(|frame| {
-                !["job:claim", "mark:commit", "browse:annotation-requested"]
-                    .contains(&frame.bus_frame.channel.as_str())
+                !["job:claim", "mark:commit"].contains(&frame.bus_frame.channel.as_str())
             })
             .map(|frame| {
                 assert_eq!(
@@ -494,45 +461,29 @@ async fn finish(job: HeldJob) {
     }
 }
 
-/// A commit's wait, for a test that must not wait a minute for the record.
-const QUICK_COMMIT: Duration = Duration::from_millis(20);
+/// How long a sending of a commit waits, for a test that must not wait a
+/// minute for the record.
+const QUICK_COMMIT: Duration = Duration::from_millis(60);
+/// How long after a sending failed it is sent again, beside it.
+const AGAIN: Duration = Duration::from_millis(25);
 
 /// `wait` as the milliseconds a `ClaimOptions` states it in.
 fn millis(wait: Duration) -> u64 {
     u64::try_from(wait.as_millis()).expect("a test's wait is short")
 }
 
-/// What the wire does to a commit's reply, and to the reply to the question
-/// a lost one asks, for the commit to observe `how`.
-fn wire_for(how: DurabilityEvidence) -> Vec<FaultAction> {
-    match how {
-        Acknowledged => vec![FaultAction::Deliver],
-        ProbeConfirmed | ProbeRefused => {
-            vec![FaultAction::DropReply, FaultAction::Deliver]
-        }
-        ProbeUnreachable => {
-            vec![FaultAction::DropReply, FaultAction::DropReply]
-        }
-    }
-}
-
-/// A world whose first claim is answered, and whose commits after it observe
-/// `observed`, in order.
-fn world_observing(observed: &[DurabilityEvidence]) -> World {
+/// A world whose first claim is answered, and what befalls the reply to each
+/// sending of a commit after it: `replies`, in order.
+fn world_replying(replies: &[FaultAction]) -> World {
     let mut schedule = vec![FaultAction::Deliver];
-    schedule.extend(observed.iter().flat_map(|how| wire_for(*how)));
+    schedule.extend(replies);
     world_meeting(schedule)
 }
 
-/// The failure of a `mark:commit` nobody acknowledged within `waited`.
-fn unacknowledged(waited: Duration) -> XynologError {
-    XynologError::Bus(BusRequestError::new(
-        BusRequestErrorCode::Timeout,
-        format!(
-            "Bus request timed out after {}ms on mark:commit-ok",
-            waited.as_millis()
-        ),
-    ))
+/// The code `outcome` failed under.
+fn code(outcome: &Result<(), XynologError>) -> Option<&'static str> {
+    let failed = outcome.as_ref().expect_err("the commit failed");
+    failed.request_failure_code().map(|code| code.as_str())
 }
 
 // ── A worker claims when it becomes idle, and at no other time ──────────
@@ -992,9 +943,7 @@ async fn a_held_job_says_its_whole_lifecycle_itself() {
             ),
             (
                 "job:complete".to_owned(),
-                with(
-                    json!({ "result": { "found": 9, "persisted": 7 }, "durability": "acknowledged" })
-                )
+                with(json!({ "result": { "found": 9, "persisted": 7 } }))
             ),
         ]
     );
@@ -1278,20 +1227,16 @@ async fn a_failure_says_whether_it_will_be_retried_from_the_records_budget_and_i
     );
 
     // A failure known to be deterministic is not retried, whatever budget is
-    // left; and it says what a commit that was not established observed.
-    let known = world_observing(&[ProbeRefused]);
+    // left.
+    let known = world();
     known.offer(running(
         "job-2",
         "mark",
         json!({ "retryCount": 0, "maxRetries": 1 }),
         highlighting(),
     ));
-    let claims = known.quick_claims();
+    let claims = known.claims(everything());
     let job = held(&claims).await;
-    assert_eq!(
-        known.commit_observing(&job, ProbeRefused, "ann-1").await,
-        Err(unacknowledged(QUICK_COMMIT))
-    );
     job.fail(
         "the resource has no text",
         JobFailure {
@@ -1305,7 +1250,7 @@ async fn a_failure_says_whether_it_will_be_retried_from_the_records_budget_and_i
     assert_eq!(
         known.sent("job:fail"),
         [
-            json!({ "resourceId": "res-1", "jobId": "job-2", "jobType": "mark", "attempt": 1, "error": "the resource has no text", "failureClass": "deterministic", "willRetry": false, "durability": "probe-refused" })
+            json!({ "resourceId": "res-1", "jobId": "job-2", "jobType": "mark", "attempt": 1, "error": "the resource has no text", "failureClass": "deterministic", "willRetry": false })
         ]
     );
 }
@@ -1443,9 +1388,9 @@ async fn a_claim_answered_after_the_worker_stopped_is_failed_and_not_left_held_b
 
 // ── A held job commits for itself ───────────────────────────────────────
 //
-// WORKER-CONTRACT § Committing annotations (A1, A4, A5, A6).
+// WORKER-CONTRACT § Committing annotations (A1, A4, A5), and L10.
 
-/// Hold the one job a world offers, its commits waiting `QUICK_COMMIT`.
+/// Hold the one job a world offers, its commits quick (`quick_claims`).
 async fn holding(w: &World) -> (Claims, HeldJob) {
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.quick_claims();
@@ -1464,18 +1409,12 @@ fn settle(w: &World, channel: &str) -> Value {
 fn job_commit_channels_are_what_a_workers_stream_names_for_its_commits() {
     assert_eq!(
         JOB_COMMIT_CHANNELS,
-        [
-            "mark:commit-ok",
-            "mark:commit-failed",
-            "browse:annotation-result",
-            "browse:annotation-failed"
-        ]
+        ["mark:commit-ok", "mark:commit-failed"]
     );
-    // The replies of a commit and of the question it asks, as the registry
-    // has them.
+    // The replies of a commit, as the registry has them.
     assert_eq!(
         JOB_COMMIT_CHANNELS.to_vec(),
-        reply_channels_for(&["mark:commit", "browse:annotation-requested"])
+        reply_channels_for(&["mark:commit"])
     );
 }
 
@@ -1523,52 +1462,17 @@ async fn a_commit_is_a_request_that_cites_the_job_and_is_established_when_the_re
         committing.await.expect("established");
     }
 
-    assert!(
-        w.requested("browse:annotation-requested").is_empty(),
-        "nothing is asked of a commit the record acknowledged"
-    );
     assert!(w.said().is_empty(), "a commit is no lifecycle message");
     job.start(None)
         .await
         .expect("the start is still the job's first message");
 
     finish(job).await;
-    assert_eq!(
-        settle(&w, "job:complete")["durability"],
-        json!("acknowledged")
-    );
-}
-
-// A commit asks only whether an answer came on its result channel. What the
-// answer carries is the record's to state, and is not held to its type here:
-// an acknowledgement this SDK cannot read is an acknowledgement all the same,
-// and so is the answer to the question.
-#[tokio::test(start_paused = true)]
-async fn an_answer_this_sdk_cannot_type_establishes_the_commit_all_the_same() {
-    let w = world_observing(&[Acknowledged, ProbeConfirmed]);
-    w.transport.queue_reply("mark:commit", [None]);
-    w.transport.queue_reply(
-        "browse:annotation-requested",
-        [Some(json!({ "annotation": "ann-1" }))],
-    );
-    let (_claims, job) = holding(&w).await;
-
-    w.commit_observing(&job, Acknowledged, "ann-0")
-        .await
-        .expect("acknowledged");
-    w.commit_observing(&job, ProbeConfirmed, "ann-1")
-        .await
-        .expect("established by asking");
-
-    finish(job).await;
-    assert_eq!(
-        settle(&w, "job:complete")["durability"],
-        json!("probe-confirmed")
-    );
+    assert_eq!(w.requested("mark:commit").len(), 1);
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_batch_of_no_annotations_is_no_commit_and_the_job_states_nothing_of_its_commits() {
+async fn a_batch_of_no_annotations_is_no_commit() {
     let w = world();
     let (_claims, job) = holding(&w).await;
 
@@ -1576,19 +1480,13 @@ async fn a_batch_of_no_annotations_is_no_commit_and_the_job_states_nothing_of_it
         .await
         .expect("nothing to establish");
     assert!(w.requested("mark:commit").is_empty());
-
-    finish(job).await;
-    assert_eq!(
-        settle(&w, "job:complete"),
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "result": { "found": 0, "persisted": 0 } })
-    );
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_commit_the_record_refuses_fails_with_the_records_reason_and_nothing_is_asked_or_observed()
- {
+async fn a_commit_the_record_refuses_fails_with_the_records_reason_and_is_not_sent_again() {
     let w = world();
-    w.refuse_commits(json!({ "message": "the record could not append" }));
+    let refusal = json!({ "message": "the record could not append" });
+    w.refuse_commits([refusal.clone()]);
     let (_claims, job) = holding(&w).await;
 
     let refused = job
@@ -1600,211 +1498,216 @@ async fn a_commit_the_record_refuses_fails_with_the_records_reason_and_nothing_i
         Err(XynologError::Bus(BusRequestError {
             code: BusRequestErrorCode::Rejected,
             message: "the record could not append".to_owned(),
-            failure: Some(object(json!({ "message": "the record could not append" }))),
+            failure: Some(object(refusal)),
         }))
     );
     tokio::time::sleep(3 * QUICK_COMMIT).await;
-    assert!(
-        w.requested("browse:annotation-requested").is_empty(),
-        "the record has answered"
-    );
-
-    job.fail("the record could not append", JobFailure::default(), None)
-        .await
-        .expect("sent");
-    assert_eq!(
-        settle(&w, "job:fail"),
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "the record could not append", "willRetry": true })
-    );
+    assert_eq!(w.requested("mark:commit").len(), 1);
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_commit_nobody_acknowledges_asks_whether_its_last_annotation_is_on_the_resource_and_is_established_when_it_is()
- {
-    let w = world_observing(&[ProbeConfirmed]);
+async fn a_commit_nobody_answers_is_sent_again_at_once_as_a_request_of_its_own() {
+    let w = world_replying(&[FaultAction::DropReply, FaultAction::Deliver]);
     let (_claims, job) = holding(&w).await;
 
+    let began = Instant::now();
     job.commit(
         &resource("res-new"),
         vec![annotation("ann-1"), annotation("ann-2")],
         used("a"),
     )
     .await
-    .expect("established by asking");
+    .expect("established by the second");
 
-    let questions = w.requested("browse:annotation-requested");
-    assert_eq!(
-        questions
-            .iter()
-            .map(|question| Value::Object(question.bus_frame.payload.clone()))
-            .collect::<Vec<_>>(),
-        [json!({ "resourceId": "res-new", "annotationId": "ann-2" })],
-        "the last, on the resource the batch was for, and nothing of what made it"
-    );
-    assert!(questions[0].bus_frame.correlation_id.is_some());
-    assert_eq!(
-        w.requested("mark:commit").len(),
-        1,
-        "the record is asked what it holds; the batch is not sent again"
-    );
-
-    finish(job).await;
-    assert_eq!(
-        settle(&w, "job:complete")["durability"],
-        json!("probe-confirmed")
-    );
-}
-
-#[tokio::test(start_paused = true)]
-async fn answered_with_a_refusal_the_commit_fails_as_its_unanswered_request_did_and_the_failure_says_what_was_observed()
- {
-    // Under each code a service refuses with, under one from a later peer,
-    // and under none.
-    let listed = BusRequestErrorCode::ALL
-        .into_iter()
-        .filter_map(BusRequestErrorCode::wire)
-        .filter(|code| *code != CommandErrorCode::PeerUnavailable)
-        .map(|code| json!({ "message": "refused", "code": code }));
-    for refusal in listed.chain([
-        json!({ "message": "a code from a later peer", "code": "not-a-code-yet" }),
-        json!({ "message": "the view is unreadable" }),
-    ]) {
-        let w = world_observing(&[ProbeRefused]);
-        w.answer_questions(Some(refusal.clone()));
-        let (_claims, job) = holding(&w).await;
-
-        let failed = job
-            .commit(&resource("res-1"), vec![annotation("ann-1")], None)
-            .await;
-
-        // The failure of the `mark:commit` request itself, and not one made
-        // of it, nor the question's: its code and its message.
-        assert_eq!(failed, Err(unacknowledged(QUICK_COMMIT)), "{refusal}");
-        assert_eq!(w.requested("browse:annotation-requested").len(), 1);
-
-        job.fail(
-            "the commit was not established",
-            JobFailure::default(),
-            None,
-        )
-        .await
-        .expect("sent");
-        assert_eq!(
-            settle(&w, "job:fail"),
-            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "the commit was not established", "durability": "probe-refused", "willRetry": true }),
-            "{refusal}"
-        );
-    }
-}
-
-#[tokio::test(start_paused = true)]
-async fn not_answered_it_waits_as_long_again_fails_the_same_way_and_says_that_nobody_answered() {
-    let wait = Duration::from_millis(60);
-    let w = world_observing(&[ProbeUnreachable]);
-    w.offer(running("job-1", "mark", json!({}), highlighting()));
-    let claims = w.client.job.claim(ClaimOptions {
-        mark_commit_timeout_ms: Some(millis(wait)),
-        ..ClaimOptions::new(everything())
-    });
-    let job = held(&claims).await;
-
-    let began = tokio::time::Instant::now();
-    let failed = w.commit_observing(&job, ProbeUnreachable, "ann-1").await;
     let waited = began.elapsed();
-
-    assert_eq!(failed, Err(unacknowledged(wait)));
-    assert_eq!(w.requested("browse:annotation-requested").len(), 1);
     assert!(
-        waited >= 2 * wait,
-        "the acknowledgement's wait, and then the answer's: {waited:?}"
+        waited >= QUICK_COMMIT && waited < QUICK_COMMIT + AGAIN,
+        "{waited:?}"
     );
-
-    job.fail(
-        "the commit was not established",
-        JobFailure::default(),
-        None,
-    )
-    .await
-    .expect("sent");
-    assert_eq!(
-        settle(&w, "job:fail")["durability"],
-        json!("probe-unreachable")
+    let [first, second] = &w.requested("mark:commit")[..] else {
+        panic!("sent twice")
+    };
+    assert_eq!(first.bus_frame.payload, second.bus_frame.payload);
+    assert!(first.bus_frame.correlation_id.is_some());
+    assert_ne!(
+        first.bus_frame.correlation_id,
+        second.bus_frame.correlation_id
     );
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_question_that_fails_with_no_reply_or_for_want_of_a_connected_service_is_one_nobody_answered()
- {
-    // The gateway answered that no service is connected.
-    let unconnected = world_observing(&[ProbeRefused]);
-    unconnected.answer_questions(Some(json!({
-        "message": "nobody answers browse:annotation-requested",
-        "code": CommandErrorCode::PeerUnavailable,
-    })));
-    // The gateway did not take the question.
-    let untaken = world_meeting(vec![
-        FaultAction::Deliver,
-        FaultAction::DropReply,
-        FaultAction::RejectEmit,
-    ]);
-    for w in [unconnected, untaken] {
-        let (_claims, job) = holding(&w).await;
-
-        let failed = job
-            .commit(&resource("res-1"), vec![annotation("ann-1")], None)
-            .await;
-
-        assert_eq!(
-            failed,
-            Err(unacknowledged(QUICK_COMMIT)),
-            "the commit's own failure, never the question's"
-        );
-        assert_eq!(w.requested("browse:annotation-requested").len(), 1);
-        job.fail(
-            "the commit was not established",
-            JobFailure::default(),
-            None,
-        )
-        .await
-        .expect("sent");
-        assert_eq!(
-            settle(&w, "job:fail")["durability"],
-            json!("probe-unreachable")
-        );
-    }
-}
-
-#[tokio::test(start_paused = true)]
-async fn any_other_failure_of_the_commits_request_is_returned_as_it_is_and_nothing_is_asked_or_observed()
- {
-    // The gateway did not take the commit.
-    let w = world_meeting(vec![FaultAction::Deliver, FaultAction::RejectEmit]);
+async fn a_commit_nobody_ever_answers_fails_as_its_second_sending_did() {
+    let w = world_replying(&[FaultAction::DropReply, FaultAction::DropReply]);
     let (_claims, job) = holding(&w).await;
 
+    let began = Instant::now();
     let failed = job
         .commit(&resource("res-1"), vec![annotation("ann-1")], None)
+        .await;
+
+    assert_eq!(code(&failed), Some("bus.timeout"));
+    assert!(began.elapsed() >= 2 * QUICK_COMMIT - Duration::from_millis(2));
+    assert_eq!(w.requested("mark:commit").len(), 2);
+}
+
+/// An answer that cannot be read is no yes, and no refusal either.
+#[tokio::test(start_paused = true)]
+async fn a_commit_answered_with_what_cannot_be_read_is_sent_again_once() {
+    for (unread, sent, outcome) in [(1, 2, Ok(())), (2, 2, Err("error"))] {
+        let w = world();
+        w.transport.queue_reply("mark:commit", vec![None; unread]);
+        let (_claims, job) = holding(&w).await;
+
+        let began = Instant::now();
+        let committed = job
+            .commit(&resource("res-1"), vec![annotation("ann-1")], None)
+            .await;
+
+        assert!(began.elapsed() >= AGAIN);
+        assert_eq!(w.requested("mark:commit").len(), sent);
+        match outcome {
+            Ok(()) => assert_eq!(committed, Ok(())),
+            Err(expected) => assert_eq!(code(&committed), Some(expected)),
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_commit_is_sent_again_after_a_failure_the_follow_rule_names_and_after_no_other() {
+    for refused in BusRequestErrorCode::ALL {
+        let Some(stated) = refused.wire() else {
+            continue;
+        };
+        let w = world();
+        w.refuse_commits([json!({ "message": "refused", "code": stated })]);
+        let (_claims, job) = holding(&w).await;
+
+        let committed = job
+            .commit(&resource("res-1"), vec![annotation("ann-1")], None)
+            .await;
+
+        let again = FOLLOW.retryable(&RetryFacts {
+            code: Some(refused.into()),
+            ..RetryFacts::default()
+        });
+        assert_eq!(committed.is_ok(), again, "{stated:?}");
+        assert_eq!(
+            w.requested("mark:commit").len(),
+            if again { 2 } else { 1 },
+            "{stated:?}"
+        );
+    }
+}
+
+/// What the gateway says while nobody who records annotations is connected.
+fn nobody_connected() -> Value {
+    json!({ "message": "nobody answers mark:commit", "code": "peer-unavailable" })
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_commit_is_over_when_its_next_sending_would_begin_after_its_time() {
+    let w = world();
+    w.refuse_commits(vec![nobody_connected(); 10]);
+    let (_claims, job) = holding(&w).await;
+
+    let began = Instant::now();
+    let failed = job
+        .commit(&resource("res-1"), vec![annotation("ann-1")], None)
+        .await;
+
+    // Sent at 0, 25, 50, 75 and 100 of its 120 ms, and over at once then.
+    assert_eq!(code(&failed), Some("bus.peer-unavailable"));
+    assert_eq!(w.requested("mark:commit").len(), 5);
+    assert!(began.elapsed() < 2 * QUICK_COMMIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_commit_whose_wait_ends_after_its_time_is_not_sent_again() {
+    let w = world();
+    w.refuse_commits(vec![nobody_connected(); 2]);
+    let (_claims, job) = holding(&w).await;
+
+    let resource = resource("res-1");
+    let (failed, ()) = tokio::join!(
+        job.commit(&resource, vec![annotation("ann-1")], None),
+        async {
+            tokio::time::sleep(AGAIN / 2).await;
+            assert_eq!(w.requested("mark:commit").len(), 1);
+            // In one step, past the next sending and the commit's end.
+            tokio::time::advance(3 * QUICK_COMMIT).await;
+        }
+    );
+
+    assert_eq!(code(&failed), Some("bus.peer-unavailable"));
+    assert_eq!(w.requested("mark:commit").len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_sending_waits_no_longer_than_its_commits_time() {
+    let mut replies = vec![FaultAction::Deliver; 3];
+    replies.push(FaultAction::DropReply);
+    let w = world_replying(&replies);
+    w.refuse_commits(vec![nobody_connected(); 3]);
+    let (_claims, job) = holding(&w).await;
+
+    let began = Instant::now();
+    let failed = job
+        .commit(&resource("res-1"), vec![annotation("ann-1")], None)
+        .await;
+
+    // The fourth is sent at 75 of its 120 ms, and is given what is left.
+    assert_eq!(code(&failed), Some("bus.timeout"));
+    assert_eq!(w.requested("mark:commit").len(), 4);
+    let waited = began.elapsed();
+    assert!(waited < 2 * QUICK_COMMIT + AGAIN, "{waited:?}");
+}
+
+/// L10. A settle takes the job, which a commit still borrows, so of the two
+/// only a stop can come while one waits.
+#[tokio::test(start_paused = true)]
+async fn a_worker_that_stops_does_not_wait_for_a_commit_which_fails_as_closed() {
+    // It waits for an answer, and then between two sendings.
+    for (reply, refused) in [
+        (FaultAction::DropReply, vec![]),
+        (FaultAction::Deliver, vec![nobody_connected()]),
+    ] {
+        let w = world_replying(&[reply]);
+        w.refuse_commits(refused);
+        let (claims, job) = holding(&w).await;
+
+        let (on, batch) = (resource("res-1"), vec![annotation("ann-1")]);
+        let began = Instant::now();
+        let stopping = async {
+            tokio::time::sleep(AGAIN / 2).await;
+            claims.stop().await;
+        };
+        let (committed, ()) = tokio::join!(job.commit(&on, batch, None), stopping);
+
+        assert_eq!(code(&committed), Some("bus.closed"));
+        assert!(began.elapsed() < AGAIN);
+        tokio::time::sleep(3 * QUICK_COMMIT).await;
+        assert_eq!(w.requested("mark:commit").len(), 1, "it is not sent again");
+        assert_eq!(
+            settle(&w, "job:fail"),
+            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker stopped while it held the job", "willRetry": true })
+        );
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_commit_whose_future_is_dropped_between_two_sendings_is_not_sent_again() {
+    let w = world();
+    w.refuse_commits([nobody_connected()]);
+    let (_claims, job) = holding(&w).await;
+
+    let (on, batch) = (resource("res-1"), vec![annotation("ann-1")]);
+    tokio::time::timeout(AGAIN / 2, job.commit(&on, batch, None))
         .await
-        .expect_err("the commit was not taken");
-
-    assert_eq!(
-        failed.request_failure_code().map(|code| code.as_str()),
-        Some("error")
-    );
-    assert!(
-        failed.to_string().contains("mark:commit"),
-        "the request's own failure: {failed}"
-    );
+        .expect_err("it waits to send the batch again");
     tokio::time::sleep(3 * QUICK_COMMIT).await;
-    assert!(w.requested("browse:annotation-requested").is_empty());
 
-    job.fail(
-        "the gateway did not take the commit",
-        JobFailure::default(),
-        None,
-    )
-    .await
-    .expect("sent");
-    assert_eq!(settle(&w, "job:fail").get("durability"), None);
+    assert_eq!(w.requested("mark:commit").len(), 1);
+    assert!(w.said().is_empty(), "the job is still held");
 }
 
 #[tokio::test(start_paused = true)]
@@ -1824,8 +1727,6 @@ async fn a_worker_whose_stream_does_not_name_the_commit_channels_claims_as_any_o
         Some("bus.unsubscribed")
     );
     assert!(w.requested("mark:commit").is_empty());
-    finish(job).await;
-    assert_eq!(settle(&w, "job:complete").get("durability"), None);
 }
 
 // A settle takes the job, so a job its holder settled cannot be asked to
@@ -1849,167 +1750,6 @@ async fn a_settled_job_commits_nothing() {
         );
     }
     assert!(w.requested("mark:commit").is_empty());
-}
-
-// A6. The job remembers the weakest of what its commits observed:
-// acknowledged, then established by asking, then not established. The two
-// ways of not being established are equally weak, and the first seen is kept.
-
-const ESTABLISHED: [(&[DurabilityEvidence], DurabilityEvidence); 6] = [
-    (&[Acknowledged], Acknowledged),
-    (&[Acknowledged, Acknowledged], Acknowledged),
-    (&[ProbeConfirmed], ProbeConfirmed),
-    (&[Acknowledged, ProbeConfirmed], ProbeConfirmed),
-    (&[ProbeConfirmed, Acknowledged], ProbeConfirmed),
-    (
-        &[Acknowledged, ProbeConfirmed, Acknowledged],
-        ProbeConfirmed,
-    ),
-];
-
-const NOT_ESTABLISHED: [(&[DurabilityEvidence], DurabilityEvidence); 8] = [
-    (&[ProbeRefused], ProbeRefused),
-    (&[ProbeUnreachable], ProbeUnreachable),
-    (&[Acknowledged, ProbeRefused], ProbeRefused),
-    (&[ProbeConfirmed, ProbeUnreachable], ProbeUnreachable),
-    (&[ProbeRefused, Acknowledged], ProbeRefused),
-    (&[ProbeUnreachable, ProbeConfirmed], ProbeUnreachable),
-    (&[ProbeRefused, ProbeUnreachable], ProbeRefused),
-    (&[ProbeUnreachable, ProbeRefused], ProbeUnreachable),
-];
-
-/// Hold a job and commit once for each of `observed`, in order.
-async fn committed(observed: &[DurabilityEvidence]) -> (World, Claims, HeldJob) {
-    let w = world_observing(observed);
-    let (claims, job) = holding(&w).await;
-    for (i, how) in observed.iter().enumerate() {
-        let outcome = w.commit_observing(&job, *how, &format!("ann-{i}")).await;
-        match how {
-            Acknowledged | ProbeConfirmed => {
-                assert_eq!(outcome, Ok(()), "{how:?} establishes the commit");
-            }
-            ProbeRefused | ProbeUnreachable => assert_eq!(
-                outcome,
-                Err(unacknowledged(QUICK_COMMIT)),
-                "{how:?} does not"
-            ),
-        }
-    }
-    assert_eq!(w.requested("mark:commit").len(), observed.len());
-    (w, claims, job)
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_completion_says_the_weakest_of_what_the_jobs_commits_observed() {
-    for (observed, weakest) in ESTABLISHED.into_iter().chain(NOT_ESTABLISHED) {
-        let (w, _claims, job) = committed(observed).await;
-
-        finish(job).await;
-
-        assert_eq!(
-            settle(&w, "job:complete")["durability"],
-            json!(weakest),
-            "commits that observed {observed:?}"
-        );
-    }
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_failure_says_what_a_commit_that_was_not_established_observed() {
-    for (observed, weakest) in NOT_ESTABLISHED {
-        let (w, _claims, job) = committed(observed).await;
-
-        job.fail(
-            "the commit was not established",
-            JobFailure::default(),
-            None,
-        )
-        .await
-        .expect("sent");
-
-        assert_eq!(
-            settle(&w, "job:fail")["durability"],
-            json!(weakest),
-            "commits that observed {observed:?}"
-        );
-    }
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_failure_for_another_reason_says_nothing_of_commits_that_were_all_established() {
-    for (observed, _) in ESTABLISHED {
-        let (w, _claims, job) = committed(observed).await;
-
-        job.fail("the model timed out", JobFailure::default(), None)
-            .await
-            .expect("sent");
-
-        assert_eq!(
-            settle(&w, "job:fail").get("durability"),
-            None,
-            "commits that observed {observed:?}"
-        );
-    }
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_cancel_says_nothing_of_the_jobs_commits() {
-    let (w, _claims, job) = committed(&[ProbeRefused]).await;
-
-    job.cancel(None).await.expect("sent");
-
-    assert_eq!(
-        settle(&w, "job:cancel"),
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark" })
-    );
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_worker_that_stops_while_it_holds_a_job_whose_commit_was_not_established_says_so_as_it_fails_it()
- {
-    let (w, claims, _job) = committed(&[ProbeUnreachable]).await;
-
-    claims.stop().await;
-
-    assert_eq!(
-        settle(&w, "job:fail"),
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker stopped while it held the job", "durability": "probe-unreachable", "willRetry": true })
-    );
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_held_job_dropped_unsettled_says_what_a_commit_that_was_not_established_observed() {
-    let (w, _claims, job) = committed(&[Acknowledged, ProbeRefused]).await;
-
-    drop(job);
-    turn().await;
-
-    assert_eq!(
-        settle(&w, "job:fail"),
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker let go of the job without settling it", "durability": "probe-refused", "willRetry": true })
-    );
-}
-
-// The job states what its commits observed; its holder is given no way to
-// state it for it. A completion takes its result and its instrument, and
-// these are a failure's every member.
-#[tokio::test(start_paused = true)]
-async fn what_a_jobs_commits_observed_is_the_held_jobs_alone_to_say() {
-    let (w, _claims, job) = committed(&[ProbeConfirmed]).await;
-
-    job.fail(
-        "the model timed out",
-        JobFailure {
-            failure_class: None,
-            completed_units: None,
-            unit_cursors: None,
-        },
-        None,
-    )
-    .await
-    .expect("sent");
-
-    assert_eq!(settle(&w, "job:fail").get("durability"), None);
 }
 
 // ── Vitals and the stall rule ───────────────────────────────────────────
@@ -2448,22 +2188,20 @@ async fn what_a_job_sends_from_code_in_no_trace_is_sent_in_the_jobs_own() {
     }
 }
 
-/// Everything a held job sends: its lifecycle up to its completion, a
-/// commit, and the question a commit nobody acknowledged asks.
-const A_JOBS_SENDING: [&str; 6] = [
+/// Everything a held job sends up to its completion.
+const A_JOBS_SENDING: [&str; 5] = [
     "job:start",
     "job:report-progress",
     "job:checkpoint",
     "mark:commit",
-    "browse:annotation-requested",
     "job:complete",
 ];
 
 /// Hold a job, and send each of `A_JOBS_SENDING` for it from code in the
-/// context `code_in` gives for the job. Its commit is not acknowledged, and
-/// asks. The world, and the id of the job's trace.
+/// context `code_in` gives for the job. The world, and the id of the job's
+/// trace.
 async fn send_everything_from(code_in: impl FnOnce(&HeldJob) -> Context) -> (World, String) {
-    let w = world_observing(&[ProbeConfirmed]);
+    let w = world();
     let (_claims, job) = holding(&w).await;
     let own = trace_id(job.trace());
     let context = code_in(&job);
@@ -2480,10 +2218,10 @@ async fn send_everything_from(code_in: impl FnOnce(&HeldJob) -> Context) -> (Wor
         .with_context(context.clone())
         .await
         .expect("sent");
-    w.commit_observing(&job, ProbeConfirmed, "ann-1")
+    job.commit(&resource("res-1"), vec![annotation("ann-1")], None)
         .with_context(context.clone())
         .await
-        .expect("established by asking");
+        .expect("established");
     finish(job).with_context(context).await;
     turn().await;
     (w, own)

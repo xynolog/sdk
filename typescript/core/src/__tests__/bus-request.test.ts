@@ -434,11 +434,9 @@ describe('Bus.request', () => {
   it("re-throws emit's rejection without leaving the result subscription as an unhandled rejection", async () => {
     // Bus.request's `firstValueFrom(result$)` subscribes BEFORE awaiting
     // `bus.emit()`. If emit throws, control leaves Bus.request without
-    // ever awaiting the result promise. Its subscription stays open
-    // until the underlying stream completes (in production: during
-    // `xynolog.dispose()`), at which point an unguarded firstValueFrom
-    // throws EmptyError with no consumer — an uncaught rejection that
-    // surfaces after the caller has finished.
+    // ever awaiting the result promise, which it ends as the emit did: a
+    // rejection with no consumer, uncaught if unguarded, that surfaces
+    // after the caller has finished.
     //
     // Pin the behavior: emit rejects → Bus.request rethrows; the
     // resultSubject is then completed (mimicking bus disposal); no
@@ -469,6 +467,26 @@ describe('Bus.request', () => {
       expect(unhandled).toHaveLength(0);
     } finally {
       process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  it('leaves neither its deadline nor its reply subscriptions behind when the emit is refused', async () => {
+    vi.useFakeTimers();
+    try {
+      const bus = makeBus(RESULT, FAILURE);
+      bus.emit = vi.fn(async () => {
+        throw new Error('emit failed');
+      }) as BusPrimitive['emit'];
+
+      await expect(
+        new Bus(bus, DEFAULT_CLIENT_TIMING).request(EMIT, CANCEL),
+      ).rejects.toThrow('emit failed');
+
+      expect(vi.getTimerCount()).toBe(0);
+      expect(bus.resultSubject.observed).toBe(false);
+      expect(bus.failureSubject.observed).toBe(false);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

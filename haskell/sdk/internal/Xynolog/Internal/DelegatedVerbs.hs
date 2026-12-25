@@ -18,7 +18,7 @@ mark =
                 JobResultMarkJobDone done -> Just (Just (MarkJobResultMarkJobDone done))
                 JobResultYieldJobDone _ -> Nothing
                 JobResultJobDeclined decline -> Just (Just (MarkJobResultJobDeclined decline))
-            pure (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandInstrument = Nothing, markJobCompleteCommandAttempt = Nothing, markJobCompleteCommandDurability = Nothing, markJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), markJobCompleteCommandResult = result})
+            pure (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandInstrument = Nothing, markJobCompleteCommandAttempt = Nothing, markJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), markJobCompleteCommandResult = result})
     )
 
 yield :: Verb YieldJobCompleteCommand
@@ -36,5 +36,5 @@ yield =
                 JobResultMarkJobDone _ -> Nothing
                 JobResultYieldJobDone done -> Just (Just (YieldJobResultYieldJobDone done))
                 JobResultJobDeclined decline -> Just (Just (YieldJobResultJobDeclined decline))
-            pure (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandInstrument = Nothing, yieldJobCompleteCommandAnnotationId = Nothing, yieldJobCompleteCommandAttempt = Nothing, yieldJobCompleteCommandDurability = Nothing, yieldJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), yieldJobCompleteCommandResult = result})
+            pure (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandInstrument = Nothing, yieldJobCompleteCommandAnnotationId = Nothing, yieldJobCompleteCommandAttempt = Nothing, yieldJobCompleteCommandJobId = (jobMetadataId (jobCompleteMetadata job)), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (jobParamsResourceId (jobCompleteParams job)), yieldJobCompleteCommandResult = result})
     )

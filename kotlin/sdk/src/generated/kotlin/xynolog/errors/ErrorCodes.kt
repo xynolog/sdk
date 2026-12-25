@@ -114,7 +114,7 @@ public enum class BusRequestErrorCode(
     Rejected("bus.rejected"),
 
     /**
-     * The bus stopped before a reply came: its client was disposed, or its transport closed.
+     * The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when the job is settled or its worker stops before the record has answered.
      */
     @SerialName("bus.closed")
     Closed("bus.closed"),

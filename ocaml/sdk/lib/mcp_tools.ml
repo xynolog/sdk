@@ -2507,26 +2507,7 @@ let tools : tool list =
            counted in xynolog_inference_tokens_total, cannot be attributed to \
            a repeated document without it. Stated rather than inferred from \
            absence, because 'attempt 1' is a fact the emitter always \
-           knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/$defs/MarkJobResult\"},\"durability\":{\"$ref\":\"#/$defs/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"DurabilityEvidence\":{\"description\":\"How \
-           a job's annotations were established as durable \226\128\148 the \
-           OBSERVATION, never a conclusion drawn from it. 'acknowledged': the \
-           event log confirmed the batch (mark:commit-ok). 'probe-confirmed': \
-           the acknowledgement was lost and a later read found the batch's \
-           last annotation present \226\128\148 true, but a weaker claim than \
-           an ack, since it rests on the log appending a batch in order and \
-           stopping at the first failure. 'probe-refused': the acknowledgement \
-           was lost, and the service that answers the read refused it, under \
-           any code or none. This does NOT assert the annotations are absent, \
-           since a read that failed for its own reasons is refused too. \
-           'probe-unreachable': the acknowledgement was lost, and that service \
-           did not answer the read, so nothing was established either way: no \
-           reply came, or the reply was `peer-unavailable`, the gateway's word \
-           that no service is connected to answer. Every other code is the \
-           service's own answer, one added later included. ABSENT means the \
-           question never arose: a job that committed no annotations. Never \
-           defaulted: a manufactured value here is a claim nobody made, in a \
-           log nobody can \
-           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"Instrument\":{\"description\":\"One \
+           knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/$defs/MarkJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"Instrument\":{\"description\":\"One \
            thing an act was done with: a model, a text extractor, an \
            application, a pen. It is what the one who acted says, recorded as \
            theirs and not checked. Who acted is never said here: that is the \
@@ -3139,33 +3120,14 @@ let tools : tool list =
            knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"The \
            annotation the job's context was focused on, when it was focused on \
            one. Lets a client route the completion to that \
-           annotation.\"},\"result\":{\"$ref\":\"#/$defs/YieldJobResult\"},\"durability\":{\"$ref\":\"#/$defs/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"AnnotationId\":{\"description\":\"An \
+           annotation.\"},\"result\":{\"$ref\":\"#/$defs/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"],\"$defs\":{\"AnnotationId\":{\"description\":\"An \
            annotation's id: a name, never the annotation's URI. 1 to 128 of \
            the letters `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, \
            `_` and `-`. It is one segment of a URL and one name in a file \
            system, and it is held to that wherever it enters: a gateway \
            refuses a payload that carries anything else. How one is made is no \
            part of the \
-           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"DurabilityEvidence\":{\"description\":\"How \
-           a job's annotations were established as durable \226\128\148 the \
-           OBSERVATION, never a conclusion drawn from it. 'acknowledged': the \
-           event log confirmed the batch (mark:commit-ok). 'probe-confirmed': \
-           the acknowledgement was lost and a later read found the batch's \
-           last annotation present \226\128\148 true, but a weaker claim than \
-           an ack, since it rests on the log appending a batch in order and \
-           stopping at the first failure. 'probe-refused': the acknowledgement \
-           was lost, and the service that answers the read refused it, under \
-           any code or none. This does NOT assert the annotations are absent, \
-           since a read that failed for its own reasons is refused too. \
-           'probe-unreachable': the acknowledgement was lost, and that service \
-           did not answer the read, so nothing was established either way: no \
-           reply came, or the reply was `peer-unavailable`, the gateway's word \
-           that no service is connected to answer. Every other code is the \
-           service's own answer, one added later included. ABSENT means the \
-           question never arose: a job that committed no annotations. Never \
-           defaulted: a manufactured value here is a claim nobody made, in a \
-           log nobody can \
-           rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"Instrument\":{\"description\":\"One \
+           rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"Instrument\":{\"description\":\"One \
            thing an act was done with: a model, a text extractor, an \
            application, a pen. It is what the one who acted says, recorded as \
            theirs and not checked. Who acted is never said here: that is the \

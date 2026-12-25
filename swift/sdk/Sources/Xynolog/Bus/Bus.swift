@@ -58,12 +58,7 @@ public struct Bus: Sendable {
       operation.request.name, wirePayload(payload), over: transport,
       timeoutMs: timeoutMs ?? busRequestTimeoutMs, clock: clock, trace: activeTrace(),
       enqueued: enqueued)
-    do throws(Fault) {
-      return try held(
-        Result.self, answer.payload, on: operation.result.name, stamps: operation.result.stamps)
-    } catch {
-      throw TransportError(.error, notTheChannels(operation.result.name, error))
-    }
+    return try readAnswer(answer, to: operation)
   }
   /// Answers one request of `operation`, as a typed read of its request channel gave it
   /// (`frames(operation.request)`, or `heard(operation.request, carried)`), under its correlation
@@ -159,6 +154,20 @@ package func resultOf(
     }
   } catch is RequestDeadline {
     throw BusRequestError(.busTimeout, "Bus request timed out after \(timeoutMs)ms on \(result)")
+  }
+}
+
+/// The payload of `answer`, the frame that answered a request of `operation` on its result channel,
+/// as that channel's type. One with a fault is no result: the request fails as `error`, naming its
+/// first fault.
+func readAnswer<Request, Result, Failure>(
+  _ answer: ReceivedFrame, to operation: Operation<Request, Result, Failure>
+) throws(TransportError) -> Result {
+  do throws(Fault) {
+    return try held(
+      Result.self, answer.payload, on: operation.result.name, stamps: operation.result.stamps)
+  } catch {
+    throw TransportError(.error, notTheChannels(operation.result.name, error))
   }
 }
 

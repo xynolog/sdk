@@ -42,7 +42,6 @@ public data class JobFailCommand(
     public val failureClass: FailureClass? = null,
     /** Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one. */
     public val willRetry: Boolean? = null,
-    public val durability: DurabilityEvidence? = null,
 ) {
     /** How Java makes a `JobFailCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -59,7 +58,6 @@ public data class JobFailCommand(
         private var unitCursors: kotlin.collections.Map<String, UnitCursor>? = null
         private var failureClass: FailureClass? = null
         private var willRetry: Boolean? = null
-        private var durability: DurabilityEvidence? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
@@ -74,9 +72,8 @@ public data class JobFailCommand(
         public fun unitCursors(unitCursors: kotlin.collections.Map<String, UnitCursor>?): Builder = apply { this.unitCursors = unitCursors }
         public fun failureClass(failureClass: FailureClass?): Builder = apply { this.failureClass = failureClass }
         public fun willRetry(willRetry: Boolean?): Builder = apply { this.willRetry = willRetry }
-        public fun durability(durability: DurabilityEvidence?): Builder = apply { this.durability = durability }
 
-        public fun build(): JobFailCommand = JobFailCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, error = error, completedUnits = completedUnits, unitCursors = unitCursors, failureClass = failureClass, willRetry = willRetry, durability = durability)
+        public fun build(): JobFailCommand = JobFailCommand(userId = userId, instrument = instrument, resourceId = resourceId, jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, error = error, completedUnits = completedUnits, unitCursors = unitCursors, failureClass = failureClass, willRetry = willRetry)
     }
 
     public companion object {

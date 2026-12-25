@@ -172,12 +172,21 @@ the coming release's, and gathers its changes as they land.
   a job whose worker went silent is given as the `job:fail` it stands for: a
   `JobEventFailed` when the queue will try the job again, and `job.failed` with
   its `failure_class` when it will not.
-- A commit nobody acknowledged is `probe-refused` when the question whether its
-  last annotation is recorded is answered with any failure but
-  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
-  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
-  `probe-unreachable`, as `peer-unavailable` still is: it says that no service
-  is connected to answer.
+- **Breaking:** a held job sends a batch again when the record does not answer
+  for it (protocol#302). `job.commit` does so for up to twice
+  `mark_commit_timeout_ms`, two minutes unless a worker states another, where
+  it asked the record whether the batch's last annotation was there. An answer
+  that cannot be read is no longer a yes: after a `mark:commit-ok` that is not
+  its channel's the batch is sent again, once. `complete`, `fail`, `cancel` and
+  the claims' `aclose` end a commit that waits for the record, which fails as
+  `bus.closed`, where it went on waiting. The batch is taken when `job.commit`
+  is called, not when it is first awaited. `ClaimOptions` states how long a
+  commit waits to send its batch again after any failure but a timeout, which is
+  followed at once, as `mark_commit_again_ms`.
+  `xynolog.types.DurabilityEvidence` is gone, and the `durability` of a
+  completion and of a failure with it. `JOB_COMMIT_CHANNELS` names the replies
+  of `mark:commit` alone: a worker that asks for an annotation names
+  `browse:annotation-requested`'s itself.
 - An upload with a text UTF-8 cannot write, such as half of a surrogate pair,
   fails with a `TransportError` coded `error`, which the transport reports as
   it does any other. It failed with a `UnicodeEncodeError`, and unreported.

@@ -4166,28 +4166,31 @@ public struct ClaimOptions: Codable, Sendable, Hashable {
   public var heldJobStallMs: Int?
   public var heldJobStallCheckMs: Int?
   public var markCommitTimeoutMs: Int?
+  public var markCommitAgainMs: Int?
   public init(
     accepts: [JobFilter], jobClaimTimeoutMs: Int? = nil, heldJobStallMs: Int? = nil,
-    heldJobStallCheckMs: Int? = nil, markCommitTimeoutMs: Int? = nil
+    heldJobStallCheckMs: Int? = nil, markCommitTimeoutMs: Int? = nil, markCommitAgainMs: Int? = nil
   ) {
     self.accepts = accepts
     self.jobClaimTimeoutMs = jobClaimTimeoutMs
     self.heldJobStallMs = heldJobStallMs
     self.heldJobStallCheckMs = heldJobStallCheckMs
     self.markCommitTimeoutMs = markCommitTimeoutMs
+    self.markCommitAgainMs = markCommitAgainMs
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
         "accepts", "jobClaimTimeoutMs", "heldJobStallMs", "heldJobStallCheckMs",
-        "markCommitTimeoutMs",
+        "markCommitTimeoutMs", "markCommitAgainMs",
       ], in: "ClaimOptions")
     self.accepts = try c.value("accepts")
     self.jobClaimTimeoutMs = try c.ifPresent("jobClaimTimeoutMs")
     self.heldJobStallMs = try c.ifPresent("heldJobStallMs")
     self.heldJobStallCheckMs = try c.ifPresent("heldJobStallCheckMs")
     self.markCommitTimeoutMs = try c.ifPresent("markCommitTimeoutMs")
+    self.markCommitAgainMs = try c.ifPresent("markCommitAgainMs")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -4196,6 +4199,7 @@ public struct ClaimOptions: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.heldJobStallMs, as: "heldJobStallMs")
     try c.encodeIfPresent(self.heldJobStallCheckMs, as: "heldJobStallCheckMs")
     try c.encodeIfPresent(self.markCommitTimeoutMs, as: "markCommitTimeoutMs")
+    try c.encodeIfPresent(self.markCommitAgainMs, as: "markCommitAgainMs")
   }
 }
 
@@ -9097,17 +9101,6 @@ public struct DispatcherMessagesRefusalsItem: Codable, Sendable, Hashable {
   }
 }
 
-public enum DurabilityEvidence: String, Codable, Sendable, CaseIterable {
-  case acknowledged = "acknowledged"
-  case probeConfirmed = "probe-confirmed"
-  case probeRefused = "probe-refused"
-  case probeUnreachable = "probe-unreachable"
-}
-
-extension DurabilityEvidence: Held {
-  public static var heldShape: Shape { Shape(ref: "DurabilityEvidence") }
-}
-
 public indirect enum EmbeddingConfig: Codable, Sendable, Hashable {
   case ollamaEmbeddingConfig(OllamaEmbeddingConfig)
   case voyageEmbeddingConfig(VoyageEmbeddingConfig)
@@ -13951,28 +13944,12 @@ public indirect enum JobCompleteCommand: Codable, Sendable, Hashable {
     [
       UnionSignature(
         kind: .object, required: ["resourceId", "jobId", "jobType"], allowed: nil,
-        fixed: [
-          .init(property: "jobType", values: [.text("mark")]),
-          .init(
-            property: "durability",
-            values: [
-              .text("acknowledged"), .text("probe-confirmed"), .text("probe-refused"),
-              .text("probe-unreachable"),
-            ]),
-        ], values: nil)
+        fixed: [.init(property: "jobType", values: [.text("mark")])], values: nil)
     ],
     [
       UnionSignature(
         kind: .object, required: ["resourceId", "jobId", "jobType"], allowed: nil,
-        fixed: [
-          .init(property: "jobType", values: [.text("yield")]),
-          .init(
-            property: "durability",
-            values: [
-              .text("acknowledged"), .text("probe-confirmed"), .text("probe-refused"),
-              .text("probe-unreachable"),
-            ]),
-        ], values: nil)
+        fixed: [.init(property: "jobType", values: [.text("yield")])], values: nil)
     ],
   ]
   public init(from decoder: any Decoder) throws {
@@ -14015,12 +13992,10 @@ public struct JobCompletedPayload: Codable, Sendable, Hashable {
   public var resultResourceId: ResourceId?
   public var annotationUri: String?
   public var result: [String: JSONValue]?
-  public var durability: DurabilityEvidence?
   public init(
     jobId: JobId, jobType: JobType, attempt: Int? = nil, annotationId: AnnotationId? = nil,
     totalSteps: Int? = nil, foundCount: Int? = nil, resultResourceId: ResourceId? = nil,
-    annotationUri: String? = nil, result: [String: JSONValue]? = nil,
-    durability: DurabilityEvidence? = nil
+    annotationUri: String? = nil, result: [String: JSONValue]? = nil
   ) {
     self.jobId = jobId
     self.jobType = jobType
@@ -14031,7 +14006,6 @@ public struct JobCompletedPayload: Codable, Sendable, Hashable {
     self.resultResourceId = resultResourceId
     self.annotationUri = annotationUri
     self.result = result
-    self.durability = durability
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -14044,7 +14018,6 @@ public struct JobCompletedPayload: Codable, Sendable, Hashable {
     self.resultResourceId = try c.ifPresent("resultResourceId")
     self.annotationUri = try c.ifPresent("annotationUri")
     self.result = try c.ifPresent("result")
-    self.durability = try c.ifPresent("durability")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -14057,7 +14030,6 @@ public struct JobCompletedPayload: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.resultResourceId, as: "resultResourceId")
     try c.encodeIfPresent(self.annotationUri, as: "annotationUri")
     try c.encodeIfPresent(self.result, as: "result")
-    try c.encodeIfPresent(self.durability, as: "durability")
   }
 }
 
@@ -14406,12 +14378,11 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
   public var unitCursors: [String: UnitCursor]?
   public var failureClass: FailureClass?
   public var willRetry: Bool?
-  public var durability: DurabilityEvidence?
   public init(
     _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
     jobType: JobType, attempt: Int? = nil, annotationId: AnnotationId? = nil, error: String,
     completedUnits: [String]? = nil, unitCursors: [String: UnitCursor]? = nil,
-    failureClass: FailureClass? = nil, willRetry: Bool? = nil, durability: DurabilityEvidence? = nil
+    failureClass: FailureClass? = nil, willRetry: Bool? = nil
   ) {
     self._userId = _userId
     self.instrument = instrument
@@ -14425,7 +14396,6 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
     self.unitCursors = unitCursors
     self.failureClass = failureClass
     self.willRetry = willRetry
-    self.durability = durability
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -14441,7 +14411,6 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
     self.unitCursors = try c.ifPresent("unitCursors")
     self.failureClass = try c.ifPresent("failureClass")
     self.willRetry = try c.ifPresent("willRetry")
-    self.durability = try c.ifPresent("durability")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -14457,7 +14426,6 @@ public struct JobFailCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.unitCursors, as: "unitCursors")
     try c.encodeIfPresent(self.failureClass, as: "failureClass")
     try c.encodeIfPresent(self.willRetry, as: "willRetry")
-    try c.encodeIfPresent(self.durability, as: "durability")
   }
 }
 
@@ -14522,11 +14490,9 @@ public struct JobFailedPayload: Codable, Sendable, Hashable {
   public var error: String
   public var failureClass: FailureClass?
   public var willRetry: Bool?
-  public var durability: DurabilityEvidence?
   public init(
     jobId: JobId, jobType: JobType, attempt: Int? = nil, annotationId: AnnotationId? = nil,
-    error: String, failureClass: FailureClass? = nil, willRetry: Bool? = nil,
-    durability: DurabilityEvidence? = nil
+    error: String, failureClass: FailureClass? = nil, willRetry: Bool? = nil
   ) {
     self.jobId = jobId
     self.jobType = jobType
@@ -14535,7 +14501,6 @@ public struct JobFailedPayload: Codable, Sendable, Hashable {
     self.error = error
     self.failureClass = failureClass
     self.willRetry = willRetry
-    self.durability = durability
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -14546,7 +14511,6 @@ public struct JobFailedPayload: Codable, Sendable, Hashable {
     self.error = try c.value("error")
     self.failureClass = try c.ifPresent("failureClass")
     self.willRetry = try c.ifPresent("willRetry")
-    self.durability = try c.ifPresent("durability")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -14557,7 +14521,6 @@ public struct JobFailedPayload: Codable, Sendable, Hashable {
     try c.encode(self.error, as: "error")
     try c.encodeIfPresent(self.failureClass, as: "failureClass")
     try c.encodeIfPresent(self.willRetry, as: "willRetry")
-    try c.encodeIfPresent(self.durability, as: "durability")
   }
 }
 
@@ -18137,10 +18100,9 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
   public let jobType: MarkJobCompleteCommandJobType
   public var attempt: Int?
   public var result: MarkJobResult?
-  public var durability: DurabilityEvidence?
   public init(
     _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
-    attempt: Int? = nil, result: MarkJobResult? = nil, durability: DurabilityEvidence? = nil
+    attempt: Int? = nil, result: MarkJobResult? = nil
   ) {
     self._userId = _userId
     self.instrument = instrument
@@ -18149,7 +18111,6 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
     self.jobType = .mark
     self.attempt = attempt
     self.result = result
-    self.durability = durability
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -18160,7 +18121,6 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
     self.jobType = try c.value("jobType")
     self.attempt = try c.ifPresent("attempt")
     self.result = try c.ifPresent("result")
-    self.durability = try c.ifPresent("durability")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -18171,7 +18131,6 @@ public struct MarkJobCompleteCommand: Codable, Sendable, Hashable {
     try c.encode(self.jobType, as: "jobType")
     try c.encodeIfPresent(self.attempt, as: "attempt")
     try c.encodeIfPresent(self.result, as: "result")
-    try c.encodeIfPresent(self.durability, as: "durability")
   }
 }
 
@@ -29831,11 +29790,9 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
   public var attempt: Int?
   public var annotationId: AnnotationId?
   public var result: YieldJobResult?
-  public var durability: DurabilityEvidence?
   public init(
     _userId: UserId? = nil, instrument: [Instrument]? = nil, resourceId: ResourceId, jobId: JobId,
-    attempt: Int? = nil, annotationId: AnnotationId? = nil, result: YieldJobResult? = nil,
-    durability: DurabilityEvidence? = nil
+    attempt: Int? = nil, annotationId: AnnotationId? = nil, result: YieldJobResult? = nil
   ) {
     self._userId = _userId
     self.instrument = instrument
@@ -29845,7 +29802,6 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
     self.attempt = attempt
     self.annotationId = annotationId
     self.result = result
-    self.durability = durability
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
@@ -29857,7 +29813,6 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
     self.attempt = try c.ifPresent("attempt")
     self.annotationId = try c.ifPresent("annotationId")
     self.result = try c.ifPresent("result")
-    self.durability = try c.ifPresent("durability")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -29869,7 +29824,6 @@ public struct YieldJobCompleteCommand: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.attempt, as: "attempt")
     try c.encodeIfPresent(self.annotationId, as: "annotationId")
     try c.encodeIfPresent(self.result, as: "result")
-    try c.encodeIfPresent(self.durability, as: "durability")
   }
 }
 
@@ -30178,6 +30132,7 @@ public enum Timings {
   public static let heldJobStallMs: Int = 900000
   public static let heldJobStallCheckMs: Int = 60000
   public static let markCommitTimeoutMs: Int = 60000
+  public static let markCommitAgainMs: Int = 5000
   public static let generatedTextAsksCount: Int = 8
   public static let pdfCompileTimeoutMs: Int = 30000
   public static let inferenceTimeoutMs: Int = 600000
@@ -30268,6 +30223,7 @@ extension ClaimOptions {
     "heldJobStallMs": \ClaimOptions.heldJobStallMs,
     "heldJobStallCheckMs": \ClaimOptions.heldJobStallCheckMs,
     "markCommitTimeoutMs": \ClaimOptions.markCommitTimeoutMs,
+    "markCommitAgainMs": \ClaimOptions.markCommitAgainMs,
   ]
 }
 public enum TransportSpan: String, Codable, Sendable, CaseIterable {
@@ -33419,10 +33375,11 @@ internal let requiredSchemas: [String: Shape] = {
       "heldJobStallCheckMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "heldJobStallMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "jobClaimTimeoutMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "markCommitAgainMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "markCommitTimeoutMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ],
     closed: [
-      "accepts", "heldJobStallCheckMs", "heldJobStallMs", "jobClaimTimeoutMs",
+      "accepts", "heldJobStallCheckMs", "heldJobStallMs", "jobClaimTimeoutMs", "markCommitAgainMs",
       "markCommitTimeoutMs",
     ])
   shapes["ClaimRefusal"] = Shape(
@@ -35032,12 +34989,6 @@ internal let requiredSchemas: [String: Shape] = {
       "queue": Shape(kinds: [.string], enumeration: [.string("jetstream")]),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ], closed: ["queue", "status"])
-  shapes["DurabilityEvidence"] = Shape(
-    kinds: [.string],
-    enumeration: [
-      .string("acknowledged"), .string("probe-confirmed"), .string("probe-refused"),
-      .string("probe-unreachable"),
-    ])
   shapes["EmbeddingConfig"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "OllamaEmbeddingConfig"), Shape(ref: "VoyageEmbeddingConfig")],
@@ -36470,7 +36421,6 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "annotationUri": Shape(kinds: [.string]),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "durability": Shape(ref: "DurabilityEvidence"),
       "foundCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "result": Shape(kinds: [.object]), "resultResourceId": Shape(ref: "ResourceId"),
@@ -36572,8 +36522,7 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "durability": Shape(ref: "DurabilityEvidence"), "error": Shape(kinds: [.string]),
-      "failureClass": Shape(ref: "FailureClass"),
+      "error": Shape(kinds: [.string]), "failureClass": Shape(ref: "FailureClass"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "resourceId": Shape(ref: "ResourceId"),
@@ -36594,9 +36543,9 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "durability": Shape(ref: "DurabilityEvidence"), "error": Shape(kinds: [.string]),
-      "failureClass": Shape(ref: "FailureClass"), "jobId": Shape(ref: "JobId"),
-      "jobType": Shape(ref: "JobType"), "willRetry": Shape(kinds: [.boolean]),
+      "error": Shape(kinds: [.string]), "failureClass": Shape(ref: "FailureClass"),
+      "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
+      "willRetry": Shape(kinds: [.boolean]),
     ])
   shapes["JobFailure"] = Shape(
     kinds: [.object],
@@ -37575,7 +37524,6 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "durability": Shape(ref: "DurabilityEvidence"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("mark")]),
@@ -40904,7 +40852,6 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
       "attempt": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
-      "durability": Shape(ref: "DurabilityEvidence"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),

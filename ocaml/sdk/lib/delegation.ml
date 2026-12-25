@@ -130,7 +130,6 @@ let learned (job : Records.Job_complete.t) =
               job_type = Mark;
               attempt = None;
               result;
-              durability = None;
             })
   | Yield ->
       held (function
@@ -149,7 +148,6 @@ let learned (job : Records.Job_complete.t) =
               attempt = None;
               annotation_id = None;
               result;
-              durability = None;
             })
 
 let start_open t ~command ?stall_ms ~completion ~on_report ~on_failure ~on_close

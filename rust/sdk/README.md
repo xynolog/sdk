@@ -373,11 +373,13 @@ builders to the same answers.
   description's context is focused on.
 - **A held job commits for itself.**
   `job.commit(&resource_id, annotations, instrument)` sends the batch as
-  `mark:commit`, citing the job, and returns once the record has it. When no
-  acknowledgement arrives it asks whether the batch's last annotation is on
-  the resource, and a commit that is not established returns the failure of
-  its unanswered request. A batch of no annotations sends nothing. A worker
-  that commits names `JOB_COMMIT_CHANNELS` in its stream as well.
+  `mark:commit`, citing the job, and returns once the record says it has it. When no answer
+  comes, it sends the same batch again, for up to two minutes: an annotation is
+  recorded once, by its `id`. A commit that fails after that returns the
+  failure of its last sending, and the record may hold the batch all the same.
+  One still waiting when the worker stops fails as `bus.closed`. A batch of no
+  annotations sends nothing. A worker that commits names `JOB_COMMIT_CHANNELS`
+  in its stream as well.
 - **Each act says what it was done with.** `start`, `commit`, `complete` and
   `fail` take an `instrument`, `None` for none. A worker states it on `start`,
   on each `commit`, on the upload of what a `yield` job made, and on
@@ -387,9 +389,7 @@ builders to the same answers.
   account it signed in with.
 - **A held job settles once.** `complete`, `fail` and `cancel` each take the
   job by value, say the outcome and let it go, so settling twice does not
-  compile. `complete` says how the job's commits were established, and
-  `fail` says what a commit that was not established observed: the job
-  remembers both, and the worker states neither.
+  compile.
 - **A job is never left.** One dropped unsettled is failed, and
   `claims.stop().await` fails the job the worker still holds. The queue then
   runs it again at once, where a job whose worker was killed waits for the

@@ -43,21 +43,23 @@ import Control.Monad (forM_, forever, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
 import Data.Aeson.KeyMap qualified as KM
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time (defaultTimeLocale, formatTime, getCurrentTime)
 import OpenTelemetry.Context qualified as Context
 import OpenTelemetry.Context.ThreadLocal (attachContext, detachContext)
+import OpenTelemetry.Context.ThreadLocal.Propagation (propagateContext)
 import Streaming (Of, Stream)
 import Streaming.Prelude qualified as Stream
 import Xynolog.Channels hiding (JobCheckpoint, JobComplete)
 import Xynolog.Channels qualified as Ch
 import Xynolog.Claims (jobClaimChannels, willRetryAfter)
 import Xynolog.ErrorCodes
-import Xynolog.Errors (BusRequestError (..))
+import Xynolog.Errors (BusRequestError (..), requestFailureOf)
 import Xynolog.Internal.Broadcast qualified as Broadcast
 import Xynolog.Internal.Bus qualified as Bus
+import Xynolog.Internal.Delegation (asksAgainAfter)
 import Xynolog.Internal.Generated.FaultSaid (said)
 import Xynolog.Internal.Generated.HeldJob
 import Xynolog.Internal.Generated.JobParamsSchema (jobTypeParamsSchema)
@@ -96,7 +98,6 @@ data HeldJob result = HeldJob
     heldTrace :: TraceCarrier,
     heldState :: TVar JobPhase,
     heldCancelled :: TVar Bool,
-    heldDurability :: TVar (Maybe DurabilityEvidence),
     heldGate :: MVar ()
   }
 
@@ -119,6 +120,7 @@ data Claims = Claims
     stallAfterMs :: Integer,
     stallCheckEveryMs :: Integer,
     commitWaitMs :: Integer,
+    commitAgainMs :: Integer,
     transport :: Transport.Transport,
     wire :: Bus.Bus,
     runtime :: TVar ClaimsRuntime,
@@ -135,16 +137,17 @@ data Claims = Claims
 -- | Claims on the transport, waiting by the bus clock, each wait the claim
 -- options leave out the table's.
 newClaims :: Transport.Transport -> Bus.BusOptions -> Settings.ClientTiming -> ClaimOptions -> IO Claims
-newClaims carrier busClock timing (ClaimOptions {claimOptionsAccepts = filters, claimOptionsHeldJobStallCheckMs = stallCheckMs, claimOptionsHeldJobStallMs = stallMs, claimOptionsJobClaimTimeoutMs = claimTimeoutMs, claimOptionsMarkCommitTimeoutMs = commitTimeoutMs}) = do
+newClaims carrier busClock timing (ClaimOptions {claimOptionsAccepts = filters, claimOptionsHeldJobStallCheckMs = stallCheckMs, claimOptionsHeldJobStallMs = stallMs, claimOptionsJobClaimTimeoutMs = claimTimeoutMs, claimOptionsMarkCommitTimeoutMs = commitTimeoutMs, claimOptionsMarkCommitAgainMs = againMs}) = do
   let claimWait = fromMaybe Timing.jobClaimTimeoutMs claimTimeoutMs
       stallAfter = fromMaybe Timing.heldJobStallMs stallMs
       stallCheck = fromMaybe Timing.heldJobStallCheckMs stallCheckMs
       commitWait = fromMaybe Timing.markCommitTimeoutMs commitTimeoutMs
+      commitAgain = fromMaybe Timing.markCommitAgainMs againMs
   when
-    (null filters || stallCheck <= 0 || any (< 0) [claimWait, stallAfter, commitWait])
+    (null filters || stallCheck <= 0 || any (< 0) [claimWait, stallAfter, commitWait, commitAgain])
     (throwIO InvalidClaimOptions)
   cell <- newTVarIO (ClaimsRuntime Unread Nothing Nothing Nothing Nothing Nothing Nothing 0 False)
-  Claims filters busClock claimWait stallAfter stallCheck commitWait carrier (Bus.newBus busClock timing carrier) cell
+  Claims filters busClock claimWait stallAfter stallCheck commitWait commitAgain carrier (Bus.newBus busClock timing carrier) cell
     <$> newEmptyTMVarIO
     <*> newTQueueIO
     <*> atomically Broadcast.newKeptEvents
@@ -390,7 +393,7 @@ claimLoop claims = forever $ mask $ \restore -> do
               $ Bus.emit
                 (wire claims)
                 JobFail
-                (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandInstrument = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandDurability = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = kind, jobFailCommandResourceId = jobParamsResourceId sent, jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
+                (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandInstrument = Nothing, jobFailCommandAnnotationId = Nothing, jobFailCommandAttempt = Just (attemptOf metadata), jobFailCommandCompletedUnits = Nothing, jobFailCommandError = message, jobFailCommandFailureClass = failure, jobFailCommandJobId = jobMetadataId metadata, jobFailCommandJobType = kind, jobFailCommandResourceId = jobParamsResourceId sent, jobFailCommandUnitCursors = Nothing, jobFailCommandWillRetry = Just (willRetryAfter metadata failure)})
                 NoScope
                 Nothing
             atomically (wakeIdle claims)
@@ -416,9 +419,8 @@ hold claims restore carrier running some described = do
           }
   state <- newTVarIO Claimed
   cancellationCell <- newTVarIO False
-  durability <- newTVarIO Nothing
   gate <- newMVar ()
-  let job = some (HeldJob claims record metadata described carrier state cancellationCell durability gate)
+  let job = some (HeldJob claims record metadata described carrier state cancellationCell gate)
   now <- restore (stamp claims)
   kept <- atomically $ do
     current <- readTVar (runtime claims)
@@ -544,47 +546,63 @@ checkpoint job value = withMVar (heldGate job) $ \() -> do
     Ch.JobCheckpoint
     (JobCheckpointCommand {jobCheckpointCommandUserId = Nothing, jobCheckpointCommandCompletedUnits = (jobCheckpointCompletedUnits value), jobCheckpointCommandJobId = (jobId job), jobCheckpointCommandUnitCursors = jobCheckpointUnitCursors value})
 
-weakness :: DurabilityEvidence -> Int
-weakness DurabilityEvidenceAcknowledged = 0
-weakness DurabilityEvidenceProbeConfirmed = 1
-weakness DurabilityEvidenceProbeRefused = 2
-weakness DurabilityEvidenceProbeUnreachable = 2
-
-observeDurability :: HeldJob result -> DurabilityEvidence -> IO ()
-observeDurability job observed = atomically $ modifyTVar' (heldDurability job) $ \prior ->
-  case prior of Just value | weakness value >= weakness observed -> prior; _ -> Just observed
-
+-- | Commits annotations on a resource for the job, and returns once the record
+-- says it holds them (WORKER-CONTRACT A4, A5). A batch the record has not
+-- answered for is sent again, for up to twice 'claimOptionsMarkCommitTimeoutMs'
+-- from the call: an annotation is recorded once, by its id. The record's
+-- refusal fails the commit at once, with its reason. A failed commit throws
+-- its last sending's failure, and the record may hold the batch all the same.
+-- A batch of no annotations sends nothing.
+--
+-- A commit that waits for the record while the job is settled, or its worker
+-- stops, fails then as 'BusRequestClosed' (WORKER-CONTRACT L10). One whose
+-- thread is cancelled is abandoned. Neither sends anything more.
 commit :: HeldJob result -> ResourceId -> [Annotation] -> Maybe [Instrument] -> IO ()
-commit job resource annotations instrument = withMVar (heldGate job) $ \() -> do
+commit job resource annotations instrument = do
   atomically (unsettled job)
-  case reverse annotations of
-    [] -> pure ()
-    lastAnnotation : _ -> do
-      let claims = heldClaims job
-          timeoutMs = commitWaitMs claims
-          send = withinTrace (trace job) $ Bus.request (wire claims) MarkCommitOperation (MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandInstrument = instrument, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}) (Just timeoutMs)
-      result <- try send
-      case result of
-        Right _ -> observeDurability job DurabilityEvidenceAcknowledged
-        Left (problem :: BusRequestError) | busRequestErrorCode problem == BusRequestTimeout -> do
-          probe <-
-            trySync
-              ( withinTrace (trace job) $
-                  Bus.request
-                    (wire claims)
-                    BrowseAnnotationRequestedOperation
-                    (BrowseAnnotationRequest {browseAnnotationRequestAnnotationId = (Types.annotationId lastAnnotation), browseAnnotationRequestResourceId = resource})
-                    (Just timeoutMs)
-              )
-          let evidence = case probe of
-                Right _ -> DurabilityEvidenceProbeConfirmed
-                -- A failure reply is an answer, and not the annotation. Only peer-unavailable is no answer: it is the
-                -- gateway's word that no service is connected to give one.
-                Left failure | Just refusedProbe <- fromException failure, isJust (busRequestFailure refusedProbe), busRequestErrorCode refusedProbe /= BusRequestPeerUnavailable -> DurabilityEvidenceProbeRefused
-                Left _ -> DurabilityEvidenceProbeUnreachable
-          observeDurability job evidence
-          unless (evidence == DurabilityEvidenceProbeConfirmed) (throwIO problem)
-        Left problem -> throwIO problem
+  unless (null annotations) $ do
+    establishing <- propagateContext (withinTrace (trace job) (establish job batch))
+    outcome <- Async.race (atomically (settled job >>= check)) establishing
+    case outcome of
+      Left () -> throwIO (BusRequestError BusRequestClosed ("job " <> jobIdValue (jobId job) <> " was settled while " <> channelName MarkCommit <> " waited for the record") Nothing)
+      Right () -> pure ()
+  where
+    batch = MarkCommitCommand {markCommitCommandRoles = Nothing, markCommitCommandUserId = Nothing, markCommitCommandInstrument = instrument, markCommitCommandAnnotations = annotations, markCommitCommandJobId = (Just (jobId job)), markCommitCommandResourceId = resource}
+
+-- | Sends a batch until the record answers for it, or the commit's time is
+-- spent (WORKER-CONTRACT A5).
+establish :: HeldJob result -> MarkCommitCommand -> IO ()
+establish job batch = do
+  called <- Bus.requestNow busClock
+  sending called (called + 2 * each) False False
+  where
+    claims = heldClaims job
+    busClock = clock claims
+    each = commitWaitMs claims * 1000000
+    sending began ends timedOut unread = do
+      -- A settled job sends nothing more: the settle is ending this commit.
+      atomically (settled job >>= check . not)
+      let within = min each (ends - began)
+      outcome <- trySync (Bus.request (wire claims) MarkCommitOperation batch (Just ((within + 999999) `div` 1000000)))
+      case outcome of
+        Right _ -> pure ()
+        Left failed
+          | code == Just (RequestFailureCodeBusRequest BusRequestTimeout) ->
+              if timedOut || within < each then throwIO failed else again 0 True unread
+          | asksAgainAfter failed -> again (commitAgainMs claims) timedOut unread
+          | code == Just (RequestFailureCodeTransport TransportError) && not unread -> again (commitAgainMs claims) timedOut True
+          | otherwise -> throwIO failed
+          where
+            code = requestFailureOf failed
+            again pauseMs nowTimedOut nowUnread = do
+              due <- (+ pauseMs * 1000000) <$> Bus.requestNow busClock
+              beginningAt due
+              Bus.requestWaitUntil busClock due
+              -- The wait can end late.
+              begins <- Bus.requestNow busClock
+              beginningAt begins
+              sending begins ends nowTimedOut nowUnread
+            beginningAt moment = when (moment >= ends) (throwIO failed)
 
 release :: HeldJob result -> Bool -> IO ()
 release job completed = do
@@ -611,27 +629,24 @@ settle job completed action = withMVar (heldGate job) $ \() -> mask $ \restore -
 
 complete :: HeldJob result -> result -> Maybe [Instrument] -> IO ()
 complete job result instrument = settle job True $ do
-  durability <- readTVarIO (heldDurability job)
   let payload = case heldDescription job of
         MarkDescription _ ->
           JobCompleteCommandMarkJobCompleteCommand
-            (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandInstrument = instrument, markJobCompleteCommandAttempt = (Just (attempt job)), markJobCompleteCommandDurability = durability, markJobCompleteCommandJobId = (jobId job), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (resourceId job), markJobCompleteCommandResult = (Just result)})
+            (MarkJobCompleteCommand {markJobCompleteCommandUserId = Nothing, markJobCompleteCommandInstrument = instrument, markJobCompleteCommandAttempt = (Just (attempt job)), markJobCompleteCommandJobId = (jobId job), markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark, markJobCompleteCommandResourceId = (resourceId job), markJobCompleteCommandResult = (Just result)})
         YieldDescription _ ->
           JobCompleteCommandYieldJobCompleteCommand
-            (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandInstrument = instrument, yieldJobCompleteCommandAnnotationId = (annotationId job), yieldJobCompleteCommandAttempt = (Just (attempt job)), yieldJobCompleteCommandDurability = durability, yieldJobCompleteCommandJobId = (jobId job), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (resourceId job), yieldJobCompleteCommandResult = (Just result)})
+            (YieldJobCompleteCommand {yieldJobCompleteCommandUserId = Nothing, yieldJobCompleteCommandInstrument = instrument, yieldJobCompleteCommandAnnotationId = (annotationId job), yieldJobCompleteCommandAttempt = (Just (attempt job)), yieldJobCompleteCommandJobId = (jobId job), yieldJobCompleteCommandJobType = YieldJobCompleteCommandJobTypeYield, yieldJobCompleteCommandResourceId = (resourceId job), yieldJobCompleteCommandResult = (Just result)})
   emit job Ch.JobComplete payload
 
 fail :: HeldJob result -> Text -> Maybe JobFailure -> Maybe [Instrument] -> IO ()
 fail job message failure instrument = settle job False $ do
-  observed <- readTVarIO (heldDurability job)
-  let durability = observed >>= \value -> if weakness value > weakness DurabilityEvidenceProbeConfirmed then Just value else Nothing
-      classification = failure >>= jobFailureFailureClass
+  let classification = failure >>= jobFailureFailureClass
       units = failure >>= jobFailureCompletedUnits
       cursors = failure >>= jobFailureUnitCursors
   emit
     job
     JobFail
-    (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandInstrument = instrument, jobFailCommandAnnotationId = (annotationId job), jobFailCommandAttempt = (Just (attempt job)), jobFailCommandCompletedUnits = units, jobFailCommandDurability = durability, jobFailCommandError = message, jobFailCommandFailureClass = classification, jobFailCommandJobId = (jobId job), jobFailCommandJobType = (jobType job), jobFailCommandResourceId = (resourceId job), jobFailCommandUnitCursors = cursors, jobFailCommandWillRetry = (Just (willRetryAfter (heldBudget job) classification))})
+    (JobFailCommand {jobFailCommandUserId = Nothing, jobFailCommandInstrument = instrument, jobFailCommandAnnotationId = (annotationId job), jobFailCommandAttempt = (Just (attempt job)), jobFailCommandCompletedUnits = units, jobFailCommandError = message, jobFailCommandFailureClass = classification, jobFailCommandJobId = (jobId job), jobFailCommandJobType = (jobType job), jobFailCommandResourceId = (resourceId job), jobFailCommandUnitCursors = cursors, jobFailCommandWillRetry = (Just (willRetryAfter (heldBudget job) classification))})
 
 cancel :: HeldJob result -> Maybe JobReached -> IO ()
 cancel job reached =

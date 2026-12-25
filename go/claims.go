@@ -31,18 +31,16 @@ package xynolog
 // checkpoints, and it settles once: Complete, Fail and Cancel each say the
 // outcome and release the job in one call, and a second is refused.
 //
-// A HELD JOB COMMITS FOR ITSELF. Commit sends a batch of annotations to the
-// record, citing the job, and returns once the batch is established: the
-// record acknowledged it, or, when no acknowledgement came, answered that the
-// batch's last annotation is on the resource. The job remembers the weakest of
-// what its commits observed and states it when it settles, so a worker says
-// neither which job a batch is for nor how its commits went.
+// A HELD JOB COMMITS FOR ITSELF (WORKER-CONTRACT A5). Commit sends a batch of
+// annotations to the record, citing the job, and returns once the record has
+// acknowledged it. A batch whose answer is lost is sent again: the record
+// appends an annotation once, by its id. A settle ends a commit that waits.
 //
 // A HELD JOB SAYS WHAT EACH ACT WAS DONE WITH (WORKER-CONTRACT L9). Start,
 // Commit, Complete and Fail each take an instrument, nil for none stated, and
 // the message carries what that call was given: the job keeps none for the
-// next. The question a commit asks carries none, and neither does a failure
-// the SDK says of itself, which is not the worker's act.
+// next. A failure the SDK says of itself, which is not the worker's act,
+// carries none.
 //
 // EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
 // trace: the claiming runs as the client's, never in the context of the code
@@ -124,18 +122,6 @@ func WillRetryAfter(retryCount, maxRetries int, failureClass *api.FailureClass) 
 		retried = retriedClasses[*failureClass]
 	}
 	return retried && retryCount < maxRetries
-}
-
-// weakness is how weak an observation of a commit is, as evidence that the
-// batch is on the record. The two a commit is not established by are equally
-// weak: one says the question was refused, the other that nobody answered it,
-// and neither says more than the other. Every evidence the spec names is
-// here, and a test holds the list to the spec.
-var weakness = map[api.DurabilityEvidence]int{
-	api.DurabilityEvidenceAcknowledged:     0,
-	api.DurabilityEvidenceProbeConfirmed:   1,
-	api.DurabilityEvidenceProbeRefused:     2,
-	api.DurabilityEvidenceProbeUnreachable: 2,
 }
 
 // JobMatchesFilter is whether job matches filter, both as the wire carries
@@ -231,8 +217,8 @@ type HeldJob interface {
 	// Checkpoint says job:checkpoint: what a later attempt resumes from. It
 	// counts as activity.
 	Checkpoint(ctx context.Context, checkpoint api.JobCheckpoint) error
-	// Commit says mark:commit for this job, and returns once the batch is
-	// established.
+	// Commit says mark:commit for this job, and returns once the record has
+	// acknowledged the batch.
 	Commit(ctx context.Context, resourceID api.ResourceId, annotations []api.Annotation, instrument *[]api.Instrument) error
 	// Fail settles the job: job:fail.
 	Fail(ctx context.Context, message string, failure api.JobFailure, instrument *[]api.Instrument) error
@@ -254,18 +240,14 @@ type heldJob struct {
 	record       api.HeldJobRecord
 	annotationID api.AnnotationId
 	cancelled    *Variable[bool]
-	// over is done once the job is settled: nothing about it changes after.
+	// over is done from the moment the job is asked to be settled: nothing
+	// about it changes after, and a commit that waits ends.
 	over context.Context
 	end  context.CancelFunc
 
 	mu      sync.Mutex
 	begun   bool
 	settled bool
-	// durability is the weakest of what this job's commits observed, across
-	// every batch and every resource it committed on: the strongest thing
-	// still true of the job as a whole. Nil until a batch is committed, and
-	// never a default: a job that commits nothing states nothing.
-	durability *api.DurabilityEvidence
 }
 
 func (h *heldJob) held() *heldJob { return h }
@@ -344,16 +326,12 @@ func (h *heldJob) settling(saying bus.Channel) error {
 		return err
 	}
 	h.settled = true
+	h.end()
 	return nil
 }
 
 // released is the job, settled and no longer held: whether it was completed.
-func (h *heldJob) released(completed bool) {
-	// Settled: no cancellation will be signalled to it now, and whoever
-	// watches for one is told so.
-	h.end()
-	h.claims.released(h, completed)
-}
+func (h *heldJob) released(completed bool) { h.claims.released(h, completed) }
 
 // say sends one of a held job's messages over the wire.
 func say[P any](ctx context.Context, h *heldJob, c bus.Emittable[P], payload P) error {
@@ -404,27 +382,22 @@ func (h *heldJob) Checkpoint(ctx context.Context, checkpoint api.JobCheckpoint) 
 	})
 }
 
-// Commit says mark:commit for this job: it returns once the batch is
-// established.
+// Commit says mark:commit for this job: it returns once the record has
+// acknowledged the batch, as it is when Commit is called. The gateway taking
+// the message says nothing of the record, which may be down.
 //
-// It sends the batch to the record and WAITS for the record to say it has
-// it. The gateway taking the message says nothing of the record: a record
-// that is down discards a batch the gateway accepted, and a job that counted
-// the batch as done would report work that never landed.
+// While the record has not answered, the same batch is sent again, each time
+// as a request of its own, for up to twice the claims' markCommitTimeoutMs
+// (WORKER-CONTRACT A5). The record's refusal fails the commit at once; one
+// that is over fails as its last sending did.
 //
-// A commit the record does not acknowledge in time is not thereby lost. If
-// the gateway goes down after the record appended the batch, the
-// acknowledgement cannot be routed, and a job failed on that would be failed
-// over annotations that are on the record. So the outcome follows what the
-// record holds, and not the arrival of a message: the record is asked. A
-// batch is never sent a second time to find out.
-//
-// A commit that was not established fails as its unanswered request did,
-// with that request's own failure. What was observed leaves by the job's
-// settle, the one place it can still be told.
+// A settle of the job, the one Close makes among them, ends a commit that
+// waits: it fails as bus.closed. When ctx is done it fails with ctx's error.
+// Either way nothing more is sent, and the record may yet hold the batch.
 func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotations []api.Annotation, instrument *[]api.Instrument) error {
+	saying := bus.MarkCommit.Request().Channel()
 	h.mu.Lock()
-	err := h.unsettled(bus.MarkCommit.Request().Channel())
+	err := h.unsettled(saying)
 	h.mu.Unlock()
 	if err != nil {
 		return err
@@ -434,107 +407,81 @@ func (h *heldJob) Commit(ctx context.Context, resourceID api.ResourceId, annotat
 		return nil
 	}
 	jobID := h.record.JobId
-	unanswered := h.answered(ctx, bus.MarkCommit.Request().Channel(), bus.MarkCommit.Replies(), api.MarkCommitCommand{
+	batch, refused := payloadOf(api.MarkCommitCommand{
 		ResourceId: resourceID, Annotations: annotations, JobId: &jobID, Instrument: instrument,
 	})
-	if unanswered == nil {
-		h.observe(api.DurabilityEvidenceAcknowledged)
-		return nil
-	}
-	// The record's refusal, and every other failure of the request, is the
-	// commit's failure as it is. Only an acknowledgement that did not arrive
-	// leaves what the record holds unknown.
-	var timedOut *BusRequestError
-	if !errors.As(unanswered, &timedOut) || timedOut.Code != api.BusRequestErrorCodeTimeout {
-		return unanswered
-	}
-	observed := h.askWhetherRecorded(ctx, resourceID, annotations[len(annotations)-1].Id)
-	h.observe(observed)
-	if observed != api.DurabilityEvidenceProbeConfirmed {
-		return unanswered
-	}
-	return nil
-}
-
-// askWhetherRecorded is what asking whether the annotation is on the resource
-// observes. Asked of the LAST annotation of a batch nobody acknowledged, and
-// that is enough: the record appends a batch in order and stops at the first
-// annotation it cannot append (WORKER-CONTRACT A5), so the last being there
-// says every one before it is.
-//
-// Every answer but the annotation fails the commit, and the asymmetry is
-// deliberate: a job retried over a batch that had landed costs one more run
-// of the batch's unit, where a wrong "it is there" loses the batch silently.
-// A question nobody answered is neither yes nor no: it is said as its own
-// observation, and it does not establish the commit.
-func (h *heldJob) askWhetherRecorded(ctx context.Context, resourceID api.ResourceId, annotationID api.AnnotationId) api.DurabilityEvidence {
-	err := h.answered(ctx, bus.BrowseAnnotationRequested.Request().Channel(), bus.BrowseAnnotationRequested.Replies(), api.BrowseAnnotationRequest{ResourceId: resourceID, AnnotationId: annotationID})
-	if err == nil {
-		return api.DurabilityEvidenceProbeConfirmed
-	}
-	// A failure reply is an answer, and not the annotation, so it does not
-	// establish the commit: the job says what was observed, and its reader
-	// judges. Only peer-unavailable is no answer: it is the gateway's word
-	// that no service is connected to give one.
-	var refused *BusRequestError
-	if errors.As(err, &refused) && refused.Failure != nil && refused.Code != api.BusRequestErrorCodePeerUnavailable {
-		return api.DurabilityEvidenceProbeRefused
-	}
-	return api.DurabilityEvidenceProbeUnreachable
-}
-
-// answered is one of a commit's requests, waited for the commit's wait: nil
-// once it is answered, or the failure a bus request has. What it is answered
-// with is not read: that the record answered is what establishes a commit,
-// so an answer this SDK cannot type is the answer it is all the same.
-func (h *heldJob) answered(ctx context.Context, request bus.Channel, operation bus.Replies, payload any) error {
-	object, refused := payloadOf(payload)
 	if refused != nil {
 		return refused
 	}
-	_, err := result(h.inTrace(ctx), h.claims.links.transport, request, operation, object, h.claims.markCommitTimeout, nil)
+	held, abandon := context.WithCancel(h.inTrace(ctx))
+	defer abandon()
+	defer context.AfterFunc(h.over, abandon)()
+	err = h.establish(held, batch)
+	if errors.Is(err, context.Canceled) && ctx.Err() == nil {
+		return &BusRequestError{Code: api.BusRequestErrorCodeClosed, Message: fmt.Sprintf("Job %s was settled while %s waited for the record", jobID, saying)}
+	}
 	return err
 }
 
-// observe remembers evidence if it is weaker than what is remembered. Of two
-// equally weak, the first seen is kept.
-func (h *heldJob) observe(evidence api.DurabilityEvidence) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.durability == nil || weakness[evidence] > weakness[*h.durability] {
-		h.durability = &evidence
+// establish sends batch until the record answers for it, or until the
+// commit's time, twice markCommitTimeout, is spent: its error is then the
+// last sending's, or ctx's once ctx is done.
+func (h *heldJob) establish(ctx context.Context, batch map[string]any) error {
+	each := h.claims.markCommitTimeout
+	ends := time.Now().Add(2 * each)
+	var timedOut, unread bool
+	for {
+		within := min(each, time.Until(ends))
+		_, err := requestWithin(ctx, h.claims.links.transport, bus.MarkCommit, batch, within, nil)
+		if err == nil {
+			return nil
+		}
+		failed, abandoned := requestFailed(ctx, err)
+		if abandoned {
+			return ctx.Err()
+		}
+		code := failed.RequestFailureCode()
+		again := h.claims.markCommitAgain
+		switch {
+		case code == api.RequestFailureCodeOfBusRequest(api.BusRequestErrorCodeTimeout):
+			if timedOut || within < each {
+				return err
+			}
+			timedOut, again = true, 0
+		case RetryRuleFollow.Retryable(RetryFacts{Code: &code}):
+		case code == api.RequestFailureCodeOfTransport(api.TransportErrorCodeError) && !unread:
+			unread = true
+		default:
+			return err
+		}
+		if time.Until(ends) <= again {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(again):
+		}
+		// A wait can end late: on a machine that slept, or a busy one.
+		if time.Until(ends) <= 0 {
+			return err
+		}
 	}
 }
 
-// observed is the weakest of what the job's commits observed; nil when it
-// committed nothing.
-func (h *heldJob) observed() *api.DurabilityEvidence {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.durability
-}
-
 // Fail settles the job: job:fail. It says whether the queue will retry, from
-// the record's budget and the failure's class, and what a commit that was not
-// established observed. A settle the gateway did not take still releases the
-// job, and fails.
+// the record's budget and the failure's class. A settle the gateway did not
+// take still releases the job, and fails.
 func (h *heldJob) Fail(ctx context.Context, message string, failure api.JobFailure, instrument *[]api.Instrument) error {
 	if err := h.settling(bus.JobFail.Channel()); err != nil {
 		return err
 	}
 	defer h.released(false)
-	// Stated only when a commit was not established: what is weaker than any
-	// observation that establishes one. Otherwise the failure says nothing of
-	// the job's commits.
-	var notEstablished *api.DurabilityEvidence
-	if observed := h.observed(); observed != nil && weakness[*observed] > weakness[api.DurabilityEvidenceProbeConfirmed] {
-		notEstablished = observed
-	}
 	willRetry := WillRetryAfter(h.record.RetryCount, h.record.MaxRetries, failure.FailureClass)
 	return say(ctx, h, bus.JobFail, api.JobFailCommand{
 		ResourceId: h.record.ResourceId, JobId: h.record.JobId, JobType: h.record.JobType, Attempt: h.attempt(), AnnotationId: h.anchor(),
 		Error: message, CompletedUnits: failure.CompletedUnits, UnitCursors: failure.UnitCursors,
-		FailureClass: failure.FailureClass, WillRetry: &willRetry, Durability: notEstablished, Instrument: instrument,
+		FailureClass: failure.FailureClass, WillRetry: &willRetry, Instrument: instrument,
 	})
 }
 
@@ -578,8 +525,7 @@ type HeldMarkJob struct {
 // read them here, not from Record's Params.
 func (j *HeldMarkJob) Description() api.MarkJobParams { return j.description }
 
-// Complete settles the job: job:complete, with what a mark job reports, and
-// how its commits were established.
+// Complete settles the job: job:complete, with what a mark job reports.
 func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult, instrument *[]api.Instrument) error {
 	if err := j.settling(bus.JobComplete.Channel()); err != nil {
 		return err
@@ -588,7 +534,7 @@ func (j *HeldMarkJob) Complete(ctx context.Context, result api.MarkJobResult, in
 	var completed api.JobCompleteCommand
 	if err := completed.From(api.MarkJobCompleteCommand{
 		ResourceId: j.record.ResourceId, JobId: j.record.JobId, JobType: api.MarkJobCompleteCommandJobTypeMark, Attempt: j.attempt(),
-		Result: &result, Durability: j.observed(), Instrument: instrument,
+		Result: &result, Instrument: instrument,
 	}); err != nil {
 		return err
 	}
@@ -609,8 +555,7 @@ type HeldYieldJob struct {
 // R3): read them here, not from Record's Params.
 func (j *HeldYieldJob) Description() api.GenerationJobParams { return j.description }
 
-// Complete settles the job: job:complete, with what a yield job reports, and
-// how its commits were established.
+// Complete settles the job: job:complete, with what a yield job reports.
 func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult, instrument *[]api.Instrument) error {
 	if err := j.settling(bus.JobComplete.Channel()); err != nil {
 		return err
@@ -619,7 +564,7 @@ func (j *HeldYieldJob) Complete(ctx context.Context, result api.YieldJobResult, 
 	var completed api.JobCompleteCommand
 	if err := completed.From(api.YieldJobCompleteCommand{
 		ResourceId: j.record.ResourceId, JobId: j.record.JobId, JobType: api.YieldJobCompleteCommandJobTypeYield, Attempt: j.attempt(),
-		AnnotationId: j.anchor(), Result: &result, Durability: j.observed(), Instrument: instrument,
+		AnnotationId: j.anchor(), Result: &result, Instrument: instrument,
 	}); err != nil {
 		return err
 	}
@@ -681,6 +626,7 @@ type Claims struct {
 	heldJobStall      time.Duration
 	heldJobStallCheck time.Duration
 	markCommitTimeout time.Duration
+	markCommitAgain   time.Duration
 	accepts           []api.JobFilter
 	// filters is each filter as the wire carries it, which is what an
 	// announcement is compared with.
@@ -727,6 +673,7 @@ func newClaims(l *links, options api.ClaimOptions) *Claims {
 		heldJobStall:      waitStated(options.HeldJobStallMs, timing.HeldJobStall),
 		heldJobStallCheck: waitStated(options.HeldJobStallCheckMs, timing.HeldJobStallCheck),
 		markCommitTimeout: waitStated(options.MarkCommitTimeoutMs, timing.MarkCommitTimeout),
+		markCommitAgain:   waitStated(options.MarkCommitAgainMs, timing.MarkCommitAgain),
 		accepts:           slices.Clone(options.Accepts),
 		handed:            kept.NewQueue[handedOut](),
 		stalls:            kept.NewStream[*api.HeldJobStall](timing.ErrorsKeptForFirstReaderCount),

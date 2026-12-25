@@ -35,7 +35,6 @@ public data class JobCompletedPayload(
     public val annotationUri: String? = null,
     /** Full result object for extensibility */
     public val result: JsonObject? = null,
-    public val durability: DurabilityEvidence? = null,
 ) {
     /** How Java makes a `JobCompletedPayload`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -49,7 +48,6 @@ public data class JobCompletedPayload(
         private var resultResourceId: ResourceId? = null
         private var annotationUri: String? = null
         private var result: JsonObject? = null
-        private var durability: DurabilityEvidence? = null
 
         public fun attempt(attempt: Long?): Builder = apply { this.attempt = attempt }
 
@@ -64,9 +62,8 @@ public data class JobCompletedPayload(
 
         public fun annotationUri(annotationUri: String?): Builder = apply { this.annotationUri = annotationUri }
         public fun result(result: JsonObject?): Builder = apply { this.result = result }
-        public fun durability(durability: DurabilityEvidence?): Builder = apply { this.durability = durability }
 
-        public fun build(): JobCompletedPayload = JobCompletedPayload(jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, totalSteps = totalSteps, foundCount = foundCount, resultResourceId = resultResourceId, annotationUri = annotationUri, result = result, durability = durability)
+        public fun build(): JobCompletedPayload = JobCompletedPayload(jobId = jobId, jobType = jobType, attempt = attempt, annotationId = annotationId, totalSteps = totalSteps, foundCount = foundCount, resultResourceId = resultResourceId, annotationUri = annotationUri, result = result)
     }
 
     public companion object {

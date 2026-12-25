@@ -32,6 +32,7 @@ let job_claim_timeout_ms = 10000
 let held_job_stall_ms = 900000
 let held_job_stall_check_ms = 60000
 let mark_commit_timeout_ms = 60000
+let mark_commit_again_ms = 5000
 let generated_text_asks_count = 8
 let pdf_compile_timeout_ms = 30000
 let inference_timeout_ms = 600000
@@ -131,4 +132,8 @@ let claim_options_rows : (string * Records.Claim_options.t row) list =
       Amount
         (fun t v ->
           { t with Records.Claim_options.mark_commit_timeout_ms = Some v }) );
+    ( "markCommitAgainMs",
+      Amount
+        (fun t v ->
+          { t with Records.Claim_options.mark_commit_again_ms = Some v }) );
   ]

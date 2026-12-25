@@ -34,6 +34,7 @@ internal static class Timings
     internal const int HeldJobStallMs = 900000;
     internal const int HeldJobStallCheckMs = 60000;
     internal const int MarkCommitTimeoutMs = 60000;
+    internal const int MarkCommitAgainMs = 5000;
     internal const int GeneratedTextAsksCount = 8;
     internal const int PdfCompileTimeoutMs = 30000;
     internal const int InferenceTimeoutMs = 600000;

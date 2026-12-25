@@ -247,6 +247,7 @@ let read_timing mode settings =
             held_job_stall_ms = None;
             held_job_stall_check_ms = None;
             mark_commit_timeout_ms = None;
+            mark_commit_again_ms = None;
           };
     }
   in
@@ -343,7 +344,7 @@ let run mode env =
   let stall_ms = ref None and stall_check_ms = ref None in
   let listens = Hashtbl.create 8 in
   let holds = Hashtbl.create 8 in
-  let commit_timeout = ref None in
+  let commit_timeout = ref None and commit_again = ref None in
   let delegates = Hashtbl.create 4 in
   let active = Hashtbl.create 8 in
   let get_client () =
@@ -508,6 +509,7 @@ let run mode env =
     stall_ms := timing.claims.held_job_stall_ms;
     stall_check_ms := timing.claims.held_job_stall_check_ms;
     commit_timeout := timing.claims.mark_commit_timeout_ms;
+    commit_again := timing.claims.mark_commit_again_ms;
     Fiber.fork_daemon ~sw (fun () ->
         let rec report previous =
           let current = S.await_state_change subscription ~from:previous in
@@ -727,8 +729,9 @@ let run mode env =
     let stream =
       Xynolog.Claims.make
         (Option.get !worker_facade)
-        ?timeout_ms:!claim_timeout ?stall_ms:!stall_ms
-        ?stall_check_ms:!stall_check_ms ~trace ~on_cancel filters
+        ?timeout_ms:!claim_timeout ?commit_again_ms:!commit_again
+        ?stall_ms:!stall_ms ?stall_check_ms:!stall_check_ms ~trace ~on_cancel
+        filters
     in
     let _release =
       Xynolog.Claims.refused stream ~on_value:on_refused ~on_close:ignore

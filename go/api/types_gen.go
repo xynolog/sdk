@@ -2755,8 +2755,13 @@ type ClaimOptions struct {
 	// activity, in milliseconds.
 	HeldJobStallCheckMs *int `json:"heldJobStallCheckMs,omitempty"`
 	// MarkCommitTimeoutMs How long it waits for the record to acknowledge a
-	// commit of annotations, in milliseconds.
+	// commit of annotations before it sends the batch again, in milliseconds. A
+	// commit has twice this in all.
 	MarkCommitTimeoutMs *int `json:"markCommitTimeoutMs,omitempty"`
+	// MarkCommitAgainMs How long it waits before it sends a batch of annotations
+	// again, after a sending that failed otherwise than for want of time, in
+	// milliseconds.
+	MarkCommitAgainMs *int `json:"markCommitAgainMs,omitempty"`
 }
 
 // MarshalJSON writes v, each list its schema requires that Go holds as nil
@@ -5983,41 +5988,6 @@ type DispatcherMessagesRefusalsItem struct {
 	Message string `json:"message"`
 }
 
-// DurabilityEvidence How a job's annotations were established as durable —
-// the OBSERVATION, never a conclusion drawn from it. 'acknowledged': the
-// event log confirmed the batch (mark:commit-ok). 'probe-confirmed': the
-// acknowledgement was lost and a later read found the batch's last annotation
-// present — true, but a weaker claim than an ack, since it rests on the log
-// appending a batch in order and stopping at the first failure.
-// 'probe-refused': the acknowledgement was lost, and the service that answers
-// the read refused it, under any code or none. This does NOT assert the
-// annotations are absent, since a read that failed for its own reasons is
-// refused too. 'probe-unreachable': the acknowledgement was lost, and that
-// service did not answer the read, so nothing was established either way: no
-// reply came, or the reply was `peer-unavailable`, the gateway's word that no
-// service is connected to answer. Every other code is the service's own
-// answer, one added later included. ABSENT means the question never arose: a
-// job that committed no annotations. Never defaulted: a manufactured value
-// here is a claim nobody made, in a log nobody can rewrite.
-type DurabilityEvidence string
-
-// The values of DurabilityEvidence.
-const (
-	DurabilityEvidenceAcknowledged     DurabilityEvidence = "acknowledged"
-	DurabilityEvidenceProbeConfirmed   DurabilityEvidence = "probe-confirmed"
-	DurabilityEvidenceProbeRefused     DurabilityEvidence = "probe-refused"
-	DurabilityEvidenceProbeUnreachable DurabilityEvidence = "probe-unreachable"
-)
-
-// Valid is whether e is one of DurabilityEvidence's values.
-func (e DurabilityEvidence) Valid() bool {
-	switch e {
-	case DurabilityEvidenceAcknowledged, DurabilityEvidenceProbeConfirmed, DurabilityEvidenceProbeRefused, DurabilityEvidenceProbeUnreachable:
-		return true
-	}
-	return false
-}
-
 // EmbeddingConfig The embedding provider a service asks for vectors, and what
 // that kind of provider needs to be asked: one of the providers
 // `xynolog-vectors` has, told apart by `type`. Two services that share an
@@ -9182,8 +9152,8 @@ func (u JobCompleteCommand) Member() (any, error) {
 // jobCompleteCommandMembers is what each member of JobCompleteCommand admits,
 // and how a value of it is read.
 var jobCompleteCommandMembers = []unionMember{
-	{"MarkJobCompleteCommand", readAs[MarkJobCompleteCommand], []signature{{kind: objectKind, required: []string{"resourceId", "jobId", "jobType"}, fixed: []fixedValues{{"jobType", []any{"mark"}}, {"durability", []any{"acknowledged", "probe-confirmed", "probe-refused", "probe-unreachable"}}}}}},
-	{"YieldJobCompleteCommand", readAs[YieldJobCompleteCommand], []signature{{kind: objectKind, required: []string{"resourceId", "jobId", "jobType"}, fixed: []fixedValues{{"jobType", []any{"yield"}}, {"durability", []any{"acknowledged", "probe-confirmed", "probe-refused", "probe-unreachable"}}}}}},
+	{"MarkJobCompleteCommand", readAs[MarkJobCompleteCommand], []signature{{kind: objectKind, required: []string{"resourceId", "jobId", "jobType"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
+	{"YieldJobCompleteCommand", readAs[YieldJobCompleteCommand], []signature{{kind: objectKind, required: []string{"resourceId", "jobId", "jobType"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
 }
 
 type JobCompleteStatus string
@@ -9224,8 +9194,7 @@ type JobCompletedPayload struct {
 	// AnnotationUri For generation: URI of annotation that triggered generation
 	AnnotationUri *string `json:"annotationUri,omitempty"`
 	// Result Full result object for extensibility
-	Result     *map[string]any     `json:"result,omitempty"`
-	Durability *DurabilityEvidence `json:"durability,omitempty"`
+	Result *map[string]any `json:"result,omitempty"`
 }
 
 // JobConclusion What the dispatcher says when it concludes a job itself,
@@ -9533,8 +9502,7 @@ type JobFailCommand struct {
 	// stream ends here. TRUE means the work continues on a fresh attempt — the
 	// failure is an event, not the end, and a stream that terminated on it would
 	// report a recovering run as a failed one.
-	WillRetry  *bool               `json:"willRetry,omitempty"`
-	Durability *DurabilityEvidence `json:"durability,omitempty"`
+	WillRetry *bool `json:"willRetry,omitempty"`
 }
 
 // JobFailed A job that failed and will not be retried.
@@ -9580,8 +9548,7 @@ type JobFailedPayload struct {
 	// sweep, whether the dispatcher re-queued it. Absent means the worker stated
 	// nothing. Without it a reader of the log cannot tell a run recovering
 	// across several job:failed events from that many dead jobs.
-	WillRetry  *bool               `json:"willRetry,omitempty"`
-	Durability *DurabilityEvidence `json:"durability,omitempty"`
+	WillRetry *bool `json:"willRetry,omitempty"`
 }
 
 type JobFailedStatus string
@@ -9601,8 +9568,7 @@ func (e JobFailedStatus) Valid() bool {
 }
 
 // JobFailure What a held job's failure states beside its error (`job:fail`):
-// what it had reached, and the failure's class when the worker knows it. What
-// its commits observed is the held job's own to state.
+// what it had reached, and the failure's class when the worker knows it.
 type JobFailure struct {
 	// CompletedUnits Entity-type units whose annotations were fully emitted
 	// before this failure (checkpointed resume). The queue records them on the
@@ -11995,12 +11961,13 @@ type MarkCommitOk struct {
 type MarkCommitOkResponse struct {
 	// Persisted Annotations the command named that are durable in the event log.
 	// Equals the batch size on success, on a first commit and on a retry alike —
-	// the commit appends only what the resource does not already hold, so a
-	// wholly-redundant retry has still succeeded and says so. Not an append
-	// tally: a caller must never have to read a 0 as 'all good'.
+	// the commit appends only what the resource does not already hold and, of a
+	// job's batch, what nobody has removed from it since the job was first
+	// assigned, so a wholly-redundant retry has still succeeded and says so. Not
+	// an append tally: a caller must never have to read a 0 as 'all good'.
 	Persisted int `json:"persisted"`
-	// AnnotationIds Ids the batch covers, whether appended now or already
-	// present.
+	// AnnotationIds Ids the batch covers, whether appended now, already present,
+	// or removed since the job was first assigned.
 	AnnotationIds []AnnotationId `json:"annotationIds"`
 }
 
@@ -12092,9 +12059,8 @@ type MarkJobCompleteCommand struct {
 	// xynolog_inference_tokens_total, cannot be attributed to a repeated
 	// document without it. Stated rather than inferred from absence, because
 	// 'attempt 1' is a fact the emitter always knows.
-	Attempt    *int                `json:"attempt,omitempty"`
-	Result     *MarkJobResult      `json:"result,omitempty"`
-	Durability *DurabilityEvidence `json:"durability,omitempty"`
+	Attempt *int           `json:"attempt,omitempty"`
+	Result  *MarkJobResult `json:"result,omitempty"`
 }
 
 func (MarkJobCompleteCommand) memberOfJobCompleteCommand() {}
@@ -14953,9 +14919,11 @@ type RetryRules struct {
 	// Refresh Exchanging a refresh token at its issuer, asked about the issuer's
 	// answer.
 	Refresh RetryRulesRefresh `json:"refresh"`
-	// Follow A job's follower's ask for the job's status
-	// (`job:status-requested`), asked about the code the ask failed with
-	// (contract/JOBS.md § Following a job).
+	// Follow A request its sender sends again itself, asked about the code it
+	// failed with: a job's follower's ask for the job's status
+	// (`job:status-requested`, contract/JOBS.md § Following a job), and a held
+	// job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing
+	// annotations).
 	Follow RetryRulesFollow `json:"follow"`
 }
 
@@ -14974,13 +14942,16 @@ func (v RetryRulesBoot) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// RetryRulesFollow A job's follower's ask for the job's status
-// (`job:status-requested`), asked about the code the ask failed with
-// (contract/JOBS.md § Following a job).
+// RetryRulesFollow A request its sender sends again itself, asked about the
+// code it failed with: a job's follower's ask for the job's status
+// (`job:status-requested`, contract/JOBS.md § Following a job), and a held
+// job's commit (`mark:commit`, contract/WORKER-CONTRACT.md § Committing
+// annotations).
 type RetryRulesFollow struct {
-	// Codes The codes an ask is asked again at, in the order
+	// Codes The codes such a request is sent again at, in the order
 	// definitions/tables/errors/codes.ml states them, its vocabularies in order.
-	// Any other ends the follower with that code.
+	// Any other ends the follower with that code. A commit is also sent again,
+	// once, after `error` (contract/WORKER-CONTRACT.md A5).
 	Codes []RequestFailureCode `json:"codes"`
 }
 
@@ -19812,9 +19783,8 @@ type YieldJobCompleteCommand struct {
 	Attempt *int `json:"attempt,omitempty"`
 	// AnnotationId The annotation the job's context was focused on, when it was
 	// focused on one. Lets a client route the completion to that annotation.
-	AnnotationId *AnnotationId       `json:"annotationId,omitempty"`
-	Result       *YieldJobResult     `json:"result,omitempty"`
-	Durability   *DurabilityEvidence `json:"durability,omitempty"`
+	AnnotationId *AnnotationId   `json:"annotationId,omitempty"`
+	Result       *YieldJobResult `json:"result,omitempty"`
 }
 
 func (YieldJobCompleteCommand) memberOfJobCompleteCommand() {}

@@ -13,6 +13,4 @@ let job_commit_channels =
   [
     Bus_registry.Channel Bus_registry.Channels.mark_commit_ok;
     Bus_registry.Channel Bus_registry.Channels.mark_commit_failed;
-    Bus_registry.Channel Bus_registry.Channels.browse_annotation_result;
-    Bus_registry.Channel Bus_registry.Channels.browse_annotation_failed;
   ]

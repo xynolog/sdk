@@ -1132,24 +1132,7 @@ let gateway_openapi =
    schema version. Consumers MUST check it and ignore documents they do not \
    understand.\",\"type\":\"integer\",\"enum\":[1],\"minimum\":1,\"maximum\":9007199254740991},\"kbs\":{\"description\":\"Every \
    KB the launcher currently manages, local and \
-   forwarded\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/DiscoveredKB\"}}},\"required\":[\"version\",\"kbs\"]},\"DurabilityEvidence\":{\"description\":\"How \
-   a job's annotations were established as durable \226\128\148 the \
-   OBSERVATION, never a conclusion drawn from it. 'acknowledged': the event \
-   log confirmed the batch (mark:commit-ok). 'probe-confirmed': the \
-   acknowledgement was lost and a later read found the batch's last annotation \
-   present \226\128\148 true, but a weaker claim than an ack, since it rests \
-   on the log appending a batch in order and stopping at the first failure. \
-   'probe-refused': the acknowledgement was lost, and the service that answers \
-   the read refused it, under any code or none. This does NOT assert the \
-   annotations are absent, since a read that failed for its own reasons is \
-   refused too. 'probe-unreachable': the acknowledgement was lost, and that \
-   service did not answer the read, so nothing was established either way: no \
-   reply came, or the reply was `peer-unavailable`, the gateway's word that no \
-   service is connected to answer. Every other code is the service's own \
-   answer, one added later included. ABSENT means the question never arose: a \
-   job that committed no annotations. Never defaulted: a manufactured value \
-   here is a claim nobody made, in a log nobody can \
-   rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"Engine\":{\"description\":\"An \
+   forwarded\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/DiscoveredKB\"}}},\"required\":[\"version\",\"kbs\"]},\"Engine\":{\"description\":\"An \
    engine: an inference provider and a model, which software does a job or an \
    actor's step with. An engine is not a principal: the principal that used \
    one names it on each write it produced with it (`instrument`). A person who \
@@ -1870,7 +1853,7 @@ let gateway_openapi =
    annotation that triggered \
    generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
    object for \
-   extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
+   extensibility\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
    the dispatcher says when it concludes a job itself, where no worker's \
    `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
    sweep's conclusion. It is emitted once the transition is written, reaches \
@@ -1942,7 +1925,7 @@ let gateway_openapi =
    here. TRUE means the work continues on a fresh attempt \226\128\148 the \
    failure is an event, not the end, and a stream that terminated on it would \
    report a recovering run as a failed \
-   one.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
+   one.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
    job that failed and will not be \
    retried.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
    the last claim was made; absent when it failed without \
@@ -1971,7 +1954,7 @@ let gateway_openapi =
    dispatcher re-queued it. Absent means the worker stated nothing. Without it \
    a reader of the log cannot tell a run recovering across several job:failed \
    events from that many dead \
-   jobs.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
+   jobs.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
    jobs, named by fields of the job description: a partial description, at the \
    description's own paths. A job matches when every field stated here equals \
    the job's. A `mark` filter always states its \
@@ -2457,12 +2440,14 @@ let gateway_openapi =
    persisted.\",\"type\":\"object\",\"properties\":{\"persisted\":{\"description\":\"Annotations \
    the command named that are durable in the event log. Equals the batch size \
    on success, on a first commit and on a retry alike \226\128\148 the commit \
-   appends only what the resource does not already hold, so a wholly-redundant \
-   retry has still succeeded and says so. Not an append tally: a caller must \
-   never have to read a 0 as 'all \
+   appends only what the resource does not already hold and, of a job's batch, \
+   what nobody has removed from it since the job was first assigned, so a \
+   wholly-redundant retry has still succeeded and says so. Not an append \
+   tally: a caller must never have to read a 0 as 'all \
    good'.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationIds\":{\"description\":\"Ids \
-   the batch covers, whether appended now or already \
-   present.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"required\":[\"persisted\",\"annotationIds\"]}},\"required\":[\"response\"]},\"MarkCreateOk\":{\"description\":\"Success \
+   the batch covers, whether appended now, already present, or removed since \
+   the job was first \
+   assigned.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"required\":[\"persisted\",\"annotationIds\"]}},\"required\":[\"response\"]},\"MarkCreateOk\":{\"description\":\"Success \
    reply after creating an annotation, matched to the originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/MarkCreateOkResponse\"}},\"required\":[\"response\"]},\"MarkCreateOkResponse\":{\"description\":\"The \
    created annotation's \
@@ -2509,7 +2494,7 @@ let gateway_openapi =
    xynolog_inference_tokens_total, cannot be attributed to a repeated document \
    without it. Stated rather than inferred from absence, because 'attempt 1' \
    is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/components/schemas/MarkJobResult\"},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"MarkJobCreateCommand\":{\"description\":\"Create \
+   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/components/schemas/MarkJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"MarkJobCreateCommand\":{\"description\":\"Create \
    a `mark` job: annotate one resource for one \
    motivation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
    emitter's verified DID, injected by the gateway. Clients do not set \
@@ -3449,7 +3434,7 @@ let gateway_openapi =
    knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the job's context was focused on, when it was focused on one. \
    Lets a client route the completion to that \
-   annotation.\"},\"result\":{\"$ref\":\"#/components/schemas/YieldJobResult\"},\"durability\":{\"$ref\":\"#/components/schemas/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"YieldJobCreateCommand\":{\"description\":\"Create \
+   annotation.\"},\"result\":{\"$ref\":\"#/components/schemas/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"YieldJobCreateCommand\":{\"description\":\"Create \
    a `yield` job: make a resource from a gathered context. It names no \
    resource of its own: the job is about the resource its context focuses on, \
    which the Dispatcher reads from \
@@ -5400,24 +5385,7 @@ let service_schemas =
    and its bus pumps are attached, so a 200 means it can take \
    work.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"queue\":{\"description\":\"The \
    queue it \
-   holds.\",\"type\":\"string\",\"enum\":[\"jetstream\"]}},\"required\":[\"status\",\"queue\"],\"additionalProperties\":false},\"DurabilityEvidence\":{\"description\":\"How \
-   a job's annotations were established as durable \226\128\148 the \
-   OBSERVATION, never a conclusion drawn from it. 'acknowledged': the event \
-   log confirmed the batch (mark:commit-ok). 'probe-confirmed': the \
-   acknowledgement was lost and a later read found the batch's last annotation \
-   present \226\128\148 true, but a weaker claim than an ack, since it rests \
-   on the log appending a batch in order and stopping at the first failure. \
-   'probe-refused': the acknowledgement was lost, and the service that answers \
-   the read refused it, under any code or none. This does NOT assert the \
-   annotations are absent, since a read that failed for its own reasons is \
-   refused too. 'probe-unreachable': the acknowledgement was lost, and that \
-   service did not answer the read, so nothing was established either way: no \
-   reply came, or the reply was `peer-unavailable`, the gateway's word that no \
-   service is connected to answer. Every other code is the service's own \
-   answer, one added later included. ABSENT means the question never arose: a \
-   job that committed no annotations. Never defaulted: a manufactured value \
-   here is a claim nobody made, in a log nobody can \
-   rewrite.\",\"type\":\"string\",\"enum\":[\"acknowledged\",\"probe-confirmed\",\"probe-refused\",\"probe-unreachable\"]},\"EmbeddingConfig\":{\"description\":\"The \
+   holds.\",\"type\":\"string\",\"enum\":[\"jetstream\"]}},\"required\":[\"status\",\"queue\"],\"additionalProperties\":false},\"EmbeddingConfig\":{\"description\":\"The \
    embedding provider a service asks for vectors, and what that kind of \
    provider needs to be asked: one of the providers `xynolog-vectors` has, \
    told apart by `type`. Two services that share an index name the same \
@@ -6213,7 +6181,7 @@ let service_schemas =
    annotation that triggered \
    generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
    object for \
-   extensibility\",\"type\":\"object\",\"additionalProperties\":true},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
+   extensibility\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
    the dispatcher says when it concludes a job itself, where no worker's \
    `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
    sweep's conclusion. It is emitted once the transition is written, reaches \
@@ -6285,7 +6253,7 @@ let service_schemas =
    here. TRUE means the work continues on a fresh attempt \226\128\148 the \
    failure is an event, not the end, and a stream that terminated on it would \
    report a recovering run as a failed \
-   one.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
+   one.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
    job that failed and will not be \
    retried.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
    the last claim was made; absent when it failed without \
@@ -6314,7 +6282,7 @@ let service_schemas =
    dispatcher re-queued it. Absent means the worker stated nothing. Without it \
    a reader of the log cannot tell a run recovering across several job:failed \
    events from that many dead \
-   jobs.\",\"type\":\"boolean\"},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
+   jobs.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
    jobs, named by fields of the job description: a partial description, at the \
    description's own paths. A job matches when every field stated here equals \
    the job's. A `mark` filter always states its \
@@ -6881,12 +6849,14 @@ let service_schemas =
    persisted.\",\"type\":\"object\",\"properties\":{\"persisted\":{\"description\":\"Annotations \
    the command named that are durable in the event log. Equals the batch size \
    on success, on a first commit and on a retry alike \226\128\148 the commit \
-   appends only what the resource does not already hold, so a wholly-redundant \
-   retry has still succeeded and says so. Not an append tally: a caller must \
-   never have to read a 0 as 'all \
+   appends only what the resource does not already hold and, of a job's batch, \
+   what nobody has removed from it since the job was first assigned, so a \
+   wholly-redundant retry has still succeeded and says so. Not an append \
+   tally: a caller must never have to read a 0 as 'all \
    good'.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationIds\":{\"description\":\"Ids \
-   the batch covers, whether appended now or already \
-   present.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"required\":[\"persisted\",\"annotationIds\"]}},\"required\":[\"response\"]},\"MarkCreateOk\":{\"description\":\"Success \
+   the batch covers, whether appended now, already present, or removed since \
+   the job was first \
+   assigned.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"required\":[\"persisted\",\"annotationIds\"]}},\"required\":[\"response\"]},\"MarkCreateOk\":{\"description\":\"Success \
    reply after creating an annotation, matched to the originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/MarkCreateOkResponse\"}},\"required\":[\"response\"]},\"MarkCreateOkResponse\":{\"description\":\"The \
    created annotation's \
@@ -6933,7 +6903,7 @@ let service_schemas =
    xynolog_inference_tokens_total, cannot be attributed to a repeated document \
    without it. Stated rather than inferred from absence, because 'attempt 1' \
    is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/definitions/MarkJobResult\"},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"MarkJobCreateCommand\":{\"description\":\"Create \
+   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/definitions/MarkJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"MarkJobCreateCommand\":{\"description\":\"Create \
    a `mark` job: annotate one resource for one \
    motivation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
    emitter's verified DID, injected by the gateway. Clients do not set \
@@ -8186,7 +8156,7 @@ let service_schemas =
    knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    annotation the job's context was focused on, when it was focused on one. \
    Lets a client route the completion to that \
-   annotation.\"},\"result\":{\"$ref\":\"#/definitions/YieldJobResult\"},\"durability\":{\"$ref\":\"#/definitions/DurabilityEvidence\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"YieldJobCreateCommand\":{\"description\":\"Create \
+   annotation.\"},\"result\":{\"$ref\":\"#/definitions/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"YieldJobCreateCommand\":{\"description\":\"Create \
    a `yield` job: make a resource from a gathered context. It names no \
    resource of its own: the job is about the resource its context focuses on, \
    which the Dispatcher reads from \

@@ -683,7 +683,7 @@ runCases root = do
   clientClock <- clientClockCases protocol fixtures
   jobPollClock <- jobPollClockCases protocol fixtures
   refreshCases protocol fixtures
-  heldCases protocol corpusBound fixtures
+  heldCases protocol corpusBound [(stated, code) | (Just stated, code, _) <- failureRows] fixtures
   heldClock <- heldClockCases protocol fixtures
   clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, accountTokenClock, sessionClock, followerClock, clientClock, jobPollClock, heldClock])
   httpCases root protocol fixtures

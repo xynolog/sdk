@@ -62,14 +62,15 @@ private sealed interface Answer {
 
 /** What a held job asks of the claiming that handed it out. */
 internal class Holder(
-    val transport: Transport,
     val wire: Bus,
-    /** The client's clock, which a request's deadline is measured on. */
+    /** The client's clock, which a commit's time is measured on. */
     val clock: TimeSource,
     /** The client's work, where a held job's Java calls and the failure of one let go of run: neither ends with the claiming. */
     val scope: CoroutineScope,
-    /** How long each of a commit's requests waits to be answered. */
+    /** How long each sending of a commit waits to be answered: a commit has twice this in all. */
     val markCommitTimeoutMs: Long,
+    /** How long a commit waits before it sends its batch again, after any failure but a timeout. */
+    val markCommitAgainMs: Long,
     /** The work showed it is alive. */
     val active: () -> Unit,
     /** The job is settled, and no longer held: whether it was completed. */
@@ -110,11 +111,11 @@ public class Claims internal constructor(
     private val filters: List<JsonObject> = accepts.map { wireJson.encodeToJsonElement(serializer<JobFilter>(), it).jsonObject }
     private val client = parent
     private val holder = Holder(
-        transport,
         wire,
         clock,
         parent,
         options.markCommitTimeoutMs ?: Timings.MARK_COMMIT_TIMEOUT_MS,
+        options.markCommitAgainMs ?: Timings.MARK_COMMIT_AGAIN_MS,
         ::active,
         ::releasedJob,
     )
@@ -205,8 +206,10 @@ public class Claims internal constructor(
 
     /**
      * Stop claiming. A job still held is failed first, and this returns once
-     * that has been said, or could not be. A claim in flight is waited for,
-     * up to its timeout: a job it is answered with is failed too.
+     * that has been said, or could not be. A commit of that job which still
+     * waits for the record is not waited for: it fails as `bus.closed`. A
+     * claim in flight is waited for, up to its timeout: a job it is answered
+     * with is failed too.
      */
     public suspend fun stop() {
         val (holding, inFlight) = synchronized(lock) { held to claimInFlight }

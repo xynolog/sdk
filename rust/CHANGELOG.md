@@ -201,12 +201,19 @@ the coming release's, and gathers its changes as they land.
 - A delegated job's events are given in the order its frames came, whichever
   of its channels each came on. Frames of two channels that were waiting at
   once could be given out of it.
-- A commit nobody acknowledged is `ProbeRefused` when the question whether its
-  last annotation is recorded is answered with any failure but
-  `peer-unavailable` (protocol#270, protocol#278), where only a failure with no
-  code the SDK knows was. `not-found`, `unauthorized` and `none-pending` were
-  `ProbeUnreachable`, as `peer-unavailable` still is: it says that no service
-  is connected to answer.
+- **Breaking:** a held job sends a batch again when the record's answer is lost
+  (protocol#302), for up to twice `mark_commit_timeout_ms`, where it asked the
+  record whether the batch's last annotation was there. The record's refusal
+  fails the commit at once. `ClaimOptions` states how long it waits to send the
+  batch again after any failure but a timeout, which is followed at once, as
+  `mark_commit_again_ms`. `DurabilityEvidence` is gone, and the
+  `durability` of a completion and of a failure with it, and
+  `JOB_COMMIT_CHANNELS` names the replies of `mark:commit` alone: a worker that
+  asks for an annotation names `browse:annotation-requested`'s itself.
+- A `mark:commit-ok` that cannot be read establishes no commit. The batch is
+  sent again, once.
+- `Claims::stop` ends a commit that waits for the record, which fails as
+  `bus.closed`.
 - A line break in the name of a file an upload sends is written in its part's
   header as `%0D` and `%0A`. It ended the header, so what followed it in the
   name was read as another.

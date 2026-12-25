@@ -5208,14 +5208,12 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
     for set in ["creator", "generator", "wasAttributedTo", "instrument"] {
         assert_eq!(highlights[0].get(set), None, "{set}");
     }
-    // And it reports what it proposed and what the record holds, established
-    // by the record's acknowledgement.
+    // And it reports what it proposed and what the record holds.
     assert_eq!(
         emitted[4]["payload"],
         json!({
             "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1,
-            "result": { "found": 1, "persisted": 1 }, "durability": "acknowledged",
-            "instrument": used,
+            "result": { "found": 1, "persisted": 1 }, "instrument": used,
         })
     );
     // Its stream names what claiming and committing read, and nothing else.

@@ -129,7 +129,7 @@ reporter driver action = mask $ \restore -> do
 
 -- | The members of ClaimOptions that are waits: every one but the jobs it takes.
 claimWaitMembers :: Object
-claimWaitMembers = case toJSON (ClaimOptions [] (Just 0) (Just 0) (Just 0) (Just 0)) of
+claimWaitMembers = case toJSON (ClaimOptions [] (Just 0) (Just 0) (Just 0) (Just 0) (Just 0)) of
   Object fields -> KM.delete "accepts" fields
   _ -> error "ClaimOptions is not an object"
 

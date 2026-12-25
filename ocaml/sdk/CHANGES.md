@@ -208,10 +208,23 @@ the coming release's, and gathers its changes as they land.
 - A delegation told that the queue will try its job again does not ask for the
   job's status until the next attempt says something, as Protocol states. It
   asked `job_status_poll_ms` after the setback, about the attempt that died.
-- A commit nobody acknowledged is `probe-unreachable` when the question whether
-  its last annotation is recorded is answered with `peer-unavailable`
-  (protocol#278), which says that no service is connected to answer. It was
-  `probe-refused`, as every other failure answered still is.
+- **Breaking:** a commit nobody answered is sent again (protocol#302), for up to
+  twice `mark_commit_timeout_ms`, two minutes unless it is stated, where
+  `Worker.commit` asked the record whether the batch's last annotation was
+  there. The record's refusal still fails it at once, and one that is over fails
+  as its last sending did. A `mark:commit-ok` that cannot be read is still no
+  yes: the batch is sent again, once, where the commit failed at once. A settle
+  of the job, or `Claims.stop`, waited for a commit. It now ends the commit,
+  which fails as `bus.closed`, and so does the new `Worker.end_commits`, which
+  settles nothing. `Records.Claim_options.t` gains `mark_commit_again_ms`, how
+  long after any failure but a timeout a batch is sent again, and `Claims.make` and
+  `Worker.claim` take it as `?commit_again_ms`. `Enums.Durability_evidence` is
+  gone, and with it the `durability` of a `Records.Mark_job_complete_command.t`,
+  a `Records.Yield_job_complete_command.t`, a `Records.Job_fail_command.t`, a
+  `Records.Job_completed_payload.t` and a `Records.Job_failed_payload.t`.
+  `Claims.job_commit_channels` names the replies of `mark:commit` alone: a
+  worker that asks for an annotation names `browse:annotation-requested`'s
+  itself.
 - A followed generation that says nothing for its stall deadline ends as
   `job.stalled` while its status is answered too. Each ask for the status
   started the deadline again, so one whose status went on being `running`
@@ -325,16 +338,6 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
-- A held job's `durability` is the weakest of what its commits observed, as
-  WORKER-CONTRACT A6 orders them. A job with one commit acknowledged and a
-  later one established by asking says `probe-confirmed`, where it said
-  `acknowledged`. Of `probe-refused` and `probe-unreachable`, which are equally
-  weak, it keeps the first seen, where `probe-unreachable` replaced a
-  `probe-refused` before it.
-- `Worker.fail` states `durability` in its `job:fail` only when a commit was not
-  established: `probe-refused` or `probe-unreachable` (WORKER-CONTRACT A6). It
-  also stated `acknowledged` or `probe-confirmed` when every commit was
-  established.
 - `Client.Yield.resource` and `Client.Yield.create_from_token` give the new
   resource's id. The `resource_id` they gave was the whole text of the
   gateway's answer, `{"resourceId":"..."}`.

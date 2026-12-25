@@ -60,12 +60,14 @@ fn claim_row(claiming: &mut ClaimOptions, stated: &Arguments, row: &str) -> Resu
         held_job_stall_ms,
         held_job_stall_check_ms,
         mark_commit_timeout_ms,
+        mark_commit_again_ms,
     } = claiming;
     let wait = match row {
         "jobClaimTimeoutMs" => job_claim_timeout_ms,
         "heldJobStallMs" => held_job_stall_ms,
         "heldJobStallCheckMs" => held_job_stall_check_ms,
         "markCommitTimeoutMs" => mark_commit_timeout_ms,
+        "markCommitAgainMs" => mark_commit_again_ms,
         _ => return Ok(false),
     };
     *wait = Some(count(stated, row)?);
@@ -404,8 +406,7 @@ impl Worker {
                 run_in(span, continuing, job.checkpoint(checkpoint)).await?;
                 Ok(Value::Null)
             }
-            // The held job commits for itself: it cites its own id, and
-            // remembers what the commit observed for its settle. A case
+            // The held job commits for itself: it cites its own id. A case
             // states an annotation as the wire carries one.
             "commit" => {
                 let resource: ResourceId = identifier(&args, "resourceId")?;
