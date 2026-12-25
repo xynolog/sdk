@@ -364,6 +364,7 @@ module Create_from_token_options = struct
     token : string;
     name : string;
     content : string;
+    storage_uri : string;
     instrument : [ `Instrument ] Models.t list option;
     archive_original : bool option;
   }
@@ -375,11 +376,12 @@ module Create_from_token_options = struct
         let* token = required string "token" members in
         let* name = required string "name" members in
         let* content = required string "content" members in
+        let* storage_uri = required string "storageUri" members in
         let* instrument =
           optional (list (model Models.instrument)) "instrument" members
         in
         let* archive_original = optional bool "archiveOriginal" members in
-        Ok { token; name; content; instrument; archive_original }
+        Ok { token; name; content; storage_uri; instrument; archive_original }
     | _ -> malformed ""
 
   let to_json : t -> Yojson.Safe.t =
@@ -390,6 +392,7 @@ module Create_from_token_options = struct
           ("token", Some (json_string value.token));
           ("name", Some (json_string value.name));
           ("content", Some (json_string value.content));
+          ("storageUri", Some (json_string value.storage_uri));
           ("instrument", Option.map (json_list json_model) value.instrument);
           ("archiveOriginal", Option.map json_bool value.archive_original);
         ]

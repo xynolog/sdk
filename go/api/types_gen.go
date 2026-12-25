@@ -5308,13 +5308,17 @@ type CreateAnnotationRequest struct {
 }
 
 // CreateFromTokenOptions What creating a resource from a clone token is told:
-// the token, the clone's name and text, what it was made with, and whether
-// the source is archived once the clone exists.
+// the token, the clone's name and text, where its text goes, what it was made
+// with, and whether the source is archived once the clone exists.
 type CreateFromTokenOptions struct {
 	Token string `json:"token"`
 	Name  string `json:"name"`
 	// Content The clone's text, uploaded as its content.
 	Content string `json:"content"`
+	// StorageUri Where the content lives (file://... for local). Required — the
+	// client names the location; the server does not derive one. No part of its
+	// path begins with a `.`, unless it is `.` alone.
+	StorageUri string `json:"storageUri"`
 	// Instrument What the emitter does this with, each thing by its name, when
 	// they say: a model, an application, a pen. The knowledge base records it on
 	// each event this command appends, beside the emitter's DID, as their own

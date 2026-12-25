@@ -8266,14 +8266,20 @@ export interface records {
   };
   /**
    * What creating a resource from a clone token is told: the token, the clone's
-   * name and text, what it was made with, and whether the source is archived
-   * once the clone exists.
+   * name and text, where its text goes, what it was made with, and whether the
+   * source is archived once the clone exists.
    */
   CreateFromTokenOptions: {
     token: string;
     name: string;
     /** The clone's text, uploaded as its content. */
     content: string;
+    /**
+     * Where the content lives (file://... for local). Required — the client
+     * names the location; the server does not derive one. No part of its path
+     * begins with a `.`, unless it is `.` alone.
+     */
+    storageUri: string;
     /**
      * What the emitter does this with, each thing by its name, when they say: a
      * model, an application, a pen. The knowledge base records it on each event
@@ -13064,8 +13070,8 @@ export type ConnectionIdentity = records['ConnectionIdentity'];
 
 /**
  * What creating a resource from a clone token is told: the token, the clone's
- * name and text, what it was made with, and whether the source is archived once
- * the clone exists.
+ * name and text, where its text goes, what it was made with, and whether the
+ * source is archived once the clone exists.
  */
 export type CreateFromTokenOptions = records['CreateFromTokenOptions'];
 

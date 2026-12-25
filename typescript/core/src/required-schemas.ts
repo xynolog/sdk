@@ -4230,7 +4230,7 @@ export const REQUIRED_SCHEMAS: {
   },
   CreateFromTokenOptions: {
     kinds: ['object'],
-    required: ['token', 'name', 'content'],
+    required: ['token', 'name', 'content', 'storageUri'],
     members: {
       archiveOriginal: { kinds: ['boolean'] },
       content: { kinds: ['string'] },
@@ -4240,9 +4240,17 @@ export const REQUIRED_SCHEMAS: {
         items: { ref: 'Instrument' },
       },
       name: { kinds: ['string'] },
+      storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
-    closed: ['archiveOriginal', 'content', 'instrument', 'name', 'token'],
+    closed: [
+      'archiveOriginal',
+      'content',
+      'instrument',
+      'name',
+      'storageUri',
+      'token',
+    ],
   },
   CreateResourceResponse: {
     kinds: ['object'],

@@ -6040,7 +6040,7 @@ let shape_131 () =
   {
     any with
     kinds = Some [ Object ];
-    required = [ "token"; "name"; "content" ];
+    required = [ "token"; "name"; "content"; "storageUri" ];
     members =
       [
         ("archiveOriginal", { any with kinds = Some [ Boolean ] });
@@ -6053,10 +6053,19 @@ let shape_131 () =
             items = Some { any with reference = Some "Instrument" };
           } );
         ("name", { any with kinds = Some [ String ] });
+        ("storageUri", { any with kinds = Some [ String ] });
         ("token", { any with kinds = Some [ String ] });
       ];
     closed =
-      Some [ "archiveOriginal"; "content"; "instrument"; "name"; "token" ];
+      Some
+        [
+          "archiveOriginal";
+          "content";
+          "instrument";
+          "name";
+          "storageUri";
+          "token";
+        ];
   }
 
 let shape_132 () =
