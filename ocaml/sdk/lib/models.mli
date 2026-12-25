@@ -49,6 +49,7 @@ val archivist_engines : [ `ArchivistEngines ] descriptor
 val archivist_events_response : [ `ArchivistEventsResponse ] descriptor
 val archivist_health : [ `ArchivistHealth ] descriptor
 val archivist_stream : [ `ArchivistStream ] descriptor
+val archivist_stream_name : [ `ArchivistStreamName ] descriptor
 val archivist_streams_response : [ `ArchivistStreamsResponse ] descriptor
 val assessing_job_params : [ `AssessingJobParams ] descriptor
 val attributed_event : [ `AttributedEvent ] descriptor
@@ -210,6 +211,8 @@ val file_entry : [ `FileEntry ] descriptor
 val follower_following : [ `FollowerFollowing ] descriptor
 val fragment_selector : [ `FragmentSelector ] descriptor
 val frame_add_entity_type_command : [ `FrameAddEntityTypeCommand ] descriptor
+val frame_add_ok : [ `FrameAddOk ] descriptor
+val frame_add_ok_response : [ `FrameAddOkResponse ] descriptor
 val frame_add_tag_schema_command : [ `FrameAddTagSchemaCommand ] descriptor
 val frame_refusal : [ `FrameRefusal ] descriptor
 val frame_refusal_reason : [ `FrameRefusalReason ] descriptor
@@ -445,6 +448,7 @@ val pending_annotation : [ `PendingAnnotation ] descriptor
 val pending_authorization : [ `PendingAuthorization ] descriptor
 val permission_denied : [ `PermissionDenied ] descriptor
 val persisted_event_id : [ `PersistedEventId ] descriptor
+val principal_did : [ `PrincipalDid ] descriptor
 val principal_profile_command : [ `PrincipalProfileCommand ] descriptor
 val principal_profiled_payload : [ `PrincipalProfiledPayload ] descriptor
 val principals_roles : [ `PrincipalsRoles ] descriptor

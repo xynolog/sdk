@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** Payload for frame:entity-type-added domain event (system-level, no resourceId — fan-out is global) */
+/** Payload for frame:entity-type-added domain event, in the vocabulary's stream: no resourceId, and its fan-out is global to the KB. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

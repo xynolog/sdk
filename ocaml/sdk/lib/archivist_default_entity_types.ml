@@ -28,7 +28,7 @@ let table : t =
   ({
      comment =
        "The vocabulary an Archivist seeds at boot (ARCHIVIST.md \194\167 Boot \
-        and shutdown, step 8): each of `entityTypes` that the `__system__` \
+        and shutdown, step 8): each of `entityTypes` that the vocabulary's \
         stream has not recorded is added, in this order, as a \
         `frame:entity-type-added` sent by the knowledge base itself \
         (`did:web:<domain>`), before the Archivist subscribes to its channels; \

@@ -8,19 +8,19 @@ module type Frame = sig
     Client_core.t ->
     ?instrument:Instrument.t list ->
     string ->
-    (unit, Request_failure.t) result
+    (bool, Request_failure.t) result
 
   val add_entity_types :
     Client_core.t ->
     ?instrument:Instrument.t list ->
     string list ->
-    (unit, Request_failure.t) result
+    (string list, Request_failure.t) result
 
   val add_tag_schema :
     Client_core.t ->
     ?instrument:Instrument.t list ->
     Tag_schema.t ->
-    (unit, Request_failure.t) result
+    (bool, Request_failure.t) result
 end
 
 module type Browse = sig

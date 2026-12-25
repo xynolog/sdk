@@ -789,9 +789,9 @@ module Channels = struct
   let frame_entity_type_add_ok =
     {
       name = "frame:entity-type-add-ok";
-      payload = Empty;
+      payload = Component "FrameAddOk";
       delivery = Some Correlated;
-      emittable = false;
+      emittable = true;
       audience = None;
       in_process = false;
     }
@@ -809,9 +809,9 @@ module Channels = struct
   let frame_tag_schema_add_ok =
     {
       name = "frame:tag-schema-add-ok";
-      payload = Empty;
+      payload = Component "FrameAddOk";
       delivery = Some Correlated;
-      emittable = false;
+      emittable = true;
       audience = None;
       in_process = false;
     }
@@ -2943,9 +2943,9 @@ let channel_schemas =
     ("mark:update-entity-types-ok", None);
     ("mark:update-entity-types-failed", Some "CommandError");
     ("mark:body-update-failed", Some "CommandError");
-    ("frame:entity-type-add-ok", None);
+    ("frame:entity-type-add-ok", Some "FrameAddOk");
     ("frame:entity-type-add-failed", Some "CommandError");
-    ("frame:tag-schema-add-ok", None);
+    ("frame:tag-schema-add-ok", Some "FrameAddOk");
     ("frame:tag-schema-add-failed", Some "CommandError");
     ("principal:profiled", None);
     ("principal:profile", None);

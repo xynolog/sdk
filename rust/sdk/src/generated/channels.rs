@@ -2202,9 +2202,9 @@ pub const CHANNEL_SCHEMAS: &[(&str, Option<&str>)] = &[
     ("mark:update-entity-types-ok", None),
     ("mark:update-entity-types-failed", Some("CommandError")),
     ("mark:body-update-failed", Some("CommandError")),
-    ("frame:entity-type-add-ok", None),
+    ("frame:entity-type-add-ok", Some("FrameAddOk")),
     ("frame:entity-type-add-failed", Some("CommandError")),
-    ("frame:tag-schema-add-ok", None),
+    ("frame:tag-schema-add-ok", Some("FrameAddOk")),
     ("frame:tag-schema-add-failed", Some("CommandError")),
     ("principal:profiled", None),
     ("principal:profile", None),
@@ -2964,7 +2964,7 @@ pub struct FrameEntityTypeAddOk;
 impl Channel for FrameEntityTypeAddOk {
     const NAME: &'static str = "frame:entity-type-add-ok";
     const STAMPS: &'static [&'static str] = &[];
-    type Payload = Empty;
+    type Payload = crate::types::FrameAddOk;
 }
 impl Unscoped for FrameEntityTypeAddOk {}
 /// `frame:entity-type-add-failed`
@@ -2980,7 +2980,7 @@ pub struct FrameTagSchemaAddOk;
 impl Channel for FrameTagSchemaAddOk {
     const NAME: &'static str = "frame:tag-schema-add-ok";
     const STAMPS: &'static [&'static str] = &[];
-    type Payload = Empty;
+    type Payload = crate::types::FrameAddOk;
 }
 impl Unscoped for FrameTagSchemaAddOk {}
 /// `frame:tag-schema-add-failed`
@@ -4481,7 +4481,7 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "frame:entity-type-add-ok" => &Shape {
-            kinds: Some(&[Kind::Object]),
+            reference: Some("FrameAddOk"),
             ..NONE
         },
         "frame:entity-type-add-failed" => &Shape {
@@ -4489,7 +4489,7 @@ pub(crate) fn payload_shape(channel: &str) -> &'static crate::required::Shape {
             ..NONE
         },
         "frame:tag-schema-add-ok" => &Shape {
-            kinds: Some(&[Kind::Object]),
+            reference: Some("FrameAddOk"),
             ..NONE
         },
         "frame:tag-schema-add-failed" => &Shape {

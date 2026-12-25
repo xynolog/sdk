@@ -93,9 +93,9 @@ public static class BusChannels
         ["mark:update-entity-types-ok"] = null,
         ["mark:update-entity-types-failed"] = "CommandError",
         ["mark:body-update-failed"] = "CommandError",
-        ["frame:entity-type-add-ok"] = null,
+        ["frame:entity-type-add-ok"] = "FrameAddOk",
         ["frame:entity-type-add-failed"] = "CommandError",
-        ["frame:tag-schema-add-ok"] = null,
+        ["frame:tag-schema-add-ok"] = "FrameAddOk",
         ["frame:tag-schema-add-failed"] = "CommandError",
         ["principal:profiled"] = null,
         ["principal:profile"] = null,
@@ -293,9 +293,9 @@ public static class BusChannels
     public static BusChannel<StoredEventResponse> FrameTagSchemaAdded { get; } = new("frame:tag-schema-added", false);
     public static BusChannel<FrameAddEntityTypeCommand> FrameAddEntityType { get; } = new("frame:add-entity-type", false);
     public static BusChannel<FrameAddTagSchemaCommand> FrameAddTagSchema { get; } = new("frame:add-tag-schema", false);
-    public static BusChannel<EmptyBusPayload> FrameEntityTypeAddOk { get; } = new("frame:entity-type-add-ok", false);
+    public static BusChannel<FrameAddOk> FrameEntityTypeAddOk { get; } = new("frame:entity-type-add-ok", false);
     public static BusChannel<CommandError> FrameEntityTypeAddFailed { get; } = new("frame:entity-type-add-failed", false);
-    public static BusChannel<EmptyBusPayload> FrameTagSchemaAddOk { get; } = new("frame:tag-schema-add-ok", false);
+    public static BusChannel<FrameAddOk> FrameTagSchemaAddOk { get; } = new("frame:tag-schema-add-ok", false);
     public static BusChannel<CommandError> FrameTagSchemaAddFailed { get; } = new("frame:tag-schema-add-failed", false);
     public static BusChannel<StoredEventResponse> PrincipalProfiled { get; } = new("principal:profiled", false);
     public static BusChannel<PrincipalProfileCommand> PrincipalProfile { get; } = new("principal:profile", false);
@@ -488,9 +488,9 @@ public static class BusChannels
         ["frame:tag-schema-added"] = carried => Bus.Heard<StoredEventResponse>(FrameTagSchemaAdded, carried) is Heard<StoredEventResponse>.Delivered,
         ["frame:add-entity-type"] = carried => Bus.Heard<FrameAddEntityTypeCommand>(FrameAddEntityType, carried) is Heard<FrameAddEntityTypeCommand>.Delivered,
         ["frame:add-tag-schema"] = carried => Bus.Heard<FrameAddTagSchemaCommand>(FrameAddTagSchema, carried) is Heard<FrameAddTagSchemaCommand>.Delivered,
-        ["frame:entity-type-add-ok"] = carried => Bus.Heard<EmptyBusPayload>(FrameEntityTypeAddOk, carried) is Heard<EmptyBusPayload>.Delivered,
+        ["frame:entity-type-add-ok"] = carried => Bus.Heard<FrameAddOk>(FrameEntityTypeAddOk, carried) is Heard<FrameAddOk>.Delivered,
         ["frame:entity-type-add-failed"] = carried => Bus.Heard<CommandError>(FrameEntityTypeAddFailed, carried) is Heard<CommandError>.Delivered,
-        ["frame:tag-schema-add-ok"] = carried => Bus.Heard<EmptyBusPayload>(FrameTagSchemaAddOk, carried) is Heard<EmptyBusPayload>.Delivered,
+        ["frame:tag-schema-add-ok"] = carried => Bus.Heard<FrameAddOk>(FrameTagSchemaAddOk, carried) is Heard<FrameAddOk>.Delivered,
         ["frame:tag-schema-add-failed"] = carried => Bus.Heard<CommandError>(FrameTagSchemaAddFailed, carried) is Heard<CommandError>.Delivered,
         ["principal:profiled"] = carried => Bus.Heard<StoredEventResponse>(PrincipalProfiled, carried) is Heard<StoredEventResponse>.Delivered,
         ["principal:profile"] = carried => Bus.Heard<PrincipalProfileCommand>(PrincipalProfile, carried) is Heard<PrincipalProfileCommand>.Delivered,
@@ -636,8 +636,8 @@ public static class BusOperations
     public static BusOperation<BrowseProfilesRequest, BrowseProfilesResult, CommandError> BrowseProfilesRequested { get; } = new(BusChannels.BrowseProfilesRequested, BusChannels.BrowseProfilesResult, BusChannels.BrowseProfilesFailed);
     public static BusOperation<BrowseKbRequest, BrowseKbResult, CommandError> BrowseKbRequested { get; } = new(BusChannels.BrowseKbRequested, BusChannels.BrowseKbResult, BusChannels.BrowseKbFailed);
     public static BusOperation<BrowseDirectoryRequest, BrowseDirectoryResult, BrowseDirectoryFailed> BrowseDirectoryRequested { get; } = new(BusChannels.BrowseDirectoryRequested, BusChannels.BrowseDirectoryResult, BusChannels.BrowseDirectoryFailed);
-    public static BusOperation<FrameAddEntityTypeCommand, EmptyBusPayload, CommandError> FrameAddEntityType { get; } = new(BusChannels.FrameAddEntityType, BusChannels.FrameEntityTypeAddOk, BusChannels.FrameEntityTypeAddFailed);
-    public static BusOperation<FrameAddTagSchemaCommand, EmptyBusPayload, CommandError> FrameAddTagSchema { get; } = new(BusChannels.FrameAddTagSchema, BusChannels.FrameTagSchemaAddOk, BusChannels.FrameTagSchemaAddFailed);
+    public static BusOperation<FrameAddEntityTypeCommand, FrameAddOk, CommandError> FrameAddEntityType { get; } = new(BusChannels.FrameAddEntityType, BusChannels.FrameEntityTypeAddOk, BusChannels.FrameEntityTypeAddFailed);
+    public static BusOperation<FrameAddTagSchemaCommand, FrameAddOk, CommandError> FrameAddTagSchema { get; } = new(BusChannels.FrameAddTagSchema, BusChannels.FrameTagSchemaAddOk, BusChannels.FrameTagSchemaAddFailed);
     public static BusOperation<GatherAnnotationRequest, GatherAnnotationComplete, GatherFailed> GatherRequested { get; } = new(BusChannels.GatherRequested, BusChannels.GatherComplete, BusChannels.GatherFailed);
     public static BusOperation<GatherResourceRequest, GatherResourceComplete, GatherResourceFailed> GatherResourceRequested { get; } = new(BusChannels.GatherResourceRequested, BusChannels.GatherResourceComplete, BusChannels.GatherResourceFailed);
     public static BusOperation<GatherSummaryRequest, ContextualSummaryResponseBusEnvelope, CommandError> GatherSummaryRequested { get; } = new(BusChannels.GatherSummaryRequested, BusChannels.GatherSummaryResult, BusChannels.GatherSummaryFailed);

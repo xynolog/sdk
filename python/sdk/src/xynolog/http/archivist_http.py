@@ -11,12 +11,14 @@ __all__ = [
     "ArchivistRoute",
     "CONNECT_SECONDS",
     "GET_HEALTH",
+    "GET_PRINCIPAL_EVENTS",
     "GET_RESOURCE_ANCHORED_TEXT",
     "GET_RESOURCE_ANNOTATIONS",
     "GET_RESOURCE_CONTENT",
     "GET_RESOURCE_EVENTS",
     "GET_RESOURCE_JSON_LD",
     "GET_STORED_RESOURCE_ANCHORED_TEXT",
+    "GET_VOCABULARY_EVENTS",
     "LIST_ANCHORED_TEXT_ENTRIES",
     "LIST_STREAMS",
     "PUT_ANCHORED_TEXT_STAMP",
@@ -43,7 +45,13 @@ GET_HEALTH: Final = ArchivistRoute(method="GET", path="/health")
 LIST_STREAMS: Final = ArchivistRoute(method="GET", path="/events")
 
 # `getResourceEvents`.
-GET_RESOURCE_EVENTS: Final = ArchivistRoute(method="GET", path="/events/{resourceId}")
+GET_RESOURCE_EVENTS: Final = ArchivistRoute(method="GET", path="/events/resources/{resourceId}")
+
+# `getVocabularyEvents`.
+GET_VOCABULARY_EVENTS: Final = ArchivistRoute(method="GET", path="/events/vocabulary")
+
+# `getPrincipalEvents`.
+GET_PRINCIPAL_EVENTS: Final = ArchivistRoute(method="GET", path="/events/principals/{principalDid}")
 
 # `storeResource`.
 STORE_RESOURCE: Final = ArchivistRoute(method="POST", path="/resources")

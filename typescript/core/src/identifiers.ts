@@ -10,7 +10,14 @@
  * checked again here.
  */
 
-import type { ResourceId, AnnotationId, JobId, UserId, KbDid } from './types';
+import type {
+  ResourceId,
+  AnnotationId,
+  JobId,
+  UserId,
+  PrincipalDid,
+  KbDid,
+} from './types';
 import { identifierKind } from './identifier';
 
 const RESOURCE_ID = identifierKind<ResourceId>(
@@ -50,6 +57,17 @@ export const isUserId = USER_ID.is;
 
 /** `value` as a `UserId`. Throws a `TypeError` when the kind's rule refuses it. */
 export const userId = USER_ID.of;
+
+const PRINCIPAL_DID = identifierKind<PrincipalDid>(
+  'PrincipalDid',
+  "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$",
+);
+
+/** Whether `value` is a `PrincipalDid`: where text enters and what is not an id is an answer, not a fault. */
+export const isPrincipalDid = PRINCIPAL_DID.is;
+
+/** `value` as a `PrincipalDid`. Throws a `TypeError` when the kind's rule refuses it. */
+export const principalDid = PRINCIPAL_DID.of;
 
 const KB_DID = identifierKind<KbDid>(
   'KbDid',

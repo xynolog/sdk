@@ -1333,31 +1333,27 @@ public enum ArchivistHealthStatus: String, Codable, Sendable, CaseIterable {
 
 public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var comment: String
-  public var eventStream: ArchivistLayoutEventStream
-  public var systemStream: ArchivistLayoutSystemStream
+  public var streams: ArchivistLayoutStreams
   public var eventFile: ArchivistLayoutEventFile
   public var storedEvent: JSONValue
   public var view: ArchivistLayoutView
-  public var systemProjections: ArchivistLayoutSystemProjections
+  public var projections: ArchivistLayoutProjections
   public var storageUriIndex: ArchivistLayoutStorageUriIndex
   public var anchoredTextEntry: ArchivistLayoutAnchoredTextEntry
   public var anchoredTextStamp: ArchivistLayoutAnchoredTextStamp
   public init(
-    comment: String, eventStream: ArchivistLayoutEventStream,
-    systemStream: ArchivistLayoutSystemStream, eventFile: ArchivistLayoutEventFile,
-    storedEvent: JSONValue, view: ArchivistLayoutView,
-    systemProjections: ArchivistLayoutSystemProjections,
+    comment: String, streams: ArchivistLayoutStreams, eventFile: ArchivistLayoutEventFile,
+    storedEvent: JSONValue, view: ArchivistLayoutView, projections: ArchivistLayoutProjections,
     storageUriIndex: ArchivistLayoutStorageUriIndex,
     anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
     anchoredTextStamp: ArchivistLayoutAnchoredTextStamp
   ) {
     self.comment = comment
-    self.eventStream = eventStream
-    self.systemStream = systemStream
+    self.streams = streams
     self.eventFile = eventFile
     self.storedEvent = storedEvent
     self.view = view
-    self.systemProjections = systemProjections
+    self.projections = projections
     self.storageUriIndex = storageUriIndex
     self.anchoredTextEntry = anchoredTextEntry
     self.anchoredTextStamp = anchoredTextStamp
@@ -1366,16 +1362,15 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "$comment", "eventStream", "systemStream", "eventFile", "storedEvent", "view",
-        "systemProjections", "storageUriIndex", "anchoredTextEntry", "anchoredTextStamp",
+        "$comment", "streams", "eventFile", "storedEvent", "view", "projections", "storageUriIndex",
+        "anchoredTextEntry", "anchoredTextStamp",
       ], in: "ArchivistLayout")
     self.comment = try c.value("$comment")
-    self.eventStream = try c.value("eventStream")
-    self.systemStream = try c.value("systemStream")
+    self.streams = try c.value("streams")
     self.eventFile = try c.value("eventFile")
     self.storedEvent = try c.value("storedEvent")
     self.view = try c.value("view")
-    self.systemProjections = try c.value("systemProjections")
+    self.projections = try c.value("projections")
     self.storageUriIndex = try c.value("storageUriIndex")
     self.anchoredTextEntry = try c.value("anchoredTextEntry")
     self.anchoredTextStamp = try c.value("anchoredTextStamp")
@@ -1383,12 +1378,11 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
-    try c.encode(self.eventStream, as: "eventStream")
-    try c.encode(self.systemStream, as: "systemStream")
+    try c.encode(self.streams, as: "streams")
     try c.encode(self.eventFile, as: "eventFile")
     try c.encode(self.storedEvent, as: "storedEvent")
     try c.encode(self.view, as: "view")
-    try c.encode(self.systemProjections, as: "systemProjections")
+    try c.encode(self.projections, as: "projections")
     try c.encode(self.storageUriIndex, as: "storageUriIndex")
     try c.encode(self.anchoredTextEntry, as: "anchoredTextEntry")
     try c.encode(self.anchoredTextStamp, as: "anchoredTextStamp")
@@ -1396,10 +1390,10 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
 }
 
 public struct ArchivistLayoutAnchoredTextEntry: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
+  public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
   public var schema: JSONValue
-  public init(tree: ArchivistLayoutEventStreamTree, path: String, schema: JSONValue) {
+  public init(tree: ArchivistLayoutStreamsResourceTree, path: String, schema: JSONValue) {
     self.tree = tree
     self.path = path
     self.schema = schema
@@ -1420,9 +1414,9 @@ public struct ArchivistLayoutAnchoredTextEntry: Codable, Sendable, Hashable {
 }
 
 public struct ArchivistLayoutAnchoredTextStamp: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
+  public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
-  public init(tree: ArchivistLayoutEventStreamTree, path: String) {
+  public init(tree: ArchivistLayoutStreamsResourceTree, path: String) {
     self.tree = tree
     self.path = path
   }
@@ -1467,37 +1461,58 @@ public struct ArchivistLayoutEventFile: Codable, Sendable, Hashable {
   }
 }
 
-public struct ArchivistLayoutEventStream: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
+public struct ArchivistLayoutProjections: Codable, Sendable, Hashable {
+  public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
-  public init(tree: ArchivistLayoutEventStreamTree, path: String) {
+  public var files: [ArchivistLayoutProjectionsFilesItem]
+  public init(
+    tree: ArchivistLayoutStreamsResourceTree, path: String,
+    files: [ArchivistLayoutProjectionsFilesItem]
+  ) {
     self.tree = tree
     self.path = path
+    self.files = files
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutEventStream")
+    try c.refuseUnknown(["tree", "path", "files"], in: "ArchivistLayoutProjections")
     self.tree = try c.value("tree")
     self.path = try c.value("path")
+    self.files = try c.value("files")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.tree, as: "tree")
     try c.encode(self.path, as: "path")
+    try c.encode(self.files, as: "files")
   }
 }
 
-public enum ArchivistLayoutEventStreamTree: String, Codable, Sendable, CaseIterable {
-  case root = "root"
-  case stateHome = "stateHome"
-  case anchoredTextDir = "anchoredTextDir"
+public struct ArchivistLayoutProjectionsFilesItem: Codable, Sendable, Hashable {
+  public var name: String
+  public var schema: JSONValue
+  public init(name: String, schema: JSONValue) {
+    self.name = name
+    self.schema = schema
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "schema"], in: "ArchivistLayoutProjectionsFilesItem")
+    self.name = try c.value("name")
+    self.schema = try c.value("schema")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.schema, as: "schema")
+  }
 }
 
 public struct ArchivistLayoutStorageUriIndex: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
+  public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
   public var schema: JSONValue
-  public init(tree: ArchivistLayoutEventStreamTree, path: String, schema: JSONValue) {
+  public init(tree: ArchivistLayoutStreamsResourceTree, path: String, schema: JSONValue) {
     self.tree = tree
     self.path = path
     self.schema = schema
@@ -1517,78 +1532,116 @@ public struct ArchivistLayoutStorageUriIndex: Codable, Sendable, Hashable {
   }
 }
 
-public struct ArchivistLayoutSystemProjections: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
-  public var path: String
-  public var files: [ArchivistLayoutSystemProjectionsFilesItem]
+public struct ArchivistLayoutStreams: Codable, Sendable, Hashable {
+  public var resource: ArchivistLayoutStreamsResource
+  public var vocabulary: ArchivistLayoutStreamsVocabulary
+  public var principal: ArchivistLayoutStreamsPrincipal
   public init(
-    tree: ArchivistLayoutEventStreamTree, path: String,
-    files: [ArchivistLayoutSystemProjectionsFilesItem]
+    resource: ArchivistLayoutStreamsResource, vocabulary: ArchivistLayoutStreamsVocabulary,
+    principal: ArchivistLayoutStreamsPrincipal
   ) {
-    self.tree = tree
-    self.path = path
-    self.files = files
+    self.resource = resource
+    self.vocabulary = vocabulary
+    self.principal = principal
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path", "files"], in: "ArchivistLayoutSystemProjections")
-    self.tree = try c.value("tree")
-    self.path = try c.value("path")
-    self.files = try c.value("files")
+    try c.refuseUnknown(["resource", "vocabulary", "principal"], in: "ArchivistLayoutStreams")
+    self.resource = try c.value("resource")
+    self.vocabulary = try c.value("vocabulary")
+    self.principal = try c.value("principal")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.tree, as: "tree")
-    try c.encode(self.path, as: "path")
-    try c.encode(self.files, as: "files")
+    try c.encode(self.resource, as: "resource")
+    try c.encode(self.vocabulary, as: "vocabulary")
+    try c.encode(self.principal, as: "principal")
   }
 }
 
-public struct ArchivistLayoutSystemProjectionsFilesItem: Codable, Sendable, Hashable {
+public struct ArchivistLayoutStreamsPrincipal: Codable, Sendable, Hashable {
   public var name: String
-  public var schema: JSONValue
-  public init(name: String, schema: JSONValue) {
+  public var tree: ArchivistLayoutStreamsResourceTree
+  public var path: String
+  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
     self.name = name
-    self.schema = schema
+    self.tree = tree
+    self.path = path
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["name", "schema"], in: "ArchivistLayoutSystemProjectionsFilesItem")
+    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsPrincipal")
     self.name = try c.value("name")
-    self.schema = try c.value("schema")
+    self.tree = try c.value("tree")
+    self.path = try c.value("path")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
-    try c.encode(self.schema, as: "schema")
+    try c.encode(self.tree, as: "tree")
+    try c.encode(self.path, as: "path")
   }
 }
 
-public struct ArchivistLayoutSystemStream: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
+public struct ArchivistLayoutStreamsResource: Codable, Sendable, Hashable {
+  public var name: String
+  public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
-  public init(tree: ArchivistLayoutEventStreamTree, path: String) {
+  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+    self.name = name
     self.tree = tree
     self.path = path
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["tree", "path"], in: "ArchivistLayoutSystemStream")
+    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsResource")
+    self.name = try c.value("name")
     self.tree = try c.value("tree")
     self.path = try c.value("path")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.tree, as: "tree")
+    try c.encode(self.path, as: "path")
+  }
+}
+
+public enum ArchivistLayoutStreamsResourceTree: String, Codable, Sendable, CaseIterable {
+  case root = "root"
+  case stateHome = "stateHome"
+  case anchoredTextDir = "anchoredTextDir"
+}
+
+public struct ArchivistLayoutStreamsVocabulary: Codable, Sendable, Hashable {
+  public var name: String
+  public var tree: ArchivistLayoutStreamsResourceTree
+  public var path: String
+  public init(name: String, tree: ArchivistLayoutStreamsResourceTree, path: String) {
+    self.name = name
+    self.tree = tree
+    self.path = path
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "tree", "path"], in: "ArchivistLayoutStreamsVocabulary")
+    self.name = try c.value("name")
+    self.tree = try c.value("tree")
+    self.path = try c.value("path")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
     try c.encode(self.tree, as: "tree")
     try c.encode(self.path, as: "path")
   }
 }
 
 public struct ArchivistLayoutView: Codable, Sendable, Hashable {
-  public var tree: ArchivistLayoutEventStreamTree
+  public var tree: ArchivistLayoutStreamsResourceTree
   public var path: String
   public var schema: JSONValue
-  public init(tree: ArchivistLayoutEventStreamTree, path: String, schema: JSONValue) {
+  public init(tree: ArchivistLayoutStreamsResourceTree, path: String, schema: JSONValue) {
     self.tree = tree
     self.path = path
     self.schema = schema
@@ -1854,27 +1907,44 @@ public struct ArchivistMessagesUnsentItem: Codable, Sendable, Hashable {
 }
 
 public struct ArchivistStream: Codable, Sendable, Hashable {
-  public var resourceId: ResourceId
+  public var name: ArchivistStreamName
   public var lastSequence: Int
-  public init(resourceId: ResourceId, lastSequence: Int) {
-    self.resourceId = resourceId
+  public init(name: ArchivistStreamName, lastSequence: Int) {
+    self.name = name
     self.lastSequence = lastSequence
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["resourceId", "lastSequence"], in: "ArchivistStream")
-    self.resourceId = try c.value("resourceId")
+    try c.refuseUnknown(["name", "lastSequence"], in: "ArchivistStream")
+    self.name = try c.value("name")
     self.lastSequence = try c.value("lastSequence")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(self.resourceId, as: "resourceId")
+    try c.encode(self.name, as: "name")
     try c.encode(self.lastSequence, as: "lastSequence")
   }
 }
 
 extension ArchivistStream: Held {
   public static var heldShape: Shape { Shape(ref: "ArchivistStream") }
+}
+
+public struct ArchivistStreamName: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension ArchivistStreamName: Held {
+  public static var heldShape: Shape { Shape(ref: "ArchivistStreamName") }
 }
 
 public struct ArchivistStreamsResponse: Codable, Sendable, Hashable {
@@ -10356,6 +10426,44 @@ public struct FrameAddEntityTypeCommand: Codable, Sendable, Hashable {
 
 extension FrameAddEntityTypeCommand: Held {
   public static var heldShape: Shape { Shape(ref: "FrameAddEntityTypeCommand") }
+}
+
+public struct FrameAddOk: Codable, Sendable, Hashable {
+  public var response: FrameAddOkResponse
+  public init(response: FrameAddOkResponse) {
+    self.response = response
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.response = try c.value("response")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.response, as: "response")
+  }
+}
+
+extension FrameAddOk: Held {
+  public static var heldShape: Shape { Shape(ref: "FrameAddOk") }
+}
+
+public struct FrameAddOkResponse: Codable, Sendable, Hashable {
+  public var changed: Bool
+  public init(changed: Bool) {
+    self.changed = changed
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.changed = try c.value("changed")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.changed, as: "changed")
+  }
+}
+
+extension FrameAddOkResponse: Held {
+  public static var heldShape: Shape { Shape(ref: "FrameAddOkResponse") }
 }
 
 public struct FrameAddTagSchemaCommand: Codable, Sendable, Hashable {
@@ -20241,6 +20349,41 @@ extension PersistedEventId: Held {
   public static var heldShape: Shape { Shape(ref: "PersistedEventId") }
 }
 
+public struct PrincipalDid: Identifier {
+  public let value: String
+  public var description: String { value }
+  public init(_ value: String) throws {
+    guard isID("PrincipalDid", value) else {
+      throw InvalidIdentifier(
+        kind: "PrincipalDid",
+        pattern:
+          "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*$",
+        value: value)
+    }
+    self.value = value
+  }
+  public static func parse(_ value: String) -> Self? { try? Self(value) }
+  public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.value.utf8.elementsEqual(rhs.value.utf8)
+  }
+  public func hash(into hasher: inout Hasher) { for byte in value.utf8 { hasher.combine(byte) } }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    let value = try c.decode(String.self)
+    do { try self.init(value) } catch {
+      throw DecodingError.dataCorruptedError(in: c, debugDescription: String(describing: error))
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension PrincipalDid: Held {
+  public static var heldShape: Shape { Shape(ref: "PrincipalDid") }
+}
+
 public struct PrincipalProfileCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var name: String
@@ -25522,22 +25665,32 @@ public enum SmeltSettledReason: String, Codable, Sendable, CaseIterable {
 
 public struct SmelterApplied: Codable, Sendable, Hashable {
   public var comment: String
+  public var follows: [SmelterAppliedFollowsItem]
   public var events: [String]
-  public init(comment: String, events: [String]) {
+  public init(comment: String, follows: [SmelterAppliedFollowsItem], events: [String]) {
     self.comment = comment
+    self.follows = follows
     self.events = events
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "events"], in: "SmelterApplied")
+    try c.refuseUnknown(["$comment", "follows", "events"], in: "SmelterApplied")
     self.comment = try c.value("$comment")
+    self.follows = try c.value("follows")
     self.events = try c.value("events")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
+    try c.encode(self.follows, as: "follows")
     try c.encode(self.events, as: "events")
   }
+}
+
+public enum SmelterAppliedFollowsItem: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case vocabulary = "vocabulary"
+  case principal = "principal"
 }
 
 public struct SmelterChunking: Codable, Sendable, Hashable {
@@ -28285,22 +28438,32 @@ extension WeaverConfig: Held {
 
 public struct WeaverFolded: Codable, Sendable, Hashable {
   public var comment: String
+  public var follows: [WeaverFoldedFollowsItem]
   public var events: [String]
-  public init(comment: String, events: [String]) {
+  public init(comment: String, follows: [WeaverFoldedFollowsItem], events: [String]) {
     self.comment = comment
+    self.follows = follows
     self.events = events
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["$comment", "events"], in: "WeaverFolded")
+    try c.refuseUnknown(["$comment", "follows", "events"], in: "WeaverFolded")
     self.comment = try c.value("$comment")
+    self.follows = try c.value("follows")
     self.events = try c.value("events")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
+    try c.encode(self.follows, as: "follows")
     try c.encode(self.events, as: "events")
   }
+}
+
+public enum WeaverFoldedFollowsItem: String, Codable, Sendable, CaseIterable {
+  case resource = "resource"
+  case vocabulary = "vocabulary"
+  case principal = "principal"
 }
 
 public struct WeaverHealth: Codable, Sendable, Hashable {
@@ -31178,11 +31341,11 @@ public enum Channels {
     name: "frame:add-entity-type", stamps: Set(["_userId"]))
   public static let frameAddTagSchema: Channel<FrameAddTagSchemaCommand> = .init(
     name: "frame:add-tag-schema", stamps: Set(["_userId"]))
-  public static let frameEntityTypeAddOk: Channel<BusEmptyPayload> = .init(
+  public static let frameEntityTypeAddOk: Channel<FrameAddOk> = .init(
     name: "frame:entity-type-add-ok", stamps: Set([]))
   public static let frameEntityTypeAddFailed: Channel<CommandError> = .init(
     name: "frame:entity-type-add-failed", stamps: Set([]))
-  public static let frameTagSchemaAddOk: Channel<BusEmptyPayload> = .init(
+  public static let frameTagSchemaAddOk: Channel<FrameAddOk> = .init(
     name: "frame:tag-schema-add-ok", stamps: Set([]))
   public static let frameTagSchemaAddFailed: Channel<CommandError> = .init(
     name: "frame:tag-schema-add-failed", stamps: Set([]))
@@ -31491,11 +31654,11 @@ public enum Operations {
       request: Channels.browseDirectoryRequested, result: Channels.browseDirectoryResult,
       failure: Channels.browseDirectoryFailed, replyNames: [], failureNames: ["path"])
   public static let frameAddEntityType:
-    Operation<FrameAddEntityTypeCommand, BusEmptyPayload, CommandError> = .init(
+    Operation<FrameAddEntityTypeCommand, FrameAddOk, CommandError> = .init(
       request: Channels.frameAddEntityType, result: Channels.frameEntityTypeAddOk,
       failure: Channels.frameEntityTypeAddFailed, replyNames: [], failureNames: [])
   public static let frameAddTagSchema:
-    Operation<FrameAddTagSchemaCommand, BusEmptyPayload, CommandError> = .init(
+    Operation<FrameAddTagSchemaCommand, FrameAddOk, CommandError> = .init(
       request: Channels.frameAddTagSchema, result: Channels.frameTagSchemaAddOk,
       failure: Channels.frameTagSchemaAddFailed, replyNames: [], failureNames: [])
   public static let gatherRequested:
@@ -31745,18 +31908,15 @@ internal let wireOperations: [String: WireOperation] = [
       try projectWire(
         FrameAddEntityTypeCommand.self, $0, stamps: Channels.frameAddEntityType.stamps)
     },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.frameEntityTypeAddOk.stamps)
-    }),
+    response: { try projectWire(FrameAddOk.self, $0, stamps: Channels.frameEntityTypeAddOk.stamps) }
+  ),
   "frame:add-tag-schema": WireOperation(
     result: "frame:tag-schema-add-ok", resultStamps: Channels.frameTagSchemaAddOk.stamps,
     failure: "frame:tag-schema-add-failed", failureStamps: Channels.frameTagSchemaAddFailed.stamps,
     request: {
       try projectWire(FrameAddTagSchemaCommand.self, $0, stamps: Channels.frameAddTagSchema.stamps)
     },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.frameTagSchemaAddOk.stamps)
-    }),
+    response: { try projectWire(FrameAddOk.self, $0, stamps: Channels.frameTagSchemaAddOk.stamps) }),
   "gather:requested": WireOperation(
     result: "gather:complete", resultStamps: Channels.gatherComplete.stamps,
     failure: "gather:failed", failureStamps: Channels.gatherFailed.stamps,
@@ -32117,9 +32277,9 @@ public let channelSchemas: [String: String?] = [
   "mark:update-entity-types-ok": nil,
   "mark:update-entity-types-failed": "CommandError",
   "mark:body-update-failed": "CommandError",
-  "frame:entity-type-add-ok": nil,
+  "frame:entity-type-add-ok": "FrameAddOk",
   "frame:entity-type-add-failed": "CommandError",
-  "frame:tag-schema-add-ok": nil,
+  "frame:tag-schema-add-ok": "FrameAddOk",
   "frame:tag-schema-add-failed": "CommandError",
   "principal:profiled": nil,
   "principal:profile": nil,
@@ -32510,11 +32670,289 @@ internal let requiredSchemas: [String: Shape] = {
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ])
   shapes["ArchivistStream"] = Shape(
-    kinds: [.object], required: ["resourceId", "lastSequence"],
+    kinds: [.object], required: ["name", "lastSequence"],
     members: [
-      "lastSequence": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "resourceId": Shape(ref: "ResourceId"),
-    ], closed: ["lastSequence", "resourceId"])
+      "lastSequence": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
+      "name": Shape(ref: "ArchivistStreamName"),
+    ], closed: ["lastSequence", "name"])
+  shapes["ArchivistStreamName"] = Shape(
+    kinds: [.string],
+    pattern: [
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [114...114], min: 1, max: 1)),
+              .step(Step(of: [101...101], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [117...117], min: 1, max: 1)),
+              .step(Step(of: [114...114], min: 1, max: 1)),
+              .step(Step(of: [99...99], min: 1, max: 1)),
+              .step(Step(of: [101...101], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [47...47], min: 1, max: 1)),
+              .step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128)),
+            ],
+            [
+              .step(Step(of: [118...118], min: 1, max: 1)),
+              .step(Step(of: [111...111], min: 1, max: 1)),
+              .step(Step(of: [99...99], min: 1, max: 1)),
+              .step(Step(of: [97...97], min: 1, max: 1)),
+              .step(Step(of: [98...98], min: 1, max: 1)),
+              .step(Step(of: [117...117], min: 1, max: 1)),
+              .step(Step(of: [108...108], min: 1, max: 1)),
+              .step(Step(of: [97...97], min: 1, max: 1)),
+              .step(Step(of: [114...114], min: 1, max: 1)),
+              .step(Step(of: [121...121], min: 1, max: 1)),
+            ],
+            [
+              .step(Step(of: [112...112], min: 1, max: 1)),
+              .step(Step(of: [114...114], min: 1, max: 1)),
+              .step(Step(of: [105...105], min: 1, max: 1)),
+              .step(Step(of: [110...110], min: 1, max: 1)),
+              .step(Step(of: [99...99], min: 1, max: 1)),
+              .step(Step(of: [105...105], min: 1, max: 1)),
+              .step(Step(of: [112...112], min: 1, max: 1)),
+              .step(Step(of: [97...97], min: 1, max: 1)),
+              .step(Step(of: [108...108], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [47...47], min: 1, max: 1)),
+              .step(Step(of: [100...100], min: 1, max: 1)),
+              .step(Step(of: [105...105], min: 1, max: 1)),
+              .step(Step(of: [100...100], min: 1, max: 1)),
+              .step(Step(of: [58...58], min: 1, max: 1)),
+              .step(Step(of: [119...119], min: 1, max: 1)),
+              .step(Step(of: [101...101], min: 1, max: 1)),
+              .step(Step(of: [98...98], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [58...58], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [46...46], min: 0, max: 2)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(
+                                        Step(
+                                          of: [45...45, 48...57, 65...90, 95...95, 97...122],
+                                          min: 1, max: 1))
+                                    ],
+                                    [
+                                      .step(Step(of: [37...37], min: 1, max: 1)),
+                                      .group(
+                                        Group(
+                                          either: [
+                                            [
+                                              .step(
+                                                Step(
+                                                  of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [50...50], min: 1, max: 1)),
+                                              .step(
+                                                Step(
+                                                  of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [51...51], min: 1, max: 1)),
+                                              .step(Step(of: [65...70], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [52...52], min: 1, max: 1)),
+                                              .step(Step(of: [48...48], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [53...53], min: 1, max: 1)),
+                                              .step(Step(of: [66...69], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [54...54], min: 1, max: 1)),
+                                              .step(Step(of: [48...48], min: 1, max: 1)),
+                                            ],
+                                            [
+                                              .step(Step(of: [55...55], min: 1, max: 1)),
+                                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                            ],
+                                          ], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                          ], min: 1, max: 1)),
+                      .step(
+                        Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [37...37], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [50...50], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [51...51], min: 1, max: 1)),
+                                      .step(Step(of: [65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [52...52], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [53...53], min: 1, max: 1)),
+                                      .step(Step(of: [66...69], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [54...54], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [55...55], min: 1, max: 1)),
+                                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                              .step(
+                                Step(
+                                  of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0,
+                                  max: nil)),
+                            ]
+                          ], min: 0, max: nil)),
+                    ]
+                  ], min: 1, max: nil)), .step(Step(of: [58...58], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [117...117], min: 1, max: 1)),
+                      .step(Step(of: [115...115], min: 1, max: 1)),
+                      .step(Step(of: [101...101], min: 1, max: 1)),
+                      .step(Step(of: [114...114], min: 1, max: 1)),
+                      .step(Step(of: [115...115], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [97...97], min: 1, max: 1)),
+                      .step(Step(of: [103...103], min: 1, max: 1)),
+                      .step(Step(of: [101...101], min: 1, max: 1)),
+                      .step(Step(of: [110...110], min: 1, max: 1)),
+                      .step(Step(of: [116...116], min: 1, max: 1)),
+                      .step(Step(of: [115...115], min: 1, max: 1)),
+                    ],
+                  ], min: 1, max: 1)), .step(Step(of: [58...58], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(
+                        Step(
+                          of: [
+                            33...33, 39...42, 45...46, 48...57, 65...90, 95...95, 97...122,
+                            126...126,
+                          ], min: 1, max: 1))
+                    ],
+                    [
+                      .step(Step(of: [37...37], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [50...50], min: 1, max: 1)),
+                              .step(
+                                Step(of: [48...48, 50...54, 66...67, 70...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [51...51], min: 1, max: 1)),
+                              .step(Step(of: [65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [52...52], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [53...53], min: 1, max: 1)),
+                              .step(Step(of: [66...69], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [54...54], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [55...55], min: 1, max: 1)),
+                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ],
+                  ], min: 1, max: 1)),
+              .step(
+                Step(
+                  of: [33...33, 39...42, 45...46, 48...57, 65...90, 95...95, 97...122, 126...126],
+                  min: 0, max: nil)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [37...37], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [50...50], min: 1, max: 1)),
+                              .step(
+                                Step(of: [48...48, 50...54, 66...67, 70...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [51...51], min: 1, max: 1)),
+                              .step(Step(of: [65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [52...52], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [53...53], min: 1, max: 1)),
+                              .step(Step(of: [66...69], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [54...54], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [55...55], min: 1, max: 1)),
+                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                      .step(
+                        Step(
+                          of: [
+                            33...33, 39...42, 45...46, 48...57, 65...90, 95...95, 97...122,
+                            126...126,
+                          ], min: 0, max: nil)),
+                    ]
+                  ], min: 0, max: nil)),
+            ],
+          ], min: 1, max: 1))
+    ])
   shapes["ArchivistStreamsResponse"] = Shape(
     kinds: [.object], required: ["streams"],
     members: ["streams": Shape(kinds: [.array], items: Shape(ref: "ArchivistStream"))],
@@ -35301,6 +35739,11 @@ internal let requiredSchemas: [String: Shape] = {
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "tag": Shape(kinds: [.string]),
     ])
+  shapes["FrameAddOk"] = Shape(
+    kinds: [.object], required: ["response"],
+    members: ["response": Shape(ref: "FrameAddOkResponse")])
+  shapes["FrameAddOkResponse"] = Shape(
+    kinds: [.object], required: ["changed"], members: ["changed": Shape(kinds: [.boolean])])
   shapes["FrameAddTagSchemaCommand"] = Shape(
     kinds: [.object], required: ["schema"],
     members: [
@@ -37878,6 +38321,226 @@ internal let requiredSchemas: [String: Shape] = {
       .step(Step(of: [0...9, 11...12, 14...8231, 8234...1_114_111], min: 1, max: nil)),
       .step(Step(of: [45...45], min: 1, max: 1)), .step(Step(of: [48...57], min: 1, max: nil)),
     ])
+  shapes["PrincipalDid"] = Shape(
+    kinds: [.string],
+    pattern: [
+      .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [105...105], min: 1, max: 1)),
+      .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [58...58], min: 1, max: 1)),
+      .step(Step(of: [119...119], min: 1, max: 1)), .step(Step(of: [101...101], min: 1, max: 1)),
+      .step(Step(of: [98...98], min: 1, max: 1)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [58...58], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [46...46], min: 0, max: 2)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(
+                                Step(
+                                  of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 1
+                                ))
+                            ],
+                            [
+                              .step(Step(of: [37...37], min: 1, max: 1)),
+                              .group(
+                                Group(
+                                  either: [
+                                    [
+                                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [50...50], min: 1, max: 1)),
+                                      .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [51...51], min: 1, max: 1)),
+                                      .step(Step(of: [65...70], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [52...52], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [53...53], min: 1, max: 1)),
+                                      .step(Step(of: [66...69], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [54...54], min: 1, max: 1)),
+                                      .step(Step(of: [48...48], min: 1, max: 1)),
+                                    ],
+                                    [
+                                      .step(Step(of: [55...55], min: 1, max: 1)),
+                                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                                    ],
+                                  ], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                    ], [.step(Step(of: [46...46], min: 3, max: 3))],
+                  ], min: 1, max: 1)),
+              .step(Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [37...37], min: 1, max: 1)),
+                      .group(
+                        Group(
+                          either: [
+                            [
+                              .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [50...50], min: 1, max: 1)),
+                              .step(Step(of: [48...57, 65...67, 70...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [51...51], min: 1, max: 1)),
+                              .step(Step(of: [65...70], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [52...52], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [53...53], min: 1, max: 1)),
+                              .step(Step(of: [66...69], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [54...54], min: 1, max: 1)),
+                              .step(Step(of: [48...48], min: 1, max: 1)),
+                            ],
+                            [
+                              .step(Step(of: [55...55], min: 1, max: 1)),
+                              .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                            ],
+                          ], min: 1, max: 1)),
+                      .step(
+                        Step(of: [45...46, 48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
+                    ]
+                  ], min: 0, max: nil)),
+            ]
+          ], min: 1, max: nil)), .step(Step(of: [58...58], min: 1, max: 1)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [117...117], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+              .step(Step(of: [101...101], min: 1, max: 1)),
+              .step(Step(of: [114...114], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+            ],
+            [
+              .step(Step(of: [97...97], min: 1, max: 1)),
+              .step(Step(of: [103...103], min: 1, max: 1)),
+              .step(Step(of: [101...101], min: 1, max: 1)),
+              .step(Step(of: [110...110], min: 1, max: 1)),
+              .step(Step(of: [116...116], min: 1, max: 1)),
+              .step(Step(of: [115...115], min: 1, max: 1)),
+            ],
+          ], min: 1, max: 1)), .step(Step(of: [58...58], min: 1, max: 1)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(
+                Step(
+                  of: [33...33, 39...42, 45...46, 48...57, 65...90, 95...95, 97...122, 126...126],
+                  min: 1, max: 1))
+            ],
+            [
+              .step(Step(of: [37...37], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [50...50], min: 1, max: 1)),
+                      .step(Step(of: [48...48, 50...54, 66...67, 70...70], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [51...51], min: 1, max: 1)),
+                      .step(Step(of: [65...70], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [52...52], min: 1, max: 1)),
+                      .step(Step(of: [48...48], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [53...53], min: 1, max: 1)),
+                      .step(Step(of: [66...69], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [54...54], min: 1, max: 1)),
+                      .step(Step(of: [48...48], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [55...55], min: 1, max: 1)),
+                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                    ],
+                  ], min: 1, max: 1)),
+            ],
+          ], min: 1, max: 1)),
+      .step(
+        Step(
+          of: [33...33, 39...42, 45...46, 48...57, 65...90, 95...95, 97...122, 126...126], min: 0,
+          max: nil)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [37...37], min: 1, max: 1)),
+              .group(
+                Group(
+                  either: [
+                    [
+                      .step(Step(of: [48...49, 56...57, 65...70], min: 1, max: 1)),
+                      .step(Step(of: [48...57, 65...70], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [50...50], min: 1, max: 1)),
+                      .step(Step(of: [48...48, 50...54, 66...67, 70...70], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [51...51], min: 1, max: 1)),
+                      .step(Step(of: [65...70], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [52...52], min: 1, max: 1)),
+                      .step(Step(of: [48...48], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [53...53], min: 1, max: 1)),
+                      .step(Step(of: [66...69], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [54...54], min: 1, max: 1)),
+                      .step(Step(of: [48...48], min: 1, max: 1)),
+                    ],
+                    [
+                      .step(Step(of: [55...55], min: 1, max: 1)),
+                      .step(Step(of: [66...68, 70...70], min: 1, max: 1)),
+                    ],
+                  ], min: 1, max: 1)),
+              .step(
+                Step(
+                  of: [33...33, 39...42, 45...46, 48...57, 65...90, 95...95, 97...122, 126...126],
+                  min: 0, max: nil)),
+            ]
+          ], min: 0, max: nil)),
+    ])
   shapes["PrincipalProfileCommand"] = Shape(
     kinds: [.object], required: ["name"],
     members: ["_userId": Shape(ref: "UserId"), "name": Shape(kinds: [.string])])
@@ -40342,10 +41005,10 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["frame:add-entity-type"] = Shape(ref: "FrameAddEntityTypeCommand")
   shapes["frame:add-tag-schema"] = Shape(ref: "FrameAddTagSchemaCommand")
   shapes["frame:entity-type-add-failed"] = Shape(ref: "CommandError")
-  shapes["frame:entity-type-add-ok"] = Shape(kinds: [.object])
+  shapes["frame:entity-type-add-ok"] = Shape(ref: "FrameAddOk")
   shapes["frame:entity-type-added"] = Shape(ref: "StoredEventResponse")
   shapes["frame:tag-schema-add-failed"] = Shape(ref: "CommandError")
-  shapes["frame:tag-schema-add-ok"] = Shape(kinds: [.object])
+  shapes["frame:tag-schema-add-ok"] = Shape(ref: "FrameAddOk")
   shapes["frame:tag-schema-added"] = Shape(ref: "StoredEventResponse")
   shapes["gather:complete"] = Shape(ref: "GatherAnnotationComplete")
   shapes["gather:failed"] = Shape(ref: "GatherFailed")

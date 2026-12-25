@@ -8,8 +8,17 @@ import xynolog.Generated
 /** The texts of the tables the services keep to that are filled, each a function: its placeholders are its parameters, in the order they appear, and it answers the text filled. A number a table states the digits of, as an event file's, is written in them, with leading zeros. */
 @Generated
 public object ServiceTexts {
-    /** A resource's event stream: a directory of event files. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /eventStream/path. */
-    public fun archivistLayoutEventStreamPath(shard: String, resourceId: String): String = ".xynolog/events/" + shard + "/" + resourceId
+    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name. */
+    public fun archivistLayoutStreamsResourceName(resourceId: String): String = "resources/" + resourceId
+
+    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path. */
+    public fun archivistLayoutStreamsResourcePath(shard: String, resourceId: String): String = ".xynolog/events/" + shard + "/" + resourceId
+
+    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name. */
+    public fun archivistLayoutStreamsPrincipalName(principalDid: String): String = "principals/" + principalDid
+
+    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/principal/path. */
+    public fun archivistLayoutStreamsPrincipalPath(shard: String, didHash: String): String = ".xynolog/principals/" + shard + "/" + didHash
 
     /** The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name. */
     public fun archivistLayoutEventFileName(number: ULong): String = "events-" + number.toString().padStart(6, '0') + ".jsonl"
@@ -26,13 +35,16 @@ public object ServiceTexts {
     /** The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal. */
     public fun archivistMessagesBootNoProjectFile(): String = "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 
-    /** The project file says `git.sync` is true, and git cannot be run in the root or says it is not inside a work tree (step 6): `{root}` is the document's `root`, and `{why}` git's or the system's reason, which varies. protocol/specs/src/archivist/messages.json, /boot/1/refusal. */
+    /** The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal. */
+    public fun archivistMessagesBootMisplacedEvents(root: String, file: String): String = "The knowledge base at " + root + " holds events where no log is kept, in " + file + ". Nothing was changed. Move that log to its place, or delete it, and start again."
+
+    /** The project file says `git.sync` is true, and git cannot be run in the root or says it is not inside a work tree (step 6): `{root}` is the document's `root`, and `{why}` git's or the system's reason, which varies. protocol/specs/src/archivist/messages.json, /boot/2/refusal. */
     public fun archivistMessagesBootNotACheckout(root: String, why: String): String = "The knowledge base's project file says git.sync is true, and " + root + " is not a git checkout (" + why + "). Make it one (git init), or set git.sync to false."
 
-    /** The gateway does not answer its protected-resource metadata (step 5): `{gateway}` is the document's `gatewayUrl`, and `{reason}` why, which varies. protocol/specs/src/archivist/messages.json, /boot/2/refusal. */
+    /** The gateway does not answer its protected-resource metadata (step 5): `{gateway}` is the document's `gatewayUrl`, and `{reason}` why, which varies. protocol/specs/src/archivist/messages.json, /boot/3/refusal. */
     public fun archivistMessagesBootGatewaySilent(gateway: String, reason: String): String = "The gateway at " + gateway + " did not say which knowledge base it serves (/.well-known/oauth-protected-resource): " + reason
 
-    /** The gateway serves another knowledge base than the tree (step 5): `{gateway}` is the document's `gatewayUrl`, `{served}` the `resource` its metadata names, `{root}` the document's `root`, `{tree}` the tree's audience (`https://<domain>`, each `:` written `/`), and `{did}` the tree's DID. protocol/specs/src/archivist/messages.json, /boot/3/refusal. */
+    /** The gateway serves another knowledge base than the tree (step 5): `{gateway}` is the document's `gatewayUrl`, `{served}` the `resource` its metadata names, `{root}` the document's `root`, `{tree}` the tree's audience (`https://<domain>`, each `:` written `/`), and `{did}` the tree's DID. protocol/specs/src/archivist/messages.json, /boot/4/refusal. */
     public fun archivistMessagesBootGatewayElsewhere(gateway: String, served: String, root: String, tree: String, did: String): String = "The gateway at " + gateway + " serves " + served + ", and the tree at " + root + " is " + tree + " (" + did + ")"
 
     /** A reply whose JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. protocol/specs/src/archivist/messages.json, /unsent/0/message. */
@@ -77,7 +89,7 @@ public object ServiceTexts {
     /** Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/11/message. */
     public fun archivistMessagesRefusalsEntityTypeNotRegistered(types: String): String = "Entity type not registered: " + types
 
-    /** A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/12/message. */
+    /** A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/12/message. */
     public fun archivistMessagesRefusalsResourceNotFound(): String = "Resource not found"
 
     /** An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/13/message. */
@@ -111,87 +123,99 @@ public object ServiceTexts {
     public fun archivistMessagesHttpStreamListingFailed(): String = "stream listing failed"
 
     /** A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/1/error. */
-    public fun archivistMessagesHttpEventsBadRequest(): String = "resourceId path segment and integer fromSequence >= 1 are required"
+    public fun archivistMessagesHttpResourceEventsBadRequest(): String = "resourceId path segment and integer fromSequence >= 1 are required"
 
     /** A read of the stream that failed. protocol/specs/src/archivist/messages.json, /http/2/error. */
-    public fun archivistMessagesHttpEventReadFailed(): String = "event read failed"
+    public fun archivistMessagesHttpResourceEventsReadFailed(): String = "event read failed"
 
-    /** A file missing from the working tree. protocol/specs/src/archivist/messages.json, /http/3/error. */
+    /** A `fromSequence` that is not an integer of at least 1 in decimal digits. protocol/specs/src/archivist/messages.json, /http/3/error. */
+    public fun archivistMessagesHttpVocabularyEventsBadRequest(): String = "integer fromSequence >= 1 is required"
+
+    /** A read of the stream that failed. protocol/specs/src/archivist/messages.json, /http/4/error. */
+    public fun archivistMessagesHttpVocabularyEventsReadFailed(): String = "event read failed"
+
+    /** A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/5/error. */
+    public fun archivistMessagesHttpPrincipalEventsBadRequest(): String = "principalDid path segment and integer fromSequence >= 1 are required"
+
+    /** A read of the stream that failed. protocol/specs/src/archivist/messages.json, /http/6/error. */
+    public fun archivistMessagesHttpPrincipalEventsReadFailed(): String = "event read failed"
+
+    /** A file missing from the working tree. protocol/specs/src/archivist/messages.json, /http/7/error. */
     public fun archivistMessagesHttpContentReadFailed(): String = "content read failed"
 
-    /** No view of the resource: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/4/error. */
+    /** No view of the resource: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/8/error. */
     public fun archivistMessagesHttpContentNoResource(id: String): String = "Resource not found: " + id
 
-    /** A view with no display, or one with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/5/error. */
+    /** A view with no display, or one with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/9/error. */
     public fun archivistMessagesHttpContentNoRepresentation(id: String): String = "Resource representation not found: no storageUri for " + id
 
-    /** A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked. protocol/specs/src/archivist/messages.json, /http/6/error. */
+    /** A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked. protocol/specs/src/archivist/messages.json, /http/10/error. */
     public fun archivistMessagesHttpContentNoChecksum(id: String, checksum: String): String = "Resource representation not found: " + id + " holds none with checksum " + checksum
 
-    /** A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds. protocol/specs/src/archivist/messages.json, /http/7/error. */
+    /** A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds. protocol/specs/src/archivist/messages.json, /http/11/error. */
     public fun archivistMessagesHttpContentRangeNotSatisfiable(length: String): String = "Range not satisfiable: the representation holds " + length + " bytes"
 
-    /** A resource with no events, and `__system__`, which names no resource. protocol/specs/src/archivist/messages.json, /http/8/error. */
+    /** A resource with no events. protocol/specs/src/archivist/messages.json, /http/12/error. */
     public fun archivistMessagesHttpJsonldNotFound(): String = "Resource not found"
 
-    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/9/error. */
+    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/13/error. */
     public fun archivistMessagesHttpAnnotationsNotFound(): String = "Resource not found"
 
-    /** A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/10/error. */
+    /** A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/14/error. */
     public fun archivistMessagesHttpAnchoredTextReadFailed(): String = "anchored-text read failed"
 
-    /** A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/11/error. */
+    /** A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/15/error. */
     public fun archivistMessagesHttpAnchoredTextNotAWrite(why: String): String = "The body is no AnchoredTextWrite: " + why
 
-    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/12/error. */
+    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/16/error. */
     public fun archivistMessagesHttpAnchoredTextWriteNotFound(): String = "Resource not found"
 
-    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/13/error. */
+    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/17/error. */
     public fun archivistMessagesHttpAnchoredTextStoredNotFound(): String = "Resource not found"
 
-    /** No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/14/error. */
+    /** No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/18/error. */
     public fun archivistMessagesHttpAnchoredTextNoEntry(): String = "No entry is stored for this content"
 
-    /** An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/15/error. */
+    /** An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/19/error. */
     public fun archivistMessagesHttpUploadUnattributed(): String = "Xynolog-Principal is required: the record attributes every resource to someone"
 
-    /** A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/16/error. */
+    /** A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/20/error. */
     public fun archivistMessagesHttpUploadNotMultipart(): String = "The body is not multipart/form-data"
 
-    /** A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/17/error. */
+    /** A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/21/error. */
     public fun archivistMessagesHttpUploadUnsupportedMedia(type: String): String = "Unsupported media type: " + type
 
-    /** An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/18/error. */
+    /** An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/22/error. */
     public fun archivistMessagesHttpUploadKeyReused(): String = "This Idempotency-Key names a resource recorded from other fields or other bytes"
 
-    /** Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/19/error. */
+    /** Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/23/error. */
     public fun archivistMessagesHttpUploadRefused(refusal: String): String = refusal
 
-    /** A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/20/error. */
+    /** A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/24/error. */
     public fun archivistMessagesHttpRepresentationUnattributed(): String = "Xynolog-Principal is required: the record attributes every resource to someone"
 
-    /** A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/21/error. */
+    /** A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/25/error. */
     public fun archivistMessagesHttpRepresentationNotMultipart(): String = "The body is not multipart/form-data"
 
-    /** A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/22/error. */
+    /** A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/26/error. */
     public fun archivistMessagesHttpRepresentationUnsupportedMedia(type: String): String = "Unsupported media type: " + type
 
-    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/23/error. */
+    /** No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/27/error. */
     public fun archivistMessagesHttpRepresentationNoResource(): String = "Resource not found"
 
-    /** Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/24/error. */
+    /** Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/28/error. */
     public fun archivistMessagesHttpRepresentationRefused(refusal: String): String = refusal
 
-    /** The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/25/error. */
+    /** The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/29/error. */
     public fun archivistMessagesHttpUploadPlaceInvalid(refusal: String): String = refusal
 
-    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error. */
+    /** A `representation` part's `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/30/error. */
     public fun archivistMessagesHttpUploadPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
-    /** A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/27/error. */
+    /** A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/31/error. */
     public fun archivistMessagesHttpRepresentationPlaceInvalid(refusal: String): String = refusal
 
-    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/28/error. */
+    /** A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is not a file of these bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/32/error. */
     public fun archivistMessagesHttpRepresentationPlaceTaken(uri: String): String = "Another file is at this storage URI: " + uri
 
     /** A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what. */

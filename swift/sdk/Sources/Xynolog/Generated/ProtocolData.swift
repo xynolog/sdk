@@ -690,6 +690,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ArchivistMessages.json",
     "https://xynolog.org/protocol/ArchivistShardCases.json",
     "https://xynolog.org/protocol/ArchivistStream.json",
+    "https://xynolog.org/protocol/ArchivistStreamName.json",
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
     "https://xynolog.org/protocol/RepresentationNotFound.json",
     "https://xynolog.org/protocol/BusAnswerCases.json",
@@ -886,6 +887,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/FileEntry.json",
     "https://xynolog.org/protocol/FragmentSelector.json",
     "https://xynolog.org/protocol/FrameAddEntityTypeCommand.json",
+    "https://xynolog.org/protocol/FrameAddOk.json",
+    "https://xynolog.org/protocol/FrameAddOkResponse.json",
     "https://xynolog.org/protocol/FrameAddTagSchemaCommand.json",
     "https://xynolog.org/protocol/GatherAnnotationComplete.json",
     "https://xynolog.org/protocol/GatherAnnotationOptions.json",
@@ -1033,6 +1036,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/PdfClass.json",
     "https://xynolog.org/protocol/PdfTextItem.json",
     "https://xynolog.org/protocol/PersistedEventId.json",
+    "https://xynolog.org/protocol/PrincipalDid.json",
     "https://xynolog.org/protocol/PrincipalProfileCommand.json",
     "https://xynolog.org/protocol/PrincipalProfiledPayload.json",
     "https://xynolog.org/protocol/Profile.json",
@@ -1383,6 +1387,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ArchivistShardCases.json":
       "specs/src/archivist/ArchivistShardCases.json",
     "https://xynolog.org/protocol/ArchivistStream.json": "specs/src/archivist/ArchivistStream.json",
+    "https://xynolog.org/protocol/ArchivistStreamName.json":
+      "specs/src/archivist/ArchivistStreamName.json",
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json":
       "specs/src/archivist/ArchivistStreamsResponse.json",
     "https://xynolog.org/protocol/RepresentationNotFound.json":
@@ -1714,6 +1720,9 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/FragmentSelector.json",
     "https://xynolog.org/protocol/FrameAddEntityTypeCommand.json":
       "specs/src/components/schemas/FrameAddEntityTypeCommand.json",
+    "https://xynolog.org/protocol/FrameAddOk.json": "specs/src/components/schemas/FrameAddOk.json",
+    "https://xynolog.org/protocol/FrameAddOkResponse.json":
+      "specs/src/components/schemas/FrameAddOkResponse.json",
     "https://xynolog.org/protocol/FrameAddTagSchemaCommand.json":
       "specs/src/components/schemas/FrameAddTagSchemaCommand.json",
     "https://xynolog.org/protocol/GatherAnnotationComplete.json":
@@ -1987,6 +1996,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/PdfTextItem.json",
     "https://xynolog.org/protocol/PersistedEventId.json":
       "specs/src/components/schemas/PersistedEventId.json",
+    "https://xynolog.org/protocol/PrincipalDid.json":
+      "specs/src/components/schemas/PrincipalDid.json",
     "https://xynolog.org/protocol/PrincipalProfileCommand.json":
       "specs/src/components/schemas/PrincipalProfileCommand.json",
     "https://xynolog.org/protocol/PrincipalProfiledPayload.json":
@@ -2734,6 +2745,9 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "second-observation",
         json: try readTable(root, "conformance/sdk/live/second-observation.json")),
+      CorpusCase(
+        name: "vocabulary-added",
+        json: try readTable(root, "conformance/sdk/live/vocabulary-added.json")),
       CorpusCase(
         name: "write-while-fetching",
         json: try readTable(root, "conformance/sdk/live/write-while-fetching.json")),

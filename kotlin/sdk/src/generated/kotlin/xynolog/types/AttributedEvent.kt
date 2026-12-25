@@ -27,7 +27,7 @@ public data class AttributedEvent(
     public val userId: UserId,
     /** What the emitter did this with, each thing by its name, as the command or upload that appended this event states it: their own word, which nothing checks. Who they are, `userId`, is verified. Absent when they stated nothing, and on an event no emitter's command appended. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
-    /** Resource this event affects (absent for system events) */
+    /** The resource whose stream the event is in. Absent from an event of any other stream. */
     @get:JvmExposeBoxed
     public val resourceId: ResourceId? = null,
     /** Event schema version */

@@ -836,17 +836,42 @@ type BusRegistryEnvelope struct {
 	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
 }
 
+// BusRegistryKind is kind of BusRegistry's model.
+type BusRegistryKind string
+
+// The values of BusRegistryKind.
+const (
+	BusRegistryKindResource   BusRegistryKind = "resource"
+	BusRegistryKindVocabulary BusRegistryKind = "vocabulary"
+	BusRegistryKindPrincipal  BusRegistryKind = "principal"
+)
+
+// Valid is whether e is one of BusRegistryKind's values.
+func (e BusRegistryKind) Valid() bool {
+	switch e {
+	case BusRegistryKindResource, BusRegistryKindVocabulary, BusRegistryKindPrincipal:
+		return true
+	}
+	return false
+}
+
+// BusRegistryStream is stream of BusRegistry's model.
+type BusRegistryStream struct {
+	Kind    BusRegistryKind `json:"kind"`
+	NamedBy *string         `json:"namedBy,omitempty"`
+}
+
 // BusRegistryStoredEvent is stored_event of BusRegistry's model.
 type BusRegistryStoredEvent struct {
-	Channel    string          `json:"channel"`
-	Shape      string          `json:"shape"`
-	Event      string          `json:"event"`
-	Payload    string          `json:"payload"`
-	Enriched   *bool           `json:"enriched,omitempty"`
-	System     *bool           `json:"system,omitempty"`
-	Validate   *string         `json:"validate"`
-	Docs       BusRegistryDocs `json:"docs"`
-	SchemaDocs BusRegistryDocs `json:"schemaDocs"`
+	Channel    string            `json:"channel"`
+	Shape      string            `json:"shape"`
+	Event      string            `json:"event"`
+	Payload    string            `json:"payload"`
+	Enriched   *bool             `json:"enriched,omitempty"`
+	Stream     BusRegistryStream `json:"stream"`
+	Validate   *string           `json:"validate"`
+	Docs       BusRegistryDocs   `json:"docs"`
+	SchemaDocs BusRegistryDocs   `json:"schemaDocs"`
 }
 
 // BusRegistryVoid is void of BusRegistry's model.
@@ -882,7 +907,7 @@ func (v *BusRegistryChannelsItem) UnmarshalJSON(raw []byte) error {
 	return protocoltable.OneOf(raw, []protocoltable.Member{
 		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"schema\""}, Into: &v.Schema},
 		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "schema", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"envelope\""}, Into: &v.Envelope},
-		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "event", "payload", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "event", "payload", "enriched", "system", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"storedEvent\"", "enriched": "true", "system": "true"}, Into: &v.StoredEvent},
+		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "event", "payload", "stream", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"storedEvent\"", "enriched": "true"}, Into: &v.StoredEvent},
 		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"void\""}, Into: &v.Void},
 		{Kind: protocoltable.Object, Required: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Stated: []string{"channel", "shape", "validate", "docs", "schemaDocs"}, Fixed: map[string]string{"shape": "\"empty\""}, Into: &v.Empty},
 	})
@@ -936,8 +961,8 @@ type BusRegistryInProcess struct {
 	Channels []string                   `json:"channels"`
 }
 
-// BusRegistryKind is kind of BusRegistry's model.
-type BusRegistryKind struct {
+// BusRegistryBusRegistryKind is bus_registry_kind of BusRegistry's model.
+type BusRegistryBusRegistryKind struct {
 	Doc     []BusRegistryEventNameItem `json:"doc"`
 	Command []string                   `json:"command"`
 	Event   []string                   `json:"event"`
@@ -1008,7 +1033,7 @@ type BusRegistry struct {
 	Operations   []BusRegistryOperationsItem `json:"operations"`
 	Docs         BusRegistryBusRegistryDocs  `json:"docs"`
 	InProcess    BusRegistryInProcess        `json:"inProcess"`
-	Kind         BusRegistryKind             `json:"kind"`
+	Kind         BusRegistryBusRegistryKind  `json:"kind"`
 	Audience     BusRegistryAudience         `json:"audience"`
 	Effect       BusRegistryEffect           `json:"effect"`
 	MayEmit      BusRegistryMayEmit          `json:"mayEmit"`
@@ -2240,20 +2265,21 @@ type FollowerFollowCasesFold struct {
 	Fails   []FollowerFollowCasesFailsItem   `json:"fails"`
 }
 
-// FollowerFollowCasesFollowsItem is follows_item of FollowerFollowCases's
-// model.
-type FollowerFollowCasesFollowsItem string
+// FollowerFollowCasesBusRegistryKind is bus_registry_kind of
+// FollowerFollowCases's model.
+type FollowerFollowCasesBusRegistryKind string
 
-// The values of FollowerFollowCasesFollowsItem.
+// The values of FollowerFollowCasesBusRegistryKind.
 const (
-	FollowerFollowCasesFollowsItemResources FollowerFollowCasesFollowsItem = "resources"
-	FollowerFollowCasesFollowsItemSystem    FollowerFollowCasesFollowsItem = "__system__"
+	FollowerFollowCasesBusRegistryKindResource   FollowerFollowCasesBusRegistryKind = "resource"
+	FollowerFollowCasesBusRegistryKindVocabulary FollowerFollowCasesBusRegistryKind = "vocabulary"
+	FollowerFollowCasesBusRegistryKindPrincipal  FollowerFollowCasesBusRegistryKind = "principal"
 )
 
-// Valid is whether e is one of FollowerFollowCasesFollowsItem's values.
-func (e FollowerFollowCasesFollowsItem) Valid() bool {
+// Valid is whether e is one of FollowerFollowCasesBusRegistryKind's values.
+func (e FollowerFollowCasesBusRegistryKind) Valid() bool {
 	switch e {
-	case FollowerFollowCasesFollowsItemResources, FollowerFollowCasesFollowsItemSystem:
+	case FollowerFollowCasesBusRegistryKindResource, FollowerFollowCasesBusRegistryKindVocabulary, FollowerFollowCasesBusRegistryKindPrincipal:
 		return true
 	}
 	return false
@@ -2361,7 +2387,7 @@ type FollowerFollowCasesCasesItem struct {
 	Why           string                                    `json:"why"`
 	Record        map[string][]string                       `json:"record"`
 	Fold          FollowerFollowCasesFold                   `json:"fold"`
-	Follows       []FollowerFollowCasesFollowsItem          `json:"follows"`
+	Follows       []FollowerFollowCasesBusRegistryKind      `json:"follows"`
 	Cursors       map[string]int                            `json:"cursors"`
 	WithNoCursor  FollowerFollowCasesWithNoCursor           `json:"withNoCursor"`
 	Steps         []FollowerFollowCasesStepsItem            `json:"steps"`
@@ -2863,24 +2889,75 @@ type GraphStoreCases struct {
 	Cases   []GraphStoreCasesCasesItem `json:"cases"`
 }
 
+// IdentifiersLinkCasesKnowledgeBase is knowledge_base of
+// IdentifiersLinkCases's model.
+type IdentifiersLinkCasesKnowledgeBase struct {
+	Kind string `json:"kind"`
+}
+
+// IdentifiersLinkCasesResource is resource of IdentifiersLinkCases's model.
+type IdentifiersLinkCasesResource struct {
+	Kind       string `json:"kind"`
+	ResourceId string `json:"resourceId"`
+}
+
+// IdentifiersLinkCasesAnnotation is annotation of IdentifiersLinkCases's
+// model.
+type IdentifiersLinkCasesAnnotation struct {
+	Kind         string `json:"kind"`
+	ResourceId   string `json:"resourceId"`
+	AnnotationId string `json:"annotationId"`
+}
+
+// IdentifiersLinkCasesVocabulary is vocabulary of IdentifiersLinkCases's
+// model.
+type IdentifiersLinkCasesVocabulary struct {
+	Kind string `json:"kind"`
+}
+
+// IdentifiersLinkCasesPrincipal is principal of IdentifiersLinkCases's model.
+type IdentifiersLinkCasesPrincipal struct {
+	Kind         string `json:"kind"`
+	PrincipalDid string `json:"principalDid"`
+}
+
+// IdentifiersLinkCasesNames is names of IdentifiersLinkCases's model: one of
+// its members, the field of the one it is set.
+type IdentifiersLinkCasesNames struct {
+	KnowledgeBase *IdentifiersLinkCasesKnowledgeBase
+	Resource      *IdentifiersLinkCasesResource
+	Annotation    *IdentifiersLinkCasesAnnotation
+	Vocabulary    *IdentifiersLinkCasesVocabulary
+	Principal     *IdentifiersLinkCasesPrincipal
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *IdentifiersLinkCasesNames) UnmarshalJSON(raw []byte) error {
+	return protocoltable.OneOf(raw, []protocoltable.Member{
+		{Kind: protocoltable.Object, Required: []string{"kind"}, Stated: []string{"kind"}, Fixed: map[string]string{"kind": "\"knowledge-base\""}, Into: &v.KnowledgeBase},
+		{Kind: protocoltable.Object, Required: []string{"kind", "resourceId"}, Stated: []string{"kind", "resourceId"}, Fixed: map[string]string{"kind": "\"resource\""}, Into: &v.Resource},
+		{Kind: protocoltable.Object, Required: []string{"kind", "resourceId", "annotationId"}, Stated: []string{"kind", "resourceId", "annotationId"}, Fixed: map[string]string{"kind": "\"annotation\""}, Into: &v.Annotation},
+		{Kind: protocoltable.Object, Required: []string{"kind"}, Stated: []string{"kind"}, Fixed: map[string]string{"kind": "\"vocabulary\""}, Into: &v.Vocabulary},
+		{Kind: protocoltable.Object, Required: []string{"kind", "principalDid"}, Stated: []string{"kind", "principalDid"}, Fixed: map[string]string{"kind": "\"principal\""}, Into: &v.Principal},
+	})
+}
+
 // IdentifiersLinkCasesLinksItem is links_item of IdentifiersLinkCases's
 // model.
 type IdentifiersLinkCasesLinksItem struct {
-	Why           string  `json:"why"`
-	Link          string  `json:"link"`
-	KnowledgeBase string  `json:"knowledgeBase"`
-	ResourceId    *string `json:"resourceId"`
-	AnnotationId  *string `json:"annotationId"`
+	Why           string                    `json:"why"`
+	Link          string                    `json:"link"`
+	KnowledgeBase string                    `json:"knowledgeBase"`
+	Names         IdentifiersLinkCasesNames `json:"names"`
 }
 
 // IdentifiersLinkCasesSpellingsItem is spellings_item of
 // IdentifiersLinkCases's model.
 type IdentifiersLinkCasesSpellingsItem struct {
-	Why           string  `json:"why"`
-	Spelling      string  `json:"spelling"`
-	KnowledgeBase string  `json:"knowledgeBase"`
-	ResourceId    *string `json:"resourceId"`
-	AnnotationId  *string `json:"annotationId"`
+	Why           string                    `json:"why"`
+	Spelling      string                    `json:"spelling"`
+	KnowledgeBase string                    `json:"knowledgeBase"`
+	Names         IdentifiersLinkCasesNames `json:"names"`
 }
 
 // IdentifiersLinkCasesRefusedItem is refused_item of IdentifiersLinkCases's

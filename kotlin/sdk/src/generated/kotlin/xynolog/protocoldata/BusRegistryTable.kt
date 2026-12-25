@@ -215,6 +215,31 @@ public data class BusRegistryEnvelope(
     }
 }
 
+/** `kind` of the model of BusRegistry. */
+@Generated
+@Serializable
+public enum class BusRegistryKind(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("resource")
+    Resource("resource"),
+
+    @SerialName("vocabulary")
+    Vocabulary("vocabulary"),
+
+    @SerialName("principal")
+    Principal("principal"),
+}
+
+/** `stream` of the model of BusRegistry. */
+@Generated
+@Serializable
+public data class BusRegistryStream(
+    public val kind: BusRegistryKind,
+    public val namedBy: String? = null,
+)
+
 /** `stored_event` of the model of BusRegistry. */
 @Generated
 @Serializable
@@ -224,7 +249,7 @@ public data class BusRegistryStoredEvent(
     public val event: String,
     public val payload: String,
     public val enriched: Boolean? = null,
-    public val system: Boolean? = null,
+    public val stream: BusRegistryStream,
     public val validate: String?,
     public val docs: BusRegistryDocs,
     public val schemaDocs: BusRegistryDocs,
@@ -232,7 +257,6 @@ public data class BusRegistryStoredEvent(
     init {
         require(shape == "storedEvent") { "BusRegistryStoredEvent states shape as \"storedEvent\"" }
         require(enriched == null || enriched == true) { "BusRegistryStoredEvent states enriched as true" }
-        require(system == null || system == true) { "BusRegistryStoredEvent states system as true" }
     }
 }
 
@@ -325,9 +349,9 @@ internal object BusRegistryChannelsItemSerializer : SignatureUnionSerializer<Bus
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("channel", "shape", "event", "payload", "validate", "docs", "schemaDocs"),
-                allowed = listOf("channel", "shape", "event", "payload", "enriched", "system", "validate", "docs", "schemaDocs"),
-                fixed = listOf("shape" to listOf(Literal.Text("storedEvent")), "enriched" to listOf(Literal.Boolean(true)), "system" to listOf(Literal.Boolean(true))),
+                required = listOf("channel", "shape", "event", "payload", "stream", "validate", "docs", "schemaDocs"),
+                allowed = listOf("channel", "shape", "event", "payload", "enriched", "stream", "validate", "docs", "schemaDocs"),
+                fixed = listOf("shape" to listOf(Literal.Text("storedEvent")), "enriched" to listOf(Literal.Boolean(true))),
                 values = null,
             ),
         ),
@@ -419,10 +443,10 @@ public data class BusRegistryInProcess(
     public val channels: List<String>,
 )
 
-/** `kind` of the model of BusRegistry. */
+/** `bus_registry_kind` of the model of BusRegistry. */
 @Generated
 @Serializable
-public data class BusRegistryKind(
+public data class BusRegistryBusRegistryKind(
     public val doc: List<BusRegistryEventNameItem>,
     public val command: List<String>,
     public val event: List<String>,
@@ -512,7 +536,7 @@ public data class BusRegistryTable(
     public val operations: List<BusRegistryOperationsItem>,
     public val docs: BusRegistryBusRegistryDocs,
     public val inProcess: BusRegistryInProcess,
-    public val kind: BusRegistryKind,
+    public val kind: BusRegistryBusRegistryKind,
     public val audience: BusRegistryAudience,
     public val effect: BusRegistryEffect,
     public val mayEmit: BusRegistryMayEmit,

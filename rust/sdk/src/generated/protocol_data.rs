@@ -1553,6 +1553,42 @@ pub struct BusRegistryEnvelope {
     pub schema_docs: BusRegistryDocs,
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum BusRegistryKind {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "vocabulary")]
+    Vocabulary,
+    #[serde(rename = "principal")]
+    Principal,
+}
+
+impl BusRegistryKind {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            BusRegistryKind::Resource => "resource",
+            BusRegistryKind::Vocabulary => "vocabulary",
+            BusRegistryKind::Principal => "principal",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusRegistryStream {
+    pub kind: BusRegistryKind,
+    #[serde(rename = "namedBy")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub named_by: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum BusRegistryStoredEventShape {
     #[serde(rename = "storedEvent")]
@@ -1569,11 +1605,6 @@ pub struct BusRegistryStoredEventEnriched;
 
 constant!(BusRegistryStoredEventEnriched, bool, true);
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct BusRegistryStoredEventSystem;
-
-constant!(BusRegistryStoredEventSystem, bool, true);
-
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusRegistryStoredEvent {
@@ -1587,12 +1618,7 @@ pub struct BusRegistryStoredEvent {
         skip_serializing_if = "Option::is_none"
     )]
     pub enriched: Option<BusRegistryStoredEventEnriched>,
-    #[serde(
-        default,
-        deserialize_with = "stated",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub system: Option<BusRegistryStoredEventSystem>,
+    pub stream: BusRegistryStream,
     #[serde(deserialize_with = "nullable")]
     pub validate: Option<String>,
     pub docs: BusRegistryDocs,
@@ -1708,6 +1734,7 @@ impl BusRegistryChannelsItem {
                 "shape",
                 "event",
                 "payload",
+                "stream",
                 "validate",
                 "docs",
                 "schemaDocs",
@@ -1718,7 +1745,7 @@ impl BusRegistryChannelsItem {
                 "event",
                 "payload",
                 "enriched",
-                "system",
+                "stream",
                 "validate",
                 "docs",
                 "schemaDocs",
@@ -1726,7 +1753,6 @@ impl BusRegistryChannelsItem {
             fixed: &[
                 ("shape", &[Literal::Text("storedEvent")]),
                 ("enriched", &[Literal::Boolean(true)]),
-                ("system", &[Literal::Boolean(true)]),
             ],
             values: None,
         }],
@@ -1824,7 +1850,7 @@ pub struct BusRegistryInProcess {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct BusRegistryKind {
+pub struct BusRegistryBusRegistryKind {
     pub doc: Vec<BusRegistryEventNameItem>,
     pub command: Vec<String>,
     pub event: Vec<String>,
@@ -1908,7 +1934,7 @@ pub struct BusRegistry {
     pub docs: BusRegistryBusRegistryDocs,
     #[serde(rename = "inProcess")]
     pub in_process: BusRegistryInProcess,
-    pub kind: BusRegistryKind,
+    pub kind: BusRegistryBusRegistryKind,
     pub audience: BusRegistryAudience,
     pub effect: BusRegistryEffect,
     #[serde(rename = "mayEmit")]
@@ -4406,19 +4432,22 @@ pub struct FollowerFollowCasesFold {
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum FollowerFollowCasesFollowsItem {
-    #[serde(rename = "resources")]
-    Resources,
-    #[serde(rename = "__system__")]
-    System,
+pub enum FollowerFollowCasesBusRegistryKind {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "vocabulary")]
+    Vocabulary,
+    #[serde(rename = "principal")]
+    Principal,
 }
 
-impl FollowerFollowCasesFollowsItem {
+impl FollowerFollowCasesBusRegistryKind {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            FollowerFollowCasesFollowsItem::Resources => "resources",
-            FollowerFollowCasesFollowsItem::System => "__system__",
+            FollowerFollowCasesBusRegistryKind::Resource => "resource",
+            FollowerFollowCasesBusRegistryKind::Vocabulary => "vocabulary",
+            FollowerFollowCasesBusRegistryKind::Principal => "principal",
         }
     }
 }
@@ -4591,7 +4620,7 @@ pub struct FollowerFollowCasesCasesItem {
     pub why: String,
     pub record: BTreeMap<String, Vec<String>>,
     pub fold: FollowerFollowCasesFold,
-    pub follows: Vec<FollowerFollowCasesFollowsItem>,
+    pub follows: Vec<FollowerFollowCasesBusRegistryKind>,
     pub cursors: BTreeMap<String, i64>,
     #[serde(rename = "withNoCursor")]
     pub with_no_cursor: FollowerFollowCasesWithNoCursor,
@@ -5799,6 +5828,159 @@ pub fn identifiers_kinds(root: &Path) -> Result<types::IdentifiersKinds, Error> 
     read(root, "specs/src/identifiers/kinds.json")
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum IdentifiersLinkCasesKnowledgeBaseKind {
+    #[serde(rename = "knowledge-base")]
+    Value,
+}
+
+impl IdentifiersLinkCasesKnowledgeBaseKind {
+    /// The one value it is.
+    pub const VALUE: &'static str = "knowledge-base";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesKnowledgeBase {
+    pub kind: IdentifiersLinkCasesKnowledgeBaseKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum IdentifiersLinkCasesResourceKind {
+    #[serde(rename = "resource")]
+    Value,
+}
+
+impl IdentifiersLinkCasesResourceKind {
+    /// The one value it is.
+    pub const VALUE: &'static str = "resource";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesResource {
+    pub kind: IdentifiersLinkCasesResourceKind,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum IdentifiersLinkCasesAnnotationKind {
+    #[serde(rename = "annotation")]
+    Value,
+}
+
+impl IdentifiersLinkCasesAnnotationKind {
+    /// The one value it is.
+    pub const VALUE: &'static str = "annotation";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesAnnotation {
+    pub kind: IdentifiersLinkCasesAnnotationKind,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    #[serde(rename = "annotationId")]
+    pub annotation_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum IdentifiersLinkCasesVocabularyKind {
+    #[serde(rename = "vocabulary")]
+    Value,
+}
+
+impl IdentifiersLinkCasesVocabularyKind {
+    /// The one value it is.
+    pub const VALUE: &'static str = "vocabulary";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesVocabulary {
+    pub kind: IdentifiersLinkCasesVocabularyKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub enum IdentifiersLinkCasesPrincipalKind {
+    #[serde(rename = "principal")]
+    Value,
+}
+
+impl IdentifiersLinkCasesPrincipalKind {
+    /// The one value it is.
+    pub const VALUE: &'static str = "principal";
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentifiersLinkCasesPrincipal {
+    pub kind: IdentifiersLinkCasesPrincipalKind,
+    #[serde(rename = "principalDid")]
+    pub principal_did: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum IdentifiersLinkCasesNames {
+    KnowledgeBase(IdentifiersLinkCasesKnowledgeBase),
+    Resource(IdentifiersLinkCasesResource),
+    Annotation(IdentifiersLinkCasesAnnotation),
+    Vocabulary(IdentifiersLinkCasesVocabulary),
+    Principal(IdentifiersLinkCasesPrincipal),
+}
+
+impl IdentifiersLinkCasesNames {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind"],
+            allowed: Some(&["kind"]),
+            fixed: &[("kind", &[Literal::Text("knowledge-base")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind", "resourceId"],
+            allowed: Some(&["kind", "resourceId"]),
+            fixed: &[("kind", &[Literal::Text("resource")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind", "resourceId", "annotationId"],
+            allowed: Some(&["kind", "resourceId", "annotationId"]),
+            fixed: &[("kind", &[Literal::Text("annotation")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind"],
+            allowed: Some(&["kind"]),
+            fixed: &[("kind", &[Literal::Text("vocabulary")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["kind", "principalDid"],
+            allowed: Some(&["kind", "principalDid"]),
+            fixed: &[("kind", &[Literal::Text("principal")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    IdentifiersLinkCasesNames,
+    KnowledgeBase,
+    Resource,
+    Annotation,
+    Vocabulary,
+    Principal,
+);
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct IdentifiersLinkCasesLinksItem {
@@ -5806,12 +5988,7 @@ pub struct IdentifiersLinkCasesLinksItem {
     pub link: String,
     #[serde(rename = "knowledgeBase")]
     pub knowledge_base: String,
-    #[serde(rename = "resourceId")]
-    #[serde(deserialize_with = "nullable")]
-    pub resource_id: Option<String>,
-    #[serde(rename = "annotationId")]
-    #[serde(deserialize_with = "nullable")]
-    pub annotation_id: Option<String>,
+    pub names: IdentifiersLinkCasesNames,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -5821,12 +5998,7 @@ pub struct IdentifiersLinkCasesSpellingsItem {
     pub spelling: String,
     #[serde(rename = "knowledgeBase")]
     pub knowledge_base: String,
-    #[serde(rename = "resourceId")]
-    #[serde(deserialize_with = "nullable")]
-    pub resource_id: Option<String>,
-    #[serde(rename = "annotationId")]
-    #[serde(deserialize_with = "nullable")]
-    pub annotation_id: Option<String>,
+    pub names: IdentifiersLinkCasesNames,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -15468,6 +15640,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/archivist/ArchivistStream.json",
     ),
     (
+        "https://xynolog.org/protocol/ArchivistStreamName.json",
+        "specs/src/archivist/ArchivistStreamName.json",
+    ),
+    (
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
         "specs/src/archivist/ArchivistStreamsResponse.json",
     ),
@@ -16252,6 +16428,14 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/FrameAddEntityTypeCommand.json",
     ),
     (
+        "https://xynolog.org/protocol/FrameAddOk.json",
+        "specs/src/components/schemas/FrameAddOk.json",
+    ),
+    (
+        "https://xynolog.org/protocol/FrameAddOkResponse.json",
+        "specs/src/components/schemas/FrameAddOkResponse.json",
+    ),
+    (
         "https://xynolog.org/protocol/FrameAddTagSchemaCommand.json",
         "specs/src/components/schemas/FrameAddTagSchemaCommand.json",
     ),
@@ -16838,6 +17022,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/PersistedEventId.json",
         "specs/src/components/schemas/PersistedEventId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/PrincipalDid.json",
+        "specs/src/components/schemas/PrincipalDid.json",
     ),
     (
         "https://xynolog.org/protocol/PrincipalProfileCommand.json",
@@ -18326,6 +18514,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
     (
         "second-observation",
         "conformance/sdk/live/second-observation.json",
+    ),
+    (
+        "vocabulary-added",
+        "conformance/sdk/live/vocabulary-added.json",
     ),
     (
         "write-while-fetching",

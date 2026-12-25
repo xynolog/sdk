@@ -165,9 +165,9 @@ module Channels : sig
 
   val frame_add_entity_type : [ `FrameAddEntityTypeCommand ] component channel
   val frame_add_tag_schema : [ `FrameAddTagSchemaCommand ] component channel
-  val frame_entity_type_add_ok : empty channel
+  val frame_entity_type_add_ok : [ `FrameAddOk ] component channel
   val frame_entity_type_add_failed : [ `CommandError ] component channel
-  val frame_tag_schema_add_ok : empty channel
+  val frame_tag_schema_add_ok : [ `FrameAddOk ] component channel
   val frame_tag_schema_add_failed : [ `CommandError ] component channel
 
   val principal_profiled :
@@ -416,13 +416,13 @@ module Operations : sig
 
   val frame_add_entity_type :
     ( [ `FrameAddEntityTypeCommand ] component,
-      empty,
+      [ `FrameAddOk ] component,
       [ `CommandError ] component )
     operation
 
   val frame_add_tag_schema :
     ( [ `FrameAddTagSchemaCommand ] component,
-      empty,
+      [ `FrameAddOk ] component,
       [ `CommandError ] component )
     operation
 

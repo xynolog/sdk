@@ -115,10 +115,10 @@
     "lib/annotation_id.ml": "89b28788c764acd701a41d2c74290dd2748d850aa1d2f794f56740174ccfc7d7",
     "lib/annotations.ml": "e878d7421e5b9ab0f13cda626d8daa71202b39daa2c905677b6ec2ecd958a487",
     "lib/annotations.mli": "e48847cd8bbc25073d5e562367386745f6253fe69d90735ca53d40dc5fa6f4de",
-    "lib/archivist_default_entity_types.ml": "3b7c243a9329703e98ffe98526560ef2e153b363ba56fc6ab460ef2b16fcbc31",
-    "lib/archivist_http.ml": "dbbcf7145066dd324f1bc88a52ff6b2fd5877962841d573e21e33d503c42730d",
-    "lib/archivist_layout.ml": "b892da4ff5fae9130922a7cfb726c2bf84228cdb5777835be6a8beebc5eb3f78",
-    "lib/archivist_messages.ml": "40dee2f1ec5d4d48335a4295b7a9de2aa6fe541e2630e96f768c3cd6b0cdd7e4",
+    "lib/archivist_default_entity_types.ml": "1d65b05109e8c22cf5047474f8385a42dc1485a1545e6637d331defc54df6400",
+    "lib/archivist_http.ml": "af40ea74526ca9872dd9c66d660ef5699f48c685b48ba1256714b67f6cf32657",
+    "lib/archivist_layout.ml": "50a170e99767eec93cb9728f7db11db0cb0148d6c12b85ffa9bed5a7337fa7eb",
+    "lib/archivist_messages.ml": "545128abd747599cfc6f4b5dbe5d0b910df51925b894cb4598ac84f92f571c7c",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "69facd2a736834f04e43e6c7d25e1e35a6d89d9086fecf626be6b9523b055e0e",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -131,8 +131,8 @@
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
     "lib/bus_log.mli": "8527628f428f11c13f7b2934b50ff7016328da11bb287544fcb5f7e5967afd8b",
     "lib/bus_log_line.ml": "078da5a8c5db80215221bc6f8c534d91769a07ed745075ab12cad8ad7742ce40",
-    "lib/bus_registry.ml": "a4200481a368ac737ea72f7a3f3253713bc504f992f49a2dfff94f95d55e4512",
-    "lib/bus_registry.mli": "cf51e9eb623a5ca991ae526ed35e1e62a9335e434238982453418ff014033fec",
+    "lib/bus_registry.ml": "498dbd8d4cd2e65b748a9a348d591f8a1cd962f418c21249a3d4d5ca4ec49820",
+    "lib/bus_registry.mli": "08bc8ce5d5dd642d8999b31c95a022e36e323fb9448d4f0d40698dd30d389cbb",
     "lib/bus_reply_bounds.ml": "e6b3b0d0369640891a3f0df8781d02ccf94f93a2d7b81645b6dd66e286df1ba8",
     "lib/byte_source.ml": "1a792f21eac43c9c05c48eaf95fdbf5dd06ea3721e92b397ac9bb74a9b868b37",
     "lib/byte_source.mli": "171b890130b6002954d8a743c2d8bf288b4c06fe8d4d3a932e58dff8413fdd48",
@@ -165,7 +165,7 @@
     "lib/error_codes.ml": "1138c009d5ded274208f4965960c53c6b6dd2dbf1ed6de0394c2639a7a0abdd1",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
-    "lib/frame.ml": "751ba89ba8375e182cfe0be73f55e49639bfa4315092f4d3077fbe2aaf29a183",
+    "lib/frame.ml": "e4a4175b2e6af07a650ff50a3ae33ab2d73405e10fed8afacde5abbe70fee2bd",
     "lib/gateway_http.ml": "437017f0698837d1dff942a74dfa883136d84ca61a9fbed67afe9728fa4af4d7",
     "lib/gateway_media_token.ml": "40af5be2b56bee81bb388e46e06f340b832008053383c78a38f36d2afc385b45",
     "lib/gateway_messages.ml": "22d55db8441bc756ca55e67181f86058ac2c308696b059a87215b8407503757b",
@@ -182,8 +182,8 @@
     "lib/http_facts.ml": "6339ec623d841e8c60fa0a5be4cf8b112fd9465ec102c85ddc9d4bb893d558a8",
     "lib/http_wire.ml": "0886693113da5f5cac78bed3f7d4d3fdef583cb75671368e41415a64e21c4922",
     "lib/http_wire.mli": "e56d6aeb2b7e74f4c0f988e9851cb677e0f8acc6575c774215a8fe85e8c4c950",
-    "lib/identifiers.ml": "8a73c2a82b09612242038cff350ef375af99d3a9af7ed272b3399d5e0c890352",
-    "lib/identifiers.mli": "27e3719971e75e7eeab8e14ae518d9736aef22a2b9d2d38f9e2b05cc70c65150",
+    "lib/identifiers.ml": "6a649da94cea3fbd78bf403dd8587f56134fb2e3f86ba06db3baa0040043cbde",
+    "lib/identifiers.mli": "d612d9647255838f9a30eff5ac46fe3d36bca1d762820cf12d2e323eccd61b37",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
     "lib/inference_provider_keys.ml": "d8dbcf735dbccd8dec5f4f65068bc00a0d36ea60a775601c752898682ea7e43d",
     "lib/job.ml": "cf010fcd480ee5ec6fd623c3cc44b168887b3ed62d6fd4b91ee1cfc38b1eaa48",
@@ -219,13 +219,13 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "b6cb891a300252e79ba40b1f854d5bbf9daae0254f640c907d8f1cf73847ef47",
+    "lib/mcp_tools.ml": "2e25af0a3f714ae319352f1616e6ce5037ec396b3c5e489a2a00f535cba20dc6",
     "lib/media_facts.ml": "6a711323b0446fcec1e794435208d90161e96871e769bd3a3fb445e81bd75d75",
     "lib/media_types.ml": "a9e28d8513a622682e2d45cdd3b96c7cdfbf863a1e4e0fe9cc979e1467a6514b",
     "lib/media_types.mli": "7be8e0b1bb37da703176f1b865b55ae67849a7325cb9187cbdf8a23f1e269ce4",
-    "lib/models.ml": "639c861c86b605af70440968c8a0a6d0a53fcee53831e9e3235fb22177e85f28",
-    "lib/models.mli": "acecd280139fa80b42a76d54b1537657ef8b3e2ad001d6563bd764c6bc086a08",
-    "lib/namespace_types.ml": "72a705f62d72419e6c0e4561a850357406a3c1747cf8a2fbb2389dfdf96e66c1",
+    "lib/models.ml": "2170cd176e68966fd3fe23e13399a32ac85adc20e1ea01bd272f476c4f6c5f12",
+    "lib/models.mli": "d95e0ea1157a8e73c339e7c1ec007932130c6578c0c979b27ef74bc35c9a0364",
+    "lib/namespace_types.ml": "85fcc0ba4a797fa92fa7abd81bb24a7f4e0e4fc1a9f64d10db27151f35cb3923",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
     "lib/oauth_facts.ml": "c700208e22f8861ffeb78ff17afe4554723b2d54a64a4f8d6a2aa53270cbf677",
@@ -233,12 +233,12 @@
     "lib/option_defaults.mli": "e99719bd1c1d9101d538327231483c1197662e799ac64f7f54ac310896741e60",
     "lib/pattern.ml": "405c21cc624a8c27bf70e11cdcfa02bb32d2ab6ac422deb7416ba417416900ca",
     "lib/printed_tree.ml": "ca15875a776c35947c63208d5107b3142a7e8f74c54553cafdbd83a31efc4678",
-    "lib/protocol_data.ml": "7f12a8d9ef00ebd92dca7797e504825129ccff67c947b430c81001ea4855ec59",
+    "lib/protocol_data.ml": "10f18fb4c9bfc38e6b844d3631e5301229bb344660e2c5e061edb8a38f374b3b",
     "lib/queued_job.ml": "5d046d147e63729114abc4567dc2ee15c2b0bd2e3648014ae56c52a90e7f9bb8",
     "lib/record_reader.ml": "c45f9ecb06c383dce9efea2d053a9480d89c83f9ac94e6dbe91c0e15f1c3b690",
     "lib/record_reader.mli": "5936924018e16cc013b571caa5c218c05d5e8540ae37e841a5e0d08c9b5b0950",
-    "lib/records.ml": "40bb1a2c2f87aa529143d0519cf0c9821a042e4cf1a0c889aba1918a0b16037d",
-    "lib/records.mli": "6ef49d6be7a830d614582de9b6e7b37a9b7d97d0cf048b0bd7501a79fa5eb142",
+    "lib/records.ml": "9b8e47c5f3a2f23a5ce306207973ba092d7cb6c118714f7afc8bfd8869fcddd1",
+    "lib/records.mli": "dbfcc5d571504c8f360975607f5b3adecf26464764b9b7482a73aaf9ae496316",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "dc5ab1c0ab510b9fddfa0779df161ded5e6004051e7f7361b7355210bf361a83",
@@ -257,8 +257,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "6d782677da7f98a12406b6b5aa4e8647febf472528cefc35e17f4d66efcba18d",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "08f8d0a2280c27f6499df185fd8c6af432d1c23180e4ce552839bc8ea075cda6",
-    "lib/schema_texts.ml": "98dcc9f30b77cc543c2cd54bc3351f9e4fb99cbd35f7bc0763ee66af90b12699",
+    "lib/schema_shapes.ml": "16e0b7a7e84f01a84ef79d880acd65a6616cf3d7b90a2099670fe4ef7b0f76cc",
+    "lib/schema_texts.ml": "6e0505f6def956a469a4d5c536d7a61bb06bdd4a0e87b51aa828df5f5f322548",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -271,7 +271,7 @@
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
     "lib/service_telemetry_telemetry.ml": "adbf96e1063f99064c44f1677818cb3931f9ee7efd4cc94a8e563a689c6767c9",
-    "lib/service_texts.ml": "2f32418db46d13860568c111fff35beb9d436841381a0424e1e66fe39cb5c89b",
+    "lib/service_texts.ml": "d9324af7407464554c6790ea4936f93d182815a654b04c8a00da7eaf86961f22",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -286,7 +286,7 @@
     "lib/sign_in_store.ml": "5998f487a70e9d17c43434388b32c22309bad32baa5e1312c7de0405251ced28",
     "lib/sign_in_store.mli": "a9abf44adfb8a248e426795bd1f4a2ed09b36886760ea39e9178be077f6b174b",
     "lib/sign_in_store_names.ml": "9d9787f9a77e6d7a21327aab32e3cbe644fea9e5ebe9fcc6b5d184f7a81cfbb7",
-    "lib/smelter_applied.ml": "eafb4f262785668cc53b4d6214f4172562892596d7387ff0e5268b472212e4a1",
+    "lib/smelter_applied.ml": "b68495312bdb72ddaaea85a390c922c292e6f619cd5d533645254b16883ed434",
     "lib/smelter_messages.ml": "ca99f9cbd577634f6b53a95f13f1439fbcb56f943ea74c9ac15b083d1509c3bf",
     "lib/state_task.ml": "2061a7893545d7ecf7f52b0235c21fa2a5346ef3c65334e043e63dd7dfc74c8c",
     "lib/state_units.ml": "4bb0c09522bb04e4b39d47cbd7c0c46946df0ffd4e33a7ee221e4e074fd6a457",
@@ -321,7 +321,7 @@
     "lib/types.mli": "3ec616457afe2af244044e7f01a04bc7fbc3489e0a78517526d34bcdf393fc81",
     "lib/upload.ml": "bdabaf0be8e8b00c5076ae85541a1598bc5c5a17780fca146f18867463db065d",
     "lib/upload.mli": "f5cea79936ef97a12e2c64349af41746fe09816616e13f8709f3f72f163a838f",
-    "lib/weaver_folded.ml": "3d2c7a654918802e41fba23fed2af8ec709c368711f9a459eafd940c1f4ca051",
+    "lib/weaver_folded.ml": "5014e9493b1694a4ec6309a467b9e2247417b620a44db11476998c882c1ef5d3",
     "lib/weaver_messages.ml": "ec565cabb35d1c94f556f53d7adad47e4e986ef49a58cb6082ad483b56989b13",
     "lib/wire_stream.ml": "388e6d20998f9e514d35d75b16ce8a1c855e1cadf0b26f06e1e5546dd3e3fd7b",
     "lib/wire_stream.mli": "3aeb20d06d8fd9234f6822c234fa2f6e27c0d33769faebc41c94e233ed96fb03",
@@ -505,6 +505,37 @@
     {
       "kind": "value",
       "path": "Xynolog.Identifiers.User_id.equal",
+      "declaration": "val equal : t -> t -> bool"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Identifiers.Principal_did",
+      "declaration": "module Principal_did :\n  sig\n    type t\n    val of_string : string -> (t, string) result\n    val to_string : t -> string\n    val compare : t -> t -> int\n    val equal : t -> t -> bool\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Identifiers.Principal_did.t",
+      "declaration": "type t",
+      "representation": "abstract"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Identifiers.Principal_did.of_string",
+      "declaration": "val of_string : string -> (t, string) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Identifiers.Principal_did.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Identifiers.Principal_did.compare",
+      "declaration": "val compare : t -> t -> int"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Identifiers.Principal_did.equal",
       "declaration": "val equal : t -> t -> bool"
     },
     {
@@ -5803,7 +5834,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Bus_registry.Channels",
-      "declaration": "module Channels :\n  sig\n    val yield_created :\n      ([ `StoredEventResponse ] * [ `ResourceCreatedPayload ]) recorded\n      channel\n    val yield_cloned :\n      ([ `StoredEventResponse ] * [ `ResourceClonedPayload ]) recorded\n      channel\n    val yield_updated :\n      ([ `StoredEventResponse ] * [ `ResourceUpdatedPayload ]) recorded\n      channel\n    val yield_moved :\n      ([ `StoredEventResponse ] * [ `ResourceMovedPayload ]) recorded channel\n    val yield_representation_added :\n      ([ `StoredEventResponse ] * [ `RepresentationAddedPayload ]) recorded\n      channel\n    val yield_representation_removed :\n      ([ `StoredEventResponse ] * [ `RepresentationRemovedPayload ]) recorded\n      channel\n    val yield_create : [ `YieldCreateCommand ] component channel\n    val yield_clone_persist : [ `YieldClonePersistCommand ] component channel\n    val yield_update : [ `YieldUpdateCommand ] component channel\n    val yield_clone : void channel\n    val yield_clone_token_requested :\n      [ `YieldCloneTokenRequest ] component channel\n    val yield_clone_resource_requested :\n      [ `YieldCloneResourceRequest ] component channel\n    val yield_clone_create : [ `YieldCloneCreateCommand ] component channel\n    val yield_create_ok : [ `YieldCreateOk ] component channel\n    val yield_create_failed : [ `CommandError ] component channel\n    val yield_clone_persist_ok : [ `YieldClonePersistOk ] component channel\n    val yield_clone_persist_failed : [ `CommandError ] component channel\n    val yield_update_ok : [ `YieldUpdateOk ] component channel\n    val yield_update_failed : [ `CommandError ] component channel\n    val yield_clone_token_generated :\n      [ `CloneResourceWithTokenResponse ] envelope channel\n    val yield_clone_token_failed : [ `CommandError ] component channel\n    val yield_clone_resource_result :\n      [ `GetResourceByTokenResponse ] envelope channel\n    val yield_clone_resource_failed : [ `CommandError ] component channel\n    val yield_clone_created : [ `YieldCloneCreated ] component channel\n    val yield_clone_create_failed : [ `CommandError ] component channel\n    val mark_added :\n      ([ `EnrichedResourceEvent ] * [ `AnnotationAddedPayload ]) recorded\n      channel\n    val mark_removed :\n      ([ `StoredEventResponse ] * [ `AnnotationRemovedPayload ]) recorded\n      channel\n    val mark_body_updated :\n      ([ `EnrichedResourceEvent ] * [ `AnnotationBodyUpdatedPayload ])\n      recorded channel\n    val mark_entity_tag_added :\n      ([ `StoredEventResponse ] * [ `EntityTagChangedPayload ]) recorded\n      channel\n    val mark_entity_tag_removed :\n      ([ `StoredEventResponse ] * [ `EntityTagChangedPayload ]) recorded\n      channel\n    val mark_archived :\n      ([ `StoredEventResponse ] * [ `ResourceArchivedPayload ]) recorded\n      channel\n    val mark_unarchived :\n      ([ `StoredEventResponse ] * [ `ResourceUnarchivedPayload ]) recorded\n      channel\n    val mark_create_request : [ `MarkCreateRequest ] component channel\n    val mark_delete : [ `MarkDeleteCommand ] component channel\n    val mark_update_body : [ `MarkUpdateBodyCommand ] component channel\n    val mark_archive : [ `MarkArchiveCommand ] component channel\n    val mark_unarchive : [ `MarkUnarchiveCommand ] component channel\n    val mark_update_entity_types :\n      [ `MarkUpdateEntityTypesCommand ] component channel\n    val mark_create_ok : [ `MarkCreateOk ] component channel\n    val mark_create_failed : [ `CommandError ] component channel\n    val mark_commit : [ `MarkCommitCommand ] component channel\n    val mark_commit_ok : [ `MarkCommitOk ] component channel\n    val mark_commit_failed : [ `CommandError ] component channel\n    val mark_delete_ok : [ `MarkDeleteOk ] component channel\n    val mark_delete_failed : [ `CommandError ] component channel\n    val mark_archive_ok : empty channel\n    val mark_archive_failed : [ `CommandError ] component channel\n    val mark_unarchive_ok : empty channel\n    val mark_unarchive_failed : [ `CommandError ] component channel\n    val mark_update_entity_types_ok : empty channel\n    val mark_update_entity_types_failed : [ `CommandError ] component channel\n    val mark_body_update_failed : [ `CommandError ] component channel\n    val mark_requested : [ `MarkRequestedEvent ] component channel\n    val mark_submit : [ `MarkSubmitEvent ] component channel\n    val mark_delegate_timeout :\n      [ `MarkDelegateTimeoutEvent ] component channel\n    val mark_create_error : [ `ResourceErrorEvent ] component channel\n    val mark_delete_error : [ `ResourceErrorEvent ] component channel\n    val bind_body_error : [ `ResourceErrorEvent ] component channel\n    val frame_entity_type_added :\n      ([ `StoredEventResponse ] * [ `EntityTypeAddedPayload ]) recorded\n      channel\n    val frame_tag_schema_added :\n      ([ `StoredEventResponse ] * [ `TagSchemaAddedPayload ]) recorded\n      channel\n    val frame_add_entity_type :\n      [ `FrameAddEntityTypeCommand ] component channel\n    val frame_add_tag_schema :\n      [ `FrameAddTagSchemaCommand ] component channel\n    val frame_entity_type_add_ok : empty channel\n    val frame_entity_type_add_failed : [ `CommandError ] component channel\n    val frame_tag_schema_add_ok : empty channel\n    val frame_tag_schema_add_failed : [ `CommandError ] component channel\n    val principal_profiled :\n      ([ `StoredEventResponse ] * [ `PrincipalProfiledPayload ]) recorded\n      channel\n    val principal_profile : [ `PrincipalProfileCommand ] component channel\n    val bind_initiate : [ `BindInitiateCommand ] component channel\n    val bind_update_body : [ `BindUpdateBodyCommand ] component channel\n    val bind_body_updated : [ `BindBodyUpdated ] component channel\n    val bind_body_update_failed : [ `CommandError ] component channel\n    val match_search_requested : [ `MatchSearchRequest ] component channel\n    val match_search_results : [ `MatchSearchResult ] component channel\n    val match_search_failed : [ `MatchSearchFailed ] component channel\n    val match_resources_requested :\n      [ `MatchResourcesRequest ] component channel\n    val match_resources_result : [ `MatchResourcesResult ] component channel\n    val match_resources_failed : [ `CommandError ] component channel\n    val match_limits_requested :\n      [ `InferenceLimitsRequest ] component channel\n    val match_limits_result : [ `InferenceLimitsResult ] component channel\n    val match_limits_failed : [ `CommandError ] component channel\n    val gather_requested : [ `GatherAnnotationRequest ] component channel\n    val gather_complete : [ `GatherAnnotationComplete ] component channel\n    val gather_failed : [ `GatherFailed ] component channel\n    val gather_resource_requested :\n      [ `GatherResourceRequest ] component channel\n    val gather_resource_complete :\n      [ `GatherResourceComplete ] component channel\n    val gather_resource_failed : [ `GatherResourceFailed ] component channel\n    val gather_summary_requested :\n      [ `GatherSummaryRequest ] component channel\n    val gather_summary_result :\n      [ `ContextualSummaryResponse ] envelope channel\n    val gather_summary_failed : [ `CommandError ] component channel\n    val gather_referenced_by_requested :\n      [ `GatherReferencedByRequest ] component channel\n    val gather_referenced_by_result :\n      [ `GatherReferencedByResult ] component channel\n    val gather_referenced_by_failed : [ `CommandError ] component channel\n    val gather_limits_requested :\n      [ `InferenceLimitsRequest ] component channel\n    val gather_limits_result : [ `InferenceLimitsResult ] component channel\n    val gather_limits_failed : [ `CommandError ] component channel\n    val browse_resource_requested :\n      [ `BrowseResourceRequest ] component channel\n    val browse_resource_result : [ `BrowseResourceResult ] component channel\n    val browse_resource_failed : [ `CommandError ] component channel\n    val browse_resources_requested :\n      [ `BrowseResourcesRequest ] component channel\n    val browse_resources_result :\n      [ `BrowseResourcesResult ] component channel\n    val browse_resources_failed : [ `CommandError ] component channel\n    val browse_annotation_requested :\n      [ `BrowseAnnotationRequest ] component channel\n    val browse_annotation_result :\n      [ `BrowseAnnotationResult ] component channel\n    val browse_annotation_failed : [ `CommandError ] component channel\n    val browse_events_requested : [ `BrowseEventsRequest ] component channel\n    val browse_events_result : [ `BrowseEventsResult ] component channel\n    val browse_events_failed : [ `CommandError ] component channel\n    val browse_annotation_history_requested :\n      [ `BrowseAnnotationHistoryRequest ] component channel\n    val browse_annotation_history_result :\n      [ `BrowseAnnotationHistoryResult ] component channel\n    val browse_annotation_history_failed :\n      [ `CommandError ] component channel\n    val browse_entity_types_requested :\n      [ `BrowseEntityTypesRequest ] component channel\n    val browse_entity_types_result :\n      [ `BrowseEntityTypesResult ] component channel\n    val browse_entity_types_failed : [ `CommandError ] component channel\n    val browse_tag_schemas_requested :\n      [ `BrowseTagSchemasRequest ] component channel\n    val browse_tag_schemas_result :\n      [ `BrowseTagSchemasResult ] component channel\n    val browse_tag_schemas_failed : [ `CommandError ] component channel\n    val browse_engines_requested :\n      [ `BrowseEnginesRequest ] component channel\n    val browse_engines_result : [ `BrowseEnginesResult ] component channel\n    val browse_engines_failed : [ `CommandError ] component channel\n    val browse_profiles_requested :\n      [ `BrowseProfilesRequest ] component channel\n    val browse_profiles_result : [ `BrowseProfilesResult ] component channel\n    val browse_profiles_failed : [ `CommandError ] component channel\n    val browse_kb_requested : [ `BrowseKbRequest ] component channel\n    val browse_kb_result : [ `BrowseKbResult ] component channel\n    val browse_kb_failed : [ `CommandError ] component channel\n    val browse_directory_requested :\n      [ `BrowseDirectoryRequest ] component channel\n    val browse_directory_result :\n      [ `BrowseDirectoryResult ] component channel\n    val browse_directory_failed :\n      [ `BrowseDirectoryFailed ] component channel\n    val browse_click : [ `BrowseClickEvent ] component channel\n    val browse_resource_open : [ `BrowseResourceOpenEvent ] component channel\n    val browse_resource_viewed :\n      [ `BrowseResourceViewedEvent ] component channel\n    val browse_entity_type_clicked :\n      [ `BrowseEntityTypeClickedEvent ] component channel\n    val panel_toggle : [ `BrowsePanelToggleEvent ] component channel\n    val panel_open : [ `BrowsePanelOpenEvent ] component channel\n    val panel_close : void channel\n    val shell_sidebar_toggle : void channel\n    val tabs_close : [ `BrowseResourceCloseEvent ] component channel\n    val tabs_reorder : [ `BrowseResourceReorderEvent ] component channel\n    val nav_link_clicked : [ `BrowseLinkClickedEvent ] component channel\n    val nav_push : [ `BrowseRouterPushEvent ] component channel\n    val nav_external : [ `BrowseExternalNavigateEvent ] component channel\n    val beckon_hover : [ `BeckonHoverEvent ] component channel\n    val beckon_focus : [ `BeckonFocusEvent ] component channel\n    val beckon_sparkle : [ `BeckonSparkleEvent ] component channel\n    val job_started :\n      ([ `StoredEventResponse ] * [ `JobStartedPayload ]) recorded channel\n    val job_assigned :\n      ([ `StoredEventResponse ] * [ `JobAssignedPayload ]) recorded channel\n    val job_completed :\n      ([ `StoredEventResponse ] * [ `JobCompletedPayload ]) recorded channel\n    val job_failed :\n      ([ `StoredEventResponse ] * [ `JobFailedPayload ]) recorded channel\n    val job_cancelled :\n      ([ `StoredEventResponse ] * [ `JobCancelledPayload ]) recorded channel\n    val job_start : [ `JobStartCommand ] component channel\n    val job_assign : [ `JobAssignCommand ] component channel\n    val job_report_progress : [ `JobReportProgressCommand ] component channel\n    val job_complete : [ `JobCompleteCommand ] component channel\n    val job_fail : [ `JobFailCommand ] component channel\n    val job_checkpoint : [ `JobCheckpointCommand ] component channel\n    val job_queued : [ `JobQueuedEvent ] component channel\n    val job_cancel_requested : [ `JobCancelRequest ] component channel\n    val job_cancel : [ `JobCancelCommand ] component channel\n    val job_conclude : [ `JobConclusion ] component channel\n    val job_announce : [ `JobAnnouncement ] component channel\n    val job_limits_requested : [ `InferenceLimitsRequest ] component channel\n    val job_limits_result : [ `InferenceLimitsResult ] component channel\n    val job_limits_failed : [ `CommandError ] component channel\n    val job_status_requested : [ `JobStatusRequest ] component channel\n    val job_list_requested : [ `JobListRequest ] component channel\n    val job_create : [ `JobCreateCommand ] component channel\n    val job_claim : [ `JobClaimCommand ] component channel\n    val job_status_result : [ `JobStatusResult ] component channel\n    val job_status_failed : [ `CommandError ] component channel\n    val job_list_result : [ `JobListResult ] component channel\n    val job_list_failed : [ `CommandError ] component channel\n    val job_created : [ `JobCreatedResult ] component channel\n    val job_create_failed : [ `CommandError ] component channel\n    val job_claimed : [ `JobClaimedResult ] component channel\n    val job_claim_failed : [ `CommandError ] component channel\n    val job_cancel_ok : [ `JobCancelResult ] envelope channel\n    val job_cancel_failed : [ `CommandError ] component channel\n    val weave_applied : [ `WeaveApplied ] component channel\n    val smelt_settled : [ `SmeltSettled ] component channel\n    val weave_rebuild : [ `WeaveRebuildCommand ] component channel\n    val weave_rebuild_ok : empty channel\n    val weave_rebuild_failed : [ `CommandError ] component channel\n    val smelt_rebuild_anchors :\n      [ `SmeltRebuildAnchorsCommand ] component channel\n    val smelt_rebuild_anchors_ok : empty channel\n    val smelt_rebuild_anchors_failed : [ `CommandError ] component channel\n    val settings_theme_changed :\n      [ `SettingsThemeChangedEvent ] component channel\n    val settings_line_numbers_toggled : void channel\n    val settings_locale_changed :\n      [ `SettingsLocaleChangedEvent ] component channel\n    val settings_hover_delay_changed :\n      [ `SettingsHoverDelayChangedEvent ] component channel\n    val bus_resume_gap : [ `BusResumeGap ] component channel\n    val session_joined : [ `SessionJoinedEvent ] component channel\n    val session_left : [ `SessionLeftEvent ] component channel\n  end"
+      "declaration": "module Channels :\n  sig\n    val yield_created :\n      ([ `StoredEventResponse ] * [ `ResourceCreatedPayload ]) recorded\n      channel\n    val yield_cloned :\n      ([ `StoredEventResponse ] * [ `ResourceClonedPayload ]) recorded\n      channel\n    val yield_updated :\n      ([ `StoredEventResponse ] * [ `ResourceUpdatedPayload ]) recorded\n      channel\n    val yield_moved :\n      ([ `StoredEventResponse ] * [ `ResourceMovedPayload ]) recorded channel\n    val yield_representation_added :\n      ([ `StoredEventResponse ] * [ `RepresentationAddedPayload ]) recorded\n      channel\n    val yield_representation_removed :\n      ([ `StoredEventResponse ] * [ `RepresentationRemovedPayload ]) recorded\n      channel\n    val yield_create : [ `YieldCreateCommand ] component channel\n    val yield_clone_persist : [ `YieldClonePersistCommand ] component channel\n    val yield_update : [ `YieldUpdateCommand ] component channel\n    val yield_clone : void channel\n    val yield_clone_token_requested :\n      [ `YieldCloneTokenRequest ] component channel\n    val yield_clone_resource_requested :\n      [ `YieldCloneResourceRequest ] component channel\n    val yield_clone_create : [ `YieldCloneCreateCommand ] component channel\n    val yield_create_ok : [ `YieldCreateOk ] component channel\n    val yield_create_failed : [ `CommandError ] component channel\n    val yield_clone_persist_ok : [ `YieldClonePersistOk ] component channel\n    val yield_clone_persist_failed : [ `CommandError ] component channel\n    val yield_update_ok : [ `YieldUpdateOk ] component channel\n    val yield_update_failed : [ `CommandError ] component channel\n    val yield_clone_token_generated :\n      [ `CloneResourceWithTokenResponse ] envelope channel\n    val yield_clone_token_failed : [ `CommandError ] component channel\n    val yield_clone_resource_result :\n      [ `GetResourceByTokenResponse ] envelope channel\n    val yield_clone_resource_failed : [ `CommandError ] component channel\n    val yield_clone_created : [ `YieldCloneCreated ] component channel\n    val yield_clone_create_failed : [ `CommandError ] component channel\n    val mark_added :\n      ([ `EnrichedResourceEvent ] * [ `AnnotationAddedPayload ]) recorded\n      channel\n    val mark_removed :\n      ([ `StoredEventResponse ] * [ `AnnotationRemovedPayload ]) recorded\n      channel\n    val mark_body_updated :\n      ([ `EnrichedResourceEvent ] * [ `AnnotationBodyUpdatedPayload ])\n      recorded channel\n    val mark_entity_tag_added :\n      ([ `StoredEventResponse ] * [ `EntityTagChangedPayload ]) recorded\n      channel\n    val mark_entity_tag_removed :\n      ([ `StoredEventResponse ] * [ `EntityTagChangedPayload ]) recorded\n      channel\n    val mark_archived :\n      ([ `StoredEventResponse ] * [ `ResourceArchivedPayload ]) recorded\n      channel\n    val mark_unarchived :\n      ([ `StoredEventResponse ] * [ `ResourceUnarchivedPayload ]) recorded\n      channel\n    val mark_create_request : [ `MarkCreateRequest ] component channel\n    val mark_delete : [ `MarkDeleteCommand ] component channel\n    val mark_update_body : [ `MarkUpdateBodyCommand ] component channel\n    val mark_archive : [ `MarkArchiveCommand ] component channel\n    val mark_unarchive : [ `MarkUnarchiveCommand ] component channel\n    val mark_update_entity_types :\n      [ `MarkUpdateEntityTypesCommand ] component channel\n    val mark_create_ok : [ `MarkCreateOk ] component channel\n    val mark_create_failed : [ `CommandError ] component channel\n    val mark_commit : [ `MarkCommitCommand ] component channel\n    val mark_commit_ok : [ `MarkCommitOk ] component channel\n    val mark_commit_failed : [ `CommandError ] component channel\n    val mark_delete_ok : [ `MarkDeleteOk ] component channel\n    val mark_delete_failed : [ `CommandError ] component channel\n    val mark_archive_ok : empty channel\n    val mark_archive_failed : [ `CommandError ] component channel\n    val mark_unarchive_ok : empty channel\n    val mark_unarchive_failed : [ `CommandError ] component channel\n    val mark_update_entity_types_ok : empty channel\n    val mark_update_entity_types_failed : [ `CommandError ] component channel\n    val mark_body_update_failed : [ `CommandError ] component channel\n    val mark_requested : [ `MarkRequestedEvent ] component channel\n    val mark_submit : [ `MarkSubmitEvent ] component channel\n    val mark_delegate_timeout :\n      [ `MarkDelegateTimeoutEvent ] component channel\n    val mark_create_error : [ `ResourceErrorEvent ] component channel\n    val mark_delete_error : [ `ResourceErrorEvent ] component channel\n    val bind_body_error : [ `ResourceErrorEvent ] component channel\n    val frame_entity_type_added :\n      ([ `StoredEventResponse ] * [ `EntityTypeAddedPayload ]) recorded\n      channel\n    val frame_tag_schema_added :\n      ([ `StoredEventResponse ] * [ `TagSchemaAddedPayload ]) recorded\n      channel\n    val frame_add_entity_type :\n      [ `FrameAddEntityTypeCommand ] component channel\n    val frame_add_tag_schema :\n      [ `FrameAddTagSchemaCommand ] component channel\n    val frame_entity_type_add_ok : [ `FrameAddOk ] component channel\n    val frame_entity_type_add_failed : [ `CommandError ] component channel\n    val frame_tag_schema_add_ok : [ `FrameAddOk ] component channel\n    val frame_tag_schema_add_failed : [ `CommandError ] component channel\n    val principal_profiled :\n      ([ `StoredEventResponse ] * [ `PrincipalProfiledPayload ]) recorded\n      channel\n    val principal_profile : [ `PrincipalProfileCommand ] component channel\n    val bind_initiate : [ `BindInitiateCommand ] component channel\n    val bind_update_body : [ `BindUpdateBodyCommand ] component channel\n    val bind_body_updated : [ `BindBodyUpdated ] component channel\n    val bind_body_update_failed : [ `CommandError ] component channel\n    val match_search_requested : [ `MatchSearchRequest ] component channel\n    val match_search_results : [ `MatchSearchResult ] component channel\n    val match_search_failed : [ `MatchSearchFailed ] component channel\n    val match_resources_requested :\n      [ `MatchResourcesRequest ] component channel\n    val match_resources_result : [ `MatchResourcesResult ] component channel\n    val match_resources_failed : [ `CommandError ] component channel\n    val match_limits_requested :\n      [ `InferenceLimitsRequest ] component channel\n    val match_limits_result : [ `InferenceLimitsResult ] component channel\n    val match_limits_failed : [ `CommandError ] component channel\n    val gather_requested : [ `GatherAnnotationRequest ] component channel\n    val gather_complete : [ `GatherAnnotationComplete ] component channel\n    val gather_failed : [ `GatherFailed ] component channel\n    val gather_resource_requested :\n      [ `GatherResourceRequest ] component channel\n    val gather_resource_complete :\n      [ `GatherResourceComplete ] component channel\n    val gather_resource_failed : [ `GatherResourceFailed ] component channel\n    val gather_summary_requested :\n      [ `GatherSummaryRequest ] component channel\n    val gather_summary_result :\n      [ `ContextualSummaryResponse ] envelope channel\n    val gather_summary_failed : [ `CommandError ] component channel\n    val gather_referenced_by_requested :\n      [ `GatherReferencedByRequest ] component channel\n    val gather_referenced_by_result :\n      [ `GatherReferencedByResult ] component channel\n    val gather_referenced_by_failed : [ `CommandError ] component channel\n    val gather_limits_requested :\n      [ `InferenceLimitsRequest ] component channel\n    val gather_limits_result : [ `InferenceLimitsResult ] component channel\n    val gather_limits_failed : [ `CommandError ] component channel\n    val browse_resource_requested :\n      [ `BrowseResourceRequest ] component channel\n    val browse_resource_result : [ `BrowseResourceResult ] component channel\n    val browse_resource_failed : [ `CommandError ] component channel\n    val browse_resources_requested :\n      [ `BrowseResourcesRequest ] component channel\n    val browse_resources_result :\n      [ `BrowseResourcesResult ] component channel\n    val browse_resources_failed : [ `CommandError ] component channel\n    val browse_annotation_requested :\n      [ `BrowseAnnotationRequest ] component channel\n    val browse_annotation_result :\n      [ `BrowseAnnotationResult ] component channel\n    val browse_annotation_failed : [ `CommandError ] component channel\n    val browse_events_requested : [ `BrowseEventsRequest ] component channel\n    val browse_events_result : [ `BrowseEventsResult ] component channel\n    val browse_events_failed : [ `CommandError ] component channel\n    val browse_annotation_history_requested :\n      [ `BrowseAnnotationHistoryRequest ] component channel\n    val browse_annotation_history_result :\n      [ `BrowseAnnotationHistoryResult ] component channel\n    val browse_annotation_history_failed :\n      [ `CommandError ] component channel\n    val browse_entity_types_requested :\n      [ `BrowseEntityTypesRequest ] component channel\n    val browse_entity_types_result :\n      [ `BrowseEntityTypesResult ] component channel\n    val browse_entity_types_failed : [ `CommandError ] component channel\n    val browse_tag_schemas_requested :\n      [ `BrowseTagSchemasRequest ] component channel\n    val browse_tag_schemas_result :\n      [ `BrowseTagSchemasResult ] component channel\n    val browse_tag_schemas_failed : [ `CommandError ] component channel\n    val browse_engines_requested :\n      [ `BrowseEnginesRequest ] component channel\n    val browse_engines_result : [ `BrowseEnginesResult ] component channel\n    val browse_engines_failed : [ `CommandError ] component channel\n    val browse_profiles_requested :\n      [ `BrowseProfilesRequest ] component channel\n    val browse_profiles_result : [ `BrowseProfilesResult ] component channel\n    val browse_profiles_failed : [ `CommandError ] component channel\n    val browse_kb_requested : [ `BrowseKbRequest ] component channel\n    val browse_kb_result : [ `BrowseKbResult ] component channel\n    val browse_kb_failed : [ `CommandError ] component channel\n    val browse_directory_requested :\n      [ `BrowseDirectoryRequest ] component channel\n    val browse_directory_result :\n      [ `BrowseDirectoryResult ] component channel\n    val browse_directory_failed :\n      [ `BrowseDirectoryFailed ] component channel\n    val browse_click : [ `BrowseClickEvent ] component channel\n    val browse_resource_open : [ `BrowseResourceOpenEvent ] component channel\n    val browse_resource_viewed :\n      [ `BrowseResourceViewedEvent ] component channel\n    val browse_entity_type_clicked :\n      [ `BrowseEntityTypeClickedEvent ] component channel\n    val panel_toggle : [ `BrowsePanelToggleEvent ] component channel\n    val panel_open : [ `BrowsePanelOpenEvent ] component channel\n    val panel_close : void channel\n    val shell_sidebar_toggle : void channel\n    val tabs_close : [ `BrowseResourceCloseEvent ] component channel\n    val tabs_reorder : [ `BrowseResourceReorderEvent ] component channel\n    val nav_link_clicked : [ `BrowseLinkClickedEvent ] component channel\n    val nav_push : [ `BrowseRouterPushEvent ] component channel\n    val nav_external : [ `BrowseExternalNavigateEvent ] component channel\n    val beckon_hover : [ `BeckonHoverEvent ] component channel\n    val beckon_focus : [ `BeckonFocusEvent ] component channel\n    val beckon_sparkle : [ `BeckonSparkleEvent ] component channel\n    val job_started :\n      ([ `StoredEventResponse ] * [ `JobStartedPayload ]) recorded channel\n    val job_assigned :\n      ([ `StoredEventResponse ] * [ `JobAssignedPayload ]) recorded channel\n    val job_completed :\n      ([ `StoredEventResponse ] * [ `JobCompletedPayload ]) recorded channel\n    val job_failed :\n      ([ `StoredEventResponse ] * [ `JobFailedPayload ]) recorded channel\n    val job_cancelled :\n      ([ `StoredEventResponse ] * [ `JobCancelledPayload ]) recorded channel\n    val job_start : [ `JobStartCommand ] component channel\n    val job_assign : [ `JobAssignCommand ] component channel\n    val job_report_progress : [ `JobReportProgressCommand ] component channel\n    val job_complete : [ `JobCompleteCommand ] component channel\n    val job_fail : [ `JobFailCommand ] component channel\n    val job_checkpoint : [ `JobCheckpointCommand ] component channel\n    val job_queued : [ `JobQueuedEvent ] component channel\n    val job_cancel_requested : [ `JobCancelRequest ] component channel\n    val job_cancel : [ `JobCancelCommand ] component channel\n    val job_conclude : [ `JobConclusion ] component channel\n    val job_announce : [ `JobAnnouncement ] component channel\n    val job_limits_requested : [ `InferenceLimitsRequest ] component channel\n    val job_limits_result : [ `InferenceLimitsResult ] component channel\n    val job_limits_failed : [ `CommandError ] component channel\n    val job_status_requested : [ `JobStatusRequest ] component channel\n    val job_list_requested : [ `JobListRequest ] component channel\n    val job_create : [ `JobCreateCommand ] component channel\n    val job_claim : [ `JobClaimCommand ] component channel\n    val job_status_result : [ `JobStatusResult ] component channel\n    val job_status_failed : [ `CommandError ] component channel\n    val job_list_result : [ `JobListResult ] component channel\n    val job_list_failed : [ `CommandError ] component channel\n    val job_created : [ `JobCreatedResult ] component channel\n    val job_create_failed : [ `CommandError ] component channel\n    val job_claimed : [ `JobClaimedResult ] component channel\n    val job_claim_failed : [ `CommandError ] component channel\n    val job_cancel_ok : [ `JobCancelResult ] envelope channel\n    val job_cancel_failed : [ `CommandError ] component channel\n    val weave_applied : [ `WeaveApplied ] component channel\n    val smelt_settled : [ `SmeltSettled ] component channel\n    val weave_rebuild : [ `WeaveRebuildCommand ] component channel\n    val weave_rebuild_ok : empty channel\n    val weave_rebuild_failed : [ `CommandError ] component channel\n    val smelt_rebuild_anchors :\n      [ `SmeltRebuildAnchorsCommand ] component channel\n    val smelt_rebuild_anchors_ok : empty channel\n    val smelt_rebuild_anchors_failed : [ `CommandError ] component channel\n    val settings_theme_changed :\n      [ `SettingsThemeChangedEvent ] component channel\n    val settings_line_numbers_toggled : void channel\n    val settings_locale_changed :\n      [ `SettingsLocaleChangedEvent ] component channel\n    val settings_hover_delay_changed :\n      [ `SettingsHoverDelayChangedEvent ] component channel\n    val bus_resume_gap : [ `BusResumeGap ] component channel\n    val session_joined : [ `SessionJoinedEvent ] component channel\n    val session_left : [ `SessionLeftEvent ] component channel\n  end"
     },
     {
       "kind": "value",
@@ -6118,7 +6149,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Bus_registry.Channels.frame_entity_type_add_ok",
-      "declaration": "val frame_entity_type_add_ok : empty channel"
+      "declaration": "val frame_entity_type_add_ok : [ `FrameAddOk ] component channel"
     },
     {
       "kind": "value",
@@ -6128,7 +6159,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Bus_registry.Channels.frame_tag_schema_add_ok",
-      "declaration": "val frame_tag_schema_add_ok : empty channel"
+      "declaration": "val frame_tag_schema_add_ok : [ `FrameAddOk ] component channel"
     },
     {
       "kind": "value",
@@ -6773,7 +6804,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Bus_registry.Operations",
-      "declaration": "module Operations :\n  sig\n    val bind_update_body :\n      ([ `BindUpdateBodyCommand ] component, [ `BindBodyUpdated ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_resource_requested :\n      ([ `BrowseResourceRequest ] component,\n       [ `BrowseResourceResult ] component, [ `CommandError ] component)\n      operation\n    val browse_resources_requested :\n      ([ `BrowseResourcesRequest ] component,\n       [ `BrowseResourcesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_annotation_requested :\n      ([ `BrowseAnnotationRequest ] component,\n       [ `BrowseAnnotationResult ] component, [ `CommandError ] component)\n      operation\n    val browse_annotation_history_requested :\n      ([ `BrowseAnnotationHistoryRequest ] component,\n       [ `BrowseAnnotationHistoryResult ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_events_requested :\n      ([ `BrowseEventsRequest ] component, [ `BrowseEventsResult ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_entity_types_requested :\n      ([ `BrowseEntityTypesRequest ] component,\n       [ `BrowseEntityTypesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_tag_schemas_requested :\n      ([ `BrowseTagSchemasRequest ] component,\n       [ `BrowseTagSchemasResult ] component, [ `CommandError ] component)\n      operation\n    val browse_engines_requested :\n      ([ `BrowseEnginesRequest ] component,\n       [ `BrowseEnginesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_profiles_requested :\n      ([ `BrowseProfilesRequest ] component,\n       [ `BrowseProfilesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_kb_requested :\n      ([ `BrowseKbRequest ] component, [ `BrowseKbResult ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_directory_requested :\n      ([ `BrowseDirectoryRequest ] component,\n       [ `BrowseDirectoryResult ] component,\n       [ `BrowseDirectoryFailed ] component)\n      operation\n    val frame_add_entity_type :\n      ([ `FrameAddEntityTypeCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val frame_add_tag_schema :\n      ([ `FrameAddTagSchemaCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val gather_requested :\n      ([ `GatherAnnotationRequest ] component,\n       [ `GatherAnnotationComplete ] component, [ `GatherFailed ] component)\n      operation\n    val gather_resource_requested :\n      ([ `GatherResourceRequest ] component,\n       [ `GatherResourceComplete ] component,\n       [ `GatherResourceFailed ] component)\n      operation\n    val gather_summary_requested :\n      ([ `GatherSummaryRequest ] component,\n       [ `ContextualSummaryResponse ] envelope, [ `CommandError ] component)\n      operation\n    val gather_referenced_by_requested :\n      ([ `GatherReferencedByRequest ] component,\n       [ `GatherReferencedByResult ] component, [ `CommandError ] component)\n      operation\n    val gather_limits_requested :\n      ([ `InferenceLimitsRequest ] component,\n       [ `InferenceLimitsResult ] component, [ `CommandError ] component)\n      operation\n    val job_create :\n      ([ `JobCreateCommand ] component, [ `JobCreatedResult ] component,\n       [ `CommandError ] component)\n      operation\n    val job_status_requested :\n      ([ `JobStatusRequest ] component, [ `JobStatusResult ] component,\n       [ `CommandError ] component)\n      operation\n    val job_list_requested :\n      ([ `JobListRequest ] component, [ `JobListResult ] component,\n       [ `CommandError ] component)\n      operation\n    val job_limits_requested :\n      ([ `InferenceLimitsRequest ] component,\n       [ `InferenceLimitsResult ] component, [ `CommandError ] component)\n      operation\n    val job_cancel_requested :\n      ([ `JobCancelRequest ] component, [ `JobCancelResult ] envelope,\n       [ `CommandError ] component)\n      operation\n    val job_claim :\n      ([ `JobClaimCommand ] component, [ `JobClaimedResult ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_create_request :\n      ([ `MarkCreateRequest ] component, [ `MarkCreateOk ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_commit :\n      ([ `MarkCommitCommand ] component, [ `MarkCommitOk ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_delete :\n      ([ `MarkDeleteCommand ] component, [ `MarkDeleteOk ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_archive :\n      ([ `MarkArchiveCommand ] component, empty, [ `CommandError ] component)\n      operation\n    val mark_unarchive :\n      ([ `MarkUnarchiveCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val mark_update_entity_types :\n      ([ `MarkUpdateEntityTypesCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val match_search_requested :\n      ([ `MatchSearchRequest ] component, [ `MatchSearchResult ] component,\n       [ `MatchSearchFailed ] component)\n      operation\n    val match_resources_requested :\n      ([ `MatchResourcesRequest ] component,\n       [ `MatchResourcesResult ] component, [ `CommandError ] component)\n      operation\n    val match_limits_requested :\n      ([ `InferenceLimitsRequest ] component,\n       [ `InferenceLimitsResult ] component, [ `CommandError ] component)\n      operation\n    val weave_rebuild :\n      ([ `WeaveRebuildCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val smelt_rebuild_anchors :\n      ([ `SmeltRebuildAnchorsCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val yield_create :\n      ([ `YieldCreateCommand ] component, [ `YieldCreateOk ] component,\n       [ `CommandError ] component)\n      operation\n    val yield_clone_persist :\n      ([ `YieldClonePersistCommand ] component,\n       [ `YieldClonePersistOk ] component, [ `CommandError ] component)\n      operation\n    val yield_update :\n      ([ `YieldUpdateCommand ] component, [ `YieldUpdateOk ] component,\n       [ `CommandError ] component)\n      operation\n    val yield_clone_create :\n      ([ `YieldCloneCreateCommand ] component,\n       [ `YieldCloneCreated ] component, [ `CommandError ] component)\n      operation\n    val yield_clone_resource_requested :\n      ([ `YieldCloneResourceRequest ] component,\n       [ `GetResourceByTokenResponse ] envelope, [ `CommandError ] component)\n      operation\n    val yield_clone_token_requested :\n      ([ `YieldCloneTokenRequest ] component,\n       [ `CloneResourceWithTokenResponse ] envelope,\n       [ `CommandError ] component)\n      operation\n  end"
+      "declaration": "module Operations :\n  sig\n    val bind_update_body :\n      ([ `BindUpdateBodyCommand ] component, [ `BindBodyUpdated ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_resource_requested :\n      ([ `BrowseResourceRequest ] component,\n       [ `BrowseResourceResult ] component, [ `CommandError ] component)\n      operation\n    val browse_resources_requested :\n      ([ `BrowseResourcesRequest ] component,\n       [ `BrowseResourcesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_annotation_requested :\n      ([ `BrowseAnnotationRequest ] component,\n       [ `BrowseAnnotationResult ] component, [ `CommandError ] component)\n      operation\n    val browse_annotation_history_requested :\n      ([ `BrowseAnnotationHistoryRequest ] component,\n       [ `BrowseAnnotationHistoryResult ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_events_requested :\n      ([ `BrowseEventsRequest ] component, [ `BrowseEventsResult ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_entity_types_requested :\n      ([ `BrowseEntityTypesRequest ] component,\n       [ `BrowseEntityTypesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_tag_schemas_requested :\n      ([ `BrowseTagSchemasRequest ] component,\n       [ `BrowseTagSchemasResult ] component, [ `CommandError ] component)\n      operation\n    val browse_engines_requested :\n      ([ `BrowseEnginesRequest ] component,\n       [ `BrowseEnginesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_profiles_requested :\n      ([ `BrowseProfilesRequest ] component,\n       [ `BrowseProfilesResult ] component, [ `CommandError ] component)\n      operation\n    val browse_kb_requested :\n      ([ `BrowseKbRequest ] component, [ `BrowseKbResult ] component,\n       [ `CommandError ] component)\n      operation\n    val browse_directory_requested :\n      ([ `BrowseDirectoryRequest ] component,\n       [ `BrowseDirectoryResult ] component,\n       [ `BrowseDirectoryFailed ] component)\n      operation\n    val frame_add_entity_type :\n      ([ `FrameAddEntityTypeCommand ] component, [ `FrameAddOk ] component,\n       [ `CommandError ] component)\n      operation\n    val frame_add_tag_schema :\n      ([ `FrameAddTagSchemaCommand ] component, [ `FrameAddOk ] component,\n       [ `CommandError ] component)\n      operation\n    val gather_requested :\n      ([ `GatherAnnotationRequest ] component,\n       [ `GatherAnnotationComplete ] component, [ `GatherFailed ] component)\n      operation\n    val gather_resource_requested :\n      ([ `GatherResourceRequest ] component,\n       [ `GatherResourceComplete ] component,\n       [ `GatherResourceFailed ] component)\n      operation\n    val gather_summary_requested :\n      ([ `GatherSummaryRequest ] component,\n       [ `ContextualSummaryResponse ] envelope, [ `CommandError ] component)\n      operation\n    val gather_referenced_by_requested :\n      ([ `GatherReferencedByRequest ] component,\n       [ `GatherReferencedByResult ] component, [ `CommandError ] component)\n      operation\n    val gather_limits_requested :\n      ([ `InferenceLimitsRequest ] component,\n       [ `InferenceLimitsResult ] component, [ `CommandError ] component)\n      operation\n    val job_create :\n      ([ `JobCreateCommand ] component, [ `JobCreatedResult ] component,\n       [ `CommandError ] component)\n      operation\n    val job_status_requested :\n      ([ `JobStatusRequest ] component, [ `JobStatusResult ] component,\n       [ `CommandError ] component)\n      operation\n    val job_list_requested :\n      ([ `JobListRequest ] component, [ `JobListResult ] component,\n       [ `CommandError ] component)\n      operation\n    val job_limits_requested :\n      ([ `InferenceLimitsRequest ] component,\n       [ `InferenceLimitsResult ] component, [ `CommandError ] component)\n      operation\n    val job_cancel_requested :\n      ([ `JobCancelRequest ] component, [ `JobCancelResult ] envelope,\n       [ `CommandError ] component)\n      operation\n    val job_claim :\n      ([ `JobClaimCommand ] component, [ `JobClaimedResult ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_create_request :\n      ([ `MarkCreateRequest ] component, [ `MarkCreateOk ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_commit :\n      ([ `MarkCommitCommand ] component, [ `MarkCommitOk ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_delete :\n      ([ `MarkDeleteCommand ] component, [ `MarkDeleteOk ] component,\n       [ `CommandError ] component)\n      operation\n    val mark_archive :\n      ([ `MarkArchiveCommand ] component, empty, [ `CommandError ] component)\n      operation\n    val mark_unarchive :\n      ([ `MarkUnarchiveCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val mark_update_entity_types :\n      ([ `MarkUpdateEntityTypesCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val match_search_requested :\n      ([ `MatchSearchRequest ] component, [ `MatchSearchResult ] component,\n       [ `MatchSearchFailed ] component)\n      operation\n    val match_resources_requested :\n      ([ `MatchResourcesRequest ] component,\n       [ `MatchResourcesResult ] component, [ `CommandError ] component)\n      operation\n    val match_limits_requested :\n      ([ `InferenceLimitsRequest ] component,\n       [ `InferenceLimitsResult ] component, [ `CommandError ] component)\n      operation\n    val weave_rebuild :\n      ([ `WeaveRebuildCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val smelt_rebuild_anchors :\n      ([ `SmeltRebuildAnchorsCommand ] component, empty,\n       [ `CommandError ] component)\n      operation\n    val yield_create :\n      ([ `YieldCreateCommand ] component, [ `YieldCreateOk ] component,\n       [ `CommandError ] component)\n      operation\n    val yield_clone_persist :\n      ([ `YieldClonePersistCommand ] component,\n       [ `YieldClonePersistOk ] component, [ `CommandError ] component)\n      operation\n    val yield_update :\n      ([ `YieldUpdateCommand ] component, [ `YieldUpdateOk ] component,\n       [ `CommandError ] component)\n      operation\n    val yield_clone_create :\n      ([ `YieldCloneCreateCommand ] component,\n       [ `YieldCloneCreated ] component, [ `CommandError ] component)\n      operation\n    val yield_clone_resource_requested :\n      ([ `YieldCloneResourceRequest ] component,\n       [ `GetResourceByTokenResponse ] envelope, [ `CommandError ] component)\n      operation\n    val yield_clone_token_requested :\n      ([ `YieldCloneTokenRequest ] component,\n       [ `CloneResourceWithTokenResponse ] envelope,\n       [ `CommandError ] component)\n      operation\n  end"
     },
     {
       "kind": "value",
@@ -6838,12 +6869,12 @@
     {
       "kind": "value",
       "path": "Xynolog.Bus_registry.Operations.frame_add_entity_type",
-      "declaration": "val frame_add_entity_type :\n  ([ `FrameAddEntityTypeCommand ] component, empty,\n   [ `CommandError ] component)\n  operation"
+      "declaration": "val frame_add_entity_type :\n  ([ `FrameAddEntityTypeCommand ] component, [ `FrameAddOk ] component,\n   [ `CommandError ] component)\n  operation"
     },
     {
       "kind": "value",
       "path": "Xynolog.Bus_registry.Operations.frame_add_tag_schema",
-      "declaration": "val frame_add_tag_schema :\n  ([ `FrameAddTagSchemaCommand ] component, empty,\n   [ `CommandError ] component)\n  operation"
+      "declaration": "val frame_add_tag_schema :\n  ([ `FrameAddTagSchemaCommand ] component, [ `FrameAddOk ] component,\n   [ `CommandError ] component)\n  operation"
     },
     {
       "kind": "value",
@@ -7356,6 +7387,11 @@
       "kind": "value",
       "path": "Xynolog.Models.archivist_stream",
       "declaration": "val archivist_stream : [ `ArchivistStream ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.archivist_stream_name",
+      "declaration": "val archivist_stream_name : [ `ArchivistStreamName ] descriptor"
     },
     {
       "kind": "value",
@@ -8091,6 +8127,16 @@
       "kind": "value",
       "path": "Xynolog.Models.frame_add_entity_type_command",
       "declaration": "val frame_add_entity_type_command : [ `FrameAddEntityTypeCommand ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.frame_add_ok",
+      "declaration": "val frame_add_ok : [ `FrameAddOk ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.frame_add_ok_response",
+      "declaration": "val frame_add_ok_response : [ `FrameAddOkResponse ] descriptor"
     },
     {
       "kind": "value",
@@ -9146,6 +9192,11 @@
       "kind": "value",
       "path": "Xynolog.Models.persisted_event_id",
       "declaration": "val persisted_event_id : [ `PersistedEventId ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.principal_did",
+      "declaration": "val principal_did : [ `PrincipalDid ] descriptor"
     },
     {
       "kind": "value",
@@ -11314,6 +11365,37 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Worker_vitals.to_json",
+      "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Archivist_stream_name",
+      "declaration": "module Archivist_stream_name :\n  sig\n    type t = Archivist_stream_name of string\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Archivist_stream_name.t",
+      "declaration": "type t = Archivist_stream_name of string",
+      "representation": "variant",
+      "constructors": [
+        "Archivist_stream_name"
+      ],
+      "variants": [
+        {
+          "name": "Archivist_stream_name",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Archivist_stream_name.of_json",
+      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Archivist_stream_name.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -13668,6 +13750,35 @@
       "kind": "value",
       "path": "Xynolog.Records.Fragment_selector.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `FragmentSelector ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Frame_add_ok_response",
+      "declaration": "module Frame_add_ok_response :\n  sig\n    type t = { changed : bool; }\n    val of_model : [ `FrameAddOkResponse ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `FrameAddOkResponse ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Frame_add_ok_response.t",
+      "declaration": "type t = { changed : bool; }",
+      "representation": "record",
+      "fields": [
+        "changed"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Frame_add_ok_response.of_model",
+      "declaration": "val of_model : [ `FrameAddOkResponse ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Frame_add_ok_response.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Frame_add_ok_response.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `FrameAddOkResponse ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -18428,15 +18539,15 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Archivist_stream",
-      "declaration": "module Archivist_stream :\n  sig\n    type t = { resource_id : string; last_sequence : int; }\n    val of_model : [ `ArchivistStream ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ArchivistStream ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Archivist_stream :\n  sig\n    type t = { name : Archivist_stream_name.t; last_sequence : int; }\n    val of_model : [ `ArchivistStream ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ArchivistStream ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Archivist_stream.t",
-      "declaration": "type t = { resource_id : string; last_sequence : int; }",
+      "declaration": "type t = { name : Archivist_stream_name.t; last_sequence : int; }",
       "representation": "record",
       "fields": [
-        "resource_id",
+        "name",
         "last_sequence"
       ]
     },
@@ -24830,6 +24941,35 @@
       "kind": "value",
       "path": "Xynolog.Records.Extracted_text.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `ExtractedText ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Frame_add_ok",
+      "declaration": "module Frame_add_ok :\n  sig\n    type t = { response : Frame_add_ok_response.t; }\n    val of_model : [ `FrameAddOk ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `FrameAddOk ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Frame_add_ok.t",
+      "declaration": "type t = { response : Frame_add_ok_response.t; }",
+      "representation": "record",
+      "fields": [
+        "response"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Frame_add_ok.of_model",
+      "declaration": "val of_model : [ `FrameAddOk ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Frame_add_ok.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Frame_add_ok.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `FrameAddOk ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
     },
     {
       "kind": "module",
@@ -40140,17 +40280,17 @@
     {
       "kind": "value",
       "path": "Xynolog.Client.Frame.add_entity_type",
-      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string -> (unit, Xynolog__.Request_failure.t) result"
+      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string -> (bool, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Frame.add_entity_types",
-      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string list -> (unit, Xynolog__.Request_failure.t) result"
+      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string list -> (string list, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Client.Frame.add_tag_schema",
-      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  Xynolog__.Records.Tag_schema.t ->\n  (unit, Xynolog__.Request_failure.t) result"
+      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  Xynolog__.Records.Tag_schema.t ->\n  (bool, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -40871,17 +41011,17 @@
     {
       "kind": "value",
       "path": "Xynolog.Frame.add_entity_type",
-      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string -> (unit, Xynolog__.Request_failure.t) result"
+      "declaration": "val add_entity_type :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string -> (bool, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Frame.add_entity_types",
-      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string list -> (unit, Xynolog__.Request_failure.t) result"
+      "declaration": "val add_entity_types :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  string list -> (string list, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "value",
       "path": "Xynolog.Frame.add_tag_schema",
-      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  Xynolog__.Records.Tag_schema.t ->\n  (unit, Xynolog__.Request_failure.t) result"
+      "declaration": "val add_tag_schema :\n  Xynolog__.Client_core.t ->\n  ?instrument:Xynolog__.Records.Instrument.t list ->\n  Xynolog__.Records.Tag_schema.t ->\n  (bool, Xynolog__.Request_failure.t) result"
     },
     {
       "kind": "module",
@@ -43991,43 +44131,87 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Service_tables.Archivist_layout.event_stream",
-      "declaration": "type event_stream = { tree : tree; path : string; }",
+      "path": "Xynolog.Service_tables.Archivist_layout.resource",
+      "declaration": "type resource = { name : string; tree : tree; path : string; }",
       "representation": "record",
       "fields": [
+        "name",
         "tree",
         "path"
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Archivist_layout.event_stream_json",
-      "declaration": "val event_stream_json :\n  event_stream -> [> `Assoc of (string * [> `String of string ]) list ]"
+      "path": "Xynolog.Service_tables.Archivist_layout.resource_json",
+      "declaration": "val resource_json :\n  resource -> [> `Assoc of (string * [> `String of string ]) list ]"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Archivist_layout.event_stream_of_json",
-      "declaration": "val event_stream_of_json :\n  Yojson.Safe.t -> (event_stream, Xynolog__.Fault.t) result"
+      "path": "Xynolog.Service_tables.Archivist_layout.resource_of_json",
+      "declaration": "val resource_of_json : Yojson.Safe.t -> (resource, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Service_tables.Archivist_layout.system_stream",
-      "declaration": "type system_stream = { tree : tree; path : string; }",
+      "path": "Xynolog.Service_tables.Archivist_layout.vocabulary",
+      "declaration": "type vocabulary = { name : string; tree : tree; path : string; }",
       "representation": "record",
       "fields": [
+        "name",
         "tree",
         "path"
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Archivist_layout.system_stream_json",
-      "declaration": "val system_stream_json :\n  system_stream -> [> `Assoc of (string * [> `String of string ]) list ]"
+      "path": "Xynolog.Service_tables.Archivist_layout.vocabulary_json",
+      "declaration": "val vocabulary_json :\n  vocabulary -> [> `Assoc of (string * [> `String of string ]) list ]"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Archivist_layout.system_stream_of_json",
-      "declaration": "val system_stream_of_json :\n  Yojson.Safe.t -> (system_stream, Xynolog__.Fault.t) result"
+      "path": "Xynolog.Service_tables.Archivist_layout.vocabulary_of_json",
+      "declaration": "val vocabulary_of_json :\n  Yojson.Safe.t -> (vocabulary, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Archivist_layout.principal",
+      "declaration": "type principal = { name : string; tree : tree; path : string; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "tree",
+        "path"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Archivist_layout.principal_json",
+      "declaration": "val principal_json :\n  principal -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Archivist_layout.principal_of_json",
+      "declaration": "val principal_of_json :\n  Yojson.Safe.t -> (principal, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Service_tables.Archivist_layout.streams",
+      "declaration": "type streams = {\n  resource : resource;\n  vocabulary : vocabulary;\n  principal : principal;\n}",
+      "representation": "record",
+      "fields": [
+        "resource",
+        "vocabulary",
+        "principal"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Archivist_layout.streams_json",
+      "declaration": "val streams_json :\n  streams ->\n  [> `Assoc of\n       (string * [> `Assoc of (string * [> `String of string ]) list ]) list\n  ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Archivist_layout.streams_of_json",
+      "declaration": "val streams_of_json : Yojson.Safe.t -> (streams, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
@@ -44094,8 +44278,8 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Service_tables.Archivist_layout.system_projections",
-      "declaration": "type system_projections = {\n  tree : tree;\n  path : string;\n  files : files_item list;\n}",
+      "path": "Xynolog.Service_tables.Archivist_layout.projections",
+      "declaration": "type projections = { tree : tree; path : string; files : files_item list; }",
       "representation": "record",
       "fields": [
         "tree",
@@ -44105,13 +44289,13 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Archivist_layout.system_projections_json",
-      "declaration": "val system_projections_json :\n  system_projections ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n         | `String of string ])\n       list ]"
+      "path": "Xynolog.Service_tables.Archivist_layout.projections_json",
+      "declaration": "val projections_json :\n  projections ->\n  [> `Assoc of\n       (string *\n        [> `List of [> `Assoc of (string * Yojson.Safe.t) list ] list\n         | `String of string ])\n       list ]"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_tables.Archivist_layout.system_projections_of_json",
-      "declaration": "val system_projections_of_json :\n  Yojson.Safe.t -> (system_projections, Xynolog__.Fault.t) result"
+      "path": "Xynolog.Service_tables.Archivist_layout.projections_of_json",
+      "declaration": "val projections_of_json :\n  Yojson.Safe.t -> (projections, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
@@ -44178,16 +44362,15 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Archivist_layout.t",
-      "declaration": "type t = {\n  comment : string;\n  event_stream : event_stream;\n  system_stream : system_stream;\n  event_file : event_file;\n  stored_event : Yojson.Safe.t;\n  view : view;\n  system_projections : system_projections;\n  storage_uri_index : storage_uri_index;\n  anchored_text_entry : anchored_text_entry;\n  anchored_text_stamp : anchored_text_stamp;\n}",
+      "declaration": "type t = {\n  comment : string;\n  streams : streams;\n  event_file : event_file;\n  stored_event : Yojson.Safe.t;\n  view : view;\n  projections : projections;\n  storage_uri_index : storage_uri_index;\n  anchored_text_entry : anchored_text_entry;\n  anchored_text_stamp : anchored_text_stamp;\n}",
       "representation": "record",
       "fields": [
         "comment",
-        "event_stream",
-        "system_stream",
+        "streams",
         "event_file",
         "stored_event",
         "view",
-        "system_projections",
+        "projections",
         "storage_uri_index",
         "anchored_text_entry",
         "anchored_text_stamp"
@@ -47074,11 +47257,55 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Service_tables.Smelter_applied.bus_registry_kind",
+      "declaration": "type bus_registry_kind = Resource | Vocabulary | Principal",
+      "representation": "variant",
+      "constructors": [
+        "Resource",
+        "Vocabulary",
+        "Principal"
+      ],
+      "variants": [
+        {
+          "name": "Resource",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Vocabulary",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Smelter_applied.bus_registry_kind_value",
+      "declaration": "val bus_registry_kind_value : bus_registry_kind -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Smelter_applied.bus_registry_kind_json",
+      "declaration": "val bus_registry_kind_json : bus_registry_kind -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Smelter_applied.bus_registry_kind_of_value",
+      "declaration": "val bus_registry_kind_of_value : string -> bus_registry_kind option"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Service_tables.Smelter_applied.t",
-      "declaration": "type t = { comment : string; events : string list; }",
+      "declaration": "type t = {\n  comment : string;\n  follows : bus_registry_kind list;\n  events : string list;\n}",
       "representation": "record",
       "fields": [
         "comment",
+        "follows",
         "events"
       ]
     },
@@ -47238,11 +47465,55 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Service_tables.Weaver_folded.bus_registry_kind",
+      "declaration": "type bus_registry_kind = Resource | Vocabulary | Principal",
+      "representation": "variant",
+      "constructors": [
+        "Resource",
+        "Vocabulary",
+        "Principal"
+      ],
+      "variants": [
+        {
+          "name": "Resource",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Vocabulary",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_folded.bus_registry_kind_value",
+      "declaration": "val bus_registry_kind_value : bus_registry_kind -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_folded.bus_registry_kind_json",
+      "declaration": "val bus_registry_kind_json : bus_registry_kind -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Weaver_folded.bus_registry_kind_of_value",
+      "declaration": "val bus_registry_kind_of_value : string -> bus_registry_kind option"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Service_tables.Weaver_folded.t",
-      "declaration": "type t = { comment : string; events : string list; }",
+      "declaration": "type t = {\n  comment : string;\n  follows : bus_registry_kind list;\n  events : string list;\n}",
       "representation": "record",
       "fields": [
         "comment",
+        "follows",
         "events"
       ]
     },
@@ -50343,7 +50614,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Bus_registry",
-      "declaration": "module Bus_registry :\n  sig\n    type channel_order = { event_map : string list; schemas : string list; }\n    val channel_order_json :\n      channel_order ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val channel_order_of_json :\n      Yojson.Safe.t -> (channel_order, Xynolog__.Fault.t) result\n    type section = { section : string; }\n    val section_json :\n      section -> [> `Assoc of (string * [> `String of string ]) list ]\n    val section_of_json :\n      Yojson.Safe.t -> (section, Xynolog__.Fault.t) result\n    type object_ = { items : string list; }\n    val object__json :\n      object_ ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type event_name_item = String of string | Object of object_\n    val event_name_item_json :\n      event_name_item ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n       | `String of string ]\n    val event_name_item_of_json :\n      Yojson.Safe.t -> (event_name_item, Xynolog__.Fault.t) result\n    type comment = { comment : event_name_item list; }\n    val comment_json :\n      comment ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val comment_of_json :\n      Yojson.Safe.t -> (comment, Xynolog__.Fault.t) result\n    type doc = { doc : event_name_item list; }\n    val doc_json :\n      doc ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val doc_of_json : Yojson.Safe.t -> (doc, Xynolog__.Fault.t) result\n    type lead_item =\n        String\n      | Section of section\n      | Comment of comment\n      | Doc of doc\n    val lead_item_json :\n      lead_item ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list\n       | `String of string ]\n    val lead_item_of_json :\n      Yojson.Safe.t -> (lead_item, Xynolog__.Fault.t) result\n    type docs = { lead : lead_item list; trailing : string; }\n    val docs_json :\n      docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `List of [> `String of string ] list ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val docs_of_json : Yojson.Safe.t -> (docs, Xynolog__.Fault.t) result\n    type schema = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val schema_json :\n      schema ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val schema_of_json : Yojson.Safe.t -> (schema, Xynolog__.Fault.t) result\n    type envelope = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val envelope_json :\n      envelope ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val envelope_of_json :\n      Yojson.Safe.t -> (envelope, Xynolog__.Fault.t) result\n    type stored_event = {\n      channel : string;\n      shape : string;\n      event : string;\n      payload : string;\n      enriched : bool option;\n      system : bool option;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val stored_event_json :\n      stored_event ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val stored_event_of_json :\n      Yojson.Safe.t -> (stored_event, Xynolog__.Fault.t) result\n    type void = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val void_json :\n      void ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val void_of_json : Yojson.Safe.t -> (void, Xynolog__.Fault.t) result\n    type empty = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val empty_json :\n      empty ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val empty_of_json : Yojson.Safe.t -> (empty, Xynolog__.Fault.t) result\n    type channels_item =\n        Schema of schema\n      | Envelope of envelope\n      | Stored_event of stored_event\n      | Void of void\n      | Empty of empty\n    val channels_item_json :\n      channels_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val channels_item_of_json :\n      Yojson.Safe.t -> (channels_item, Xynolog__.Fault.t) result\n    type service_telemetry_telemetry_services_item =\n        Archivist\n      | Dispatcher\n      | Gateway\n      | Librarian\n      | Smelter\n      | Weaver\n      | Worker\n    val service_telemetry_telemetry_services_item_value :\n      service_telemetry_telemetry_services_item -> string\n    val service_telemetry_telemetry_services_item_json :\n      service_telemetry_telemetry_services_item -> [> `String of string ]\n    val service_telemetry_telemetry_services_item_of_value :\n      string -> service_telemetry_telemetry_services_item option\n    type operations_item = {\n      request : string;\n      result : string;\n      failure : string;\n      answered_by : service_telemetry_telemetry_services_item;\n      docs : docs;\n    }\n    val operations_item_json :\n      operations_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `String of string ])\n           list ]\n    val operations_item_of_json :\n      Yojson.Safe.t -> (operations_item, Xynolog__.Fault.t) result\n    type bus_registry_docs = {\n      event_name : event_name_item list;\n      enriched_events : event_name_item list;\n      channel_schemas : event_name_item list;\n      emittable_channel : event_name_item list;\n    }\n    val bus_registry_docs_json :\n      bus_registry_docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val bus_registry_docs_of_json :\n      Yojson.Safe.t -> (bus_registry_docs, Xynolog__.Fault.t) result\n    type in_process = { doc : event_name_item list; channels : string list; }\n    val in_process_json :\n      in_process ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val in_process_of_json :\n      Yojson.Safe.t -> (in_process, Xynolog__.Fault.t) result\n    type kind = {\n      doc : event_name_item list;\n      command : string list;\n      event : string list;\n    }\n    val kind_json :\n      kind ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val kind_of_json : Yojson.Safe.t -> (kind, Xynolog__.Fault.t) result\n    type audience = {\n      doc : event_name_item list;\n      everyone : string list;\n      scoped : string list;\n      declared : string list;\n    }\n    val audience_json :\n      audience ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val audience_of_json :\n      Yojson.Safe.t -> (audience, Xynolog__.Fault.t) result\n    type effect_ = {\n      doc : event_name_item list;\n      writes : string list;\n      reads : string list;\n    }\n    val effect__json :\n      effect_ ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val effect__of_json :\n      Yojson.Safe.t -> (effect_, Xynolog__.Fault.t) result\n    type roles_item = { role : string; channels : string list; }\n    val roles_item_json :\n      roles_item ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val roles_item_of_json :\n      Yojson.Safe.t -> (roles_item, Xynolog__.Fault.t) result\n    type may_emit = {\n      doc : event_name_item list;\n      anyone : string list;\n      roles : roles_item list;\n      nobody : string list;\n      replies : string;\n    }\n    val may_emit_json :\n      may_emit ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of [> `String of string ] list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val may_emit_of_json :\n      Yojson.Safe.t -> (may_emit, Xynolog__.Fault.t) result\n    type takes_none_item = { why : string; channels : string list; }\n    val takes_none_item_json :\n      takes_none_item ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val takes_none_item_of_json :\n      Yojson.Safe.t -> (takes_none_item, Xynolog__.Fault.t) result\n    type instrument = {\n      doc : event_name_item list;\n      field : string;\n      takes : string list;\n      takes_none : takes_none_item list;\n    }\n    val instrument_json :\n      instrument ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of [> `String of string ] list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val instrument_of_json :\n      Yojson.Safe.t -> (instrument, Xynolog__.Fault.t) result\n    type trace = { meaning : string; field : string; }\n    val trace_json :\n      trace -> [> `Assoc of (string * [> `String of string ]) list ]\n    val trace_of_json : Yojson.Safe.t -> (trace, Xynolog__.Fault.t) result\n    type stamps = { meaning : string; emitter : string; roles : string; }\n    val stamps_json :\n      stamps -> [> `Assoc of (string * [> `String of string ]) list ]\n    val stamps_of_json : Yojson.Safe.t -> (stamps, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      channel_order : channel_order;\n      channels : channels_item list;\n      operations : operations_item list;\n      docs : bus_registry_docs;\n      in_process : in_process;\n      kind : kind;\n      audience : audience;\n      effect_ : effect_;\n      may_emit : may_emit;\n      instrument : instrument;\n      trace : trace;\n      stamps : stamps;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of [> `String of string ] list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `Assoc of\n                                                  (string *\n                                                   [> `List of\n                                                        [> `String of string\n                                                        ] list ])\n                                                  list\n                                              | `String of string ]\n                                             list\n                                         | `String of string ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `Bool of bool\n                        | `Null\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Bus_registry :\n  sig\n    type channel_order = { event_map : string list; schemas : string list; }\n    val channel_order_json :\n      channel_order ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val channel_order_of_json :\n      Yojson.Safe.t -> (channel_order, Xynolog__.Fault.t) result\n    type section = { section : string; }\n    val section_json :\n      section -> [> `Assoc of (string * [> `String of string ]) list ]\n    val section_of_json :\n      Yojson.Safe.t -> (section, Xynolog__.Fault.t) result\n    type object_ = { items : string list; }\n    val object__json :\n      object_ ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n      ]\n    val object__of_json :\n      Yojson.Safe.t -> (object_, Xynolog__.Fault.t) result\n    type event_name_item = String of string | Object of object_\n    val event_name_item_json :\n      event_name_item ->\n      [> `Assoc of (string * [> `List of [> `String of string ] list ]) list\n       | `String of string ]\n    val event_name_item_of_json :\n      Yojson.Safe.t -> (event_name_item, Xynolog__.Fault.t) result\n    type comment = { comment : event_name_item list; }\n    val comment_json :\n      comment ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val comment_of_json :\n      Yojson.Safe.t -> (comment, Xynolog__.Fault.t) result\n    type doc = { doc : event_name_item list; }\n    val doc_json :\n      doc ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val doc_of_json : Yojson.Safe.t -> (doc, Xynolog__.Fault.t) result\n    type lead_item =\n        String\n      | Section of section\n      | Comment of comment\n      | Doc of doc\n    val lead_item_json :\n      lead_item ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list\n       | `String of string ]\n    val lead_item_of_json :\n      Yojson.Safe.t -> (lead_item, Xynolog__.Fault.t) result\n    type docs = { lead : lead_item list; trailing : string; }\n    val docs_json :\n      docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `List of [> `String of string ] list ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val docs_of_json : Yojson.Safe.t -> (docs, Xynolog__.Fault.t) result\n    type schema = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val schema_json :\n      schema ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val schema_of_json : Yojson.Safe.t -> (schema, Xynolog__.Fault.t) result\n    type envelope = {\n      channel : string;\n      shape : string;\n      schema : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val envelope_json :\n      envelope ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val envelope_of_json :\n      Yojson.Safe.t -> (envelope, Xynolog__.Fault.t) result\n    type kind = Resource | Vocabulary | Principal\n    val kind_value : kind -> string\n    val kind_json : kind -> [> `String of string ]\n    val kind_of_value : string -> kind option\n    type stream = { kind : kind; named_by : string option; }\n    val stream_json :\n      stream -> [> `Assoc of (string * [> `String of string ]) list ]\n    val stream_of_json : Yojson.Safe.t -> (stream, Xynolog__.Fault.t) result\n    type stored_event = {\n      channel : string;\n      shape : string;\n      event : string;\n      payload : string;\n      enriched : bool option;\n      stream : stream;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val stored_event_json :\n      stored_event ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val stored_event_of_json :\n      Yojson.Safe.t -> (stored_event, Xynolog__.Fault.t) result\n    type void = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val void_json :\n      void ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val void_of_json : Yojson.Safe.t -> (void, Xynolog__.Fault.t) result\n    type empty = {\n      channel : string;\n      shape : string;\n      validate : string option;\n      docs : docs;\n      schema_docs : docs;\n    }\n    val empty_json :\n      empty ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Null\n             | `String of string ])\n           list ]\n    val empty_of_json : Yojson.Safe.t -> (empty, Xynolog__.Fault.t) result\n    type channels_item =\n        Schema of schema\n      | Envelope of envelope\n      | Stored_event of stored_event\n      | Void of void\n      | Empty of empty\n    val channels_item_json :\n      channels_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `Bool of bool\n             | `Null\n             | `String of string ])\n           list ]\n    val channels_item_of_json :\n      Yojson.Safe.t -> (channels_item, Xynolog__.Fault.t) result\n    type service_telemetry_telemetry_services_item =\n        Archivist\n      | Dispatcher\n      | Gateway\n      | Librarian\n      | Smelter\n      | Weaver\n      | Worker\n    val service_telemetry_telemetry_services_item_value :\n      service_telemetry_telemetry_services_item -> string\n    val service_telemetry_telemetry_services_item_json :\n      service_telemetry_telemetry_services_item -> [> `String of string ]\n    val service_telemetry_telemetry_services_item_of_value :\n      string -> service_telemetry_telemetry_services_item option\n    type operations_item = {\n      request : string;\n      result : string;\n      failure : string;\n      answered_by : service_telemetry_telemetry_services_item;\n      docs : docs;\n    }\n    val operations_item_json :\n      operations_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `String of string ] list ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `String of string ])\n           list ]\n    val operations_item_of_json :\n      Yojson.Safe.t -> (operations_item, Xynolog__.Fault.t) result\n    type bus_registry_docs = {\n      event_name : event_name_item list;\n      enriched_events : event_name_item list;\n      channel_schemas : event_name_item list;\n      emittable_channel : event_name_item list;\n    }\n    val bus_registry_docs_json :\n      bus_registry_docs ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val bus_registry_docs_of_json :\n      Yojson.Safe.t -> (bus_registry_docs, Xynolog__.Fault.t) result\n    type in_process = { doc : event_name_item list; channels : string list; }\n    val in_process_json :\n      in_process ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val in_process_of_json :\n      Yojson.Safe.t -> (in_process, Xynolog__.Fault.t) result\n    type bus_registry_kind = {\n      doc : event_name_item list;\n      command : string list;\n      event : string list;\n    }\n    val bus_registry_kind_json :\n      bus_registry_kind ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val bus_registry_kind_of_json :\n      Yojson.Safe.t -> (bus_registry_kind, Xynolog__.Fault.t) result\n    type audience = {\n      doc : event_name_item list;\n      everyone : string list;\n      scoped : string list;\n      declared : string list;\n    }\n    val audience_json :\n      audience ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val audience_of_json :\n      Yojson.Safe.t -> (audience, Xynolog__.Fault.t) result\n    type effect_ = {\n      doc : event_name_item list;\n      writes : string list;\n      reads : string list;\n    }\n    val effect__json :\n      effect_ ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `List of [> `String of string ] list ])\n                      list\n                  | `String of string ]\n                 list ])\n           list ]\n    val effect__of_json :\n      Yojson.Safe.t -> (effect_, Xynolog__.Fault.t) result\n    type roles_item = { role : string; channels : string list; }\n    val roles_item_json :\n      roles_item ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val roles_item_of_json :\n      Yojson.Safe.t -> (roles_item, Xynolog__.Fault.t) result\n    type may_emit = {\n      doc : event_name_item list;\n      anyone : string list;\n      roles : roles_item list;\n      nobody : string list;\n      replies : string;\n    }\n    val may_emit_json :\n      may_emit ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of [> `String of string ] list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val may_emit_of_json :\n      Yojson.Safe.t -> (may_emit, Xynolog__.Fault.t) result\n    type takes_none_item = { why : string; channels : string list; }\n    val takes_none_item_json :\n      takes_none_item ->\n      [> `Assoc of\n           (string *\n            [> `List of [> `String of string ] list | `String of string ])\n           list ]\n    val takes_none_item_of_json :\n      Yojson.Safe.t -> (takes_none_item, Xynolog__.Fault.t) result\n    type instrument = {\n      doc : event_name_item list;\n      field : string;\n      takes : string list;\n      takes_none : takes_none_item list;\n    }\n    val instrument_json :\n      instrument ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `List of [> `String of string ] list\n                        | `String of string ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val instrument_of_json :\n      Yojson.Safe.t -> (instrument, Xynolog__.Fault.t) result\n    type trace = { meaning : string; field : string; }\n    val trace_json :\n      trace -> [> `Assoc of (string * [> `String of string ]) list ]\n    val trace_of_json : Yojson.Safe.t -> (trace, Xynolog__.Fault.t) result\n    type stamps = { meaning : string; emitter : string; roles : string; }\n    val stamps_json :\n      stamps -> [> `Assoc of (string * [> `String of string ]) list ]\n    val stamps_of_json : Yojson.Safe.t -> (stamps, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      channel_order : channel_order;\n      channels : channels_item list;\n      operations : operations_item list;\n      docs : bus_registry_docs;\n      in_process : in_process;\n      kind : bus_registry_kind;\n      audience : audience;\n      effect_ : effect_;\n      may_emit : may_emit;\n      instrument : instrument;\n      trace : trace;\n      stamps : stamps;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `List of\n                       [> `Assoc of\n                            (string *\n                             [> `List of [> `String of string ] list\n                              | `String of string ])\n                            list\n                        | `String of string ]\n                       list\n                   | `String of string ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `List of\n                                             [> `Assoc of\n                                                  (string *\n                                                   [> `List of\n                                                        [> `String of string\n                                                        ] list ])\n                                                  list\n                                              | `String of string ]\n                                             list\n                                         | `String of string ])\n                                       list\n                                   | `String of string ]\n                                  list\n                              | `String of string ])\n                            list\n                        | `Bool of bool\n                        | `Null\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -50587,8 +50858,71 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Protocol_data.Bus_registry.kind",
+      "declaration": "type kind = Resource | Vocabulary | Principal",
+      "representation": "variant",
+      "constructors": [
+        "Resource",
+        "Vocabulary",
+        "Principal"
+      ],
+      "variants": [
+        {
+          "name": "Resource",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Vocabulary",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.kind_value",
+      "declaration": "val kind_value : kind -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.kind_json",
+      "declaration": "val kind_json : kind -> [> `String of string ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.kind_of_value",
+      "declaration": "val kind_of_value : string -> kind option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Bus_registry.stream",
+      "declaration": "type stream = { kind : kind; named_by : string option; }",
+      "representation": "record",
+      "fields": [
+        "kind",
+        "named_by"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.stream_json",
+      "declaration": "val stream_json :\n  stream -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Bus_registry.stream_of_json",
+      "declaration": "val stream_of_json : Yojson.Safe.t -> (stream, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Protocol_data.Bus_registry.stored_event",
-      "declaration": "type stored_event = {\n  channel : string;\n  shape : string;\n  event : string;\n  payload : string;\n  enriched : bool option;\n  system : bool option;\n  validate : string option;\n  docs : docs;\n  schema_docs : docs;\n}",
+      "declaration": "type stored_event = {\n  channel : string;\n  shape : string;\n  event : string;\n  payload : string;\n  enriched : bool option;\n  stream : stream;\n  validate : string option;\n  docs : docs;\n  schema_docs : docs;\n}",
       "representation": "record",
       "fields": [
         "channel",
@@ -50596,7 +50930,7 @@
         "event",
         "payload",
         "enriched",
-        "system",
+        "stream",
         "validate",
         "docs",
         "schema_docs"
@@ -50842,8 +51176,8 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Protocol_data.Bus_registry.kind",
-      "declaration": "type kind = {\n  doc : event_name_item list;\n  command : string list;\n  event : string list;\n}",
+      "path": "Xynolog.Protocol_data.Bus_registry.bus_registry_kind",
+      "declaration": "type bus_registry_kind = {\n  doc : event_name_item list;\n  command : string list;\n  event : string list;\n}",
       "representation": "record",
       "fields": [
         "doc",
@@ -50853,13 +51187,13 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Protocol_data.Bus_registry.kind_json",
-      "declaration": "val kind_json :\n  kind ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string * [> `List of [> `String of string ] list ]) list\n              | `String of string ]\n             list ])\n       list ]"
+      "path": "Xynolog.Protocol_data.Bus_registry.bus_registry_kind_json",
+      "declaration": "val bus_registry_kind_json :\n  bus_registry_kind ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string * [> `List of [> `String of string ] list ]) list\n              | `String of string ]\n             list ])\n       list ]"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Protocol_data.Bus_registry.kind_of_json",
-      "declaration": "val kind_of_json : Yojson.Safe.t -> (kind, Xynolog__.Fault.t) result"
+      "path": "Xynolog.Protocol_data.Bus_registry.bus_registry_kind_of_json",
+      "declaration": "val bus_registry_kind_of_json :\n  Yojson.Safe.t -> (bus_registry_kind, Xynolog__.Fault.t) result"
     },
     {
       "kind": "type",
@@ -51033,7 +51367,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Bus_registry.t",
-      "declaration": "type t = {\n  comment : string;\n  channel_order : channel_order;\n  channels : channels_item list;\n  operations : operations_item list;\n  docs : bus_registry_docs;\n  in_process : in_process;\n  kind : kind;\n  audience : audience;\n  effect_ : effect_;\n  may_emit : may_emit;\n  instrument : instrument;\n  trace : trace;\n  stamps : stamps;\n}",
+      "declaration": "type t = {\n  comment : string;\n  channel_order : channel_order;\n  channels : channels_item list;\n  operations : operations_item list;\n  docs : bus_registry_docs;\n  in_process : in_process;\n  kind : bus_registry_kind;\n  audience : audience;\n  effect_ : effect_;\n  may_emit : may_emit;\n  instrument : instrument;\n  trace : trace;\n  stamps : stamps;\n}",
       "representation": "record",
       "fields": [
         "comment",
@@ -54446,7 +54780,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Follower_follow_cases",
-      "declaration": "module Follower_follow_cases :\n  sig\n    type refuses_item = { log : string; sequence : int; }\n    val refuses_item_json :\n      refuses_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val refuses_item_of_json :\n      Yojson.Safe.t -> (refuses_item, Xynolog__.Fault.t) result\n    type fails_item = { log : string; sequence : int; times : int; }\n    val fails_item_json :\n      fails_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val fails_item_of_json :\n      Yojson.Safe.t -> (fails_item, Xynolog__.Fault.t) result\n    type fold = {\n      uses : string list;\n      refuses : refuses_item list;\n      fails : fails_item list;\n    }\n    val fold_json :\n      fold ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `Int of int | `String of string ]) list\n                  | `String of string ]\n                 list ])\n           list ]\n    val fold_of_json : Yojson.Safe.t -> (fold, Xynolog__.Fault.t) result\n    type follows_item = Resources | System\n    val follows_item_value : follows_item -> string\n    val follows_item_json : follows_item -> [> `String of string ]\n    val follows_item_of_value : string -> follows_item option\n    type with_no_cursor = From_the_first | Own_start\n    val with_no_cursor_value : with_no_cursor -> string\n    val with_no_cursor_json : with_no_cursor -> [> `String of string ]\n    val with_no_cursor_of_value : string -> with_no_cursor option\n    type start = { start : bool; }\n    val start_json :\n      start -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val start_of_json : Yojson.Safe.t -> (start, Xynolog__.Fault.t) result\n    type record_record = { log : string; type_ : string; }\n    val record_record_json :\n      record_record -> [> `Assoc of (string * [> `String of string ]) list ]\n    val record_record_of_json :\n      Yojson.Safe.t -> (record_record, Xynolog__.Fault.t) result\n    type record = { record : record_record; }\n    val record_json :\n      record ->\n      [> `Assoc of\n           (string * [> `Assoc of (string * [> `String of string ]) list ])\n           list ]\n    val record_of_json : Yojson.Safe.t -> (record, Xynolog__.Fault.t) result\n    type deliver = { deliver : refuses_item; }\n    val deliver_json :\n      deliver ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `Int of int | `String of string ]) list\n            ])\n           list ]\n    val deliver_of_json :\n      Yojson.Safe.t -> (deliver, Xynolog__.Fault.t) result\n    type drop = { drop : bool; }\n    val drop_json : drop -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val drop_of_json : Yojson.Safe.t -> (drop, Xynolog__.Fault.t) result\n    type reopen = { reopen : bool; }\n    val reopen_json :\n      reopen -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val reopen_of_json : Yojson.Safe.t -> (reopen, Xynolog__.Fault.t) result\n    type steps_item =\n        Start of start\n      | Record of record\n      | Deliver of deliver\n      | Drop of drop\n      | Reopen of reopen\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `Int of int | `String of string ]) list\n             | `Bool of bool ])\n           list ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type how = Applied | Nothing | Refused\n    val how_value : how -> string\n    val how_json : how -> [> `String of string ]\n    val how_of_value : string -> how option\n    type value_item = { sequence : int; how : how; }\n    val value_item_json :\n      value_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val value_item_of_json :\n      Yojson.Safe.t -> (value_item, Xynolog__.Fault.t) result\n    type cases_item = {\n      why : string;\n      record : (string * string list) list;\n      fold : fold;\n      follows : follows_item list;\n      cursors : (string * int) list;\n      with_no_cursor : with_no_cursor;\n      steps : steps_item list;\n      taken : (string * value_item list) list;\n      cursors_after : (string * int) list;\n      stopped : string list;\n      started_own_way : string list;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int\n                   | `List of\n                       [> `Assoc of\n                            (string * [> `Int of int | `String of string ])\n                            list\n                        | `String of string ]\n                       list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string * [> `Int of int | `String of string ])\n                            list\n                        | `Bool of bool ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Int of int | `String of string ])\n                                       list\n                                   | `String of string ]\n                                  list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Int of int | `String of string ])\n                                       list\n                                   | `Bool of bool ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Follower_follow_cases :\n  sig\n    type refuses_item = { log : string; sequence : int; }\n    val refuses_item_json :\n      refuses_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val refuses_item_of_json :\n      Yojson.Safe.t -> (refuses_item, Xynolog__.Fault.t) result\n    type fails_item = { log : string; sequence : int; times : int; }\n    val fails_item_json :\n      fails_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val fails_item_of_json :\n      Yojson.Safe.t -> (fails_item, Xynolog__.Fault.t) result\n    type fold = {\n      uses : string list;\n      refuses : refuses_item list;\n      fails : fails_item list;\n    }\n    val fold_json :\n      fold ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string * [> `Int of int | `String of string ]) list\n                  | `String of string ]\n                 list ])\n           list ]\n    val fold_of_json : Yojson.Safe.t -> (fold, Xynolog__.Fault.t) result\n    type bus_registry_kind = Resource | Vocabulary | Principal\n    val bus_registry_kind_value : bus_registry_kind -> string\n    val bus_registry_kind_json : bus_registry_kind -> [> `String of string ]\n    val bus_registry_kind_of_value : string -> bus_registry_kind option\n    type with_no_cursor = From_the_first | Own_start\n    val with_no_cursor_value : with_no_cursor -> string\n    val with_no_cursor_json : with_no_cursor -> [> `String of string ]\n    val with_no_cursor_of_value : string -> with_no_cursor option\n    type start = { start : bool; }\n    val start_json :\n      start -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val start_of_json : Yojson.Safe.t -> (start, Xynolog__.Fault.t) result\n    type record_record = { log : string; type_ : string; }\n    val record_record_json :\n      record_record -> [> `Assoc of (string * [> `String of string ]) list ]\n    val record_record_of_json :\n      Yojson.Safe.t -> (record_record, Xynolog__.Fault.t) result\n    type record = { record : record_record; }\n    val record_json :\n      record ->\n      [> `Assoc of\n           (string * [> `Assoc of (string * [> `String of string ]) list ])\n           list ]\n    val record_of_json : Yojson.Safe.t -> (record, Xynolog__.Fault.t) result\n    type deliver = { deliver : refuses_item; }\n    val deliver_json :\n      deliver ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `Int of int | `String of string ]) list\n            ])\n           list ]\n    val deliver_of_json :\n      Yojson.Safe.t -> (deliver, Xynolog__.Fault.t) result\n    type drop = { drop : bool; }\n    val drop_json : drop -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val drop_of_json : Yojson.Safe.t -> (drop, Xynolog__.Fault.t) result\n    type reopen = { reopen : bool; }\n    val reopen_json :\n      reopen -> [> `Assoc of (string * [> `Bool of bool ]) list ]\n    val reopen_of_json : Yojson.Safe.t -> (reopen, Xynolog__.Fault.t) result\n    type steps_item =\n        Start of start\n      | Record of record\n      | Deliver of deliver\n      | Drop of drop\n      | Reopen of reopen\n    val steps_item_json :\n      steps_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `Int of int | `String of string ]) list\n             | `Bool of bool ])\n           list ]\n    val steps_item_of_json :\n      Yojson.Safe.t -> (steps_item, Xynolog__.Fault.t) result\n    type how = Applied | Nothing | Refused\n    val how_value : how -> string\n    val how_json : how -> [> `String of string ]\n    val how_of_value : string -> how option\n    type value_item = { sequence : int; how : how; }\n    val value_item_json :\n      value_item ->\n      [> `Assoc of (string * [> `Int of int | `String of string ]) list ]\n    val value_item_of_json :\n      Yojson.Safe.t -> (value_item, Xynolog__.Fault.t) result\n    type cases_item = {\n      why : string;\n      record : (string * string list) list;\n      fold : fold;\n      follows : bus_registry_kind list;\n      cursors : (string * int) list;\n      with_no_cursor : with_no_cursor;\n      steps : steps_item list;\n      taken : (string * value_item list) list;\n      cursors_after : (string * int) list;\n      stopped : string list;\n      started_own_way : string list;\n    }\n    val cases_item_json :\n      cases_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of\n                 (string *\n                  [> `Int of int\n                   | `List of\n                       [> `Assoc of\n                            (string * [> `Int of int | `String of string ])\n                            list\n                        | `String of string ]\n                       list ])\n                 list\n             | `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string * [> `Int of int | `String of string ])\n                            list\n                        | `Bool of bool ])\n                      list\n                  | `String of string ]\n                 list\n             | `String of string ])\n           list ]\n    val cases_item_of_json :\n      Yojson.Safe.t -> (cases_item, Xynolog__.Fault.t) result\n    type t = { comment : string; cases : cases_item list; }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of\n                            (string *\n                             [> `Int of int\n                              | `List of\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Int of int | `String of string ])\n                                       list\n                                   | `String of string ]\n                                  list ])\n                            list\n                        | `List of\n                            [> `Assoc of\n                                 (string *\n                                  [> `Assoc of\n                                       (string *\n                                        [> `Int of int | `String of string ])\n                                       list\n                                   | `Bool of bool ])\n                                 list\n                             | `String of string ]\n                            list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
@@ -54512,21 +54846,27 @@
     },
     {
       "kind": "type",
-      "path": "Xynolog.Protocol_data.Follower_follow_cases.follows_item",
-      "declaration": "type follows_item = Resources | System",
+      "path": "Xynolog.Protocol_data.Follower_follow_cases.bus_registry_kind",
+      "declaration": "type bus_registry_kind = Resource | Vocabulary | Principal",
       "representation": "variant",
       "constructors": [
-        "Resources",
-        "System"
+        "Resource",
+        "Vocabulary",
+        "Principal"
       ],
       "variants": [
         {
-          "name": "Resources",
+          "name": "Resource",
           "fields": [],
           "unit": true
         },
         {
-          "name": "System",
+          "name": "Vocabulary",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Principal",
           "fields": [],
           "unit": true
         }
@@ -54534,18 +54874,18 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Protocol_data.Follower_follow_cases.follows_item_value",
-      "declaration": "val follows_item_value : follows_item -> string"
+      "path": "Xynolog.Protocol_data.Follower_follow_cases.bus_registry_kind_value",
+      "declaration": "val bus_registry_kind_value : bus_registry_kind -> string"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Protocol_data.Follower_follow_cases.follows_item_json",
-      "declaration": "val follows_item_json : follows_item -> [> `String of string ]"
+      "path": "Xynolog.Protocol_data.Follower_follow_cases.bus_registry_kind_json",
+      "declaration": "val bus_registry_kind_json : bus_registry_kind -> [> `String of string ]"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Protocol_data.Follower_follow_cases.follows_item_of_value",
-      "declaration": "val follows_item_of_value : string -> follows_item option"
+      "path": "Xynolog.Protocol_data.Follower_follow_cases.bus_registry_kind_of_value",
+      "declaration": "val bus_registry_kind_of_value : string -> bus_registry_kind option"
     },
     {
       "kind": "type",
@@ -54815,7 +55155,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Follower_follow_cases.cases_item",
-      "declaration": "type cases_item = {\n  why : string;\n  record : (string * string list) list;\n  fold : fold;\n  follows : follows_item list;\n  cursors : (string * int) list;\n  with_no_cursor : with_no_cursor;\n  steps : steps_item list;\n  taken : (string * value_item list) list;\n  cursors_after : (string * int) list;\n  stopped : string list;\n  started_own_way : string list;\n}",
+      "declaration": "type cases_item = {\n  why : string;\n  record : (string * string list) list;\n  fold : fold;\n  follows : bus_registry_kind list;\n  cursors : (string * int) list;\n  with_no_cursor : with_no_cursor;\n  steps : steps_item list;\n  taken : (string * value_item list) list;\n  cursors_after : (string * int) list;\n  stopped : string list;\n  started_own_way : string list;\n}",
       "representation": "record",
       "fields": [
         "why",
@@ -56130,25 +56470,173 @@
     {
       "kind": "module",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases",
-      "declaration": "module Identifiers_link_cases :\n  sig\n    type links_item = {\n      why : string;\n      link : string;\n      knowledge_base : string;\n      resource_id : string option;\n      annotation_id : string option;\n    }\n    val links_item_json :\n      links_item ->\n      [> `Assoc of (string * [> `Null | `String of string ]) list ]\n    val links_item_of_json :\n      Yojson.Safe.t -> (links_item, Xynolog__.Fault.t) result\n    type spellings_item = {\n      why : string;\n      spelling : string;\n      knowledge_base : string;\n      resource_id : string option;\n      annotation_id : string option;\n    }\n    val spellings_item_json :\n      spellings_item ->\n      [> `Assoc of (string * [> `Null | `String of string ]) list ]\n    val spellings_item_of_json :\n      Yojson.Safe.t -> (spellings_item, Xynolog__.Fault.t) result\n    type refused_item = { why : string; link : string; }\n    val refused_item_json :\n      refused_item -> [> `Assoc of (string * [> `String of string ]) list ]\n    val refused_item_of_json :\n      Yojson.Safe.t -> (refused_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      links : links_item list;\n      spellings : spellings_item list;\n      refused : refused_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of (string * [> `Null | `String of string ]) list\n                 ] list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
+      "declaration": "module Identifiers_link_cases :\n  sig\n    type knowledge_base = { kind : string; }\n    val knowledge_base_json :\n      knowledge_base -> [> `Assoc of (string * [> `String of string ]) list ]\n    val knowledge_base_of_json :\n      Yojson.Safe.t -> (knowledge_base, Xynolog__.Fault.t) result\n    type resource = { kind : string; resource_id : string; }\n    val resource_json :\n      resource -> [> `Assoc of (string * [> `String of string ]) list ]\n    val resource_of_json :\n      Yojson.Safe.t -> (resource, Xynolog__.Fault.t) result\n    type annotation = {\n      kind : string;\n      resource_id : string;\n      annotation_id : string;\n    }\n    val annotation_json :\n      annotation -> [> `Assoc of (string * [> `String of string ]) list ]\n    val annotation_of_json :\n      Yojson.Safe.t -> (annotation, Xynolog__.Fault.t) result\n    type vocabulary = { kind : string; }\n    val vocabulary_json :\n      vocabulary -> [> `Assoc of (string * [> `String of string ]) list ]\n    val vocabulary_of_json :\n      Yojson.Safe.t -> (vocabulary, Xynolog__.Fault.t) result\n    type principal = { kind : string; principal_did : string; }\n    val principal_json :\n      principal -> [> `Assoc of (string * [> `String of string ]) list ]\n    val principal_of_json :\n      Yojson.Safe.t -> (principal, Xynolog__.Fault.t) result\n    type names =\n        Knowledge_base of knowledge_base\n      | Resource of resource\n      | Annotation of annotation\n      | Vocabulary of vocabulary\n      | Principal of principal\n    val names_json :\n      names -> [> `Assoc of (string * [> `String of string ]) list ]\n    val names_of_json : Yojson.Safe.t -> (names, Xynolog__.Fault.t) result\n    type links_item = {\n      why : string;\n      link : string;\n      knowledge_base : string;\n      names : names;\n    }\n    val links_item_json :\n      links_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `String of string ]) list\n             | `String of string ])\n           list ]\n    val links_item_of_json :\n      Yojson.Safe.t -> (links_item, Xynolog__.Fault.t) result\n    type spellings_item = {\n      why : string;\n      spelling : string;\n      knowledge_base : string;\n      names : names;\n    }\n    val spellings_item_json :\n      spellings_item ->\n      [> `Assoc of\n           (string *\n            [> `Assoc of (string * [> `String of string ]) list\n             | `String of string ])\n           list ]\n    val spellings_item_of_json :\n      Yojson.Safe.t -> (spellings_item, Xynolog__.Fault.t) result\n    type refused_item = { why : string; link : string; }\n    val refused_item_json :\n      refused_item -> [> `Assoc of (string * [> `String of string ]) list ]\n    val refused_item_of_json :\n      Yojson.Safe.t -> (refused_item, Xynolog__.Fault.t) result\n    type t = {\n      comment : string;\n      links : links_item list;\n      spellings : spellings_item list;\n      refused : refused_item list;\n    }\n    val t_json :\n      t ->\n      [> `Assoc of\n           (string *\n            [> `List of\n                 [> `Assoc of\n                      (string *\n                       [> `Assoc of (string * [> `String of string ]) list\n                        | `String of string ])\n                      list ]\n                 list\n             | `String of string ])\n           list ]\n    val t_of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Protocol_data.Identifiers_link_cases.links_item",
-      "declaration": "type links_item = {\n  why : string;\n  link : string;\n  knowledge_base : string;\n  resource_id : string option;\n  annotation_id : string option;\n}",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.knowledge_base",
+      "declaration": "type knowledge_base = { kind : string; }",
       "representation": "record",
       "fields": [
-        "why",
-        "link",
-        "knowledge_base",
+        "kind"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.knowledge_base_json",
+      "declaration": "val knowledge_base_json :\n  knowledge_base -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.knowledge_base_of_json",
+      "declaration": "val knowledge_base_of_json :\n  Yojson.Safe.t -> (knowledge_base, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.resource",
+      "declaration": "type resource = { kind : string; resource_id : string; }",
+      "representation": "record",
+      "fields": [
+        "kind",
+        "resource_id"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.resource_json",
+      "declaration": "val resource_json :\n  resource -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.resource_of_json",
+      "declaration": "val resource_of_json : Yojson.Safe.t -> (resource, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.annotation",
+      "declaration": "type annotation = {\n  kind : string;\n  resource_id : string;\n  annotation_id : string;\n}",
+      "representation": "record",
+      "fields": [
+        "kind",
         "resource_id",
         "annotation_id"
       ]
     },
     {
       "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.annotation_json",
+      "declaration": "val annotation_json :\n  annotation -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.annotation_of_json",
+      "declaration": "val annotation_of_json :\n  Yojson.Safe.t -> (annotation, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.vocabulary",
+      "declaration": "type vocabulary = { kind : string; }",
+      "representation": "record",
+      "fields": [
+        "kind"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.vocabulary_json",
+      "declaration": "val vocabulary_json :\n  vocabulary -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.vocabulary_of_json",
+      "declaration": "val vocabulary_of_json :\n  Yojson.Safe.t -> (vocabulary, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.principal",
+      "declaration": "type principal = { kind : string; principal_did : string; }",
+      "representation": "record",
+      "fields": [
+        "kind",
+        "principal_did"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.principal_json",
+      "declaration": "val principal_json :\n  principal -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.principal_of_json",
+      "declaration": "val principal_of_json :\n  Yojson.Safe.t -> (principal, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.names",
+      "declaration": "type names =\n    Knowledge_base of knowledge_base\n  | Resource of resource\n  | Annotation of annotation\n  | Vocabulary of vocabulary\n  | Principal of principal",
+      "representation": "variant",
+      "constructors": [
+        "Knowledge_base",
+        "Resource",
+        "Annotation",
+        "Vocabulary",
+        "Principal"
+      ],
+      "variants": [
+        {
+          "name": "Knowledge_base",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Resource",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Annotation",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Vocabulary",
+          "fields": [],
+          "unit": false
+        },
+        {
+          "name": "Principal",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.names_json",
+      "declaration": "val names_json :\n  names -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.names_of_json",
+      "declaration": "val names_of_json : Yojson.Safe.t -> (names, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Protocol_data.Identifiers_link_cases.links_item",
+      "declaration": "type links_item = {\n  why : string;\n  link : string;\n  knowledge_base : string;\n  names : names;\n}",
+      "representation": "record",
+      "fields": [
+        "why",
+        "link",
+        "knowledge_base",
+        "names"
+      ]
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases.links_item_json",
-      "declaration": "val links_item_json :\n  links_item -> [> `Assoc of (string * [> `Null | `String of string ]) list ]"
+      "declaration": "val links_item_json :\n  links_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * [> `String of string ]) list\n         | `String of string ])\n       list ]"
     },
     {
       "kind": "value",
@@ -56158,20 +56646,19 @@
     {
       "kind": "type",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases.spellings_item",
-      "declaration": "type spellings_item = {\n  why : string;\n  spelling : string;\n  knowledge_base : string;\n  resource_id : string option;\n  annotation_id : string option;\n}",
+      "declaration": "type spellings_item = {\n  why : string;\n  spelling : string;\n  knowledge_base : string;\n  names : names;\n}",
       "representation": "record",
       "fields": [
         "why",
         "spelling",
         "knowledge_base",
-        "resource_id",
-        "annotation_id"
+        "names"
       ]
     },
     {
       "kind": "value",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases.spellings_item_json",
-      "declaration": "val spellings_item_json :\n  spellings_item ->\n  [> `Assoc of (string * [> `Null | `String of string ]) list ]"
+      "declaration": "val spellings_item_json :\n  spellings_item ->\n  [> `Assoc of\n       (string *\n        [> `Assoc of (string * [> `String of string ]) list\n         | `String of string ])\n       list ]"
     },
     {
       "kind": "value",
@@ -56213,7 +56700,7 @@
     {
       "kind": "value",
       "path": "Xynolog.Protocol_data.Identifiers_link_cases.t_json",
-      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of (string * [> `Null | `String of string ]) list ]\n             list\n         | `String of string ])\n       list ]"
+      "declaration": "val t_json :\n  t ->\n  [> `Assoc of\n       (string *\n        [> `List of\n             [> `Assoc of\n                  (string *\n                   [> `Assoc of (string * [> `String of string ]) list\n                    | `String of string ])\n                  list ]\n             list\n         | `String of string ])\n       list ]"
     },
     {
       "kind": "value",
@@ -69389,8 +69876,23 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_layout_event_stream_path",
-      "declaration": "val archivist_layout_event_stream_path :\n  shard:string -> resource_id:string -> string"
+      "path": "Xynolog.Service_texts.archivist_layout_streams_resource_name",
+      "declaration": "val archivist_layout_streams_resource_name : resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_streams_resource_path",
+      "declaration": "val archivist_layout_streams_resource_path :\n  shard:string -> resource_id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_streams_principal_name",
+      "declaration": "val archivist_layout_streams_principal_name : principal_did:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_streams_principal_path",
+      "declaration": "val archivist_layout_streams_principal_path :\n  shard:string -> did_hash:string -> string"
     },
     {
       "kind": "value",
@@ -69416,6 +69918,11 @@
       "kind": "value",
       "path": "Xynolog.Service_texts.archivist_messages_boot_no_project_file",
       "declaration": "val archivist_messages_boot_no_project_file : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_boot_misplaced_events",
+      "declaration": "val archivist_messages_boot_misplaced_events :\n  root:string -> file:string -> string"
     },
     {
       "kind": "value",
@@ -69559,13 +70066,33 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_http_events_bad_request",
-      "declaration": "val archivist_messages_http_events_bad_request : unit -> string"
+      "path": "Xynolog.Service_texts.archivist_messages_http_resource_events_bad_request",
+      "declaration": "val archivist_messages_http_resource_events_bad_request : unit -> string"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_http_event_read_failed",
-      "declaration": "val archivist_messages_http_event_read_failed : unit -> string"
+      "path": "Xynolog.Service_texts.archivist_messages_http_resource_events_read_failed",
+      "declaration": "val archivist_messages_http_resource_events_read_failed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_vocabulary_events_bad_request",
+      "declaration": "val archivist_messages_http_vocabulary_events_bad_request : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_vocabulary_events_read_failed",
+      "declaration": "val archivist_messages_http_vocabulary_events_read_failed : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_principal_events_bad_request",
+      "declaration": "val archivist_messages_http_principal_events_bad_request : unit -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_principal_events_read_failed",
+      "declaration": "val archivist_messages_http_principal_events_read_failed : unit -> string"
     },
     {
       "kind": "value",
@@ -71331,6 +71858,16 @@
       "kind": "value",
       "path": "Xynolog.Archivist_http.get_resource_events",
       "declaration": "val get_resource_events : string * string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Archivist_http.get_vocabulary_events",
+      "declaration": "val get_vocabulary_events : string * string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Archivist_http.get_principal_events",
+      "declaration": "val get_principal_events : string * string"
     },
     {
       "kind": "value",

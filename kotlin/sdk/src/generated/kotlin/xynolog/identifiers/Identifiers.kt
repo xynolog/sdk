@@ -147,7 +147,51 @@ public value class KbDid(
     }
 }
 
-/** A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. `__system__` is the one that names no resource: the scope events about the knowledge base itself are logged under. */
+/** A principal's DID, a person's or an agent's: `did:web:`, the domain of the knowledge base that named them, `:users:` or `:agents:`, and their subject, percent-encoded. It is as the gateway writes it (definitions/tables/principals/cases.ml), so it has one spelling, and a link that ends in one has one too. A `UserId` is any DID that did something, and a knowledge base's own is one of those; this is the DID of somebody it has a log of. */
+@Generated
+@Serializable(with = PrincipalDid.Serializer::class)
+@JvmExposeBoxed
+@JvmInline
+public value class PrincipalDid(
+    /** The id as text. */
+    public val value: String,
+) {
+    init {
+        if (!admits(value)) throw InvalidIdentifier("PrincipalDid", PATTERN, value)
+    }
+
+    override fun toString(): String = value
+
+    /** The id as a JSON string; text its rule refuses fails as a decoder's failures do. */
+    internal object Serializer : KSerializer<PrincipalDid> {
+        override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("xynolog.identifiers.PrincipalDid", PrimitiveKind.STRING)
+
+        override fun serialize(encoder: Encoder, value: PrincipalDid) {
+            encoder.encodeString(value.value)
+        }
+
+        override fun deserialize(decoder: Decoder): PrincipalDid =
+            try {
+                PrincipalDid(decoder.decodeInline(descriptor).decodeString())
+            } catch (refused: InvalidIdentifier) {
+                throw SerializationException(refused.message, refused)
+            }
+    }
+
+    public companion object {
+        /** The rule a value is held to, as the spec writes it. */
+        public const val PATTERN: String = "^did:web(:(\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)+:(users|agents):([A-Za-z0-9._!~*'()-]|%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF]))[A-Za-z0-9._!~*'()-]*(%([0189A-F][0-9A-F]|2[02-6BCF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._!~*'()-]*)*\$"
+
+        /** `value` as a `PrincipalDid`, or null when it is not one. */
+        @JvmStatic
+        @JvmExposeBoxed
+        public fun parse(value: String): PrincipalDid? = if (admits(value)) PrincipalDid(value) else null
+
+        private fun admits(value: String): Boolean = isId("PrincipalDid", value)
+    }
+}
+
+/** A resource's id: a name, never the resource's URI or a path. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule. */
 @Generated
 @Serializable(with = ResourceId.Serializer::class)
 @JvmExposeBoxed

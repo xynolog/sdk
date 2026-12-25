@@ -857,20 +857,823 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "ArchivistStream",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["resourceId", "lastSequence"],
+            required: &["name", "lastSequence"],
             members: &[
                 (
                     "lastSequence",
                     Shape {
                         kinds: Some(&[Kind::Integer]),
-                        minimum: Some(0.0),
+                        minimum: Some(1.0),
                         maximum: Some(9007199254740991.0),
                         ..NONE
                     },
                 ),
-                ("resourceId", reference("ResourceId")),
+                ("name", reference("ArchivistStreamName")),
             ],
-            closed: Some(&["lastSequence", "resourceId"]),
+            closed: Some(&["lastSequence", "name"]),
+            ..NONE
+        },
+    ),
+    (
+        "ArchivistStreamName",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[Term::Group(Group {
+                either: &[
+                    &[
+                        Term::Step(Step {
+                            of: &[(114, 114)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(101, 101)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(115, 115)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(111, 111)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(117, 117)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(114, 114)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(99, 99)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(101, 101)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(115, 115)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(47, 47)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(45, 45), (48, 57), (65, 90), (95, 95), (97, 122)],
+                            min: 1,
+                            max: Some(128),
+                        }),
+                    ],
+                    &[
+                        Term::Step(Step {
+                            of: &[(118, 118)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(111, 111)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(99, 99)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(97, 97)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(98, 98)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(117, 117)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(108, 108)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(97, 97)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(114, 114)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(121, 121)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                    ],
+                    &[
+                        Term::Step(Step {
+                            of: &[(112, 112)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(114, 114)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(105, 105)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(110, 110)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(99, 99)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(105, 105)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(112, 112)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(97, 97)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(108, 108)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(115, 115)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(47, 47)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(100, 100)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(105, 105)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(100, 100)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(58, 58)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(119, 119)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(101, 101)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(98, 98)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Group(Group {
+                            either: &[&[
+                                Term::Step(Step {
+                                    of: &[(58, 58)],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Group(Group {
+                                    either: &[
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(46, 46)],
+                                                min: 0,
+                                                max: Some(2),
+                                            }),
+                                            Term::Group(Group {
+                                                either: &[
+                                                    &[Term::Step(Step {
+                                                        of: &[
+                                                            (45, 45),
+                                                            (48, 57),
+                                                            (65, 90),
+                                                            (95, 95),
+                                                            (97, 122),
+                                                        ],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    })],
+                                                    &[
+                                                        Term::Step(Step {
+                                                            of: &[(37, 37)],
+                                                            min: 1,
+                                                            max: Some(1),
+                                                        }),
+                                                        Term::Group(Group {
+                                                            either: &[
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[
+                                                                            (48, 49),
+                                                                            (56, 57),
+                                                                            (65, 70),
+                                                                        ],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[(48, 57), (65, 70)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[(50, 50)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[
+                                                                            (48, 57),
+                                                                            (65, 67),
+                                                                            (70, 70),
+                                                                        ],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[(51, 51)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[(65, 70)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[(52, 52)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[(48, 48)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[(53, 53)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[(66, 69)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[(54, 54)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[(48, 48)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                                &[
+                                                                    Term::Step(Step {
+                                                                        of: &[(55, 55)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                    Term::Step(Step {
+                                                                        of: &[(66, 68), (70, 70)],
+                                                                        min: 1,
+                                                                        max: Some(1),
+                                                                    }),
+                                                                ],
+                                                            ],
+                                                            min: 1,
+                                                            max: Some(1),
+                                                        }),
+                                                    ],
+                                                ],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[Term::Step(Step {
+                                            of: &[(46, 46)],
+                                            min: 3,
+                                            max: Some(3),
+                                        })],
+                                    ],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[(45, 46), (48, 57), (65, 90), (95, 95), (97, 122)],
+                                    min: 0,
+                                    max: None,
+                                }),
+                                Term::Group(Group {
+                                    either: &[&[
+                                        Term::Step(Step {
+                                            of: &[(37, 37)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Group(Group {
+                                            either: &[
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(48, 49), (56, 57), (65, 70)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(48, 57), (65, 70)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(50, 50)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(48, 57), (65, 67), (70, 70)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(51, 51)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(65, 70)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(52, 52)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(48, 48)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(53, 53)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(66, 69)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(54, 54)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(48, 48)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                                &[
+                                                    Term::Step(Step {
+                                                        of: &[(55, 55)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                    Term::Step(Step {
+                                                        of: &[(66, 68), (70, 70)],
+                                                        min: 1,
+                                                        max: Some(1),
+                                                    }),
+                                                ],
+                                            ],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[
+                                                (45, 46),
+                                                (48, 57),
+                                                (65, 90),
+                                                (95, 95),
+                                                (97, 122),
+                                            ],
+                                            min: 0,
+                                            max: None,
+                                        }),
+                                    ]],
+                                    min: 0,
+                                    max: None,
+                                }),
+                            ]],
+                            min: 1,
+                            max: None,
+                        }),
+                        Term::Step(Step {
+                            of: &[(58, 58)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Group(Group {
+                            either: &[
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(117, 117)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(115, 115)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(101, 101)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(114, 114)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(115, 115)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(97, 97)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(103, 103)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(101, 101)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(110, 110)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(116, 116)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(115, 115)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                            ],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(58, 58)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Group(Group {
+                            either: &[
+                                &[Term::Step(Step {
+                                    of: &[
+                                        (33, 33),
+                                        (39, 42),
+                                        (45, 46),
+                                        (48, 57),
+                                        (65, 90),
+                                        (95, 95),
+                                        (97, 122),
+                                        (126, 126),
+                                    ],
+                                    min: 1,
+                                    max: Some(1),
+                                })],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(37, 37)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Group(Group {
+                                        either: &[
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(48, 49), (56, 57), (65, 70)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(48, 57), (65, 70)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(50, 50)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(48, 48), (50, 54), (66, 67), (70, 70)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(51, 51)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(65, 70)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(52, 52)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(48, 48)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(53, 53)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(66, 69)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(54, 54)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(48, 48)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(55, 55)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Step(Step {
+                                                    of: &[(66, 68), (70, 70)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                        ],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                            ],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[
+                                (33, 33),
+                                (39, 42),
+                                (45, 46),
+                                (48, 57),
+                                (65, 90),
+                                (95, 95),
+                                (97, 122),
+                                (126, 126),
+                            ],
+                            min: 0,
+                            max: None,
+                        }),
+                        Term::Group(Group {
+                            either: &[&[
+                                Term::Step(Step {
+                                    of: &[(37, 37)],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Group(Group {
+                                    either: &[
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(48, 49), (56, 57), (65, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 57), (65, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(50, 50)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 48), (50, 54), (66, 67), (70, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(51, 51)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(65, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(52, 52)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 48)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(53, 53)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(66, 69)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(54, 54)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 48)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(55, 55)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(66, 68), (70, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                    ],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[
+                                        (33, 33),
+                                        (39, 42),
+                                        (45, 46),
+                                        (48, 57),
+                                        (65, 90),
+                                        (95, 95),
+                                        (97, 122),
+                                        (126, 126),
+                                    ],
+                                    min: 0,
+                                    max: None,
+                                }),
+                            ]],
+                            min: 0,
+                            max: None,
+                        }),
+                    ],
+                ],
+                min: 1,
+                max: Some(1),
+            })]),
             ..NONE
         },
     ),
@@ -9109,6 +9912,24 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "FrameAddOk",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["response"],
+            members: &[("response", reference("FrameAddOkResponse"))],
+            ..NONE
+        },
+    ),
+    (
+        "FrameAddOkResponse",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["changed"],
+            members: &[("changed", of(&[Kind::Boolean]))],
+            ..NONE
+        },
+    ),
+    (
         "FrameAddTagSchemaCommand",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -16990,6 +17811,625 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Term::Step(Step {
                     of: &[(48, 57)],
                     min: 1,
+                    max: None,
+                }),
+            ]),
+            ..NONE
+        },
+    ),
+    (
+        "PrincipalDid",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[
+                Term::Step(Step {
+                    of: &[(100, 100)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(105, 105)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(100, 100)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(58, 58)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(119, 119)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(101, 101)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(98, 98)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Group(Group {
+                    either: &[&[
+                        Term::Step(Step {
+                            of: &[(58, 58)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Group(Group {
+                            either: &[
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(46, 46)],
+                                        min: 0,
+                                        max: Some(2),
+                                    }),
+                                    Term::Group(Group {
+                                        either: &[
+                                            &[Term::Step(Step {
+                                                of: &[
+                                                    (45, 45),
+                                                    (48, 57),
+                                                    (65, 90),
+                                                    (95, 95),
+                                                    (97, 122),
+                                                ],
+                                                min: 1,
+                                                max: Some(1),
+                                            })],
+                                            &[
+                                                Term::Step(Step {
+                                                    of: &[(37, 37)],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                                Term::Group(Group {
+                                                    either: &[
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(48, 49), (56, 57), (65, 70)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(48, 57), (65, 70)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(50, 50)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(48, 57), (65, 67), (70, 70)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(51, 51)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(65, 70)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(52, 52)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(48, 48)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(53, 53)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(66, 69)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(54, 54)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(48, 48)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                        &[
+                                                            Term::Step(Step {
+                                                                of: &[(55, 55)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                            Term::Step(Step {
+                                                                of: &[(66, 68), (70, 70)],
+                                                                min: 1,
+                                                                max: Some(1),
+                                                            }),
+                                                        ],
+                                                    ],
+                                                    min: 1,
+                                                    max: Some(1),
+                                                }),
+                                            ],
+                                        ],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[Term::Step(Step {
+                                    of: &[(46, 46)],
+                                    min: 3,
+                                    max: Some(3),
+                                })],
+                            ],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[(45, 46), (48, 57), (65, 90), (95, 95), (97, 122)],
+                            min: 0,
+                            max: None,
+                        }),
+                        Term::Group(Group {
+                            either: &[&[
+                                Term::Step(Step {
+                                    of: &[(37, 37)],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Group(Group {
+                                    either: &[
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(48, 49), (56, 57), (65, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 57), (65, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(50, 50)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 57), (65, 67), (70, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(51, 51)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(65, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(52, 52)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 48)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(53, 53)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(66, 69)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(54, 54)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(48, 48)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                        &[
+                                            Term::Step(Step {
+                                                of: &[(55, 55)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                            Term::Step(Step {
+                                                of: &[(66, 68), (70, 70)],
+                                                min: 1,
+                                                max: Some(1),
+                                            }),
+                                        ],
+                                    ],
+                                    min: 1,
+                                    max: Some(1),
+                                }),
+                                Term::Step(Step {
+                                    of: &[(45, 46), (48, 57), (65, 90), (95, 95), (97, 122)],
+                                    min: 0,
+                                    max: None,
+                                }),
+                            ]],
+                            min: 0,
+                            max: None,
+                        }),
+                    ]],
+                    min: 1,
+                    max: None,
+                }),
+                Term::Step(Step {
+                    of: &[(58, 58)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Group(Group {
+                    either: &[
+                        &[
+                            Term::Step(Step {
+                                of: &[(117, 117)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(101, 101)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(114, 114)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                        &[
+                            Term::Step(Step {
+                                of: &[(97, 97)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(103, 103)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(101, 101)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(110, 110)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(116, 116)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(115, 115)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                    ],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[(58, 58)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Group(Group {
+                    either: &[
+                        &[Term::Step(Step {
+                            of: &[
+                                (33, 33),
+                                (39, 42),
+                                (45, 46),
+                                (48, 57),
+                                (65, 90),
+                                (95, 95),
+                                (97, 122),
+                                (126, 126),
+                            ],
+                            min: 1,
+                            max: Some(1),
+                        })],
+                        &[
+                            Term::Step(Step {
+                                of: &[(37, 37)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Group(Group {
+                                either: &[
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(48, 49), (56, 57), (65, 70)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(48, 57), (65, 70)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(50, 50)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(48, 48), (50, 54), (66, 67), (70, 70)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(51, 51)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(65, 70)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(52, 52)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(48, 48)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(53, 53)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(66, 69)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(54, 54)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(48, 48)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                    &[
+                                        Term::Step(Step {
+                                            of: &[(55, 55)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                        Term::Step(Step {
+                                            of: &[(66, 68), (70, 70)],
+                                            min: 1,
+                                            max: Some(1),
+                                        }),
+                                    ],
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                        ],
+                    ],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Step(Step {
+                    of: &[
+                        (33, 33),
+                        (39, 42),
+                        (45, 46),
+                        (48, 57),
+                        (65, 90),
+                        (95, 95),
+                        (97, 122),
+                        (126, 126),
+                    ],
+                    min: 0,
+                    max: None,
+                }),
+                Term::Group(Group {
+                    either: &[&[
+                        Term::Step(Step {
+                            of: &[(37, 37)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Group(Group {
+                            either: &[
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(48, 49), (56, 57), (65, 70)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(48, 57), (65, 70)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(50, 50)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(48, 48), (50, 54), (66, 67), (70, 70)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(51, 51)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(65, 70)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(52, 52)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(48, 48)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(53, 53)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(66, 69)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(54, 54)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(48, 48)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                                &[
+                                    Term::Step(Step {
+                                        of: &[(55, 55)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(66, 68), (70, 70)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                ],
+                            ],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                        Term::Step(Step {
+                            of: &[
+                                (33, 33),
+                                (39, 42),
+                                (45, 46),
+                                (48, 57),
+                                (65, 90),
+                                (95, 95),
+                                (97, 122),
+                                (126, 126),
+                            ],
+                            min: 0,
+                            max: None,
+                        }),
+                    ]],
+                    min: 0,
                     max: None,
                 }),
             ]),

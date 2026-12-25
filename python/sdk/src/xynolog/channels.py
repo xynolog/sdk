@@ -80,6 +80,7 @@ from xynolog.types import (
     EntityTagChangedPayload,
     EntityTypeAddedPayload,
     FrameAddEntityTypeCommand,
+    FrameAddOk,
     FrameAddTagSchemaCommand,
     GatherAnnotationComplete,
     GatherAnnotationRequest,
@@ -664,9 +665,9 @@ FRAME_TAG_SCHEMA_ADDED: Final = RecordedChannel[StoredEventResponse, TagSchemaAd
 )
 FRAME_ADD_ENTITY_TYPE: Final = Channel[FrameAddEntityTypeCommand]("frame:add-entity-type", FrameAddEntityTypeCommand)
 FRAME_ADD_TAG_SCHEMA: Final = Channel[FrameAddTagSchemaCommand]("frame:add-tag-schema", FrameAddTagSchemaCommand)
-FRAME_ENTITY_TYPE_ADD_OK: Final = Channel[Empty]("frame:entity-type-add-ok", Empty)
+FRAME_ENTITY_TYPE_ADD_OK: Final = Channel[FrameAddOk]("frame:entity-type-add-ok", FrameAddOk)
 FRAME_ENTITY_TYPE_ADD_FAILED: Final = Channel[CommandError]("frame:entity-type-add-failed", CommandError)
-FRAME_TAG_SCHEMA_ADD_OK: Final = Channel[Empty]("frame:tag-schema-add-ok", Empty)
+FRAME_TAG_SCHEMA_ADD_OK: Final = Channel[FrameAddOk]("frame:tag-schema-add-ok", FrameAddOk)
 FRAME_TAG_SCHEMA_ADD_FAILED: Final = Channel[CommandError]("frame:tag-schema-add-failed", CommandError)
 PRINCIPAL_PROFILED: Final = RecordedChannel[StoredEventResponse, PrincipalProfiledPayload](
     "principal:profiled", StoredEventResponse, PrincipalProfiledPayload
@@ -1062,9 +1063,9 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "mark:update-entity-types-ok": None,
         "mark:update-entity-types-failed": "CommandError",
         "mark:body-update-failed": "CommandError",
-        "frame:entity-type-add-ok": None,
+        "frame:entity-type-add-ok": "FrameAddOk",
         "frame:entity-type-add-failed": "CommandError",
-        "frame:tag-schema-add-ok": None,
+        "frame:tag-schema-add-ok": "FrameAddOk",
         "frame:tag-schema-add-failed": "CommandError",
         "principal:profiled": None,
         "principal:profile": None,

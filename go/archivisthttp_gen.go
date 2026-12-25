@@ -18,7 +18,13 @@ var (
 	ArchivistRouteListStreams = ArchivistRoute{Method: "GET", Path: "/events"}
 
 	// ArchivistRouteGetResourceEvents is getResourceEvents.
-	ArchivistRouteGetResourceEvents = ArchivistRoute{Method: "GET", Path: "/events/{resourceId}"}
+	ArchivistRouteGetResourceEvents = ArchivistRoute{Method: "GET", Path: "/events/resources/{resourceId}"}
+
+	// ArchivistRouteGetVocabularyEvents is getVocabularyEvents.
+	ArchivistRouteGetVocabularyEvents = ArchivistRoute{Method: "GET", Path: "/events/vocabulary"}
+
+	// ArchivistRouteGetPrincipalEvents is getPrincipalEvents.
+	ArchivistRouteGetPrincipalEvents = ArchivistRoute{Method: "GET", Path: "/events/principals/{principalDid}"}
 
 	// ArchivistRouteStoreResource is storeResource.
 	ArchivistRouteStoreResource = ArchivistRoute{Method: "POST", Path: "/resources"}

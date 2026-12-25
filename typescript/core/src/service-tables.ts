@@ -9,7 +9,7 @@ import { HttpStatus } from './held-kinds';
 export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes'] =
   {
     $comment:
-      'The vocabulary an Archivist seeds at boot (ARCHIVIST.md § Boot and shutdown, step 8): each of `entityTypes` that the `__system__` stream has not recorded is added, in this order, as a `frame:entity-type-added` sent by the knowledge base itself (`did:web:<domain>`), before the Archivist subscribes to its channels; its facts are the first it publishes.',
+      "The vocabulary an Archivist seeds at boot (ARCHIVIST.md § Boot and shutdown, step 8): each of `entityTypes` that the vocabulary's stream has not recorded is added, in this order, as a `frame:entity-type-added` sent by the knowledge base itself (`did:web:<domain>`), before the Archivist subscribes to its channels; its facts are the first it publishes.",
     entityTypes: [
       'Person',
       'Organization',
@@ -26,14 +26,23 @@ export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes
 /** protocol/specs/src/archivist/layout.json, as `ArchivistLayout` types it. */
 export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
   $comment:
-    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{uriHash}` the SHA-256 of a storage-uri entry's `uri`, its UTF-8 bytes, in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the entry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each projection of what the `__system__` stream adds up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
-  eventStream: {
-    tree: 'root',
-    path: '.xynolog/events/{shard}/{resourceId}',
-  },
-  systemStream: {
-    tree: 'root',
-    path: '.xynolog/events/__system__',
+    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir` (the anchored-text store), and its path in that tree. A path's `{resourceId}` is the resource's id, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the DID, the entry's `uri`, or the checksum), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id and whose `{principalDid}` is the principal's DID, as it is spelled, and its directory, at `path`. A stream is a directory of event files, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty. An anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's `stamp` is, followed by a newline.",
+  streams: {
+    resource: {
+      name: 'resources/{resourceId}',
+      tree: 'root',
+      path: '.xynolog/events/{shard}/{resourceId}',
+    },
+    vocabulary: {
+      name: 'vocabulary',
+      tree: 'root',
+      path: '.xynolog/vocabulary',
+    },
+    principal: {
+      name: 'principals/{principalDid}',
+      tree: 'root',
+      path: '.xynolog/principals/{shard}/{didHash}',
+    },
   },
   eventFile: {
     name: 'events-{number}.jsonl',
@@ -51,9 +60,9 @@ export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
       $ref: 'https://xynolog.org/protocol/ResourceView.json',
     },
   },
-  systemProjections: {
+  projections: {
     tree: 'stateHome',
-    path: 'projections/__system__',
+    path: 'projections',
     files: [
       {
         name: 'entitytypes.json',
@@ -106,6 +115,13 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3).',
       refusal:
         'The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for',
+    },
+    {
+      name: 'misplaced-events',
+      situation:
+        "The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.",
+      refusal:
+        'The knowledge base at {root} holds events where no log is kept, in {file}. Nothing was changed. Move that log to its place, or delete it, and start again.',
     },
     {
       name: 'not-a-checkout',
@@ -266,7 +282,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       ],
       code: 'not-found',
       situation:
-        'A resource with no events, and `__system__`, which names no resource; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.',
+        'A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.',
       message: 'Resource not found',
     },
     {
@@ -351,9 +367,9 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       error: 'stream listing failed',
     },
     {
-      name: 'events-bad-request',
+      name: 'resource-events-bad-request',
       method: 'GET',
-      route: '/events/{resourceId}',
+      route: '/events/resources/{resourceId}',
       status: HttpStatus(400),
       situation:
         'A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one.',
@@ -361,9 +377,44 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'resourceId path segment and integer fromSequence >= 1 are required',
     },
     {
-      name: 'event-read-failed',
+      name: 'resource-events-read-failed',
       method: 'GET',
-      route: '/events/{resourceId}',
+      route: '/events/resources/{resourceId}',
+      status: HttpStatus(500),
+      situation: 'A read of the stream that failed.',
+      error: 'event read failed',
+    },
+    {
+      name: 'vocabulary-events-bad-request',
+      method: 'GET',
+      route: '/events/vocabulary',
+      status: HttpStatus(400),
+      situation:
+        'A `fromSequence` that is not an integer of at least 1 in decimal digits.',
+      error: 'integer fromSequence >= 1 is required',
+    },
+    {
+      name: 'vocabulary-events-read-failed',
+      method: 'GET',
+      route: '/events/vocabulary',
+      status: HttpStatus(500),
+      situation: 'A read of the stream that failed.',
+      error: 'event read failed',
+    },
+    {
+      name: 'principal-events-bad-request',
+      method: 'GET',
+      route: '/events/principals/{principalDid}',
+      status: HttpStatus(400),
+      situation:
+        'A `fromSequence` that is not an integer of at least 1 in decimal digits, or an id that is not one.',
+      error:
+        'principalDid path segment and integer fromSequence >= 1 are required',
+    },
+    {
+      name: 'principal-events-read-failed',
+      method: 'GET',
+      route: '/events/principals/{principalDid}',
       status: HttpStatus(500),
       situation: 'A read of the stream that failed.',
       error: 'event read failed',
@@ -420,8 +471,7 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       method: 'GET',
       route: '/resources/{id}/jsonld',
       status: HttpStatus(404),
-      situation:
-        'A resource with no events, and `__system__`, which names no resource.',
+      situation: 'A resource with no events.',
       error: 'Resource not found',
     },
     {
@@ -2821,7 +2871,8 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
 /** protocol/specs/src/smelter/applied.json, as `SmelterApplied` types it. */
 export const SMELTER_APPLIED: tables['SmelterApplied'] = {
   $comment:
-    "The events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing to the index, and to the anchored-text store, what SMELTER.md § What each event does says that event does, as the Smelter takes its resource's log in order. `events` is each event it applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel). Every other event of the record is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
+    "The events of the record a Smelter applies (SMELTER.md § What it follows, § What each event does). Applying an event is doing to the index, and to the anchored-text store, what SMELTER.md § What each event does says that event does, as the Smelter takes its resource's log in order. `follows` is the logs it follows, by what they are of, and `events` each event it applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel) in a log of a kind it follows. Every other event of a log it follows is taken as nothing: it changes nothing, is not counted among the events processed, and its cursor passes it.",
+  follows: ['resource'],
   events: [
     'yield:created',
     'yield:cloned',
@@ -2897,7 +2948,8 @@ export const SMELTER_MESSAGES: tables['SmelterMessages'] = {
 /** protocol/specs/src/weaver/folded.json, as `WeaverFolded` types it. */
 export const WEAVER_FOLDED: tables['WeaverFolded'] = {
   $comment:
-    "The events of the record a Weaver's fold applies (WEAVER.md § The fold). Applying an event is changing the graph as WEAVER.md § The fold says that event changes it, and as definitions/tables/weaver/fold_cases.ml states it. `events` is each event the fold applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel). Every other event of a resource's log is taken as nothing: it changes nothing in the graph, and its cursor passes it.",
+    "The events of the record a Weaver's fold applies (WEAVER.md § The fold). Applying an event is changing the graph as WEAVER.md § The fold says that event changes it, and as definitions/tables/weaver/fold_cases.ml states it. `follows` is the logs it follows, by what they are of, and `events` each event the fold applies, a recorded event of definitions/tables/bus/registry.ml (a `storedEvent` channel) in a log of a kind it follows. Every other event of a log it follows is taken as nothing: it changes nothing in the graph, and its cursor passes it.",
+  follows: ['resource'],
   events: [
     'yield:created',
     'mark:archived',

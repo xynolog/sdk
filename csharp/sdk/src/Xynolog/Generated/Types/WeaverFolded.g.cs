@@ -8,5 +8,6 @@ namespace Xynolog.Types;
 public sealed record WeaverFolded
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
+    [global::Xynolog.Serialization.Wire("follows")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WeaverFoldedFollowsItem> Follows { get; init; }
     [global::Xynolog.Serialization.Wire("events")] public required global::System.Collections.Generic.IReadOnlyList<string> Events { get; init; }
 }
