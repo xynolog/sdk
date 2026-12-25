@@ -28,6 +28,7 @@
   kept_for_first_reader
   client_record
   state_task
+  queued_job
   oauth_facts
   assertion_facts
   store_policy

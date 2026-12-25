@@ -32,6 +32,12 @@ let conclude client =
   heard B.Channels.job_conclude Models.job_conclusion R.Job_conclusion.of_model
     client
 
+(* A job as the queue has it after a change, or, with no job, the queue's
+   letting go of one. *)
+let announce client =
+  heard B.Channels.job_announce Models.job_announcement
+    R.Job_announcement.of_model client
+
 let status client job =
   Client_core.answer client B.Operations.job_status_requested
     (R.Job_status_request.to_json { job_id = Identifiers.Job_id.to_string job })
@@ -70,6 +76,10 @@ let poll_until_complete client ?(options : R.Job_poll_options.t option)
       Clock.sleep_until clock deadline;
       timeout)
 
+(* One page of the jobs the queue has, or of one resource's, oldest first: the
+   open ones, and each that ended, for as long as the queue keeps it. A page
+   begins [after] the [next] of the one before; an answer with no [next] is the
+   last page, however many jobs it has. *)
 let list client page =
   Client_core.answer client B.Operations.job_list_requested
     (R.Job_list_request.to_json page)

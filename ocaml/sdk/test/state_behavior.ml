@@ -35,30 +35,42 @@ let check expected actual =
     (json (normalize expected))
     (json (normalize actual))
 
+(* An error a state holds, told from an object so that [matches] knows it. *)
+let error code message =
+  assoc
+    [
+      ( "$error",
+        assoc
+          (("code", text code)
+          :: Option.to_list
+               (Option.map (fun message -> ("message", text message)) message))
+      );
+    ]
+
+let delegation_failure (failure : Delegation.failure) =
+  error (Error_codes.Delegation_failure_code.code failure.code) failure.message
+
+let request_failure (failure : Request_failure.t) =
+  error
+    (Error_codes.Request_failure_code.code failure.code)
+    (Some failure.message)
+
+(* Whether [actual] is what a case states: exactly, but where $has asks only
+   for some members, and of an error, wherever it is, only what is stated. *)
 let rec matches expected actual =
+  let holds fields (name, value) =
+    Option.fold ~none:false ~some:(matches value) (List.assoc_opt name fields)
+  in
   match (expected, actual) with
-  | `Assoc [ ("$has", `Assoc wanted) ], `Assoc fields ->
-      List.for_all
-        (fun (name, value) ->
-          match List.assoc_opt name fields with
-          | Some actual -> matches value actual
-          | None -> false)
-        wanted
-  (* An error is compared on what the case states of it: its code, its
-     message, or both. *)
-  | `Assoc stated, `Assoc fields
-    when stated <> []
-         && List.for_all
-              (fun (name, _) -> name = "code" || name = "message")
-              stated
-         && List.mem_assoc "code" fields
-         && List.mem_assoc "message" fields ->
-      List.for_all
-        (fun (name, value) -> List.assoc_opt name fields = Some value)
-        stated
+  | `Assoc stated, `Assoc [ ("$error", `Assoc fields) ]
+  | `Assoc [ ("$has", `Assoc stated) ], `Assoc fields ->
+      List.for_all (holds fields) stated
+  | `Assoc stated, `Assoc fields ->
+      List.length stated = List.length fields
+      && List.for_all (holds fields) stated
   | `List a, `List b ->
       List.length a = List.length b && List.for_all2 matches a b
-  | _ -> normalize expected = normalize actual
+  | _ -> expected = actual
 
 let rec substitute fixture = function
   | `Assoc [ ("$fixture", `String name) ] ->
@@ -107,21 +119,37 @@ let elapsed_json = function
         +. Option.value (J.to_number_option (field "plusMs" value)) ~default:0.
         )
 
+let mock_clock () =
+  let mono = Eio_mock.Clock.Mono.make () in
+  ( mono,
+    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
+      ~jitter:(Random.State.make [| 1 |]) )
+
+let settle () =
+  for _ = 1 to 40 do
+    Fiber.yield ()
+  done
+
+let pass (mono, clock) milliseconds =
+  settle ();
+  Eio_mock.Clock.Mono.set_time mono
+    (Option.get
+       (Mtime.add_span
+          (Clock.monotonic_now clock)
+          Mtime.Span.(milliseconds * ms)));
+  settle ()
+
+(* A stream that drops is asked for again at once, so that its opening again
+   takes none of the time a test passes. *)
+let transport_timing =
+  { Client_timing.transport_defaults with Client_timing.reconnect_ms = 0 }
+
 (* Public units driven by the shared client/state-units.json cases. *)
 let run_case ~fixture (row : Units.cases_item) =
   let sub = substitute fixture in
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
-  let mono = Eio_mock.Clock.Mono.make () in
-  let clock =
-    Clock.make ~monotonic:mono ~wall:(Eio_mock.Clock.make ())
-      ~jitter:(Random.State.make [| 1 |])
-  in
-  let settle () =
-    for _ = 1 to 40 do
-      Fiber.yield ()
-    done
-  in
+  let ((_, clock) as time) = mock_clock () in
   let listen = Option.value row.listen ~default:[] in
   let heard = ref [] in
   let on_event = function
@@ -134,7 +162,14 @@ let run_case ~fixture (row : Units.cases_item) =
           :: !heard
     | _ -> ()
   in
-  let bus = Served_body.create () in
+  (* The stream's body, or, between streams, the next one's. *)
+  let bus = ref (Served_body.create ()) in
+  let reopen () =
+    let dropped = !bus in
+    bus := Served_body.create ();
+    Served_body.finish dropped;
+    settle ()
+  in
   let sent = ref [] in
   let send_frame ?correlation_id channel payload =
     let fields =
@@ -142,7 +177,7 @@ let run_case ~fixture (row : Units.cases_item) =
       @ Option.to_list
           (Option.map (fun id -> ("correlationId", text id)) correlation_id)
     in
-    Eio.Stream.add bus
+    Eio.Stream.add !bus
       ("event: bus-event\ndata: " ^ json (assoc fields) ^ "\n\n")
   in
   let transport = row.transport in
@@ -179,6 +214,7 @@ let run_case ~fixture (row : Units.cases_item) =
                        ("type", text row.unit);
                        ("userId", text "did:web:example.org:users:alice");
                        ("created", text "2026-10-01T00:00:00.000Z");
+                       ("revision", `Int 2);
                        ("retryCount", `Int 0);
                        ("maxRetries", `Int 1);
                      ] );
@@ -224,7 +260,7 @@ let run_case ~fixture (row : Units.cases_item) =
   in
   let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body =
     match path with
-    | "/bus/subscribe" -> (200, [], Served_body.source bus)
+    | "/bus/subscribe" -> (200, [], Served_body.source !bus)
     | "/bus/emit" ->
         let request = Yojson.Safe.from_string (Served_body.text body) in
         sent := !sent @ [ request ];
@@ -247,8 +283,7 @@ let run_case ~fixture (row : Units.cases_item) =
   let serial = ref 0 in
   let client =
     Client.connect ~client_timing:Client_timing.client_defaults
-      ~transport_timing:Client_timing.transport_defaults ~sw ~clock ~session
-      ~client_id:"state-test"
+      ~transport_timing ~sw ~clock ~session ~client_id:"state-test"
       ~key:(fun () ->
         incr serial;
         "state-" ^ string_of_int !serial)
@@ -278,10 +313,12 @@ let run_case ~fixture (row : Units.cases_item) =
   in
   let make unit_name (made : Units.made_value) =
     let watch name state encode = watch unit_name name state encode in
-    let resource_id () =
-      Result.get_ok
-        (Identifiers.Resource_id.of_string (Option.get made.resource_id))
+    let resource =
+      Option.map
+        (fun id -> Result.get_ok (Identifiers.Resource_id.of_string id))
+        made.resource_id
     in
+    let resource_id () = Option.get resource in
     match row.unit with
     | "mark" ->
         let module M = U.Mark in
@@ -296,17 +333,6 @@ let run_case ~fixture (row : Units.cases_item) =
                    (Models.decode Models.mark_job_params
                       (json (field "params" args))))
           | _ -> assert false
-        in
-        let failure (value : Delegation.failure) =
-          assoc
-            ([
-               ( "code",
-                 text (Error_codes.Delegation_failure_code.code value.code) );
-             ]
-            @ Option.to_list
-                (Option.map
-                   (fun message -> ("message", text message))
-                   value.message))
         in
         ( (fun () -> M.dispose unit),
           invoke,
@@ -333,7 +359,7 @@ let run_case ~fixture (row : Units.cases_item) =
             watch "progress" (M.progress unit)
               (nullable (fun progress ->
                    raw (Records.Job_progress.to_json progress)));
-            watch "failure" (M.failure unit) (nullable failure);
+            watch "failure" (M.failure unit) (nullable delegation_failure);
             watch "jobId" (M.job_id unit) (nullable text);
           ] )
     | "yield" ->
@@ -350,17 +376,6 @@ let run_case ~fixture (row : Units.cases_item) =
                       (json (field "params" args))))
           | _ -> assert false
         in
-        let failure (value : Delegation.failure) =
-          assoc
-            ([
-               ( "code",
-                 text (Error_codes.Delegation_failure_code.code value.code) );
-             ]
-            @ Option.to_list
-                (Option.map
-                   (fun message -> ("message", text message))
-                   value.message))
-        in
         ( (fun () -> Y.dispose unit),
           invoke,
           [
@@ -372,8 +387,29 @@ let run_case ~fixture (row : Units.cases_item) =
             watch "outcome" (Y.outcome unit)
               (nullable (fun done_ ->
                    raw (Records.Yield_job_done.to_json done_)));
-            watch "failure" (Y.failure unit) (nullable failure);
+            watch "failure" (Y.failure unit) (nullable delegation_failure);
             watch "jobId" (Y.job_id unit) (nullable text);
+          ] )
+    | "jobs" ->
+        let unit = U.Jobs.make client ?resource () in
+        ( (fun () -> U.Jobs.dispose unit),
+          (fun _ _ -> assert false),
+          [
+            watch "state" (U.Jobs.state unit)
+              (fun (state : Records.Jobs_state.t) ->
+                assoc
+                  ([
+                     ( "jobs",
+                       `List
+                         (List.map
+                            (fun job -> raw (Models.json job))
+                            state.jobs) );
+                     ("isListed", `Bool state.is_listed);
+                   ]
+                  @ Option.to_list
+                      (Option.map
+                         (fun failure -> ("failure", request_failure failure))
+                         state.failure)));
           ] )
     | "match" ->
         let unit = U.Match.make client in
@@ -416,23 +452,18 @@ let run_case ~fixture (row : Units.cases_item) =
           | _ -> assert false
         in
         let context context = raw (Records.Gathered_context.to_json context)
-        and failure (value : Request_failure.t) =
-          assoc
-            [
-              ("code", text (Error_codes.Request_failure_code.code value.code));
-              ("message", text value.message);
-            ]
         and bool value = `Bool value in
         ( (fun () -> G.dispose unit),
           invoke,
           [
             watch "context" (G.context unit) (nullable context);
             watch "loading" (G.loading unit) bool;
-            watch "error" (G.error unit) (nullable failure);
+            watch "error" (G.error unit) (nullable request_failure);
             watch "annotationId" (G.annotation_id unit) annotation;
             watch "resourceContext" (G.resource_context unit) (nullable context);
             watch "resourceLoading" (G.resource_loading unit) bool;
-            watch "resourceError" (G.resource_error unit) (nullable failure);
+            watch "resourceError" (G.resource_error unit)
+              (nullable request_failure);
           ] )
     | "hoverDwell" ->
         let unit =
@@ -530,15 +561,6 @@ let run_case ~fixture (row : Units.cases_item) =
     | _ -> assert false
   in
   let units = List.map (fun (name, made) -> (name, make name made)) row.made in
-  let pass milliseconds =
-    settle ();
-    Eio_mock.Clock.Mono.set_time mono
-      (Option.get
-         (Mtime.add_span
-            (Clock.monotonic_now clock)
-            Mtime.Span.(milliseconds * ms)));
-    settle ()
-  in
   List.iter
     (fun (step : Units.steps_item) ->
       match step with
@@ -550,7 +572,8 @@ let run_case ~fixture (row : Units.cases_item) =
       | Dispose { dispose } ->
           let dispose, _, _ = List.assoc dispose units in
           dispose ()
-      | Pass { pass = time } -> pass (elapsed time)
+      | Pass { pass = milliseconds } -> pass time (elapsed milliseconds)
+      | Reopen _ -> reopen ()
       | Queue_reply { queue_reply; response } ->
           enqueue queue_reply (sub response)
       | Say { say; payload; _ } when String.starts_with ~prefix:"job:" say ->
@@ -636,6 +659,215 @@ let run_case ~fixture (row : Units.cases_item) =
   Client.close client;
   Session.close session
 
+let no_jobs =
+  ( "job:list-result",
+    assoc
+      [
+        ( "response",
+          assoc [ ("jobs", `List []); ("total", `Int 0); ("limit", `Int 200) ]
+        );
+      ] )
+
+(* A failure that may pass: the follow rule asks again after it. *)
+let nobody_there =
+  ( "job:list-failed",
+    assoc
+      [ ("code", text "peer-unavailable"); ("message", text "nobody is there") ]
+  )
+
+(* A client whose listings of the jobs [answer] answers, as a test drives it. *)
+type gateway = {
+  client : Client.t;
+  time : Eio_mock.Clock.Mono.t * Clock.t;
+  transport : Testing.transport;
+  answer : (string * Yojson.Safe.t) option ref;
+}
+
+let with_gateway ?(client_timing = Client_timing.client_defaults)
+    ?(transport_timing = transport_timing) ?(on_subscribe = ignore) answer test
+    =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let ((_, clock) as time) = mock_clock () in
+  let answer = ref answer in
+  let transport =
+    Testing.transport ~sw ~clock ~schedule:[] ~respond:(fun ~channel:_ _ ->
+        !answer)
+  in
+  let call ~sw ~meth ~path ~query ~headers ~body =
+    if path = "/bus/subscribe" then on_subscribe ();
+    Testing.call transport ~sw ~meth ~path ~query ~headers ~body
+  in
+  let session =
+    Session.start ~timing:transport_timing ~sw ~clock
+      ~initial_token:(Some "jobs-token")
+      ~renew:(fun ~holding:_ -> Session.Refused)
+      ()
+  in
+  let serial = ref 0 in
+  let client =
+    Client.connect ~client_timing ~transport_timing ~sw ~clock ~session
+      ~client_id:"jobs-test"
+      ~key:(fun () ->
+        incr serial;
+        "jobs-" ^ string_of_int !serial)
+      ~call ~global:Bus_registry.bridged_channels ~on_event:ignore ()
+  in
+  settle ();
+  test { client; time; transport; answer };
+  Client.close client;
+  Session.close session
+
+let check_listings gateway reason expected =
+  settle ();
+  Alcotest.(check int)
+    reason expected
+    (List.length
+       (List.filter
+          (fun (sent : Testing.request_log_entry) ->
+            sent.channel = "job:list-requested")
+          (Testing.request_log gateway.transport)))
+
+let check_state unit reason expected =
+  let state = V.get (U.Jobs.state unit) in
+  Alcotest.(check (triple int bool (option string)))
+    reason expected
+    ( List.length state.jobs,
+      state.is_listed,
+      Option.map
+        (fun (failure : Request_failure.t) -> failure.message)
+        state.failure )
+
+let made_while_down () =
+  let transport_timing = Client_timing.transport_defaults in
+  with_gateway ~transport_timing (Some no_jobs) (fun gateway ->
+      Testing.disconnect gateway.transport;
+      settle ();
+      let unit = U.Jobs.make gateway.client () in
+      check_listings gateway "nothing is asked while the stream is down" 0;
+      check_state unit "nothing is known" (0, false, None);
+      pass gateway.time transport_timing.reconnect_ms;
+      check_listings gateway "it lists once the stream opens" 1;
+      check_state unit "the jobs are listed" (0, true, None);
+      U.Jobs.dispose unit)
+
+let clients_own_poll () =
+  let client_timing =
+    { Client_timing.client_defaults with job_status_poll_ms = 17_000 }
+  in
+  with_gateway ~client_timing (Some nobody_there) (fun gateway ->
+      let unit = U.Jobs.make gateway.client () in
+      check_listings gateway "it lists as it is made" 1;
+      pass gateway.time 16_999;
+      check_listings gateway "it waits as long as its client says" 1;
+      pass gateway.time 1;
+      check_listings gateway "it lists again when the wait is over" 2;
+      U.Jobs.dispose unit)
+
+let opening_ends_wait () =
+  with_gateway (Some nobody_there) (fun gateway ->
+      let unit = U.Jobs.make gateway.client () in
+      pass gateway.time 1000;
+      check_listings gateway "it waits to list again" 1;
+      check_state unit "it says why" (0, false, Some "nobody is there");
+      gateway.answer := Some no_jobs;
+      Testing.disconnect gateway.transport;
+      check_listings gateway "it lists as the stream opens again" 2;
+      check_state unit "the failure is over" (0, true, None);
+      pass gateway.time 60_000;
+      check_listings gateway "the wait that was over lists nothing" 2;
+      U.Jobs.dispose unit)
+
+(* A stream that drops while its replacement is opening opens again as soon as
+   the replacement does, whether at once or some turns later. *)
+let drop_soon_over () =
+  for turns = 0 to 5 do
+    let subscribes = ref 0 in
+    let replaced, replace = Promise.create () in
+    let on_subscribe () =
+      incr subscribes;
+      if !subscribes = 2 then Promise.await replaced
+    in
+    with_gateway ~on_subscribe (Some no_jobs) (fun gateway ->
+        let unit = U.Jobs.make gateway.client () in
+        check_listings gateway "it lists as it is made" 1;
+        let _release =
+          Subscription.hold_scope
+            (Client.subscription gateway.client)
+            {
+              resource =
+                Result.get_ok (Identifiers.Resource_id.of_string "res-1");
+              channels = [ B.Channel B.Channels.mark_added ];
+            }
+        in
+        pass gateway.time Client_timing.reconnect_debounce_ms;
+        Alcotest.(check int) "a replacement is opening" 2 !subscribes;
+        Testing.disconnect gateway.transport;
+        for _ = 1 to turns do
+          Fiber.yield ()
+        done;
+        Promise.resolve replace ();
+        check_listings gateway
+          (Printf.sprintf "it lists again, the drop over in %d turns" turns)
+          2;
+        U.Jobs.dispose unit)
+  done
+
+(* What every state unit keeps to, held of a unit whose listing is under way:
+   a reader is given the state at once and hears its end once, disposing twice
+   is disposing once, nothing is said or asked after it, and neither the client
+   nor another unit of it ends with the unit. *)
+let disposed () =
+  with_gateway None (fun gateway ->
+      let unit = U.Jobs.make gateway.client ()
+      and other = U.Jobs.make gateway.client () in
+      let given = ref 0 and ends = ref 0 in
+      let read () =
+        V.observe (U.Jobs.state unit)
+          ~on_value:(fun _ -> incr given)
+          ~on_close:(fun () -> incr ends)
+      in
+      let check_read reason expected =
+        Alcotest.(check (pair int int)) reason expected (!given, !ends)
+      in
+      let _release = read () in
+      check_listings gateway "each unit lists" 2;
+      check_read "a reader is given the state at once" (1, 0);
+      U.Jobs.dispose unit;
+      check_read "its reader hears the end" (1, 1);
+      U.Jobs.dispose unit;
+      let _release = read () in
+      check_read "one that comes after it hears only the end" (1, 2);
+      Testing.deliver gateway.transport "job:announce"
+        (assoc
+           [
+             ("jobId", text "job-1");
+             ( "job",
+               assoc
+                 [
+                   ("status", text "pending");
+                   ( "metadata",
+                     assoc
+                       [
+                         ("id", text "job-1");
+                         ("type", text "mark");
+                         ("userId", text "did:web:example.org:users:alice");
+                         ("created", text "2026-10-01T00:00:00.000Z");
+                         ("revision", `Int 1);
+                         ("retryCount", `Int 0);
+                         ("maxRetries", `Int 1);
+                       ] );
+                   ("params", assoc [ ("resourceId", text "res-1") ]);
+                 ] );
+           ]);
+      settle ();
+      check_read "nothing is said after it" (1, 2);
+      check_state unit "it holds what it held" (0, false, None);
+      check_state other "another unit goes on" (1, false, None);
+      Testing.disconnect gateway.transport;
+      check_listings gateway "only the other lists again" 3;
+      U.Jobs.dispose other)
+
 let () =
   let fixture = Units.fixtures_json client_state_units.fixtures in
   Alcotest.run "OCaml state units"
@@ -645,4 +877,15 @@ let () =
           (fun (row : Units.cases_item) ->
             Alcotest.test_case row.case `Quick (fun () -> run_case ~fixture row))
           client_state_units.cases );
+      ( "jobs",
+        [
+          Alcotest.test_case "made while the stream is down" `Quick
+            made_while_down;
+          Alcotest.test_case "the wait is the client's own" `Quick
+            clients_own_poll;
+          Alcotest.test_case "a stream that opens again ends the wait" `Quick
+            opening_ends_wait;
+          Alcotest.test_case "a drop that is soon over" `Quick drop_soon_over;
+          Alcotest.test_case "disposed" `Quick disposed;
+        ] );
     ]

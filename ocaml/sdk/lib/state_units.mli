@@ -7,4 +7,5 @@ module Match = Match_state
 module Cache = Cache_state
 module Mark = Mark_state
 module Yield = Yield_state
+module Jobs = Jobs_state
 module Session = Session_state

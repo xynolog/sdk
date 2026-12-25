@@ -392,7 +392,7 @@ let controlled () =
           let read = Yojson.Safe.from_string in
           let running_job =
             read
-              {|{"response":{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:kb.example:users:one","created":"2026-01-01T00:00:00Z","retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}}|}
+              {|{"response":{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:kb.example:users:one","created":"2026-01-01T00:00:00Z","revision":2,"retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}}|}
           in
           let call ~sw:_ ~meth:_ ~path ~query:_ ~headers:_ ~body =
             if path = "/bus/subscribe" then (
@@ -1500,6 +1500,7 @@ let job_held ?(id = "job-1") ?(job_type = "mark") ?(retry_count = 0)
              ("type", text job_type);
              ("userId", text "did:web:kb.example:users:one");
              ("created", text "2026-01-01T00:00:00Z");
+             ("revision", `Int 2);
              ("retryCount", `Int retry_count);
              ("maxRetries", `Int 3);
            ] );
@@ -3447,9 +3448,13 @@ let job_cancel_failed () =
       Alcotest.(check string) "its words" "the store is read-only" message
   | Ok _ -> Alcotest.fail "the cancel did not fail"
 
-(* A page of the open jobs is given as the queue answered it, each job in the
-   state it is in. *)
+(* A page of the queue's jobs is given as the queue answered it, each job in the
+   state it is in, those that have ended among them, with the place where the
+   next page begins. *)
 let jobs_listed () =
+  let place id =
+    `Assoc [ ("created", text "2026-01-01T00:00:00Z"); ("id", text id) ]
+  in
   let page =
     `Assoc
       [
@@ -3458,27 +3463,35 @@ let jobs_listed () =
             [
               job_held ~id:"job-1" "running"
                 [ started_at; ("progress", `Assoc []) ];
-              job_held ~id:"job-2" ~job_type:"yield" "pending" [];
+              job_held ~id:"job-2" ~job_type:"yield" "complete"
+                [ started_at; completed_at; ("result", `Assoc []) ];
             ] );
         ("total", `Int 7);
-        ("offset", `Int 2);
         ("limit", `Int 2);
+        ("next", place "job-2");
       ]
   in
   match
     asking Bus_registry.Operations.job_list_requested
       ~reply:("job:list-result", `Assoc [ ("response", page) ])
       (fun client ->
-        Client.Job.list client { resource_id = None; offset = 2; limit = 2 })
+        Client.Job.list client
+          {
+            resource_id = None;
+            after = Some { created = "2026-01-01T00:00:00Z"; id = "job-0" };
+            limit = 2;
+          })
   with
   | Ok
-      ({ jobs = [ JobRunning first; JobPending second ]; total; offset; limit } :
+      ({ jobs = [ JobRunning first; JobComplete second ]; total; limit; next } :
         Records.Job_list_response.t) ->
       Alcotest.(check (list string))
         "its jobs" [ "job-1"; "job-2" ]
         [ first.metadata.id; second.metadata.id ];
-      Alcotest.(check (list int))
-        "where it is" [ 7; 2; 2 ] [ total; offset; limit ]
+      Alcotest.(check (list int)) "how many" [ 7; 2 ] [ total; limit ];
+      Alcotest.(check (option string))
+        "where the next begins" (Some "job-2")
+        (Option.map (fun (next : Records.Job_position.t) -> next.id) next)
   | Ok _ -> Alcotest.fail "the page holds other jobs"
   | Error failure -> Alcotest.fail failure.message
 
@@ -4844,7 +4857,7 @@ let () =
             `Quick held_job_instruments;
           Alcotest.test_case "a cancel the store fails keeps its words" `Quick
             job_cancel_failed;
-          Alcotest.test_case "a page of the open jobs" `Quick jobs_listed;
+          Alcotest.test_case "a page of the queue's jobs" `Quick jobs_listed;
           Alcotest.test_case "nobody says whether a commit was recorded" `Quick
             (commit_probed ~answers:None ~durability:"probe-unreachable");
           Alcotest.test_case "the wire case failure-codes" `Quick
