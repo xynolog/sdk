@@ -27,6 +27,7 @@ module Xynolog.Internal.Transport
     delivered,
     receive,
     receiveRefusal,
+    receiveRefusalSTM,
     carriedChannel,
     carriedScope,
     carriedCorrelationId,
@@ -34,6 +35,7 @@ module Xynolog.Internal.Transport
     setState,
     subscriptions,
     reportError,
+    reportErrorSTM,
     withPendingReply,
     ownAction,
     raiseTransportError,
@@ -379,15 +381,19 @@ receiveContextSTM context receipt (TransportInput runtime) raw = do
     forM_ targets $ \(EventBus _ held) -> writeTVar held Nothing
 
 receiveRefusal :: TransportInput -> FrameRefusal -> IO ()
-receiveRefusal (TransportInput runtime) refusal = do
+receiveRefusal source refusal = do
   context <- getContext
-  atomically $ do
-    over <- readTVar (closing runtime)
-    unless over $ do
-      targets <- nub . Map.elems <$> readTVar (bridges runtime)
-      forM_ targets $ \(EventBus _ held) -> writeTVar held (Just context)
-      Delivery.deliver (received runtime : [hub | EventBus hub _ <- targets]) (replies runtime) (FrameRejected refusal)
-      forM_ targets $ \(EventBus _ held) -> writeTVar held Nothing
+  atomically (receiveRefusalSTM (Just context) source refusal)
+
+-- | Deliver the refusal of a frame received in @context@.
+receiveRefusalSTM :: Maybe Context.Context -> TransportInput -> FrameRefusal -> STM ()
+receiveRefusalSTM context (TransportInput runtime) refusal = do
+  over <- readTVar (closing runtime)
+  unless over $ do
+    targets <- nub . Map.elems <$> readTVar (bridges runtime)
+    forM_ targets $ \(EventBus _ held) -> writeTVar held context
+    Delivery.deliver (received runtime : [hub | EventBus hub _ <- targets]) (replies runtime) (FrameRejected refusal)
+    forM_ targets $ \(EventBus _ held) -> writeTVar held Nothing
 
 setState :: TransportInput -> ConnectionState -> IO ()
 setState (TransportInput runtime) next = do
@@ -404,7 +410,10 @@ reportFailure :: Transport -> TransportError -> IO ()
 reportFailure (Transport runtime) = reportError (TransportInput runtime)
 
 reportError :: TransportInput -> TransportError -> IO ()
-reportError (TransportInput runtime) problem = atomically $ do
+reportError source = atomically . reportErrorSTM source
+
+reportErrorSTM :: TransportInput -> TransportError -> STM ()
+reportErrorSTM (TransportInput runtime) problem = do
   over <- readTVar (closing runtime)
   unless over (Broadcast.publish (failures runtime) problem)
 
