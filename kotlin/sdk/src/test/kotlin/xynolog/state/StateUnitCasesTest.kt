@@ -55,8 +55,11 @@ import xynolog.timingRow
 import xynolog.transport.Frame
 import xynolog.transport.Watched
 import xynolog.types.AnnotationSelector
+import xynolog.types.ConnectionState
 import xynolog.types.GatherAnnotationOptions
 import xynolog.types.GenerationJobParams
+import xynolog.types.Job
+import xynolog.types.JobsState
 import xynolog.types.KbIdentityConflict
 import xynolog.types.MarkJobParams
 import xynolog.types.Motivation
@@ -94,60 +97,56 @@ private fun durationMs(value: ClientStateUnitsPass): Long = when (value) {
     }
 }
 
-/** Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members. */
+/** The one member of an error as a state's reading writes it: a name no value the wire writes has. */
+private const val ERROR = "\$error"
+
+/** Whether `actual` has each member `stated` states. */
+private fun holds(stated: JsonObject, actual: JsonObject): Boolean = stated.all { (key, value) -> actual[key]?.let { matches(value, it) } == true }
+
+/** Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members, and of an error, wherever it sits, what is stated of it. */
 private fun matches(expected: JsonElement, actual: JsonElement): Boolean = when {
-    expected is JsonObject && expected.keys == setOf("\$has") ->
-        actual is JsonObject && expected.getValue("\$has").jsonObject.all { (key, value) -> actual[key]?.let { matches(value, it) } == true }
-    expected is JsonObject -> actual is JsonObject && expected.keys == actual.keys && expected.all { (key, value) -> matches(value, actual.getValue(key)) }
+    expected is JsonObject && actual is JsonObject -> when {
+        ERROR in actual -> holds(expected, actual.getValue(ERROR).jsonObject)
+        expected.keys == setOf("\$has") -> holds(expected.getValue("\$has").jsonObject, actual)
+        else -> expected.keys == actual.keys && holds(expected, actual)
+    }
     expected is JsonArray -> actual is JsonArray && expected.size == actual.size && expected.indices.all { matches(expected[it], actual[it]) }
     else -> expected == actual
 }
 
-/** What a state holds, as a case states it: a value as the wire writes it, or an error, compared on what the case states of it. */
-internal sealed interface Held {
-    data class Wire(val value: JsonElement) : Held
-
-    data class Failure(val code: String, val message: String) : Held
-}
-
-private fun holds(expected: JsonElement, held: Held): Boolean = when (held) {
-    is Held.Wire -> matches(resolved(expected), held.value)
-    is Held.Failure -> expected is JsonObject && expected.all { (key, value) ->
-        when (key) {
-            "code" -> value.text() == held.code
-            "message" -> value.text() == held.message
-            else -> false
-        }
-    }
-}
-
-private fun written(held: Held): JsonElement = when (held) {
-    is Held.Wire -> held.value
-    is Held.Failure -> JsonObject(mapOf("code" to JsonPrimitive(held.code), "message" to JsonPrimitive(held.message)))
-}
-
-/** One state of a unit: what it holds now, as a case states it, and its readers. */
-internal class State<T>(private val watched: Watched<T>, private val written: (T) -> Held) {
-    fun now(): Held = written(watched.value)
+/** One state of a unit: what it holds now, as the wire writes it, and its readers. */
+internal class State<T>(private val watched: Watched<T>, private val written: (T) -> JsonElement) {
+    fun now(): JsonElement = written(watched.value)
 
     fun reader(): Flow<T> = watched
 }
 
+/** An error, which the wire does not write: its code and its message. */
+private fun writtenError(code: String, message: String): JsonElement =
+    JsonObject(mapOf(ERROR to JsonObject(mapOf("code" to JsonPrimitive(code), "message" to JsonPrimitive(message)))))
+
+private fun writtenFailure(failure: XynologError): JsonElement = writtenError(checkNotNull(codeOf(failure)) { "a state unit failed with no code: $failure" }, failure.message)
+
 /** A state holding a value the wire writes, or none. */
 internal inline fun <reified T> wire(watched: Watched<T?>): State<T?> =
-    State(watched) { held -> Held.Wire(if (held == null) JsonNull else wireJson.encodeToJsonElement(serializer<T>(), held)) }
+    State(watched) { held -> if (held == null) JsonNull else wireJson.encodeToJsonElement(serializer<T>(), held) }
 
 /** A state holding a failure, or none. */
-internal fun failure(watched: Watched<XynologError?>): State<XynologError?> =
-    State(watched) { held -> if (held == null) Held.Wire(JsonNull) else Held.Failure(checkNotNull(codeOf(held)) { "a state unit failed with no code: $held" }, held.message) }
+internal fun failure(watched: Watched<XynologError?>): State<XynologError?> = State(watched) { held -> held?.let(::writtenFailure) ?: JsonNull }
 
 /** What a delegating unit holds of why its job ended, as the case writes it: none, or its code and its message. */
 internal fun delegationFailure(watched: Watched<DelegationFailure?>): State<DelegationFailure?> =
-    State(watched) { held -> if (held == null) Held.Wire(JsonNull) else Held.Failure(held.code, held.message) }
+    State(watched) { held -> held?.let { writtenError(it.code, it.message) } ?: JsonNull }
+
+/** The jobs a unit follows. The state may hold an error, so the wire has no form of it: a failure it has none of is left out. */
+private fun following(watched: Watched<JobsState>): State<JobsState> = State(watched) { held ->
+    val listed = mapOf("jobs" to wireJson.encodeToJsonElement(serializer<List<Job>>(), held.jobs), "isListed" to JsonPrimitive(held.isListed))
+    JsonObject(listed + listOfNotNull(held.failure?.let { "failure" to writtenFailure(it as XynologError) }))
+}
 
 /** One unit a case made: its states by member, its methods by member, and its end. */
 internal class Made(private val unit: StateUnit, private val states: Map<String, State<*>>, private val methods: Map<String, (JsonObject) -> Unit>) {
-    fun read(member: String): Held = (states[member] ?: error("the unit has no state $member")).now()
+    fun read(member: String): JsonElement = (states[member] ?: error("the unit has no state $member")).now()
 
     fun reader(member: String): Flow<*> = (states[member] ?: error("the unit has no state $member")).reader()
 
@@ -215,16 +214,16 @@ private fun Over.search(made: ClientStateUnitsMadeValue): Made {
     return Made(
         unit,
         mapOf(
-            "query" to State(unit.query) { Held.Wire(JsonPrimitive(it)) },
+            "query" to State(unit.query) { JsonPrimitive(it) },
             "state" to State(unit.state) {
-                Held.Wire(JsonObject(mapOf("results" to JsonArray(it.results.map(::JsonPrimitive)), "isSearching" to JsonPrimitive(it.isSearching))))
+                JsonObject(mapOf("results" to JsonArray(it.results.map(::JsonPrimitive)), "isSearching" to JsonPrimitive(it.isSearching)))
             },
         ),
         mapOf("setQuery" to { args -> unit.setQuery(args.getValue("value").text()) }),
     )
 }
 
-private fun flag(watched: Watched<Boolean>): State<Boolean> = State(watched) { Held.Wire(JsonPrimitive(it)) }
+private fun flag(watched: Watched<Boolean>): State<Boolean> = State(watched) { JsonPrimitive(it) }
 
 private fun Over.gather(made: ClientStateUnitsMadeValue): Made {
     val unit = GatherStateUnit(client, made.resource())
@@ -281,11 +280,9 @@ private fun Over.mark(made: ClientStateUnitsMadeValue): Made {
         unit,
         mapOf(
             "pendingAnnotation" to State(unit.pendingAnnotation) { held ->
-                Held.Wire(
-                    held?.let {
-                        JsonObject(mapOf("selector" to wireJson.encodeToJsonElement(serializer<AnnotationSelector>(), it.selector), "motivation" to wireJson.encodeToJsonElement(serializer<Motivation>(), it.motivation)))
-                    } ?: JsonNull,
-                )
+                held?.let {
+                    JsonObject(mapOf("selector" to wireJson.encodeToJsonElement(serializer<AnnotationSelector>(), it.selector), "motivation" to wireJson.encodeToJsonElement(serializer<Motivation>(), it.motivation)))
+                } ?: JsonNull
             },
             "delegatingMotivation" to wire(unit.delegatingMotivation),
             "progress" to wire(unit.progress),
@@ -301,15 +298,20 @@ private fun Over.mark(made: ClientStateUnitsMadeValue): Made {
     )
 }
 
+private fun Over.jobs(made: ClientStateUnitsMadeValue): Made {
+    val unit = JobsStateUnit(client, made.resourceId?.let { ResourceId(it) })
+    return Made(unit, mapOf("state" to following(unit.state)), emptyMap())
+}
+
 private fun signals(): Made {
     val signals = SessionSignals()
     return Made(
         signals,
         mapOf(
-            "sessionEnded" to State(signals.sessionEnded) { held -> Held.Wire(held?.let { JsonObject(mapOf("reason" to JsonPrimitive(it.reason.value))) } ?: JsonNull) },
-            "permissionDenied" to State(signals.permissionDenied) { held -> Held.Wire(held?.let { JsonObject(mapOf("detail" to JsonPrimitive(it.detail))) } ?: JsonNull) },
+            "sessionEnded" to State(signals.sessionEnded) { held -> held?.let { JsonObject(mapOf("reason" to JsonPrimitive(it.reason.value))) } ?: JsonNull },
+            "permissionDenied" to State(signals.permissionDenied) { held -> held?.let { JsonObject(mapOf("detail" to JsonPrimitive(it.detail))) } ?: JsonNull },
             "kbIdentityConflict" to State(signals.kbIdentityConflict) { held ->
-                Held.Wire(held?.let { JsonObject(mapOf("expectedDid" to JsonPrimitive(it.expectedDid.value), "observedDid" to JsonPrimitive(it.observedDid.value))) } ?: JsonNull)
+                held?.let { JsonObject(mapOf("expectedDid" to JsonPrimitive(it.expectedDid.value), "observedDid" to JsonPrimitive(it.observedDid.value))) } ?: JsonNull
             },
         ),
         mapOf(
@@ -335,6 +337,7 @@ private val MAKERS: Map<String, Over.(ClientStateUnitsMadeValue) -> Made> = mapO
     "gather" to { made -> gather(made) },
     "yield" to { made -> yielding(made) },
     "mark" to { made -> mark(made) },
+    "jobs" to { made -> jobs(made) },
     "sessionSignals" to { _ -> signals() },
 )
 
@@ -421,6 +424,10 @@ private class Steps(
                 test.runCurrent()
             }
             is ClientStateUnitsStepsItem.Dispose -> unit(step.value.dispose).dispose()
+            is ClientStateUnitsStepsItem.Reopen -> {
+                transport.setState(ConnectionState.Reconnecting)
+                transport.setState(ConnectionState.Open)
+            }
             is ClientStateUnitsStepsItem.AnswerSearch -> searches.answer(step.value.answerSearch.toInt(), step.value.results)
             is ClientStateUnitsStepsItem.Searched -> {
                 val queries = searches.asked.map { it.first }
@@ -429,7 +436,7 @@ private class Steps(
             is ClientStateUnitsStepsItem.Expect -> for ((name, members) in step.value.expect) {
                 for ((member, expected) in members) {
                     val held = unit(name).read(member)
-                    assertTrue(holds(expected, held), "$name.$member holds ${written(held)}, not $expected")
+                    assertTrue(matches(resolved(expected), held), "$name.$member holds $held, not $expected")
                 }
             }
             is ClientStateUnitsStepsItem.SentCount -> {

@@ -131,6 +131,15 @@ private object Marks : AxiomSubject<MarkStateUnit>() {
     override fun invocations(unit: MarkStateUnit): List<() -> Unit> = listOf({ unit.requestDelegate(HighlightingJobParams()) }, unit::cancelPending, unit::dismissProgress)
 }
 
+private object EveryJob : AxiomSubject<JobsStateUnit>() {
+    override fun setup(bench: Bench): Fresh<JobsStateUnit> {
+        val client = bench.client()
+        return Fresh(JobsStateUnit(client)).given(client)
+    }
+
+    override fun surfaces(unit: JobsStateUnit): List<Flow<*>> = listOf(unit.state)
+}
+
 private object Caches : AxiomSubject<Cache<String, Int>>() {
     override fun setup(bench: Bench): Fresh<Cache<String, Int>> {
         var asked = 0
@@ -160,7 +169,7 @@ private object Sessions : AxiomSubject<XynologSession>() {
 }
 
 /** A subject for each state unit the SDK has. */
-private val SUBJECTS: List<AxiomSubject<*>> = listOf(Signals, Matches, Beckons, Dwells, Pipelines, Gathers, Yields, Marks, Caches, Sessions)
+private val SUBJECTS: List<AxiomSubject<*>> = listOf(Signals, Matches, Beckons, Dwells, Pipelines, Gathers, Yields, Marks, EveryJob, Caches, Sessions)
 
 /** Where the compiler put the SDK's classes. */
 private val CLASSES: Path = Path.of("build/classes/kotlin/main")

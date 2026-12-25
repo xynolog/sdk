@@ -615,7 +615,7 @@ private suspend fun saveDebounce(given: ClientClockCasesGiven?, bench: Bench): S
 }
 
 private val JOB_RUNNING: JsonElement =
-    Json.parseToJsonElement("""{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""")
+    Json.parseToJsonElement("""{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""")
 
 private val PROGRESSED: JsonObject =
     Json.parseToJsonElement("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":10,"progress":{"percentage":10}}""").jsonObject

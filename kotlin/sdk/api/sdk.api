@@ -1055,6 +1055,7 @@ public final class xynolog/namespaces/GatherNamespaceImpl : xynolog/namespaces/G
 }
 
 public abstract interface class xynolog/namespaces/JobNamespace {
+	public abstract fun announce ()Lxynolog/bus/Typed;
 	public abstract fun cancel-qzu4rNk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun cancelFuture-v5rtfDE (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun claim (Lxynolog/types/ClaimOptions;)Lxynolog/jobs/Claims;
@@ -1079,6 +1080,7 @@ public final class xynolog/namespaces/JobNamespace$DefaultImpls {
 }
 
 public final class xynolog/namespaces/JobNamespaceImpl : xynolog/namespaces/JobNamespace {
+	public fun announce ()Lxynolog/bus/Typed;
 	public fun cancel-qzu4rNk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun cancelFuture (Lxynolog/identifiers/JobId;)Ljava/util/concurrent/CompletableFuture;
 	public fun cancelFuture-v5rtfDE (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -1545,6 +1547,15 @@ public final class xynolog/state/HoverDwell : xynolog/StateUnit {
 	public final fun enter (Lxynolog/identifiers/AnnotationId;)V
 	public final fun enter-FNmhOTc (Ljava/lang/String;)V
 	public final fun leave ()V
+}
+
+public final class xynolog/state/JobsStateUnit : xynolog/StateUnit {
+	public fun <init> (Lxynolog/XynologClient;)V
+	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/BoxingConstructorMarker;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lxynolog/XynologClient;Ljava/lang/String;Lkotlin/jvm/internal/BoxingConstructorMarker;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lxynolog/XynologClient;Lxynolog/identifiers/ResourceId;)V
+	public fun close ()V
+	public final fun getState ()Lxynolog/transport/Watched;
 }
 
 public final class xynolog/state/MarkStateUnit : xynolog/StateUnit {

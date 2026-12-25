@@ -14,6 +14,7 @@ import xynolog.identifiers.JobId
 import xynolog.jobs.Claims
 import xynolog.types.ClaimOptions
 import xynolog.types.Job
+import xynolog.types.JobAnnouncement
 import xynolog.types.JobCancelRequest
 import xynolog.types.JobCancelled
 import xynolog.types.JobComplete
@@ -32,7 +33,7 @@ import xynolog.types.JobStatusRequest
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
-/** Jobs: their lifecycle, their status, the list of the open ones, their cancellation, and a worker's claiming of them. */
+/** Jobs: their lifecycle, their status, the list of those the queue has, their cancellation, and a worker's claiming of them. */
 public class JobNamespaceImpl internal constructor(private val links: Links) : JobNamespace {
     /** The jobs queued from now on, as this client hears of them. */
     override fun queued(): Typed<JobQueuedEvent> = links.own.frames(Channels.JOB_QUEUED, null)
@@ -48,6 +49,9 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
 
     /** Each job the dispatcher concludes itself from now on: a cancellation, or the conclusion of a job whose worker went silent, as its type says. */
     override fun conclude(): Typed<JobConclusion> = links.own.frames(Channels.JOB_CONCLUDE, null)
+
+    /** Each change of a job from now on: the job as the queue has it after the change, or the id alone of one the queue has let go of. */
+    override fun announce(): Typed<JobAnnouncement> = links.own.frames(Channels.JOB_ANNOUNCE, null)
 
     /**
      * A worker's claims of the jobs `options.accepts` takes: each job it comes
@@ -106,7 +110,11 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
     ): CompletableFuture<Job> =
         links.future { pollUntilComplete(jobId, options, onStatus?.let { told -> { told.accept(it) } }) }
 
-    /** One page of the knowledge base's open jobs, those pending or running, or of one resource's, oldest first. */
+    /**
+     * One page of the jobs the knowledge base's queue has, or of one
+     * resource's, oldest first, the ended among them. A page begins `after` a
+     * place, the `next` of the page before it. One with no `next` is the last.
+     */
     override suspend fun list(page: JobListRequest): JobListResponse = links.request(Operations.JOB_LIST_REQUESTED, page).response
 
     /** `list`, for Java. */

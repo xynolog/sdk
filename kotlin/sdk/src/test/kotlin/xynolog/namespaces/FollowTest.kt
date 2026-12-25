@@ -218,7 +218,7 @@ private fun status(of: String, vararg more: Pair<String, JsonElement>, verb: Str
     return JsonObject(
         mapOf(
             "status" to JsonPrimitive(of),
-            "metadata" to json("""{"id":"job-1","type":"$verb","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","retryCount":0,"maxRetries":1}"""),
+            "metadata" to json("""{"id":"job-1","type":"$verb","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":1,"retryCount":0,"maxRetries":1}"""),
             "params" to json("""{"resourceId":"res-1"}"""),
         ) + state + more,
     )

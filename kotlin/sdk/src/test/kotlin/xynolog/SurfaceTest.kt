@@ -210,6 +210,7 @@ private val calls: Map<String, Call> = mapOf(
     "job.complete" to { c, _ -> c.job.complete() },
     "job.fail" to { c, _ -> c.job.fail() },
     "job.conclude" to { c, _ -> c.job.conclude() },
+    "job.announce" to { c, _ -> c.job.announce() },
     "job.status" to { c, a -> c.job.status(a.job()) },
     "job.pollUntilComplete" to { c, a -> c.job.pollUntilComplete(a.job(), a.stated("options", JobPollOptions.serializer())) },
     "job.list" to { c, a -> c.job.list(a.read("page", JobListRequest.serializer())) },

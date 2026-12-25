@@ -36,6 +36,7 @@ private val JOBS = Respond { operation, payload ->
                         "type" to JsonPrimitive("mark"),
                         "userId" to JsonPrimitive("did:web:example.org:users:alice"),
                         "created" to JsonPrimitive("2026-10-01T00:00:00.000Z"),
+                        "revision" to JsonPrimitive(2),
                         "retryCount" to JsonPrimitive(0),
                         "maxRetries" to JsonPrimitive(1),
                     ),
