@@ -253,6 +253,12 @@ the coming release's, and gathers its changes as they land.
   title shared a file, and a title with no letter a to z and no digit failed.
   `deriveStorageUri`, which made it, is gone. `storageFileName` still makes a
   file name from a title, for a program that proposes a place.
+- **Breaking:** the compose page saves a clone at its save location, which it
+  dropped. It proposes a free name beside the source, such as
+  `my-document-2.md`, with the extension of the format the clone is stored in,
+  and `ComposePageStateUnit`'s `save` fails for a place where there is a file or
+  a folder already. `CloneData` has `sourceFolderNames`, the names in the
+  source's folder, which a program that makes a `CloneData` gives.
 
 ### Fixed
 

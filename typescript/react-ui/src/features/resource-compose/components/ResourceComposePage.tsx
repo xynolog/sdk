@@ -15,13 +15,12 @@ import {
   mediaTypeForExtension,
   isSupportedMediaType,
   LOCALES,
-  folderOf,
   proposeStoragePath,
-  getStorageUri,
 } from '@xynolog/core';
 import type { SupportedMediaType } from '@xynolog/core';
 import type { UploadProgress } from '@xynolog/sdk';
 import { type CloneData } from '../state/compose-page-state-unit';
+import { proposeClonePath } from '../state/clone-place';
 import {
   COMMON_PANELS,
   type ToolbarPanelType,
@@ -208,20 +207,17 @@ export function ResourceComposePage({
 
   // The Save location starts filled and follows the title until the user
   // takes it over; `pathTouched` is derived, so clearing restores the proposal.
-  // A clone proposes beside its source; a new resource proposes at the root.
+  // A clone proposes a free place beside its source; a new resource proposes at
+  // the root.
   const composeFormat: SupportedMediaType = isSupportedMediaType(selectedFormat)
     ? selectedFormat
     : 'text/markdown';
   const pathTouched = storagePath !== '';
   const proposedPath = pathTouched
     ? storagePath
-    : proposeStoragePath(
-        mode === 'clone' && cloneData
-          ? folderOf(getStorageUri(cloneData.sourceResource))
-          : '',
-        newResourceName,
-        composeFormat,
-      );
+    : mode === 'clone' && cloneData
+      ? proposeClonePath(cloneData, newResourceName)
+      : proposeStoragePath('', newResourceName, composeFormat);
   const proposedFilename = proposedPath.split('/').filter(Boolean).at(-1) ?? '';
   const effectivePath =
     onChooseStorageDirectory && storageDirectory !== null
