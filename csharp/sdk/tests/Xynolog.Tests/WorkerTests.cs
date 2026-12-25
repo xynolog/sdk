@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Errors;
@@ -169,70 +170,434 @@ public sealed partial class TransportTests
         await worker.StopAsync().WaitAsync(deadline.Token);
     }
 
+    // WORKER-CONTRACT A4: a commit is answered on these, and the worker asks nothing else about it.
+    [Fact]
+    public void AWorkerThatCommitsNamesTheRepliesOfACommitInItsStream()
+    {
+        Assert.Equal(["mark:commit-ok", "mark:commit-failed"], WorkerRules.JobCommitChannels);
+        Assert.Equal(BusRegistry.ReplyChannelsFor(BusOperations.MarkCommit.Request.Name), WorkerRules.JobCommitChannels);
+    }
+
+    [Fact]
+    public async Task ABatchOfNoAnnotationsIsNoCommit()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        await holding.Job.CommitAsync(DelegatedResource, [], cancellation: holding.Deadline);
+        await holding.FailAsync();
+    }
+
+    [Fact]
+    public async Task ACommitNobodyAnswersIsSentAgainAtOnceAsARequestOfItsOwn()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(ResourceId.Parse("res-new"), [ReaderCaseAnnotation()], [new Instrument { Name = "a" }], holding.Deadline);
+        var first = await holding.CommitAsync();
+        await holding.PassAsync(Holding.Each);
+        var second = await holding.CommitAsync();
+
+        Assert.True(JsonElement.DeepEquals(first.GetProperty("payload"), second.GetProperty("payload")));
+        Assert.NotEqual(Text(first, "correlationId"), Text(second, "correlationId"));
+        Assert.False(committing.IsCompleted, "established before the record acknowledged it");
+        holding.Acknowledge(second);
+        await committing;
+        await holding.FailAsync();
+    }
+
+    [Fact]
+    public async Task ACommitNobodyEverAnswersFailsAsItsSecondSendingDid()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        for (var sending = 0; sending < 2; sending++)
+        {
+            await holding.CommitAsync();
+            await holding.PassAsync(Holding.Each);
+        }
+        Assert.Equal(BusRequestErrorCode.Timeout, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
+        await holding.FailAsync();
+    }
+
+    // An answer that cannot be read is no yes, and no refusal either.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACommitAnsweredWithWhatCannotBeReadIsSentAgainOnce(bool twice)
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        holding.AnswerUnreadably(await holding.CommitAsync());
+        await holding.PassAsync(Holding.Again);
+        var second = await holding.CommitAsync();
+        if (twice)
+        {
+            holding.AnswerUnreadably(second);
+            Assert.Equal(TransportErrorCode.Error, (await Assert.ThrowsAsync<TransportError>(() => committing)).Code);
+        }
+        else
+        {
+            holding.Acknowledge(second);
+            await committing;
+        }
+        await holding.FailAsync();
+    }
+
     /// <summary>The codes a failure may state: each the wire lists, one from a later peer, and none.</summary>
     public static TheoryData<string?> StatedCodes =>
         [.. Enum.GetValues<CommandErrorCode>().Select(WireEnumConverter<CommandErrorCode>.Wire), "not-a-code-yet", null];
 
-    // A failure answers the question without establishing the commit, and the job's failure says whether a service gave it.
     [Theory]
     [MemberData(nameof(StatedCodes))]
-    public async Task ACommitWhoseLastAnnotationIsAnsweredWithAFailureSaysWhetherAServiceAnswered(string? code)
+    public async Task ACommitAnsweredWithAFailureIsSentAgainExactlyWhenTheFollowRuleNamesItsCode(string? stated)
     {
-        var failure = new JsonObject { ["message"] = "refused" };
-        if (code is not null) failure["code"] = code;
-        var observed = code == WireEnumConverter<CommandErrorCode>.Wire(CommandErrorCode.PeerUnavailable)
-            ? DurabilityEvidence.ProbeUnreachable
-            : DurabilityEvidence.ProbeRefused;
-        Assert.Equal(observed, await DurabilityOfACommitAsync(failure));
+        CommandErrorCode? listed = null;
+        foreach (var code in Enum.GetValues<CommandErrorCode>())
+            if (WireEnumConverter<CommandErrorCode>.Wire(code) == stated) listed = code;
+        var expected = FailureCodes.Of(listed);
+
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        holding.Refuse(await holding.CommitAsync(), stated);
+        if (ProtocolFacts.RetryFollow(RequestFailureCode.OfBusRequest(expected)))
+        {
+            await holding.PassAsync(Holding.Again);
+            holding.Acknowledge(await holding.CommitAsync());
+            await committing;
+        }
+        else
+        {
+            var refused = await Assert.ThrowsAsync<BusRequestError>(() => committing);
+            Assert.Equal(expected, refused.Code);
+            Assert.Equal("refused", refused.Message);
+        }
+        await holding.FailAsync();
+    }
+
+    // One status for each code a refused emit fails with.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.UnprocessableEntity)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task ACommitTheGatewayDoesNotTakeIsSentAgainExactlyWhenTheFollowRuleNamesItsCode(HttpStatusCode status)
+    {
+        var expected = TransportErrorCode.Of((int)status);
+        var emits = 0;
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler
+        {
+            // The claim is the first emit, and the commit the second.
+            EmitStatus = _ => Interlocked.Increment(ref emits) == 2 ? status : HttpStatusCode.Accepted,
+        });
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        await holding.CommitAsync();
+        if (ProtocolFacts.RetryFollow(RequestFailureCode.OfTransport(expected)))
+        {
+            await holding.PassAsync(Holding.Again);
+            holding.Acknowledge(await holding.CommitAsync());
+            await committing;
+        }
+        else
+        {
+            Assert.Equal(expected, (await Assert.ThrowsAsync<TransportError>(() => committing)).Code);
+        }
+        await holding.FailAsync();
+    }
+
+    // A commit has 2468 ms. Sent again after 900, it is sent at 0, 900 and 1800, and is over at 1800; after 2468, its
+    // second sending would begin at the end of its time.
+    [Theory]
+    [InlineData(900, 3)]
+    [InlineData(2468, 1)]
+    public async Task ACommitIsOverAtOnceWhenItsNextSendingWouldBeginAfterItsTime(int againMs, int sendings)
+    {
+        var again = TimeSpan.FromMilliseconds(againMs);
+        using var holding = await Holding.BeginAsync(again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        for (var sending = 1; sending <= sendings; sending++)
+        {
+            holding.Refuse(await holding.CommitAsync(), "peer-unavailable");
+            if (sending < sendings) await holding.PassAsync(again);
+        }
+        Assert.Equal(BusRequestErrorCode.PeerUnavailable, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
+        await holding.FailAsync();
+    }
+
+    // A wait can end late, as on a machine that slept.
+    [Fact]
+    public async Task ACommitWhoseWaitEndsAfterItsTimeIsNotSentAgain()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        await holding.WaitingAsync(betweenSendings: true);
+        holding.Clock.Advance(2 * Holding.Each);
+        Assert.Equal(BusRequestErrorCode.PeerUnavailable, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
+        await holding.FailAsync();
+    }
+
+    // Its third sending, at 1800 of its 2468 ms, is given the 668 that are left, and is the last though it is the first
+    // that nobody answers.
+    [Fact]
+    public async Task ASendingIsGivenNoMoreThanWhatIsLeftOfItsCommitsTime()
+    {
+        var again = TimeSpan.FromMilliseconds(900);
+        using var holding = await Holding.BeginAsync(again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        for (var sending = 1; sending <= 2; sending++)
+        {
+            holding.Refuse(await holding.CommitAsync(), "peer-unavailable");
+            await holding.PassAsync(again);
+        }
+        await holding.CommitAsync();
+        await holding.PassAsync(TimeSpan.FromMilliseconds(668));
+        Assert.Equal(BusRequestErrorCode.Timeout, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
+        await holding.FailAsync();
+    }
+
+    // The clock stands still, so whatever waited for the commit's next moment would wait for good.
+    [Theory]
+    [InlineData("job:complete", false)]
+    [InlineData("job:complete", true)]
+    [InlineData("job:fail", false)]
+    [InlineData("job:fail", true)]
+    [InlineData("job:cancel", false)]
+    [InlineData("job:cancel", true)]
+    public async Task ASettleDoesNotWaitForACommitWhichFailsAsClosed(string outcome, bool betweenSendings)
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        await holding.WaitingAsync(betweenSendings);
+
+        await (outcome switch
+        {
+            "job:complete" => holding.Job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 1, Persisted = 0 }), cancellation: holding.Deadline),
+            "job:fail" => holding.Job.FailAsync("the batch was not saved", cancellation: holding.Deadline),
+            "job:cancel" => holding.Job.CancelAsync(cancellation: holding.Deadline),
+            _ => throw new InvalidOperationException("No settle says " + outcome),
+        }).WaitAsync(holding.Deadline);
+
+        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => committing.WaitAsync(holding.Deadline))).Code);
+        await holding.SettledAsync(outcome);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWorkerThatStopsDoesNotWaitForACommitWhichFailsAsClosed(bool betweenSendings)
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        await holding.WaitingAsync(betweenSendings);
+
+        await holding.Worker.StopAsync().WaitAsync(holding.Deadline);
+
+        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => committing.WaitAsync(holding.Deadline))).Code);
+        holding.Clock.Advance(3 * Holding.Each);
+        var failed = await ReadJobRequestAsync(holding.Server, BusChannels.JobFail.Name, holding.Deadline);
+        Assert.Equal("The worker stopped while it held the job", Text(failed.GetProperty("payload"), "error"));
+        Assert.False(holding.Server.Emits.Reader.TryPeek(out _), "the batch is not sent again");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACommitItsCallerAbandonsEndsAsCancelledAndIsNotSentAgain(bool betweenSendings)
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        using var caller = new CancellationTokenSource();
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: caller.Token);
+        await holding.WaitingAsync(betweenSendings);
+
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => committing.WaitAsync(holding.Deadline));
+        Assert.False(holding.Job.Settled);
+        await holding.FailAsync();
+    }
+
+    // WORKER-CONTRACT X1: the work is told, and the commit goes on.
+    [Fact]
+    public async Task ACancellationAskedOfTheJobEndsNoCommit()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        await holding.WaitingAsync(betweenSendings: true);
+        PushJobFrame(holding.Server, BusChannels.JobCancelRequested, new JobCancelRequest { JobId = DelegatedJob });
+        while (!holding.Job.Cancelled.IsCancellationRequested) await Task.Delay(1, holding.Deadline);
+
+        holding.Clock.Advance(Holding.Again);
+        holding.Acknowledge(await holding.CommitAsync());
+        await committing;
+        await holding.FailAsync();
     }
 
     [Fact]
-    public async Task ACommitWhoseLastAnnotationIsAskedAfterWithNoReplySaysThatNobodyAnswered() =>
-        Assert.Equal(DurabilityEvidence.ProbeUnreachable, await DurabilityOfACommitAsync(failure: null));
-
-    // What a job's failure says of its one commit, which nobody acknowledged and is asked after by its last annotation:
-    // a question answered with the failure given, or not at all.
-    private static async Task<DurabilityEvidence?> DurabilityOfACommitAsync(JsonObject? failure)
+    public async Task ACommitSendsTheBatchItWasCalledWithWhateverItsCallerDoesWithItsLists()
     {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        var clock = new TestClock();
-        using var transport = new HttpTransport("http://unit.test", "token",
-            WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels), new TransportTiming(), httpClient: http, timeProvider: clock);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        // Only the commit's wait and its question's are this long, so the clock tells them from the rest.
-        var unacknowledged = TimeSpan.FromMilliseconds(1234);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters(), MarkCommitTimeoutMs = (long)unacknowledged.TotalMilliseconds });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-        var job = Assert.IsType<HeldMarkJob>(await next);
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        var annotations = new List<Annotation> { ReaderCaseAnnotation() };
+        var instrument = new List<Instrument> { new() { Name = "a" } };
+        var committing = holding.Job.CommitAsync(DelegatedResource, annotations, instrument, holding.Deadline);
+        var first = await holding.CommitAsync();
+        annotations.Clear();
+        instrument.Clear();
+        await holding.PassAsync(Holding.Each);
+        var second = await holding.CommitAsync();
 
-        var annotation = ReaderCaseAnnotation();
-        var committing = job.CommitAsync(job.ResourceId, [annotation], cancellation: deadline.Token);
-        await ReadJobRequestAsync(server, BusOperations.MarkCommit.Request.Name, deadline.Token);
-        await clock.WaitForAsync(unacknowledged);
-        clock.Advance(unacknowledged);
-        var (asked, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.BrowseAnnotationRequested.Request.Name, Text(asked, "channel"));
-        Assert.Equal(annotation.Id, Required<BrowseAnnotationRequest>(asked.GetProperty("payload")).AnnotationId);
-        if (failure is not null) Reply(server, asked, BusOperations.BrowseAnnotationRequested.Failure.Name, failure);
-        else
+        Assert.Equal(1, second.GetProperty("payload").GetProperty("annotations").GetArrayLength());
+        Assert.True(JsonElement.DeepEquals(first.GetProperty("payload"), second.GetProperty("payload")));
+        holding.Acknowledge(second);
+        await committing;
+        await holding.FailAsync();
+    }
+
+    // WORKER-CONTRACT T1: whatever trace the code that commits is in.
+    [Fact]
+    public async Task EverySendingOfACommitIsInTheJobsTrace()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        await holding.Server.EmitTraces.Reader.ReadAsync(holding.Deadline);
+        Task committing;
+        using (new Activity("elsewhere").Start())
+            committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
+        holding.Refuse(await holding.CommitAsync(), "peer-unavailable");
+        await holding.PassAsync(Holding.Again);
+        await holding.CommitAsync();
+        await holding.PassAsync(Holding.Each);
+        holding.Acknowledge(await holding.CommitAsync());
+        await committing;
+
+        for (var sending = 0; sending < 3; sending++)
+            Assert.Equal(holding.Job.Trace.TraceId.ToHexString(), (await holding.Server.EmitTraces.Reader.ReadAsync(holding.Deadline))?.Split('-')[1]);
+        await holding.FailAsync();
+    }
+
+    [Fact]
+    public async Task ASettledJobCommitsNothing()
+    {
+        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
+        await holding.FailAsync();
+        foreach (var batch in new Annotation[][] { [ReaderCaseAnnotation()], [] })
+            await Assert.ThrowsAsync<InvalidOperationException>(() => holding.Job.CommitAsync(DelegatedResource, batch, cancellation: holding.Deadline));
+        Assert.False(holding.Server.Emits.Reader.TryPeek(out _));
+    }
+
+    /// <summary>A worker that holds a mark job, its stream naming the channels a commit is answered on, and the gateway it
+    /// commits to, which answers nothing of itself. Its clock moves only where the test moves it, and no other timer on it
+    /// is as long as a commit's waits. An emit is tried once, so a commit is sent again only by its own rule.</summary>
+    private sealed class Holding : IDisposable
+    {
+        internal static readonly TimeSpan Each = TimeSpan.FromMilliseconds(1234);
+        internal static readonly TimeSpan Again = TimeSpan.FromMilliseconds(321);
+        private readonly HttpClient http;
+        private readonly XynologClient client;
+        private readonly CancellationTokenSource deadline;
+
+        private Holding(Handler server, HttpClient http, TestClock clock, XynologClient client, CancellationTokenSource deadline, Claims worker, HeldMarkJob job)
         {
-            await clock.WaitForAsync(unacknowledged);
-            clock.Advance(unacknowledged);
+            Server = server;
+            this.http = http;
+            Clock = clock;
+            this.client = client;
+            this.deadline = deadline;
+            Worker = worker;
+            Job = job;
         }
-        var error = await Assert.ThrowsAsync<BusRequestError>(() => committing);
-        Assert.Equal(BusRequestErrorCode.Timeout, error.Code);
 
-        await job.FailAsync("a commit was not established", cancellation: deadline.Token);
-        var failed = await ReadJobRequestAsync(server, BusChannels.JobFail.Name, deadline.Token);
-        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-        return Required<JobFailCommand>(failed.GetProperty("payload")).Durability;
+        internal Handler Server { get; }
+        internal TestClock Clock { get; }
+        internal Claims Worker { get; }
+        internal HeldMarkJob Job { get; }
+        internal CancellationToken Deadline => deadline.Token;
+
+        /// <summary>Holds a job whose commits, sent to <paramref name="server"/>, are sent again after
+        /// <paramref name="again"/>.</summary>
+        internal static async Task<Holding> BeginAsync(TimeSpan again, Handler server)
+        {
+            var http = new HttpClient(server);
+            var clock = new TestClock();
+            var transport = new HttpTransport("http://unit.test", "token",
+                WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels),
+                new TransportTiming { EmitRetry = new RetryBudget { Attempts = 1, InitialDelayMs = 1, MaxDelayMs = 1 } },
+                httpClient: http, timeProvider: clock);
+            var client = new XynologClient(transport, new ClientTiming());
+            var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await OpenAsync(transport);
+            var worker = client.Job.Claim(new ClaimOptions
+            {
+                Accepts = HighlightingFilters(),
+                MarkCommitTimeoutMs = (long)Each.TotalMilliseconds,
+                MarkCommitAgainMs = (long)again.TotalMilliseconds,
+            });
+            var next = worker.NextAsync(deadline.Token);
+            var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
+            Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
+            return new Holding(server, http, clock, client, deadline, worker, Assert.IsType<HeldMarkJob>(await next));
+        }
+
+        /// <summary>The next message the worker sent, which is a commit.</summary>
+        internal Task<JsonElement> CommitAsync() => ReadJobRequestAsync(Server, BusOperations.MarkCommit.Request.Name, Deadline);
+
+        internal void Acknowledge(JsonElement commit) => Reply(Server, commit, BusOperations.MarkCommit.Result.Name,
+            new MarkCommitOk { Response = new MarkCommitOkResponse { Persisted = 1, AnnotationIds = [ReaderCaseAnnotation().Id] } });
+
+        internal void AnswerUnreadably(JsonElement commit) => Reply(Server, commit, BusOperations.MarkCommit.Result.Name, new { });
+
+        internal void Refuse(JsonElement commit, string? code)
+        {
+            var failure = new JsonObject { ["message"] = "refused" };
+            if (code is not null) failure["code"] = code;
+            Reply(Server, commit, BusOperations.MarkCommit.Failure.Name, failure);
+        }
+
+        /// <summary>Lets <paramref name="wait"/> pass, once something waits for just that long.</summary>
+        internal async Task PassAsync(TimeSpan wait)
+        {
+            await Clock.WaitForAsync(wait);
+            Clock.Advance(wait);
+        }
+
+        /// <summary>Once the commit just called waits: for the answer to its first sending, or, with that one refused, to
+        /// be sent again.</summary>
+        internal async Task WaitingAsync(bool betweenSendings)
+        {
+            var commit = await CommitAsync();
+            if (!betweenSendings) return;
+            Refuse(commit, "peer-unavailable");
+            await Clock.WaitForAsync(Again);
+        }
+
+        /// <summary>Fails the job, which is the next the gateway hears of the worker: whatever else a commit of it would
+        /// have sent by the end of its time would come first.</summary>
+        internal async Task FailAsync()
+        {
+            Clock.Advance(3 * Each);
+            await Job.FailAsync("the batch was not saved", cancellation: Deadline);
+            await SettledAsync(BusChannels.JobFail.Name);
+        }
+
+        /// <summary>The job was settled with <paramref name="outcome"/>, and all the worker sends after it is its next
+        /// claim.</summary>
+        internal async Task SettledAsync(string outcome)
+        {
+            await ReadJobRequestAsync(Server, outcome, Deadline);
+            Clock.Advance(3 * Each);
+            var (claim, _) = await Server.Emits.Reader.ReadAsync(Deadline);
+            Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
+            Reply(Server, claim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
+            await Worker.StopAsync().WaitAsync(Deadline);
+            Assert.False(Server.Emits.Reader.TryPeek(out _));
+        }
+
+        public void Dispose()
+        {
+            client.Dispose();
+            http.Dispose();
+            Server.Dispose();
+            deadline.Dispose();
+        }
     }
 
     // WORKER-CONTRACT L9: a start, each commit, and the completion or the failure that settles a job carry the instrument

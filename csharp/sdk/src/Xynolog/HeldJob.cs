@@ -33,8 +33,15 @@ public partial interface IHeldJob
     /// <summary>Records the units finished so far, and how far each unfinished one got, so a later attempt resumes from
     /// them.</summary>
     public Task CheckpointAsync(JobCheckpoint checkpoint, CancellationToken cancellation = default);
-    /// <summary>Writes annotations the job made to a resource, confirming them by reading back the last one if the write
-    /// times out.</summary>
+    /// <summary>Writes annotations the job made to a resource, and returns once the record has answered that it holds
+    /// them. The batch is the one given at the call, whatever is done with its list after. A batch of none sends nothing.
+    /// <para>While the record has not answered, or answers with what cannot be read, the same batch is sent again, for up
+    /// to twice <see cref="ClaimOptions.MarkCommitTimeoutMs"/> from the call: an annotation is recorded once, by its id.
+    /// The record's refusal fails the commit at once, with its reason. Any other failure is the last sending's own, and
+    /// the record may hold the batch in spite of it.</para>
+    /// <para>A commit still waiting when the job is settled, or its worker stops, fails then with
+    /// <see cref="BusRequestErrorCode.Closed"/>. One whose <paramref name="cancellation"/> is cancelled ends as an
+    /// <see cref="OperationCanceledException"/>. Neither is sent again.</para></summary>
     public Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default);
     /// <summary>Settles the job as failed, saying whether it will be retried and what a retry may resume from.</summary>
     public Task FailAsync(string error, JobFailure? failure = null, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default);
@@ -42,24 +49,21 @@ public partial interface IHeldJob
     public Task CancelAsync(JobReached? reached = null, CancellationToken cancellation = default);
 }
 
-/// <summary>A claimed job. Its lifecycle operations are serialized and it settles once.</summary>
+/// <summary>A claimed job. Its lifecycle operations are serialized and it settles once. A commit waits for the record
+/// beside them, and holds none of them up.</summary>
 public abstract partial class HeldJob : IHeldJob
 {
     private static readonly IReadOnlyDictionary<string, UnitCursor> EmptyCursors =
         System.Collections.ObjectModel.ReadOnlyDictionary<string, UnitCursor>.Empty;
-    // The codes of a request its service refused: every one a failure reply gives but peer-unavailable's, the gateway's
-    // word that no service is connected to answer.
-    private static readonly HashSet<string> Refusals = Enum.GetValues<CommandErrorCode>()
-        .Where(code => code != CommandErrorCode.PeerUnavailable).Select(code => FailureCodes.Of(code)).Append(FailureCodes.Of(null))
-        .ToHashSet(StringComparer.Ordinal);
     private readonly Claims holder;
     private readonly Bus wire;
     private readonly SemaphoreSlim turn = new(1, 1);
     private readonly CancellationTokenSource cancelled = new();
+    // Cancelled as the job is settled, which ends a commit that waits for the record.
+    private readonly CancellationTokenSource settlement = new();
+    private readonly CancellationToken settled;
     private Task? signalling;
-    private DurabilityEvidence? durability;
     private bool begun;
-    private volatile bool settled;
 
     private protected HeldJob(Claims holder, Bus wire, JobRunning job, AnnotationId? annotationId, ActivityContext trace)
     {
@@ -77,6 +81,7 @@ public abstract partial class HeldJob : IHeldJob
             MaxRetries = job.Metadata.MaxRetries,
         };
         Cancelled = cancelled.Token;
+        settled = settlement.Token;
         Trace = trace;
         AnnotationId = annotationId;
     }
@@ -92,7 +97,7 @@ public abstract partial class HeldJob : IHeldJob
     /// <inheritdoc/>
     public CancellationToken Cancelled { get; }
     /// <inheritdoc/>
-    public bool Settled => settled;
+    public bool Settled => settled.IsCancellationRequested;
 
     /// <inheritdoc/>
     public Task StartAsync(IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => WhileHeldAsync(async () =>
@@ -139,55 +144,71 @@ public abstract partial class HeldJob : IHeldJob
     }, cancellation);
 
     /// <inheritdoc/>
-    public Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
-        WhileHeldAsync(async () =>
-        {
-            if (annotations.Count == 0) return;
-            var last = annotations[^1].Id;
-            try
-            {
-                await wire.RequestAsync(BusOperations.MarkCommit, new MarkCommitCommand
-                {
-                    JobId = JobId,
-                    ResourceId = resourceId,
-                    Annotations = annotations,
-                    Instrument = instrument,
-                }, holder.CommitTimeoutMs, cancellation).ConfigureAwait(Spawning.Captures);
-            }
-            catch (BusRequestError error) when (error.Code == BusRequestErrorCode.Timeout)
-            {
-                var observed = await ProbeAsync(resourceId, last, cancellation).ConfigureAwait(Spawning.Captures);
-                Observe(observed);
-                if (observed != DurabilityEvidence.ProbeConfirmed) throw;
-                return;
-            }
-            Observe(DurabilityEvidence.Acknowledged);
-        }, cancellation);
-
-    private async Task<DurabilityEvidence> ProbeAsync(ResourceId resourceId, AnnotationId annotationId, CancellationToken cancellation)
+    public async Task CommitAsync(ResourceId resourceId, IReadOnlyList<Annotation> annotations, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default)
     {
-        try
+        cancellation.ThrowIfCancellationRequested();
+        RequireHeld();
+        if (annotations.Count == 0) return;
+        var batch = new MarkCommitCommand
         {
-            var answer = await wire.RequestAsync(BusOperations.BrowseAnnotationRequested,
-                new BrowseAnnotationRequest { ResourceId = resourceId, AnnotationId = annotationId },
-                holder.CommitTimeoutMs, cancellation).ConfigureAwait(Spawning.Captures);
-            return answer.Response.Annotation.Id == annotationId ? DurabilityEvidence.ProbeConfirmed : DurabilityEvidence.ProbeRefused;
+            JobId = JobId,
+            ResourceId = resourceId,
+            Annotations = [.. annotations],
+            Instrument = instrument is null ? null : [.. instrument],
+        };
+        using var abandoned = CancellationTokenSource.CreateLinkedTokenSource(cancellation, settled);
+        using var context = InOwnTrace();
+        try { await EstablishAsync(batch, abandoned.Token).ConfigureAwait(Spawning.Captures); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            throw new BusRequestError(BusRequestErrorCode.Closed,
+                "Job " + JobId.Value + " was settled while " + BusOperations.MarkCommit.Request.Name + " waited for the record");
         }
-        catch (BusRequestError error) when (Refusals.Contains(error.Code)) { return DurabilityEvidence.ProbeRefused; }
-        catch (XynologError) { return DurabilityEvidence.ProbeUnreachable; }
     }
 
-    private static int Weakness(DurabilityEvidence evidence) => evidence switch
+    /// <summary>Sends <paramref name="batch"/> until the record answers for it, or until twice the time one sending waits
+    /// is spent from the call (WORKER-CONTRACT A5). A commit that is over fails as its last sending did.</summary>
+    private async Task EstablishAsync(MarkCommitCommand batch, CancellationToken abandoned)
     {
-        DurabilityEvidence.Acknowledged => 0,
-        DurabilityEvidence.ProbeConfirmed => 1,
-        DurabilityEvidence.ProbeRefused or DurabilityEvidence.ProbeUnreachable => 2,
-        _ => throw new ArgumentOutOfRangeException(nameof(evidence)),
-    };
+        var clock = holder.Clock;
+        var called = clock.GetTimestamp();
+        var each = TimeSpan.FromMilliseconds(holder.CommitTimeoutMs);
+        var left = 2 * each;
+        var timedOut = false;
+        var unread = false;
+        while (true)
+        {
+            // A settle cancels this token at once, and the one linked to it a moment after.
+            settled.ThrowIfCancellationRequested();
+            var within = left < each ? left : each;
+            try
+            {
+                await wire.RequestAsync(BusOperations.MarkCommit, batch, (int)Math.Ceiling(within.TotalMilliseconds), abandoned)
+                    .ConfigureAwait(Spawning.Captures);
+                return;
+            }
+            catch (XynologError error)
+            {
+                var again = TimeSpan.FromMilliseconds(holder.CommitAgainMs);
+                if (error is BusRequestError { Code: BusRequestErrorCode.Timeout })
+                {
+                    if (timedOut || within < each) throw;
+                    timedOut = true;
+                    again = TimeSpan.Zero;
+                }
+                else if (error is not IRequestFailure failure || !ProtocolFacts.RetryFollow(failure.RequestFailureCode))
+                {
+                    if (unread || error is not TransportError { Code: TransportErrorCode.Error }) throw;
+                    unread = true;
+                }
+                if (Left() <= again) throw;
+                await Task.Delay(again, clock, abandoned).ConfigureAwait(Spawning.Captures);
+                left = Left();
+                if (left <= TimeSpan.Zero) throw;
+            }
+        }
 
-    private void Observe(DurabilityEvidence evidence)
-    {
-        if (durability is not { } previous || Weakness(evidence) > Weakness(previous)) durability = evidence;
+        TimeSpan Left() => 2 * each - clock.GetElapsedTime(called);
     }
 
     /// <inheritdoc/>
@@ -207,7 +228,6 @@ public abstract partial class HeldJob : IHeldJob
             CompletedUnits = failure?.CompletedUnits,
             UnitCursors = failure?.UnitCursors,
             WillRetry = WorkerRules.WillRetryAfter(RetryCount, MaxRetries, failure?.FailureClass),
-            Durability = durability is DurabilityEvidence.ProbeRefused or DurabilityEvidence.ProbeUnreachable ? durability : null,
             Instrument = instrument,
         }, cancellation: cancellation);
 
@@ -222,15 +242,15 @@ public abstract partial class HeldJob : IHeldJob
         UnitCursors = reached?.UnitCursors,
     }, cancellation: cancellation), false, cancellation);
 
-    private protected Task CompleteAsync(Func<DurabilityEvidence?, JobCompleteCommand> command, CancellationToken cancellation) =>
-        SettleAsync(() => wire.EmitAsync(BusChannels.JobComplete, command(durability), cancellation: cancellation), true, cancellation);
+    private protected Task CompleteAsync(JobCompleteCommand command, CancellationToken cancellation) =>
+        SettleAsync(() => wire.EmitAsync(BusChannels.JobComplete, command, cancellation: cancellation), true, cancellation);
 
     internal async Task FailOnStopAsync()
     {
         await turn.WaitAsync().ConfigureAwait(Spawning.Captures);
         try
         {
-            if (settled) return;
+            if (Settled) return;
             using var context = InTrace(Trace, "worker stop");
             await FinishAsync(() => SayFailureAsync("The worker stopped while it held the job", failure: null, instrument: null, default), false).ConfigureAwait(Spawning.Captures);
         }
@@ -248,13 +268,19 @@ public abstract partial class HeldJob : IHeldJob
         return context.Start();
     }
 
+    /// <summary>A span of the job's trace, current until it is disposed, for what the job sends; none when the code that
+    /// sends it is in a span of that trace already, which is kept.</summary>
+    private Activity? InOwnTrace() => Activity.Current?.TraceId == Trace.TraceId ? null : InTrace(Trace, "job message");
+
     internal void SignalCancellation()
     {
-        if (!settled && signalling is null) signalling = Spawning.CancelAsync(cancelled);
+        if (!Settled && signalling is null) signalling = Spawning.CancelAsync(cancelled);
     }
 
-    private async Task EndCancellationAsync()
+    private async Task EndSignalsAsync(Task settling)
     {
+        await settling.ConfigureAwait(Spawning.Options(ConfigureAwaitOptions.SuppressThrowing));
+        settlement.Dispose();
         if (signalling is not null) await signalling.ConfigureAwait(Spawning.Options(ConfigureAwaitOptions.SuppressThrowing));
         cancelled.Dispose();
     }
@@ -271,9 +297,7 @@ public abstract partial class HeldJob : IHeldJob
         try
         {
             RequireHeld();
-            // Every message the job sends is in its trace: in the span of the code that sends it when that span is of
-            // the job's trace, and in the job's trace itself when the code sending it is in another trace or none.
-            using var context = Activity.Current?.TraceId == Trace.TraceId ? null : InTrace(Trace, "job message");
+            using var context = InOwnTrace();
             await action().ConfigureAwait(Spawning.Captures);
         }
         finally { turn.Release(); }
@@ -284,7 +308,8 @@ public abstract partial class HeldJob : IHeldJob
 
     private async Task FinishAsync(Func<Task> action, bool completed)
     {
-        settled = true;
+        // The outcome does not wait for the commit this ends, nor for whatever awaits that commit.
+        var settling = Spawning.CancelAsync(settlement);
         var delivered = false;
         try
         {
@@ -294,13 +319,13 @@ public abstract partial class HeldJob : IHeldJob
         finally
         {
             holder.Release(this, completed && delivered);
-            _ = EndCancellationAsync();
+            _ = EndSignalsAsync(settling);
         }
     }
 
     private void RequireHeld()
     {
-        if (settled) throw new InvalidOperationException("Job " + JobId.Value + " is already settled.");
+        if (Settled) throw new InvalidOperationException("Job " + JobId.Value + " is already settled.");
     }
 }
 
@@ -316,13 +341,12 @@ public sealed class HeldMarkJob : HeldJob
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(MarkJobResult result, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => CompleteAsync(
-        durability => new JobCompleteCommand.MarkJobCompleteCommand(new MarkJobCompleteCommand
+        new JobCompleteCommand.MarkJobCompleteCommand(new MarkJobCompleteCommand
         {
             JobId = JobId,
             ResourceId = ResourceId,
             Attempt = Attempt,
             Result = result,
-            Durability = durability,
             Instrument = instrument,
         }), cancellation);
 }
@@ -340,14 +364,13 @@ public sealed class HeldYieldJob : HeldJob
 
     /// <summary>Settles the job as completed with its result.</summary>
     public Task CompleteAsync(YieldJobResult result, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) => CompleteAsync(
-        durability => new JobCompleteCommand.YieldJobCompleteCommand(new YieldJobCompleteCommand
+        new JobCompleteCommand.YieldJobCompleteCommand(new YieldJobCompleteCommand
         {
             JobId = JobId,
             ResourceId = ResourceId,
             Attempt = Attempt,
             AnnotationId = AnnotationId,
             Result = result,
-            Durability = durability,
             Instrument = instrument,
         }), cancellation);
 }

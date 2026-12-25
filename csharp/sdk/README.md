@@ -330,6 +330,16 @@ sends of itself, as when the worker stops while it holds a job, carries none. Th
 says nothing else about itself: the knowledge base names it, from the account it signed
 in with.
 
+`CommitAsync` returns once the record has answered that it holds the annotations. While
+no answer comes, or one that cannot be read, it sends the same batch again, for up to two
+minutes from the call. The record holds an annotation once, by its id, however often it is
+sent. The record's refusal fails the commit at once. Any other failure is the last
+sending's own, and the record may hold the batch in spite of it. Settling the job, or
+stopping the worker, does not wait for a commit: one still waiting fails with
+`BusRequestErrorCode.Closed`. Cancel the token you gave it to abandon it, which ends it as
+an `OperationCanceledException`. The replies to a commit arrive on
+`WorkerRules.JobCommitChannels`, which the worker's stream names, as in the example.
+
 ```csharp
 using System;
 using System.Collections.Generic;

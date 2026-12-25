@@ -56,12 +56,20 @@ public sealed class Claims
         stallMs = checked((int)(options.HeldJobStallMs ?? Timings.HeldJobStallMs));
         stallCheckMs = checked((int)(options.HeldJobStallCheckMs ?? Timings.HeldJobStallCheckMs));
         CommitTimeoutMs = checked((int)(options.MarkCommitTimeoutMs ?? Timings.MarkCommitTimeoutMs));
+        CommitAgainMs = checked((int)(options.MarkCommitAgainMs ?? Timings.MarkCommitAgainMs));
         accepts = options.Accepts;
         command = JsonSerializer.SerializeToElement(new JobClaimCommand { Accepts = options.Accepts });
         filters = options.Accepts.Select(filter => JsonSerializer.SerializeToElement(filter)).ToArray();
     }
 
+    internal TimeProvider Clock => clock;
+
+    /// <summary>How long one sending of a held job's commit waits for the record's answer. The commit has twice this, from
+    /// its call.</summary>
     internal int CommitTimeoutMs { get; }
+
+    /// <summary>How long after a sending failed the commit is sent again, where it did not fail by waiting.</summary>
+    internal int CommitAgainMs { get; }
 
     /// <summary>Waits for the next job this worker claims, starting the worker on the first call; null once the worker is
     /// stopped.</summary>
@@ -136,7 +144,9 @@ public sealed class Claims
     private static string Stamp(DateTimeOffset at) =>
         at.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Stops the worker, failing the job it holds and waiting for a claim in flight to settle.</summary>
+    /// <summary>Stops the worker, failing the job it holds and waiting for a claim in flight to settle. A commit of that
+    /// job still waiting for the record is not waited for: it fails with
+    /// <see cref="BusRequestErrorCode.Closed"/>.</summary>
     public Task StopAsync()
     {
         lock (gate)
