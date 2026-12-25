@@ -25,4 +25,4 @@ Each kind of contract the pinned Protocol states, how many items it has, and how
 | gateway operations | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 |
 | archivist operations | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 | 13 |
 | surface methods | 70 | 70 | 70 | 70 | 70 | 70 | 70 | 70 | 70 | 70 |
-| state units | 11 | 11 | 10 | 10 | 11 | 10 | 10 | 10 | 10 | 10 |
+| state units | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 11 |

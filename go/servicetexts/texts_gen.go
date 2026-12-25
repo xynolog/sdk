@@ -468,10 +468,11 @@ func ArchivistMessagesHttpUploadPlaceInvalid(refusal string) string {
 // ArchivistMessagesHttpUploadPlaceTaken fills
 // protocol/specs/src/archivist/messages.json, /http/26/error. A
 // `representation` part's `storageUri` where another file is, by whatever
-// name of the place: the storage-uri index has an entry for it; the working
-// tree has something there that is not a file of these bytes, or a file or a
-// link to nothing where one of its directories would be; or another file of
-// the same upload is to be there, inside it or around it. `{uri}` is the URI.
+// name of the place: the storage-uri index has an entry for it, or the
+// working tree has something there that is not a file of these bytes, or a
+// file or a link to nothing where one of its directories would be. Another
+// file of the same upload that is to be there, inside it or around it, is
+// such a file too. `{uri}` is the URI.
 func ArchivistMessagesHttpUploadPlaceTaken(uri string) string {
 	return "Another file is at this storage URI: " + uri
 }
@@ -488,10 +489,9 @@ func ArchivistMessagesHttpRepresentationPlaceInvalid(refusal string) string {
 // ArchivistMessagesHttpRepresentationPlaceTaken fills
 // protocol/specs/src/archivist/messages.json, /http/28/error. A `storageUri`
 // where another file is, by whatever name of the place: the storage-uri index
-// has an entry for it; the working tree has something there that is not a
+// has an entry for it, or the working tree has something there that is not a
 // file of these bytes, or a file or a link to nothing where one of its
-// directories would be; or another file of the same upload is to be there,
-// inside it or around it. `{uri}` is the URI.
+// directories would be. `{uri}` is the URI.
 func ArchivistMessagesHttpRepresentationPlaceTaken(uri string) string {
 	return "Another file is at this storage URI: " + uri
 }

@@ -24665,7 +24665,7 @@ pub struct StatusSnapshotResult {
 schema!(StatusSnapshotResult);
 held!(StatusSnapshotResult);
 
-/// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the state directory. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
+/// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StorageUriEntry {

@@ -831,10 +831,10 @@ def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
 
 def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     """A `representation` part's `storageUri` where another file is, by whatever name of the place:
-    the storage-uri index has an entry for it; the working tree has something there that is not
-    a file of these bytes, or a file or a link to nothing where one of its directories would be;
-    or another file of the same upload is to be there, inside it or around it. `{uri}` is the
-    URI. protocol/specs/src/archivist/messages.json, /http/26/error.
+    the storage-uri index has an entry for it, or the working tree has something there that is
+    not a file of these bytes, or a file or a link to nothing where one of its directories would
+    be. Another file of the same upload that is to be there, inside it or around it, is such a
+    file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/26/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -849,10 +849,9 @@ def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str
 
 def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     """A `storageUri` where another file is, by whatever name of the place: the storage-uri index
-    has an entry for it; the working tree has something there that is not a file of these bytes,
-    or a file or a link to nothing where one of its directories would be; or another file of the
-    same upload is to be there, inside it or around it. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/28/error.
+    has an entry for it, or the working tree has something there that is not a file of these
+    bytes, or a file or a link to nothing where one of its directories would be. `{uri}` is the
+    URI. protocol/specs/src/archivist/messages.json, /http/28/error.
     """
     return "Another file is at this storage URI: " + uri
 

@@ -3146,10 +3146,11 @@ let gateway_openapi =
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
-   `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the \
-   state directory. It answers which resource holds the file at a place in the \
-   working tree, as its display or as another of its representations. Written \
-   as JSON indented by two spaces, `uri` \
+   `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, \
+   where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It \
+   answers which resource holds the file at a place in the working tree, as \
+   its display or as another of its representations. Written as JSON indented \
+   by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
    one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \
@@ -3618,9 +3619,9 @@ let archivist_openapi =
    read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxEvents\":1000}}},\"/resources\":{\"post\":{\"operationId\":\"storeResource\",\"summary\":\"Store \
    an upload and record the resource\",\"description\":\"The gateway's `POST \
    /resources`, forwarded untouched, with the principal the gateway verified. \
-   The Archivist stores the bytes at `storageUri`, outside git, and records \
-   the resource \226\128\148 as a clone of the token's source when the upload \
-   carries `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
+   The Archivist stores the bytes at `storageUri` and records the resource \
+   \226\128\148 as a clone of the token's source when the upload carries \
+   `cloneToken` \226\128\148 attributed to `Xynolog-Principal`. Each \
    `representation` part is stored before the resource is recorded, and \
    recorded after it, by the rules `POST /resources/{id}/representations` adds \
    a file by. One that is refused, or cannot be stored, refuses the upload \
@@ -7635,10 +7636,11 @@ let service_schemas =
    this body is \
    included\"}},\"required\":[\"type\",\"source\"]},\"StatusResponse\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"version\":{\"type\":\"string\"},\"features\":{\"type\":\"object\",\"properties\":{\"semanticContent\":{\"type\":\"string\"},\"collaboration\":{\"type\":\"string\"}},\"required\":[\"semanticContent\",\"collaboration\"]},\"message\":{\"type\":\"string\"},\"authenticatedAs\":{\"type\":\"string\"}},\"required\":[\"status\",\"version\",\"features\",\"message\"]},\"StorageUriEntry\":{\"description\":\"One \
    entry of the storage-uri index: the file \
-   `projections/storage-uri/<ab>/<cd>/<sha256 of the URI, hex>.json` under the \
-   state directory. It answers which resource holds the file at a place in the \
-   working tree, as its display or as another of its representations. Written \
-   as JSON indented by two spaces, `uri` \
+   `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, \
+   where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It \
+   answers which resource holds the file at a place in the working tree, as \
+   its display or as another of its representations. Written as JSON indented \
+   by two spaces, `uri` \
    first.\",\"type\":\"object\",\"properties\":{\"uri\":{\"description\":\"The \
    one URI of a path in the working tree: `file://` and the path from the \
    knowledge base's root, with no `/` before it and no empty or `.` part, \

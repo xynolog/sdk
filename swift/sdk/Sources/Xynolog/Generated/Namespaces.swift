@@ -210,7 +210,7 @@ extension BeckonNamespaceProtocol {
   }
 }
 
-/// Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for a worker, the claiming of them.
+/// Jobs: their lifecycle as it is announced, their status, the list of those the queue has, their cancellation, and, for a worker, the claiming of them.
 public protocol JobNamespaceProtocol: Sendable {
   func queued() -> Typed<JobQueuedEvent>
   func progress() -> Typed<JobReportProgressCommand>

@@ -303,7 +303,7 @@ pub trait BeckonNamespace {
     fn sparkle(&self, annotation_id: &AnnotationId) -> Result<(), XynologError>;
 }
 
-/// Jobs: their lifecycle as it is announced, their status, the list of the open ones, their cancellation, and, for a worker, the claiming of them.
+/// Jobs: their lifecycle as it is announced, their status, the list of those the queue has, their cancellation, and, for a worker, the claiming of them.
 pub trait JobNamespace {
     fn queued(&self) -> Typed<JobQueued, BusFrames>;
     fn progress(&self) -> Typed<JobReportProgress, BusFrames>;

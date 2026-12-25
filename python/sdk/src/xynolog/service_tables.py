@@ -92,36 +92,37 @@ ARCHIVIST_LAYOUT: Final = ArchivistLayout.model_validate_json(
     "he record on disk), as far as a reader of its files needs it: each file's tree, "
     "`root` (the working tree), `stateHome` (the state directory) or `anchoredTextDir"
     "` (the anchored-text store), and its path in that tree. A path's `{resourceId}` "
-    "is the resource's id, `{uriHash}` the SHA-256 of a storage URI's UTF-8 bytes in "
-    "lowercase hex, `{contentChecksum}` a content checksum, and its `{shard}` the two"
-    "-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the"
-    " URI, or the checksum), as definitions/tables/archivist/shard_cases.ml states th"
-    "e arithmetic. A stream is a directory of event files, named by `eventFile`, numb"
-    "ered from `first` in `digits` decimal digits, each holding at most `maxEvents` e"
-    "vents, the next event opening the next file; each line of one is a stored event,"
-    " compact JSON ended by a single newline, as `storedEvent` names it. A resource's"
-    " view is JSON indented by two spaces, as `view.schema` names it, and so is each "
-    "projection of what the `__system__` stream adds up to, as its `schema` names it,"
-    " and each entry of the storage-uri index, as `storageUriIndex.schema` names it; "
-    "a projection file that is absent reads as empty. An anchored-text entry is compa"
-    "ct JSON, as `anchoredTextEntry.schema` names it. The stamp its entries are taken"
-    " under is the file `anchoredTextStamp`: the stamp alone, as AnchoredTextStamp's "
-    '`stamp` is, followed by a newline.","eventStream":{"tree":"root","path":".xynolo'
-    'g/events/{shard}/{resourceId}"},"systemStream":{"tree":"root","path":".xynolog/e'
-    'vents/__system__"},"eventFile":{"name":"events-{number}.jsonl","digits":6,"first'
-    '":1,"maxEvents":10000},"storedEvent":{"$ref":"https://xynolog.org/protocol/Store'
-    'dEventResponse.json"},"view":{"tree":"stateHome","path":"resources/{shard}/{reso'
-    'urceId}.json","schema":{"$ref":"https://xynolog.org/protocol/ResourceView.json"}'
-    '},"systemProjections":{"tree":"stateHome","path":"projections/__system__","files'
-    '":[{"name":"entitytypes.json","schema":{"$ref":"https://xynolog.org/protocol/Ent'
-    'ityTypesProjection.json"}},{"name":"tagschemas.json","schema":{"$ref":"https://x'
-    'ynolog.org/protocol/TagSchemasProjection.json"}},{"name":"profiles.json","schema'
-    '":{"$ref":"https://xynolog.org/protocol/ProfilesProjection.json"}}]},"storageUri'
-    'Index":{"tree":"stateHome","path":"projections/storage-uri/{shard}/{uriHash}.jso'
-    'n","schema":{"$ref":"https://xynolog.org/protocol/StorageUriEntry.json"}},"ancho'
-    'redTextEntry":{"tree":"anchoredTextDir","path":"{shard}/{contentChecksum}.json",'
-    '"schema":{"$ref":"https://xynolog.org/protocol/AnchoredTextEntry.json"}},"anchor'
-    'edTextStamp":{"tree":"anchoredTextDir","path":"STAMP"}}'
+    "is the resource's id, `{uriHash}` the SHA-256 of a storage-uri entry's `uri`, it"
+    "s UTF-8 bytes, in lowercase hex, `{contentChecksum}` a content checksum, and its"
+    " `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (th"
+    "e resource id, the entry's `uri`, or the checksum), as definitions/tables/archiv"
+    "ist/shard_cases.ml states the arithmetic. A stream is a directory of event files"
+    ", named by `eventFile`, numbered from `first` in `digits` decimal digits, each h"
+    "olding at most `maxEvents` events, the next event opening the next file; each li"
+    "ne of one is a stored event, compact JSON ended by a single newline, as `storedE"
+    "vent` names it. A resource's view is JSON indented by two spaces, as `view.schem"
+    "a` names it, and so is each projection of what the `__system__` stream adds up t"
+    "o, as its `schema` names it, and each entry of the storage-uri index, as `storag"
+    "eUriIndex.schema` names it; a projection file that is absent reads as empty. An "
+    "anchored-text entry is compact JSON, as `anchoredTextEntry.schema` names it. The"
+    " stamp its entries are taken under is the file `anchoredTextStamp`: the stamp al"
+    'one, as AnchoredTextStamp\'s `stamp` is, followed by a newline.","eventStream":{"'
+    'tree":"root","path":".xynolog/events/{shard}/{resourceId}"},"systemStream":{"tre'
+    'e":"root","path":".xynolog/events/__system__"},"eventFile":{"name":"events-{numb'
+    'er}.jsonl","digits":6,"first":1,"maxEvents":10000},"storedEvent":{"$ref":"https:'
+    '//xynolog.org/protocol/StoredEventResponse.json"},"view":{"tree":"stateHome","pa'
+    'th":"resources/{shard}/{resourceId}.json","schema":{"$ref":"https://xynolog.org/'
+    'protocol/ResourceView.json"}},"systemProjections":{"tree":"stateHome","path":"pr'
+    'ojections/__system__","files":[{"name":"entitytypes.json","schema":{"$ref":"http'
+    's://xynolog.org/protocol/EntityTypesProjection.json"}},{"name":"tagschemas.json"'
+    ',"schema":{"$ref":"https://xynolog.org/protocol/TagSchemasProjection.json"}},{"n'
+    'ame":"profiles.json","schema":{"$ref":"https://xynolog.org/protocol/ProfilesProj'
+    'ection.json"}}]},"storageUriIndex":{"tree":"stateHome","path":"projections/stora'
+    'ge-uri/{shard}/{uriHash}.json","schema":{"$ref":"https://xynolog.org/protocol/St'
+    'orageUriEntry.json"}},"anchoredTextEntry":{"tree":"anchoredTextDir","path":"{sha'
+    'rd}/{contentChecksum}.json","schema":{"$ref":"https://xynolog.org/protocol/Ancho'
+    'redTextEntry.json"}},"anchoredTextStamp":{"tree":"anchoredTextDir","path":"STAMP'
+    '"}}'
 )
 """protocol/specs/src/archivist/layout.json, read as `ArchivistLayout`."""
 
@@ -330,32 +331,31 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     '-uri-outside` or `storage-uri-hidden`.","error":"{refusal}"},{"name":"upload-pla'
     'ce-taken","method":"POST","route":"/resources","status":409,"situation":"A `repr'
     "esentation` part's `storageUri` where another file is, by whatever name of the p"
-    "lace: the storage-uri index has an entry for it; the working tree has something "
-    "there that is not a file of these bytes, or a file or a link to nothing where on"
-    "e of its directories would be; or another file of the same upload is to be there"
-    ', inside it or around it. `{uri}` is the URI.","error":"Another file is at this '
-    'storage URI: {uri}"},{"name":"representation-place-invalid","method":"POST","rou'
-    'te":"/resources/{id}/representations","status":400,"situation":"A `storageUri` t'
-    "hat names no place an upload may: `{refusal}` is the refusal's message, as `refu"
-    "sals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-"
-    'hidden`.","error":"{refusal}"},{"name":"representation-place-taken","method":"PO'
-    'ST","route":"/resources/{id}/representations","status":409,"situation":"A `stora'
-    "geUri` where another file is, by whatever name of the place: the storage-uri ind"
-    "ex has an entry for it; the working tree has something there that is not a file "
-    "of these bytes, or a file or a link to nothing where one of its directories woul"
-    "d be; or another file of the same upload is to be there, inside it or around it."
-    ' `{uri}` is the URI.","error":"Another file is at this storage URI: {uri}"}],"lo'
-    'gged":[{"name":"not-an-event","level":"warn","situation":"A line of the log that'
-    " is not an event, found when the views are rebuilt: `{path}` is its event file's"
-    ' path, and `{line}` its line number, counted from 1.","message":"The event log h'
-    'olds something that is not an event","fields":{"what":"{path} line {line} is not'
-    ' an event"}},{"name":"generated-not-linked","level":"warn","situation":"A genera'
-    "ted resource recorded, whose link from the annotation it was generated for could"
-    ' not be recorded.","message":"A generated resource was not linked from its annot'
-    'ation","fields":{}},{"name":"completion-of-another-verb","level":"warn","situati'
-    'on":"A `job:complete` whose `jobType` is not the one the stream records for the '
-    'job, which is not recorded.","message":"job:complete of another verb than the jo'
-    'b\'s","fields":{}}]}'
+    "lace: the storage-uri index has an entry for it, or the working tree has somethi"
+    "ng there that is not a file of these bytes, or a file or a link to nothing where"
+    " one of its directories would be. Another file of the same upload that is to be "
+    'there, inside it or around it, is such a file too. `{uri}` is the URI.","error":'
+    '"Another file is at this storage URI: {uri}"},{"name":"representation-place-inva'
+    'lid","method":"POST","route":"/resources/{id}/representations","status":400,"sit'
+    'uation":"A `storageUri` that names no place an upload may: `{refusal}` is the re'
+    "fusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-"
+    'outside` or `storage-uri-hidden`.","error":"{refusal}"},{"name":"representation-'
+    'place-taken","method":"POST","route":"/resources/{id}/representations","status":'
+    '409,"situation":"A `storageUri` where another file is, by whatever name of the p'
+    "lace: the storage-uri index has an entry for it, or the working tree has somethi"
+    "ng there that is not a file of these bytes, or a file or a link to nothing where"
+    ' one of its directories would be. `{uri}` is the URI.","error":"Another file is '
+    'at this storage URI: {uri}"}],"logged":[{"name":"not-an-event","level":"warn","s'
+    'ituation":"A line of the log that is not an event, found when the views are rebu'
+    "ilt: `{path}` is its event file's path, and `{line}` its line number, counted fr"
+    'om 1.","message":"The event log holds something that is not an event","fields":{'
+    '"what":"{path} line {line} is not an event"}},{"name":"generated-not-linked","le'
+    'vel":"warn","situation":"A generated resource recorded, whose link from the anno'
+    'tation it was generated for could not be recorded.","message":"A generated resou'
+    'rce was not linked from its annotation","fields":{}},{"name":"completion-of-anot'
+    'her-verb","level":"warn","situation":"A `job:complete` whose `jobType` is not th'
+    'e one the stream records for the job, which is not recorded.","message":"job:com'
+    'plete of another verb than the job\'s","fields":{}}]}'
 )
 """protocol/specs/src/archivist/messages.json, read as `ArchivistMessages`."""
 

@@ -1064,10 +1064,11 @@ let table : t =
             situation =
               "A `representation` part's `storageUri` where another file is, \
                by whatever name of the place: the storage-uri index has an \
-               entry for it; the working tree has something there that is not \
-               a file of these bytes, or a file or a link to nothing where one \
-               of its directories would be; or another file of the same upload \
-               is to be there, inside it or around it. `{uri}` is the URI.";
+               entry for it, or the working tree has something there that is \
+               not a file of these bytes, or a file or a link to nothing where \
+               one of its directories would be. Another file of the same \
+               upload that is to be there, inside it or around it, is such a \
+               file too. `{uri}` is the URI.";
             error = "Another file is at this storage URI: {uri}";
           }
            : http_item);
@@ -1093,11 +1094,10 @@ let table : t =
             code = None;
             situation =
               "A `storageUri` where another file is, by whatever name of the \
-               place: the storage-uri index has an entry for it; the working \
-               tree has something there that is not a file of these bytes, or \
-               a file or a link to nothing where one of its directories would \
-               be; or another file of the same upload is to be there, inside \
-               it or around it. `{uri}` is the URI.";
+               place: the storage-uri index has an entry for it, or the \
+               working tree has something there that is not a file of these \
+               bytes, or a file or a link to nothing where one of its \
+               directories would be. `{uri}` is the URI.";
             error = "Another file is at this storage URI: {uri}";
           }
            : http_item);
