@@ -60,12 +60,14 @@ fn claim_row(claiming: &mut ClaimOptions, stated: &Arguments, row: &str) -> Resu
         held_job_stall_ms,
         held_job_stall_check_ms,
         mark_commit_timeout_ms,
+        mark_commit_again_ms,
     } = claiming;
     let wait = match row {
         "jobClaimTimeoutMs" => job_claim_timeout_ms,
         "heldJobStallMs" => held_job_stall_ms,
         "heldJobStallCheckMs" => held_job_stall_check_ms,
         "markCommitTimeoutMs" => mark_commit_timeout_ms,
+        "markCommitAgainMs" => mark_commit_again_ms,
         _ => return Ok(false),
     };
     *wait = Some(count(stated, row)?);
