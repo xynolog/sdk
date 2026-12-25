@@ -417,6 +417,9 @@ and declaration st name ~parameters (form : T.form)
       (* Bytes, held as Python's own: the text JSON holds them as is read and
          written by what annotates them, which no NewType can carry. *)
       alias (placed st ~what:name bytes)
+  | T.Alias T.Any, None ->
+      (* Any JSON is a union, which no NewType can be made of. *)
+      alias json
   | form, None when T.holds_another st.typing name ->
       (* A type of its own, as the value it holds. *)
       let held =
