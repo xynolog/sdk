@@ -1307,9 +1307,10 @@ export interface components {
        * command was sent on has no subscriber, i.e. the service that answers it
        * has not connected yet. Transient by nature (a peer still starting),
        * which is what distinguishes it from a refusal: retrying is the correct
-       * response. `not-found` — what this command named, a resource or an
-       * annotation on one, is not in this knowledge base as the Archivist holds
-       * it. A verdict, not a symptom, so unlike `peer-unavailable` retrying is
+       * response. `not-found` — what this command named is not here: a
+       * resource, or an annotation on one, that this knowledge base as the
+       * Archivist holds it does not have, or a job the queue has no record of.
+       * A verdict, not a symptom, so unlike `peer-unavailable` retrying is
        * pointless. Of `browse:resource-requested` it is never the answer of a
        * view that is missing or behind, so a consumer may act destructively on
        * that one (the SDK deletes a restored tab). Absence is not denial: a
@@ -1322,9 +1323,9 @@ export interface components {
        * not an error: the queue holds no pending job of the requested types.
        * Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing
        * to do until a wake-up'. Emitted by `job:claim` only. A `job:claim`
-       * refusal carrying neither is unclassified — a malformed record or a
-       * missing injection — and a consumer treats it as 'log it, assume
-       * nothing'.
+       * refusal carrying neither `unauthorized` nor `none-pending` is
+       * unclassified — a malformed record or a missing injection — and a
+       * consumer treats it as 'log it, assume nothing'.
        */
       code?: CommandErrorCode;
       /** Human-readable error message */
@@ -2442,7 +2443,7 @@ export interface components {
     /**
      * What a `yield` job is asked to make: every parameter of
      * GenerationJobParams but its `context`, the input the resource is made
-     * from. It is what an announcement of the job carries.
+     * from. It is what `job:queued` carries of the job's parameters.
      */
     GenerationJobRequest: {
       /**
@@ -2941,8 +2942,9 @@ export interface components {
      * A job as the dispatcher holds it. Its `status` decides which timestamps
      * and outcome fields it carries. It is what the queue stores, inside a
      * JobRecord, what a claim returns (`job:claimed`, always `running`), and
-     * what a status and a list answer (`job:status-result`, `job:list-result`),
-     * a `yield` job's params there without their `context`.
+     * what a status and a list answer and an announcement tells
+     * (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's
+     * params there without their `context`.
      */
     Job:
       | components['schemas']['JobPending']
@@ -2950,6 +2952,30 @@ export interface components {
       | components['schemas']['JobComplete']
       | components['schemas']['JobFailed']
       | components['schemas']['JobCancelled'];
+    /**
+     * How a job stands, which the dispatcher tells every client each time it
+     * has written a change of one: created, claimed, its progress recorded,
+     * asked to stop, put back to `pending`, or ended; and when the queue lets
+     * go of one. It says what a status would. One may be said more than once,
+     * and two that carry a job may arrive in either order: the one whose job
+     * has the higher `metadata.revision` is the later. That the queue has let
+     * go of a job is the last said of it.
+     */
+    JobAnnouncement: {
+      /**
+       * The dispatcher's service DID, injected by the /bus/emit gateway.
+       * Clients do not set this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /** The job's id, its `metadata.id`. */
+      jobId: components['schemas']['JobId'];
+      /**
+       * The job as `job:status-result` gives it: a `yield` job's params are
+       * without their `context`. Absent: the queue has let go of the job, and
+       * has it no longer.
+       */
+      job?: components['schemas']['Job'];
+    };
     /**
      * Bus command the dispatcher emits, under its own service identity,
      * immediately after it accepts a job:claim — the correlated job:claimed
@@ -3018,8 +3044,8 @@ export interface components {
      * A worker's settling of a running job it holds whose work it has stopped
      * for a cancellation — the queue moves the job to cancelled/. Distinct from
      * JobCancelRequest (the client→worker REQUEST to stop): this is the worker
-     * announcing it did, so the running job is never yanked to cancelled/ out
-     * from under a live worker (the roach-motel race).
+     * saying it did, so the running job is never yanked to cancelled/ out from
+     * under a live worker (the roach-motel race).
      */
     JobCancelCommand: {
       /**
@@ -3148,11 +3174,11 @@ export interface components {
     };
     /**
      * Claim the NEXT pending job that matches one of `accepts` (atomic: pending
-     * → running). A job:queued announcement is a WAKE-UP, not a reservation:
-     * the claimed job may differ from the announced one, and two claims after
-     * one announcement both succeed on different jobs instead of racing for
-     * one. job:claimed carries the claimed job; job:claim-failed reports that
-     * nothing matching is pending.
+     * → running). A job:queued is a WAKE-UP, not a reservation: the claimed job
+     * may differ from the one it names, and two claims after one wake-up both
+     * succeed on different jobs instead of racing for one. job:claimed carries
+     * the claimed job; job:claim-failed reports that nothing matching is
+     * pending.
      */
     JobClaimCommand: {
       /**
@@ -3230,7 +3256,7 @@ export interface components {
       durability?: components['schemas']['DurabilityEvidence'];
     };
     /**
-     * What the dispatcher announces when it concludes a job itself, where no
+     * What the dispatcher says when it concludes a job itself, where no
      * worker's `job:complete` or `job:fail` says so: a cancellation, or the
      * dead-worker sweep's conclusion. It is emitted once the transition is
      * written, reaches every client, and is recorded in the job's resource's
@@ -3408,8 +3434,8 @@ export interface components {
      */
     JobId: string & { readonly __brand: 'JobId' };
     /**
-     * Asks for one page of the knowledge base's open jobs, those `pending` or
-     * `running`, oldest first.
+     * Asks for one page of the jobs the queue has, oldest first: the open ones,
+     * and each that ended, for as long as the queue keeps it.
      */
     JobListRequest: {
       /**
@@ -3417,12 +3443,15 @@ export interface components {
        * Absent: the whole knowledge base's.
        */
       resourceId?: components['schemas']['ResourceId'];
-      /** How many of the open jobs are passed over before the page begins. */
-      offset: number;
+      /**
+       * Where the page begins: with the first job after this place, the `next`
+       * of the page before. Absent: with the oldest job.
+       */
+      after?: components['schemas']['JobPosition'];
       /** The most jobs the page has. */
       limit: number;
     };
-    /** One page of the knowledge base's open jobs. */
+    /** One page of the jobs the queue has. */
     JobListResponse: {
       /**
        * The page: each job as `job:status-result` gives it, oldest
@@ -3430,14 +3459,18 @@ export interface components {
        */
       jobs: components['schemas']['Job'][];
       /**
-       * How many open jobs there were, of the resource the request names where
-       * it names one, when the page was read.
+       * How many jobs the queue had, of the resource the request names where it
+       * names one, when the page was read.
        */
       total: number;
       /** The request's. */
-      offset: number;
-      /** The request's. */
       limit: number;
+      /**
+       * Where the next page begins, for its request's `after`: the place of the
+       * last job this page gives or passes over. Absent: no job comes after it.
+       * A page with a `next` may have fewer jobs than its `limit`, or none.
+       */
+      next?: components['schemas']['JobPosition'];
     };
     /** The reply to `job:list-requested`. */
     JobListResult: {
@@ -3460,6 +3493,12 @@ export interface components {
       userId: components['schemas']['UserId'];
       /** When the job was created, as an ISO 8601 timestamp. */
       created: string;
+      /**
+       * How many times the job has been written: 1 when it is created, and one
+       * more at every write after. Of two copies of a job, the one with the
+       * higher revision is the later, whichever arrived last.
+       */
+      revision: number;
       retryCount: number;
       /**
        * How many transient failures the queue retries: 0 for generation, whose
@@ -3482,12 +3521,20 @@ export interface components {
      * A job's parameters as the Dispatcher holds them: the `params` of its
      * `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
      * resource the job is about: a `mark` job's own, and for a `yield` job the
-     * one its context focuses on. For a tagging job it adds `schema`, the tag
-     * schema its `schemaId` names, so that whoever holds the job needs no
-     * registry. Nothing the caller sent is changed or removed.
+     * one its context focuses on. For a `yield` job whose context focuses on an
+     * annotation it adds `annotationId`, that annotation's id. For a tagging
+     * job it adds `schema`, the tag schema its `schemaId` names, so that
+     * whoever holds the job needs no registry. Nothing the caller sent is
+     * changed or removed.
      */
     JobParams: {
       resourceId: components['schemas']['ResourceId'];
+      /**
+       * The annotation a `yield` job's context focuses on: the reference the
+       * resource is generated for. Absent when the context focuses on a
+       * resource, and from every `mark` job.
+       */
+      annotationId?: components['schemas']['AnnotationId'];
       /**
        * The tag schema a tagging job's `schemaId` names, as the knowledge base
        * registered it when the job was created. On a tagging job, and on no
@@ -3500,6 +3547,17 @@ export interface components {
       status: 'pending';
       metadata: components['schemas']['JobMetadata'];
       params: components['schemas']['JobParams'];
+    };
+    /**
+     * A place in the order jobs are listed in, just after one job: oldest
+     * `metadata.created` first, and by id among equals. It stays where it is
+     * whatever becomes of that job.
+     */
+    JobPosition: {
+      /** The job's `metadata.created`. */
+      created: string;
+      /** The job's `metadata.id`. */
+      id: components['schemas']['JobId'];
     };
     /**
      * Progress report from a running job. The required field is `percentage`;
@@ -3655,11 +3713,11 @@ export interface components {
       | components['schemas']['JobProgressCreatingTagAnnotations']
       | components['schemas']['JobProgressCompleteCreated'];
     /**
-     * A pending job, announced when it is created and again at each tick while
-     * it waits. It carries the job description less the job's input, so that a
-     * party deciding whether to claim reads here what its claim would be
-     * matched against. It is a wake-up and not an offer of this job: a claim is
-     * answered with the next pending job it matches.
+     * What wakes workers for a pending job: sent when the job is created and
+     * again at each tick while it waits. It carries the job description less
+     * the job's input, so that a party deciding whether to claim reads here
+     * what its claim would be matched against. It is no offer of this job: a
+     * claim is answered with the next pending job it matches.
      */
     JobQueuedEvent:
       | components['schemas']['MarkJobQueuedEvent']
@@ -3783,8 +3841,7 @@ export interface components {
     };
     /**
      * The reply to `job:status-requested`: the job as the queue holds it, but
-     * that a `yield` job's params are given without their `context`, as an
-     * announcement gives them.
+     * that a `yield` job's params are given without their `context`.
      */
     JobStatusResult: {
       response: components['schemas']['Job'];
@@ -4605,7 +4662,8 @@ export interface components {
       | components['schemas']['LinkingJobParams']
       | components['schemas']['TaggingJobParams'];
     /**
-     * A pending `mark` job, announced with its parameters as it was created.
+     * What wakes workers for a pending `mark` job: its parameters as it was
+     * created.
      */
     MarkJobQueuedEvent: {
       jobId: components['schemas']['JobId'];
@@ -7843,7 +7901,7 @@ export interface components {
       jobType: 'yield';
     };
     /**
-     * A pending `yield` job, announced with what it is asked to make and
+     * What wakes workers for a pending `yield` job: what it is asked to make,
      * without its `context`.
      */
     YieldJobQueuedEvent: {
@@ -8117,6 +8175,7 @@ export interface records {
     | 'job:cancel-requested'
     | 'job:cancel'
     | 'job:conclude'
+    | 'job:announce'
     | 'job:limits-requested'
     | 'job:limits-result'
     | 'job:limits-failed'
@@ -9152,6 +9211,7 @@ export interface records {
     | 'job:cancel-requested'
     | 'job:cancel'
     | 'job:conclude'
+    | 'job:announce'
     | 'job:limits-requested'
     | 'job:limits-result'
     | 'job:limits-failed'
@@ -10909,8 +10969,8 @@ export type GenerationJobParams = components['schemas']['GenerationJobParams'];
 
 /**
  * What a `yield` job is asked to make: every parameter of GenerationJobParams
- * but its `context`, the input the resource is made from. It is what an
- * announcement of the job carries.
+ * but its `context`, the input the resource is made from. It is what
+ * `job:queued` carries of the job's parameters.
  */
 export type GenerationJobRequest =
   components['schemas']['GenerationJobRequest'];
@@ -11116,10 +11176,22 @@ export type JanusGraphConfig = components['schemas']['JanusGraphConfig'];
  * A job as the dispatcher holds it. Its `status` decides which timestamps and
  * outcome fields it carries. It is what the queue stores, inside a JobRecord,
  * what a claim returns (`job:claimed`, always `running`), and what a status and
- * a list answer (`job:status-result`, `job:list-result`), a `yield` job's
- * params there without their `context`.
+ * a list answer and an announcement tells (`job:status-result`,
+ * `job:list-result`, `job:announce`), a `yield` job's params there without
+ * their `context`.
  */
 export type Job = components['schemas']['Job'];
+
+/**
+ * How a job stands, which the dispatcher tells every client each time it has
+ * written a change of one: created, claimed, its progress recorded, asked to
+ * stop, put back to `pending`, or ended; and when the queue lets go of one. It
+ * says what a status would. One may be said more than once, and two that carry
+ * a job may arrive in either order: the one whose job has the higher
+ * `metadata.revision` is the later. That the queue has let go of a job is the
+ * last said of it.
+ */
+export type JobAnnouncement = components['schemas']['JobAnnouncement'];
 
 /**
  * Bus command the dispatcher emits, under its own service identity, immediately
@@ -11147,7 +11219,7 @@ export type JobAssignedPayload = components['schemas']['JobAssignedPayload'];
  * A worker's settling of a running job it holds whose work it has stopped for a
  * cancellation — the queue moves the job to cancelled/. Distinct from
  * JobCancelRequest (the client→worker REQUEST to stop): this is the worker
- * announcing it did, so the running job is never yanked to cancelled/ out from
+ * saying it did, so the running job is never yanked to cancelled/ out from
  * under a live worker (the roach-motel race).
  */
 export type JobCancelCommand = components['schemas']['JobCancelCommand'];
@@ -11189,11 +11261,10 @@ export type JobCheckpointCommand =
 
 /**
  * Claim the NEXT pending job that matches one of `accepts` (atomic: pending →
- * running). A job:queued announcement is a WAKE-UP, not a reservation: the
- * claimed job may differ from the announced one, and two claims after one
- * announcement both succeed on different jobs instead of racing for one.
- * job:claimed carries the claimed job; job:claim-failed reports that nothing
- * matching is pending.
+ * running). A job:queued is a WAKE-UP, not a reservation: the claimed job may
+ * differ from the one it names, and two claims after one wake-up both succeed
+ * on different jobs instead of racing for one. job:claimed carries the claimed
+ * job; job:claim-failed reports that nothing matching is pending.
  */
 export type JobClaimCommand = components['schemas']['JobClaimCommand'];
 
@@ -11218,10 +11289,10 @@ export type JobCompleteCommand = components['schemas']['JobCompleteCommand'];
 export type JobCompletedPayload = components['schemas']['JobCompletedPayload'];
 
 /**
- * What the dispatcher announces when it concludes a job itself, where no
- * worker's `job:complete` or `job:fail` says so: a cancellation, or the
- * dead-worker sweep's conclusion. It is emitted once the transition is written,
- * reaches every client, and is recorded in the job's resource's stream, as
+ * What the dispatcher says when it concludes a job itself, where no worker's
+ * `job:complete` or `job:fail` says so: a cancellation, or the dead-worker
+ * sweep's conclusion. It is emitted once the transition is written, reaches
+ * every client, and is recorded in the job's resource's stream, as
  * `job:cancelled` or `job:failed`.
  */
 export type JobConclusion = components['schemas']['JobConclusion'];
@@ -11284,12 +11355,12 @@ export type JobFilter = components['schemas']['JobFilter'];
 export type JobId = components['schemas']['JobId'];
 
 /**
- * Asks for one page of the knowledge base's open jobs, those `pending` or
- * `running`, oldest first.
+ * Asks for one page of the jobs the queue has, oldest first: the open ones, and
+ * each that ended, for as long as the queue keeps it.
  */
 export type JobListRequest = components['schemas']['JobListRequest'];
 
-/** One page of the knowledge base's open jobs. */
+/** One page of the jobs the queue has. */
 export type JobListResponse = components['schemas']['JobListResponse'];
 
 /** The reply to `job:list-requested`. */
@@ -11307,14 +11378,22 @@ export type JobMetadata = components['schemas']['JobMetadata'];
  * A job's parameters as the Dispatcher holds them: the `params` of its
  * `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
  * resource the job is about: a `mark` job's own, and for a `yield` job the one
- * its context focuses on. For a tagging job it adds `schema`, the tag schema
- * its `schemaId` names, so that whoever holds the job needs no registry.
- * Nothing the caller sent is changed or removed.
+ * its context focuses on. For a `yield` job whose context focuses on an
+ * annotation it adds `annotationId`, that annotation's id. For a tagging job it
+ * adds `schema`, the tag schema its `schemaId` names, so that whoever holds the
+ * job needs no registry. Nothing the caller sent is changed or removed.
  */
 export type JobParams = components['schemas']['JobParams'];
 
 /** A job waiting for a worker to claim it. */
 export type JobPending = components['schemas']['JobPending'];
+
+/**
+ * A place in the order jobs are listed in, just after one job: oldest
+ * `metadata.created` first, and by id among equals. It stays where it is
+ * whatever becomes of that job.
+ */
+export type JobPosition = components['schemas']['JobPosition'];
 
 /**
  * Progress report from a running job. The required field is `percentage`;
@@ -11386,11 +11465,11 @@ export type JobProgressLoading = components['schemas']['JobProgressLoading'];
 export type JobProgressMessage = components['schemas']['JobProgressMessage'];
 
 /**
- * A pending job, announced when it is created and again at each tick while it
- * waits. It carries the job description less the job's input, so that a party
- * deciding whether to claim reads here what its claim would be matched against.
- * It is a wake-up and not an offer of this job: a claim is answered with the
- * next pending job it matches.
+ * What wakes workers for a pending job: sent when the job is created and again
+ * at each tick while it waits. It carries the job description less the job's
+ * input, so that a party deciding whether to claim reads here what its claim
+ * would be matched against. It is no offer of this job: a claim is answered
+ * with the next pending job it matches.
  */
 export type JobQueuedEvent = components['schemas']['JobQueuedEvent'];
 
@@ -11430,8 +11509,7 @@ export type JobStatusRequest = components['schemas']['JobStatusRequest'];
 
 /**
  * The reply to `job:status-requested`: the job as the queue holds it, but that
- * a `yield` job's params are given without their `context`, as an announcement
- * gives them.
+ * a `yield` job's params are given without their `context`.
  */
 export type JobStatusResult = components['schemas']['JobStatusResult'];
 
@@ -11741,7 +11819,10 @@ export type MarkJobFilter = components['schemas']['MarkJobFilter'];
  */
 export type MarkJobParams = components['schemas']['MarkJobParams'];
 
-/** A pending `mark` job, announced with its parameters as it was created. */
+/**
+ * What wakes workers for a pending `mark` job: its parameters as it was
+ * created.
+ */
 export type MarkJobQueuedEvent = components['schemas']['MarkJobQueuedEvent'];
 
 /**
@@ -12907,8 +12988,8 @@ export type YieldJobDone = components['schemas']['YieldJobDone'];
 export type YieldJobFilter = components['schemas']['YieldJobFilter'];
 
 /**
- * A pending `yield` job, announced with what it is asked to make and without
- * its `context`.
+ * What wakes workers for a pending `yield` job: what it is asked to make,
+ * without its `context`.
  */
 export type YieldJobQueuedEvent = components['schemas']['YieldJobQueuedEvent'];
 
@@ -13436,6 +13517,30 @@ export type CacheState<V> =
   CacheStatePending | CacheStateReady<V> | CacheStateFailed;
 
 /**
+ * The jobs of a knowledge base, or of one of its resources, as a client that
+ * follows them all knows them: every job the queue has, the open ones and each
+ * that ended, for as long as the queue keeps it.
+ */
+export type JobsState = {
+  /**
+   * The jobs, whoever asked for them: oldest `metadata.created` first, and by
+   * id among equals.
+   */
+  jobs: components['schemas']['Job'][];
+  /**
+   * Whether the jobs have been listed yet. Until they have, `jobs` holds only
+   * what the client has learned of so far, and says nothing of the rest. True
+   * once a first listing is whole, and from then on.
+   */
+  isListed: boolean;
+  /**
+   * Why the client last failed to list the jobs: the SDK's own error. `jobs`
+   * may be out of date meanwhile. Absent once a listing is whole.
+   */
+  failure?: Error;
+};
+
+/**
  * What uploading a resource is handed: its bytes, what the upload states of
  * them, and, for a clone, its token. Each member is as a caller holds it;
  * ResourceUpload is the multipart body the content transport sends of it.
@@ -13780,9 +13885,10 @@ export type ArchivistMessagesRefusalsItem = {
    * on has no subscriber, i.e. the service that answers it has not connected
    * yet. Transient by nature (a peer still starting), which is what
    * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — what this command named, a resource or an annotation on one,
-   * is not in this knowledge base as the Archivist holds it. A verdict, not a
-   * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+   * `not-found` — what this command named is not here: a resource, or an
+   * annotation on one, that this knowledge base as the Archivist holds it does
+   * not have, or a job the queue has no record of. A verdict, not a symptom, so
+   * unlike `peer-unavailable` retrying is pointless. Of
    * `browse:resource-requested` it is never the answer of a view that is
    * missing or behind, so a consumer may act destructively on that one (the SDK
    * deletes a restored tab). Absence is not denial: a future 'exists, but not
@@ -13794,9 +13900,9 @@ export type ArchivistMessagesRefusalsItem = {
    * `none-pending` — a declined claim, not an error: the queue holds no pending
    * job of the requested types. Nothing went wrong; the one code a consumer
    * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-   * only. A `job:claim` refusal carrying neither is unclassified — a malformed
-   * record or a missing injection — and a consumer treats it as 'log it, assume
-   * nothing'.
+   * only. A `job:claim` refusal carrying neither `unauthorized` nor
+   * `none-pending` is unclassified — a malformed record or a missing injection
+   * — and a consumer treats it as 'log it, assume nothing'.
    */
   code?: CommandErrorCode;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -13818,22 +13924,24 @@ export type ArchivistMessagesRefusalsItem = {
  * `peer-unavailable` — the channel this command was sent on has no subscriber,
  * i.e. the service that answers it has not connected yet. Transient by nature
  * (a peer still starting), which is what distinguishes it from a refusal:
- * retrying is the correct response. `not-found` — what this command named, a
- * resource or an annotation on one, is not in this knowledge base as the
- * Archivist holds it. A verdict, not a symptom, so unlike `peer-unavailable`
- * retrying is pointless. Of `browse:resource-requested` it is never the answer
- * of a view that is missing or behind, so a consumer may act destructively on
- * that one (the SDK deletes a restored tab). Absence is not denial: a future
- * 'exists, but not for you' must travel as its own code, never as this one.
- * `unauthorized` — that code: the caller is authenticated but not permitted to
- * do what it asked. A verdict about the CALLER, not the resource, so retrying
- * under the same credential cannot succeed and a consumer must never spin on
- * it; emitted by `job:claim` for a caller whose token carries no worker role.
- * `none-pending` — a declined claim, not an error: the queue holds no pending
- * job of the requested types. Nothing went wrong; the one code a consumer PARKS
- * on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A
- * `job:claim` refusal carrying neither is unclassified — a malformed record or
- * a missing injection — and a consumer treats it as 'log it, assume nothing'.
+ * retrying is the correct response. `not-found` — what this command named is
+ * not here: a resource, or an annotation on one, that this knowledge base as
+ * the Archivist holds it does not have, or a job the queue has no record of. A
+ * verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless.
+ * Of `browse:resource-requested` it is never the answer of a view that is
+ * missing or behind, so a consumer may act destructively on that one (the SDK
+ * deletes a restored tab). Absence is not denial: a future 'exists, but not for
+ * you' must travel as its own code, never as this one. `unauthorized` — that
+ * code: the caller is authenticated but not permitted to do what it asked. A
+ * verdict about the CALLER, not the resource, so retrying under the same
+ * credential cannot succeed and a consumer must never spin on it; emitted by
+ * `job:claim` for a caller whose token carries no worker role. `none-pending` —
+ * a declined claim, not an error: the queue holds no pending job of the
+ * requested types. Nothing went wrong; the one code a consumer PARKS on,
+ * meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A
+ * `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is
+ * unclassified — a malformed record or a missing injection — and a consumer
+ * treats it as 'log it, assume nothing'.
  */
 export type CommandErrorCode =
   'peer-unavailable' | 'not-found' | 'unauthorized' | 'none-pending';
@@ -13947,9 +14055,10 @@ export type DispatcherMessagesRefusalsItem = {
    * on has no subscriber, i.e. the service that answers it has not connected
    * yet. Transient by nature (a peer still starting), which is what
    * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — what this command named, a resource or an annotation on one,
-   * is not in this knowledge base as the Archivist holds it. A verdict, not a
-   * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+   * `not-found` — what this command named is not here: a resource, or an
+   * annotation on one, that this knowledge base as the Archivist holds it does
+   * not have, or a job the queue has no record of. A verdict, not a symptom, so
+   * unlike `peer-unavailable` retrying is pointless. Of
    * `browse:resource-requested` it is never the answer of a view that is
    * missing or behind, so a consumer may act destructively on that one (the SDK
    * deletes a restored tab). Absence is not denial: a future 'exists, but not
@@ -13961,9 +14070,9 @@ export type DispatcherMessagesRefusalsItem = {
    * `none-pending` — a declined claim, not an error: the queue holds no pending
    * job of the requested types. Nothing went wrong; the one code a consumer
    * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-   * only. A `job:claim` refusal carrying neither is unclassified — a malformed
-   * record or a missing injection — and a consumer treats it as 'log it, assume
-   * nothing'.
+   * only. A `job:claim` refusal carrying neither `unauthorized` nor
+   * `none-pending` is unclassified — a malformed record or a missing injection
+   * — and a consumer treats it as 'log it, assume nothing'.
    */
   code?: CommandErrorCode;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -16177,8 +16286,9 @@ export type DispatcherConfigQueue = {
  */
 export type DispatcherConfigTiming = {
   /**
-   * How often the queue re-announces pending jobs and sweeps for dead workers.
-   * The re-announcement is insurance against a lost wake-up, not dispatch.
+   * How often the queue wakes workers again for its pending jobs and sweeps for
+   * dead workers. Waking them again is insurance against a lost wake-up, not
+   * dispatch.
    */
   tickMs: number;
   /**
@@ -16192,15 +16302,20 @@ export type DispatcherConfigTiming = {
    */
   ackWaitMs: number;
   /**
-   * How long a concluded job is kept before it is deleted, and how long after
-   * its last write a job record that does not decode is.
+   * How long the queue keeps a job once it has ended, and a job record that
+   * does not decode after its last write. Past it no list and no status gives
+   * the job.
    */
   retentionMs: number;
-  /** How often the jobs and records past `retentionMs` are deleted. */
+  /**
+   * How often the jobs and records past `retentionMs` are announced as let go
+   * of, and deleted.
+   */
   retentionSweepMs: number;
   /**
-   * The least time between two progress writes for one job; reports closer
-   * together than this are not written.
+   * The least time between two progress writes for one job. A report that comes
+   * sooner waits, in place of any that waits already, and is written when this
+   * has passed.
    */
   progressWriteIntervalMs: number;
   /**
@@ -16254,9 +16369,10 @@ export type ErrorsCodesBusRequestCodesItem = {
    * on has no subscriber, i.e. the service that answers it has not connected
    * yet. Transient by nature (a peer still starting), which is what
    * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — what this command named, a resource or an annotation on one,
-   * is not in this knowledge base as the Archivist holds it. A verdict, not a
-   * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+   * `not-found` — what this command named is not here: a resource, or an
+   * annotation on one, that this knowledge base as the Archivist holds it does
+   * not have, or a job the queue has no record of. A verdict, not a symptom, so
+   * unlike `peer-unavailable` retrying is pointless. Of
    * `browse:resource-requested` it is never the answer of a view that is
    * missing or behind, so a consumer may act destructively on that one (the SDK
    * deletes a restored tab). Absence is not denial: a future 'exists, but not
@@ -16268,9 +16384,9 @@ export type ErrorsCodesBusRequestCodesItem = {
    * `none-pending` — a declined claim, not an error: the queue holds no pending
    * job of the requested types. Nothing went wrong; the one code a consumer
    * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-   * only. A `job:claim` refusal carrying neither is unclassified — a malformed
-   * record or a missing injection — and a consumer treats it as 'log it, assume
-   * nothing'.
+   * only. A `job:claim` refusal carrying neither `unauthorized` nor
+   * `none-pending` is unclassified — a malformed record or a missing injection
+   * — and a consumer treats it as 'log it, assume nothing'.
    */
   wire?: CommandErrorCode;
 };

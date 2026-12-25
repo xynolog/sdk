@@ -93,6 +93,7 @@ from xynolog.types import (
     GetResourceByTokenResponse,
     InferenceLimitsRequest,
     InferenceLimitsResult,
+    JobAnnouncement,
     JobAssignCommand,
     JobAssignedPayload,
     JobCancelCommand,
@@ -247,6 +248,7 @@ __all__ = [
     "GATHER_SUMMARY_FAILED",
     "GATHER_SUMMARY_REQUESTED",
     "GATHER_SUMMARY_RESULT",
+    "JOB_ANNOUNCE",
     "JOB_ASSIGN",
     "JOB_ASSIGNED",
     "JOB_CANCEL",
@@ -533,6 +535,7 @@ CHANNEL_NAMES: Final[tuple[ChannelName, ...]] = (
     "job:cancel-requested",
     "job:cancel",
     "job:conclude",
+    "job:announce",
     "job:limits-requested",
     "job:limits-result",
     "job:limits-failed",
@@ -765,6 +768,7 @@ JOB_QUEUED: Final = Channel[JobQueuedEvent]("job:queued", JobQueuedEvent)
 JOB_CANCEL_REQUESTED: Final = Channel[JobCancelRequest]("job:cancel-requested", JobCancelRequest)
 JOB_CANCEL: Final = Channel[JobCancelCommand]("job:cancel", JobCancelCommand)
 JOB_CONCLUDE: Final = Channel[JobConclusion]("job:conclude", JobConclusion)
+JOB_ANNOUNCE: Final = Channel[JobAnnouncement]("job:announce", JobAnnouncement)
 JOB_LIMITS_REQUESTED: Final = Channel[InferenceLimitsRequest]("job:limits-requested", InferenceLimitsRequest)
 JOB_LIMITS_RESULT: Final = Channel[InferenceLimitsResult]("job:limits-result", InferenceLimitsResult)
 JOB_LIMITS_FAILED: Final = Channel[CommandError]("job:limits-failed", CommandError)
@@ -963,6 +967,7 @@ CHANNELS: Final[Mapping[str, AnyChannel]] = MappingProxyType(
         "job:cancel-requested": JOB_CANCEL_REQUESTED,
         "job:cancel": JOB_CANCEL,
         "job:conclude": JOB_CONCLUDE,
+        "job:announce": JOB_ANNOUNCE,
         "job:limits-requested": JOB_LIMITS_REQUESTED,
         "job:limits-result": JOB_LIMITS_RESULT,
         "job:limits-failed": JOB_LIMITS_FAILED,
@@ -1161,6 +1166,7 @@ CHANNEL_SCHEMAS: Final[Mapping[ChannelName, str | None]] = MappingProxyType(
         "job:cancel-requested": "JobCancelRequest",
         "job:cancel": "JobCancelCommand",
         "job:conclude": "JobConclusion",
+        "job:announce": "JobAnnouncement",
         "job:limits-requested": "InferenceLimitsRequest",
         "job:limits-result": "InferenceLimitsResult",
         "job:limits-failed": None,
@@ -1287,6 +1293,7 @@ BRIDGED_CHANNELS: Final[tuple[ChannelName, ...]] = (
     "job:complete",
     "job:fail",
     "job:conclude",
+    "job:announce",
     "smelt:settled",
     "frame:entity-type-added",
     "frame:tag-schema-added",

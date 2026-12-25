@@ -584,32 +584,16 @@ let dispatcher_messages_refusals_cancel_without_user () =
 
 let dispatcher_messages_refusals_job_not_found () = "Job not found"
 [@@ocaml.doc
-  "A `job:status-requested` naming a job the queue holds no record of: never \
-   created, or deleted by retention. \
-   protocol/specs/src/dispatcher/messages.json, /refusals/8/message."]
-
-let dispatcher_messages_refusals_list_too_large ~bytes ~max_body_bytes =
-  String.concat ""
-    [
-      "The page could not be sent: it is ";
-      bytes;
-      " bytes, and a bus message may be ";
-      max_body_bytes;
-      ". Ask for fewer jobs";
-    ]
-[@@ocaml.doc
-  "A `job:list-requested` whose reply's JSON is larger than a bus message may \
-   be: `\\{bytes\\}` is its size in bytes, and `\\{maxBodyBytes\\}` `POST \
-   /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A \
-   smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, \
-   /refusals/9/message."]
+  "A `job:status-requested` naming a job the queue holds no record of, never \
+   created or deleted by retention, or one it keeps no longer and has yet to \
+   delete. protocol/specs/src/dispatcher/messages.json, /refusals/8/message."]
 
 let dispatcher_messages_refusals_list_not_sent ~why =
   String.concat "" [ "The page could not be sent: "; why ]
 [@@ocaml.doc
-  "Any other page that cannot be sent, as one within that size whose frame is \
-   not, once the transport gives up: `\\{why\\}` is why. \
-   protocol/specs/src/dispatcher/messages.json, /refusals/10/message."]
+  "A page of a `job:list-requested` that could not be sent, once the transport \
+   gives up: `\\{why\\}` is why. protocol/specs/src/dispatcher/messages.json, \
+   /refusals/9/message."]
 
 let dispatcher_messages_errors_presumed_dead ~minutes =
   String.concat ""

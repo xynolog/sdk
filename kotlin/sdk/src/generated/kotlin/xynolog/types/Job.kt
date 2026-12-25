@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer (`job:status-result`, `job:list-result`), a `yield` job's params there without their `context`. */
+/** A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer and an announcement tells (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's params there without their `context`. */
 @Generated
 @Serializable(with = JobSerializer::class)
 public sealed interface Job

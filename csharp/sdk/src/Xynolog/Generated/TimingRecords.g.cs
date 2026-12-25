@@ -11,7 +11,7 @@ public sealed record ClientTiming
     public int InvalidationWindowMs { get; init; } = 1000;
     /// <summary>How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again.</summary>
     public int JobSilenceMs { get; init; } = 10000;
-    /// <summary>How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end.</summary>
+    /// <summary>How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed.</summary>
     public int JobStatusPollMs { get; init; } = 5000;
 }
 

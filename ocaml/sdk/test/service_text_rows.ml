@@ -787,23 +787,12 @@ let rows : row list =
         Xynolog.Service_texts.dispatcher_messages_refusals_job_not_found ();
     };
     {
-      function_ = "dispatcher_messages_refusals_list_too_large";
-      table = "dispatcher/messages.json";
-      json =
-        Xynolog.Service_tables.Dispatcher_messages.t_json
-          Xynolog.Service_tables.Dispatcher_messages.table;
-      place = [ "refusals"; "9"; "message" ];
-      filled =
-        Xynolog.Service_texts.dispatcher_messages_refusals_list_too_large
-          ~bytes:"{bytes}" ~max_body_bytes:"{maxBodyBytes}";
-    };
-    {
       function_ = "dispatcher_messages_refusals_list_not_sent";
       table = "dispatcher/messages.json";
       json =
         Xynolog.Service_tables.Dispatcher_messages.t_json
           Xynolog.Service_tables.Dispatcher_messages.table;
-      place = [ "refusals"; "10"; "message" ];
+      place = [ "refusals"; "9"; "message" ];
       filled =
         Xynolog.Service_texts.dispatcher_messages_refusals_list_not_sent
           ~why:"{why}";

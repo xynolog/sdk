@@ -217,6 +217,7 @@ public protocol JobNamespaceProtocol: Sendable {
   func complete() -> Typed<JobCompleteCommand>
   func fail() -> Typed<JobFailCommand>
   func conclude() -> Typed<JobConclusion>
+  func announce() -> Typed<JobAnnouncement>
   func status(_ jobId: JobId) async throws -> Job
   func pollUntilComplete(
     _ jobId: JobId, options: JobPollOptions?, onStatus: (@Sendable (Job) -> Void)?

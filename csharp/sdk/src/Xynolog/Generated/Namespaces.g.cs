@@ -97,6 +97,7 @@ public interface IJobNamespace
     public global::System.Collections.Generic.IAsyncEnumerable<global::Xynolog.Heard<global::Xynolog.Types.JobCompleteCommand>> Complete(global::System.Threading.CancellationToken cancellation = default);
     public global::System.Collections.Generic.IAsyncEnumerable<global::Xynolog.Heard<global::Xynolog.Types.JobFailCommand>> Fail(global::System.Threading.CancellationToken cancellation = default);
     public global::System.Collections.Generic.IAsyncEnumerable<global::Xynolog.Heard<global::Xynolog.Types.JobConclusion>> Conclude(global::System.Threading.CancellationToken cancellation = default);
+    public global::System.Collections.Generic.IAsyncEnumerable<global::Xynolog.Heard<global::Xynolog.Types.JobAnnouncement>> Announce(global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.Job> StatusAsync(global::Xynolog.Identifiers.JobId jobId, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.Job> PollUntilCompleteAsync(global::Xynolog.Identifiers.JobId jobId, global::Xynolog.Types.JobPollOptions? options = null, global::System.Action<global::Xynolog.Types.Job>? onStatus = null, global::System.Threading.CancellationToken cancellation = default);
     public global::System.Threading.Tasks.Task<global::Xynolog.Types.JobListResponse> ListAsync(global::Xynolog.Types.JobListRequest page, global::System.Threading.CancellationToken cancellation = default);

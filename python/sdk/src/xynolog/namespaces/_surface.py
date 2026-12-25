@@ -44,6 +44,7 @@ if TYPE_CHECKING:
         HealthResponse,
         Instrument,
         Job,
+        JobAnnouncement,
         JobCompleteCommand,
         JobConclusion,
         JobFailCommand,
@@ -291,6 +292,8 @@ class JobNamespace(Protocol):
     def fail(self) -> Typed[JobFailCommand]: ...
 
     def conclude(self) -> Typed[JobConclusion]: ...
+
+    def announce(self) -> Typed[JobAnnouncement]: ...
 
     async def status(self, job_id: JobId) -> Job: ...
 

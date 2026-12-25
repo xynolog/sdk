@@ -12,7 +12,7 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.UserId
 
-/** A pending `yield` job, announced with what it is asked to make and without its `context`. */
+/** What wakes workers for a pending `yield` job: what it is asked to make, without its `context`. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

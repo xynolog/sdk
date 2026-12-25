@@ -2894,6 +2894,10 @@ export type ClientStateUnitsSearched = {
   searched: string[];
 };
 
+export type ClientStateUnitsReopen = {
+  reopen: true;
+};
+
 export type ClientStateUnitsStepsItem =
   | 'settle'
   | ClientStateUnitsSay
@@ -2911,7 +2915,8 @@ export type ClientStateUnitsStepsItem =
   | ClientStateUnitsHeard
   | ClientStateUnitsEnded
   | ClientStateUnitsBusDestroyed
-  | ClientStateUnitsSearched;
+  | ClientStateUnitsSearched
+  | ClientStateUnitsReopen;
 
 export type ClientStateUnitsCasesItem = {
   unit: string;
@@ -3171,6 +3176,15 @@ const clientStateUnitsSearchedShape: Shape = {
   closed: ['searched'],
 };
 
+const clientStateUnitsReopenShape: Shape = {
+  kinds: ['object'],
+  required: ['reopen'],
+  members: {
+    reopen: { enum: [true] },
+  },
+  closed: ['reopen'],
+};
+
 const clientStateUnitsStepsItemShape: Shape = {
   oneOf: [
     { enum: ['settle'] },
@@ -3190,6 +3204,7 @@ const clientStateUnitsStepsItemShape: Shape = {
     clientStateUnitsEndedShape,
     clientStateUnitsBusDestroyedShape,
     clientStateUnitsSearchedShape,
+    clientStateUnitsReopenShape,
   ],
 };
 
@@ -17486,6 +17501,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JobFailure.json',
   'https://xynolog.org/protocol/JobPollOptions.json',
   'https://xynolog.org/protocol/JobReached.json',
+  'https://xynolog.org/protocol/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json',
   'https://xynolog.org/protocol/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json',
@@ -17657,6 +17673,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/InferenceProvider.json',
   'https://xynolog.org/protocol/Instrument.json',
   'https://xynolog.org/protocol/Job.json',
+  'https://xynolog.org/protocol/JobAnnouncement.json',
   'https://xynolog.org/protocol/JobAssignCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json',
   'https://xynolog.org/protocol/JobCancelCommand.json',
@@ -17686,6 +17703,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JobMetadata.json',
   'https://xynolog.org/protocol/JobParams.json',
   'https://xynolog.org/protocol/JobPending.json',
+  'https://xynolog.org/protocol/JobPosition.json',
   'https://xynolog.org/protocol/JobProgress.json',
   'https://xynolog.org/protocol/JobProgressAnalyzing.json',
   'https://xynolog.org/protocol/JobProgressAnalyzingTags.json',
@@ -18244,6 +18262,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/JobPollOptions.json',
   'https://xynolog.org/protocol/JobReached.json':
     'specs/src/client/types/JobReached.json',
+  'https://xynolog.org/protocol/JobsState.json':
+    'specs/src/client/types/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json':
     'specs/src/client/types/KbIdentityConflict.json',
   'https://xynolog.org/protocol/MatchQuality.json':
@@ -18586,6 +18606,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/Instrument.json',
   'https://xynolog.org/protocol/Job.json':
     'specs/src/components/schemas/Job.json',
+  'https://xynolog.org/protocol/JobAnnouncement.json':
+    'specs/src/components/schemas/JobAnnouncement.json',
   'https://xynolog.org/protocol/JobAssignCommand.json':
     'specs/src/components/schemas/JobAssignCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json':
@@ -18644,6 +18666,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobParams.json',
   'https://xynolog.org/protocol/JobPending.json':
     'specs/src/components/schemas/JobPending.json',
+  'https://xynolog.org/protocol/JobPosition.json':
+    'specs/src/components/schemas/JobPosition.json',
   'https://xynolog.org/protocol/JobProgress.json':
     'specs/src/components/schemas/JobProgress.json',
   'https://xynolog.org/protocol/JobProgressAnalyzing.json':

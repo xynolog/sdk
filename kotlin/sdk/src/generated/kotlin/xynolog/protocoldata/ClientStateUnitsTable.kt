@@ -309,6 +309,17 @@ public data class ClientStateUnitsSearched(
     public val searched: List<String>,
 )
 
+/** `reopen` of the model of ClientStateUnits. */
+@Generated
+@Serializable
+public data class ClientStateUnitsReopen(
+    public val reopen: Boolean,
+) {
+    init {
+        require(reopen == true) { "ClientStateUnitsReopen states reopen as true" }
+    }
+}
+
 /** `steps_item` of the model of ClientStateUnits: one of its cases, the one the value is. */
 @Generated
 @Serializable(with = ClientStateUnitsStepsItemSerializer::class)
@@ -413,6 +424,12 @@ public sealed interface ClientStateUnitsStepsItem {
     @Serializable(with = ClientStateUnitsStepsItem.Searched.Serializer::class)
     public data class Searched(public val value: ClientStateUnitsSearched) : ClientStateUnitsStepsItem {
         internal object Serializer : WrapperSerializer<ClientStateUnitsStepsItem.Searched, ClientStateUnitsSearched>(ClientStateUnitsStepsItem.Searched::class, ClientStateUnitsSearched.serializer(), { ClientStateUnitsStepsItem.Searched(it) }, ClientStateUnitsStepsItem.Searched::value)
+    }
+
+    /** The case Reopen: its payload, as `value`. */
+    @Serializable(with = ClientStateUnitsStepsItem.Reopen.Serializer::class)
+    public data class Reopen(public val value: ClientStateUnitsReopen) : ClientStateUnitsStepsItem {
+        internal object Serializer : WrapperSerializer<ClientStateUnitsStepsItem.Reopen, ClientStateUnitsReopen>(ClientStateUnitsStepsItem.Reopen::class, ClientStateUnitsReopen.serializer(), { ClientStateUnitsStepsItem.Reopen(it) }, ClientStateUnitsStepsItem.Reopen::value)
     }
 }
 
@@ -572,6 +589,15 @@ internal object ClientStateUnitsStepsItemSerializer : SignatureUnionSerializer<C
                 values = null,
             ),
         ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
+                required = listOf("reopen"),
+                allowed = listOf("reopen"),
+                fixed = listOf("reopen" to listOf(Literal.Boolean(true))),
+                values = null,
+            ),
+        ),
     ),
     variants = {
         listOf(
@@ -592,6 +618,7 @@ internal object ClientStateUnitsStepsItemSerializer : SignatureUnionSerializer<C
             ClientStateUnitsStepsItem.Ended.serializer(),
             ClientStateUnitsStepsItem.BusDestroyed.serializer(),
             ClientStateUnitsStepsItem.Searched.serializer(),
+            ClientStateUnitsStepsItem.Reopen.serializer(),
         )
     },
 )

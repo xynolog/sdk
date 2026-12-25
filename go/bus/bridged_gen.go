@@ -12,6 +12,7 @@ var BridgedBroadcasts = []Channel{
 	"job:complete",
 	"job:fail",
 	"job:conclude",
+	"job:announce",
 	"smelt:settled",
 	"frame:entity-type-added",
 	"frame:tag-schema-added",

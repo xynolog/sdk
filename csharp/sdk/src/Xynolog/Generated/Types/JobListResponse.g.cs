@@ -9,6 +9,6 @@ public sealed record JobListResponse
 {
     [global::Xynolog.Serialization.Wire("jobs")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Job> Jobs { get; init; }
     [global::Xynolog.Serialization.Wire("total")] public required long Total { get; init; }
-    [global::Xynolog.Serialization.Wire("offset")] public required long Offset { get; init; }
     [global::Xynolog.Serialization.Wire("limit")] public required long Limit { get; init; }
+    [global::Xynolog.Serialization.Wire("next")] public global::Xynolog.Types.JobPosition? Next { get; init; }
 }

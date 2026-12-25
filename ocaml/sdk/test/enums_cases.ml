@@ -1645,6 +1645,10 @@ let () =
     (Model.to_string Model.Job_conclude);
   Alcotest.check Alcotest.bool "Channel_name decode" true
     (Model.of_string "job:conclude" = Some Model.Job_conclude);
+  Alcotest.check Alcotest.string "Channel_name encode" "job:announce"
+    (Model.to_string Model.Job_announce);
+  Alcotest.check Alcotest.bool "Channel_name decode" true
+    (Model.of_string "job:announce" = Some Model.Job_announce);
   Alcotest.check Alcotest.string "Channel_name encode" "job:limits-requested"
     (Model.to_string Model.Job_limits_requested);
   Alcotest.check Alcotest.bool "Channel_name decode" true
@@ -2924,6 +2928,10 @@ let () =
     (Model.to_string Model.Job_conclude);
   Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
     (Model.of_string "job:conclude" = Some Model.Job_conclude);
+  Alcotest.check Alcotest.string "Unscoped_channel_name encode" "job:announce"
+    (Model.to_string Model.Job_announce);
+  Alcotest.check Alcotest.bool "Unscoped_channel_name decode" true
+    (Model.of_string "job:announce" = Some Model.Job_announce);
   Alcotest.check Alcotest.string "Unscoped_channel_name encode"
     "job:limits-requested"
     (Model.to_string Model.Job_limits_requested);

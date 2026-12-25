@@ -113,6 +113,7 @@ type JobNamespace interface {
 	Complete(ctx context.Context) iter.Seq2[api.Delivered[api.JobCompleteCommand], error]
 	Fail(ctx context.Context) iter.Seq2[api.Delivered[api.JobFailCommand], error]
 	Conclude(ctx context.Context) iter.Seq2[api.Delivered[api.JobConclusion], error]
+	Announce(ctx context.Context) iter.Seq2[api.Delivered[api.JobAnnouncement], error]
 	Status(ctx context.Context, jobId api.JobId) (api.Job, error)
 	PollUntilComplete(ctx context.Context, jobId api.JobId, options *api.JobPollOptions, onStatus func(api.Job)) (api.Job, error)
 	List(ctx context.Context, page api.JobListRequest) (api.JobListResponse, error)

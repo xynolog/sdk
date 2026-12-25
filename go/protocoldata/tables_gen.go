@@ -1398,6 +1398,11 @@ type ClientStateUnitsSearched struct {
 	Searched []string `json:"searched"`
 }
 
+// ClientStateUnitsReopen is reopen of ClientStateUnits's model.
+type ClientStateUnitsReopen struct {
+	Reopen bool `json:"reopen"`
+}
+
 // ClientStateUnitsStepsItem is steps_item of ClientStateUnits's model: one of
 // its members, the field of the one it is set.
 type ClientStateUnitsStepsItem struct {
@@ -1418,6 +1423,7 @@ type ClientStateUnitsStepsItem struct {
 	Ended        *ClientStateUnitsEnded
 	BusDestroyed *ClientStateUnitsBusDestroyed
 	Searched     *ClientStateUnitsSearched
+	Reopen       *ClientStateUnitsReopen
 }
 
 // UnmarshalJSON reads v as the one of its members raw is.
@@ -1440,6 +1446,7 @@ func (v *ClientStateUnitsStepsItem) UnmarshalJSON(raw []byte) error {
 		{Kind: protocoltable.Object, Required: []string{"ended"}, Stated: []string{"ended"}, Into: &v.Ended},
 		{Kind: protocoltable.Object, Required: []string{"busDestroyed"}, Stated: []string{"busDestroyed"}, Into: &v.BusDestroyed},
 		{Kind: protocoltable.Object, Required: []string{"searched"}, Stated: []string{"searched"}, Into: &v.Searched},
+		{Kind: protocoltable.Object, Required: []string{"reopen"}, Stated: []string{"reopen"}, Fixed: map[string]string{"reopen": "true"}, Into: &v.Reopen},
 	})
 }
 

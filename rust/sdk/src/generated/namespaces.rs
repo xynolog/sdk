@@ -2,6 +2,7 @@
 // Regenerate: make generate (codegen/lib/surface/rust.ml)
 use crate::bus::Typed;
 use crate::cached::Cached;
+use crate::channels::JobAnnounce;
 use crate::channels::JobComplete;
 use crate::channels::JobConclude;
 use crate::channels::JobFail;
@@ -309,6 +310,7 @@ pub trait JobNamespace {
     fn complete(&self) -> Typed<JobComplete, BusFrames>;
     fn fail(&self) -> Typed<JobFail, BusFrames>;
     fn conclude(&self) -> Typed<JobConclude, BusFrames>;
+    fn announce(&self) -> Typed<JobAnnounce, BusFrames>;
     fn status(&self, job_id: &JobId) -> impl Future<Output = Result<Job, XynologError>> + Send;
     fn poll_until_complete(
         &self,

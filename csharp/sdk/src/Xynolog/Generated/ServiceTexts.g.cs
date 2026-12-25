@@ -218,13 +218,10 @@ public static class ServiceTexts
     /// <summary>A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.</summary>
     public static string DispatcherMessagesRefusalsCancelWithoutUser() => "job:cancel-requested missing _userId (gateway injection)";
 
-    /// <summary>A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
+    /// <summary>A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
     public static string DispatcherMessagesRefusalsJobNotFound() => "Job not found";
 
-    /// <summary>A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
-    public static string DispatcherMessagesRefusalsListTooLarge(string bytes, string maxBodyBytes) => global::System.String.Concat("The page could not be sent: it is ", bytes, " bytes, and a bus message may be ", maxBodyBytes, ". Ask for fewer jobs");
-
-    /// <summary>Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/10/message.</summary>
+    /// <summary>A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
     public static string DispatcherMessagesRefusalsListNotSent(string why) => global::System.String.Concat("The page could not be sent: ", why);
 
     /// <summary>The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole. protocol/specs/src/dispatcher/messages.json, /errors/0/error.</summary>

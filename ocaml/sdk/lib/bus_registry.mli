@@ -301,6 +301,7 @@ module Channels : sig
   val job_cancel_requested : [ `JobCancelRequest ] component channel
   val job_cancel : [ `JobCancelCommand ] component channel
   val job_conclude : [ `JobConclusion ] component channel
+  val job_announce : [ `JobAnnouncement ] component channel
   val job_limits_requested : [ `InferenceLimitsRequest ] component channel
   val job_limits_result : [ `InferenceLimitsResult ] component channel
   val job_limits_failed : [ `CommandError ] component channel

@@ -913,6 +913,14 @@ module Job_reached = struct
         ]
 end
 
+module Jobs_state = struct
+  type t = {
+    jobs : [ `Job ] Models.t list;
+    is_listed : bool;
+    failure : Request_failure.t option;
+  }
+end
+
 module Kb_identity_conflict = struct
   type t = {
     expected_did : Identifiers.Kb_did.t;
@@ -4479,30 +4487,28 @@ module Principal_profiled_payload = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_list_request = struct
-  type t = { resource_id : string option; offset : int; limit : int }
+module Job_position = struct
+  type t = { created : string; id : string }
 
   let project fields =
     let reader = start fields in
     {
-      resource_id = maybe reader string "resourceId";
-      offset = required reader int "offset";
-      limit = required reader int "limit";
+      created = required reader string "created";
+      id = required reader string "id";
     }
 
-  let of_model (model : [ `JobListRequest ] Models.t) =
+  let of_model (model : [ `JobPosition ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ("resourceId", Option.map json_string value.resource_id);
-        ("offset", Some (json_int value.offset));
-        ("limit", Some (json_int value.limit));
+        ("created", Some (json_string value.created));
+        ("id", Some (json_string value.id));
       ]
 
   let to_model value =
-    Models.decode Models.job_list_request (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.job_position (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_status_request = struct
@@ -12048,6 +12054,36 @@ module Job_checkpoint_command = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_list_request = struct
+  type t = {
+    resource_id : string option;
+    after : Job_position.t option;
+    limit : int;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      resource_id = maybe reader string "resourceId";
+      after = maybe reader (record Job_position.project) "after";
+      limit = required reader int "limit";
+    }
+
+  let of_model (model : [ `JobListRequest ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("resourceId", Option.map json_string value.resource_id);
+        ("after", Option.map Job_position.to_json value.after);
+        ("limit", Some (json_int value.limit));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_list_request (Yojson.Raw.to_string (to_json value))
+end
+
 module Knowledge_graph_views = struct
   type t = {
     connections : Graph_connection.t list;
@@ -12331,6 +12367,7 @@ module Job_metadata = struct
     type_ : Enums.Job_type.t;
     user_id : string;
     created : string;
+    revision : int;
     retry_count : int;
     max_retries : int;
     completed_units : string list option;
@@ -12344,6 +12381,7 @@ module Job_metadata = struct
       type_ = required reader (enum Enums.Job_type.of_string) "type";
       user_id = required reader string "userId";
       created = required reader string "created";
+      revision = required reader int "revision";
       retry_count = required reader int "retryCount";
       max_retries = required reader int "maxRetries";
       completed_units = maybe reader (list string) "completedUnits";
@@ -12361,6 +12399,7 @@ module Job_metadata = struct
         ("type", Some ((json_enum Enums.Job_type.to_string) value.type_));
         ("userId", Some (json_string value.user_id));
         ("created", Some (json_string value.created));
+        ("revision", Some (json_int value.revision));
         ("retryCount", Some (json_int value.retry_count));
         ("maxRetries", Some (json_int value.max_retries));
         ( "completedUnits",
@@ -17632,6 +17671,7 @@ end
 module Job_params = struct
   type t = {
     resource_id : string;
+    annotation_id : string option;
     schema : Tag_schema.t option;
     extra : (string * Yojson.Raw.t) list;
   }
@@ -17641,6 +17681,7 @@ module Job_params = struct
     let record =
       {
         resource_id = required reader string "resourceId";
+        annotation_id = maybe reader string "annotationId";
         schema = maybe reader (record Tag_schema.project) "schema";
         extra = [];
       }
@@ -17654,6 +17695,7 @@ module Job_params = struct
     write_open
       [
         ("resourceId", Some (json_string value.resource_id));
+        ("annotationId", Option.map json_string value.annotation_id);
         ("schema", Option.map Tag_schema.to_json value.schema);
       ]
       value.extra
@@ -24509,16 +24551,51 @@ module Create_annotation_request = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_announcement = struct
+  type t = {
+    field_user_id : string option;
+    job_id : string;
+    job : Job.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      job_id = required reader string "jobId";
+      job = maybe reader Job.read "job";
+    }
+
+  let of_model (model : [ `JobAnnouncement ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("jobId", Some (json_string value.job_id));
+        ("job", Option.map Job.to_json value.job);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_announcement (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_list_response = struct
-  type t = { jobs : Job.t list; total : int; offset : int; limit : int }
+  type t = {
+    jobs : Job.t list;
+    total : int;
+    limit : int;
+    next : Job_position.t option;
+  }
 
   let project fields =
     let reader = start fields in
     {
       jobs = required reader (list Job.read) "jobs";
       total = required reader int "total";
-      offset = required reader int "offset";
       limit = required reader int "limit";
+      next = maybe reader (record Job_position.project) "next";
     }
 
   let of_model (model : [ `JobListResponse ] Models.t) =
@@ -24529,8 +24606,8 @@ module Job_list_response = struct
       [
         ("jobs", Some ((json_list Job.to_json) value.jobs));
         ("total", Some (json_int value.total));
-        ("offset", Some (json_int value.offset));
         ("limit", Some (json_int value.limit));
+        ("next", Option.map Job_position.to_json value.next);
       ]
 
   let to_model value =

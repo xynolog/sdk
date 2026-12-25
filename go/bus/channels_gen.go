@@ -134,6 +134,7 @@ var (
 	JobQueued                     = Emittable[api.JobQueuedEvent]{"job:queued"}
 	JobCancel                     = Emittable[api.JobCancelCommand]{"job:cancel"}
 	JobConclude                   = Emittable[api.JobConclusion]{"job:conclude"}
+	JobAnnounce                   = Emittable[api.JobAnnouncement]{"job:announce"}
 	JobLimitsResult               = Emittable[api.InferenceLimitsResult]{"job:limits-result"}
 	JobLimitsFailed               = Of[api.CommandError]{"job:limits-failed"}
 	JobStatusResult               = Emittable[api.JobStatusResult]{"job:status-result"}
@@ -325,6 +326,7 @@ var ChannelSchemas = map[Channel]*string{
 	"job:cancel-requested":                new("JobCancelRequest"),
 	"job:cancel":                          new("JobCancelCommand"),
 	"job:conclude":                        new("JobConclusion"),
+	"job:announce":                        new("JobAnnouncement"),
 	"job:limits-requested":                new("InferenceLimitsRequest"),
 	"job:limits-result":                   new("InferenceLimitsResult"),
 	"job:limits-failed":                   nil,

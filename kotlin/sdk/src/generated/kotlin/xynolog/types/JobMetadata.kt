@@ -22,6 +22,8 @@ public data class JobMetadata(
     public val userId: UserId,
     /** When the job was created, as an ISO 8601 timestamp. */
     public val created: String,
+    /** How many times the job has been written: 1 when it is created, and one more at every write after. Of two copies of a job, the one with the higher revision is the later, whichever arrived last. */
+    public val revision: Long,
     public val retryCount: Long,
     /** How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type. */
     public val maxRetries: Long,
@@ -36,6 +38,7 @@ public data class JobMetadata(
         private val type: JobType,
         private val userId: UserId,
         private val created: String,
+        private val revision: Long,
         private val retryCount: Long,
         private val maxRetries: Long,
     ) {
@@ -45,13 +48,13 @@ public data class JobMetadata(
         public fun completedUnits(completedUnits: kotlin.collections.List<String>?): Builder = apply { this.completedUnits = completedUnits }
         public fun unitCursors(unitCursors: kotlin.collections.Map<String, UnitCursor>?): Builder = apply { this.unitCursors = unitCursors }
 
-        public fun build(): JobMetadata = JobMetadata(id = id, type = type, userId = userId, created = created, retryCount = retryCount, maxRetries = maxRetries, completedUnits = completedUnits, unitCursors = unitCursors)
+        public fun build(): JobMetadata = JobMetadata(id = id, type = type, userId = userId, created = created, revision = revision, retryCount = retryCount, maxRetries = maxRetries, completedUnits = completedUnits, unitCursors = unitCursors)
     }
 
     public companion object {
         /** A builder of a `JobMetadata` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(id: JobId, type: JobType, userId: UserId, created: String, retryCount: Long, maxRetries: Long): Builder = Builder(id, type, userId, created, retryCount, maxRetries)
+        public fun builder(id: JobId, type: JobType, userId: UserId, created: String, revision: Long, retryCount: Long, maxRetries: Long): Builder = Builder(id, type, userId, created, revision, retryCount, maxRetries)
     }
 }

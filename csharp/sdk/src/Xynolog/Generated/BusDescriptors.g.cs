@@ -9,7 +9,7 @@ public static class BusChannels
 {
     internal const string UserField = "_userId";
     internal static global::System.Collections.Generic.IReadOnlyList<string> Scoped { get; } = ["mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled"];
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Everyone { get; } = ["job:report-progress", "job:complete", "job:fail", "job:conclude", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click"];
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Everyone { get; } = ["job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click"];
     internal static global::System.Collections.Generic.IReadOnlyList<string> Recorded { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled"];
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> PersistedEventPayloads { get; } = new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.Ordinal)
     {
@@ -197,6 +197,7 @@ public static class BusChannels
         ["job:cancel-requested"] = "JobCancelRequest",
         ["job:cancel"] = "JobCancelCommand",
         ["job:conclude"] = "JobConclusion",
+        ["job:announce"] = "JobAnnouncement",
         ["job:limits-requested"] = "InferenceLimitsRequest",
         ["job:limits-result"] = "InferenceLimitsResult",
         ["job:limits-failed"] = null,
@@ -390,6 +391,7 @@ public static class BusChannels
     public static BusChannel<JobCancelRequest> JobCancelRequested { get; } = new("job:cancel-requested", false);
     public static BusChannel<JobCancelCommand> JobCancel { get; } = new("job:cancel", false);
     public static BusChannel<JobConclusion> JobConclude { get; } = new("job:conclude", false);
+    public static BusChannel<JobAnnouncement> JobAnnounce { get; } = new("job:announce", false);
     public static BusChannel<InferenceLimitsRequest> JobLimitsRequested { get; } = new("job:limits-requested", false);
     public static BusChannel<InferenceLimitsResult> JobLimitsResult { get; } = new("job:limits-result", false);
     public static BusChannel<CommandError> JobLimitsFailed { get; } = new("job:limits-failed", false);
@@ -584,6 +586,7 @@ public static class BusChannels
         ["job:cancel-requested"] = carried => Bus.Heard<JobCancelRequest>(JobCancelRequested, carried) is Heard<JobCancelRequest>.Delivered,
         ["job:cancel"] = carried => Bus.Heard<JobCancelCommand>(JobCancel, carried) is Heard<JobCancelCommand>.Delivered,
         ["job:conclude"] = carried => Bus.Heard<JobConclusion>(JobConclude, carried) is Heard<JobConclusion>.Delivered,
+        ["job:announce"] = carried => Bus.Heard<JobAnnouncement>(JobAnnounce, carried) is Heard<JobAnnouncement>.Delivered,
         ["job:limits-requested"] = carried => Bus.Heard<InferenceLimitsRequest>(JobLimitsRequested, carried) is Heard<InferenceLimitsRequest>.Delivered,
         ["job:limits-result"] = carried => Bus.Heard<InferenceLimitsResult>(JobLimitsResult, carried) is Heard<InferenceLimitsResult>.Delivered,
         ["job:limits-failed"] = carried => Bus.Heard<CommandError>(JobLimitsFailed, carried) is Heard<CommandError>.Delivered,

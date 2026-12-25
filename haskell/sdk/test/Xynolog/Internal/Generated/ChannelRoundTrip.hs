@@ -173,6 +173,7 @@ roundTripChannel name value = case name of
   "job:cancel-requested" -> encodePayload JobCancelRequested <$> decodePayload JobCancelRequested value
   "job:cancel" -> encodePayload JobCancel <$> decodePayload JobCancel value
   "job:conclude" -> encodePayload JobConclude <$> decodePayload JobConclude value
+  "job:announce" -> encodePayload JobAnnounce <$> decodePayload JobAnnounce value
   "job:limits-requested" -> encodePayload JobLimitsRequested <$> decodePayload JobLimitsRequested value
   "job:limits-result" -> encodePayload JobLimitsResult <$> decodePayload JobLimitsResult value
   "job:limits-failed" -> encodePayload JobLimitsFailed <$> decodePayload JobLimitsFailed value
@@ -369,6 +370,7 @@ channelMetadata name = case name of
   "job:cancel-requested" -> Right (channelName JobCancelRequested, channelSchema JobCancelRequested, channelIsScoped JobCancelRequested)
   "job:cancel" -> Right (channelName JobCancel, channelSchema JobCancel, channelIsScoped JobCancel)
   "job:conclude" -> Right (channelName JobConclude, channelSchema JobConclude, channelIsScoped JobConclude)
+  "job:announce" -> Right (channelName JobAnnounce, channelSchema JobAnnounce, channelIsScoped JobAnnounce)
   "job:limits-requested" -> Right (channelName JobLimitsRequested, channelSchema JobLimitsRequested, channelIsScoped JobLimitsRequested)
   "job:limits-result" -> Right (channelName JobLimitsResult, channelSchema JobLimitsResult, channelIsScoped JobLimitsResult)
   "job:limits-failed" -> Right (channelName JobLimitsFailed, channelSchema JobLimitsFailed, channelIsScoped JobLimitsFailed)

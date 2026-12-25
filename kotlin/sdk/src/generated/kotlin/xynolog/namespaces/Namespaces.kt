@@ -40,6 +40,7 @@ import xynolog.types.GetResourceResponse
 import xynolog.types.HealthResponse
 import xynolog.types.Instrument
 import xynolog.types.Job
+import xynolog.types.JobAnnouncement
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobConclusion
 import xynolog.types.JobFailCommand
@@ -297,6 +298,8 @@ public interface JobNamespace {
     public fun fail(): Typed<JobFailCommand>
 
     public fun conclude(): Typed<JobConclusion>
+
+    public fun announce(): Typed<JobAnnouncement>
 
     public suspend fun status(jobId: JobId): Job
 

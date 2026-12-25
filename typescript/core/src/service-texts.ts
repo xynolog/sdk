@@ -816,8 +816,9 @@ export function dispatcherMessagesRefusalsCancelWithoutUser(): string {
 }
 
 /**
- * A `job:status-requested` naming a job the queue holds no record of: never
- * created, or deleted by retention.
+ * A `job:status-requested` naming a job the queue holds no record of, never
+ * created or deleted by retention, or one it keeps no longer and has yet to
+ * delete.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
  */
@@ -826,25 +827,10 @@ export function dispatcherMessagesRefusalsJobNotFound(): string {
 }
 
 /**
- * A `job:list-requested` whose reply's JSON is larger than a bus message may
- * be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s
- * `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks
- * for less.
+ * A page of a `job:list-requested` that could not be sent, once the transport
+ * gives up: `{why}` is why.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
- */
-export function dispatcherMessagesRefusalsListTooLarge(placeholders: {
-  readonly bytes: string;
-  readonly maxBodyBytes: string;
-}): string {
-  return `The page could not be sent: it is ${placeholders.bytes} bytes, and a bus message may be ${placeholders.maxBodyBytes}. Ask for fewer jobs`;
-}
-
-/**
- * Any other page that cannot be sent, as one within that size whose frame is
- * not, once the transport gives up: `{why}` is why.
- *
- * protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
  */
 export function dispatcherMessagesRefusalsListNotSent(placeholders: {
   readonly why: string;

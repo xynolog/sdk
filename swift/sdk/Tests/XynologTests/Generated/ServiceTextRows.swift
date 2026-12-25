@@ -283,14 +283,9 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "dispatcherMessagesRefusalsJobNotFound", table: "dispatcher/messages.json",
     place: ["refusals", "8", "message"], filled: dispatcherMessagesRefusalsJobNotFound()),
   ServiceTextRow(
-    function: "dispatcherMessagesRefusalsListTooLarge", table: "dispatcher/messages.json",
-    place: ["refusals", "9", "message"],
-    filled: dispatcherMessagesRefusalsListTooLarge(bytes: "{bytes}", maxBodyBytes: "{maxBodyBytes}")
-  ),
-  ServiceTextRow(
     function: "dispatcherMessagesRefusalsListNotSent", table: "dispatcher/messages.json",
-    place: ["refusals", "10", "message"],
-    filled: dispatcherMessagesRefusalsListNotSent(why: "{why}")),
+    place: ["refusals", "9", "message"], filled: dispatcherMessagesRefusalsListNotSent(why: "{why}")
+  ),
   ServiceTextRow(
     function: "dispatcherMessagesErrorsPresumedDead", table: "dispatcher/messages.json",
     place: ["errors", "0", "error"],

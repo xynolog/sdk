@@ -548,17 +548,10 @@ var rows = []row{
 		filled:   DispatcherMessagesRefusalsJobNotFound(),
 	},
 	{
-		function: "DispatcherMessagesRefusalsListTooLarge",
-		file:     "dispatcher/messages.json",
-		table:    servicetables.DispatcherMessages,
-		place:    []string{"refusals", "9", "message"},
-		filled:   DispatcherMessagesRefusalsListTooLarge("{bytes}", "{maxBodyBytes}"),
-	},
-	{
 		function: "DispatcherMessagesRefusalsListNotSent",
 		file:     "dispatcher/messages.json",
 		table:    servicetables.DispatcherMessages,
-		place:    []string{"refusals", "10", "message"},
+		place:    []string{"refusals", "9", "message"},
 		filled:   DispatcherMessagesRefusalsListNotSent("{why}"),
 	},
 	{

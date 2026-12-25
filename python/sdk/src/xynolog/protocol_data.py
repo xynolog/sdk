@@ -203,6 +203,7 @@ __all__ = [
     "ClientStateUnitsObject",
     "ClientStateUnitsPass",
     "ClientStateUnitsQueueReply",
+    "ClientStateUnitsReopen",
     "ClientStateUnitsSay",
     "ClientStateUnitsSearched",
     "ClientStateUnitsSentCount",
@@ -1850,6 +1851,10 @@ class ClientStateUnitsSearched(WireModel, frozen=True, extra="forbid"):
     searched: list[str]
 
 
+class ClientStateUnitsReopen(WireModel, frozen=True, extra="forbid"):
+    reopen: Literal[True]
+
+
 type ClientStateUnitsStepsItem = (
     Literal["settle"]
     | ClientStateUnitsSay
@@ -1868,6 +1873,7 @@ type ClientStateUnitsStepsItem = (
     | ClientStateUnitsEnded
     | ClientStateUnitsBusDestroyed
     | ClientStateUnitsSearched
+    | ClientStateUnitsReopen
 )
 
 
@@ -5848,6 +5854,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobFailure.json": "specs/src/client/types/JobFailure.json",
         "https://xynolog.org/protocol/JobPollOptions.json": "specs/src/client/types/JobPollOptions.json",
         "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
+        "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
         "https://xynolog.org/protocol/KbIdentityConflict.json": "specs/src/client/types/KbIdentityConflict.json",
         "https://xynolog.org/protocol/MatchQuality.json": "specs/src/client/types/MatchQuality.json",
         "https://xynolog.org/protocol/MatchSearchOptions.json": "specs/src/client/types/MatchSearchOptions.json",
@@ -6019,6 +6026,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/InferenceProvider.json": "specs/src/components/schemas/InferenceProvider.json",
         "https://xynolog.org/protocol/Instrument.json": "specs/src/components/schemas/Instrument.json",
         "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
+        "https://xynolog.org/protocol/JobAnnouncement.json": "specs/src/components/schemas/JobAnnouncement.json",
         "https://xynolog.org/protocol/JobAssignCommand.json": "specs/src/components/schemas/JobAssignCommand.json",
         "https://xynolog.org/protocol/JobAssignedPayload.json": "specs/src/components/schemas/JobAssignedPayload.json",
         "https://xynolog.org/protocol/JobCancelCommand.json": "specs/src/components/schemas/JobCancelCommand.json",
@@ -6048,6 +6056,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobMetadata.json": "specs/src/components/schemas/JobMetadata.json",
         "https://xynolog.org/protocol/JobParams.json": "specs/src/components/schemas/JobParams.json",
         "https://xynolog.org/protocol/JobPending.json": "specs/src/components/schemas/JobPending.json",
+        "https://xynolog.org/protocol/JobPosition.json": "specs/src/components/schemas/JobPosition.json",
         "https://xynolog.org/protocol/JobProgress.json": "specs/src/components/schemas/JobProgress.json",
         "https://xynolog.org/protocol/JobProgressAnalyzing.json": "specs/src/components/schemas/JobProgressAnalyzing.json",
         "https://xynolog.org/protocol/JobProgressAnalyzingTags.json": "specs/src/components/schemas/JobProgressAnalyzingTags.json",

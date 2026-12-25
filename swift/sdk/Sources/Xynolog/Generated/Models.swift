@@ -4051,6 +4051,7 @@ public enum ChannelName: String, Codable, Sendable, CaseIterable {
   case jobCancelRequested = "job:cancel-requested"
   case jobCancel = "job:cancel"
   case jobConclude = "job:conclude"
+  case jobAnnounce = "job:announce"
   case jobLimitsRequested = "job:limits-requested"
   case jobLimitsResult = "job:limits-result"
   case jobLimitsFailed = "job:limits-failed"
@@ -13405,6 +13406,33 @@ extension Job: Held {
   public static var heldShape: Shape { Shape(ref: "Job") }
 }
 
+public struct JobAnnouncement: Codable, Sendable, Hashable {
+  public var _userId: UserId?
+  public var jobId: JobId
+  public var job: Job?
+  public init(_userId: UserId? = nil, jobId: JobId, job: Job? = nil) {
+    self._userId = _userId
+    self.jobId = jobId
+    self.job = job
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self._userId = try c.ifPresent("_userId")
+    self.jobId = try c.value("jobId")
+    self.job = try c.ifPresent("job")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self._userId, as: "_userId")
+    try c.encode(self.jobId, as: "jobId")
+    try c.encodeIfPresent(self.job, as: "job")
+  }
+}
+
+extension JobAnnouncement: Held {
+  public static var heldShape: Shape { Shape(ref: "JobAnnouncement") }
+}
+
 public struct JobAssignCommand: Codable, Sendable, Hashable {
   public var _userId: UserId?
   public var jobId: JobId
@@ -14526,24 +14554,24 @@ extension JobId: Held {
 
 public struct JobListRequest: Codable, Sendable, Hashable {
   public var resourceId: ResourceId?
-  public var offset: Int
+  public var after: JobPosition?
   public var limit: Int
-  public init(resourceId: ResourceId? = nil, offset: Int, limit: Int) {
+  public init(resourceId: ResourceId? = nil, after: JobPosition? = nil, limit: Int) {
     self.resourceId = resourceId
-    self.offset = offset
+    self.after = after
     self.limit = limit
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["resourceId", "offset", "limit"], in: "JobListRequest")
+    try c.refuseUnknown(["resourceId", "after", "limit"], in: "JobListRequest")
     self.resourceId = try c.ifPresent("resourceId")
-    self.offset = try c.value("offset")
+    self.after = try c.ifPresent("after")
     self.limit = try c.value("limit")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encodeIfPresent(self.resourceId, as: "resourceId")
-    try c.encode(self.offset, as: "offset")
+    try c.encodeIfPresent(self.after, as: "after")
     try c.encode(self.limit, as: "limit")
   }
 }
@@ -14555,28 +14583,28 @@ extension JobListRequest: Held {
 public struct JobListResponse: Codable, Sendable, Hashable {
   public var jobs: [Job]
   public var total: Int
-  public var offset: Int
   public var limit: Int
-  public init(jobs: [Job], total: Int, offset: Int, limit: Int) {
+  public var next: JobPosition?
+  public init(jobs: [Job], total: Int, limit: Int, next: JobPosition? = nil) {
     self.jobs = jobs
     self.total = total
-    self.offset = offset
     self.limit = limit
+    self.next = next
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["jobs", "total", "offset", "limit"], in: "JobListResponse")
+    try c.refuseUnknown(["jobs", "total", "limit", "next"], in: "JobListResponse")
     self.jobs = try c.value("jobs")
     self.total = try c.value("total")
-    self.offset = try c.value("offset")
     self.limit = try c.value("limit")
+    self.next = try c.ifPresent("next")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobs, as: "jobs")
     try c.encode(self.total, as: "total")
-    try c.encode(self.offset, as: "offset")
     try c.encode(self.limit, as: "limit")
+    try c.encodeIfPresent(self.next, as: "next")
   }
 }
 
@@ -14608,18 +14636,20 @@ public struct JobMetadata: Codable, Sendable, Hashable {
   public var type: JobType
   public var userId: UserId
   public var created: String
+  public var revision: Int
   public var retryCount: Int
   public var maxRetries: Int
   public var completedUnits: [String]?
   public var unitCursors: [String: UnitCursor]?
   public init(
-    id: JobId, type: JobType, userId: UserId, created: String, retryCount: Int, maxRetries: Int,
-    completedUnits: [String]? = nil, unitCursors: [String: UnitCursor]? = nil
+    id: JobId, type: JobType, userId: UserId, created: String, revision: Int, retryCount: Int,
+    maxRetries: Int, completedUnits: [String]? = nil, unitCursors: [String: UnitCursor]? = nil
   ) {
     self.id = id
     self.type = type
     self.userId = userId
     self.created = created
+    self.revision = revision
     self.retryCount = retryCount
     self.maxRetries = maxRetries
     self.completedUnits = completedUnits
@@ -14629,13 +14659,14 @@ public struct JobMetadata: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "id", "type", "userId", "created", "retryCount", "maxRetries", "completedUnits",
+        "id", "type", "userId", "created", "revision", "retryCount", "maxRetries", "completedUnits",
         "unitCursors",
       ], in: "JobMetadata")
     self.id = try c.value("id")
     self.type = try c.value("type")
     self.userId = try c.value("userId")
     self.created = try c.value("created")
+    self.revision = try c.value("revision")
     self.retryCount = try c.value("retryCount")
     self.maxRetries = try c.value("maxRetries")
     self.completedUnits = try c.ifPresent("completedUnits")
@@ -14647,6 +14678,7 @@ public struct JobMetadata: Codable, Sendable, Hashable {
     try c.encode(self.type, as: "type")
     try c.encode(self.userId, as: "userId")
     try c.encode(self.created, as: "created")
+    try c.encode(self.revision, as: "revision")
     try c.encode(self.retryCount, as: "retryCount")
     try c.encode(self.maxRetries, as: "maxRetries")
     try c.encodeIfPresent(self.completedUnits, as: "completedUnits")
@@ -14660,23 +14692,30 @@ extension JobMetadata: Held {
 
 public struct JobParams: Codable, Sendable, Hashable {
   public var resourceId: ResourceId
+  public var annotationId: AnnotationId?
   public var schema: TagSchema?
   public var rest: [String: JSONValue]
-  public init(resourceId: ResourceId, schema: TagSchema? = nil, rest: [String: JSONValue] = [:]) {
+  public init(
+    resourceId: ResourceId, annotationId: AnnotationId? = nil, schema: TagSchema? = nil,
+    rest: [String: JSONValue] = [:]
+  ) {
     self.resourceId = resourceId
+    self.annotationId = annotationId
     self.schema = schema
     self.rest = rest
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
     self.resourceId = try c.value("resourceId")
+    self.annotationId = try c.ifPresent("annotationId")
     self.schema = try c.ifPresent("schema")
-    rest = try c.rest(excluding: ["resourceId", "schema"])
+    rest = try c.rest(excluding: ["resourceId", "annotationId", "schema"])
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
-    try c.encode(rest: rest, excluding: ["resourceId", "schema"], of: "JobParams")
+    try c.encode(rest: rest, excluding: ["resourceId", "annotationId", "schema"], of: "JobParams")
     try c.encode(self.resourceId, as: "resourceId")
+    try c.encodeIfPresent(self.annotationId, as: "annotationId")
     try c.encodeIfPresent(self.schema, as: "schema")
   }
 }
@@ -14739,6 +14778,30 @@ public struct JobPollOptions: Codable, Sendable, Hashable {
 
 extension JobPollOptions: Held {
   public static var heldShape: Shape { Shape(ref: "JobPollOptions") }
+}
+
+public struct JobPosition: Codable, Sendable, Hashable {
+  public var created: String
+  public var id: JobId
+  public init(created: String, id: JobId) {
+    self.created = created
+    self.id = id
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["created", "id"], in: "JobPosition")
+    self.created = try c.value("created")
+    self.id = try c.value("id")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.created, as: "created")
+    try c.encode(self.id, as: "id")
+  }
+}
+
+extension JobPosition: Held {
+  public static var heldShape: Shape { Shape(ref: "JobPosition") }
 }
 
 public struct JobProgress: Codable, Sendable, Hashable {
@@ -15828,6 +15891,17 @@ public struct JobsBudgetsBudgetsItem: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.jobType, as: "jobType")
     try c.encode(self.maxRetries, as: "maxRetries")
+  }
+}
+
+public struct JobsState: Sendable {
+  public var jobs: [Job]
+  public var isListed: Bool
+  public var failure: any Error?
+  public init(jobs: [Job], isListed: Bool, failure: any Error? = nil) {
+    self.jobs = jobs
+    self.isListed = isListed
+    self.failure = failure
   }
 }
 
@@ -27667,6 +27741,7 @@ public enum UnscopedChannelName: String, Codable, Sendable, CaseIterable {
   case jobCancelRequested = "job:cancel-requested"
   case jobCancel = "job:cancel"
   case jobConclude = "job:conclude"
+  case jobAnnounce = "job:announce"
   case jobLimitsRequested = "job:limits-requested"
   case jobLimitsResult = "job:limits-result"
   case jobLimitsFailed = "job:limits-failed"
@@ -29954,7 +30029,7 @@ public struct ClientTiming: Sendable {
   public var invalidationWindowMs: Int
   /// How long a job a client is following may say nothing before the client asks for its status. A job's progress and its end reach the client as passing frames, which a dropped stream loses and nothing redelivers; `job:status-requested` is how a follower learns what it missed. Every frame of the job starts the wait again.
   public var jobSilenceMs: Int
-  /// How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end.
+  /// How often a client asks for the status of a job that has been silent for `jobSilenceMs`, until the job says something or its status is an end; and how long one that follows every job waits to list them again, when a listing failed that may yet succeed.
   public var jobStatusPollMs: Int
   public init(
     busRequestTimeoutMs: Int = 30000, invalidationWindowMs: Int = 1000, jobSilenceMs: Int = 10000,
@@ -31293,6 +31368,8 @@ public enum Channels {
     name: "job:cancel", stamps: Set(["_userId"]))
   public static let jobConclude: Channel<JobConclusion> = .init(
     name: "job:conclude", stamps: Set(["_userId"]))
+  public static let jobAnnounce: Channel<JobAnnouncement> = .init(
+    name: "job:announce", stamps: Set(["_userId"]))
   public static let jobLimitsRequested: Channel<InferenceLimitsRequest> = .init(
     name: "job:limits-requested", stamps: Set([]))
   public static let jobLimitsResult: Channel<InferenceLimitsResult> = .init(
@@ -31924,12 +32001,12 @@ public let bridgedChannels = [
   "frame:tag-schema-add-ok", "frame:tag-schema-added", "gather:complete", "gather:failed",
   "gather:limits-failed", "gather:limits-result", "gather:referenced-by-failed",
   "gather:referenced-by-result", "gather:resource-complete", "gather:resource-failed",
-  "gather:summary-failed", "gather:summary-result", "job:cancel-failed", "job:cancel-ok",
-  "job:claim-failed", "job:claimed", "job:complete", "job:conclude", "job:create-failed",
-  "job:created", "job:fail", "job:limits-failed", "job:limits-result", "job:list-failed",
-  "job:list-result", "job:report-progress", "job:status-failed", "job:status-result",
-  "mark:archive-failed", "mark:archive-ok", "mark:commit-failed", "mark:commit-ok",
-  "mark:create-failed", "mark:create-ok", "mark:delete-failed", "mark:delete-ok",
+  "gather:summary-failed", "gather:summary-result", "job:announce", "job:cancel-failed",
+  "job:cancel-ok", "job:claim-failed", "job:claimed", "job:complete", "job:conclude",
+  "job:create-failed", "job:created", "job:fail", "job:limits-failed", "job:limits-result",
+  "job:list-failed", "job:list-result", "job:report-progress", "job:status-failed",
+  "job:status-result", "mark:archive-failed", "mark:archive-ok", "mark:commit-failed",
+  "mark:commit-ok", "mark:create-failed", "mark:create-ok", "mark:delete-failed", "mark:delete-ok",
   "mark:unarchive-failed", "mark:unarchive-ok", "mark:update-entity-types-failed",
   "mark:update-entity-types-ok", "match:limits-failed", "match:limits-result",
   "match:resources-failed", "match:resources-result", "match:search-failed", "match:search-results",
@@ -32139,6 +32216,7 @@ public let channelSchemas: [String: String?] = [
   "job:cancel-requested": "JobCancelRequest",
   "job:cancel": "JobCancelCommand",
   "job:conclude": "JobConclusion",
+  "job:announce": "JobAnnouncement",
   "job:limits-requested": "InferenceLimitsRequest",
   "job:limits-result": "InferenceLimitsResult",
   "job:limits-failed": nil,
@@ -32876,19 +32954,19 @@ internal let requiredSchemas: [String: Shape] = {
       .string("job:failed"), .string("job:cancelled"), .string("job:start"), .string("job:assign"),
       .string("job:report-progress"), .string("job:complete"), .string("job:fail"),
       .string("job:checkpoint"), .string("job:queued"), .string("job:cancel-requested"),
-      .string("job:cancel"), .string("job:conclude"), .string("job:limits-requested"),
-      .string("job:limits-result"), .string("job:limits-failed"), .string("job:status-requested"),
-      .string("job:list-requested"), .string("job:create"), .string("job:claim"),
-      .string("job:status-result"), .string("job:status-failed"), .string("job:list-result"),
-      .string("job:list-failed"), .string("job:created"), .string("job:create-failed"),
-      .string("job:claimed"), .string("job:claim-failed"), .string("job:cancel-ok"),
-      .string("job:cancel-failed"), .string("weave:applied"), .string("smelt:settled"),
-      .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
-      .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
-      .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
-      .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
-      .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
-      .string("session:left"),
+      .string("job:cancel"), .string("job:conclude"), .string("job:announce"),
+      .string("job:limits-requested"), .string("job:limits-result"), .string("job:limits-failed"),
+      .string("job:status-requested"), .string("job:list-requested"), .string("job:create"),
+      .string("job:claim"), .string("job:status-result"), .string("job:status-failed"),
+      .string("job:list-result"), .string("job:list-failed"), .string("job:created"),
+      .string("job:create-failed"), .string("job:claimed"), .string("job:claim-failed"),
+      .string("job:cancel-ok"), .string("job:cancel-failed"), .string("weave:applied"),
+      .string("smelt:settled"), .string("weave:rebuild"), .string("weave:rebuild-ok"),
+      .string("weave:rebuild-failed"), .string("smelt:rebuild-anchors"),
+      .string("smelt:rebuild-anchors-ok"), .string("smelt:rebuild-anchors-failed"),
+      .string("settings:theme-changed"), .string("settings:line-numbers-toggled"),
+      .string("settings:locale-changed"), .string("settings:hover-delay-changed"),
+      .string("bus:resume-gap"), .string("session:joined"), .string("session:left"),
     ])
   shapes["ClaimOptions"] = Shape(
     kinds: [.object], required: ["accepts"],
@@ -35852,6 +35930,11 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "status",
       mapping: ["cancelled": 4, "complete": 2, "failed": 3, "pending": 0, "running": 1]))
+  shapes["JobAnnouncement"] = Shape(
+    kinds: [.object], required: ["jobId"],
+    members: [
+      "_userId": Shape(ref: "UserId"), "job": Shape(ref: "Job"), "jobId": Shape(ref: "JobId"),
+    ])
   shapes["JobAssignCommand"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "holder", "requester"],
     members: [
@@ -36078,40 +36161,45 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
   shapes["JobListRequest"] = Shape(
-    kinds: [.object], required: ["offset", "limit"],
+    kinds: [.object], required: ["limit"],
     members: [
+      "after": Shape(ref: "JobPosition"),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
-      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourceId": Shape(ref: "ResourceId"),
-    ], closed: ["limit", "offset", "resourceId"])
+    ], closed: ["after", "limit", "resourceId"])
   shapes["JobListResponse"] = Shape(
-    kinds: [.object], required: ["jobs", "total", "offset", "limit"],
+    kinds: [.object], required: ["jobs", "total", "limit"],
     members: [
       "jobs": Shape(kinds: [.array], items: Shape(ref: "Job")),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
-      "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "next": Shape(ref: "JobPosition"),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-    ], closed: ["jobs", "limit", "offset", "total"])
+    ], closed: ["jobs", "limit", "next", "total"])
   shapes["JobListResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobListResponse")])
   shapes["JobMetadata"] = Shape(
-    kinds: [.object], required: ["id", "type", "userId", "created", "retryCount", "maxRetries"],
+    kinds: [.object],
+    required: ["id", "type", "userId", "created", "revision", "retryCount", "maxRetries"],
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "created": Shape(kinds: [.string]), "id": Shape(ref: "JobId"),
       "maxRetries": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "retryCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
+      "revision": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "type": Shape(ref: "JobType"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
       "userId": Shape(ref: "UserId"),
     ],
     closed: [
-      "completedUnits", "created", "id", "maxRetries", "retryCount", "type", "unitCursors",
-      "userId",
+      "completedUnits", "created", "id", "maxRetries", "retryCount", "revision", "type",
+      "unitCursors", "userId",
     ])
   shapes["JobParams"] = Shape(
     kinds: [.object], required: ["resourceId"],
-    members: ["resourceId": Shape(ref: "ResourceId"), "schema": Shape(ref: "TagSchema")])
+    members: [
+      "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
+      "schema": Shape(ref: "TagSchema"),
+    ])
   shapes["JobPending"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params"],
     members: [
@@ -36124,6 +36212,10 @@ internal let requiredSchemas: [String: Shape] = {
       "everyMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "withinMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["everyMs", "withinMs"])
+  shapes["JobPosition"] = Shape(
+    kinds: [.object], required: ["created", "id"],
+    members: ["created": Shape(kinds: [.string]), "id": Shape(ref: "JobId")],
+    closed: ["created", "id"])
   shapes["JobProgress"] = Shape(
     kinds: [.object], required: ["percentage"],
     members: [
@@ -39804,14 +39896,14 @@ internal let requiredSchemas: [String: Shape] = {
       .string("job:start"), .string("job:assign"), .string("job:report-progress"),
       .string("job:complete"), .string("job:fail"), .string("job:checkpoint"),
       .string("job:queued"), .string("job:cancel-requested"), .string("job:cancel"),
-      .string("job:conclude"), .string("job:limits-requested"), .string("job:limits-result"),
-      .string("job:limits-failed"), .string("job:status-requested"), .string("job:list-requested"),
-      .string("job:create"), .string("job:claim"), .string("job:status-result"),
-      .string("job:status-failed"), .string("job:list-result"), .string("job:list-failed"),
-      .string("job:created"), .string("job:create-failed"), .string("job:claimed"),
-      .string("job:claim-failed"), .string("job:cancel-ok"), .string("job:cancel-failed"),
-      .string("weave:applied"), .string("smelt:settled"), .string("weave:rebuild"),
-      .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
+      .string("job:conclude"), .string("job:announce"), .string("job:limits-requested"),
+      .string("job:limits-result"), .string("job:limits-failed"), .string("job:status-requested"),
+      .string("job:list-requested"), .string("job:create"), .string("job:claim"),
+      .string("job:status-result"), .string("job:status-failed"), .string("job:list-result"),
+      .string("job:list-failed"), .string("job:created"), .string("job:create-failed"),
+      .string("job:claimed"), .string("job:claim-failed"), .string("job:cancel-ok"),
+      .string("job:cancel-failed"), .string("weave:applied"), .string("smelt:settled"),
+      .string("weave:rebuild"), .string("weave:rebuild-ok"), .string("weave:rebuild-failed"),
       .string("smelt:rebuild-anchors"), .string("smelt:rebuild-anchors-ok"),
       .string("smelt:rebuild-anchors-failed"), .string("settings:theme-changed"),
       .string("settings:line-numbers-toggled"), .string("settings:locale-changed"),
@@ -40266,6 +40358,7 @@ internal let requiredPayloadShapes: [String: Shape] = {
   shapes["gather:summary-result"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "ContextualSummaryResponse")])
+  shapes["job:announce"] = Shape(ref: "JobAnnouncement")
   shapes["job:assign"] = Shape(ref: "JobAssignCommand")
   shapes["job:assigned"] = Shape(ref: "StoredEventResponse")
   shapes["job:cancel"] = Shape(ref: "JobCancelCommand")

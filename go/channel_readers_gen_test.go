@@ -169,6 +169,7 @@ var channelReaders = []channelReader{
 	readEmittable(bus.JobCancelRequested.Request()),
 	readEmittable(bus.JobCancel),
 	readEmittable(bus.JobConclude),
+	readEmittable(bus.JobAnnounce),
 	readEmittable(bus.JobLimitsRequested.Request()),
 	readEmittable(bus.JobLimitsResult),
 	readOf(bus.JobLimitsFailed),

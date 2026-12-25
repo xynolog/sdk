@@ -752,6 +752,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobFailure.json",
     "https://xynolog.org/protocol/JobPollOptions.json",
     "https://xynolog.org/protocol/JobReached.json",
+    "https://xynolog.org/protocol/JobsState.json",
     "https://xynolog.org/protocol/KbIdentityConflict.json",
     "https://xynolog.org/protocol/MatchQuality.json",
     "https://xynolog.org/protocol/MatchSearchOptions.json",
@@ -923,6 +924,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/InferenceProvider.json",
     "https://xynolog.org/protocol/Instrument.json",
     "https://xynolog.org/protocol/Job.json",
+    "https://xynolog.org/protocol/JobAnnouncement.json",
     "https://xynolog.org/protocol/JobAssignCommand.json",
     "https://xynolog.org/protocol/JobAssignedPayload.json",
     "https://xynolog.org/protocol/JobCancelCommand.json",
@@ -952,6 +954,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobMetadata.json",
     "https://xynolog.org/protocol/JobParams.json",
     "https://xynolog.org/protocol/JobPending.json",
+    "https://xynolog.org/protocol/JobPosition.json",
     "https://xynolog.org/protocol/JobProgress.json",
     "https://xynolog.org/protocol/JobProgressAnalyzing.json",
     "https://xynolog.org/protocol/JobProgressAnalyzingTags.json",
@@ -1461,6 +1464,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/JobPollOptions.json":
       "specs/src/client/types/JobPollOptions.json",
     "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
+    "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
     "https://xynolog.org/protocol/KbIdentityConflict.json":
       "specs/src/client/types/KbIdentityConflict.json",
     "https://xynolog.org/protocol/MatchQuality.json": "specs/src/client/types/MatchQuality.json",
@@ -1783,6 +1787,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/InferenceProvider.json",
     "https://xynolog.org/protocol/Instrument.json": "specs/src/components/schemas/Instrument.json",
     "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
+    "https://xynolog.org/protocol/JobAnnouncement.json":
+      "specs/src/components/schemas/JobAnnouncement.json",
     "https://xynolog.org/protocol/JobAssignCommand.json":
       "specs/src/components/schemas/JobAssignCommand.json",
     "https://xynolog.org/protocol/JobAssignedPayload.json":
@@ -1836,6 +1842,8 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/JobMetadata.json",
     "https://xynolog.org/protocol/JobParams.json": "specs/src/components/schemas/JobParams.json",
     "https://xynolog.org/protocol/JobPending.json": "specs/src/components/schemas/JobPending.json",
+    "https://xynolog.org/protocol/JobPosition.json":
+      "specs/src/components/schemas/JobPosition.json",
     "https://xynolog.org/protocol/JobProgress.json":
       "specs/src/components/schemas/JobProgress.json",
     "https://xynolog.org/protocol/JobProgressAnalyzing.json":

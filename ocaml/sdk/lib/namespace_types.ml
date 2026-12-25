@@ -304,6 +304,9 @@ module type Job = sig
   val conclude :
     Client_core.t -> (Job_conclusion.t -> unit) -> Client_core.unsubscribe
 
+  val announce :
+    Client_core.t -> (Job_announcement.t -> unit) -> Client_core.unsubscribe
+
   val status :
     Client_core.t -> Identifiers.Job_id.t -> (Job.t, Request_failure.t) result
 

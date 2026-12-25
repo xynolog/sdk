@@ -5162,6 +5162,24 @@ module Client_state_units = struct
         Ok ({ searched = v_searched } : searched)
     | _ -> malformed ""
 
+  type reopen = { reopen : bool }
+
+  let reopen_json (r : reopen) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("reopen", (fun b -> `Bool b) r.reopen) ])
+
+  let reopen_of_json : Yojson.Safe.t -> (reopen, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "reopen" ] members in
+        let* v_reopen =
+          required (constant (`Bool true) bool) "reopen" members
+        in
+        Ok ({ reopen = v_reopen } : reopen)
+    | _ -> malformed ""
+
   type steps_item =
     | String
     | Say of say
@@ -5180,6 +5198,7 @@ module Client_state_units = struct
     | Ended of ended
     | Bus_destroyed of bus_destroyed
     | Searched of searched
+    | Reopen of reopen
 
   let steps_item_json = function
     | (String : steps_item) -> `String "settle"
@@ -5199,6 +5218,7 @@ module Client_state_units = struct
     | (Ended v : steps_item) -> ended_json v
     | (Bus_destroyed v : steps_item) -> bus_destroyed_json v
     | (Searched v : steps_item) -> searched_json v
+    | (Reopen v : steps_item) -> reopen_json v
 
   let steps_item_of_json : Yojson.Safe.t -> (steps_item, Fault.t) Stdlib.result
       =
@@ -5386,6 +5406,17 @@ module Client_state_units = struct
                 Result.map
                   (fun v -> (Searched v : steps_item))
                   ((record searched_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "reopen" ];
+            stated = [ "reopen" ];
+            fixed = [ ("reopen", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Reopen v : steps_item))
+                  ((record reopen_of_json) "" json));
           };
       ]
       ""
@@ -31799,6 +31830,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobFailure.json";
     "https://xynolog.org/protocol/JobPollOptions.json";
     "https://xynolog.org/protocol/JobReached.json";
+    "https://xynolog.org/protocol/JobsState.json";
     "https://xynolog.org/protocol/KbIdentityConflict.json";
     "https://xynolog.org/protocol/MatchQuality.json";
     "https://xynolog.org/protocol/MatchSearchOptions.json";
@@ -31970,6 +32002,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/InferenceProvider.json";
     "https://xynolog.org/protocol/Instrument.json";
     "https://xynolog.org/protocol/Job.json";
+    "https://xynolog.org/protocol/JobAnnouncement.json";
     "https://xynolog.org/protocol/JobAssignCommand.json";
     "https://xynolog.org/protocol/JobAssignedPayload.json";
     "https://xynolog.org/protocol/JobCancelCommand.json";
@@ -31999,6 +32032,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/JobMetadata.json";
     "https://xynolog.org/protocol/JobParams.json";
     "https://xynolog.org/protocol/JobPending.json";
+    "https://xynolog.org/protocol/JobPosition.json";
     "https://xynolog.org/protocol/JobProgress.json";
     "https://xynolog.org/protocol/JobProgressAnalyzing.json";
     "https://xynolog.org/protocol/JobProgressAnalyzingTags.json";
@@ -32561,6 +32595,8 @@ let schema root id =
         "specs/src/client/types/JobPollOptions.json"
     | "https://xynolog.org/protocol/JobReached.json" ->
         "specs/src/client/types/JobReached.json"
+    | "https://xynolog.org/protocol/JobsState.json" ->
+        "specs/src/client/types/JobsState.json"
     | "https://xynolog.org/protocol/KbIdentityConflict.json" ->
         "specs/src/client/types/KbIdentityConflict.json"
     | "https://xynolog.org/protocol/MatchQuality.json" ->
@@ -32904,6 +32940,8 @@ let schema root id =
         "specs/src/components/schemas/Instrument.json"
     | "https://xynolog.org/protocol/Job.json" ->
         "specs/src/components/schemas/Job.json"
+    | "https://xynolog.org/protocol/JobAnnouncement.json" ->
+        "specs/src/components/schemas/JobAnnouncement.json"
     | "https://xynolog.org/protocol/JobAssignCommand.json" ->
         "specs/src/components/schemas/JobAssignCommand.json"
     | "https://xynolog.org/protocol/JobAssignedPayload.json" ->
@@ -32962,6 +33000,8 @@ let schema root id =
         "specs/src/components/schemas/JobParams.json"
     | "https://xynolog.org/protocol/JobPending.json" ->
         "specs/src/components/schemas/JobPending.json"
+    | "https://xynolog.org/protocol/JobPosition.json" ->
+        "specs/src/components/schemas/JobPosition.json"
     | "https://xynolog.org/protocol/JobProgress.json" ->
         "specs/src/components/schemas/JobProgress.json"
     | "https://xynolog.org/protocol/JobProgressAnalyzing.json" ->

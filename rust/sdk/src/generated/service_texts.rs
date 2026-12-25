@@ -642,30 +642,16 @@ pub fn dispatcher_messages_refusals_cancel_without_user() -> String {
     "job:cancel-requested missing _userId (gateway injection)".to_owned()
 }
 
-/// A `job:status-requested` naming a job the queue holds no record of: never created, or deleted by retention.
+/// A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
 pub fn dispatcher_messages_refusals_job_not_found() -> String {
     "Job not found".to_owned()
 }
 
-/// A `job:list-requested` whose reply's JSON is larger than a bus message may be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for less.
+/// A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
-pub fn dispatcher_messages_refusals_list_too_large(bytes: &str, max_body_bytes: &str) -> String {
-    [
-        "The page could not be sent: it is ",
-        bytes,
-        " bytes, and a bus message may be ",
-        max_body_bytes,
-        ". Ask for fewer jobs",
-    ]
-    .concat()
-}
-
-/// Any other page that cannot be sent, as one within that size whose frame is not, once the transport gives up: `{why}` is why.
-///
-/// protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
 pub fn dispatcher_messages_refusals_list_not_sent(why: &str) -> String {
     ["The page could not be sent: ", why].concat()
 }

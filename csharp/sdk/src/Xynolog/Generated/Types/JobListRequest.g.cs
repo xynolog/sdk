@@ -8,6 +8,6 @@ namespace Xynolog.Types;
 public sealed record JobListRequest
 {
     [global::Xynolog.Serialization.Wire("resourceId")] public global::Xynolog.Identifiers.ResourceId? ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("offset")] public required long Offset { get; init; }
+    [global::Xynolog.Serialization.Wire("after")] public global::Xynolog.Types.JobPosition? After { get; init; }
     [global::Xynolog.Serialization.Wire("limit")] public required long Limit { get; init; }
 }

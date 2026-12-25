@@ -482,6 +482,7 @@ library internal
     Xynolog.Internal.Generated.Models.Issuer
     Xynolog.Internal.Generated.Models.JanusGraphConfig
     Xynolog.Internal.Generated.Models.Job
+    Xynolog.Internal.Generated.Models.JobAnnouncement
     Xynolog.Internal.Generated.Models.JobAssignCommand
     Xynolog.Internal.Generated.Models.JobAssignedPayload
     Xynolog.Internal.Generated.Models.JobCancelCommand
@@ -517,6 +518,7 @@ library internal
     Xynolog.Internal.Generated.Models.JobParams
     Xynolog.Internal.Generated.Models.JobPending
     Xynolog.Internal.Generated.Models.JobPollOptions
+    Xynolog.Internal.Generated.Models.JobPosition
     Xynolog.Internal.Generated.Models.JobProgress
     Xynolog.Internal.Generated.Models.JobProgressAnalyzing
     Xynolog.Internal.Generated.Models.JobProgressAnalyzingTags
@@ -543,6 +545,7 @@ library internal
     Xynolog.Internal.Generated.Models.JobStoredResult
     Xynolog.Internal.Generated.Models.JobType
     Xynolog.Internal.Generated.Models.JobsBudgets
+    Xynolog.Internal.Generated.Models.JobsState
     Xynolog.Internal.Generated.Models.JobsStorage
     Xynolog.Internal.Generated.Models.KbDescription
     Xynolog.Internal.Generated.Models.KbDid

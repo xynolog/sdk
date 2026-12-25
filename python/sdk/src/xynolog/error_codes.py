@@ -54,8 +54,8 @@ type BusRequestErrorCode = Literal[
     "bus.rejected",
     # The bus stopped before a reply came: its client was disposed, or its transport closed.
     "bus.closed",
-    # The peer says the resource, or the annotation, it was asked for does not exist in its
-    # knowledge base.
+    # The peer says that what it was asked for is not there: a resource, or an annotation, its
+    # knowledge base does not have, or a job the queue has no record of.
     "bus.not-found",
     # THIS transport is not subscribed to the reply channel: a local misconfiguration, caught
     # before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite

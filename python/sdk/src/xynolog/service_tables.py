@@ -398,22 +398,17 @@ DISPATCHER_MESSAGES: Final = DispatcherMessages.model_validate_json(
     "el names who asks. The gateway stamps `_userId` on every frame it accepts, so on"
     'ly a frame that reached the bus around it is refused so.","message":"job:cancel-'
     'requested missing _userId (gateway injection)"},{"name":"job-not-found","operati'
-    'on":"job:status-requested","situation":"A `job:status-requested` naming a job th'
-    'e queue holds no record of: never created, or deleted by retention.","message":"'
-    'Job not found"},{"name":"list-too-large","operation":"job:list-requested","situa'
-    'tion":"A `job:list-requested` whose reply\'s JSON is larger than a bus message ma'
-    "y be: `{bytes}` is its size in bytes, and `{maxBodyBytes}` `POST /bus/emit`'s `x"
-    "-xynolog-limits.maxBodyBytes` in the gateway's API. A smaller `limit` asks for l"
-    'ess.","message":"The page could not be sent: it is {bytes} bytes, and a bus mess'
-    'age may be {maxBodyBytes}. Ask for fewer jobs"},{"name":"list-not-sent","operati'
-    'on":"job:list-requested","situation":"Any other page that cannot be sent, as one'
-    " within that size whose frame is not, once the transport gives up: `{why}` is wh"
-    'y.","message":"The page could not be sent: {why}"}],"errors":[{"name":"presumed-'
-    'dead","situation":"The dead-worker sweep\'s, for a running job with no write for '
-    "`staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the short"
-    'est decimal that reads back as that number, with no `.0` when it is whole.","err'
-    'or":"worker presumed dead \\u2014 no progress within {minutes} minutes","failureC'
-    'lass":"transient"}]}'
+    'on":"job:status-requested","code":"not-found","situation":"A `job:status-request'
+    "ed` naming a job the queue holds no record of, never created or deleted by reten"
+    'tion, or one it keeps no longer and has yet to delete.","message":"Job not found'
+    '"},{"name":"list-not-sent","operation":"job:list-requested","situation":"A page '
+    "of a `job:list-requested` that could not be sent, once the transport gives up: `"
+    '{why}` is why.","message":"The page could not be sent: {why}"}],"errors":[{"name'
+    '":"presumed-dead","situation":"The dead-worker sweep\'s, for a running job with n'
+    "o write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, "
+    "as the shortest decimal that reads back as that number, with no `.0` when it is "
+    'whole.","error":"worker presumed dead \\u2014 no progress within {minutes} minute'
+    's","failureClass":"transient"}]}'
 )
 """protocol/specs/src/dispatcher/messages.json, read as `DispatcherMessages`."""
 

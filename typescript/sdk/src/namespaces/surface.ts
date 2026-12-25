@@ -256,6 +256,9 @@ export interface JobNamespace {
   readonly conclude$: Observable<
     components['schemas']['JobConclusion'] | Refused
   >;
+  readonly announce$: Observable<
+    components['schemas']['JobAnnouncement'] | Refused
+  >;
   status: (
     jobId: components['schemas']['JobId'],
   ) => Promise<components['schemas']['Job']>;
