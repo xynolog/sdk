@@ -2737,8 +2737,8 @@ type committing = {
 }
 
 (* Runs [check] on a job whose commit gives each sending 60 ms, so has 120 in
-   all, and is sent again [again_ms] after most failures. The record answers
-   each sending, counted from 0, as [answer] says. *)
+   all, and is sent again [again_ms] after any failure but a timeout. The record
+   answers each sending, counted from 0, as [answer] says. *)
 let committing ?(annotations = [ annotated "ann-1" ]) ?(again_ms = 25) answer
     check =
   Eio_mock.Backend.run @@ fun () ->

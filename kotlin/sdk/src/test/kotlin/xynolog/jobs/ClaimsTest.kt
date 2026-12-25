@@ -803,10 +803,10 @@ class ClaimsTest {
     // Commits (A1, A4, A5), and what ends one that waits (L10).
 
     /**
-     * A worker holding `job-1`, whose commits wait `QUICK` for each answer and
-     * `AGAIN` before most sendings. Its claim is answered, `replies` says what
-     * becomes of the reply to each request after it, and every later reply
-     * comes.
+     * A worker holding `job-1`, whose commits wait `QUICK` for each answer, and
+     * `AGAIN` after any failure but a timeout. Its claim is answered, `replies`
+     * says what becomes of the reply to each request after it, and every later
+     * reply comes.
      */
     private suspend fun TestScope.committing(vararg replies: FaultAction, test: suspend (World, Claims, HeldJob) -> Unit) {
         // A schedule begins again at its end, so this one is longer than what a test sends.
