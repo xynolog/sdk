@@ -19,6 +19,11 @@
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))
 
 (test
+ (name operation_success)
+ (modules operation_success)
+ (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema alcotest))
+
+(test
  (name error_codes)
  (modules error_codes)
  (libraries xynolog_codegen xynolog-protocol xynolog-protocol.schema yojson alcotest))

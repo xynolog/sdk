@@ -33,6 +33,9 @@ the model (`Protocol.text`, `Protocol.json`), and Protocol's check
   into the one schema they describe, which every group's writers read and
   none decides itself. `Inherited` is which schema states each property it
   merges, so a writer names a type for the schema that states it.
+- `Operation_success`: what an operation answers a call that succeeds, its one
+  2xx, for every group that holds a reply to it. A 206 beside a 200 is a part
+  of what the 200 carries, so it is no second success.
 
 ## From a Protocol row to generated language code
 

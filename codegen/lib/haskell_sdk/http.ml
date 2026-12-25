@@ -78,10 +78,8 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
             let name = route_name operation.operation_id in
             let constructor = constructor ~prefix operation.operation_id in
             let* status, response =
-              one "operation needs one success status"
-                (List.filter
-                   (fun (status, _) -> String.starts_with ~prefix:"2" status)
-                   operation.responses)
+              Option.to_result ~none:"HTTP operation needs one success status"
+                (Operation_success.of_operation operation)
             in
             let* response =
               match response with
