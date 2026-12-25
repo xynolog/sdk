@@ -584,7 +584,8 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             UploadProgressFinished(phase="finished", resource_id=created.resource_id),
         ]
         assert await content.get_binary(created.resource_id) == ResourceRepresentation(data=b"some notes", content_type="text/plain")
-        assert (await content.put_binary(put)).resource_id == "test-content-3"
+        elsewhere = replace(put, storage_uri="file://notes-2.txt")
+        assert (await content.put_binary(elsewhere)).resource_id == "test-content-3"
 
         # Every call, in order, answered or not.
         assert content.calls == [
@@ -601,7 +602,7 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
             GetBinary(OTHER, None),
             PutBinary(put, b"some notes", ()),
             GetBinary(ResourceId("test-content-2"), None),
-            PutBinary(put, b"some notes", ()),
+            PutBinary(elsewhere, b"some notes", ()),
         ]
 
     run(scenario())
@@ -730,6 +731,49 @@ def test_content_in_memory_stores_bytes_a_resource_holds_once_and_gives_the_repr
         content.seed(RESOURCE, ResourceRepresentation(data=b"seeded", content_type="text/plain"))
         seeded = as_uploaded(b"seeded", mediaType="text/plain", rel="display")
         assert written((await content.put_representation(RESOURCE, again(b"seeded"))).representation) == seeded
+
+    run(scenario())
+
+
+def test_content_in_memory_refuses_a_file_at_a_place_another_has_and_keeps_nothing_of_its_upload() -> None:
+    def beside(data: bytes, storage_uri: str) -> PutRepresentationRequest:
+        return replace(the_outline(byte_source_of(data)), storage_uri=storage_uri)
+
+    def put(data: bytes, storage_uri: str, *further: PutRepresentationRequest) -> PutBinaryRequest:
+        return PutBinaryRequest(
+            name="Notes", file=byte_source_of(data), format="text/plain", storage_uri=storage_uri, representations=list(further) or None
+        )
+
+    async def scenario() -> None:
+        content = InMemoryContent()
+        resource = (await content.put_binary(put(b"notes", "file://a.txt", beside(b"outline", "file://a.md")))).resource_id
+        for refused, place in (
+            # The bytes the other resource has there are no reason to share its file.
+            (put(b"notes", "file://a.txt"), "file://a.txt"),
+            (put(b"other", "file://a.md"), "file://a.md"),
+            (put(b"other", "file://b.txt", beside(b"more", "file://a.md")), "file://a.md"),
+            (put(b"other", "file://b.txt", beside(b"more", "file://b.txt")), "file://b.txt"),
+            (put(b"other", "file://b.txt", beside(b"more", "file://b.md"), beside(b"last", "file://b.md")), "file://b.md"),
+            (beside(b"more", "file://a.txt"), "file://a.txt"),
+        ):
+            with pytest.raises(TransportError) as taken:
+                await (
+                    content.put_binary(refused) if isinstance(refused, PutBinaryRequest) else content.put_representation(resource, refused)
+                )
+            assert (taken.value.code, taken.value.status) == ("conflict", 409)
+            assert str(taken.value) == f"Another file is at this storage URI: {place}"
+        # Each was made, as a call that is answered is.
+        assert len(content.calls) == 7
+
+        # Nothing of a refused upload was stored: its own place is free, and its id.
+        # Its further file has the display's bytes, which the resource holds already.
+        following = await content.put_binary(put(b"other", "file://b.txt", beside(b"other", "file://a.txt")))
+        assert following.resource_id == "test-content-2"
+        with pytest.raises(TransportError) as taken:
+            await content.put_representation(resource, beside(b"more", "file://b.txt"))
+        assert (taken.value.code, str(taken.value)) == ("conflict", "Another file is at this storage URI: file://b.txt")
+        held = await content.put_representation(resource, beside(b"outline", "file://b.txt"))
+        assert held.representation.storage_uri == "file://a.md"
 
     run(scenario())
 

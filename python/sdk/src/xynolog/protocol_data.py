@@ -6503,6 +6503,7 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
     {
         "attach-gate": "conformance/sdk/wire/attach-gate.json",
         "chunked-stream": "conformance/sdk/wire/chunked-stream.json",
+        "content-add-representation": "conformance/sdk/wire/content-add-representation.json",
         "content-read": "conformance/sdk/wire/content-read.json",
         "content-upload": "conformance/sdk/wire/content-upload.json",
         "content-upload-representations": "conformance/sdk/wire/content-upload-representations.json",
@@ -6532,6 +6533,8 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "passing-across-handoff": "conformance/sdk/wire/passing-across-handoff.json",
         "pending-replies": "conformance/sdk/wire/pending-replies.json",
         "read-unanswered": "conformance/sdk/wire/read-unanswered.json",
+        "representation-answer-lost": "conformance/sdk/wire/representation-answer-lost.json",
+        "representation-refused": "conformance/sdk/wire/representation-refused.json",
         "request-abandoned": "conformance/sdk/wire/request-abandoned.json",
         "request-abandoned-waiting": "conformance/sdk/wire/request-abandoned-waiting.json",
         "request-closed": "conformance/sdk/wire/request-closed.json",

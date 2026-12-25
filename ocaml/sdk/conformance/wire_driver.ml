@@ -1085,6 +1085,7 @@ let run mode env =
                 (resource_of_name (string "resource" input))))
     | ("get" | "get-stream") as op ->
         H.with_content (get_client ()).http ~streaming:(op = "get-stream")
+          ?checksum:(optional J.to_string "checksum" input)
           (resource_of_name (string "resource" input))
           (fun ~content_type stream ->
             ok
@@ -1120,6 +1121,15 @@ let run mode env =
           | Progress _ | Started _ | Finished _ -> ()
         in
         ok (received (H.put (get_client ()).http request ~on_progress))
+    | "put-representation" ->
+        ok
+          (received
+             (H.put_representation (get_client ()).http
+                (resource_of_name (string "resource" input))
+                (Upload_request.representation_of_json input
+                   ~file:
+                     (Xynolog.Byte_source.byte_source_of (given_bytes input)))
+                ~on_progress:ignore))
     | "resize-held" ->
         let name = string "file" input in
         (match Hashtbl.find_opt held_files name with

@@ -223,8 +223,17 @@ func ArchivistMessagesRefusalsStorageUriHidden(uri string) string {
 	return "Invalid storage URI (must not name a hidden file or directory): " + uri
 }
 
+// ArchivistMessagesRefusalsStorageUriTaken fills
+// protocol/specs/src/archivist/messages.json, /refusals/10/message. A new
+// resource at a place a resource holds, by whatever name of the place, though
+// that resource be archived or its file be gone: `{uri}` is the URI the
+// command names.
+func ArchivistMessagesRefusalsStorageUriTaken(uri string) string {
+	return "Another resource is at this storage URI: " + uri
+}
+
 // ArchivistMessagesRefusalsChecksumMismatch fills
-// protocol/specs/src/archivist/messages.json, /refusals/10/message. Content
+// protocol/specs/src/archivist/messages.json, /refusals/11/message. Content
 // registered whose file is not the checksum expected: `{uri}` is the URI,
 // `{expected}` the first 8 characters of the checksum expected, and
 // `{actual}` the first 8 of the file's.
@@ -233,7 +242,7 @@ func ArchivistMessagesRefusalsChecksumMismatch(uri string, expected string, actu
 }
 
 // ArchivistMessagesRefusalsEntityTypeNotRegistered fills
-// protocol/specs/src/archivist/messages.json, /refusals/11/message. Types to
+// protocol/specs/src/archivist/messages.json, /refusals/12/message. Types to
 // add that are not in the vocabulary: `{types}` is each that is not, in the
 // order the command names them, joined by `, `.
 func ArchivistMessagesRefusalsEntityTypeNotRegistered(types string) string {
@@ -241,7 +250,7 @@ func ArchivistMessagesRefusalsEntityTypeNotRegistered(types string) string {
 }
 
 // ArchivistMessagesRefusalsResourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/12/message. A
+// protocol/specs/src/archivist/messages.json, /refusals/13/message. A
 // resource with no events; and, for `mark:create-request`, a target whose
 // resource the Archivist holds no view of, or whose view holds no display, so
 // names no media type to annotate.
@@ -250,7 +259,7 @@ func ArchivistMessagesRefusalsResourceNotFound() string {
 }
 
 // ArchivistMessagesRefusalsAnnotatedResourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/13/message. An
+// protocol/specs/src/archivist/messages.json, /refusals/14/message. An
 // annotation asked for on a resource the Archivist holds no view of:
 // `{resourceId}` is the resource's id.
 func ArchivistMessagesRefusalsAnnotatedResourceNotFound(resourceId string) string {
@@ -258,56 +267,56 @@ func ArchivistMessagesRefusalsAnnotatedResourceNotFound(resourceId string) strin
 }
 
 // ArchivistMessagesRefusalsAnnotationNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/14/message. An
+// protocol/specs/src/archivist/messages.json, /refusals/15/message. An
 // annotation the resource's view does not hold.
 func ArchivistMessagesRefusalsAnnotationNotFound() string {
 	return "Annotation not found"
 }
 
 // ArchivistMessagesRefusalsPathEscapes fills
-// protocol/specs/src/archivist/messages.json, /refusals/15/message. A path
+// protocol/specs/src/archivist/messages.json, /refusals/16/message. A path
 // outside the working tree.
 func ArchivistMessagesRefusalsPathEscapes() string {
 	return "path escapes project root"
 }
 
 // ArchivistMessagesRefusalsPathNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/16/message. A path of
+// protocol/specs/src/archivist/messages.json, /refusals/17/message. A path of
 // the working tree that is not there.
 func ArchivistMessagesRefusalsPathNotFound() string {
 	return "path not found"
 }
 
 // ArchivistMessagesRefusalsCloneSourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/17/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/18/message. A token
 // asked for a resource with no view.
 func ArchivistMessagesRefusalsCloneSourceNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesRefusalsCloneContentNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/18/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/19/message. A token
 // asked for a resource whose content is not in the working tree.
 func ArchivistMessagesRefusalsCloneContentNotFound() string {
 	return "Resource content not found"
 }
 
 // ArchivistMessagesRefusalsInvalidToken fills
-// protocol/specs/src/archivist/messages.json, /refusals/19/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/20/message. A token
 // the Archivist did not issue, or has forgotten or spent.
 func ArchivistMessagesRefusalsInvalidToken() string {
 	return "Invalid or expired token"
 }
 
 // ArchivistMessagesRefusalsTokenExpired fills
-// protocol/specs/src/archivist/messages.json, /refusals/20/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/21/message. A token
 // issued more than fifteen minutes before.
 func ArchivistMessagesRefusalsTokenExpired() string {
 	return "Token expired"
 }
 
 // ArchivistMessagesRefusalsTokenSourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/21/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/22/message. A token
 // whose resource is no longer held.
 func ArchivistMessagesRefusalsTokenSourceNotFound() string {
 	return "Source resource not found"
@@ -537,19 +546,27 @@ func ArchivistMessagesHttpUploadPlaceInvalid(refusal string) string {
 }
 
 // ArchivistMessagesHttpUploadPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/30/error. A
-// `representation` part's `storageUri` where another file is, by whatever
-// name of the place: the storage-uri index has an entry for it, or the
-// working tree has something there that is not a file of these bytes, or a
-// file or a link to nothing where one of its directories would be. Another
-// file of the same upload that is to be there, inside it or around it, is
-// such a file too. `{uri}` is the URI.
+// protocol/specs/src/archivist/messages.json, /http/30/error. The display's,
+// or a `representation` part's, `storageUri` where another file is, by
+// whatever name of the place: the storage-uri index has an entry for it, or
+// the working tree has something there that is neither a file of these bytes
+// nor an empty one, or a file or a link to nothing where one of its
+// directories would be. Another file of the same upload that is to be there,
+// inside it or around it, is such a file too. `{uri}` is the URI.
 func ArchivistMessagesHttpUploadPlaceTaken(uri string) string {
 	return "Another file is at this storage URI: " + uri
 }
 
+// ArchivistMessagesHttpUploadPlaceEmpty fills
+// protocol/specs/src/archivist/messages.json, /http/31/error. The display's,
+// or a `representation` part's, `storageUri` where an empty file is that no
+// resource holds, and the bytes sent are not empty. `{uri}` is the URI.
+func ArchivistMessagesHttpUploadPlaceEmpty(uri string) string {
+	return "An empty file is at this storage URI: " + uri
+}
+
 // ArchivistMessagesHttpRepresentationPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/31/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/32/error. A `storageUri`
 // that names no place an upload may: `{refusal}` is the refusal's message, as
 // `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
 // `storage-uri-hidden`.
@@ -558,13 +575,21 @@ func ArchivistMessagesHttpRepresentationPlaceInvalid(refusal string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/32/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/33/error. A `storageUri`
 // where another file is, by whatever name of the place: the storage-uri index
-// has an entry for it, or the working tree has something there that is not a
-// file of these bytes, or a file or a link to nothing where one of its
-// directories would be. `{uri}` is the URI.
+// has an entry for it, or the working tree has something there that is
+// neither a file of these bytes nor an empty one, or a file or a link to
+// nothing where one of its directories would be. `{uri}` is the URI.
 func ArchivistMessagesHttpRepresentationPlaceTaken(uri string) string {
 	return "Another file is at this storage URI: " + uri
+}
+
+// ArchivistMessagesHttpRepresentationPlaceEmpty fills
+// protocol/specs/src/archivist/messages.json, /http/34/error. A `storageUri`
+// where an empty file is that no resource holds, and the bytes sent are not
+// empty. `{uri}` is the URI.
+func ArchivistMessagesHttpRepresentationPlaceEmpty(uri string) string {
+	return "An empty file is at this storage URI: " + uri
 }
 
 // ArchivistMessagesLoggedNotAnEventFieldsWhat fills
@@ -573,6 +598,16 @@ func ArchivistMessagesHttpRepresentationPlaceTaken(uri string) string {
 // is its event file's path, and `{line}` its line number, counted from 1.
 func ArchivistMessagesLoggedNotAnEventFieldsWhat(path string, line string) string {
 	return path + " line " + line + " is not an event"
+}
+
+// ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory fills
+// protocol/specs/src/archivist/messages.json, /logged/2/fields/directory. The
+// first directory in the life of the process that the storage under it cannot
+// flush, as the system says with `EINVAL`: `{directory}` is its path. The
+// Archivist flushes the root when it starts, so each start on such storage
+// logs this.
+func ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory string) string {
+	return directory
 }
 
 // DispatcherMessagesRefusalsCreateWithoutUser fills

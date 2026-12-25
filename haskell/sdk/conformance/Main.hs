@@ -236,15 +236,17 @@ uploadRequest sourceOf args =
     <*> optional args "isDraft"
     <*> optional args "cloneToken"
     <*> optional args "archiveOriginal"
-  where
-    furtherFile file =
-      PutRepresentationRequest
-        <$> (Content.byteSourceOf <$> bytesArgument file)
-        <*> need file "format"
-        <*> need file "rel"
-        <*> need file "storageUri"
-        <*> optional file "language"
-        <*> optional file "instrument"
+
+-- | The file beside a resource's display that arguments ask for, stating its length.
+furtherFile :: Object -> IO PutRepresentationRequest
+furtherFile args =
+  PutRepresentationRequest
+    <$> (Content.byteSourceOf <$> bytesArgument args)
+    <*> need args "format"
+    <*> need args "rel"
+    <*> need args "storageUri"
+    <*> optional args "language"
+    <*> optional args "instrument"
 
 upload :: Driver -> Integer -> Bool -> (Bytes.ByteString -> IO ByteSource) -> Object -> IO Value
 upload driver identifier progress sourceOf args = do
@@ -326,15 +328,21 @@ perform driver identifier operation args = case operation of
     path <- heldFile driver args
     bytesArgument args >>= writeHeld path
     pure Null
+  "put-representation" -> Just $ do
+    contents <- Http.content <$> opened driver
+    resource <- need args "resource"
+    added <- furtherFile args
+    toJSON <$> Content.putRepresentation contents resource added (const (pure ()))
   "get" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    binary <- Content.getBinary contents resource Nothing
+    binary <- optional args "checksum" >>= Content.getBinary contents resource
     pure (bytesAnswer (resourceRepresentationContentType binary) (binaryValue (resourceRepresentationData binary)))
   "get-stream" -> Just $ do
     contents <- Http.content <$> opened driver
     resource <- need args "resource"
-    Content.getBinaryStream contents resource Nothing $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
+    checksum <- optional args "checksum"
+    Content.getBinaryStream contents resource checksum $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
   "anchored-text" -> Just $ contentRead Content.getAnchoredText

@@ -27,6 +27,7 @@ import {
   archivistMessagesRefusalsStorageUriScheme,
   archivistMessagesRefusalsStorageUriOutside,
   archivistMessagesRefusalsStorageUriHidden,
+  archivistMessagesRefusalsStorageUriTaken,
   archivistMessagesRefusalsChecksumMismatch,
   archivistMessagesRefusalsEntityTypeNotRegistered,
   archivistMessagesRefusalsResourceNotFound,
@@ -70,9 +71,12 @@ import {
   archivistMessagesHttpRepresentationRefused,
   archivistMessagesHttpUploadPlaceInvalid,
   archivistMessagesHttpUploadPlaceTaken,
+  archivistMessagesHttpUploadPlaceEmpty,
   archivistMessagesHttpRepresentationPlaceInvalid,
   archivistMessagesHttpRepresentationPlaceTaken,
+  archivistMessagesHttpRepresentationPlaceEmpty,
   archivistMessagesLoggedNotAnEventFieldsWhat,
+  archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory,
   dispatcherMessagesRefusalsCreateWithoutUser,
   dispatcherMessagesRefusalsEntityTypeNotRegistered,
   dispatcherMessagesRefusalsTagSchemaNotRegistered,
@@ -589,9 +593,15 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesRefusalsStorageUriHidden({ uri: '{uri}' }),
   },
   {
-    function: 'archivistMessagesRefusalsChecksumMismatch',
+    function: 'archivistMessagesRefusalsStorageUriTaken',
     table: 'archivist/messages.json',
     place: ['refusals', '10', 'message'],
+    filled: archivistMessagesRefusalsStorageUriTaken({ uri: '{uri}' }),
+  },
+  {
+    function: 'archivistMessagesRefusalsChecksumMismatch',
+    table: 'archivist/messages.json',
+    place: ['refusals', '11', 'message'],
     filled: archivistMessagesRefusalsChecksumMismatch({
       uri: '{uri}',
       expected: '{expected}',
@@ -601,7 +611,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsEntityTypeNotRegistered',
     table: 'archivist/messages.json',
-    place: ['refusals', '11', 'message'],
+    place: ['refusals', '12', 'message'],
     filled: archivistMessagesRefusalsEntityTypeNotRegistered({
       types: '{types}',
     }),
@@ -609,13 +619,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsResourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '12', 'message'],
+    place: ['refusals', '13', 'message'],
     filled: archivistMessagesRefusalsResourceNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsAnnotatedResourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '13', 'message'],
+    place: ['refusals', '14', 'message'],
     filled: archivistMessagesRefusalsAnnotatedResourceNotFound({
       resourceId: '{resourceId}',
     }),
@@ -623,49 +633,49 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsAnnotationNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '14', 'message'],
+    place: ['refusals', '15', 'message'],
     filled: archivistMessagesRefusalsAnnotationNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsPathEscapes',
     table: 'archivist/messages.json',
-    place: ['refusals', '15', 'message'],
+    place: ['refusals', '16', 'message'],
     filled: archivistMessagesRefusalsPathEscapes(),
   },
   {
     function: 'archivistMessagesRefusalsPathNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '16', 'message'],
+    place: ['refusals', '17', 'message'],
     filled: archivistMessagesRefusalsPathNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsCloneSourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '17', 'message'],
+    place: ['refusals', '18', 'message'],
     filled: archivistMessagesRefusalsCloneSourceNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsCloneContentNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '18', 'message'],
+    place: ['refusals', '19', 'message'],
     filled: archivistMessagesRefusalsCloneContentNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsInvalidToken',
     table: 'archivist/messages.json',
-    place: ['refusals', '19', 'message'],
+    place: ['refusals', '20', 'message'],
     filled: archivistMessagesRefusalsInvalidToken(),
   },
   {
     function: 'archivistMessagesRefusalsTokenExpired',
     table: 'archivist/messages.json',
-    place: ['refusals', '20', 'message'],
+    place: ['refusals', '21', 'message'],
     filled: archivistMessagesRefusalsTokenExpired(),
   },
   {
     function: 'archivistMessagesRefusalsTokenSourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '21', 'message'],
+    place: ['refusals', '22', 'message'],
     filled: archivistMessagesRefusalsTokenSourceNotFound(),
   },
   {
@@ -864,9 +874,15 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesHttpUploadPlaceTaken({ uri: '{uri}' }),
   },
   {
-    function: 'archivistMessagesHttpRepresentationPlaceInvalid',
+    function: 'archivistMessagesHttpUploadPlaceEmpty',
     table: 'archivist/messages.json',
     place: ['http', '31', 'error'],
+    filled: archivistMessagesHttpUploadPlaceEmpty({ uri: '{uri}' }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationPlaceInvalid',
+    table: 'archivist/messages.json',
+    place: ['http', '32', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceInvalid({
       refusal: '{refusal}',
     }),
@@ -874,8 +890,14 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpRepresentationPlaceTaken',
     table: 'archivist/messages.json',
-    place: ['http', '32', 'error'],
+    place: ['http', '33', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceTaken({ uri: '{uri}' }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationPlaceEmpty',
+    table: 'archivist/messages.json',
+    place: ['http', '34', 'error'],
+    filled: archivistMessagesHttpRepresentationPlaceEmpty({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesLoggedNotAnEventFieldsWhat',
@@ -884,6 +906,14 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesLoggedNotAnEventFieldsWhat({
       path: '{path}',
       line: '{line}',
+    }),
+  },
+  {
+    function: 'archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory',
+    table: 'archivist/messages.json',
+    place: ['logged', '2', 'fields', 'directory'],
+    filled: archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory({
+      directory: '{directory}',
     }),
   },
   {

@@ -568,8 +568,8 @@ let table : t =
               [
                 "yield:create";
                 "yield:clone-persist";
-                "yield:update";
                 "yield:clone-create";
+                "yield:update";
               ];
             code = None;
             situation =
@@ -583,8 +583,8 @@ let table : t =
               [
                 "yield:create";
                 "yield:clone-persist";
-                "yield:update";
                 "yield:clone-create";
+                "yield:update";
               ];
             code = None;
             situation =
@@ -601,8 +601,8 @@ let table : t =
               [
                 "yield:create";
                 "yield:clone-persist";
-                "yield:update";
                 "yield:clone-create";
+                "yield:update";
               ];
             code = None;
             situation =
@@ -617,13 +617,25 @@ let table : t =
           }
            : refusals_item);
          ({
+            name = "storage-uri-taken";
+            operations =
+              [ "yield:create"; "yield:clone-persist"; "yield:clone-create" ];
+            code = None;
+            situation =
+              "A new resource at a place a resource holds, by whatever name of \
+               the place, though that resource be archived or its file be \
+               gone: `{uri}` is the URI the command names.";
+            message = "Another resource is at this storage URI: {uri}";
+          }
+           : refusals_item);
+         ({
             name = "checksum-mismatch";
             operations =
               [
                 "yield:create";
                 "yield:clone-persist";
-                "yield:update";
                 "yield:clone-create";
+                "yield:update";
               ];
             code = None;
             situation =
@@ -1120,14 +1132,27 @@ let table : t =
             status = 409;
             code = None;
             situation =
-              "A `representation` part's `storageUri` where another file is, \
-               by whatever name of the place: the storage-uri index has an \
-               entry for it, or the working tree has something there that is \
-               not a file of these bytes, or a file or a link to nothing where \
-               one of its directories would be. Another file of the same \
-               upload that is to be there, inside it or around it, is such a \
-               file too. `{uri}` is the URI.";
+              "The display's, or a `representation` part's, `storageUri` where \
+               another file is, by whatever name of the place: the storage-uri \
+               index has an entry for it, or the working tree has something \
+               there that is neither a file of these bytes nor an empty one, \
+               or a file or a link to nothing where one of its directories \
+               would be. Another file of the same upload that is to be there, \
+               inside it or around it, is such a file too. `{uri}` is the URI.";
             error = "Another file is at this storage URI: {uri}";
+          }
+           : http_item);
+         ({
+            name = "upload-place-empty";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 409;
+            code = None;
+            situation =
+              "The display's, or a `representation` part's, `storageUri` where \
+               an empty file is that no resource holds, and the bytes sent are \
+               not empty. `{uri}` is the URI.";
+            error = "An empty file is at this storage URI: {uri}";
           }
            : http_item);
          ({
@@ -1153,10 +1178,22 @@ let table : t =
             situation =
               "A `storageUri` where another file is, by whatever name of the \
                place: the storage-uri index has an entry for it, or the \
-               working tree has something there that is not a file of these \
-               bytes, or a file or a link to nothing where one of its \
-               directories would be. `{uri}` is the URI.";
+               working tree has something there that is neither a file of \
+               these bytes nor an empty one, or a file or a link to nothing \
+               where one of its directories would be. `{uri}` is the URI.";
             error = "Another file is at this storage URI: {uri}";
+          }
+           : http_item);
+         ({
+            name = "representation-place-empty";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 409;
+            code = None;
+            situation =
+              "A `storageUri` where an empty file is that no resource holds, \
+               and the bytes sent are not empty. `{uri}` is the URI.";
+            error = "An empty file is at this storage URI: {uri}";
           }
            : http_item);
        ];
@@ -1181,6 +1218,21 @@ let table : t =
                it was generated for could not be recorded.";
             message = "A generated resource was not linked from its annotation";
             fields = [];
+          }
+           : logged_item);
+         ({
+            name = "directory-not-flushed";
+            level = (Warn : log_level);
+            situation =
+              "The first directory in the life of the process that the storage \
+               under it cannot flush, as the system says with `EINVAL`: \
+               `{directory}` is its path. The Archivist flushes the root when \
+               it starts, so each start on such storage logs this.";
+            message =
+              "This storage cannot flush a directory: a power cut may take \
+               files made shortly before it, new resources and their history \
+               among them";
+            fields = [ ("directory", "{directory}") ];
           }
            : logged_item);
          ({

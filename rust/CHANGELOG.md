@@ -117,6 +117,11 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver adds to a vocabulary through a running gateway, as
   `addEntityType`, `addEntityTypes` and `addTagSchema`, for Protocol's
   `sdk/live/vocabulary-added`.
+- The sdk conformance driver takes `put-representation`, a file added to a
+  resource, and its `get` and `get-stream` a `checksum`, for Protocol's
+  `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`
+  and `sdk/wire/representation-refused` (protocol#301).
+  `ConformanceStepBackendBackend` gains `Added`.
 
 ### Changed
 
@@ -312,6 +317,19 @@ the coming release's, and gathers its changes as they land.
   `archivist_messages_http_events_bad_request`, and
   `archivist_messages_http_resource_events_read_failed` that of
   `archivist_messages_http_event_read_failed`.
+- Protocol 922c28a (protocol#304): a new resource replaces no file.
+  `yield_.resource` and `yield_.create_from_token` fail as `conflict` for a
+  place where a file of other bytes is, or where a resource has one, though it
+  be archived or its file gone, and a generation that names such a place fails
+  once its content is made. The Archivist replaced the file that was there.
+  `service_texts` gains the words of the refusals,
+  `archivist_messages_refusals_storage_uri_taken`,
+  `archivist_messages_http_upload_place_empty` and
+  `archivist_messages_http_representation_place_empty`.
+- `testing::InMemoryContent` replaces no file either: bytes a resource does not
+  hold yet, sent to a `storage_uri` where a file is already, fail as
+  `conflict`, as they do at a gateway, and nothing of that upload is stored. A
+  test that uploads twice gives each upload a `storage_uri` of its own.
 
 ### Fixed
 

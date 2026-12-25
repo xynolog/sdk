@@ -7190,6 +7190,7 @@ module Conformance_step_backend : sig
       | Annotations
       | Anchored_text
       | Uploaded
+      | Added
       | Refuse
       | Unanswered
       | Answer_lost

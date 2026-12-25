@@ -19603,6 +19603,7 @@ export function archivistOpenapi(root: string): Json {
 export const SDK_SUITE = [
   'attach-gate',
   'chunked-stream',
+  'content-add-representation',
   'content-read',
   'content-upload',
   'content-upload-representations',
@@ -19632,6 +19633,8 @@ export const SDK_SUITE = [
   'passing-across-handoff',
   'pending-replies',
   'read-unanswered',
+  'representation-answer-lost',
+  'representation-refused',
   'request-abandoned',
   'request-abandoned-waiting',
   'request-closed',
@@ -19702,6 +19705,8 @@ export type SdkSuiteCase = (typeof SDK_SUITE)[number];
 const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'attach-gate': 'conformance/sdk/wire/attach-gate.json',
   'chunked-stream': 'conformance/sdk/wire/chunked-stream.json',
+  'content-add-representation':
+    'conformance/sdk/wire/content-add-representation.json',
   'content-read': 'conformance/sdk/wire/content-read.json',
   'content-upload': 'conformance/sdk/wire/content-upload.json',
   'content-upload-representations':
@@ -19735,6 +19740,9 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'passing-across-handoff': 'conformance/sdk/wire/passing-across-handoff.json',
   'pending-replies': 'conformance/sdk/wire/pending-replies.json',
   'read-unanswered': 'conformance/sdk/wire/read-unanswered.json',
+  'representation-answer-lost':
+    'conformance/sdk/wire/representation-answer-lost.json',
+  'representation-refused': 'conformance/sdk/wire/representation-refused.json',
   'request-abandoned': 'conformance/sdk/wire/request-abandoned.json',
   'request-abandoned-waiting':
     'conformance/sdk/wire/request-abandoned-waiting.json',

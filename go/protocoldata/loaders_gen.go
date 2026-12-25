@@ -2232,6 +2232,7 @@ func LoadSdkSuite(root string) []CorpusCase {
 	return []CorpusCase{
 		{Name: "attach-gate", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/attach-gate.json")},
 		{Name: "chunked-stream", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/chunked-stream.json")},
+		{Name: "content-add-representation", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-add-representation.json")},
 		{Name: "content-read", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-read.json")},
 		{Name: "content-upload", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-upload.json")},
 		{Name: "content-upload-representations", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/content-upload-representations.json")},
@@ -2261,6 +2262,8 @@ func LoadSdkSuite(root string) []CorpusCase {
 		{Name: "passing-across-handoff", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/passing-across-handoff.json")},
 		{Name: "pending-replies", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/pending-replies.json")},
 		{Name: "read-unanswered", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/read-unanswered.json")},
+		{Name: "representation-answer-lost", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/representation-answer-lost.json")},
+		{Name: "representation-refused", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/representation-refused.json")},
 		{Name: "request-abandoned", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-abandoned.json")},
 		{Name: "request-abandoned-waiting", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-abandoned-waiting.json")},
 		{Name: "request-closed", JSON: protocoltable.Load[json.RawMessage](root, "conformance/sdk/wire/request-closed.json")},

@@ -108,6 +108,11 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver adds to a vocabulary through a running gateway, as
   `addEntityType`, `addEntityTypes` and `addTagSchema`, for Protocol's
   `sdk/live/vocabulary-added`.
+- The sdk conformance driver takes `put-representation`, a file added to a
+  resource, and its `get` and `get-stream` a `checksum`, for Protocol's
+  `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`
+  and `sdk/wire/representation-refused` (protocol#301).
+  `ConformanceStepBackendBackend` gains `added`.
 
 ### Changed
 
@@ -272,6 +277,15 @@ the coming release's, and gathers its changes as they land.
   `archivistMessagesHttpEventsBadRequest`, and
   `archivistMessagesHttpResourceEventsReadFailed` that of
   `archivistMessagesHttpEventReadFailed`.
+- Protocol 922c28a (protocol#304): a new resource replaces no file.
+  `yield.resource` and `yield.createFromToken` fail as `conflict` for a place
+  where a file of other bytes is, or where a resource has one, though it be
+  archived or its file gone, and a generation that names such a place fails
+  once its content is made. The Archivist replaced the file that was there. The
+  service texts gain the words of the refusals,
+  `archivistMessagesRefusalsStorageUriTaken`,
+  `archivistMessagesHttpUploadPlaceEmpty` and
+  `archivistMessagesHttpRepresentationPlaceEmpty`.
 
 ### Fixed
 

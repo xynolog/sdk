@@ -138,10 +138,9 @@ private actor Driver {
     }
     let supported: Set<String> = [
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit",
-      "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held", "get",
-      "get-stream", "graph", "annotations",
-      "anchored-text", "health", "status", "current-user", "media-token",
-      "protected-resource-metadata", "sync",
+      "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held",
+      "put-representation", "get", "get-stream", "graph", "annotations", "anchored-text", "health",
+      "status", "current-user", "media-token", "protected-resource-metadata", "sync",
     ]
     let operations =
       worker != nil ? WorkerDriver.operations : live != nil ? LiveDriver.operations : supported
@@ -274,9 +273,9 @@ private actor Driver {
         })
       return .null
     case "subscribe-resource":
-      let resource = try args.text("resource")
-      let hold = try await current().subscribeToResource(ResourceId(resource))
-      holds[resource, default: []].append(hold)
+      let resource = try args.decoded("resource", as: ResourceId.self)
+      let hold = try await current().subscribeToResource(resource)
+      holds[resource.value, default: []].append(hold)
       return .null
     case "release-resource":
       let resource = try args.text("resource")
@@ -297,7 +296,7 @@ private actor Driver {
       let transport = try current()
       let channel = try args.text("channel")
       let payload = try args.object("payload")
-      let scope = try args.optionalText("scope").map(ResourceId.init)
+      let scope = try args.optional("scope", as: ResourceId.self)
       let correlationId = try args.optionalText("correlationId")
       let emitted = { (trace: TraceCarrier?) in
         try await transport.emit(
@@ -337,24 +336,29 @@ private actor Driver {
     case "protected-resource-metadata":
       return try await encoded(current().getProtectedResourceMetadata())
     case "media-token":
-      return try await encoded(current().getMediaToken(ResourceId(args.text("resource"))))
+      return try await encoded(
+        current().getMediaToken(args.decoded("resource", as: ResourceId.self)))
     case "graph":
-      return try await encoded(current().getResourceGraph(ResourceId(args.text("resource"))))
+      return try await encoded(
+        current().getResourceGraph(args.decoded("resource", as: ResourceId.self)))
     case "annotations":
-      return try await encoded(current().getAnnotations(ResourceId(args.text("resource"))))
+      return try await encoded(
+        current().getAnnotations(args.decoded("resource", as: ResourceId.self)))
     case "anchored-text":
-      return try await encoded(current().getAnchoredText(ResourceId(args.text("resource"))))
+      return try await encoded(
+        current().getAnchoredText(args.decoded("resource", as: ResourceId.self)))
     case "get", "get-stream":
       let client = try current()
-      let resource = try ResourceId(args.text("resource"))
+      let resource = try args.decoded("resource", as: ResourceId.self)
+      let checksum = try args.optionalText("checksum")
       let bytes: Data
       let contentType: String
       if op == "get" {
-        let read = try await client.getBinary(resource)
+        let read = try await client.getBinary(resource, checksum: checksum)
         bytes = read.data.value
         contentType = read.contentType
       } else {
-        let read = try await client.getBinaryStream(resource)
+        let read = try await client.getBinaryStream(resource, checksum: checksum)
         defer { read.stream.dispose() }
         var data = Data()
         for try await chunk in read.stream { data.append(chunk) }
@@ -371,6 +375,11 @@ private actor Driver {
       else { throw Misuse(description: "No held file \(name)") }
       try base64Bytes(args).write(to: url)
       return .null
+    case "put-representation":
+      return try encoded(
+        await current().putRepresentation(
+          resource: args.decoded("resource", as: ResourceId.self), request: furtherFile(args)
+        ).completed())
     case "put", "upload", "upload-unsized", "upload-held":
       let data = try base64Bytes(args)
       let file: ByteSource
@@ -393,21 +402,14 @@ private actor Driver {
         storageUri: try args.text("storageUri"), language: try args.optionalText("language"),
         representations: args["representations"] == nil
           ? nil
-          : try args.objects("representations").map { added in
-            PutRepresentationRequest(
-              file: byteSourceOf(try base64Bytes(added)), format: try added.text("format"),
-              rel: try added.decoded("rel", as: AddedRepresentationRole.self),
-              storageUri: try added.text("storageUri"),
-              language: try added.optionalText("language"),
-              instrument: try added.optional("instrument", as: [Instrument].self))
-          },
+          : try args.objects("representations").map(furtherFile),
         entityTypes: args["entityTypes"] == nil ? nil : try args.texts("entityTypes"),
-        sourceAnnotationId: try args.optionalText("sourceAnnotationId").map(AnnotationId.init),
-        sourceResourceId: try args.optionalText("sourceResourceId").map(ResourceId.init),
+        sourceAnnotationId: try args.optional("sourceAnnotationId", as: AnnotationId.self),
+        sourceResourceId: try args.optional("sourceResourceId", as: ResourceId.self),
         generationPrompt: try args.optionalText("generationPrompt"),
         originatedFrom: try args.optional("originatedFrom", as: ResourceOrigin.self),
         instrument: try args.optional("instrument", as: [Instrument].self),
-        jobId: try args.optionalText("jobId").map(JobId.init),
+        jobId: try args.optional("jobId", as: JobId.self),
         isDraft: try args.optionalBool("isDraft"), cloneToken: try args.optionalText("cloneToken"),
         archiveOriginal: try args.optionalBool("archiveOriginal"))
       let upload = try current().putBinary(request)
@@ -448,6 +450,14 @@ private actor Driver {
       throw Misuse(description: "bytes is not base64")
     }
     return data
+  }
+  /// The file beside a resource's display that `args` state.
+  func furtherFile(_ args: [String: JSONValue]) throws -> PutRepresentationRequest {
+    PutRepresentationRequest(
+      file: byteSourceOf(try base64Bytes(args)), format: try args.text("format"),
+      rel: try args.decoded("rel", as: AddedRepresentationRole.self),
+      storageUri: try args.text("storageUri"), language: try args.optionalText("language"),
+      instrument: try args.optional("instrument", as: [Instrument].self))
   }
   func heldDirectoryMade() throws -> URL {
     if let heldDirectory { return heldDirectory }

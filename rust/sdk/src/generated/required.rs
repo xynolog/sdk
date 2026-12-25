@@ -6336,6 +6336,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     Listed::Text("annotations"),
                                     Listed::Text("anchored-text"),
                                     Listed::Text("uploaded"),
+                                    Listed::Text("added"),
                                     Listed::Text("refuse"),
                                     Listed::Text("unanswered"),
                                     Listed::Text("answer-lost"),

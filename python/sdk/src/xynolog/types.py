@@ -4461,6 +4461,7 @@ type ConformanceStepBackendBackend = Annotated[
         "annotations",
         "anchored-text",
         "uploaded",
+        "added",
         "refuse",
         "unanswered",
         "answer-lost",
@@ -4572,7 +4573,7 @@ class ConformanceStepCompletes(WireModel, frozen=True, extra="forbid"):
 
 class ConformanceHttpFetch(WireModel, frozen=True, extra="forbid"):
     """
-    A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path carries. The stand-in Archivist answers it from what the case seeded.
+    A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path and its query carry. The stand-in Archivist answers it from what the case seeded.
     """
 
     fetch: Annotated[str, Field(description="The operation, by its method and path.")]
@@ -5085,7 +5086,7 @@ class GenerationJobRequest(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. The Archivist refuses the content otherwise, once it is made.",
+            description="Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.",
         ),
     ]
     prompt: Annotated[str | None, Field(description="Refining instruction, composed with `task` (task = what, prompt = how).")] = None
@@ -5803,7 +5804,7 @@ class CreateFromTokenOptions(WireModel, frozen=True, extra="forbid"):
         str,
         Field(
             alias="storageUri",
-            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.",
+            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.",
         ),
     ]
     instrument: Annotated[
@@ -10832,7 +10833,7 @@ class PutBinaryRequest:
     format: str
     """Media type of the content (e.g. text/plain, text/markdown, image/png)"""
     storage_uri: str
-    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone."""
+    """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone."""
     language: str | None = None
     """ISO 639-1 language code"""
     representations: list[PutRepresentationRequest] | None = None
@@ -11236,7 +11237,7 @@ class ResourceUpload(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone.",
+            description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.",
         ),
     ]
     language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None
@@ -13925,7 +13926,7 @@ class WorkerVitals(WireModel, frozen=True, extra="forbid"):
 
 class YieldCloneCreateCommand(WireModel, frozen=True):
     """
-    Bus command to create a cloned resource from a clone token. Bytes are stored by the upload path BEFORE this command is emitted, because bytes travel over HTTP and never over the bus — the command carries the storage coordinates, never content.
+    Bus command to create a cloned resource from a clone token. The copy's bytes are a file of the working tree BEFORE this command is emitted, because bytes never travel over the bus — the command carries the storage coordinates, never content. A copy whose bytes are uploaded is made by the upload, which carries the token.
     """
 
     user_id: Annotated[
@@ -13944,7 +13945,7 @@ class YieldCloneCreateCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). Bytes are stored through the byte door BEFORE this command is sent, so this names an existing file. Working-tree URI, only file:// is supported.",
+            description="Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported.",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
@@ -13971,7 +13972,7 @@ class YieldCloneCreated(WireModel, frozen=True):
 
 class YieldClonePersistCommand(WireModel, frozen=True):
     """
-    Command: stow an already-uploaded clone's bytes and append `yield:cloned`.
+    Command: take a clone's file, which is in the working tree already, into the record and append `yield:cloned`.
 
     The INNER half of the clone flow. `yield:clone-create` reaches the CloneTokenManager, which alone can validate the token and read the source's entity types; it then emits this so the Stower — the only appendEvent caller — writes the domain event.
 
@@ -13995,7 +13996,7 @@ class YieldClonePersistCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="The caller's instruction for WHERE the bytes are — the uploader wrote them before emitting this. The stored location lives on the clone's display, the one home of a storage URI.",
+            description="The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI.",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]
@@ -14081,7 +14082,7 @@ class YieldCreateCommand(WireModel, frozen=True):
         str,
         Field(
             alias="storageUri",
-            description="The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
+            description="The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).",
         ),
     ]
     content_checksum: Annotated[str, Field(alias="contentChecksum")]

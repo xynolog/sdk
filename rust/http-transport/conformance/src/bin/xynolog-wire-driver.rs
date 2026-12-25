@@ -245,6 +245,7 @@ impl Wire {
             "upload-unsized" => self.put(&args, Some(id), Given::Unstated).await,
             "upload-held" => self.put(&args, Some(id), Given::Held).await,
             "resize-held" => resize_held(&args),
+            "put-representation" => self.put_representation(&args).await,
             "get" => self.get(&args, false).await,
             "get-stream" => self.get(&args, true).await,
             "graph" => self.graph(&args).await,
@@ -389,18 +390,36 @@ impl Wire {
         Ok(json!({ "resourceId": created.resource_id }))
     }
 
+    async fn put_representation(&self, args: &Arguments) -> Result<Value, Ended> {
+        let client = self.client()?;
+        let added = client
+            .content
+            .put_representation(
+                &identifier::<ResourceId>(args, "resource")?,
+                representation(args)?,
+            )
+            .await?;
+        serde_json::to_value(added)
+            .map_err(|e| Ended::Misuse(format!("the representation does not serialize: {e}")))
+    }
+
     async fn get(&self, args: &Arguments, as_stream: bool) -> Result<Value, Ended> {
         let client = self.client()?;
         let resource: ResourceId = identifier(args, "resource")?;
+        let checksum = optional_text(args, "checksum")?;
+        let checksum = checksum.as_deref();
         let (content_type, bytes) = if as_stream {
-            let mut stream = client.content.get_binary_stream(&resource, None).await?;
+            let mut stream = client
+                .content
+                .get_binary_stream(&resource, checksum)
+                .await?;
             let mut bytes = Vec::new();
             while let Some(read) = stream.stream.next().await {
                 bytes.extend_from_slice(&read?);
             }
             (stream.content_type, bytes)
         } else {
-            let content = client.content.get_binary(&resource, None).await?;
+            let content = client.content.get_binary(&resource, checksum).await?;
             (content.content_type, content.data.0.to_vec())
         };
         Ok(json!({ "contentType": content_type, "bytes": STANDARD.encode(bytes) }))
@@ -468,28 +487,34 @@ fn decoded(args: &Arguments) -> Result<Vec<u8>, Ended> {
         .map_err(|e| Ended::Misuse(format!("bytes is not base64: {e}")))
 }
 
-/// The operation's `representations`: a resource's further files, each given
-/// as a source that states its length.
+/// The operation's `representations`: a resource's further files.
 fn representations(args: &Arguments) -> Result<Vec<PutRepresentationRequest>, Ended> {
     args.get("representations")
         .and_then(Value::as_array)
         .ok_or_else(|| Ended::Misuse("representations must be a list".to_owned()))?
         .iter()
         .map(|stated| {
-            let stated = stated
-                .as_object()
-                .ok_or_else(|| Ended::Misuse("a representation must be an object".to_owned()))?;
-            Ok(PutRepresentationRequest {
-                file: byte_source_of(decoded(stated)?),
-                format: text(stated, "format")?.to_owned(),
-                rel: serde_json::from_value(Value::from(text(stated, "rel")?))
-                    .map_err(|e| Ended::Misuse(format!("rel: {e}")))?,
-                storage_uri: text(stated, "storageUri")?.to_owned(),
-                language: optional_text(stated, "language")?,
-                instrument: optional(stated, "instrument")?,
-            })
+            representation(
+                stated.as_object().ok_or_else(|| {
+                    Ended::Misuse("a representation must be an object".to_owned())
+                })?,
+            )
         })
         .collect()
+}
+
+/// The file beside a resource's display that `args` state, given as a source
+/// that states its length.
+fn representation(args: &Arguments) -> Result<PutRepresentationRequest, Ended> {
+    Ok(PutRepresentationRequest {
+        file: byte_source_of(decoded(args)?),
+        format: text(args, "format")?.to_owned(),
+        rel: serde_json::from_value(Value::from(text(args, "rel")?))
+            .map_err(|e| Ended::Misuse(format!("rel: {e}")))?,
+        storage_uri: text(args, "storageUri")?.to_owned(),
+        language: optional_text(args, "language")?,
+        instrument: optional(args, "instrument")?,
+    })
 }
 
 /// The directory the driver keeps its held files in, its own by its
@@ -549,6 +574,7 @@ impl Driver for Wire {
         "upload-unsized",
         "upload-held",
         "resize-held",
+        "put-representation",
         "get",
         "get-stream",
         "graph",

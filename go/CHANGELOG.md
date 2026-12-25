@@ -108,6 +108,12 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance driver adds to a vocabulary through a running gateway, as
   `addEntityType`, `addEntityTypes` and `addTagSchema`, for Protocol's
   `sdk/live/vocabulary-added`.
+- The sdk conformance driver takes `put-representation`, a file added to a
+  resource, and its `get` and `get-stream` a `checksum`, for Protocol's
+  `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`
+  and `sdk/wire/representation-refused` (protocol#301).
+  `api.ConformanceStepBackendBackend` gains
+  `ConformanceStepBackendBackendAdded`.
 
 ### Changed
 
@@ -274,6 +280,22 @@ the coming release's, and gathers its changes as they land.
   `ArchivistMessagesHttpEventsBadRequest`, and
   `ArchivistMessagesHttpResourceEventsReadFailed` that of
   `ArchivistMessagesHttpEventReadFailed`.
+- Protocol 922c28a (protocol#304): a new resource replaces no file.
+  `Yield.Resource` and `Yield.CreateFromToken` fail as `conflict` for a place
+  where a file of other bytes is, or where a resource has one, though it be
+  archived or its file gone, and a generation that names such a place fails
+  once its content is made. The Archivist replaced the file that was there.
+  `servicetexts` gains the words of the refusals,
+  `ArchivistMessagesRefusalsStorageUriTaken`,
+  `ArchivistMessagesHttpUploadPlaceEmpty` and
+  `ArchivistMessagesHttpRepresentationPlaceEmpty`.
+- `xynologtest.InMemoryContent` replaces no file either: bytes a resource does
+  not hold yet, sent to a `StorageUri` where a file is already, fail as
+  `conflict`, as they do at a gateway, and nothing of that upload is stored. A
+  test that uploads twice gives each upload a `StorageUri` of its own.
+- What `xynologtest.InMemoryContent` refuses says its status, 404 or 409, as a
+  gateway's refusal does: a `TransportError`'s `Status` said there was none.
+  `TransportErrorOfStatus` makes such a refusal.
 
 ## 0.8.4
 

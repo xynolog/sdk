@@ -210,10 +210,10 @@ let gateway_openapi =
    `representation` part, or gives one a bad `instrument` or a place no file \
    may be added at; or the upload carries no `Idempotency-Key`, or one that is \
    not 1 to 255 characters. The message names what is \
-   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"A \
-   `representation` part's `storageUri` is where another file is, where a \
-   resource holds one that is gone, or where another of this upload is to be. \
-   Nothing is stored or recorded. \
+   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"The \
+   upload's `storageUri`, or a `representation` part's, is where another file \
+   is, where a resource holds one that is gone, or where another of this \
+   upload is to be. Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an upload the Archivist recorded with other fields \
    or other bytes of the display: a key used for two different uploads. \
@@ -1481,7 +1481,9 @@ let gateway_openapi =
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
    storageUri is. No part of its path begins with a `.`, unless it is `.` \
-   alone. The Archivist refuses the content otherwise, once it is \
+   alone. No other file is there, and no resource holds one there, by whatever \
+   name of the place, though the file be gone. The Archivist refuses the \
+   content otherwise, once it is \
    made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
    instruction, composed with `task` (task = what, prompt = \
    how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
@@ -3000,8 +3002,9 @@ let gateway_openapi =
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
    names the location; the server does not derive one. No part of its path \
-   begins with a `.`, unless it is `.` \
-   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   begins with a `.`, unless it is `.` alone. No other file is there, and no \
+   resource holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
@@ -3318,11 +3321,12 @@ let gateway_openapi =
    graph.\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"}}},\"YieldCloneCreateCommand\":{\"description\":\"Bus command to \
-   create a cloned resource from a clone token. Bytes are stored by the upload \
-   path BEFORE this command is emitted, because bytes travel over HTTP and \
-   never over the bus \226\128\148 the command carries the storage \
-   coordinates, never \
-   content.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
+   create a cloned resource from a clone token. The copy's bytes are a file of \
+   the working tree BEFORE this command is emitted, because bytes never travel \
+   over the bus \226\128\148 the command carries the storage coordinates, \
+   never content. A copy whose bytes are uploaded is made by the upload, which \
+   carries the \
+   token.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
    each thing by its name, when they say: a model, an application, a pen. The \
@@ -3331,24 +3335,24 @@ let gateway_openapi =
    nothing checks \
    it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
-   a copy of the stored fact (that lives on the clone's display). Bytes are \
-   stored through the byte door BEFORE this command is sent, so this names an \
-   existing file. Working-tree URI, only file:// is \
+   a copy of the stored fact (that lives on the clone's display). It names a \
+   file that is there already and that no resource holds, by whatever name of \
+   the place, though the file be gone. Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"archiveOriginal\":{\"type\":\"boolean\"}},\"required\":[\"token\",\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCloneCreated\":{\"description\":\"Success \
    response after creating a cloned \
    resource.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/YieldedResource\"}},\"required\":[\"response\"]},\"YieldClonePersistCommand\":{\"description\":\"Command: \
-   stow an already-uploaded clone's bytes and append `yield:cloned`.\\n\\nThe \
-   INNER half of the clone flow. `yield:clone-create` reaches the \
-   CloneTokenManager, which alone can validate the token and read the source's \
-   entity types; it then emits this so the Stower \226\128\148 the only \
-   appendEvent caller \226\128\148 writes the domain event.\\n\\nDistinct from \
-   `yield:create` because a clone is a distinct operation, not a creation with \
-   an extra field. It REQUIRES a parent, and that requirement is what a \
-   separate command expresses: an optional `parentResourceId` on the create \
-   command could not say that a clone without a parent is not a clone. \
-   `ResourceClonedPayload` requires it for the same reason.\\n\\nGenerated \
-   resources are NOT clones: they carry provenance in `generatedFrom` and stay \
-   on \
+   take a clone's file, which is in the working tree already, into the record \
+   and append `yield:cloned`.\\n\\nThe INNER half of the clone flow. \
+   `yield:clone-create` reaches the CloneTokenManager, which alone can \
+   validate the token and read the source's entity types; it then emits this \
+   so the Stower \226\128\148 the only appendEvent caller \226\128\148 writes \
+   the domain event.\\n\\nDistinct from `yield:create` because a clone is a \
+   distinct operation, not a creation with an extra field. It REQUIRES a \
+   parent, and that requirement is what a separate command expresses: an \
+   optional `parentResourceId` on the create command could not say that a \
+   clone without a parent is not a clone. `ResourceClonedPayload` requires it \
+   for the same reason.\\n\\nGenerated resources are NOT clones: they carry \
+   provenance in `generatedFrom` and stay on \
    `yield:create`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Injected \
    by the gateway from the authenticated principal; never supplied by a wire \
    caller.\"},\"instrument\":{\"description\":\"What the emitter does this \
@@ -3357,9 +3361,10 @@ let gateway_openapi =
    beside the emitter's DID, as their own word. Unlike `_userId`, which the \
    gateway sets, nothing checks \
    it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
-   caller's instruction for WHERE the bytes are \226\128\148 the uploader \
-   wrote them before emitting this. The stored location lives on the clone's \
-   display, the one home of a storage \
+   caller's instruction for WHERE the bytes are: a file that is there already \
+   and that no resource holds, by whatever name of the place, though the file \
+   be gone. The stored location lives on the clone's display, the one home of \
+   a storage \
    URI.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"description\":\"Inherited \
    from the source resource by the CloneTokenManager, which is the only party \
    that knows the token is \
@@ -3398,8 +3403,9 @@ let gateway_openapi =
    caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
    stored fact. The stored location lives on the resource's display \
    (`Representation.storageUri`), which is its single home; this field is the \
-   message that puts it there. Working-tree URI, only file:// is supported \
-   (e.g. \
+   message that puts it there. It names a file that is there already and that \
+   no resource holds, by whatever name of the place, though the file be gone. \
+   Working-tree URI, only file:// is supported (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/components/schemas/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/components/schemas/ResourceOrigin\",\"description\":\"The \
    address the content came from and how it was learned. Absent when the \
    emitter knows \
@@ -3690,10 +3696,10 @@ let archivist_openapi =
    does not describe each `representation` part, or gives one a bad \
    `instrument` or a place no file may be added at. The message names what is \
    wrong. Nothing is stored or \
-   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"A \
-   `representation` part's `storageUri` is where another file is, where a \
-   resource holds one that is gone, or where another of this upload is to be. \
-   Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"The \
+   upload's `storageUri`, or a `representation` part's, is where another file \
+   is, where a resource holds one that is gone, or where another of this \
+   upload is to be. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names a resource its principal recorded from other fields \
    or other bytes of the display. Nothing is stored or \
@@ -4443,8 +4449,9 @@ let archivist_openapi =
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
    names the location; the server does not derive one. No part of its path \
-   begins with a `.`, unless it is `.` \
-   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   begins with a `.`, unless it is `.` alone. No other file is there, and no \
+   resource holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
@@ -5790,7 +5797,9 @@ let service_schemas =
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
    storageUri is. No part of its path begins with a `.`, unless it is `.` \
-   alone. The Archivist refuses the content otherwise, once it is \
+   alone. No other file is there, and no resource holds one there, by whatever \
+   name of the place, though the file be gone. The Archivist refuses the \
+   content otherwise, once it is \
    made.\",\"type\":\"string\",\"minLength\":1},\"prompt\":{\"description\":\"Refining \
    instruction, composed with `task` (task = what, prompt = \
    how).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"Entity-type \
@@ -7451,8 +7460,9 @@ let service_schemas =
    image/png)\",\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the content lives (file://... for local). Required \226\128\148 the client \
    names the location; the server does not derive one. No part of its path \
-   begins with a `.`, unless it is `.` \
-   alone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
+   begins with a `.`, unless it is `.` alone. No other file is there, and no \
+   resource holds one there, by whatever name of the place, though the file be \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
    language \
    code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
@@ -8033,11 +8043,12 @@ let service_schemas =
    it.\",\"type\":\"string\",\"minLength\":1},\"engines\":{\"description\":\"One \
    entry for each of the entry's engines, in its \
    order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/WorkerEngineHealth\"},\"minItems\":1}},\"required\":[\"domain\",\"state\"],\"additionalProperties\":false},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
-   command to create a cloned resource from a clone token. Bytes are stored by \
-   the upload path BEFORE this command is emitted, because bytes travel over \
-   HTTP and never over the bus \226\128\148 the command carries the storage \
-   coordinates, never \
-   content.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
+   command to create a cloned resource from a clone token. The copy's bytes \
+   are a file of the working tree BEFORE this command is emitted, because \
+   bytes never travel over the bus \226\128\148 the command carries the \
+   storage coordinates, never content. A copy whose bytes are uploaded is made \
+   by the upload, which carries the \
+   token.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
    this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
    each thing by its name, when they say: a model, an application, a pen. The \
@@ -8046,24 +8057,24 @@ let service_schemas =
    nothing checks \
    it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
-   a copy of the stored fact (that lives on the clone's display). Bytes are \
-   stored through the byte door BEFORE this command is sent, so this names an \
-   existing file. Working-tree URI, only file:// is \
+   a copy of the stored fact (that lives on the clone's display). It names a \
+   file that is there already and that no resource holds, by whatever name of \
+   the place, though the file be gone. Working-tree URI, only file:// is \
    supported.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"archiveOriginal\":{\"type\":\"boolean\"}},\"required\":[\"token\",\"name\",\"storageUri\",\"contentChecksum\",\"byteSize\",\"format\"]},\"YieldCloneCreated\":{\"description\":\"Success \
    response after creating a cloned \
    resource.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/YieldedResource\"}},\"required\":[\"response\"]},\"YieldClonePersistCommand\":{\"description\":\"Command: \
-   stow an already-uploaded clone's bytes and append `yield:cloned`.\\n\\nThe \
-   INNER half of the clone flow. `yield:clone-create` reaches the \
-   CloneTokenManager, which alone can validate the token and read the source's \
-   entity types; it then emits this so the Stower \226\128\148 the only \
-   appendEvent caller \226\128\148 writes the domain event.\\n\\nDistinct from \
-   `yield:create` because a clone is a distinct operation, not a creation with \
-   an extra field. It REQUIRES a parent, and that requirement is what a \
-   separate command expresses: an optional `parentResourceId` on the create \
-   command could not say that a clone without a parent is not a clone. \
-   `ResourceClonedPayload` requires it for the same reason.\\n\\nGenerated \
-   resources are NOT clones: they carry provenance in `generatedFrom` and stay \
-   on \
+   take a clone's file, which is in the working tree already, into the record \
+   and append `yield:cloned`.\\n\\nThe INNER half of the clone flow. \
+   `yield:clone-create` reaches the CloneTokenManager, which alone can \
+   validate the token and read the source's entity types; it then emits this \
+   so the Stower \226\128\148 the only appendEvent caller \226\128\148 writes \
+   the domain event.\\n\\nDistinct from `yield:create` because a clone is a \
+   distinct operation, not a creation with an extra field. It REQUIRES a \
+   parent, and that requirement is what a separate command expresses: an \
+   optional `parentResourceId` on the create command could not say that a \
+   clone without a parent is not a clone. `ResourceClonedPayload` requires it \
+   for the same reason.\\n\\nGenerated resources are NOT clones: they carry \
+   provenance in `generatedFrom` and stay on \
    `yield:create`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Injected \
    by the gateway from the authenticated principal; never supplied by a wire \
    caller.\"},\"instrument\":{\"description\":\"What the emitter does this \
@@ -8072,9 +8083,10 @@ let service_schemas =
    beside the emitter's DID, as their own word. Unlike `_userId`, which the \
    gateway sets, nothing checks \
    it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
-   caller's instruction for WHERE the bytes are \226\128\148 the uploader \
-   wrote them before emitting this. The stored location lives on the clone's \
-   display, the one home of a storage \
+   caller's instruction for WHERE the bytes are: a file that is there already \
+   and that no resource holds, by whatever name of the place, though the file \
+   be gone. The stored location lives on the clone's display, the one home of \
+   a storage \
    URI.\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"description\":\"Inherited \
    from the source resource by the CloneTokenManager, which is the only party \
    that knows the token is \
@@ -8113,8 +8125,9 @@ let service_schemas =
    caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
    stored fact. The stored location lives on the resource's display \
    (`Representation.storageUri`), which is its single home; this field is the \
-   message that puts it there. Working-tree URI, only file:// is supported \
-   (e.g. \
+   message that puts it there. It names a file that is there already and that \
+   no resource holds, by whatever name of the place, though the file be gone. \
+   Working-tree URI, only file:// is supported (e.g. \
    file://docs/overview.md).\",\"type\":\"string\"},\"contentChecksum\":{\"type\":\"string\"},\"byteSize\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"format\":{\"$ref\":\"#/definitions/ContentFormat\"},\"language\":{\"type\":\"string\"},\"entityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"isDraft\":{\"type\":\"boolean\"},\"generatedFrom\":{\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}}},\"generationPrompt\":{\"type\":\"string\"},\"originatedFrom\":{\"$ref\":\"#/definitions/ResourceOrigin\",\"description\":\"The \
    address the content came from and how it was learned. Absent when the \
    emitter knows \

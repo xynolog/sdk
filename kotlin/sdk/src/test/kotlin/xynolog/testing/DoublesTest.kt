@@ -385,9 +385,50 @@ class DoublesTest {
         val reports = upload.progress.toList()
         val refused = assertThrows<TransportError> { upload.await() }
         assertEquals(TransportErrorCode.NotFound to 404, refused.reason to refused.status)
-        assertEquals(listOf<UploadProgress>(UploadProgressStarted(totalBytes = STROKES.size.toLong())), reports)
+        val size = STROKES.size.toLong()
+        assertEquals(listOf(UploadProgressStarted(totalBytes = size), UploadProgressProgress(bytesUploaded = size, totalBytes = size)), reports)
         assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { content.getBinary(RESOURCE, STROKES_CHECKSUM) }.reason)
         assertEquals(listOf(PutRepresentation(RESOURCE, DRAWING), GetBinary(RESOURCE, STROKES_CHECKSUM)), content.calls)
+    }
+
+    @Test
+    fun contentInMemoryRefusesAFileAtAPlaceAnotherHasAndStoresNothingOfItsUpload() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+
+        fun beside(bytes: String, place: String) = DRAWING.copy(file = byteSourceOf(bytes.toByteArray()), storageUri = place)
+
+        fun put(bytes: String, place: String, vararg further: PutRepresentationRequest) = PutBinaryRequest(
+            name = "a.txt",
+            file = byteSourceOf(bytes.toByteArray()),
+            format = "text/plain",
+            storageUri = place,
+            representations = further.toList().ifEmpty { null },
+        )
+
+        val made = content.putBinary(put("notes", "file://a.txt", beside("outline", "file://a.md"))).await().resourceId
+        val refusals = listOf(
+            // The bytes the other resource has there are no reason to share its file.
+            content.putBinary(put("notes", "file://a.txt")) to "file://a.txt",
+            content.putBinary(put("other", "file://a.md")) to "file://a.md",
+            content.putBinary(put("other", "file://b.txt", beside("more", "file://a.md"))) to "file://a.md",
+            content.putBinary(put("other", "file://b.txt", beside("more", "file://b.txt"))) to "file://b.txt",
+            content.putRepresentation(made, beside("more", "file://a.txt")) to "file://a.txt",
+        )
+        for ((upload, place) in refusals) {
+            val refused = assertThrows<TransportError> { upload.await() }
+            assertEquals(TransportErrorCode.Conflict to 409, refused.reason to refused.status)
+            assertEquals("Another file is at this storage URI: $place", refused.message)
+        }
+        // Each was made, as a call that is answered is.
+        assertEquals(6, content.calls.size)
+
+        // Nothing of a refused upload was stored: its own place is free, and its id.
+        // Its further file has the display's bytes, which the resource holds already.
+        val next = content.putBinary(put("other", "file://b.txt", beside("other", "file://a.txt"))).await()
+        assertEquals(ResourceId("test-content-2"), next.resourceId)
+        val taken = assertThrows<TransportError> { content.putRepresentation(made, beside("more", "file://b.txt")).await() }
+        assertEquals(TransportErrorCode.Conflict to "Another file is at this storage URI: file://b.txt", taken.reason to taken.message)
+        assertEquals("file://a.md", content.putRepresentation(made, beside("outline", "file://b.txt")).await().representation.storageUri)
     }
 
     @Test

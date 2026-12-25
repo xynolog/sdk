@@ -1480,8 +1480,9 @@ export interface components {
     };
     /**
      * A read over HTTP a live case expects the client to make: an operation of
-     * the gateway's API by its method and path, with the values its path
-     * carries. The stand-in Archivist answers it from what the case seeded.
+     * the gateway's API by its method and path, with the values its path and
+     * its query carry. The stand-in Archivist answers it from what the case
+     * seeded.
      */
     ConformanceHttpFetch: {
       /** The operation, by its method and path. */
@@ -2453,8 +2454,9 @@ export interface components {
        * worker writes exactly here and never derives a location from the title.
        * Not empty, and there is no fallback: the gateway refuses a `job:create`
        * whose storageUri is. No part of its path begins with a `.`, unless it
-       * is `.` alone. The Archivist refuses the content otherwise, once it is
-       * made.
+       * is `.` alone. No other file is there, and no resource holds one there,
+       * by whatever name of the place, though the file be gone. The Archivist
+       * refuses the content otherwise, once it is made.
        */
       storageUri: string;
       /**
@@ -5683,7 +5685,9 @@ export interface components {
       /**
        * Where the content lives (file://... for local). Required — the client
        * names the location; the server does not derive one. No part of its path
-       * begins with a `.`, unless it is `.` alone.
+       * begins with a `.`, unless it is `.` alone. No other file is there, and
+       * no resource holds one there, by whatever name of the place, though the
+       * file be gone.
        */
       storageUri: string;
       /** ISO 639-1 language code */
@@ -7640,10 +7644,11 @@ export interface components {
       queue?: WorkloadStatusQueue;
     };
     /**
-     * Bus command to create a cloned resource from a clone token. Bytes are
-     * stored by the upload path BEFORE this command is emitted, because bytes
-     * travel over HTTP and never over the bus — the command carries the storage
-     * coordinates, never content.
+     * Bus command to create a cloned resource from a clone token. The copy's
+     * bytes are a file of the working tree BEFORE this command is emitted,
+     * because bytes never travel over the bus — the command carries the storage
+     * coordinates, never content. A copy whose bytes are uploaded is made by
+     * the upload, which carries the token.
      */
     YieldCloneCreateCommand: {
       /**
@@ -7662,9 +7667,10 @@ export interface components {
       name: string;
       /**
        * Where the caller already wrote the clone's bytes — an instruction, not
-       * a copy of the stored fact (that lives on the clone's display). Bytes
-       * are stored through the byte door BEFORE this command is sent, so this
-       * names an existing file. Working-tree URI, only file:// is supported.
+       * a copy of the stored fact (that lives on the clone's display). It names
+       * a file that is there already and that no resource holds, by whatever
+       * name of the place, though the file be gone. Working-tree URI, only
+       * file:// is supported.
        */
       storageUri: string;
       contentChecksum: string;
@@ -7677,8 +7683,8 @@ export interface components {
       response: components['schemas']['YieldedResource'];
     };
     /**
-     * Command: stow an already-uploaded clone's bytes and append
-     * `yield:cloned`.
+     * Command: take a clone's file, which is in the working tree already, into
+     * the record and append `yield:cloned`.
      *
      * The INNER half of the clone flow. `yield:clone-create` reaches the
      * CloneTokenManager, which alone can validate the token and read the
@@ -7710,8 +7716,9 @@ export interface components {
       instrument?: components['schemas']['Instrument'][];
       name: string;
       /**
-       * The caller's instruction for WHERE the bytes are — the uploader wrote
-       * them before emitting this. The stored location lives on the clone's
+       * The caller's instruction for WHERE the bytes are: a file that is there
+       * already and that no resource holds, by whatever name of the place,
+       * though the file be gone. The stored location lives on the clone's
        * display, the one home of a storage URI.
        */
       storageUri: string;
@@ -7785,8 +7792,10 @@ export interface components {
        * The caller's instruction for WHERE the bytes are — not a copy of the
        * stored fact. The stored location lives on the resource's display
        * (`Representation.storageUri`), which is its single home; this field is
-       * the message that puts it there. Working-tree URI, only file:// is
-       * supported (e.g. file://docs/overview.md).
+       * the message that puts it there. It names a file that is there already
+       * and that no resource holds, by whatever name of the place, though the
+       * file be gone. Working-tree URI, only file:// is supported (e.g.
+       * file://docs/overview.md).
        */
       storageUri: string;
       contentChecksum: string;
@@ -8288,7 +8297,9 @@ export interface records {
     /**
      * Where the content lives (file://... for local). Required — the client
      * names the location; the server does not derive one. No part of its path
-     * begins with a `.`, unless it is `.` alone.
+     * begins with a `.`, unless it is `.` alone. No other file is there, and no
+     * resource holds one there, by whatever name of the place, though the file
+     * be gone.
      */
     storageUri: string;
     /**
@@ -10561,8 +10572,8 @@ export type ConformanceHeldJob = components['schemas']['ConformanceHeldJob'];
 
 /**
  * A read over HTTP a live case expects the client to make: an operation of the
- * gateway's API by its method and path, with the values its path carries. The
- * stand-in Archivist answers it from what the case seeded.
+ * gateway's API by its method and path, with the values its path and its query
+ * carry. The stand-in Archivist answers it from what the case seeded.
  */
 export type ConformanceHttpFetch =
   components['schemas']['ConformanceHttpFetch'];
@@ -12929,10 +12940,11 @@ export type WorkerPool = components['schemas']['WorkerPool'];
 export type WorkloadStatus = components['schemas']['WorkloadStatus'];
 
 /**
- * Bus command to create a cloned resource from a clone token. Bytes are stored
- * by the upload path BEFORE this command is emitted, because bytes travel over
- * HTTP and never over the bus — the command carries the storage coordinates,
- * never content.
+ * Bus command to create a cloned resource from a clone token. The copy's bytes
+ * are a file of the working tree BEFORE this command is emitted, because bytes
+ * never travel over the bus — the command carries the storage coordinates,
+ * never content. A copy whose bytes are uploaded is made by the upload, which
+ * carries the token.
  */
 export type YieldCloneCreateCommand =
   components['schemas']['YieldCloneCreateCommand'];
@@ -12941,7 +12953,8 @@ export type YieldCloneCreateCommand =
 export type YieldCloneCreated = components['schemas']['YieldCloneCreated'];
 
 /**
- * Command: stow an already-uploaded clone's bytes and append `yield:cloned`.
+ * Command: take a clone's file, which is in the working tree already, into the
+ * record and append `yield:cloned`.
  *
  * The INNER half of the clone flow. `yield:clone-create` reaches the
  * CloneTokenManager, which alone can validate the token and read the source's
@@ -13582,7 +13595,8 @@ export type PutBinaryRequest = {
   /**
    * Where the content lives (file://... for local). Required — the client names
    * the location; the server does not derive one. No part of its path begins
-   * with a `.`, unless it is `.` alone.
+   * with a `.`, unless it is `.` alone. No other file is there, and no resource
+   * holds one there, by whatever name of the place, though the file be gone.
    */
   storageUri: string;
   /** ISO 639-1 language code */
@@ -16120,6 +16134,7 @@ export type ConformanceStepBackendBackend =
   | 'annotations'
   | 'anchored-text'
   | 'uploaded'
+  | 'added'
   | 'refuse'
   | 'unanswered'
   | 'answer-lost'

@@ -4433,8 +4433,8 @@ var conformanceHeldJobDescriptionMembers = []unionMember{
 
 // ConformanceHttpFetch A read over HTTP a live case expects the client to
 // make: an operation of the gateway's API by its method and path, with the
-// values its path carries. The stand-in Archivist answers it from what the
-// case seeded.
+// values its path and its query carry. The stand-in Archivist answers it from
+// what the case seeded.
 type ConformanceHttpFetch struct {
 	// Fetch The operation, by its method and path.
 	Fetch  string `json:"fetch"`
@@ -4571,7 +4571,7 @@ var conformanceStepMembers = []unionMember{
 	{"ConformanceStepFrame", readAs[ConformanceStepFrame], []signature{{kind: objectKind, required: []string{"frame", "is"}, allowed: []string{"frame", "is"}}}},
 	{"ConformanceStepFrames", readAs[ConformanceStepFrames], []signature{{kind: objectKind, required: []string{"frames", "count"}, allowed: []string{"frames", "count"}}}},
 	{"ConformanceStepError", readAs[ConformanceStepError], []signature{{kind: objectKind, required: []string{"error"}, allowed: []string{"error"}}}},
-	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "uploaded", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
+	{"ConformanceStepBackend", readAs[ConformanceStepBackend], []signature{{kind: objectKind, required: []string{"backend"}, allowed: []string{"backend", "with", "turnedAway"}, fixed: []fixedValues{{"backend", []any{"listen", "emit", "record", "content", "description", "annotations", "anchored-text", "uploaded", "added", "refuse", "unanswered", "answer-lost", "hold", "release", "rechunk", "carry", "cut", "down", "up", "archivist"}}}}}},
 	{"ConformanceStepQuiet", readAs[ConformanceStepQuiet], []signature{{kind: objectKind, required: []string{"quiet"}, allowed: []string{"quiet"}}}},
 	{"ConformanceStepObserve", readAs[ConformanceStepObserve], []signature{{kind: objectKind, required: []string{"observe", "as"}, allowed: []string{"observe", "as"}}}},
 	{"ConformanceStepLeave", readAs[ConformanceStepLeave], []signature{{kind: objectKind, required: []string{"leave"}, allowed: []string{"leave"}}}},
@@ -4625,6 +4625,7 @@ const (
 	ConformanceStepBackendBackendAnnotations  ConformanceStepBackendBackend = "annotations"
 	ConformanceStepBackendBackendAnchoredText ConformanceStepBackendBackend = "anchored-text"
 	ConformanceStepBackendBackendUploaded     ConformanceStepBackendBackend = "uploaded"
+	ConformanceStepBackendBackendAdded        ConformanceStepBackendBackend = "added"
 	ConformanceStepBackendBackendRefuse       ConformanceStepBackendBackend = "refuse"
 	ConformanceStepBackendBackendUnanswered   ConformanceStepBackendBackend = "unanswered"
 	ConformanceStepBackendBackendAnswerLost   ConformanceStepBackendBackend = "answer-lost"
@@ -4641,7 +4642,7 @@ const (
 // Valid is whether e is one of ConformanceStepBackendBackend's values.
 func (e ConformanceStepBackendBackend) Valid() bool {
 	switch e {
-	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
+	case ConformanceStepBackendBackendListen, ConformanceStepBackendBackendEmit, ConformanceStepBackendBackendRecord, ConformanceStepBackendBackendContent, ConformanceStepBackendBackendDescription, ConformanceStepBackendBackendAnnotations, ConformanceStepBackendBackendAnchoredText, ConformanceStepBackendBackendUploaded, ConformanceStepBackendBackendAdded, ConformanceStepBackendBackendRefuse, ConformanceStepBackendBackendUnanswered, ConformanceStepBackendBackendAnswerLost, ConformanceStepBackendBackendHold, ConformanceStepBackendBackendRelease, ConformanceStepBackendBackendRechunk, ConformanceStepBackendBackendCarry, ConformanceStepBackendBackendCut, ConformanceStepBackendBackendDown, ConformanceStepBackendBackendUp, ConformanceStepBackendBackendArchivist:
 		return true
 	}
 	return false
@@ -5356,7 +5357,9 @@ type CreateFromTokenOptions struct {
 	Content string `json:"content"`
 	// StorageUri Where the content lives (file://... for local). Required — the
 	// client names the location; the server does not derive one. No part of its
-	// path begins with a `.`, unless it is `.` alone.
+	// path begins with a `.`, unless it is `.` alone. No other file is there,
+	// and no resource holds one there, by whatever name of the place, though the
+	// file be gone.
 	StorageUri string `json:"storageUri"`
 	// Instrument What the emitter does this with, each thing by its name, when
 	// they say: a model, an application, a pen. The knowledge base records it on
@@ -7700,8 +7703,9 @@ type GenerationJobParams struct {
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
 	// from the title. Not empty, and there is no fallback: the gateway refuses a
 	// `job:create` whose storageUri is. No part of its path begins with a `.`,
-	// unless it is `.` alone. The Archivist refuses the content otherwise, once
-	// it is made.
+	// unless it is `.` alone. No other file is there, and no resource holds one
+	// there, by whatever name of the place, though the file be gone. The
+	// Archivist refuses the content otherwise, once it is made.
 	StorageUri string `json:"storageUri"`
 	// Prompt Refining instruction, composed with `task` (task = what, prompt =
 	// how).
@@ -7773,8 +7777,9 @@ type GenerationJobRequest struct {
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
 	// from the title. Not empty, and there is no fallback: the gateway refuses a
 	// `job:create` whose storageUri is. No part of its path begins with a `.`,
-	// unless it is `.` alone. The Archivist refuses the content otherwise, once
-	// it is made.
+	// unless it is `.` alone. No other file is there, and no resource holds one
+	// there, by whatever name of the place, though the file be gone. The
+	// Archivist refuses the content otherwise, once it is made.
 	StorageUri string `json:"storageUri"`
 	// Prompt Refining instruction, composed with `task` (task = what, prompt =
 	// how).
@@ -13759,7 +13764,9 @@ type PutBinaryRequest struct {
 	Format string
 	// StorageUri Where the content lives (file://... for local). Required — the
 	// client names the location; the server does not derive one. No part of its
-	// path begins with a `.`, unless it is `.` alone.
+	// path begins with a `.`, unless it is `.` alone. No other file is there,
+	// and no resource holds one there, by whatever name of the place, though the
+	// file be gone.
 	StorageUri string
 	// Language ISO 639-1 language code
 	Language *string
@@ -14812,7 +14819,9 @@ type ResourceUpload struct {
 	Format string `json:"format"`
 	// StorageUri Where the content lives (file://... for local). Required — the
 	// client names the location; the server does not derive one. No part of its
-	// path begins with a `.`, unless it is `.` alone.
+	// path begins with a `.`, unless it is `.` alone. No other file is there,
+	// and no resource holds one there, by whatever name of the place, though the
+	// file be gone.
 	StorageUri string `json:"storageUri"`
 	// Language ISO 639-1 language code
 	Language *string `json:"language,omitempty"`
@@ -19604,9 +19613,10 @@ type WorkloadStatusQueue struct {
 }
 
 // YieldCloneCreateCommand Bus command to create a cloned resource from a
-// clone token. Bytes are stored by the upload path BEFORE this command is
-// emitted, because bytes travel over HTTP and never over the bus — the
-// command carries the storage coordinates, never content.
+// clone token. The copy's bytes are a file of the working tree BEFORE this
+// command is emitted, because bytes never travel over the bus — the command
+// carries the storage coordinates, never content. A copy whose bytes are
+// uploaded is made by the upload, which carries the token.
 type YieldCloneCreateCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
@@ -19620,9 +19630,9 @@ type YieldCloneCreateCommand struct {
 	Name       string        `json:"name"`
 	// StorageUri Where the caller already wrote the clone's bytes — an
 	// instruction, not a copy of the stored fact (that lives on the clone's
-	// display). Bytes are stored through the byte door BEFORE this command is
-	// sent, so this names an existing file. Working-tree URI, only file:// is
-	// supported.
+	// display). It names a file that is there already and that no resource
+	// holds, by whatever name of the place, though the file be gone.
+	// Working-tree URI, only file:// is supported.
 	StorageUri      string        `json:"storageUri"`
 	ContentChecksum string        `json:"contentChecksum"`
 	ByteSize        int           `json:"byteSize"`
@@ -19635,18 +19645,18 @@ type YieldCloneCreated struct {
 	Response YieldedResource `json:"response"`
 }
 
-// YieldClonePersistCommand Command: stow an already-uploaded clone's bytes
-// and append `yield:cloned`. The INNER half of the clone flow.
-// `yield:clone-create` reaches the CloneTokenManager, which alone can
-// validate the token and read the source's entity types; it then emits this
-// so the Stower — the only appendEvent caller — writes the domain event.
-// Distinct from `yield:create` because a clone is a distinct operation, not a
-// creation with an extra field. It REQUIRES a parent, and that requirement is
-// what a separate command expresses: an optional `parentResourceId` on the
-// create command could not say that a clone without a parent is not a clone.
-// `ResourceClonedPayload` requires it for the same reason. Generated
-// resources are NOT clones: they carry provenance in `generatedFrom` and stay
-// on `yield:create`.
+// YieldClonePersistCommand Command: take a clone's file, which is in the
+// working tree already, into the record and append `yield:cloned`. The INNER
+// half of the clone flow. `yield:clone-create` reaches the CloneTokenManager,
+// which alone can validate the token and read the source's entity types; it
+// then emits this so the Stower — the only appendEvent caller — writes the
+// domain event. Distinct from `yield:create` because a clone is a distinct
+// operation, not a creation with an extra field. It REQUIRES a parent, and
+// that requirement is what a separate command expresses: an optional
+// `parentResourceId` on the create command could not say that a clone without
+// a parent is not a clone. `ResourceClonedPayload` requires it for the same
+// reason. Generated resources are NOT clones: they carry provenance in
+// `generatedFrom` and stay on `yield:create`.
 type YieldClonePersistCommand struct {
 	// UserId Injected by the gateway from the authenticated principal; never
 	// supplied by a wire caller.
@@ -19657,8 +19667,9 @@ type YieldClonePersistCommand struct {
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
 	Name       string        `json:"name"`
-	// StorageUri The caller's instruction for WHERE the bytes are — the uploader
-	// wrote them before emitting this. The stored location lives on the clone's
+	// StorageUri The caller's instruction for WHERE the bytes are: a file that
+	// is there already and that no resource holds, by whatever name of the
+	// place, though the file be gone. The stored location lives on the clone's
 	// display, the one home of a storage URI.
 	StorageUri      string        `json:"storageUri"`
 	ContentChecksum string        `json:"contentChecksum"`
@@ -19718,8 +19729,10 @@ type YieldCreateCommand struct {
 	// StorageUri The caller's instruction for WHERE the bytes are — not a copy
 	// of the stored fact. The stored location lives on the resource's display
 	// (`Representation.storageUri`), which is its single home; this field is the
-	// message that puts it there. Working-tree URI, only file:// is supported
-	// (e.g. file://docs/overview.md).
+	// message that puts it there. It names a file that is there already and that
+	// no resource holds, by whatever name of the place, though the file be gone.
+	// Working-tree URI, only file:// is supported (e.g.
+	// file://docs/overview.md).
 	StorageUri       string                           `json:"storageUri"`
 	ContentChecksum  string                           `json:"contentChecksum"`
 	ByteSize         int                              `json:"byteSize"`

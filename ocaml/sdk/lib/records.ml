@@ -18997,6 +18997,7 @@ module Conformance_step_backend = struct
       | Annotations
       | Anchored_text
       | Uploaded
+      | Added
       | Refuse
       | Unanswered
       | Answer_lost
@@ -19018,6 +19019,7 @@ module Conformance_step_backend = struct
       | Annotations -> "annotations"
       | Anchored_text -> "anchored-text"
       | Uploaded -> "uploaded"
+      | Added -> "added"
       | Refuse -> "refuse"
       | Unanswered -> "unanswered"
       | Answer_lost -> "answer-lost"
@@ -19039,6 +19041,7 @@ module Conformance_step_backend = struct
       | "annotations" -> Some Annotations
       | "anchored-text" -> Some Anchored_text
       | "uploaded" -> Some Uploaded
+      | "added" -> Some Added
       | "refuse" -> Some Refuse
       | "unanswered" -> Some Unanswered
       | "answer-lost" -> Some Answer_lost
@@ -21730,6 +21733,7 @@ module Conformance_step = struct
                   Text_value "annotations";
                   Text_value "anchored-text";
                   Text_value "uploaded";
+                  Text_value "added";
                   Text_value "refuse";
                   Text_value "unanswered";
                   Text_value "answer-lost";

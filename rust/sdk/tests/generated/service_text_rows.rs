@@ -31,7 +31,7 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 364] {
+pub fn rows() -> [Row; 368] {
     [
         Row {
             function: "archivist_layout_streams_resource_name",
@@ -197,9 +197,15 @@ pub fn rows() -> [Row; 364] {
             filled: archivist_messages_refusals_storage_uri_hidden("{uri}"),
         },
         Row {
-            function: "archivist_messages_refusals_checksum_mismatch",
+            function: "archivist_messages_refusals_storage_uri_taken",
             table: "archivist/messages.json",
             place: &["refusals", "10", "message"],
+            filled: archivist_messages_refusals_storage_uri_taken("{uri}"),
+        },
+        Row {
+            function: "archivist_messages_refusals_checksum_mismatch",
+            table: "archivist/messages.json",
+            place: &["refusals", "11", "message"],
             filled: archivist_messages_refusals_checksum_mismatch(
                 "{uri}",
                 "{expected}",
@@ -209,67 +215,67 @@ pub fn rows() -> [Row; 364] {
         Row {
             function: "archivist_messages_refusals_entity_type_not_registered",
             table: "archivist/messages.json",
-            place: &["refusals", "11", "message"],
+            place: &["refusals", "12", "message"],
             filled: archivist_messages_refusals_entity_type_not_registered("{types}"),
         },
         Row {
             function: "archivist_messages_refusals_resource_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "12", "message"],
+            place: &["refusals", "13", "message"],
             filled: archivist_messages_refusals_resource_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_annotated_resource_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "13", "message"],
+            place: &["refusals", "14", "message"],
             filled: archivist_messages_refusals_annotated_resource_not_found("{resourceId}"),
         },
         Row {
             function: "archivist_messages_refusals_annotation_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "14", "message"],
+            place: &["refusals", "15", "message"],
             filled: archivist_messages_refusals_annotation_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_path_escapes",
             table: "archivist/messages.json",
-            place: &["refusals", "15", "message"],
+            place: &["refusals", "16", "message"],
             filled: archivist_messages_refusals_path_escapes(),
         },
         Row {
             function: "archivist_messages_refusals_path_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "16", "message"],
+            place: &["refusals", "17", "message"],
             filled: archivist_messages_refusals_path_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_clone_source_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "17", "message"],
+            place: &["refusals", "18", "message"],
             filled: archivist_messages_refusals_clone_source_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_clone_content_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "18", "message"],
+            place: &["refusals", "19", "message"],
             filled: archivist_messages_refusals_clone_content_not_found(),
         },
         Row {
             function: "archivist_messages_refusals_invalid_token",
             table: "archivist/messages.json",
-            place: &["refusals", "19", "message"],
+            place: &["refusals", "20", "message"],
             filled: archivist_messages_refusals_invalid_token(),
         },
         Row {
             function: "archivist_messages_refusals_token_expired",
             table: "archivist/messages.json",
-            place: &["refusals", "20", "message"],
+            place: &["refusals", "21", "message"],
             filled: archivist_messages_refusals_token_expired(),
         },
         Row {
             function: "archivist_messages_refusals_token_source_not_found",
             table: "archivist/messages.json",
-            place: &["refusals", "21", "message"],
+            place: &["refusals", "22", "message"],
             filled: archivist_messages_refusals_token_source_not_found(),
         },
         Row {
@@ -459,22 +465,40 @@ pub fn rows() -> [Row; 364] {
             filled: archivist_messages_http_upload_place_taken("{uri}"),
         },
         Row {
-            function: "archivist_messages_http_representation_place_invalid",
+            function: "archivist_messages_http_upload_place_empty",
             table: "archivist/messages.json",
             place: &["http", "31", "error"],
+            filled: archivist_messages_http_upload_place_empty("{uri}"),
+        },
+        Row {
+            function: "archivist_messages_http_representation_place_invalid",
+            table: "archivist/messages.json",
+            place: &["http", "32", "error"],
             filled: archivist_messages_http_representation_place_invalid("{refusal}"),
         },
         Row {
             function: "archivist_messages_http_representation_place_taken",
             table: "archivist/messages.json",
-            place: &["http", "32", "error"],
+            place: &["http", "33", "error"],
             filled: archivist_messages_http_representation_place_taken("{uri}"),
+        },
+        Row {
+            function: "archivist_messages_http_representation_place_empty",
+            table: "archivist/messages.json",
+            place: &["http", "34", "error"],
+            filled: archivist_messages_http_representation_place_empty("{uri}"),
         },
         Row {
             function: "archivist_messages_logged_not_an_event_fields_what",
             table: "archivist/messages.json",
             place: &["logged", "0", "fields", "what"],
             filled: archivist_messages_logged_not_an_event_fields_what("{path}", "{line}"),
+        },
+        Row {
+            function: "archivist_messages_logged_directory_not_flushed_fields_directory",
+            table: "archivist/messages.json",
+            place: &["logged", "2", "fields", "directory"],
+            filled: archivist_messages_logged_directory_not_flushed_fields_directory("{directory}"),
         },
         Row {
             function: "dispatcher_messages_refusals_create_without_user",

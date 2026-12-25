@@ -4062,6 +4062,7 @@ export const REQUIRED_SCHEMAS: {
               'annotations',
               'anchored-text',
               'uploaded',
+              'added',
               'refuse',
               'unanswered',
               'answer-lost',
