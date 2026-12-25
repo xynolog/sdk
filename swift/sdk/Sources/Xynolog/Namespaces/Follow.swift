@@ -55,15 +55,32 @@ private func cancelled(_ job: JobId) -> JobError {
   JobError(
     reason: .jobCancelled, description: "The job was cancelled", jobId: job, failureClass: nil)
 }
+extension RequestFailure {
+  /// Whether the `follow` rule names the code it failed with, so that the request is asked again.
+  var isAskedAgain: Bool {
+    RetryContext.follow.retryable(
+      status: nil, method: nil, keyed: false, code: requestFailureCode)
+  }
+}
 extension Job {
   /// What a job states of itself in every state.
-  fileprivate var metadata: JobMetadata {
+  var metadata: JobMetadata {
     switch self {
     case .jobPending(let job): job.metadata
     case .jobRunning(let job): job.metadata
     case .jobComplete(let job): job.metadata
     case .jobFailed(let job): job.metadata
     case .jobCancelled(let job): job.metadata
+    }
+  }
+  /// What a job was asked for with, in every state.
+  var params: JobParams {
+    switch self {
+    case .jobPending(let job): job.params
+    case .jobRunning(let job): job.params
+    case .jobComplete(let job): job.params
+    case .jobFailed(let job): job.params
+    case .jobCancelled(let job): job.params
     }
   }
 }
@@ -152,8 +169,7 @@ func follow<Completion: FollowedCompletion, Timer: Clock>(
           // An ask that failed with a code the `follow` rule names is asked again at the next poll;
           // any other failure ends the follower with it, and the job goes on.
           case .failure(let error as any RequestFailure)
-          where RetryContext.follow.retryable(
-            status: nil, method: nil, keyed: false, code: error.requestFailureCode):
+          where error.isAskedAgain:
             status = nil
           case .failure(let error): throw error
           }

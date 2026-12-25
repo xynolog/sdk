@@ -9,7 +9,7 @@ func jobMetadataFixture(
 ) throws -> JobMetadata {
   JobMetadata(
     id: try JobId(job), type: type, userId: try UserId("did:web:kb.test:users:person"),
-    created: "2026-11-04T00:00:00Z", retryCount: retryCount, maxRetries: maxRetries)
+    created: "2026-11-04T00:00:00Z", revision: 1, retryCount: retryCount, maxRetries: maxRetries)
 }
 /// The params of a job on res-1, those its caller sent `sent`.
 func jobParamsFixture(_ sent: [String: JSONValue] = highlightingParams) throws -> JobParams {
@@ -168,8 +168,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
       return try wirePayload(
         JobListResult(
           response: JobListResponse(
-            jobs: [.jobRunning(jobRunningFixture())], total: 1, offset: page.offset,
-            limit: page.limit)))
+            jobs: [.jobRunning(jobRunningFixture())], total: 1, limit: page.limit)))
     case Operations.jobCancelRequested.request.name:
       return try wirePayload(ResponseEnvelope(response: JobCancelResult(cancelled: true)))
     case Operations.markDelete.request.name:

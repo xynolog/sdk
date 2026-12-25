@@ -26,20 +26,33 @@ struct StateReading: Sendable {
   }
 
   init(_ watched: Watched<(any Error)?>) {
-    self.init(watched) { error in
-      guard let error else { return .null }
-      let code: String? =
-        switch error {
-        case let error as JobError: error.code
-        case let error as BusRequestError: error.code
-        case let error as TransportError: error.code
-        default: nil
-        }
-      var object: [String: JSONValue] = ["message": .string(String(describing: error))]
-      if let code { object["code"] = .string(code) }
-      return .object(object)
+    self.init(watched) { $0.map(stateCaseError) ?? .null }
+  }
+
+  /// It holds an error, so it has no wire form: it is written by its members, a failure it has none
+  /// of left out.
+  init(_ watched: Watched<JobsState>) {
+    self.init(watched) { state in
+      var members = ["jobs": try encoded(state.jobs), "isListed": try encoded(state.isListed)]
+      members["failure"] = state.failure.map(stateCaseError)
+      return .object(members)
     }
   }
+}
+
+/// An error as a case states one, its code, where it has one, and its message, under the name that
+/// tells it from every value the wire writes.
+private func stateCaseError(_ error: any Error) -> JSONValue {
+  let code: String? =
+    switch error {
+    case let error as JobError: error.code
+    case let error as BusRequestError: error.code
+    case let error as TransportError: error.code
+    default: nil
+    }
+  var stated: [String: JSONValue] = ["message": .string(String(describing: error))]
+  if let code { stated["code"] = .string(code) }
+  return .object(["$error": .object(stated)])
 }
 
 final class StateCaseSearch: Sendable {
@@ -108,6 +121,12 @@ struct StateCaseUnit {
         "resourceLoading": StateReading(gather.resourceLoading),
         "resourceError": StateReading(gather.resourceError),
       ]
+    case "jobs":
+      let jobs = JobsStateUnit(
+        client: client,
+        resourceId: try options["resourceId"].map { try decoded(ResourceId.self, $0) })
+      unit = jobs
+      reading = ["state": StateReading(jobs.state)]
     case "match":
       unit = MatchStateUnit(client: client)
       reading = [:]

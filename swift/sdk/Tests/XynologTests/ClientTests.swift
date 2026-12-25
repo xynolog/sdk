@@ -969,6 +969,7 @@ private let eventReadersByName:
     "job.complete": { eventReader($0.job.complete()) },
     "job.fail": { eventReader($0.job.fail()) },
     "job.conclude": { eventReader($0.job.conclude()) },
+    "job.announce": { eventReader($0.job.announce()) },
   ]
 
 @Test func cancelledClientConstructionReleasesItsListenerBeforeTakingOwnership() async throws {

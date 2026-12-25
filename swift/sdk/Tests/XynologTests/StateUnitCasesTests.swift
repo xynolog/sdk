@@ -164,6 +164,9 @@ private final class StateCase {
       }
     case .dispose(let step):
       try subject(step.dispose).unit.dispose()
+    case .reopen:
+      wire.transport.state.set(.reconnecting)
+      wire.transport.state.set(.open)
     case .sentPayloads(let step):
       await settle()
       let requests = sentRequests(step.sent)
@@ -202,14 +205,7 @@ private final class StateCase {
   private func checkState(_ expected: [String: [String: JSONValue]]) throws {
     for (unit, fields) in expected {
       for (member, expectation) in fields {
-        let actual = try state(unit, member).value()
-        var comparison = expectation
-        if member == "error" || member == "resourceError" || member == "failure",
-          case .object(let object) = expectation
-        {
-          comparison = .object(["$has": .object(object)])
-        }
-        check(actual, comparison, "\(unit).\(member)")
+        check(try state(unit, member).value(), expectation, "\(unit).\(member)")
       }
     }
   }
@@ -276,18 +272,19 @@ func stateCaseDuration(_ value: JSONValue) throws -> Duration {
   return .milliseconds(Double(base) * factor + Double(extra))
 }
 
+/// Whether `actual` is what `expected` states: exactly, but where `$has` asks only for some members,
+/// and of an error, wherever it is, only what is stated.
 private func stateCaseMatches(_ actual: JSONValue, _ expected: JSONValue) -> Bool {
+  func holds(_ actual: [String: JSONValue], _ stated: [String: JSONValue]) -> Bool {
+    stated.allSatisfy { key, value in
+      actual[key].map { stateCaseMatches($0, value) } == true
+    }
+  }
   switch (actual, expected) {
   case (.object(let actual), .object(let expected)):
-    if case .object(let subset) = expected["$has"] {
-      return subset.allSatisfy { key, value in
-        actual[key].map { stateCaseMatches($0, value) } == true
-      }
-    }
-    return actual.count == expected.count
-      && expected.allSatisfy { key, value in
-        actual[key].map { stateCaseMatches($0, value) } == true
-      }
+    if case .object(let error) = actual["$error"] { return holds(error, expected) }
+    if case .object(let subset) = expected["$has"] { return holds(actual, subset) }
+    return actual.count == expected.count && holds(actual, expected)
   case (.array(let actual), .array(let expected)):
     return actual.count == expected.count && zip(actual, expected).allSatisfy(stateCaseMatches)
   default: return actual == expected
