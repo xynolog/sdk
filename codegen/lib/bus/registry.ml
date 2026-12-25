@@ -24,9 +24,9 @@ type audience = Everyone | Scoped | Declared
 type effect_ = Writes | Reads
 
 (* What the registry states of a stored event of the record: the component
-   schema of its payload, whether it is carried enriched, and whether it is a
-   system event, of no resource. *)
-type stored_event = { payload : string; enriched : bool; system : bool }
+   schema of its payload, whether it is carried enriched, and what the stream
+   it is recorded in is of. *)
+type stored_event = { payload : string; enriched : bool; stream : R.kind }
 
 (* What a channel's payload is: a component schema, a [{ response }] whose
    response is one, a stored event of the record, or nothing a schema states,
@@ -304,13 +304,9 @@ let docs : R.channels_item -> R.docs * R.docs = function
 let shape : R.channels_item -> shape = function
   | Schema { schema; _ } -> Schema { component = schema }
   | Envelope { schema; _ } -> Envelope { component = schema }
-  | Stored_event { payload; enriched; system; _ } ->
+  | Stored_event { payload; enriched; stream; _ } ->
       Stored_event
-        {
-          payload;
-          enriched = Option.is_some enriched;
-          system = Option.is_some system;
-        }
+        { payload; enriched = Option.is_some enriched; stream = stream.kind }
   | Void _ -> Void
   | Empty _ -> Empty
 
