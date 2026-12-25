@@ -72,6 +72,23 @@ let holder =
 
 let cases =
   [
+    case "the SDK's own error holds nil itself, so a field of it is no pointer"
+      (fun () ->
+        has
+          (generated
+             [
+               ( "Outcome",
+                 Author.schema ~type_:[ Object ]
+                   ~properties:
+                     [
+                       ("isOver", Author.schema ~type_:[ Boolean ] ());
+                       ("failure", Author.schema ~sdk_error:() ());
+                     ]
+                   ~required:[ "isOver" ]
+                   ~additional_properties:(Boolean_schema false) () );
+             ]
+             "Outcome")
+          "type Outcome struct {\n\tIsOver  bool\n\tFailure error\n}");
     case "a field is a pointer where its schema leaves it out or admits null"
       (fun () ->
         has
