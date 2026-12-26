@@ -314,8 +314,9 @@ let delivery =
       (function
       | Registry.Positioned ->
           ( "Positioned",
-            "A recorded event on its resource's scope: what a subscriber \
-             missed is sent again." )
+            "An event of the record, to a subscriber that holds its resource's \
+             scope: what it missed is sent again. The event is published with \
+             no scope too, and nothing replays that copy." )
       | Correlated ->
           ( "Correlated",
             "The reply to a request, routed to the client that asked, and sent \
@@ -523,12 +524,18 @@ let facts_struct =
               ~doc:
                 [
                   "Absent on an operation's channel, and on one that never \
-                   crosses the wire.";
+                   crosses the wire. Absent does not mean one receiver: \
+                   workers hear `job:cancel-requested`, as the service that \
+                   answers it does.";
                 ]
               "audience"
               (maybe (R.named audience.type_));
             R.field
-              ~doc:[ "Absent on every channel but a request and a command." ]
+              ~doc:
+                [
+                  "Absent on every channel but a request and a command, so on \
+                   `job:complete` for one. Absent is not `Reads`.";
+                ]
               "effect"
               (maybe (R.named effect_.type_));
             R.field
@@ -538,7 +545,10 @@ let facts_struct =
               ~doc:
                 [
                   "Who may emit it through the gateway, as the registry's \
-                   `mayEmit` decides.";
+                   `mayEmit` decides. The gateway refuses an emit from anyone \
+                   else, before it reads the payload. Whether one request is \
+                   granted is the answering service's, which may still refuse \
+                   it.";
                 ]
               "may_emit" (R.named "MayEmit");
             R.field

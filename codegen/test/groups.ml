@@ -671,9 +671,9 @@ module Census = struct
       (* One member, which the record's may_emit carries: Protocol's May_emit
          derives it of these, the operations and the in-process channels. *)
       instrument = { doc = _; field = _; takes; takes_none };
-      (* field is one name, of no channel, which each payload's own schema
-         has; and why a channel takes none is its reader's, of no channel's
-         payload. *)
+      (* Whether a channel takes one is all the record holds. field is one
+         name, of no channel, which each payload's own schema has, and why a
+         channel takes none is prose for the registry's reader. *)
       trace = { meaning = _; field = _ };
       (* One member of every frame a relay carries, of no channel. *)
       stamps = { meaning = _; emitter = _; roles = _ };
@@ -730,10 +730,15 @@ module Census = struct
              result;
              failure;
              answered_by = _;
-             docs = _ (* Each is the operation's, of none of its channels. *);
+             docs =
+               { lead = _; trailing = _ }
+               (* Each is the operation's, of none of its channels. *);
            } ->
-        (* A channel's part in an operation is what its delivery is derived
-           of: a request passes, and its replies are correlated. *)
+        (* A channel's part in an operation, its request, its result or its
+           failure, is the operation's to say, in each SDK's table of
+           operations, and is no fact of the record. Delivery does not give
+           it: a result and a failure are both correlated. It is derived of
+           it, and is held to it here. *)
         holds (request ^ ": delivery")
           ((bus.channel request).delivery = Some B.Passing);
         List.iter
@@ -762,7 +767,8 @@ end
    not: a stored event carried enriched, whose stream a member of it names, and
    one that is neither, and a schema that nothing is validated against. *)
 let every =
-  let schema_docs = docs in
+  let docs : R.docs = { lead = [ String ]; trailing = "Of the event." }
+  and schema_docs : R.docs = { lead = []; trailing = "Of the schema." } in
   base
   |> operations (fun os ->
       os

@@ -253,7 +253,7 @@ pub enum ChannelEffect {
 /// What a subscriber is promised about a frame on a channel when its stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelDelivery {
-    /// A recorded event on its resource's scope: what a subscriber missed is sent again.
+    /// An event of the record, to a subscriber that holds its resource's scope: what it missed is sent again. The event is published with no scope too, and nothing replays that copy.
     Positioned,
     /// The reply to a request, routed to the client that asked, and sent again while it is retained.
     Correlated,
@@ -281,13 +281,13 @@ pub struct ChannelFacts {
     pub validate: Option<&'static str>,
     /// Absent on an operation's channel, and on one that never crosses the wire.
     pub kind: Option<ChannelKind>,
-    /// Absent on an operation's channel, and on one that never crosses the wire.
+    /// Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver: workers hear `job:cancel-requested`, as the service that answers it does.
     pub audience: Option<ChannelAudience>,
-    /// Absent on every channel but a request and a command.
+    /// Absent on every channel but a request and a command, so on `job:complete` for one. Absent is not `Reads`.
     pub effect: Option<ChannelEffect>,
     /// Whether it never crosses the wire.
     pub in_process: bool,
-    /// Who may emit it through the gateway, as the registry's `mayEmit` decides.
+    /// Who may emit it through the gateway, as the registry's `mayEmit` decides. The gateway refuses an emit from anyone else, before it reads the payload. Whether one request is granted is the answering service's, which may still refuse it.
     pub may_emit: MayEmit,
     /// Whether what is emitted on it may say what it was done with, in its `instrument`.
     pub instrument: bool,
