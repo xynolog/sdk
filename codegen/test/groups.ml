@@ -1034,6 +1034,28 @@ let census =
             "/// Of the channel's schema.";
           ]
           before_type);
+    case "Python's constant of a channel says what the registry says of it"
+      (fun () ->
+        let text =
+          match Bus.Python.files (every_derived ()) with
+          | Ok ({ Output.text; _ } :: _) -> text
+          | Ok [] | Error _ -> Alcotest.fail "Python refuses the registry"
+        in
+        let rec after = function
+          | "" :: _ | [] -> []
+          | line :: rest -> line :: after rest
+        in
+        let rec under = function
+          | line :: rest
+            when String.starts_with ~prefix:"DEMO_RECORDED: Final" line ->
+              after rest
+          | _ :: rest -> under rest
+          | [] -> Alcotest.fail "no constant is DEMO_RECORDED"
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [ "\"\"\"Of the channel itself." ]
+          (under (String.split_on_char '\n' text)));
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))

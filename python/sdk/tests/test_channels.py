@@ -8,11 +8,36 @@ import xynolog_protocol_data
 from checkout import PROTOCOL
 from json_values import objects, text
 from pydantic import Field, JsonValue, ValidationError
-from xynolog_protocol_data import BusRegistryEmpty, BusRegistryEnvelope, BusRegistrySchema, BusRegistryStoredEvent, BusRegistryVoid
+from xynolog_protocol_data import (
+    BusRegistryChannelsItem,
+    BusRegistryEmpty,
+    BusRegistryEnvelope,
+    BusRegistrySchema,
+    BusRegistryStoredEvent,
+    BusRegistryVoid,
+)
 
 import xynolog.types
 from xynolog import channels, operations
 from xynolog.channel import Channel, Operation, RecordedChannel, ScopedChannel
+from xynolog.channels import (
+    AnyoneMayEmit,
+    ChannelAudience,
+    ChannelDelivery,
+    ChannelEffect,
+    ChannelFacts,
+    ChannelKind,
+    ChannelShape,
+    EmptyShape,
+    EnvelopeShape,
+    MayEmit,
+    NobodyMayEmit,
+    RecordStream,
+    RoleMayEmit,
+    SchemaShape,
+    StoredEventShape,
+    VoidShape,
+)
 from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
 from xynolog.model import Empty, WireModel
 from xynolog.types import (
@@ -57,6 +82,104 @@ def test_every_channel_of_the_registry_is_a_constant_under_its_own_name() -> Non
     for name in names:
         assert BY_NAME[name].name == name
         assert getattr(channels, constant(name)) is BY_NAME[name]
+
+
+KINDS: Final[dict[ChannelKind, list[str]]] = {"command": REGISTRY.kind.command, "event": REGISTRY.kind.event}
+AUDIENCES: Final[dict[ChannelAudience, list[str]]] = {
+    "everyone": REGISTRY.audience.everyone,
+    "scoped": REGISTRY.audience.scoped,
+    "declared": REGISTRY.audience.declared,
+}
+EFFECTS: Final[dict[ChannelEffect, list[str]]] = {"writes": REGISTRY.effect.writes, "reads": REGISTRY.effect.reads}
+
+
+def place[Value: str](name: str, lists: dict[Value, list[str]]) -> Value | None:
+    """The one of an axis's lists that names the channel."""
+    return next((value for value, named in lists.items() if name in named), None)
+
+
+def shape_of(stated: BusRegistryChannelsItem) -> ChannelShape:
+    match stated:
+        case BusRegistrySchema(schema_=component):
+            return SchemaShape(component=component)
+        case BusRegistryEnvelope(schema_=component):
+            return EnvelopeShape(component=component)
+        case BusRegistryStoredEvent(payload=payload, enriched=enriched, stream=stream):
+            return StoredEventShape(
+                payload=payload, enriched=enriched is True, stream=RecordStream(kind=stream.kind, named_by=stream.named_by)
+            )
+        case BusRegistryVoid():
+            return VoidShape()
+        case BusRegistryEmpty():
+            return EmptyShape()
+
+
+REPLIES: Final = {reply for operation in REGISTRY.operations for reply in (operation.result, operation.failure)}
+
+
+def emitter_of(name: str) -> MayEmit:
+    """Who `mayEmit` lets emit the channel: whom it names, or the role of a reply, or nobody where it never leaves a process."""
+    stated = REGISTRY.may_emit
+    if name in stated.anyone:
+        return AnyoneMayEmit()
+    if name in stated.nobody:
+        return NobodyMayEmit()
+    for named in stated.roles:
+        if name in named.channels:
+            return RoleMayEmit(role=named.role)
+    if name in REPLIES:
+        return RoleMayEmit(role=stated.replies)
+    assert name in REGISTRY.in_process.channels, f"mayEmit says nothing of {name}"
+    return NobodyMayEmit()
+
+
+def delivery_of(stated: BusRegistryChannelsItem) -> ChannelDelivery | None:
+    if stated.channel in REGISTRY.in_process.channels:
+        return None
+    if stated.channel in REPLIES:
+        return "correlated"
+    return "positioned" if stated.channel in REGISTRY.audience.scoped and isinstance(stated, BusRegistryStoredEvent) else "passing"
+
+
+def stamps_of(name: str) -> tuple[str, ...]:
+    """The names beginning `_` that a payload's type declares, as the wire has them, which each shape of a union declares alike."""
+    declared = {
+        tuple(sorted(wire for field, said in member.model_fields.items() if (wire := said.alias or field).startswith("_")))
+        for member in BY_NAME[name].members
+    }
+    (stamps,) = declared
+    return stamps
+
+
+def test_each_channel_s_facts_are_the_registry_s_in_the_order_of_its_event_map() -> None:
+    assert list(channels.CHANNEL_FACTS) == REGISTRY.channel_order.event_map
+    assert len(channels.CHANNEL_FACTS) == len(STATED)
+    for stated in STATED:
+        name = stated.channel
+        assert channels.CHANNEL_FACTS[name] == ChannelFacts(
+            shape=shape_of(stated),
+            validate=stated.validate_,
+            kind=place(name, KINDS),
+            audience=place(name, AUDIENCES),
+            effect=place(name, EFFECTS),
+            in_process=name in REGISTRY.in_process.channels,
+            may_emit=emitter_of(name),
+            instrument=name in REGISTRY.instrument.takes,
+            delivery=delivery_of(stated),
+            stamps=stamps_of(name),
+        ), name
+    assert any(REGISTRY.stamps.emitter in facts.stamps for facts in channels.CHANNEL_FACTS.values()), "no payload declares its emitter"
+
+
+def test_each_set_of_channels_is_the_registry_s_in_the_order_of_its_event_map() -> None:
+    of_the_record = {stated.channel for stated in STATED if isinstance(stated, BusRegistryStoredEvent)}
+    for listed, stated_ in (
+        (channels.BRIDGED_CHANNELS, REPLIES | set(REGISTRY.audience.everyone)),
+        (channels.RESOURCE_SCOPED_CHANNELS, set(REGISTRY.audience.scoped)),
+        (channels.PERSISTED_EVENT_TYPES, of_the_record),
+    ):
+        assert stated_, "the registry names no channel of the set: this reads nothing"
+        assert list(listed) == [name for name in REGISTRY.channel_order.event_map if name in stated_]
 
 
 def test_a_channel_s_payload_is_what_its_shape_says() -> None:

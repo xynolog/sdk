@@ -128,16 +128,12 @@ let carried (c : Registry.channel) =
       ( R.named "Empty",
         R.Struct ([ "Shape" ], [ ("kinds", object_kind) ], Some (R.p "NONE")) )
 
-(* What the registry says of the channel itself, under its name: each [Doc] of
-   its docs, a blank line before each. *)
+(* What the registry says of the channel itself, under its name, a blank line
+   before each part. *)
 let about_channel (c : Registry.channel) =
   List.concat_map
-    (fun (block : Reg.lead_item) ->
-      match block with
-      | Doc { doc } ->
-          "" :: Text.paragraphs ~lead:"/// " ~width:100 (Registry.prose doc)
-      | String | Section _ | Comment _ -> [])
-    (c.docs.lead @ c.schema_docs.lead)
+    (fun doc -> "" :: Text.paragraphs ~lead:"/// " ~width:100 doc)
+    (Registry.about c)
 
 let channel_items (c : Registry.channel) =
   let marker = marker c.name in
@@ -366,9 +362,9 @@ module Facts = struct
          stamps;
          docs = _;
          schema_docs = _;
-       (* A [Doc] of either is on the channel's type (about_channel). The
-            sections, the comments, the gaps and the trailing notes are of a
-            listing of the channels one to a line, and no Rust file has one. *)
+       (* What either says of the channel itself is on the channel's type
+            (about_channel). The rest is of a listing of the channels one to a
+            line, and no Rust file has one. *)
        } :
         Registry.channel) =
     R.Tuple

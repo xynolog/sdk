@@ -93,6 +93,17 @@ let paragraph : R.event_name_item -> Text.paragraph = function
 
 let prose = List.map paragraph
 
+(* What the registry says of the channel itself, for what names the channel in
+   a language: each [Doc] of its docs. The sections, the comments, the gaps and
+   the trailing notes are of a listing of the channels one to a line. *)
+let about (c : channel) =
+  List.filter_map
+    (fun (block : R.lead_item) ->
+      match block with
+      | Doc { doc } -> Some (prose doc)
+      | String | Section _ | Comment _ -> None)
+    (c.docs.lead @ c.schema_docs.lead)
+
 (* The stored form of an event of the record, which carries it. *)
 let stored_event_component ~enriched =
   if enriched then "EnrichedResourceEvent" else "StoredEventResponse"
