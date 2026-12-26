@@ -170,7 +170,9 @@ func form(_ data: Data) -> [String: String] {
       return (String(pair[0]), String(pair[1]).removingPercentEncoding ?? String(pair[1]))
     })
 }
-private func serving<Value: Sendable>(
+/// `run` with the base URL of a server in this process whose every connection `pipeline` sets up, and
+/// a client of it.
+func serving<Value: Sendable>(
   _ pipeline: @escaping @Sendable (any NIOCore.Channel) throws -> Void,
   run: @Sendable (String, HTTPClient) async throws -> Value
 ) async throws -> Value {

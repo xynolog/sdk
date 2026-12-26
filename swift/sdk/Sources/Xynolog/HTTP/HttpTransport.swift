@@ -45,6 +45,9 @@ public actor HttpTransport: Transport, GatewayOperations {
     let complete: @Sendable (Result<ReceivedFrame, any Error>) -> Void
   }
   var pending: [String: Pending] = [:]
+  /// The requests whose emit is making an attempt, each with whether its reply has come since the
+  /// attempt began.
+  var attempting: [String: Bool] = [:]
   var sentCounter: (any LongCounter)?
   var emitTail: Task<Void, Never>?
 
@@ -295,12 +298,28 @@ public actor HttpTransport: Transport, GatewayOperations {
   /// Tell a refused frame to the request awaiting the reply it names, on its channel, which fails
   /// with it, and to its channel's readers. Its id is remembered, and it moves no watermark.
   private func refuse(_ refusal: FrameRefusal) {
-    if let correlation = refusal.correlationId, let waiter = pending[correlation],
-      refusal.channel == waiter.result || refusal.channel == waiter.failure
-    {
-      fail(correlation, error: TransportError(.error, notTheFrames(refusal)))
+    if let correlation = refusal.correlationId {
+      replied(
+        correlation, on: refusal.channel,
+        with: .failure(TransportError(.error, notTheFrames(refusal))))
     }
     told(.refused(refusal))
+  }
+  /// Settles the request awaiting a reply under `correlation` on `channel`, if one is. The attempt
+  /// its emit is making goes on to its end, and is the last; an emit that is making none ends now.
+  private func replied(
+    _ correlation: String, on channel: String, with reply: Result<ReceivedFrame, any Error>
+  ) {
+    guard let waiter = pending[correlation],
+      channel == waiter.result || channel == waiter.failure
+    else { return }
+    pending.removeValue(forKey: correlation)
+    if attempting[correlation] == nil {
+      waiter.cancel()
+    } else {
+      attempting[correlation] = true
+    }
+    waiter.complete(reply)
   }
   private func told(_ carried: Carried) {
     for listener in listeners.values
@@ -328,12 +347,8 @@ public actor HttpTransport: Transport, GatewayOperations {
         correlationID: frame.correlationId, traceparent: frame.trace?.traceparent)
       // What closing a retired connection at once would have lost.
       if lingering { BusLog.linger(channel: frame.channel) }
-      if let correlation = frame.correlationId, let waiter = pending[correlation],
-        frame.channel == waiter.result || frame.channel == waiter.failure
-      {
-        pending.removeValue(forKey: correlation)
-        waiter.cancel()
-        waiter.complete(.success(frame))
+      if let correlation = frame.correlationId {
+        replied(correlation, on: frame.channel, with: .success(frame))
       }
       told(.frame(frame))
     }

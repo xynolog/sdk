@@ -207,9 +207,11 @@ extension HttpTransport {
         channel: channel, payload: payload, scope: scope, correlationId: correlationId,
         parent: trace.map(propagated) ?? [:]))
   }
+  /// An emit that `awaitsReply` is a request's: it is sent once the stream its reply comes on is
+  /// open, and no attempt of it is made after its reply has come.
   func enqueueEmission(
     channel: String, payload: [String: JSONValue], scope: ResourceId? = nil,
-    correlationId: String?, afterOpen: Bool = false, parent: [String: String]
+    correlationId: String?, awaitsReply: Bool = false, parent: [String: String]
   ) -> Task<Int?, any Error> {
     let previous = emitTail
     let id = UUID()
@@ -218,10 +220,10 @@ extension HttpTransport {
       defer { life.forget(id) }
       if let previous { await previous.value }
       try Task.checkCancellation()
-      if afterOpen { try await transport.waitUntilOpen() }
+      if awaitsReply { try await transport.waitUntilOpen() }
       return try await transport.send(
         channel: channel, payload: payload, scope: scope, correlationId: correlationId,
-        parent: parent)
+        awaitsReply: awaitsReply, parent: parent)
     }
     emitTail = spawn { _ = try? await task.value }
     life.keep(task, id: id)
@@ -236,7 +238,7 @@ extension HttpTransport {
   }
   func send(
     channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,
-    parent: [String: String]
+    awaitsReply: Bool, parent: [String: String]
   ) async throws -> Int? {
     let emission = transportSpan(.busEmitChannel, channel: channel, scope: scope, parent: parent)
     defer { emission.end() }
@@ -254,6 +256,8 @@ extension HttpTransport {
     var renewed = false
     var attempts = 1
     var cap = timing.emitRetry.initialDelayMs
+    let awaited = awaitsReply ? correlationId : nil
+    defer { if let awaited { attempting.removeValue(forKey: awaited) } }
     while true {
       try Task.checkCancellation()
       if lifetime.ended { throw CancellationError() }
@@ -266,6 +270,7 @@ extension HttpTransport {
       }
       for (key, value) in trace { request.headers.add(name: key, value: value) }
       request.body = .bytes(body)
+      if let awaited { attempting[awaited] = false }
       let failure: TransportError
       do {
         let http = self.http
@@ -298,8 +303,9 @@ extension HttpTransport {
           "\(GatewayRoute.emitOnBus.path) got no answer"
             + unanswered(error, within: Timings.emitTimeoutMs))
       }
+      let replied = awaited.flatMap { attempting.removeValue(forKey: $0) } ?? false
       if failure.reason == .unauthorized {
-        if !renewed {
+        if !renewed, !replied {
           renewed = true
           if let replacement = try await renew(refused: credential) {
             credential = replacement
@@ -311,7 +317,7 @@ extension HttpTransport {
         failureEvents.yield(failure)
         throw failure
       }
-      if attempts >= timing.emitRetry.attempts
+      if replied || attempts >= timing.emitRetry.attempts
         || (failure.status != nil
           && !RetryContext.boot.retryable(
             status: failure.status, method: GatewayRoute.emitOnBus.method, keyed: true, code: nil))

@@ -295,6 +295,13 @@ the coming release's, and gathers its changes as they land.
 - An upload whose `format` holds a carriage return and a line feed together is
   refused, as one with either alone was. Before, what followed them was sent as
   a header of the file's part.
+- A request whose reply comes before the gateway has answered its emit no longer
+  cuts the emit off, which closed its connection. The request settles at once,
+  as before; the attempt its emit is making goes on to its end, and no other is
+  made. One that fails is told on the error stream, as any emit's failure is.
+  Emits go one at a time, so the next waits for it, for `Timings.emitTimeoutMs`
+  at most. A request that times out or is abandoned, and a transport that is
+  disposed, still give up an emit in flight.
 
 ## 0.8.4
 
