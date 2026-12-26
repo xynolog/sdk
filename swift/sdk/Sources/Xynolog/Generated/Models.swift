@@ -32352,11 +32352,9 @@ public let traceField = "_trace"
 public let userField = "_userId"
 public struct Channel<Payload: Codable & Sendable>: Sendable {
   public let name: String
-  public let stamps: Set<String>
 }
 public struct ScopedChannel<Payload: Codable & Sendable>: Sendable {
   public let name: String
-  public let stamps: Set<String>
 }
 public struct ResponseEnvelope<Payload: Codable & Sendable>: Codable, Sendable {
   public let response: Payload
@@ -32370,448 +32368,486 @@ public struct Operation<
   public let replyNames: [String]
   public let failureNames: [String]
 }
+/// The facts of a channel: what Protocol's bus registry states of it, how it is delivered, and the
+/// stamps its payload declares. What is absent is nil.
+public struct ChannelFacts: Hashable, Sendable {
+  /// What its payload is.
+  public let shape: ChannelShape
+  /// The component a payload emitted on it is validated against; absent where it is validated
+  /// against none. Having one does not say that it may be emitted: the gateway asks who may emit it
+  /// first.
+  public let validate: String?
+  /// Absent on an operation's channel, and on one that never crosses the wire.
+  public let kind: ChannelKind?
+  /// Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean
+  /// one receiver.
+  public let audience: ChannelAudience?
+  /// Absent on every channel but a request and a command, which ask the knowledge base to act: a
+  /// reply and an event report what has already happened. Absent does not mean it only reads.
+  public let effect: ChannelEffect?
+  /// Whether it never crosses the wire.
+  public let inProcess: Bool
+  /// Who may emit it through the gateway, as the registry's `mayEmit` decides. The gateway refuses
+  /// an emit from anyone else, before it reads the payload. Whether one request is granted is the
+  /// answering service's, which may still refuse it.
+  public let mayEmit: MayEmit
+  /// Whether its emitter may say what they did it with, in the payload's `instrument`. A stored
+  /// event has an instrument of its own, which this is not about.
+  public let instrument: Bool
+  /// Absent exactly when the channel never crosses the wire.
+  public let delivery: ChannelDelivery?
+  /// The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema
+  /// declares. Any other is the bus's, not the payload's, and is left out of what a reader is
+  /// given.
+  public let stamps: Set<String>
+}
+/// What a channel's payload is. A component is a schema of Protocol's. Its type in Swift has the
+/// component's name.
+public enum ChannelShape: Hashable, Sendable {
+  /// A component.
+  case schema(component: String)
+  /// An object whose `response` is a component. Its type is `ResponseEnvelope`.
+  case envelope(component: String)
+  /// A stored event: the channel carries an event of the record.
+  ///
+  /// - `payload`: The component of the event's own payload.
+  /// - `enriched`: Whether it is published with the annotation it changed, as the view then holds
+  ///   it, in the event's `annotation`. That may be absent: one the view does not hold is left out,
+  ///   and an event sent again never has it.
+  /// - `stream`: The stream it is recorded in.
+  case storedEvent(payload: String, enriched: Bool, stream: RecordStream)
+  /// Nothing.
+  case void
+  /// An empty object.
+  case empty
+}
+/// The stream of the record that an event is in.
+public struct RecordStream: Hashable, Sendable {
+  /// What it is of.
+  public let kind: RecordStreamKind
+  /// The member of the stored event that says which one, as a JSON Pointer; absent where the record
+  /// has one stream of the kind.
+  public let namedBy: String?
+}
+/// What a stream of the record is of.
+public enum RecordStreamKind: Hashable, Sendable {
+  /// One resource: its own stream.
+  case resource
+  /// The knowledge base's vocabulary.
+  case vocabulary
+  /// One principal: its own stream.
+  case principal
+  /// One conversation: its own stream.
+  case conversation
+}
+/// What a channel that crosses the wire outside any operation is for.
+public enum ChannelKind: Hashable, Sendable {
+  /// A directive to the one handler that owns it. No reply.
+  case command
+  /// A fact, announced after it happened. No reply.
+  case event
+}
+/// Who receives a channel that crosses the wire outside any operation.
+public enum ChannelAudience: Hashable, Sendable {
+  /// Every full client subscribes to it.
+  case everyone
+  /// The clients that hold its resource's scope. A client that names the channel on no scope hears
+  /// it too.
+  case scoped
+  /// Only a client that names it: a worker, a service or the gateway.
+  case declared
+}
+/// What emitting a channel does to the knowledge base.
+public enum ChannelEffect: Hashable, Sendable {
+  /// It changes it.
+  case writes
+  /// It only asks it something.
+  case reads
+}
+/// What a subscriber is promised about a frame on a channel when its stream drops
+/// (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).
+public enum ChannelDelivery: Hashable, Sendable {
+  /// An event of the record, to a subscriber that holds its resource's scope. What it missed is
+  /// sent again while the record holds it, and where it cannot be, `bus:resume-gap` says so on that
+  /// scope. The event is published with no scope too, and nothing replays that copy.
+  case positioned
+  /// The reply to a request, routed to the client that asked, and sent again while it is retained.
+  case correlated
+  /// Every other frame. Nothing replays it.
+  case passing
+}
+/// Who may emit a channel through the gateway's `POST /bus/emit` (protocol/contract/RBAC.md § Who
+/// may emit a channel).
+public enum MayEmit: Hashable, Sendable {
+  /// Any principal.
+  case anyone
+  /// A principal whose token carries this role.
+  case role(String)
+  /// No principal: the channel never leaves a process, or the gateway publishes it itself.
+  case nobody
+}
 public enum Channels {
-  public static let yieldCreated: Channel<StoredEventResponse> = .init(
-    name: "yield:created", stamps: Set([]))
-  public static let yieldCloned: Channel<StoredEventResponse> = .init(
-    name: "yield:cloned", stamps: Set([]))
-  public static let yieldUpdated: Channel<StoredEventResponse> = .init(
-    name: "yield:updated", stamps: Set([]))
-  public static let yieldMoved: Channel<StoredEventResponse> = .init(
-    name: "yield:moved", stamps: Set([]))
+  public static let yieldCreated: Channel<StoredEventResponse> = .init(name: "yield:created")
+  public static let yieldCloned: Channel<StoredEventResponse> = .init(name: "yield:cloned")
+  public static let yieldUpdated: Channel<StoredEventResponse> = .init(name: "yield:updated")
+  public static let yieldMoved: Channel<StoredEventResponse> = .init(name: "yield:moved")
   public static let yieldRepresentationAdded: ScopedChannel<StoredEventResponse> = .init(
-    name: "yield:representation-added", stamps: Set([]))
+    name: "yield:representation-added")
   public static let yieldRepresentationRemoved: ScopedChannel<StoredEventResponse> = .init(
-    name: "yield:representation-removed", stamps: Set([]))
-  public static let yieldTurnAdded: Channel<StoredEventResponse> = .init(
-    name: "yield:turn-added", stamps: Set([]))
-  public static let yieldCreate: Channel<YieldCreateCommand> = .init(
-    name: "yield:create", stamps: Set(["_roles", "_userId"]))
+    name: "yield:representation-removed")
+  public static let yieldTurnAdded: Channel<StoredEventResponse> = .init(name: "yield:turn-added")
+  public static let yieldCreate: Channel<YieldCreateCommand> = .init(name: "yield:create")
   public static let yieldClonePersist: Channel<YieldClonePersistCommand> = .init(
-    name: "yield:clone-persist", stamps: Set(["_userId"]))
-  public static let yieldUpdate: Channel<YieldUpdateCommand> = .init(
-    name: "yield:update", stamps: Set(["_userId"]))
-  public static let yieldClone: Channel<BusEmptyPayload> = .init(
-    name: "yield:clone", stamps: Set([]))
+    name: "yield:clone-persist")
+  public static let yieldUpdate: Channel<YieldUpdateCommand> = .init(name: "yield:update")
+  public static let yieldClone: Channel<BusEmptyPayload> = .init(name: "yield:clone")
   public static let yieldCloneTokenRequested: Channel<YieldCloneTokenRequest> = .init(
-    name: "yield:clone-token-requested", stamps: Set([]))
+    name: "yield:clone-token-requested")
   public static let yieldCloneResourceRequested: Channel<YieldCloneResourceRequest> = .init(
-    name: "yield:clone-resource-requested", stamps: Set([]))
+    name: "yield:clone-resource-requested")
   public static let yieldCloneCreate: Channel<YieldCloneCreateCommand> = .init(
-    name: "yield:clone-create", stamps: Set(["_userId"]))
-  public static let yieldCreateOk: Channel<YieldCreateOk> = .init(
-    name: "yield:create-ok", stamps: Set([]))
-  public static let yieldCreateFailed: Channel<CommandError> = .init(
-    name: "yield:create-failed", stamps: Set([]))
+    name: "yield:clone-create")
+  public static let yieldCreateOk: Channel<YieldCreateOk> = .init(name: "yield:create-ok")
+  public static let yieldCreateFailed: Channel<CommandError> = .init(name: "yield:create-failed")
   public static let yieldClonePersistOk: Channel<YieldClonePersistOk> = .init(
-    name: "yield:clone-persist-ok", stamps: Set([]))
+    name: "yield:clone-persist-ok")
   public static let yieldClonePersistFailed: Channel<CommandError> = .init(
-    name: "yield:clone-persist-failed", stamps: Set([]))
-  public static let yieldUpdateOk: Channel<YieldUpdateOk> = .init(
-    name: "yield:update-ok", stamps: Set([]))
-  public static let yieldUpdateFailed: Channel<CommandError> = .init(
-    name: "yield:update-failed", stamps: Set([]))
+    name: "yield:clone-persist-failed")
+  public static let yieldUpdateOk: Channel<YieldUpdateOk> = .init(name: "yield:update-ok")
+  public static let yieldUpdateFailed: Channel<CommandError> = .init(name: "yield:update-failed")
   public static let yieldCloneTokenGenerated:
     Channel<ResponseEnvelope<CloneResourceWithTokenResponse>> = .init(
-      name: "yield:clone-token-generated", stamps: Set([]))
+      name: "yield:clone-token-generated")
   public static let yieldCloneTokenFailed: Channel<CommandError> = .init(
-    name: "yield:clone-token-failed", stamps: Set([]))
+    name: "yield:clone-token-failed")
   public static let yieldCloneResourceResult:
     Channel<ResponseEnvelope<GetResourceByTokenResponse>> = .init(
-      name: "yield:clone-resource-result", stamps: Set([]))
+      name: "yield:clone-resource-result")
   public static let yieldCloneResourceFailed: Channel<CommandError> = .init(
-    name: "yield:clone-resource-failed", stamps: Set([]))
+    name: "yield:clone-resource-failed")
   public static let yieldCloneCreated: Channel<YieldCloneCreated> = .init(
-    name: "yield:clone-created", stamps: Set([]))
+    name: "yield:clone-created")
   public static let yieldCloneCreateFailed: Channel<CommandError> = .init(
-    name: "yield:clone-create-failed", stamps: Set([]))
-  public static let yieldAddTurn: Channel<YieldAddTurnCommand> = .init(
-    name: "yield:add-turn", stamps: Set(["_userId"]))
-  public static let yieldAddTurnOk: Channel<BusEmptyPayload> = .init(
-    name: "yield:add-turn-ok", stamps: Set([]))
-  public static let yieldAddTurnFailed: Channel<CommandError> = .init(
-    name: "yield:add-turn-failed", stamps: Set([]))
-  public static let markAdded: ScopedChannel<EnrichedResourceEvent> = .init(
-    name: "mark:added", stamps: Set([]))
-  public static let markRemoved: ScopedChannel<StoredEventResponse> = .init(
-    name: "mark:removed", stamps: Set([]))
+    name: "yield:clone-create-failed")
+  public static let yieldAddTurn: Channel<YieldAddTurnCommand> = .init(name: "yield:add-turn")
+  public static let yieldAddTurnOk: Channel<BusEmptyPayload> = .init(name: "yield:add-turn-ok")
+  public static let yieldAddTurnFailed: Channel<CommandError> = .init(name: "yield:add-turn-failed")
+  public static let markAdded: ScopedChannel<EnrichedResourceEvent> = .init(name: "mark:added")
+  public static let markRemoved: ScopedChannel<StoredEventResponse> = .init(name: "mark:removed")
   public static let markBodyUpdated: ScopedChannel<EnrichedResourceEvent> = .init(
-    name: "mark:body-updated", stamps: Set([]))
+    name: "mark:body-updated")
   public static let markEntityTagAdded: ScopedChannel<StoredEventResponse> = .init(
-    name: "mark:entity-tag-added", stamps: Set([]))
+    name: "mark:entity-tag-added")
   public static let markEntityTagRemoved: ScopedChannel<StoredEventResponse> = .init(
-    name: "mark:entity-tag-removed", stamps: Set([]))
-  public static let markArchived: ScopedChannel<StoredEventResponse> = .init(
-    name: "mark:archived", stamps: Set([]))
+    name: "mark:entity-tag-removed")
+  public static let markArchived: ScopedChannel<StoredEventResponse> = .init(name: "mark:archived")
   public static let markUnarchived: ScopedChannel<StoredEventResponse> = .init(
-    name: "mark:unarchived", stamps: Set([]))
+    name: "mark:unarchived")
   public static let markConversationNamed: Channel<StoredEventResponse> = .init(
-    name: "mark:conversation-named", stamps: Set([]))
+    name: "mark:conversation-named")
   public static let markCreateRequest: Channel<MarkCreateRequest> = .init(
-    name: "mark:create-request", stamps: Set([]))
-  public static let markDelete: Channel<MarkDeleteCommand> = .init(
-    name: "mark:delete", stamps: Set(["_userId"]))
-  public static let markUpdateBody: Channel<MarkUpdateBodyCommand> = .init(
-    name: "mark:update-body", stamps: Set(["_userId"]))
-  public static let markArchive: Channel<MarkArchiveCommand> = .init(
-    name: "mark:archive", stamps: Set(["_userId"]))
-  public static let markUnarchive: Channel<MarkUnarchiveCommand> = .init(
-    name: "mark:unarchive", stamps: Set(["_userId"]))
+    name: "mark:create-request")
+  public static let markDelete: Channel<MarkDeleteCommand> = .init(name: "mark:delete")
+  public static let markUpdateBody: Channel<MarkUpdateBodyCommand> = .init(name: "mark:update-body")
+  public static let markArchive: Channel<MarkArchiveCommand> = .init(name: "mark:archive")
+  public static let markUnarchive: Channel<MarkUnarchiveCommand> = .init(name: "mark:unarchive")
   public static let markUpdateEntityTypes: Channel<MarkUpdateEntityTypesCommand> = .init(
-    name: "mark:update-entity-types", stamps: Set(["_userId"]))
-  public static let markCreateOk: Channel<MarkCreateOk> = .init(
-    name: "mark:create-ok", stamps: Set([]))
-  public static let markCreateFailed: Channel<CommandError> = .init(
-    name: "mark:create-failed", stamps: Set([]))
-  public static let markCommit: Channel<MarkCommitCommand> = .init(
-    name: "mark:commit", stamps: Set(["_roles", "_userId"]))
-  public static let markCommitOk: Channel<MarkCommitOk> = .init(
-    name: "mark:commit-ok", stamps: Set([]))
-  public static let markCommitFailed: Channel<CommandError> = .init(
-    name: "mark:commit-failed", stamps: Set([]))
-  public static let markDeleteOk: Channel<MarkDeleteOk> = .init(
-    name: "mark:delete-ok", stamps: Set([]))
-  public static let markDeleteFailed: Channel<CommandError> = .init(
-    name: "mark:delete-failed", stamps: Set([]))
-  public static let markArchiveOk: Channel<BusEmptyPayload> = .init(
-    name: "mark:archive-ok", stamps: Set([]))
-  public static let markArchiveFailed: Channel<CommandError> = .init(
-    name: "mark:archive-failed", stamps: Set([]))
-  public static let markUnarchiveOk: Channel<BusEmptyPayload> = .init(
-    name: "mark:unarchive-ok", stamps: Set([]))
+    name: "mark:update-entity-types")
+  public static let markCreateOk: Channel<MarkCreateOk> = .init(name: "mark:create-ok")
+  public static let markCreateFailed: Channel<CommandError> = .init(name: "mark:create-failed")
+  /// Persist a detection unit's annotations as ONE acknowledged batch. Answered only after every
+  /// annotation is in the event log, so a worker can gate unit completion on durability instead of
+  /// on emission — which is what makes an Archivist outage a delay rather than silent data loss.
+  public static let markCommit: Channel<MarkCommitCommand> = .init(name: "mark:commit")
+  public static let markCommitOk: Channel<MarkCommitOk> = .init(name: "mark:commit-ok")
+  public static let markCommitFailed: Channel<CommandError> = .init(name: "mark:commit-failed")
+  public static let markDeleteOk: Channel<MarkDeleteOk> = .init(name: "mark:delete-ok")
+  public static let markDeleteFailed: Channel<CommandError> = .init(name: "mark:delete-failed")
+  public static let markArchiveOk: Channel<BusEmptyPayload> = .init(name: "mark:archive-ok")
+  public static let markArchiveFailed: Channel<CommandError> = .init(name: "mark:archive-failed")
+  public static let markUnarchiveOk: Channel<BusEmptyPayload> = .init(name: "mark:unarchive-ok")
   public static let markUnarchiveFailed: Channel<CommandError> = .init(
-    name: "mark:unarchive-failed", stamps: Set([]))
+    name: "mark:unarchive-failed")
   public static let markUpdateEntityTypesOk: Channel<BusEmptyPayload> = .init(
-    name: "mark:update-entity-types-ok", stamps: Set([]))
+    name: "mark:update-entity-types-ok")
   public static let markUpdateEntityTypesFailed: Channel<CommandError> = .init(
-    name: "mark:update-entity-types-failed", stamps: Set([]))
+    name: "mark:update-entity-types-failed")
   public static let markNameConversation: Channel<MarkNameConversationCommand> = .init(
-    name: "mark:name-conversation", stamps: Set(["_userId"]))
+    name: "mark:name-conversation")
   public static let markNameConversationOk: Channel<BusEmptyPayload> = .init(
-    name: "mark:name-conversation-ok", stamps: Set([]))
+    name: "mark:name-conversation-ok")
   public static let markNameConversationFailed: Channel<CommandError> = .init(
-    name: "mark:name-conversation-failed", stamps: Set([]))
+    name: "mark:name-conversation-failed")
   public static let markBodyUpdateFailed: Channel<CommandError> = .init(
-    name: "mark:body-update-failed", stamps: Set([]))
-  public static let markRequested: Channel<MarkRequestedEvent> = .init(
-    name: "mark:requested", stamps: Set([]))
-  public static let markSubmit: Channel<MarkSubmitEvent> = .init(
-    name: "mark:submit", stamps: Set([]))
+    name: "mark:body-update-failed")
+  public static let markRequested: Channel<MarkRequestedEvent> = .init(name: "mark:requested")
+  public static let markSubmit: Channel<MarkSubmitEvent> = .init(name: "mark:submit")
   public static let markDelegateTimeout: Channel<MarkDelegateTimeoutEvent> = .init(
-    name: "mark:delegate-timeout", stamps: Set([]))
-  public static let markCreateError: Channel<ResourceErrorEvent> = .init(
-    name: "mark:create-error", stamps: Set([]))
-  public static let markDeleteError: Channel<ResourceErrorEvent> = .init(
-    name: "mark:delete-error", stamps: Set([]))
-  public static let bindBodyError: Channel<ResourceErrorEvent> = .init(
-    name: "bind:body-error", stamps: Set([]))
+    name: "mark:delegate-timeout")
+  public static let markCreateError: Channel<ResourceErrorEvent> = .init(name: "mark:create-error")
+  public static let markDeleteError: Channel<ResourceErrorEvent> = .init(name: "mark:delete-error")
+  public static let bindBodyError: Channel<ResourceErrorEvent> = .init(name: "bind:body-error")
   public static let frameEntityTypeAdded: Channel<StoredEventResponse> = .init(
-    name: "frame:entity-type-added", stamps: Set([]))
+    name: "frame:entity-type-added")
   public static let frameTagSchemaAdded: Channel<StoredEventResponse> = .init(
-    name: "frame:tag-schema-added", stamps: Set([]))
+    name: "frame:tag-schema-added")
   public static let frameAddEntityType: Channel<FrameAddEntityTypeCommand> = .init(
-    name: "frame:add-entity-type", stamps: Set(["_userId"]))
+    name: "frame:add-entity-type")
   public static let frameAddTagSchema: Channel<FrameAddTagSchemaCommand> = .init(
-    name: "frame:add-tag-schema", stamps: Set(["_userId"]))
+    name: "frame:add-tag-schema")
   public static let frameEntityTypeAddOk: Channel<FrameAddOk> = .init(
-    name: "frame:entity-type-add-ok", stamps: Set([]))
+    name: "frame:entity-type-add-ok")
   public static let frameEntityTypeAddFailed: Channel<CommandError> = .init(
-    name: "frame:entity-type-add-failed", stamps: Set([]))
+    name: "frame:entity-type-add-failed")
   public static let frameTagSchemaAddOk: Channel<FrameAddOk> = .init(
-    name: "frame:tag-schema-add-ok", stamps: Set([]))
+    name: "frame:tag-schema-add-ok")
   public static let frameTagSchemaAddFailed: Channel<CommandError> = .init(
-    name: "frame:tag-schema-add-failed", stamps: Set([]))
+    name: "frame:tag-schema-add-failed")
   public static let principalProfiled: Channel<StoredEventResponse> = .init(
-    name: "principal:profiled", stamps: Set([]))
+    name: "principal:profiled")
   public static let principalProfile: Channel<PrincipalProfileCommand> = .init(
-    name: "principal:profile", stamps: Set(["_userId"]))
-  public static let bindInitiate: Channel<BindInitiateCommand> = .init(
-    name: "bind:initiate", stamps: Set([]))
-  public static let bindUpdateBody: Channel<BindUpdateBodyCommand> = .init(
-    name: "bind:update-body", stamps: Set(["_userId"]))
-  public static let bindBodyUpdated: Channel<BindBodyUpdated> = .init(
-    name: "bind:body-updated", stamps: Set([]))
+    name: "principal:profile")
+  public static let bindInitiate: Channel<BindInitiateCommand> = .init(name: "bind:initiate")
+  public static let bindUpdateBody: Channel<BindUpdateBodyCommand> = .init(name: "bind:update-body")
+  public static let bindBodyUpdated: Channel<BindBodyUpdated> = .init(name: "bind:body-updated")
   public static let bindBodyUpdateFailed: Channel<CommandError> = .init(
-    name: "bind:body-update-failed", stamps: Set([]))
+    name: "bind:body-update-failed")
   public static let matchSearchRequested: Channel<MatchSearchRequest> = .init(
-    name: "match:search-requested", stamps: Set([]))
+    name: "match:search-requested")
   public static let matchSearchResults: Channel<MatchSearchResult> = .init(
-    name: "match:search-results", stamps: Set([]))
+    name: "match:search-results")
   public static let matchSearchFailed: Channel<MatchSearchFailed> = .init(
-    name: "match:search-failed", stamps: Set([]))
+    name: "match:search-failed")
   public static let matchResourcesRequested: Channel<MatchResourcesRequest> = .init(
-    name: "match:resources-requested", stamps: Set([]))
+    name: "match:resources-requested")
   public static let matchResourcesResult: Channel<MatchResourcesResult> = .init(
-    name: "match:resources-result", stamps: Set([]))
+    name: "match:resources-result")
   public static let matchResourcesFailed: Channel<CommandError> = .init(
-    name: "match:resources-failed", stamps: Set([]))
+    name: "match:resources-failed")
   public static let matchLimitsRequested: Channel<InferenceLimitsRequest> = .init(
-    name: "match:limits-requested", stamps: Set([]))
+    name: "match:limits-requested")
   public static let matchLimitsResult: Channel<InferenceLimitsResult> = .init(
-    name: "match:limits-result", stamps: Set([]))
-  public static let matchLimitsFailed: Channel<CommandError> = .init(
-    name: "match:limits-failed", stamps: Set([]))
+    name: "match:limits-result")
+  public static let matchLimitsFailed: Channel<CommandError> = .init(name: "match:limits-failed")
   public static let gatherRequested: Channel<GatherAnnotationRequest> = .init(
-    name: "gather:requested", stamps: Set([]))
+    name: "gather:requested")
   public static let gatherComplete: Channel<GatherAnnotationComplete> = .init(
-    name: "gather:complete", stamps: Set([]))
-  public static let gatherFailed: Channel<GatherFailed> = .init(
-    name: "gather:failed", stamps: Set([]))
+    name: "gather:complete")
+  public static let gatherFailed: Channel<GatherFailed> = .init(name: "gather:failed")
   public static let gatherResourceRequested: Channel<GatherResourceRequest> = .init(
-    name: "gather:resource-requested", stamps: Set([]))
+    name: "gather:resource-requested")
   public static let gatherResourceComplete: Channel<GatherResourceComplete> = .init(
-    name: "gather:resource-complete", stamps: Set([]))
+    name: "gather:resource-complete")
   public static let gatherResourceFailed: Channel<GatherResourceFailed> = .init(
-    name: "gather:resource-failed", stamps: Set([]))
+    name: "gather:resource-failed")
   public static let gatherSummaryRequested: Channel<GatherSummaryRequest> = .init(
-    name: "gather:summary-requested", stamps: Set([]))
+    name: "gather:summary-requested")
   public static let gatherSummaryResult: Channel<ResponseEnvelope<ContextualSummaryResponse>> =
-    .init(name: "gather:summary-result", stamps: Set([]))
+    .init(name: "gather:summary-result")
   public static let gatherSummaryFailed: Channel<CommandError> = .init(
-    name: "gather:summary-failed", stamps: Set([]))
+    name: "gather:summary-failed")
   public static let gatherReferencedByRequested: Channel<GatherReferencedByRequest> = .init(
-    name: "gather:referenced-by-requested", stamps: Set([]))
+    name: "gather:referenced-by-requested")
   public static let gatherReferencedByResult: Channel<GatherReferencedByResult> = .init(
-    name: "gather:referenced-by-result", stamps: Set([]))
+    name: "gather:referenced-by-result")
   public static let gatherReferencedByFailed: Channel<CommandError> = .init(
-    name: "gather:referenced-by-failed", stamps: Set([]))
+    name: "gather:referenced-by-failed")
   public static let gatherLimitsRequested: Channel<InferenceLimitsRequest> = .init(
-    name: "gather:limits-requested", stamps: Set([]))
+    name: "gather:limits-requested")
   public static let gatherLimitsResult: Channel<InferenceLimitsResult> = .init(
-    name: "gather:limits-result", stamps: Set([]))
-  public static let gatherLimitsFailed: Channel<CommandError> = .init(
-    name: "gather:limits-failed", stamps: Set([]))
+    name: "gather:limits-result")
+  public static let gatherLimitsFailed: Channel<CommandError> = .init(name: "gather:limits-failed")
   public static let browseResourceRequested: Channel<BrowseResourceRequest> = .init(
-    name: "browse:resource-requested", stamps: Set([]))
+    name: "browse:resource-requested")
   public static let browseResourceResult: Channel<BrowseResourceResult> = .init(
-    name: "browse:resource-result", stamps: Set([]))
+    name: "browse:resource-result")
   public static let browseResourceFailed: Channel<CommandError> = .init(
-    name: "browse:resource-failed", stamps: Set([]))
+    name: "browse:resource-failed")
   public static let browseResourcesRequested: Channel<BrowseResourcesRequest> = .init(
-    name: "browse:resources-requested", stamps: Set([]))
+    name: "browse:resources-requested")
   public static let browseResourcesResult: Channel<BrowseResourcesResult> = .init(
-    name: "browse:resources-result", stamps: Set([]))
+    name: "browse:resources-result")
   public static let browseResourcesFailed: Channel<CommandError> = .init(
-    name: "browse:resources-failed", stamps: Set([]))
+    name: "browse:resources-failed")
   public static let browseAnnotationRequested: Channel<BrowseAnnotationRequest> = .init(
-    name: "browse:annotation-requested", stamps: Set([]))
+    name: "browse:annotation-requested")
   public static let browseAnnotationResult: Channel<BrowseAnnotationResult> = .init(
-    name: "browse:annotation-result", stamps: Set([]))
+    name: "browse:annotation-result")
   public static let browseAnnotationFailed: Channel<CommandError> = .init(
-    name: "browse:annotation-failed", stamps: Set([]))
+    name: "browse:annotation-failed")
   public static let browseEventsRequested: Channel<BrowseEventsRequest> = .init(
-    name: "browse:events-requested", stamps: Set([]))
+    name: "browse:events-requested")
   public static let browseEventsResult: Channel<BrowseEventsResult> = .init(
-    name: "browse:events-result", stamps: Set([]))
-  public static let browseEventsFailed: Channel<CommandError> = .init(
-    name: "browse:events-failed", stamps: Set([]))
+    name: "browse:events-result")
+  public static let browseEventsFailed: Channel<CommandError> = .init(name: "browse:events-failed")
   public static let browseAnnotationHistoryRequested: Channel<BrowseAnnotationHistoryRequest> =
-    .init(name: "browse:annotation-history-requested", stamps: Set([]))
+    .init(name: "browse:annotation-history-requested")
   public static let browseAnnotationHistoryResult: Channel<BrowseAnnotationHistoryResult> = .init(
-    name: "browse:annotation-history-result", stamps: Set([]))
+    name: "browse:annotation-history-result")
   public static let browseAnnotationHistoryFailed: Channel<CommandError> = .init(
-    name: "browse:annotation-history-failed", stamps: Set([]))
+    name: "browse:annotation-history-failed")
   public static let browseEntityTypesRequested: Channel<BrowseEntityTypesRequest> = .init(
-    name: "browse:entity-types-requested", stamps: Set([]))
+    name: "browse:entity-types-requested")
   public static let browseEntityTypesResult: Channel<BrowseEntityTypesResult> = .init(
-    name: "browse:entity-types-result", stamps: Set([]))
+    name: "browse:entity-types-result")
   public static let browseEntityTypesFailed: Channel<CommandError> = .init(
-    name: "browse:entity-types-failed", stamps: Set([]))
+    name: "browse:entity-types-failed")
   public static let browseTagSchemasRequested: Channel<BrowseTagSchemasRequest> = .init(
-    name: "browse:tag-schemas-requested", stamps: Set([]))
+    name: "browse:tag-schemas-requested")
   public static let browseTagSchemasResult: Channel<BrowseTagSchemasResult> = .init(
-    name: "browse:tag-schemas-result", stamps: Set([]))
+    name: "browse:tag-schemas-result")
   public static let browseTagSchemasFailed: Channel<CommandError> = .init(
-    name: "browse:tag-schemas-failed", stamps: Set([]))
+    name: "browse:tag-schemas-failed")
   public static let browseEnginesRequested: Channel<BrowseEnginesRequest> = .init(
-    name: "browse:engines-requested", stamps: Set([]))
+    name: "browse:engines-requested")
   public static let browseEnginesResult: Channel<BrowseEnginesResult> = .init(
-    name: "browse:engines-result", stamps: Set([]))
+    name: "browse:engines-result")
   public static let browseEnginesFailed: Channel<CommandError> = .init(
-    name: "browse:engines-failed", stamps: Set([]))
+    name: "browse:engines-failed")
   public static let browseProfilesRequested: Channel<BrowseProfilesRequest> = .init(
-    name: "browse:profiles-requested", stamps: Set([]))
+    name: "browse:profiles-requested")
   public static let browseProfilesResult: Channel<BrowseProfilesResult> = .init(
-    name: "browse:profiles-result", stamps: Set([]))
+    name: "browse:profiles-result")
   public static let browseProfilesFailed: Channel<CommandError> = .init(
-    name: "browse:profiles-failed", stamps: Set([]))
-  public static let browseKbRequested: Channel<BrowseKbRequest> = .init(
-    name: "browse:kb-requested", stamps: Set([]))
-  public static let browseKbResult: Channel<BrowseKbResult> = .init(
-    name: "browse:kb-result", stamps: Set([]))
-  public static let browseKbFailed: Channel<CommandError> = .init(
-    name: "browse:kb-failed", stamps: Set([]))
+    name: "browse:profiles-failed")
+  public static let browseKbRequested: Channel<BrowseKbRequest> = .init(name: "browse:kb-requested")
+  public static let browseKbResult: Channel<BrowseKbResult> = .init(name: "browse:kb-result")
+  public static let browseKbFailed: Channel<CommandError> = .init(name: "browse:kb-failed")
   public static let browseDirectoryRequested: Channel<BrowseDirectoryRequest> = .init(
-    name: "browse:directory-requested", stamps: Set([]))
+    name: "browse:directory-requested")
   public static let browseDirectoryResult: Channel<BrowseDirectoryResult> = .init(
-    name: "browse:directory-result", stamps: Set([]))
+    name: "browse:directory-result")
   public static let browseDirectoryFailed: Channel<BrowseDirectoryFailed> = .init(
-    name: "browse:directory-failed", stamps: Set([]))
+    name: "browse:directory-failed")
   public static let browseConversationsRequested: Channel<BrowseConversationsRequest> = .init(
-    name: "browse:conversations-requested", stamps: Set([]))
+    name: "browse:conversations-requested")
   public static let browseConversationsResult: Channel<BrowseConversationsResult> = .init(
-    name: "browse:conversations-result", stamps: Set([]))
+    name: "browse:conversations-result")
   public static let browseConversationsFailed: Channel<CommandError> = .init(
-    name: "browse:conversations-failed", stamps: Set([]))
-  public static let browseClick: Channel<BrowseClickEvent> = .init(
-    name: "browse:click", stamps: Set([]))
+    name: "browse:conversations-failed")
+  public static let browseClick: Channel<BrowseClickEvent> = .init(name: "browse:click")
   public static let browseResourceOpen: Channel<BrowseResourceOpenEvent> = .init(
-    name: "browse:resource-open", stamps: Set([]))
+    name: "browse:resource-open")
   public static let browseResourceViewed: Channel<BrowseResourceViewedEvent> = .init(
-    name: "browse:resource-viewed", stamps: Set([]))
+    name: "browse:resource-viewed")
   public static let browseEntityTypeClicked: Channel<BrowseEntityTypeClickedEvent> = .init(
-    name: "browse:entity-type-clicked", stamps: Set([]))
-  public static let panelToggle: Channel<BrowsePanelToggleEvent> = .init(
-    name: "panel:toggle", stamps: Set([]))
-  public static let panelOpen: Channel<BrowsePanelOpenEvent> = .init(
-    name: "panel:open", stamps: Set([]))
-  public static let panelClose: Channel<BusEmptyPayload> = .init(
-    name: "panel:close", stamps: Set([]))
+    name: "browse:entity-type-clicked")
+  public static let panelToggle: Channel<BrowsePanelToggleEvent> = .init(name: "panel:toggle")
+  public static let panelOpen: Channel<BrowsePanelOpenEvent> = .init(name: "panel:open")
+  public static let panelClose: Channel<BusEmptyPayload> = .init(name: "panel:close")
   public static let shellSidebarToggle: Channel<BusEmptyPayload> = .init(
-    name: "shell:sidebar-toggle", stamps: Set([]))
-  public static let tabsClose: Channel<BrowseResourceCloseEvent> = .init(
-    name: "tabs:close", stamps: Set([]))
-  public static let tabsReorder: Channel<BrowseResourceReorderEvent> = .init(
-    name: "tabs:reorder", stamps: Set([]))
+    name: "shell:sidebar-toggle")
+  public static let tabsClose: Channel<BrowseResourceCloseEvent> = .init(name: "tabs:close")
+  public static let tabsReorder: Channel<BrowseResourceReorderEvent> = .init(name: "tabs:reorder")
   public static let navLinkClicked: Channel<BrowseLinkClickedEvent> = .init(
-    name: "nav:link-clicked", stamps: Set([]))
-  public static let navPush: Channel<BrowseRouterPushEvent> = .init(
-    name: "nav:push", stamps: Set([]))
-  public static let navExternal: Channel<BrowseExternalNavigateEvent> = .init(
-    name: "nav:external", stamps: Set([]))
-  public static let beckonHover: Channel<BeckonHoverEvent> = .init(
-    name: "beckon:hover", stamps: Set([]))
-  public static let beckonFocus: Channel<BeckonFocusEvent> = .init(
-    name: "beckon:focus", stamps: Set([]))
-  public static let beckonSparkle: Channel<BeckonSparkleEvent> = .init(
-    name: "beckon:sparkle", stamps: Set([]))
-  public static let jobStarted: ScopedChannel<StoredEventResponse> = .init(
-    name: "job:started", stamps: Set([]))
-  public static let jobAssigned: ScopedChannel<StoredEventResponse> = .init(
-    name: "job:assigned", stamps: Set([]))
-  public static let jobCompleted: ScopedChannel<StoredEventResponse> = .init(
-    name: "job:completed", stamps: Set([]))
-  public static let jobFailed: ScopedChannel<StoredEventResponse> = .init(
-    name: "job:failed", stamps: Set([]))
-  public static let jobCancelled: ScopedChannel<StoredEventResponse> = .init(
-    name: "job:cancelled", stamps: Set([]))
-  public static let jobStart: Channel<JobStartCommand> = .init(
-    name: "job:start", stamps: Set(["_userId"]))
-  public static let jobAssign: Channel<JobAssignCommand> = .init(
-    name: "job:assign", stamps: Set(["_userId"]))
+    name: "nav:link-clicked")
+  public static let navPush: Channel<BrowseRouterPushEvent> = .init(name: "nav:push")
+  public static let navExternal: Channel<BrowseExternalNavigateEvent> = .init(name: "nav:external")
+  public static let beckonHover: Channel<BeckonHoverEvent> = .init(name: "beckon:hover")
+  public static let beckonFocus: Channel<BeckonFocusEvent> = .init(name: "beckon:focus")
+  public static let beckonSparkle: Channel<BeckonSparkleEvent> = .init(name: "beckon:sparkle")
+  public static let jobStarted: ScopedChannel<StoredEventResponse> = .init(name: "job:started")
+  public static let jobAssigned: ScopedChannel<StoredEventResponse> = .init(name: "job:assigned")
+  public static let jobCompleted: ScopedChannel<StoredEventResponse> = .init(name: "job:completed")
+  public static let jobFailed: ScopedChannel<StoredEventResponse> = .init(name: "job:failed")
+  public static let jobCancelled: ScopedChannel<StoredEventResponse> = .init(name: "job:cancelled")
+  public static let jobStart: Channel<JobStartCommand> = .init(name: "job:start")
+  public static let jobAssign: Channel<JobAssignCommand> = .init(name: "job:assign")
   public static let jobReportProgress: Channel<JobReportProgressCommand> = .init(
-    name: "job:report-progress", stamps: Set(["_userId"]))
-  public static let jobComplete: Channel<JobCompleteCommand> = .init(
-    name: "job:complete", stamps: Set(["_userId"]))
-  public static let jobFail: Channel<JobFailCommand> = .init(
-    name: "job:fail", stamps: Set(["_userId"]))
-  public static let jobCheckpoint: Channel<JobCheckpointCommand> = .init(
-    name: "job:checkpoint", stamps: Set(["_userId"]))
-  public static let jobQueued: Channel<JobQueuedEvent> = .init(name: "job:queued", stamps: Set([]))
+    name: "job:report-progress")
+  public static let jobComplete: Channel<JobCompleteCommand> = .init(name: "job:complete")
+  public static let jobFail: Channel<JobFailCommand> = .init(name: "job:fail")
+  public static let jobCheckpoint: Channel<JobCheckpointCommand> = .init(name: "job:checkpoint")
+  public static let jobQueued: Channel<JobQueuedEvent> = .init(name: "job:queued")
   public static let jobCancelRequested: Channel<JobCancelRequest> = .init(
-    name: "job:cancel-requested", stamps: Set(["_userId"]))
-  public static let jobCancel: Channel<JobCancelCommand> = .init(
-    name: "job:cancel", stamps: Set(["_userId"]))
-  public static let jobConclude: Channel<JobConclusion> = .init(
-    name: "job:conclude", stamps: Set(["_userId"]))
-  public static let jobAnnounce: Channel<JobAnnouncement> = .init(
-    name: "job:announce", stamps: Set(["_userId"]))
+    name: "job:cancel-requested")
+  public static let jobCancel: Channel<JobCancelCommand> = .init(name: "job:cancel")
+  public static let jobConclude: Channel<JobConclusion> = .init(name: "job:conclude")
+  public static let jobAnnounce: Channel<JobAnnouncement> = .init(name: "job:announce")
   public static let jobLimitsRequested: Channel<InferenceLimitsRequest> = .init(
-    name: "job:limits-requested", stamps: Set([]))
+    name: "job:limits-requested")
   public static let jobLimitsResult: Channel<InferenceLimitsResult> = .init(
-    name: "job:limits-result", stamps: Set([]))
-  public static let jobLimitsFailed: Channel<CommandError> = .init(
-    name: "job:limits-failed", stamps: Set([]))
+    name: "job:limits-result")
+  public static let jobLimitsFailed: Channel<CommandError> = .init(name: "job:limits-failed")
   public static let jobStatusRequested: Channel<JobStatusRequest> = .init(
-    name: "job:status-requested", stamps: Set([]))
-  public static let jobListRequested: Channel<JobListRequest> = .init(
-    name: "job:list-requested", stamps: Set([]))
-  public static let jobCreate: Channel<JobCreateCommand> = .init(
-    name: "job:create", stamps: Set(["_roles", "_userId"]))
-  public static let jobClaim: Channel<JobClaimCommand> = .init(
-    name: "job:claim", stamps: Set(["_roles", "_userId"]))
-  public static let jobStatusResult: Channel<JobStatusResult> = .init(
-    name: "job:status-result", stamps: Set([]))
-  public static let jobStatusFailed: Channel<CommandError> = .init(
-    name: "job:status-failed", stamps: Set([]))
-  public static let jobListResult: Channel<JobListResult> = .init(
-    name: "job:list-result", stamps: Set([]))
-  public static let jobListFailed: Channel<CommandError> = .init(
-    name: "job:list-failed", stamps: Set([]))
-  public static let jobCreated: Channel<JobCreatedResult> = .init(
-    name: "job:created", stamps: Set([]))
-  public static let jobCreateFailed: Channel<CommandError> = .init(
-    name: "job:create-failed", stamps: Set([]))
-  public static let jobClaimed: Channel<JobClaimedResult> = .init(
-    name: "job:claimed", stamps: Set([]))
-  public static let jobClaimFailed: Channel<CommandError> = .init(
-    name: "job:claim-failed", stamps: Set([]))
+    name: "job:status-requested")
+  public static let jobListRequested: Channel<JobListRequest> = .init(name: "job:list-requested")
+  public static let jobCreate: Channel<JobCreateCommand> = .init(name: "job:create")
+  public static let jobClaim: Channel<JobClaimCommand> = .init(name: "job:claim")
+  public static let jobStatusResult: Channel<JobStatusResult> = .init(name: "job:status-result")
+  public static let jobStatusFailed: Channel<CommandError> = .init(name: "job:status-failed")
+  public static let jobListResult: Channel<JobListResult> = .init(name: "job:list-result")
+  public static let jobListFailed: Channel<CommandError> = .init(name: "job:list-failed")
+  public static let jobCreated: Channel<JobCreatedResult> = .init(name: "job:created")
+  public static let jobCreateFailed: Channel<CommandError> = .init(name: "job:create-failed")
+  public static let jobClaimed: Channel<JobClaimedResult> = .init(name: "job:claimed")
+  public static let jobClaimFailed: Channel<CommandError> = .init(name: "job:claim-failed")
   public static let jobCancelOk: Channel<ResponseEnvelope<JobCancelResult>> = .init(
-    name: "job:cancel-ok", stamps: Set([]))
-  public static let jobCancelFailed: Channel<CommandError> = .init(
-    name: "job:cancel-failed", stamps: Set([]))
+    name: "job:cancel-ok")
+  public static let jobCancelFailed: Channel<CommandError> = .init(name: "job:cancel-failed")
   public static let conversationRunStarted: Channel<StoredEventResponse> = .init(
-    name: "conversation:run-started", stamps: Set([]))
+    name: "conversation:run-started")
   public static let conversationToolsCalled: Channel<StoredEventResponse> = .init(
-    name: "conversation:tools-called", stamps: Set([]))
+    name: "conversation:tools-called")
   public static let conversationToolReturned: Channel<StoredEventResponse> = .init(
-    name: "conversation:tool-returned", stamps: Set([]))
+    name: "conversation:tool-returned")
   public static let conversationRunEnded: Channel<StoredEventResponse> = .init(
-    name: "conversation:run-ended", stamps: Set([]))
+    name: "conversation:run-ended")
   public static let conversationStartRun: Channel<ConversationStartRunCommand> = .init(
-    name: "conversation:start-run", stamps: Set(["_userId"]))
+    name: "conversation:start-run")
   public static let conversationStartRunOk: Channel<BusEmptyPayload> = .init(
-    name: "conversation:start-run-ok", stamps: Set([]))
+    name: "conversation:start-run-ok")
   public static let conversationStartRunFailed: Channel<CommandError> = .init(
-    name: "conversation:start-run-failed", stamps: Set([]))
+    name: "conversation:start-run-failed")
   public static let conversationCallTools: Channel<ConversationCallToolsCommand> = .init(
-    name: "conversation:call-tools", stamps: Set(["_userId"]))
+    name: "conversation:call-tools")
   public static let conversationCallToolsOk: Channel<BusEmptyPayload> = .init(
-    name: "conversation:call-tools-ok", stamps: Set([]))
+    name: "conversation:call-tools-ok")
   public static let conversationCallToolsFailed: Channel<CommandError> = .init(
-    name: "conversation:call-tools-failed", stamps: Set([]))
+    name: "conversation:call-tools-failed")
   public static let conversationReturnTool: Channel<ConversationReturnToolCommand> = .init(
-    name: "conversation:return-tool", stamps: Set(["_userId"]))
+    name: "conversation:return-tool")
   public static let conversationReturnToolOk: Channel<BusEmptyPayload> = .init(
-    name: "conversation:return-tool-ok", stamps: Set([]))
+    name: "conversation:return-tool-ok")
   public static let conversationReturnToolFailed: Channel<CommandError> = .init(
-    name: "conversation:return-tool-failed", stamps: Set([]))
+    name: "conversation:return-tool-failed")
   public static let conversationEndRun: Channel<ConversationEndRunCommand> = .init(
-    name: "conversation:end-run", stamps: Set(["_userId"]))
+    name: "conversation:end-run")
   public static let conversationEndRunOk: Channel<BusEmptyPayload> = .init(
-    name: "conversation:end-run-ok", stamps: Set([]))
+    name: "conversation:end-run-ok")
   public static let conversationEndRunFailed: Channel<CommandError> = .init(
-    name: "conversation:end-run-failed", stamps: Set([]))
-  public static let weaveApplied: Channel<WeaveApplied> = .init(
-    name: "weave:applied", stamps: Set([]))
-  public static let smeltSettled: Channel<SmeltSettled> = .init(
-    name: "smelt:settled", stamps: Set([]))
-  public static let weaveRebuild: Channel<WeaveRebuildCommand> = .init(
-    name: "weave:rebuild", stamps: Set(["_userId"]))
-  public static let weaveRebuildOk: Channel<BusEmptyPayload> = .init(
-    name: "weave:rebuild-ok", stamps: Set([]))
-  public static let weaveRebuildFailed: Channel<CommandError> = .init(
-    name: "weave:rebuild-failed", stamps: Set([]))
+    name: "conversation:end-run-failed")
+  /// Emitted by the Weaver after applying an event (or a batch's last event) for a resource to the
+  /// graph. `sequenceNumber` is the resource-stream sequence of the last applied event. Folded by
+  /// the Librarian's `WeaveProgress` into a process-local applied map that its `when_applied`
+  /// barrier awaits. The Weaver runs as its own process, so the signal reaches the fold over the
+  /// bus.
+  public static let weaveApplied: Channel<WeaveApplied> = .init(name: "weave:applied")
+  public static let smeltSettled: Channel<SmeltSettled> = .init(name: "smelt:settled")
+  public static let weaveRebuild: Channel<WeaveRebuildCommand> = .init(name: "weave:rebuild")
+  public static let weaveRebuildOk: Channel<BusEmptyPayload> = .init(name: "weave:rebuild-ok")
+  public static let weaveRebuildFailed: Channel<CommandError> = .init(name: "weave:rebuild-failed")
   public static let smeltRebuildAnchors: Channel<SmeltRebuildAnchorsCommand> = .init(
-    name: "smelt:rebuild-anchors", stamps: Set(["_userId"]))
+    name: "smelt:rebuild-anchors")
   public static let smeltRebuildAnchorsOk: Channel<BusEmptyPayload> = .init(
-    name: "smelt:rebuild-anchors-ok", stamps: Set([]))
+    name: "smelt:rebuild-anchors-ok")
   public static let smeltRebuildAnchorsFailed: Channel<CommandError> = .init(
-    name: "smelt:rebuild-anchors-failed", stamps: Set([]))
+    name: "smelt:rebuild-anchors-failed")
   public static let settingsThemeChanged: Channel<SettingsThemeChangedEvent> = .init(
-    name: "settings:theme-changed", stamps: Set([]))
+    name: "settings:theme-changed")
   public static let settingsLineNumbersToggled: Channel<BusEmptyPayload> = .init(
-    name: "settings:line-numbers-toggled", stamps: Set([]))
+    name: "settings:line-numbers-toggled")
   public static let settingsLocaleChanged: Channel<SettingsLocaleChangedEvent> = .init(
-    name: "settings:locale-changed", stamps: Set([]))
+    name: "settings:locale-changed")
   public static let settingsHoverDelayChanged: Channel<SettingsHoverDelayChangedEvent> = .init(
-    name: "settings:hover-delay-changed", stamps: Set([]))
-  public static let busResumeGap: Channel<BusResumeGap> = .init(
-    name: "bus:resume-gap", stamps: Set([]))
-  public static let sessionJoined: Channel<SessionJoinedEvent> = .init(
-    name: "session:joined", stamps: Set([]))
-  public static let sessionLeft: Channel<SessionLeftEvent> = .init(
-    name: "session:left", stamps: Set([]))
+    name: "settings:hover-delay-changed")
+  /// Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured
+  /// — the watermark is unparseable or names another scope, the record no longer holds the events
+  /// after it, or the record could not be read. The client falls back to invalidating what it
+  /// caches for that scope and re-reading it.
+  public static let busResumeGap: Channel<BusResumeGap> = .init(name: "bus:resume-gap")
+  public static let sessionJoined: Channel<SessionJoinedEvent> = .init(name: "session:joined")
+  public static let sessionLeft: Channel<SessionLeftEvent> = .init(name: "session:left")
 }
 public enum Operations {
   public static let bindUpdateBody:
@@ -33018,491 +33054,285 @@ public enum Operations {
 }
 internal let wireOperations: [String: WireOperation] = [
   "bind:update-body": WireOperation(
-    result: "bind:body-updated", resultStamps: Channels.bindBodyUpdated.stamps,
-    failure: "bind:body-update-failed", failureStamps: Channels.bindBodyUpdateFailed.stamps,
-    request: {
-      try projectWire(BindUpdateBodyCommand.self, $0, stamps: Channels.bindUpdateBody.stamps)
-    },
-    response: { try projectWire(BindBodyUpdated.self, $0, stamps: Channels.bindBodyUpdated.stamps) }
-  ),
+    result: "bind:body-updated", failure: "bind:body-update-failed",
+    request: { try projectWire(BindUpdateBodyCommand.self, $0, on: "bind:update-body") },
+    response: { try projectWire(BindBodyUpdated.self, $0, on: "bind:body-updated") }),
   "browse:resource-requested": WireOperation(
-    result: "browse:resource-result", resultStamps: Channels.browseResourceResult.stamps,
-    failure: "browse:resource-failed", failureStamps: Channels.browseResourceFailed.stamps,
-    request: {
-      try projectWire(
-        BrowseResourceRequest.self, $0, stamps: Channels.browseResourceRequested.stamps)
-    },
-    response: {
-      try projectWire(BrowseResourceResult.self, $0, stamps: Channels.browseResourceResult.stamps)
-    }),
+    result: "browse:resource-result", failure: "browse:resource-failed",
+    request: { try projectWire(BrowseResourceRequest.self, $0, on: "browse:resource-requested") },
+    response: { try projectWire(BrowseResourceResult.self, $0, on: "browse:resource-result") }),
   "browse:resources-requested": WireOperation(
-    result: "browse:resources-result", resultStamps: Channels.browseResourcesResult.stamps,
-    failure: "browse:resources-failed", failureStamps: Channels.browseResourcesFailed.stamps,
-    request: {
-      try projectWire(
-        BrowseResourcesRequest.self, $0, stamps: Channels.browseResourcesRequested.stamps)
-    },
-    response: {
-      try projectWire(BrowseResourcesResult.self, $0, stamps: Channels.browseResourcesResult.stamps)
-    }),
+    result: "browse:resources-result", failure: "browse:resources-failed",
+    request: { try projectWire(BrowseResourcesRequest.self, $0, on: "browse:resources-requested") },
+    response: { try projectWire(BrowseResourcesResult.self, $0, on: "browse:resources-result") }),
   "browse:annotation-requested": WireOperation(
-    result: "browse:annotation-result", resultStamps: Channels.browseAnnotationResult.stamps,
-    failure: "browse:annotation-failed", failureStamps: Channels.browseAnnotationFailed.stamps,
+    result: "browse:annotation-result", failure: "browse:annotation-failed",
     request: {
-      try projectWire(
-        BrowseAnnotationRequest.self, $0, stamps: Channels.browseAnnotationRequested.stamps)
+      try projectWire(BrowseAnnotationRequest.self, $0, on: "browse:annotation-requested")
     },
-    response: {
-      try projectWire(
-        BrowseAnnotationResult.self, $0, stamps: Channels.browseAnnotationResult.stamps)
-    }),
+    response: { try projectWire(BrowseAnnotationResult.self, $0, on: "browse:annotation-result") }),
   "browse:annotation-history-requested": WireOperation(
-    result: "browse:annotation-history-result",
-    resultStamps: Channels.browseAnnotationHistoryResult.stamps,
-    failure: "browse:annotation-history-failed",
-    failureStamps: Channels.browseAnnotationHistoryFailed.stamps,
+    result: "browse:annotation-history-result", failure: "browse:annotation-history-failed",
     request: {
       try projectWire(
-        BrowseAnnotationHistoryRequest.self, $0,
-        stamps: Channels.browseAnnotationHistoryRequested.stamps)
+        BrowseAnnotationHistoryRequest.self, $0, on: "browse:annotation-history-requested")
     },
     response: {
       try projectWire(
-        BrowseAnnotationHistoryResult.self, $0,
-        stamps: Channels.browseAnnotationHistoryResult.stamps)
+        BrowseAnnotationHistoryResult.self, $0, on: "browse:annotation-history-result")
     }),
   "browse:events-requested": WireOperation(
-    result: "browse:events-result", resultStamps: Channels.browseEventsResult.stamps,
-    failure: "browse:events-failed", failureStamps: Channels.browseEventsFailed.stamps,
-    request: {
-      try projectWire(BrowseEventsRequest.self, $0, stamps: Channels.browseEventsRequested.stamps)
-    },
-    response: {
-      try projectWire(BrowseEventsResult.self, $0, stamps: Channels.browseEventsResult.stamps)
-    }),
+    result: "browse:events-result", failure: "browse:events-failed",
+    request: { try projectWire(BrowseEventsRequest.self, $0, on: "browse:events-requested") },
+    response: { try projectWire(BrowseEventsResult.self, $0, on: "browse:events-result") }),
   "browse:entity-types-requested": WireOperation(
-    result: "browse:entity-types-result", resultStamps: Channels.browseEntityTypesResult.stamps,
-    failure: "browse:entity-types-failed", failureStamps: Channels.browseEntityTypesFailed.stamps,
+    result: "browse:entity-types-result", failure: "browse:entity-types-failed",
     request: {
-      try projectWire(
-        BrowseEntityTypesRequest.self, $0, stamps: Channels.browseEntityTypesRequested.stamps)
+      try projectWire(BrowseEntityTypesRequest.self, $0, on: "browse:entity-types-requested")
     },
     response: {
-      try projectWire(
-        BrowseEntityTypesResult.self, $0, stamps: Channels.browseEntityTypesResult.stamps)
+      try projectWire(BrowseEntityTypesResult.self, $0, on: "browse:entity-types-result")
     }),
   "browse:tag-schemas-requested": WireOperation(
-    result: "browse:tag-schemas-result", resultStamps: Channels.browseTagSchemasResult.stamps,
-    failure: "browse:tag-schemas-failed", failureStamps: Channels.browseTagSchemasFailed.stamps,
+    result: "browse:tag-schemas-result", failure: "browse:tag-schemas-failed",
     request: {
-      try projectWire(
-        BrowseTagSchemasRequest.self, $0, stamps: Channels.browseTagSchemasRequested.stamps)
+      try projectWire(BrowseTagSchemasRequest.self, $0, on: "browse:tag-schemas-requested")
     },
-    response: {
-      try projectWire(
-        BrowseTagSchemasResult.self, $0, stamps: Channels.browseTagSchemasResult.stamps)
-    }),
+    response: { try projectWire(BrowseTagSchemasResult.self, $0, on: "browse:tag-schemas-result") }),
   "browse:engines-requested": WireOperation(
-    result: "browse:engines-result", resultStamps: Channels.browseEnginesResult.stamps,
-    failure: "browse:engines-failed", failureStamps: Channels.browseEnginesFailed.stamps,
-    request: {
-      try projectWire(BrowseEnginesRequest.self, $0, stamps: Channels.browseEnginesRequested.stamps)
-    },
-    response: {
-      try projectWire(BrowseEnginesResult.self, $0, stamps: Channels.browseEnginesResult.stamps)
-    }),
+    result: "browse:engines-result", failure: "browse:engines-failed",
+    request: { try projectWire(BrowseEnginesRequest.self, $0, on: "browse:engines-requested") },
+    response: { try projectWire(BrowseEnginesResult.self, $0, on: "browse:engines-result") }),
   "browse:profiles-requested": WireOperation(
-    result: "browse:profiles-result", resultStamps: Channels.browseProfilesResult.stamps,
-    failure: "browse:profiles-failed", failureStamps: Channels.browseProfilesFailed.stamps,
-    request: {
-      try projectWire(
-        BrowseProfilesRequest.self, $0, stamps: Channels.browseProfilesRequested.stamps)
-    },
-    response: {
-      try projectWire(BrowseProfilesResult.self, $0, stamps: Channels.browseProfilesResult.stamps)
-    }),
+    result: "browse:profiles-result", failure: "browse:profiles-failed",
+    request: { try projectWire(BrowseProfilesRequest.self, $0, on: "browse:profiles-requested") },
+    response: { try projectWire(BrowseProfilesResult.self, $0, on: "browse:profiles-result") }),
   "browse:kb-requested": WireOperation(
-    result: "browse:kb-result", resultStamps: Channels.browseKbResult.stamps,
-    failure: "browse:kb-failed", failureStamps: Channels.browseKbFailed.stamps,
-    request: {
-      try projectWire(BrowseKbRequest.self, $0, stamps: Channels.browseKbRequested.stamps)
-    },
-    response: { try projectWire(BrowseKbResult.self, $0, stamps: Channels.browseKbResult.stamps) }),
+    result: "browse:kb-result", failure: "browse:kb-failed",
+    request: { try projectWire(BrowseKbRequest.self, $0, on: "browse:kb-requested") },
+    response: { try projectWire(BrowseKbResult.self, $0, on: "browse:kb-result") }),
   "browse:directory-requested": WireOperation(
-    result: "browse:directory-result", resultStamps: Channels.browseDirectoryResult.stamps,
-    failure: "browse:directory-failed", failureStamps: Channels.browseDirectoryFailed.stamps,
-    request: {
-      try projectWire(
-        BrowseDirectoryRequest.self, $0, stamps: Channels.browseDirectoryRequested.stamps)
-    },
-    response: {
-      try projectWire(BrowseDirectoryResult.self, $0, stamps: Channels.browseDirectoryResult.stamps)
-    }),
+    result: "browse:directory-result", failure: "browse:directory-failed",
+    request: { try projectWire(BrowseDirectoryRequest.self, $0, on: "browse:directory-requested") },
+    response: { try projectWire(BrowseDirectoryResult.self, $0, on: "browse:directory-result") }),
   "browse:conversations-requested": WireOperation(
-    result: "browse:conversations-result", resultStamps: Channels.browseConversationsResult.stamps,
-    failure: "browse:conversations-failed",
-    failureStamps: Channels.browseConversationsFailed.stamps,
+    result: "browse:conversations-result", failure: "browse:conversations-failed",
     request: {
-      try projectWire(
-        BrowseConversationsRequest.self, $0, stamps: Channels.browseConversationsRequested.stamps)
+      try projectWire(BrowseConversationsRequest.self, $0, on: "browse:conversations-requested")
     },
     response: {
-      try projectWire(
-        BrowseConversationsResult.self, $0, stamps: Channels.browseConversationsResult.stamps)
+      try projectWire(BrowseConversationsResult.self, $0, on: "browse:conversations-result")
     }),
   "frame:add-entity-type": WireOperation(
-    result: "frame:entity-type-add-ok", resultStamps: Channels.frameEntityTypeAddOk.stamps,
-    failure: "frame:entity-type-add-failed",
-    failureStamps: Channels.frameEntityTypeAddFailed.stamps,
-    request: {
-      try projectWire(
-        FrameAddEntityTypeCommand.self, $0, stamps: Channels.frameAddEntityType.stamps)
-    },
-    response: { try projectWire(FrameAddOk.self, $0, stamps: Channels.frameEntityTypeAddOk.stamps) }
-  ),
+    result: "frame:entity-type-add-ok", failure: "frame:entity-type-add-failed",
+    request: { try projectWire(FrameAddEntityTypeCommand.self, $0, on: "frame:add-entity-type") },
+    response: { try projectWire(FrameAddOk.self, $0, on: "frame:entity-type-add-ok") }),
   "frame:add-tag-schema": WireOperation(
-    result: "frame:tag-schema-add-ok", resultStamps: Channels.frameTagSchemaAddOk.stamps,
-    failure: "frame:tag-schema-add-failed", failureStamps: Channels.frameTagSchemaAddFailed.stamps,
-    request: {
-      try projectWire(FrameAddTagSchemaCommand.self, $0, stamps: Channels.frameAddTagSchema.stamps)
-    },
-    response: { try projectWire(FrameAddOk.self, $0, stamps: Channels.frameTagSchemaAddOk.stamps) }),
+    result: "frame:tag-schema-add-ok", failure: "frame:tag-schema-add-failed",
+    request: { try projectWire(FrameAddTagSchemaCommand.self, $0, on: "frame:add-tag-schema") },
+    response: { try projectWire(FrameAddOk.self, $0, on: "frame:tag-schema-add-ok") }),
   "gather:requested": WireOperation(
-    result: "gather:complete", resultStamps: Channels.gatherComplete.stamps,
-    failure: "gather:failed", failureStamps: Channels.gatherFailed.stamps,
-    request: {
-      try projectWire(GatherAnnotationRequest.self, $0, stamps: Channels.gatherRequested.stamps)
-    },
-    response: {
-      try projectWire(GatherAnnotationComplete.self, $0, stamps: Channels.gatherComplete.stamps)
-    }),
+    result: "gather:complete", failure: "gather:failed",
+    request: { try projectWire(GatherAnnotationRequest.self, $0, on: "gather:requested") },
+    response: { try projectWire(GatherAnnotationComplete.self, $0, on: "gather:complete") }),
   "gather:resource-requested": WireOperation(
-    result: "gather:resource-complete", resultStamps: Channels.gatherResourceComplete.stamps,
-    failure: "gather:resource-failed", failureStamps: Channels.gatherResourceFailed.stamps,
-    request: {
-      try projectWire(
-        GatherResourceRequest.self, $0, stamps: Channels.gatherResourceRequested.stamps)
-    },
-    response: {
-      try projectWire(
-        GatherResourceComplete.self, $0, stamps: Channels.gatherResourceComplete.stamps)
-    }),
+    result: "gather:resource-complete", failure: "gather:resource-failed",
+    request: { try projectWire(GatherResourceRequest.self, $0, on: "gather:resource-requested") },
+    response: { try projectWire(GatherResourceComplete.self, $0, on: "gather:resource-complete") }),
   "gather:summary-requested": WireOperation(
-    result: "gather:summary-result", resultStamps: Channels.gatherSummaryResult.stamps,
-    failure: "gather:summary-failed", failureStamps: Channels.gatherSummaryFailed.stamps,
-    request: {
-      try projectWire(GatherSummaryRequest.self, $0, stamps: Channels.gatherSummaryRequested.stamps)
-    },
+    result: "gather:summary-result", failure: "gather:summary-failed",
+    request: { try projectWire(GatherSummaryRequest.self, $0, on: "gather:summary-requested") },
     response: {
       try projectWire(
-        ResponseEnvelope<ContextualSummaryResponse>.self, $0,
-        stamps: Channels.gatherSummaryResult.stamps)
+        ResponseEnvelope<ContextualSummaryResponse>.self, $0, on: "gather:summary-result")
     }),
   "gather:referenced-by-requested": WireOperation(
-    result: "gather:referenced-by-result", resultStamps: Channels.gatherReferencedByResult.stamps,
-    failure: "gather:referenced-by-failed", failureStamps: Channels.gatherReferencedByFailed.stamps,
+    result: "gather:referenced-by-result", failure: "gather:referenced-by-failed",
     request: {
-      try projectWire(
-        GatherReferencedByRequest.self, $0, stamps: Channels.gatherReferencedByRequested.stamps)
+      try projectWire(GatherReferencedByRequest.self, $0, on: "gather:referenced-by-requested")
     },
     response: {
-      try projectWire(
-        GatherReferencedByResult.self, $0, stamps: Channels.gatherReferencedByResult.stamps)
+      try projectWire(GatherReferencedByResult.self, $0, on: "gather:referenced-by-result")
     }),
   "gather:limits-requested": WireOperation(
-    result: "gather:limits-result", resultStamps: Channels.gatherLimitsResult.stamps,
-    failure: "gather:limits-failed", failureStamps: Channels.gatherLimitsFailed.stamps,
-    request: {
-      try projectWire(
-        InferenceLimitsRequest.self, $0, stamps: Channels.gatherLimitsRequested.stamps)
-    },
-    response: {
-      try projectWire(InferenceLimitsResult.self, $0, stamps: Channels.gatherLimitsResult.stamps)
-    }),
+    result: "gather:limits-result", failure: "gather:limits-failed",
+    request: { try projectWire(InferenceLimitsRequest.self, $0, on: "gather:limits-requested") },
+    response: { try projectWire(InferenceLimitsResult.self, $0, on: "gather:limits-result") }),
   "job:create": WireOperation(
-    result: "job:created", resultStamps: Channels.jobCreated.stamps, failure: "job:create-failed",
-    failureStamps: Channels.jobCreateFailed.stamps,
-    request: { try projectWire(JobCreateCommand.self, $0, stamps: Channels.jobCreate.stamps) },
-    response: { try projectWire(JobCreatedResult.self, $0, stamps: Channels.jobCreated.stamps) }),
+    result: "job:created", failure: "job:create-failed",
+    request: { try projectWire(JobCreateCommand.self, $0, on: "job:create") },
+    response: { try projectWire(JobCreatedResult.self, $0, on: "job:created") }),
   "job:status-requested": WireOperation(
-    result: "job:status-result", resultStamps: Channels.jobStatusResult.stamps,
-    failure: "job:status-failed", failureStamps: Channels.jobStatusFailed.stamps,
-    request: {
-      try projectWire(JobStatusRequest.self, $0, stamps: Channels.jobStatusRequested.stamps)
-    },
-    response: { try projectWire(JobStatusResult.self, $0, stamps: Channels.jobStatusResult.stamps) }
-  ),
+    result: "job:status-result", failure: "job:status-failed",
+    request: { try projectWire(JobStatusRequest.self, $0, on: "job:status-requested") },
+    response: { try projectWire(JobStatusResult.self, $0, on: "job:status-result") }),
   "job:list-requested": WireOperation(
-    result: "job:list-result", resultStamps: Channels.jobListResult.stamps,
-    failure: "job:list-failed", failureStamps: Channels.jobListFailed.stamps,
-    request: { try projectWire(JobListRequest.self, $0, stamps: Channels.jobListRequested.stamps) },
-    response: { try projectWire(JobListResult.self, $0, stamps: Channels.jobListResult.stamps) }),
+    result: "job:list-result", failure: "job:list-failed",
+    request: { try projectWire(JobListRequest.self, $0, on: "job:list-requested") },
+    response: { try projectWire(JobListResult.self, $0, on: "job:list-result") }),
   "job:limits-requested": WireOperation(
-    result: "job:limits-result", resultStamps: Channels.jobLimitsResult.stamps,
-    failure: "job:limits-failed", failureStamps: Channels.jobLimitsFailed.stamps,
-    request: {
-      try projectWire(InferenceLimitsRequest.self, $0, stamps: Channels.jobLimitsRequested.stamps)
-    },
-    response: {
-      try projectWire(InferenceLimitsResult.self, $0, stamps: Channels.jobLimitsResult.stamps)
-    }),
+    result: "job:limits-result", failure: "job:limits-failed",
+    request: { try projectWire(InferenceLimitsRequest.self, $0, on: "job:limits-requested") },
+    response: { try projectWire(InferenceLimitsResult.self, $0, on: "job:limits-result") }),
   "job:cancel-requested": WireOperation(
-    result: "job:cancel-ok", resultStamps: Channels.jobCancelOk.stamps,
-    failure: "job:cancel-failed", failureStamps: Channels.jobCancelFailed.stamps,
-    request: {
-      try projectWire(JobCancelRequest.self, $0, stamps: Channels.jobCancelRequested.stamps)
-    },
-    response: {
-      try projectWire(
-        ResponseEnvelope<JobCancelResult>.self, $0, stamps: Channels.jobCancelOk.stamps)
-    }),
+    result: "job:cancel-ok", failure: "job:cancel-failed",
+    request: { try projectWire(JobCancelRequest.self, $0, on: "job:cancel-requested") },
+    response: { try projectWire(ResponseEnvelope<JobCancelResult>.self, $0, on: "job:cancel-ok") }),
   "job:claim": WireOperation(
-    result: "job:claimed", resultStamps: Channels.jobClaimed.stamps, failure: "job:claim-failed",
-    failureStamps: Channels.jobClaimFailed.stamps,
-    request: { try projectWire(JobClaimCommand.self, $0, stamps: Channels.jobClaim.stamps) },
-    response: { try projectWire(JobClaimedResult.self, $0, stamps: Channels.jobClaimed.stamps) }),
+    result: "job:claimed", failure: "job:claim-failed",
+    request: { try projectWire(JobClaimCommand.self, $0, on: "job:claim") },
+    response: { try projectWire(JobClaimedResult.self, $0, on: "job:claimed") }),
   "conversation:start-run": WireOperation(
-    result: "conversation:start-run-ok", resultStamps: Channels.conversationStartRunOk.stamps,
-    failure: "conversation:start-run-failed",
-    failureStamps: Channels.conversationStartRunFailed.stamps,
+    result: "conversation:start-run-ok", failure: "conversation:start-run-failed",
     request: {
-      try projectWire(
-        ConversationStartRunCommand.self, $0, stamps: Channels.conversationStartRun.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationStartRunOk.stamps)
-    }),
+      try projectWire(ConversationStartRunCommand.self, $0, on: "conversation:start-run")
+    }, response: { try projectWire(BusEmptyPayload.self, $0, on: "conversation:start-run-ok") }),
   "conversation:call-tools": WireOperation(
-    result: "conversation:call-tools-ok", resultStamps: Channels.conversationCallToolsOk.stamps,
-    failure: "conversation:call-tools-failed",
-    failureStamps: Channels.conversationCallToolsFailed.stamps,
+    result: "conversation:call-tools-ok", failure: "conversation:call-tools-failed",
     request: {
-      try projectWire(
-        ConversationCallToolsCommand.self, $0, stamps: Channels.conversationCallTools.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationCallToolsOk.stamps)
-    }),
+      try projectWire(ConversationCallToolsCommand.self, $0, on: "conversation:call-tools")
+    }, response: { try projectWire(BusEmptyPayload.self, $0, on: "conversation:call-tools-ok") }),
   "conversation:return-tool": WireOperation(
-    result: "conversation:return-tool-ok", resultStamps: Channels.conversationReturnToolOk.stamps,
-    failure: "conversation:return-tool-failed",
-    failureStamps: Channels.conversationReturnToolFailed.stamps,
+    result: "conversation:return-tool-ok", failure: "conversation:return-tool-failed",
     request: {
-      try projectWire(
-        ConversationReturnToolCommand.self, $0, stamps: Channels.conversationReturnTool.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationReturnToolOk.stamps)
-    }),
+      try projectWire(ConversationReturnToolCommand.self, $0, on: "conversation:return-tool")
+    }, response: { try projectWire(BusEmptyPayload.self, $0, on: "conversation:return-tool-ok") }),
   "conversation:end-run": WireOperation(
-    result: "conversation:end-run-ok", resultStamps: Channels.conversationEndRunOk.stamps,
-    failure: "conversation:end-run-failed", failureStamps: Channels.conversationEndRunFailed.stamps,
-    request: {
-      try projectWire(
-        ConversationEndRunCommand.self, $0, stamps: Channels.conversationEndRun.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.conversationEndRunOk.stamps)
-    }),
+    result: "conversation:end-run-ok", failure: "conversation:end-run-failed",
+    request: { try projectWire(ConversationEndRunCommand.self, $0, on: "conversation:end-run") },
+    response: { try projectWire(BusEmptyPayload.self, $0, on: "conversation:end-run-ok") }),
   "mark:create-request": WireOperation(
-    result: "mark:create-ok", resultStamps: Channels.markCreateOk.stamps,
-    failure: "mark:create-failed", failureStamps: Channels.markCreateFailed.stamps,
-    request: {
-      try projectWire(MarkCreateRequest.self, $0, stamps: Channels.markCreateRequest.stamps)
-    }, response: { try projectWire(MarkCreateOk.self, $0, stamps: Channels.markCreateOk.stamps) }),
+    result: "mark:create-ok", failure: "mark:create-failed",
+    request: { try projectWire(MarkCreateRequest.self, $0, on: "mark:create-request") },
+    response: { try projectWire(MarkCreateOk.self, $0, on: "mark:create-ok") }),
   "mark:commit": WireOperation(
-    result: "mark:commit-ok", resultStamps: Channels.markCommitOk.stamps,
-    failure: "mark:commit-failed", failureStamps: Channels.markCommitFailed.stamps,
-    request: { try projectWire(MarkCommitCommand.self, $0, stamps: Channels.markCommit.stamps) },
-    response: { try projectWire(MarkCommitOk.self, $0, stamps: Channels.markCommitOk.stamps) }),
+    result: "mark:commit-ok", failure: "mark:commit-failed",
+    request: { try projectWire(MarkCommitCommand.self, $0, on: "mark:commit") },
+    response: { try projectWire(MarkCommitOk.self, $0, on: "mark:commit-ok") }),
   "mark:delete": WireOperation(
-    result: "mark:delete-ok", resultStamps: Channels.markDeleteOk.stamps,
-    failure: "mark:delete-failed", failureStamps: Channels.markDeleteFailed.stamps,
-    request: { try projectWire(MarkDeleteCommand.self, $0, stamps: Channels.markDelete.stamps) },
-    response: { try projectWire(MarkDeleteOk.self, $0, stamps: Channels.markDeleteOk.stamps) }),
+    result: "mark:delete-ok", failure: "mark:delete-failed",
+    request: { try projectWire(MarkDeleteCommand.self, $0, on: "mark:delete") },
+    response: { try projectWire(MarkDeleteOk.self, $0, on: "mark:delete-ok") }),
   "mark:archive": WireOperation(
-    result: "mark:archive-ok", resultStamps: Channels.markArchiveOk.stamps,
-    failure: "mark:archive-failed", failureStamps: Channels.markArchiveFailed.stamps,
-    request: { try projectWire(MarkArchiveCommand.self, $0, stamps: Channels.markArchive.stamps) },
-    response: { try projectWire(BusEmptyPayload.self, $0, stamps: Channels.markArchiveOk.stamps) }),
+    result: "mark:archive-ok", failure: "mark:archive-failed",
+    request: { try projectWire(MarkArchiveCommand.self, $0, on: "mark:archive") },
+    response: { try projectWire(BusEmptyPayload.self, $0, on: "mark:archive-ok") }),
   "mark:unarchive": WireOperation(
-    result: "mark:unarchive-ok", resultStamps: Channels.markUnarchiveOk.stamps,
-    failure: "mark:unarchive-failed", failureStamps: Channels.markUnarchiveFailed.stamps,
-    request: {
-      try projectWire(MarkUnarchiveCommand.self, $0, stamps: Channels.markUnarchive.stamps)
-    },
-    response: { try projectWire(BusEmptyPayload.self, $0, stamps: Channels.markUnarchiveOk.stamps) }
-  ),
+    result: "mark:unarchive-ok", failure: "mark:unarchive-failed",
+    request: { try projectWire(MarkUnarchiveCommand.self, $0, on: "mark:unarchive") },
+    response: { try projectWire(BusEmptyPayload.self, $0, on: "mark:unarchive-ok") }),
   "mark:update-entity-types": WireOperation(
-    result: "mark:update-entity-types-ok", resultStamps: Channels.markUpdateEntityTypesOk.stamps,
-    failure: "mark:update-entity-types-failed",
-    failureStamps: Channels.markUpdateEntityTypesFailed.stamps,
+    result: "mark:update-entity-types-ok", failure: "mark:update-entity-types-failed",
     request: {
-      try projectWire(
-        MarkUpdateEntityTypesCommand.self, $0, stamps: Channels.markUpdateEntityTypes.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.markUpdateEntityTypesOk.stamps)
-    }),
+      try projectWire(MarkUpdateEntityTypesCommand.self, $0, on: "mark:update-entity-types")
+    }, response: { try projectWire(BusEmptyPayload.self, $0, on: "mark:update-entity-types-ok") }),
   "mark:name-conversation": WireOperation(
-    result: "mark:name-conversation-ok", resultStamps: Channels.markNameConversationOk.stamps,
-    failure: "mark:name-conversation-failed",
-    failureStamps: Channels.markNameConversationFailed.stamps,
+    result: "mark:name-conversation-ok", failure: "mark:name-conversation-failed",
     request: {
-      try projectWire(
-        MarkNameConversationCommand.self, $0, stamps: Channels.markNameConversation.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.markNameConversationOk.stamps)
-    }),
+      try projectWire(MarkNameConversationCommand.self, $0, on: "mark:name-conversation")
+    }, response: { try projectWire(BusEmptyPayload.self, $0, on: "mark:name-conversation-ok") }),
   "match:search-requested": WireOperation(
-    result: "match:search-results", resultStamps: Channels.matchSearchResults.stamps,
-    failure: "match:search-failed", failureStamps: Channels.matchSearchFailed.stamps,
-    request: {
-      try projectWire(MatchSearchRequest.self, $0, stamps: Channels.matchSearchRequested.stamps)
-    },
-    response: {
-      try projectWire(MatchSearchResult.self, $0, stamps: Channels.matchSearchResults.stamps)
-    }),
+    result: "match:search-results", failure: "match:search-failed",
+    request: { try projectWire(MatchSearchRequest.self, $0, on: "match:search-requested") },
+    response: { try projectWire(MatchSearchResult.self, $0, on: "match:search-results") }),
   "match:resources-requested": WireOperation(
-    result: "match:resources-result", resultStamps: Channels.matchResourcesResult.stamps,
-    failure: "match:resources-failed", failureStamps: Channels.matchResourcesFailed.stamps,
-    request: {
-      try projectWire(
-        MatchResourcesRequest.self, $0, stamps: Channels.matchResourcesRequested.stamps)
-    },
-    response: {
-      try projectWire(MatchResourcesResult.self, $0, stamps: Channels.matchResourcesResult.stamps)
-    }),
+    result: "match:resources-result", failure: "match:resources-failed",
+    request: { try projectWire(MatchResourcesRequest.self, $0, on: "match:resources-requested") },
+    response: { try projectWire(MatchResourcesResult.self, $0, on: "match:resources-result") }),
   "match:limits-requested": WireOperation(
-    result: "match:limits-result", resultStamps: Channels.matchLimitsResult.stamps,
-    failure: "match:limits-failed", failureStamps: Channels.matchLimitsFailed.stamps,
-    request: {
-      try projectWire(InferenceLimitsRequest.self, $0, stamps: Channels.matchLimitsRequested.stamps)
-    },
-    response: {
-      try projectWire(InferenceLimitsResult.self, $0, stamps: Channels.matchLimitsResult.stamps)
-    }),
+    result: "match:limits-result", failure: "match:limits-failed",
+    request: { try projectWire(InferenceLimitsRequest.self, $0, on: "match:limits-requested") },
+    response: { try projectWire(InferenceLimitsResult.self, $0, on: "match:limits-result") }),
   "weave:rebuild": WireOperation(
-    result: "weave:rebuild-ok", resultStamps: Channels.weaveRebuildOk.stamps,
-    failure: "weave:rebuild-failed", failureStamps: Channels.weaveRebuildFailed.stamps,
-    request: {
-      try projectWire(WeaveRebuildCommand.self, $0, stamps: Channels.weaveRebuild.stamps)
-    },
-    response: { try projectWire(BusEmptyPayload.self, $0, stamps: Channels.weaveRebuildOk.stamps) }),
+    result: "weave:rebuild-ok", failure: "weave:rebuild-failed",
+    request: { try projectWire(WeaveRebuildCommand.self, $0, on: "weave:rebuild") },
+    response: { try projectWire(BusEmptyPayload.self, $0, on: "weave:rebuild-ok") }),
   "smelt:rebuild-anchors": WireOperation(
-    result: "smelt:rebuild-anchors-ok", resultStamps: Channels.smeltRebuildAnchorsOk.stamps,
-    failure: "smelt:rebuild-anchors-failed",
-    failureStamps: Channels.smeltRebuildAnchorsFailed.stamps,
-    request: {
-      try projectWire(
-        SmeltRebuildAnchorsCommand.self, $0, stamps: Channels.smeltRebuildAnchors.stamps)
-    },
-    response: {
-      try projectWire(BusEmptyPayload.self, $0, stamps: Channels.smeltRebuildAnchorsOk.stamps)
-    }),
+    result: "smelt:rebuild-anchors-ok", failure: "smelt:rebuild-anchors-failed",
+    request: { try projectWire(SmeltRebuildAnchorsCommand.self, $0, on: "smelt:rebuild-anchors") },
+    response: { try projectWire(BusEmptyPayload.self, $0, on: "smelt:rebuild-anchors-ok") }),
   "yield:create": WireOperation(
-    result: "yield:create-ok", resultStamps: Channels.yieldCreateOk.stamps,
-    failure: "yield:create-failed", failureStamps: Channels.yieldCreateFailed.stamps,
-    request: { try projectWire(YieldCreateCommand.self, $0, stamps: Channels.yieldCreate.stamps) },
-    response: { try projectWire(YieldCreateOk.self, $0, stamps: Channels.yieldCreateOk.stamps) }),
+    result: "yield:create-ok", failure: "yield:create-failed",
+    request: { try projectWire(YieldCreateCommand.self, $0, on: "yield:create") },
+    response: { try projectWire(YieldCreateOk.self, $0, on: "yield:create-ok") }),
   "yield:clone-persist": WireOperation(
-    result: "yield:clone-persist-ok", resultStamps: Channels.yieldClonePersistOk.stamps,
-    failure: "yield:clone-persist-failed", failureStamps: Channels.yieldClonePersistFailed.stamps,
-    request: {
-      try projectWire(YieldClonePersistCommand.self, $0, stamps: Channels.yieldClonePersist.stamps)
-    },
-    response: {
-      try projectWire(YieldClonePersistOk.self, $0, stamps: Channels.yieldClonePersistOk.stamps)
-    }),
+    result: "yield:clone-persist-ok", failure: "yield:clone-persist-failed",
+    request: { try projectWire(YieldClonePersistCommand.self, $0, on: "yield:clone-persist") },
+    response: { try projectWire(YieldClonePersistOk.self, $0, on: "yield:clone-persist-ok") }),
   "yield:update": WireOperation(
-    result: "yield:update-ok", resultStamps: Channels.yieldUpdateOk.stamps,
-    failure: "yield:update-failed", failureStamps: Channels.yieldUpdateFailed.stamps,
-    request: { try projectWire(YieldUpdateCommand.self, $0, stamps: Channels.yieldUpdate.stamps) },
-    response: { try projectWire(YieldUpdateOk.self, $0, stamps: Channels.yieldUpdateOk.stamps) }),
+    result: "yield:update-ok", failure: "yield:update-failed",
+    request: { try projectWire(YieldUpdateCommand.self, $0, on: "yield:update") },
+    response: { try projectWire(YieldUpdateOk.self, $0, on: "yield:update-ok") }),
   "yield:clone-create": WireOperation(
-    result: "yield:clone-created", resultStamps: Channels.yieldCloneCreated.stamps,
-    failure: "yield:clone-create-failed", failureStamps: Channels.yieldCloneCreateFailed.stamps,
-    request: {
-      try projectWire(YieldCloneCreateCommand.self, $0, stamps: Channels.yieldCloneCreate.stamps)
-    },
-    response: {
-      try projectWire(YieldCloneCreated.self, $0, stamps: Channels.yieldCloneCreated.stamps)
-    }),
+    result: "yield:clone-created", failure: "yield:clone-create-failed",
+    request: { try projectWire(YieldCloneCreateCommand.self, $0, on: "yield:clone-create") },
+    response: { try projectWire(YieldCloneCreated.self, $0, on: "yield:clone-created") }),
   "yield:clone-resource-requested": WireOperation(
-    result: "yield:clone-resource-result", resultStamps: Channels.yieldCloneResourceResult.stamps,
-    failure: "yield:clone-resource-failed", failureStamps: Channels.yieldCloneResourceFailed.stamps,
+    result: "yield:clone-resource-result", failure: "yield:clone-resource-failed",
     request: {
-      try projectWire(
-        YieldCloneResourceRequest.self, $0, stamps: Channels.yieldCloneResourceRequested.stamps)
+      try projectWire(YieldCloneResourceRequest.self, $0, on: "yield:clone-resource-requested")
     },
     response: {
       try projectWire(
-        ResponseEnvelope<GetResourceByTokenResponse>.self, $0,
-        stamps: Channels.yieldCloneResourceResult.stamps)
+        ResponseEnvelope<GetResourceByTokenResponse>.self, $0, on: "yield:clone-resource-result")
     }),
   "yield:clone-token-requested": WireOperation(
-    result: "yield:clone-token-generated", resultStamps: Channels.yieldCloneTokenGenerated.stamps,
-    failure: "yield:clone-token-failed", failureStamps: Channels.yieldCloneTokenFailed.stamps,
+    result: "yield:clone-token-generated", failure: "yield:clone-token-failed",
     request: {
-      try projectWire(
-        YieldCloneTokenRequest.self, $0, stamps: Channels.yieldCloneTokenRequested.stamps)
+      try projectWire(YieldCloneTokenRequest.self, $0, on: "yield:clone-token-requested")
     },
     response: {
       try projectWire(
-        ResponseEnvelope<CloneResourceWithTokenResponse>.self, $0,
-        stamps: Channels.yieldCloneTokenGenerated.stamps)
+        ResponseEnvelope<CloneResourceWithTokenResponse>.self, $0, on: "yield:clone-token-generated"
+      )
     }),
   "yield:add-turn": WireOperation(
-    result: "yield:add-turn-ok", resultStamps: Channels.yieldAddTurnOk.stamps,
-    failure: "yield:add-turn-failed", failureStamps: Channels.yieldAddTurnFailed.stamps,
-    request: {
-      try projectWire(YieldAddTurnCommand.self, $0, stamps: Channels.yieldAddTurn.stamps)
-    },
-    response: { try projectWire(BusEmptyPayload.self, $0, stamps: Channels.yieldAddTurnOk.stamps) }),
+    result: "yield:add-turn-ok", failure: "yield:add-turn-failed",
+    request: { try projectWire(YieldAddTurnCommand.self, $0, on: "yield:add-turn") },
+    response: { try projectWire(BusEmptyPayload.self, $0, on: "yield:add-turn-ok") }),
 ]
 /// The global channels a full client's transport is given: every channel delivered to everyone, and every operation's reply channels.
 public let bridgedChannels = [
-  "beckon:focus", "beckon:sparkle", "bind:body-update-failed", "bind:body-updated",
-  "browse:annotation-failed", "browse:annotation-history-failed",
-  "browse:annotation-history-result", "browse:annotation-result", "browse:click",
-  "browse:conversations-failed", "browse:conversations-result", "browse:directory-failed",
-  "browse:directory-result", "browse:engines-failed", "browse:engines-result",
-  "browse:entity-types-failed", "browse:entity-types-result", "browse:events-failed",
-  "browse:events-result", "browse:kb-failed", "browse:kb-result", "browse:profiles-failed",
-  "browse:profiles-result", "browse:resource-failed", "browse:resource-open",
-  "browse:resource-result", "browse:resource-viewed", "browse:resources-failed",
-  "browse:resources-result", "browse:tag-schemas-failed", "browse:tag-schemas-result",
-  "bus:resume-gap", "conversation:call-tools-failed", "conversation:call-tools-ok",
-  "conversation:end-run-failed", "conversation:end-run-ok", "conversation:return-tool-failed",
-  "conversation:return-tool-ok", "conversation:run-ended", "conversation:run-started",
-  "conversation:start-run-failed", "conversation:start-run-ok", "frame:entity-type-add-failed",
-  "frame:entity-type-add-ok", "frame:entity-type-added", "frame:tag-schema-add-failed",
-  "frame:tag-schema-add-ok", "frame:tag-schema-added", "gather:complete", "gather:failed",
-  "gather:limits-failed", "gather:limits-result", "gather:referenced-by-failed",
-  "gather:referenced-by-result", "gather:resource-complete", "gather:resource-failed",
-  "gather:summary-failed", "gather:summary-result", "job:announce", "job:cancel-failed",
-  "job:cancel-ok", "job:claim-failed", "job:claimed", "job:complete", "job:conclude",
-  "job:create-failed", "job:created", "job:fail", "job:limits-failed", "job:limits-result",
-  "job:list-failed", "job:list-result", "job:report-progress", "job:status-failed",
-  "job:status-result", "mark:archive-failed", "mark:archive-ok", "mark:commit-failed",
-  "mark:commit-ok", "mark:conversation-named", "mark:create-failed", "mark:create-ok",
-  "mark:delete-failed", "mark:delete-ok", "mark:name-conversation-failed",
-  "mark:name-conversation-ok", "mark:unarchive-failed", "mark:unarchive-ok",
-  "mark:update-entity-types-failed", "mark:update-entity-types-ok", "match:limits-failed",
-  "match:limits-result", "match:resources-failed", "match:resources-result", "match:search-failed",
-  "match:search-results", "session:joined", "session:left", "smelt:rebuild-anchors-failed",
-  "smelt:rebuild-anchors-ok", "smelt:settled", "weave:rebuild-failed", "weave:rebuild-ok",
-  "yield:add-turn-failed", "yield:add-turn-ok", "yield:clone-create-failed", "yield:clone-created",
-  "yield:clone-persist-failed", "yield:clone-persist-ok", "yield:clone-resource-failed",
-  "yield:clone-resource-result", "yield:clone-token-failed", "yield:clone-token-generated",
-  "yield:cloned", "yield:create-failed", "yield:create-ok", "yield:created", "yield:moved",
-  "yield:turn-added", "yield:update-failed", "yield:update-ok", "yield:updated",
+  "yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added",
+  "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed",
+  "yield:update-ok", "yield:update-failed", "yield:clone-token-generated",
+  "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed",
+  "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed",
+  "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok",
+  "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok",
+  "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed",
+  "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok",
+  "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added",
+  "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok",
+  "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed",
+  "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed",
+  "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed",
+  "gather:resource-complete", "gather:resource-failed", "gather:summary-result",
+  "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed",
+  "gather:limits-result", "gather:limits-failed", "browse:resource-result",
+  "browse:resource-failed", "browse:resources-result", "browse:resources-failed",
+  "browse:annotation-result", "browse:annotation-failed", "browse:events-result",
+  "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed",
+  "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result",
+  "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed",
+  "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed",
+  "browse:directory-result", "browse:directory-failed", "browse:conversations-result",
+  "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed",
+  "beckon:focus", "beckon:sparkle", "job:report-progress", "job:complete", "job:fail",
+  "job:conclude", "job:announce", "job:limits-result", "job:limits-failed", "job:status-result",
+  "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed",
+  "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed",
+  "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok",
+  "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed",
+  "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok",
+  "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed",
+  "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "bus:resume-gap", "session:joined",
+  "session:left",
 ]
-/// The channels delivered to a transport for each resource whose scope it holds, as the registry orders them.
+/// The channels delivered to a transport for each resource whose scope it holds.
 public let resourceScopedChannels = [
-  "mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added",
-  "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived",
+  "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed",
+  "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived",
   "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled",
 ]
 public let persistedEventTypes = [
@@ -33514,265 +33344,932 @@ public let persistedEventTypes = [
   "job:cancelled", "conversation:run-started", "conversation:tools-called",
   "conversation:tool-returned", "conversation:run-ended",
 ]
-/// Each event of the record, by its type, and the component schema of the payload it carries.
-public let persistedEventPayloads: [String: String] = [
-  "yield:created": "ResourceCreatedPayload",
-  "yield:cloned": "ResourceClonedPayload",
-  "yield:updated": "ResourceUpdatedPayload",
-  "yield:moved": "ResourceMovedPayload",
-  "yield:representation-added": "RepresentationAddedPayload",
-  "yield:representation-removed": "RepresentationRemovedPayload",
-  "yield:turn-added": "TurnAddedPayload",
-  "mark:added": "AnnotationAddedPayload",
-  "mark:removed": "AnnotationRemovedPayload",
-  "mark:body-updated": "AnnotationBodyUpdatedPayload",
-  "mark:entity-tag-added": "EntityTagChangedPayload",
-  "mark:entity-tag-removed": "EntityTagChangedPayload",
-  "mark:archived": "ResourceArchivedPayload",
-  "mark:unarchived": "ResourceUnarchivedPayload",
-  "mark:conversation-named": "ConversationNamedPayload",
-  "frame:entity-type-added": "EntityTypeAddedPayload",
-  "frame:tag-schema-added": "TagSchemaAddedPayload",
-  "principal:profiled": "PrincipalProfiledPayload",
-  "job:started": "JobStartedPayload",
-  "job:assigned": "JobAssignedPayload",
-  "job:completed": "JobCompletedPayload",
-  "job:failed": "JobFailedPayload",
-  "job:cancelled": "JobCancelledPayload",
-  "conversation:run-started": "RunStartedPayload",
-  "conversation:tools-called": "ToolsCalledPayload",
-  "conversation:tool-returned": "ToolReturnedPayload",
-  "conversation:run-ended": "RunEndedPayload",
-]
-/// Each channel, by its name, and the component schema the gateway validates a payload emitted on it against: nil where it validates none.
-public let channelSchemas: [String: String?] = [
-  "yield:created": nil,
-  "yield:cloned": nil,
-  "yield:updated": nil,
-  "yield:moved": nil,
-  "yield:representation-added": nil,
-  "yield:representation-removed": nil,
-  "yield:turn-added": nil,
-  "yield:create": "YieldCreateCommand",
-  "yield:clone-persist": "YieldClonePersistCommand",
-  "yield:update": "YieldUpdateCommand",
-  "yield:clone": nil,
-  "yield:clone-token-requested": "YieldCloneTokenRequest",
-  "yield:clone-resource-requested": "YieldCloneResourceRequest",
-  "yield:clone-create": "YieldCloneCreateCommand",
-  "yield:create-ok": "YieldCreateOk",
-  "yield:create-failed": "CommandError",
-  "yield:clone-persist-ok": "YieldClonePersistOk",
-  "yield:clone-persist-failed": nil,
-  "yield:update-ok": "YieldUpdateOk",
-  "yield:update-failed": nil,
-  "yield:clone-token-generated": nil,
-  "yield:clone-token-failed": nil,
-  "yield:clone-resource-result": nil,
-  "yield:clone-resource-failed": nil,
-  "yield:clone-created": "YieldCloneCreated",
-  "yield:clone-create-failed": nil,
-  "yield:add-turn": "YieldAddTurnCommand",
-  "yield:add-turn-ok": nil,
-  "yield:add-turn-failed": "CommandError",
-  "mark:added": nil,
-  "mark:removed": nil,
-  "mark:body-updated": nil,
-  "mark:entity-tag-added": nil,
-  "mark:entity-tag-removed": nil,
-  "frame:entity-type-added": nil,
-  "frame:tag-schema-added": nil,
-  "mark:archived": nil,
-  "mark:unarchived": nil,
-  "mark:conversation-named": nil,
-  "mark:create-request": "MarkCreateRequest",
-  "mark:delete": "MarkDeleteCommand",
-  "mark:update-body": "MarkUpdateBodyCommand",
-  "mark:archive": "MarkArchiveCommand",
-  "mark:unarchive": "MarkUnarchiveCommand",
-  "mark:update-entity-types": "MarkUpdateEntityTypesCommand",
-  "frame:add-entity-type": "FrameAddEntityTypeCommand",
-  "frame:add-tag-schema": "FrameAddTagSchemaCommand",
-  "mark:create-ok": "MarkCreateOk",
-  "mark:create-failed": "CommandError",
-  "mark:commit": "MarkCommitCommand",
-  "mark:commit-ok": "MarkCommitOk",
-  "mark:commit-failed": "CommandError",
-  "mark:delete-ok": "MarkDeleteOk",
-  "mark:delete-failed": "CommandError",
-  "mark:archive-ok": nil,
-  "mark:archive-failed": "CommandError",
-  "mark:unarchive-ok": nil,
-  "mark:unarchive-failed": "CommandError",
-  "mark:update-entity-types-ok": nil,
-  "mark:update-entity-types-failed": "CommandError",
-  "mark:name-conversation": "MarkNameConversationCommand",
-  "mark:name-conversation-ok": nil,
-  "mark:name-conversation-failed": "CommandError",
-  "mark:body-update-failed": "CommandError",
-  "frame:entity-type-add-ok": "FrameAddOk",
-  "frame:entity-type-add-failed": "CommandError",
-  "frame:tag-schema-add-ok": "FrameAddOk",
-  "frame:tag-schema-add-failed": "CommandError",
-  "principal:profiled": nil,
-  "principal:profile": nil,
-  "mark:requested": "MarkRequestedEvent",
-  "mark:submit": "MarkSubmitEvent",
-  "mark:delegate-timeout": nil,
-  "mark:create-error": nil,
-  "mark:delete-error": nil,
-  "bind:body-error": nil,
-  "bind:initiate": "BindInitiateCommand",
-  "bind:update-body": "BindUpdateBodyCommand",
-  "bind:body-updated": "BindBodyUpdated",
-  "bind:body-update-failed": "CommandError",
-  "match:search-requested": "MatchSearchRequest",
-  "match:search-results": "MatchSearchResult",
-  "match:search-failed": "MatchSearchFailed",
-  "match:resources-requested": "MatchResourcesRequest",
-  "match:resources-result": "MatchResourcesResult",
-  "match:resources-failed": nil,
-  "match:limits-requested": "InferenceLimitsRequest",
-  "match:limits-result": "InferenceLimitsResult",
-  "match:limits-failed": nil,
-  "gather:requested": "GatherAnnotationRequest",
-  "gather:complete": "GatherAnnotationComplete",
-  "gather:failed": nil,
-  "gather:resource-requested": "GatherResourceRequest",
-  "gather:resource-complete": "GatherResourceComplete",
-  "gather:resource-failed": nil,
-  "gather:summary-requested": "GatherSummaryRequest",
-  "gather:summary-result": nil,
-  "gather:summary-failed": nil,
-  "gather:referenced-by-requested": "GatherReferencedByRequest",
-  "gather:referenced-by-result": "GatherReferencedByResult",
-  "gather:referenced-by-failed": nil,
-  "gather:limits-requested": "InferenceLimitsRequest",
-  "gather:limits-result": "InferenceLimitsResult",
-  "gather:limits-failed": nil,
-  "browse:resource-requested": "BrowseResourceRequest",
-  "browse:resource-result": "BrowseResourceResult",
-  "browse:resource-failed": nil,
-  "browse:resources-requested": "BrowseResourcesRequest",
-  "browse:resources-result": "BrowseResourcesResult",
-  "browse:resources-failed": nil,
-  "browse:annotation-requested": "BrowseAnnotationRequest",
-  "browse:annotation-result": "BrowseAnnotationResult",
-  "browse:annotation-failed": nil,
-  "browse:events-requested": "BrowseEventsRequest",
-  "browse:events-result": "BrowseEventsResult",
-  "browse:events-failed": nil,
-  "browse:annotation-history-requested": "BrowseAnnotationHistoryRequest",
-  "browse:annotation-history-result": "BrowseAnnotationHistoryResult",
-  "browse:annotation-history-failed": nil,
-  "browse:entity-types-requested": "BrowseEntityTypesRequest",
-  "browse:entity-types-result": "BrowseEntityTypesResult",
-  "browse:entity-types-failed": nil,
-  "browse:tag-schemas-requested": "BrowseTagSchemasRequest",
-  "browse:tag-schemas-result": "BrowseTagSchemasResult",
-  "browse:tag-schemas-failed": nil,
-  "browse:engines-requested": "BrowseEnginesRequest",
-  "browse:engines-result": "BrowseEnginesResult",
-  "browse:engines-failed": nil,
-  "browse:profiles-requested": "BrowseProfilesRequest",
-  "browse:profiles-result": "BrowseProfilesResult",
-  "browse:profiles-failed": nil,
-  "browse:kb-requested": "BrowseKbRequest",
-  "browse:kb-result": "BrowseKbResult",
-  "browse:kb-failed": nil,
-  "browse:directory-requested": "BrowseDirectoryRequest",
-  "browse:directory-result": "BrowseDirectoryResult",
-  "browse:directory-failed": nil,
-  "browse:conversations-requested": "BrowseConversationsRequest",
-  "browse:conversations-result": "BrowseConversationsResult",
-  "browse:conversations-failed": "CommandError",
-  "browse:click": "BrowseClickEvent",
-  "browse:resource-open": "BrowseResourceOpenEvent",
-  "browse:resource-viewed": "BrowseResourceViewedEvent",
-  "browse:entity-type-clicked": "BrowseEntityTypeClickedEvent",
-  "panel:toggle": "BrowsePanelToggleEvent",
-  "panel:open": nil,
-  "panel:close": nil,
-  "shell:sidebar-toggle": nil,
-  "tabs:close": "BrowseResourceCloseEvent",
-  "tabs:reorder": "BrowseResourceReorderEvent",
-  "nav:link-clicked": "BrowseLinkClickedEvent",
-  "nav:push": "BrowseRouterPushEvent",
-  "nav:external": nil,
-  "beckon:hover": "BeckonHoverEvent",
-  "beckon:focus": "BeckonFocusEvent",
-  "beckon:sparkle": "BeckonSparkleEvent",
-  "job:started": nil,
-  "job:assigned": nil,
-  "job:completed": nil,
-  "job:failed": nil,
-  "job:cancelled": nil,
-  "job:start": "JobStartCommand",
-  "job:assign": "JobAssignCommand",
-  "job:report-progress": "JobReportProgressCommand",
-  "job:complete": "JobCompleteCommand",
-  "job:fail": "JobFailCommand",
-  "job:checkpoint": "JobCheckpointCommand",
-  "job:queued": "JobQueuedEvent",
-  "job:cancel-requested": "JobCancelRequest",
-  "job:cancel": "JobCancelCommand",
-  "job:conclude": "JobConclusion",
-  "job:announce": "JobAnnouncement",
-  "job:limits-requested": "InferenceLimitsRequest",
-  "job:limits-result": "InferenceLimitsResult",
-  "job:limits-failed": nil,
-  "job:status-requested": "JobStatusRequest",
-  "job:list-requested": "JobListRequest",
-  "job:create": "JobCreateCommand",
-  "job:claim": "JobClaimCommand",
-  "job:status-result": "JobStatusResult",
-  "job:status-failed": nil,
-  "job:list-result": "JobListResult",
-  "job:list-failed": nil,
-  "job:created": "JobCreatedResult",
-  "job:create-failed": nil,
-  "job:claimed": nil,
-  "job:claim-failed": nil,
-  "job:cancel-ok": nil,
-  "job:cancel-failed": "CommandError",
-  "conversation:run-started": nil,
-  "conversation:tools-called": nil,
-  "conversation:tool-returned": nil,
-  "conversation:run-ended": nil,
-  "conversation:start-run": "ConversationStartRunCommand",
-  "conversation:start-run-ok": nil,
-  "conversation:start-run-failed": "CommandError",
-  "conversation:call-tools": "ConversationCallToolsCommand",
-  "conversation:call-tools-ok": nil,
-  "conversation:call-tools-failed": "CommandError",
-  "conversation:return-tool": "ConversationReturnToolCommand",
-  "conversation:return-tool-ok": nil,
-  "conversation:return-tool-failed": "CommandError",
-  "conversation:end-run": "ConversationEndRunCommand",
-  "conversation:end-run-ok": nil,
-  "conversation:end-run-failed": "CommandError",
-  "settings:theme-changed": "SettingsThemeChangedEvent",
-  "settings:line-numbers-toggled": nil,
-  "settings:locale-changed": "SettingsLocaleChangedEvent",
-  "settings:hover-delay-changed": "SettingsHoverDelayChangedEvent",
-  "weave:applied": nil,
-  "smelt:settled": nil,
-  "weave:rebuild": "WeaveRebuildCommand",
-  "weave:rebuild-ok": nil,
-  "weave:rebuild-failed": nil,
-  "smelt:rebuild-anchors": "SmeltRebuildAnchorsCommand",
-  "smelt:rebuild-anchors-ok": nil,
-  "smelt:rebuild-anchors-failed": nil,
-  "bus:resume-gap": nil,
-  "session:joined": nil,
-  "session:left": nil,
-]
+/// Each channel's facts, by its name.
+public let channelFacts: [String: ChannelFacts] = {
+  var table: [String: ChannelFacts] = [:]
+  table["yield:created"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ResourceCreatedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["yield:cloned"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ResourceClonedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["yield:updated"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ResourceUpdatedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["yield:moved"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ResourceMovedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["yield:representation-added"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "RepresentationAddedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["yield:representation-removed"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "RepresentationRemovedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["yield:turn-added"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "TurnAddedPayload", enriched: false,
+      stream: RecordStream(kind: .conversation, namedBy: "/payload/conversationId")), validate: nil,
+    kind: .event, audience: .everyone, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: [])
+  table["yield:create"] = ChannelFacts(
+    shape: .schema(component: "YieldCreateCommand"), validate: "YieldCreateCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_roles", "_userId"])
+  table["yield:clone-persist"] = ChannelFacts(
+    shape: .schema(component: "YieldClonePersistCommand"), validate: "YieldClonePersistCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["yield:update"] = ChannelFacts(
+    shape: .schema(component: "YieldUpdateCommand"), validate: "YieldUpdateCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["yield:clone"] = ChannelFacts(
+    shape: .void, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: true,
+    mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["yield:clone-token-requested"] = ChannelFacts(
+    shape: .schema(component: "YieldCloneTokenRequest"), validate: "YieldCloneTokenRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["yield:clone-resource-requested"] = ChannelFacts(
+    shape: .schema(component: "YieldCloneResourceRequest"), validate: "YieldCloneResourceRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["yield:clone-create"] = ChannelFacts(
+    shape: .schema(component: "YieldCloneCreateCommand"), validate: "YieldCloneCreateCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["yield:create-ok"] = ChannelFacts(
+    shape: .schema(component: "YieldCreateOk"), validate: "YieldCreateOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["yield:create-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["yield:clone-persist-ok"] = ChannelFacts(
+    shape: .schema(component: "YieldClonePersistOk"), validate: "YieldClonePersistOk", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["yield:clone-persist-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["yield:update-ok"] = ChannelFacts(
+    shape: .schema(component: "YieldUpdateOk"), validate: "YieldUpdateOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["yield:update-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["yield:clone-token-generated"] = ChannelFacts(
+    shape: .envelope(component: "CloneResourceWithTokenResponse"), validate: nil, kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["yield:clone-token-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["yield:clone-resource-result"] = ChannelFacts(
+    shape: .envelope(component: "GetResourceByTokenResponse"), validate: nil, kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["yield:clone-resource-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["yield:clone-created"] = ChannelFacts(
+    shape: .schema(component: "YieldCloneCreated"), validate: "YieldCloneCreated", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["yield:clone-create-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["yield:add-turn"] = ChannelFacts(
+    shape: .schema(component: "YieldAddTurnCommand"), validate: "YieldAddTurnCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["yield:add-turn-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["yield:add-turn-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:added"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "AnnotationAddedPayload", enriched: true,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:removed"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "AnnotationRemovedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:body-updated"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "AnnotationBodyUpdatedPayload", enriched: true,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:entity-tag-added"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "EntityTagChangedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:entity-tag-removed"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "EntityTagChangedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:archived"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ResourceArchivedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:unarchived"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ResourceUnarchivedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["mark:conversation-named"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ConversationNamedPayload", enriched: false,
+      stream: RecordStream(kind: .conversation, namedBy: "/payload/conversationId")), validate: nil,
+    kind: .event, audience: .everyone, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: [])
+  table["mark:create-request"] = ChannelFacts(
+    shape: .schema(component: "MarkCreateRequest"), validate: "MarkCreateRequest", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: [])
+  table["mark:delete"] = ChannelFacts(
+    shape: .schema(component: "MarkDeleteCommand"), validate: "MarkDeleteCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["mark:update-body"] = ChannelFacts(
+    shape: .schema(component: "MarkUpdateBodyCommand"), validate: "MarkUpdateBodyCommand",
+    kind: .command, audience: .declared, effect: .writes, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["mark:archive"] = ChannelFacts(
+    shape: .schema(component: "MarkArchiveCommand"), validate: "MarkArchiveCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["mark:unarchive"] = ChannelFacts(
+    shape: .schema(component: "MarkUnarchiveCommand"), validate: "MarkUnarchiveCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["mark:update-entity-types"] = ChannelFacts(
+    shape: .schema(component: "MarkUpdateEntityTypesCommand"),
+    validate: "MarkUpdateEntityTypesCommand", kind: nil, audience: nil, effect: .writes,
+    inProcess: false, mayEmit: .anyone, instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["mark:create-ok"] = ChannelFacts(
+    shape: .schema(component: "MarkCreateOk"), validate: "MarkCreateOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:create-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:commit"] = ChannelFacts(
+    shape: .schema(component: "MarkCommitCommand"), validate: "MarkCommitCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_roles", "_userId"])
+  table["mark:commit-ok"] = ChannelFacts(
+    shape: .schema(component: "MarkCommitOk"), validate: "MarkCommitOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:commit-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:delete-ok"] = ChannelFacts(
+    shape: .schema(component: "MarkDeleteOk"), validate: "MarkDeleteOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:delete-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:archive-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["mark:archive-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:unarchive-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["mark:unarchive-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:update-entity-types-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["mark:update-entity-types-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:name-conversation"] = ChannelFacts(
+    shape: .schema(component: "MarkNameConversationCommand"),
+    validate: "MarkNameConversationCommand", kind: nil, audience: nil, effect: .writes,
+    inProcess: false, mayEmit: .anyone, instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["mark:name-conversation-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["mark:name-conversation-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["mark:body-update-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: .event,
+    audience: .declared, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["mark:requested"] = ChannelFacts(
+    shape: .schema(component: "MarkRequestedEvent"), validate: "MarkRequestedEvent", kind: nil,
+    audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil,
+    stamps: [])
+  table["mark:submit"] = ChannelFacts(
+    shape: .schema(component: "MarkSubmitEvent"), validate: "MarkSubmitEvent", kind: nil,
+    audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil,
+    stamps: [])
+  table["mark:delegate-timeout"] = ChannelFacts(
+    shape: .schema(component: "MarkDelegateTimeoutEvent"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["mark:create-error"] = ChannelFacts(
+    shape: .schema(component: "ResourceErrorEvent"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["mark:delete-error"] = ChannelFacts(
+    shape: .schema(component: "ResourceErrorEvent"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["bind:body-error"] = ChannelFacts(
+    shape: .schema(component: "ResourceErrorEvent"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["frame:entity-type-added"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "EntityTypeAddedPayload", enriched: false,
+      stream: RecordStream(kind: .vocabulary, namedBy: nil)), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["frame:tag-schema-added"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "TagSchemaAddedPayload", enriched: false,
+      stream: RecordStream(kind: .vocabulary, namedBy: nil)), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["frame:add-entity-type"] = ChannelFacts(
+    shape: .schema(component: "FrameAddEntityTypeCommand"), validate: "FrameAddEntityTypeCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["frame:add-tag-schema"] = ChannelFacts(
+    shape: .schema(component: "FrameAddTagSchemaCommand"), validate: "FrameAddTagSchemaCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["frame:entity-type-add-ok"] = ChannelFacts(
+    shape: .schema(component: "FrameAddOk"), validate: "FrameAddOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["frame:entity-type-add-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["frame:tag-schema-add-ok"] = ChannelFacts(
+    shape: .schema(component: "FrameAddOk"), validate: "FrameAddOk", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["frame:tag-schema-add-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["principal:profiled"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "PrincipalProfiledPayload", enriched: false,
+      stream: RecordStream(kind: .principal, namedBy: "/userId")), validate: nil, kind: .event,
+    audience: .declared, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["principal:profile"] = ChannelFacts(
+    shape: .schema(component: "PrincipalProfileCommand"), validate: nil, kind: .command,
+    audience: .declared, effect: .writes, inProcess: false, mayEmit: .nobody, instrument: false,
+    delivery: .passing, stamps: ["_userId"])
+  table["bind:initiate"] = ChannelFacts(
+    shape: .schema(component: "BindInitiateCommand"), validate: "BindInitiateCommand", kind: nil,
+    audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil,
+    stamps: [])
+  table["bind:update-body"] = ChannelFacts(
+    shape: .schema(component: "BindUpdateBodyCommand"), validate: "BindUpdateBodyCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["bind:body-updated"] = ChannelFacts(
+    shape: .schema(component: "BindBodyUpdated"), validate: "BindBodyUpdated", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["bind:body-update-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["match:search-requested"] = ChannelFacts(
+    shape: .schema(component: "MatchSearchRequest"), validate: "MatchSearchRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["match:search-results"] = ChannelFacts(
+    shape: .schema(component: "MatchSearchResult"), validate: "MatchSearchResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["match:search-failed"] = ChannelFacts(
+    shape: .schema(component: "MatchSearchFailed"), validate: "MatchSearchFailed", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["match:resources-requested"] = ChannelFacts(
+    shape: .schema(component: "MatchResourcesRequest"), validate: "MatchResourcesRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["match:resources-result"] = ChannelFacts(
+    shape: .schema(component: "MatchResourcesResult"), validate: "MatchResourcesResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["match:resources-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["match:limits-requested"] = ChannelFacts(
+    shape: .schema(component: "InferenceLimitsRequest"), validate: "InferenceLimitsRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["match:limits-result"] = ChannelFacts(
+    shape: .schema(component: "InferenceLimitsResult"), validate: "InferenceLimitsResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["match:limits-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["gather:requested"] = ChannelFacts(
+    shape: .schema(component: "GatherAnnotationRequest"), validate: "GatherAnnotationRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["gather:complete"] = ChannelFacts(
+    shape: .schema(component: "GatherAnnotationComplete"), validate: "GatherAnnotationComplete",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["gather:failed"] = ChannelFacts(
+    shape: .schema(component: "GatherFailed"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["gather:resource-requested"] = ChannelFacts(
+    shape: .schema(component: "GatherResourceRequest"), validate: "GatherResourceRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["gather:resource-complete"] = ChannelFacts(
+    shape: .schema(component: "GatherResourceComplete"), validate: "GatherResourceComplete",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["gather:resource-failed"] = ChannelFacts(
+    shape: .schema(component: "GatherResourceFailed"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["gather:summary-requested"] = ChannelFacts(
+    shape: .schema(component: "GatherSummaryRequest"), validate: "GatherSummaryRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["gather:summary-result"] = ChannelFacts(
+    shape: .envelope(component: "ContextualSummaryResponse"), validate: nil, kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["gather:summary-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["gather:referenced-by-requested"] = ChannelFacts(
+    shape: .schema(component: "GatherReferencedByRequest"), validate: "GatherReferencedByRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["gather:referenced-by-result"] = ChannelFacts(
+    shape: .schema(component: "GatherReferencedByResult"), validate: "GatherReferencedByResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["gather:referenced-by-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["gather:limits-requested"] = ChannelFacts(
+    shape: .schema(component: "InferenceLimitsRequest"), validate: "InferenceLimitsRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["gather:limits-result"] = ChannelFacts(
+    shape: .schema(component: "InferenceLimitsResult"), validate: "InferenceLimitsResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["gather:limits-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:resource-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourceRequest"), validate: "BrowseResourceRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:resource-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourceResult"), validate: "BrowseResourceResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:resource-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:resources-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourcesRequest"), validate: "BrowseResourcesRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:resources-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourcesResult"), validate: "BrowseResourcesResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:resources-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:annotation-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseAnnotationRequest"), validate: "BrowseAnnotationRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:annotation-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseAnnotationResult"), validate: "BrowseAnnotationResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:annotation-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:events-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseEventsRequest"), validate: "BrowseEventsRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:events-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseEventsResult"), validate: "BrowseEventsResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:events-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:annotation-history-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseAnnotationHistoryRequest"),
+    validate: "BrowseAnnotationHistoryRequest", kind: nil, audience: nil, effect: .reads,
+    inProcess: false, mayEmit: .anyone, instrument: false, delivery: .passing, stamps: [])
+  table["browse:annotation-history-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseAnnotationHistoryResult"),
+    validate: "BrowseAnnotationHistoryResult", kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:annotation-history-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:entity-types-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseEntityTypesRequest"), validate: "BrowseEntityTypesRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:entity-types-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseEntityTypesResult"), validate: "BrowseEntityTypesResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:entity-types-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:tag-schemas-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseTagSchemasRequest"), validate: "BrowseTagSchemasRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:tag-schemas-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseTagSchemasResult"), validate: "BrowseTagSchemasResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:tag-schemas-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:engines-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseEnginesRequest"), validate: "BrowseEnginesRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:engines-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseEnginesResult"), validate: "BrowseEnginesResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:engines-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:profiles-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseProfilesRequest"), validate: "BrowseProfilesRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:profiles-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseProfilesResult"), validate: "BrowseProfilesResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:profiles-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:kb-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseKbRequest"), validate: "BrowseKbRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:kb-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseKbResult"), validate: "BrowseKbResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:kb-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["browse:directory-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseDirectoryRequest"), validate: "BrowseDirectoryRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:directory-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseDirectoryResult"), validate: "BrowseDirectoryResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:directory-failed"] = ChannelFacts(
+    shape: .schema(component: "BrowseDirectoryFailed"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["browse:conversations-requested"] = ChannelFacts(
+    shape: .schema(component: "BrowseConversationsRequest"), validate: "BrowseConversationsRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:conversations-result"] = ChannelFacts(
+    shape: .schema(component: "BrowseConversationsResult"), validate: "BrowseConversationsResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["browse:conversations-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["browse:click"] = ChannelFacts(
+    shape: .schema(component: "BrowseClickEvent"), validate: "BrowseClickEvent", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["browse:resource-open"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourceOpenEvent"), validate: "BrowseResourceOpenEvent",
+    kind: .event, audience: .everyone, effect: nil, inProcess: false, mayEmit: .anyone,
+    instrument: false, delivery: .passing, stamps: [])
+  table["browse:resource-viewed"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourceViewedEvent"), validate: "BrowseResourceViewedEvent",
+    kind: .event, audience: .everyone, effect: nil, inProcess: false, mayEmit: .anyone,
+    instrument: false, delivery: .passing, stamps: [])
+  table["browse:entity-type-clicked"] = ChannelFacts(
+    shape: .schema(component: "BrowseEntityTypeClickedEvent"),
+    validate: "BrowseEntityTypeClickedEvent", kind: nil, audience: nil, effect: nil,
+    inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["panel:toggle"] = ChannelFacts(
+    shape: .schema(component: "BrowsePanelToggleEvent"), validate: "BrowsePanelToggleEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["panel:open"] = ChannelFacts(
+    shape: .schema(component: "BrowsePanelOpenEvent"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["panel:close"] = ChannelFacts(
+    shape: .void, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: true,
+    mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["shell:sidebar-toggle"] = ChannelFacts(
+    shape: .void, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: true,
+    mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["tabs:close"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourceCloseEvent"), validate: "BrowseResourceCloseEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["tabs:reorder"] = ChannelFacts(
+    shape: .schema(component: "BrowseResourceReorderEvent"), validate: "BrowseResourceReorderEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["nav:link-clicked"] = ChannelFacts(
+    shape: .schema(component: "BrowseLinkClickedEvent"), validate: "BrowseLinkClickedEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["nav:push"] = ChannelFacts(
+    shape: .schema(component: "BrowseRouterPushEvent"), validate: "BrowseRouterPushEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["nav:external"] = ChannelFacts(
+    shape: .schema(component: "BrowseExternalNavigateEvent"), validate: nil, kind: nil,
+    audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil,
+    stamps: [])
+  table["beckon:hover"] = ChannelFacts(
+    shape: .schema(component: "BeckonHoverEvent"), validate: "BeckonHoverEvent", kind: nil,
+    audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil,
+    stamps: [])
+  table["beckon:focus"] = ChannelFacts(
+    shape: .schema(component: "BeckonFocusEvent"), validate: "BeckonFocusEvent", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["beckon:sparkle"] = ChannelFacts(
+    shape: .schema(component: "BeckonSparkleEvent"), validate: "BeckonSparkleEvent", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["job:started"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "JobStartedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["job:assigned"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "JobAssignedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["job:completed"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "JobCompletedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["job:failed"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "JobFailedPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["job:cancelled"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "JobCancelledPayload", enriched: false,
+      stream: RecordStream(kind: .resource, namedBy: "/resourceId")), validate: nil, kind: .event,
+    audience: .scoped, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .positioned, stamps: [])
+  table["job:start"] = ChannelFacts(
+    shape: .schema(component: "JobStartCommand"), validate: "JobStartCommand", kind: .command,
+    audience: .declared, effect: .writes, inProcess: false, mayEmit: .role("xynolog-worker"),
+    instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["job:assign"] = ChannelFacts(
+    shape: .schema(component: "JobAssignCommand"), validate: "JobAssignCommand", kind: .command,
+    audience: .declared, effect: .writes, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["job:report-progress"] = ChannelFacts(
+    shape: .schema(component: "JobReportProgressCommand"), validate: "JobReportProgressCommand",
+    kind: .event, audience: .everyone, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-worker"), instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["job:complete"] = ChannelFacts(
+    shape: .schema(component: "JobCompleteCommand"), validate: "JobCompleteCommand", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-worker"),
+    instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["job:fail"] = ChannelFacts(
+    shape: .schema(component: "JobFailCommand"), validate: "JobFailCommand", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-worker"),
+    instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["job:checkpoint"] = ChannelFacts(
+    shape: .schema(component: "JobCheckpointCommand"), validate: "JobCheckpointCommand",
+    kind: .command, audience: .declared, effect: .writes, inProcess: false,
+    mayEmit: .role("xynolog-worker"), instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["job:queued"] = ChannelFacts(
+    shape: .schema(component: "JobQueuedEvent"), validate: "JobQueuedEvent", kind: .event,
+    audience: .declared, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: [])
+  table["job:cancel-requested"] = ChannelFacts(
+    shape: .schema(component: "JobCancelRequest"), validate: "JobCancelRequest", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: ["_userId"])
+  table["job:cancel"] = ChannelFacts(
+    shape: .schema(component: "JobCancelCommand"), validate: "JobCancelCommand", kind: .command,
+    audience: .declared, effect: .writes, inProcess: false, mayEmit: .role("xynolog-worker"),
+    instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["job:conclude"] = ChannelFacts(
+    shape: .schema(component: "JobConclusion"), validate: "JobConclusion", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["job:announce"] = ChannelFacts(
+    shape: .schema(component: "JobAnnouncement"), validate: "JobAnnouncement", kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["job:limits-requested"] = ChannelFacts(
+    shape: .schema(component: "InferenceLimitsRequest"), validate: "InferenceLimitsRequest",
+    kind: nil, audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["job:limits-result"] = ChannelFacts(
+    shape: .schema(component: "InferenceLimitsResult"), validate: "InferenceLimitsResult",
+    kind: nil, audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-worker"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["job:limits-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-worker"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["job:status-requested"] = ChannelFacts(
+    shape: .schema(component: "JobStatusRequest"), validate: "JobStatusRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["job:list-requested"] = ChannelFacts(
+    shape: .schema(component: "JobListRequest"), validate: "JobListRequest", kind: nil,
+    audience: nil, effect: .reads, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: [])
+  table["job:create"] = ChannelFacts(
+    shape: .schema(component: "JobCreateCommand"), validate: "JobCreateCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: ["_roles", "_userId"])
+  table["job:claim"] = ChannelFacts(
+    shape: .schema(component: "JobClaimCommand"), validate: "JobClaimCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: ["_roles", "_userId"])
+  table["job:status-result"] = ChannelFacts(
+    shape: .schema(component: "JobStatusResult"), validate: "JobStatusResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["job:status-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["job:list-result"] = ChannelFacts(
+    shape: .schema(component: "JobListResult"), validate: "JobListResult", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["job:list-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["job:created"] = ChannelFacts(
+    shape: .schema(component: "JobCreatedResult"), validate: "JobCreatedResult", kind: nil,
+    audience: nil, effect: nil, inProcess: false, mayEmit: .role("xynolog-service"),
+    instrument: false, delivery: .correlated, stamps: [])
+  table["job:create-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["job:claimed"] = ChannelFacts(
+    shape: .schema(component: "JobClaimedResult"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["job:claim-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["job:cancel-ok"] = ChannelFacts(
+    shape: .envelope(component: "JobCancelResult"), validate: nil, kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["job:cancel-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["conversation:run-started"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "RunStartedPayload", enriched: false,
+      stream: RecordStream(kind: .conversation, namedBy: "/payload/conversationId")), validate: nil,
+    kind: .event, audience: .everyone, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: [])
+  table["conversation:tools-called"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ToolsCalledPayload", enriched: false,
+      stream: RecordStream(kind: .conversation, namedBy: "/payload/conversationId")), validate: nil,
+    kind: .event, audience: .declared, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: [])
+  table["conversation:tool-returned"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "ToolReturnedPayload", enriched: false,
+      stream: RecordStream(kind: .conversation, namedBy: "/payload/conversationId")), validate: nil,
+    kind: .event, audience: .declared, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: [])
+  table["conversation:run-ended"] = ChannelFacts(
+    shape: .storedEvent(
+      payload: "RunEndedPayload", enriched: false,
+      stream: RecordStream(kind: .conversation, namedBy: "/payload/conversationId")), validate: nil,
+    kind: .event, audience: .everyone, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .passing, stamps: [])
+  table["conversation:start-run"] = ChannelFacts(
+    shape: .schema(component: "ConversationStartRunCommand"),
+    validate: "ConversationStartRunCommand", kind: nil, audience: nil, effect: .writes,
+    inProcess: false, mayEmit: .anyone, instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["conversation:start-run-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["conversation:start-run-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["conversation:call-tools"] = ChannelFacts(
+    shape: .schema(component: "ConversationCallToolsCommand"),
+    validate: "ConversationCallToolsCommand", kind: nil, audience: nil, effect: .writes,
+    inProcess: false, mayEmit: .anyone, instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["conversation:call-tools-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["conversation:call-tools-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["conversation:return-tool"] = ChannelFacts(
+    shape: .schema(component: "ConversationReturnToolCommand"),
+    validate: "ConversationReturnToolCommand", kind: nil, audience: nil, effect: .writes,
+    inProcess: false, mayEmit: .anyone, instrument: true, delivery: .passing, stamps: ["_userId"])
+  table["conversation:return-tool-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["conversation:return-tool-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["conversation:end-run"] = ChannelFacts(
+    shape: .schema(component: "ConversationEndRunCommand"), validate: "ConversationEndRunCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: true,
+    delivery: .passing, stamps: ["_userId"])
+  table["conversation:end-run-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["conversation:end-run-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: "CommandError", kind: nil, audience: nil,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .correlated, stamps: [])
+  table["weave:applied"] = ChannelFacts(
+    shape: .schema(component: "WeaveApplied"), validate: nil, kind: .event, audience: .declared,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .passing, stamps: [])
+  table["smelt:settled"] = ChannelFacts(
+    shape: .schema(component: "SmeltSettled"), validate: nil, kind: .event, audience: .everyone,
+    effect: nil, inProcess: false, mayEmit: .role("xynolog-service"), instrument: false,
+    delivery: .passing, stamps: [])
+  table["weave:rebuild"] = ChannelFacts(
+    shape: .schema(component: "WeaveRebuildCommand"), validate: "WeaveRebuildCommand", kind: nil,
+    audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone, instrument: false,
+    delivery: .passing, stamps: ["_userId"])
+  table["weave:rebuild-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["weave:rebuild-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["smelt:rebuild-anchors"] = ChannelFacts(
+    shape: .schema(component: "SmeltRebuildAnchorsCommand"), validate: "SmeltRebuildAnchorsCommand",
+    kind: nil, audience: nil, effect: .writes, inProcess: false, mayEmit: .anyone,
+    instrument: false, delivery: .passing, stamps: ["_userId"])
+  table["smelt:rebuild-anchors-ok"] = ChannelFacts(
+    shape: .empty, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: false,
+    mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated, stamps: [])
+  table["smelt:rebuild-anchors-failed"] = ChannelFacts(
+    shape: .schema(component: "CommandError"), validate: nil, kind: nil, audience: nil, effect: nil,
+    inProcess: false, mayEmit: .role("xynolog-service"), instrument: false, delivery: .correlated,
+    stamps: [])
+  table["settings:theme-changed"] = ChannelFacts(
+    shape: .schema(component: "SettingsThemeChangedEvent"), validate: "SettingsThemeChangedEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["settings:line-numbers-toggled"] = ChannelFacts(
+    shape: .void, validate: nil, kind: nil, audience: nil, effect: nil, inProcess: true,
+    mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["settings:locale-changed"] = ChannelFacts(
+    shape: .schema(component: "SettingsLocaleChangedEvent"), validate: "SettingsLocaleChangedEvent",
+    kind: nil, audience: nil, effect: nil, inProcess: true, mayEmit: .nobody, instrument: false,
+    delivery: nil, stamps: [])
+  table["settings:hover-delay-changed"] = ChannelFacts(
+    shape: .schema(component: "SettingsHoverDelayChangedEvent"),
+    validate: "SettingsHoverDelayChangedEvent", kind: nil, audience: nil, effect: nil,
+    inProcess: true, mayEmit: .nobody, instrument: false, delivery: nil, stamps: [])
+  table["bus:resume-gap"] = ChannelFacts(
+    shape: .schema(component: "BusResumeGap"), validate: nil, kind: .event, audience: .everyone,
+    effect: nil, inProcess: false, mayEmit: .nobody, instrument: false, delivery: .passing,
+    stamps: [])
+  table["session:joined"] = ChannelFacts(
+    shape: .schema(component: "SessionJoinedEvent"), validate: nil, kind: .event,
+    audience: .everyone, effect: nil, inProcess: false, mayEmit: .nobody, instrument: false,
+    delivery: .passing, stamps: [])
+  table["session:left"] = ChannelFacts(
+    shape: .schema(component: "SessionLeftEvent"), validate: nil, kind: .event, audience: .everyone,
+    effect: nil, inProcess: false, mayEmit: .nobody, instrument: false, delivery: .passing,
+    stamps: [])
+  return table
+}()
 internal let requiredSchemas: [String: Shape] = {
-  var shapes: [String: Shape] = [:]
-  shapes["AboutParams"] = Shape(
+  var table: [String: Shape] = [:]
+  table["AboutParams"] = Shape(
     kinds: [.object], required: ["apiVersion"], members: ["apiVersion": Shape(ref: "ApiVersion")],
     closed: ["apiVersion"])
-  shapes["AboutResult"] = Shape(
+  table["AboutResult"] = Shape(
     kinds: [.object], required: ["development", "apiVersions", "imageRegistry"],
     members: [
       "apiVersions": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -33782,40 +34279,40 @@ internal let requiredSchemas: [String: Shape] = {
       "development": Shape(kinds: [.boolean]), "imageRegistry": Shape(kinds: [.string]),
       "version": Shape(kinds: [.string]),
     ], closed: ["apiVersions", "built", "commit", "development", "imageRegistry", "version"])
-  shapes["AccessToken"] = Shape(kinds: [.string], minLength: 1)
-  shapes["AddRepresentationResponse"] = Shape(
+  table["AccessToken"] = Shape(kinds: [.string], minLength: 1)
+  table["AddRepresentationResponse"] = Shape(
     kinds: [.object], required: ["representation"],
     members: ["representation": Shape(ref: "Representation")])
-  shapes["AddedRepresentationRole"] = Shape(
+  table["AddedRepresentationRole"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("source"), .string("thumbnail"), .string("preview"), .string("optimized"),
       .string("other"),
     ])
-  shapes["Agent"] = Shape(
+  table["Agent"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "AgentPerson"), Shape(ref: "AgentSoftware")],
     discriminator: Discriminator(property: "@type", mapping: ["Person": 0, "Software": 1]))
-  shapes["AgentPerson"] = Shape(
+  table["AgentPerson"] = Shape(
     kinds: [.object], required: ["@type", "@id"],
     members: [
       "@id": Shape(kinds: [.string]),
       "@type": Shape(kinds: [.string], enumeration: [.string("Person")]),
       "name": Shape(kinds: [.string]),
     ], closed: ["@id", "@type", "name"])
-  shapes["AgentSoftware"] = Shape(
+  table["AgentSoftware"] = Shape(
     kinds: [.object], required: ["@type", "@id"],
     members: [
       "@id": Shape(kinds: [.string]),
       "@type": Shape(kinds: [.string], enumeration: [.string("Software")]),
       "name": Shape(kinds: [.string]),
     ], closed: ["@id", "@type", "name"])
-  shapes["AnchorMethod"] = Shape(
+  table["AnchorMethod"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("unique-match"), .string("context-recovered"), .string("first-of-many"),
       .string("fuzzy-match"),
     ])
-  shapes["AnchorRect"] = Shape(
+  table["AnchorRect"] = Shape(
     kinds: [.object], required: ["x", "y", "width", "height", "top", "right", "bottom", "left"],
     members: [
       "bottom": Shape(kinds: [.number]), "height": Shape(kinds: [.number]),
@@ -33823,19 +34320,19 @@ internal let requiredSchemas: [String: Shape] = {
       "top": Shape(kinds: [.number]), "width": Shape(kinds: [.number]),
       "x": Shape(kinds: [.number]), "y": Shape(kinds: [.number]),
     ])
-  shapes["AnchoredText"] = Shape(
+  table["AnchoredText"] = Shape(
     kinds: [.object], required: ["text", "items"],
     members: [
       "items": Shape(kinds: [.array], items: Shape(ref: "PdfTextItem")),
       "text": Shape(kinds: [.string]),
     ])
-  shapes["AnchoredTextAbsent"] = Shape(
+  table["AnchoredTextAbsent"] = Shape(
     kinds: [.object], required: ["kind"],
     members: [
       "kind": Shape(
         kinds: [.string], enumeration: [.string("not-yet"), .string("no-map"), .string("unknown")])
     ])
-  shapes["AnchoredTextAnswer"] = Shape(
+  table["AnchoredTextAnswer"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "ExtractedText"), Shape(ref: "ExtractionDeclined"),
@@ -33844,7 +34341,7 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "kind",
       mapping: ["declined": 1, "extracted": 0, "no-map": 2, "not-yet": 2, "unknown": 2]))
-  shapes["AnchoredTextDeclinedEntry"] = Shape(
+  table["AnchoredTextDeclinedEntry"] = Shape(
     kinds: [.object], required: ["v", "stamp", "declined"],
     members: [
       "declined": Shape(ref: "ExtractionDeclinedReason"),
@@ -33852,7 +34349,7 @@ internal let requiredSchemas: [String: Shape] = {
       "v": Shape(
         kinds: [.integer], enumeration: [.number(3.0)], minimum: 1.0, maximum: 9007199254740991.0),
     ], closed: ["declined", "stamp", "v"])
-  shapes["AnchoredTextEntries"] = Shape(
+  table["AnchoredTextEntries"] = Shape(
     kinds: [.object], required: ["checksums"],
     members: [
       "checksums": Shape(
@@ -33860,10 +34357,10 @@ internal let requiredSchemas: [String: Shape] = {
         items: Shape(
           kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]))
     ], closed: ["checksums"])
-  shapes["AnchoredTextEntry"] = Shape(
+  table["AnchoredTextEntry"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "AnchoredTextExtractedEntry"), Shape(ref: "AnchoredTextDeclinedEntry")])
-  shapes["AnchoredTextExtractedEntry"] = Shape(
+  table["AnchoredTextExtractedEntry"] = Shape(
     kinds: [.object], required: ["v", "stamp", "text", "lines", "method"],
     members: [
       "lines": Shape(
@@ -33887,7 +34384,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.integer], enumeration: [.number(3.0)], minimum: 1.0, maximum: 9007199254740991.0),
     ],
     closed: ["lines", "method", "ocrConfidence", "pdfClass", "stamp", "text", "unreadPages", "v"])
-  shapes["AnchoredTextStamp"] = Shape(
+  table["AnchoredTextStamp"] = Shape(
     kinds: [.object], required: ["stamp"],
     members: [
       "stamp": Shape(
@@ -33901,14 +34398,14 @@ internal let requiredSchemas: [String: Shape] = {
               ], min: 1, max: nil))
         ], minLength: 1)
     ], closed: ["stamp"])
-  shapes["AnchoredTextWrite"] = Shape(
+  table["AnchoredTextWrite"] = Shape(
     kinds: [.object], required: ["contentChecksum", "entry"],
     members: [
       "contentChecksum": Shape(
         kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
       "entry": Shape(ref: "AnchoredTextEntry"),
     ], closed: ["contentChecksum", "entry"])
-  shapes["Annotation"] = Shape(
+  table["Annotation"] = Shape(
     kinds: [.object], required: ["@context", "type", "id", "motivation", "target", "created"],
     members: [
       "@context": Shape(
@@ -33924,29 +34421,29 @@ internal let requiredSchemas: [String: Shape] = {
       "type": Shape(kinds: [.string], enumeration: [.string("Annotation")]),
       "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
     ])
-  shapes["AnnotationAddedPayload"] = Shape(
+  table["AnnotationAddedPayload"] = Shape(
     kinds: [.object], required: ["annotation"],
     members: ["annotation": Shape(ref: "Annotation"), "contentChecksum": Shape(kinds: [.string])])
-  shapes["AnnotationBodies"] = Shape(
+  table["AnnotationBodies"] = Shape(
     kinds: [.object, .array],
     oneOf: [
       Shape(ref: "AnnotationBody"),
       Shape(kinds: [.array], minItems: 1, items: Shape(ref: "AnnotationBody")),
     ])
-  shapes["AnnotationBody"] = Shape(
+  table["AnnotationBody"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "TextualBody"), Shape(ref: "SpecificResource")],
     discriminator: Discriminator(
       property: "type", mapping: ["SpecificResource": 1, "TextualBody": 0]))
-  shapes["AnnotationBodyUpdatedPayload"] = Shape(
+  table["AnnotationBodyUpdatedPayload"] = Shape(
     kinds: [.object], required: ["annotationId", "operations"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
       "operations": Shape(kinds: [.array], items: Shape(ref: "BodyOperation")),
     ])
-  shapes["AnnotationId"] = Shape(
+  table["AnnotationId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
-  shapes["AnnotationReference"] = Shape(
+  table["AnnotationReference"] = Shape(
     kinds: [.object], required: ["kind", "id", "target"],
     members: [
       "id": Shape(ref: "AnnotationId"),
@@ -33960,21 +34457,21 @@ internal let requiredSchemas: [String: Shape] = {
           "source": Shape(ref: "ResourceId"),
         ]),
     ])
-  shapes["AnnotationRemovedPayload"] = Shape(
+  table["AnnotationRemovedPayload"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: ["annotationId": Shape(ref: "AnnotationId")])
-  shapes["AnnotationSelector"] = Shape(
+  table["AnnotationSelector"] = Shape(
     kinds: [.object, .array],
     oneOf: [Shape(ref: "Selector"), Shape(kinds: [.array], items: Shape(ref: "Selector"))])
-  shapes["AnnotationTarget"] = Shape(
+  table["AnnotationTarget"] = Shape(
     kinds: [.object], required: ["source"],
     members: [
       "selector": Shape(ref: "AnnotationSelector"), "source": Shape(ref: "ResourceId"),
       "type": Shape(kinds: [.string], enumeration: [.string("SpecificResource")]),
     ])
-  shapes["ApiVersion"] = Shape(
+  table["ApiVersion"] = Shape(
     kinds: [.string], enumeration: [.string("control.xynolog.org/v1alpha1")])
-  shapes["ArchivistConfig"] = Shape(
+  table["ArchivistConfig"] = Shape(
     kinds: [.object],
     required: [
       "gatewayUrl", "identity", "root", "stateHome", "anchoredTextDir", "engines", "port",
@@ -33999,7 +34496,7 @@ internal let requiredSchemas: [String: Shape] = {
       "anchoredTextDir", "engines", "gatewayUrl", "identity", "logFormat", "logLevel", "port",
       "root", "skipRebuild", "staging", "stateHome",
     ])
-  shapes["ArchivistEngines"] = Shape(
+  table["ArchivistEngines"] = Shape(
     kinds: [.object], required: ["jobs", "actors"],
     members: [
       "actors": Shape(
@@ -34019,13 +34516,13 @@ internal let requiredSchemas: [String: Shape] = {
           "yield": Shape(ref: "Engine"),
         ], closed: ["mark", "yield"]),
     ], closed: ["actors", "jobs"])
-  shapes["ArchivistEventsResponse"] = Shape(
+  table["ArchivistEventsResponse"] = Shape(
     kinds: [.object], required: ["events", "lastSequence"],
     members: [
       "events": Shape(kinds: [.array], items: Shape(ref: "StoredEventResponse")),
       "lastSequence": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["ArchivistHealth"] = Shape(
+  table["ArchivistHealth"] = Shape(
     kinds: [.object], required: ["status", "actors"],
     members: [
       "actors": Shape(
@@ -34035,13 +34532,13 @@ internal let requiredSchemas: [String: Shape] = {
           enumeration: [.string("stower"), .string("browser"), .string("cloneTokenManager")])),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ])
-  shapes["ArchivistStream"] = Shape(
+  table["ArchivistStream"] = Shape(
     kinds: [.object], required: ["name", "lastSequence"],
     members: [
       "lastSequence": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "name": Shape(ref: "ArchivistStreamName"),
     ], closed: ["lastSequence", "name"])
-  shapes["ArchivistStreamName"] = Shape(
+  table["ArchivistStreamName"] = Shape(
     kinds: [.string],
     pattern: [
       .group(
@@ -34549,11 +35046,11 @@ internal let requiredSchemas: [String: Shape] = {
             ],
           ], min: 1, max: 1))
     ])
-  shapes["ArchivistStreamsResponse"] = Shape(
+  table["ArchivistStreamsResponse"] = Shape(
     kinds: [.object], required: ["streams"],
     members: ["streams": Shape(kinds: [.array], items: Shape(ref: "ArchivistStream"))],
     closed: ["streams"])
-  shapes["AssessingJobParams"] = Shape(
+  table["AssessingJobParams"] = Shape(
     kinds: [.object], required: ["motivation"],
     members: [
       "density": Shape(kinds: [.number]), "instructions": Shape(kinds: [.string]),
@@ -34566,56 +35063,56 @@ internal let requiredSchemas: [String: Shape] = {
           .string("analytical"), .string("critical"), .string("balanced"), .string("constructive"),
         ]),
     ], closed: ["density", "instructions", "language", "motivation", "sourceLanguage", "tone"])
-  shapes["AttributedEvent"] = Shape(
+  table["AttributedEvent"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "StoredEventResponse"),
       Shape(kinds: [.object], required: ["agent"], members: ["agent": Shape(ref: "Agent")]),
     ])
-  shapes["AuthLoginParams"] = Shape(
+  table["AuthLoginParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime"),
       "target": Shape(ref: "Target"),
     ], closed: ["apiVersion", "runtime", "target"])
-  shapes["AuthLoginResult"] = Shape(
+  table["AuthLoginResult"] = Shape(
     kinds: [.object], required: ["key", "who", "issuer"],
     members: [
       "issuer": Shape(kinds: [.string]), "key": Shape(kinds: [.string]),
       "who": Shape(kinds: [.string]),
     ], closed: ["issuer", "key", "who"])
-  shapes["AuthLogoutParams"] = Shape(
+  table["AuthLogoutParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime"),
       "target": Shape(ref: "Target"),
     ], closed: ["apiVersion", "runtime", "target"])
-  shapes["AuthLogoutResult"] = Shape(
+  table["AuthLogoutResult"] = Shape(
     kinds: [.object], required: ["wasSignedIn", "revoked"],
     members: [
       "key": Shape(kinds: [.string]), "revoked": Shape(kinds: [.boolean]),
       "wasSignedIn": Shape(kinds: [.boolean]),
     ], closed: ["key", "revoked", "wasSignedIn"])
-  shapes["BeckonFocusEvent"] = Shape(
+  table["BeckonFocusEvent"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: ["annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["BeckonHoverEvent"] = Shape(
+  table["BeckonHoverEvent"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: [
       "annotationId": Shape(
         kinds: [.string, .null], oneOf: [Shape(kinds: [.null]), Shape(ref: "AnnotationId")])
     ])
-  shapes["BeckonSparkleEvent"] = Shape(
+  table["BeckonSparkleEvent"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: ["annotationId": Shape(ref: "AnnotationId")])
-  shapes["BeginAuthorizationOptions"] = Shape(
+  table["BeginAuthorizationOptions"] = Shape(
     kinds: [.object], required: ["target", "redirectUri"],
     members: [
       "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "redirectUri": Shape(kinds: [.string]),
       "target": Shape(ref: "HttpEndpoint"),
     ], closed: ["expectedDid", "expectedName", "kbId", "redirectUri", "target"])
-  shapes["Binary"] = Shape(
+  table["Binary"] = Shape(
     kinds: [.string],
     pattern: [
       .group(
@@ -34642,7 +35139,7 @@ internal let requiredSchemas: [String: Shape] = {
             ],
           ], min: 0, max: 1)),
     ])
-  shapes["BindBodyOperation"] = Shape(
+  table["BindBodyOperation"] = Shape(
     kinds: [.object], required: ["op"],
     members: [
       "item": Shape(ref: "AnnotationBody"), "newItem": Shape(ref: "AnnotationBody"),
@@ -34650,15 +35147,15 @@ internal let requiredSchemas: [String: Shape] = {
       "op": Shape(
         kinds: [.string], enumeration: [.string("add"), .string("remove"), .string("replace")]),
     ])
-  shapes["BindBodyUpdated"] = Shape(kinds: [.object])
-  shapes["BindInitiateCommand"] = Shape(
+  table["BindBodyUpdated"] = Shape(kinds: [.object])
+  table["BindInitiateCommand"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId", "defaultTitle", "entityTypes"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "defaultTitle": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["BindUpdateBodyCommand"] = Shape(
+  table["BindUpdateBodyCommand"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
@@ -34666,31 +35163,31 @@ internal let requiredSchemas: [String: Shape] = {
       "operations": Shape(kinds: [.array], items: Shape(ref: "BindBodyOperation")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["BodyOperation"] = Shape(
+  table["BodyOperation"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "BodyOperationAdd"), Shape(ref: "BodyOperationRemove"),
       Shape(ref: "BodyOperationReplace"),
     ])
-  shapes["BodyOperationAdd"] = Shape(
+  table["BodyOperationAdd"] = Shape(
     kinds: [.object], required: ["op", "item"],
     members: [
       "item": Shape(ref: "AnnotationBody"),
       "op": Shape(kinds: [.string], enumeration: [.string("add")]),
     ])
-  shapes["BodyOperationRemove"] = Shape(
+  table["BodyOperationRemove"] = Shape(
     kinds: [.object], required: ["op", "item"],
     members: [
       "item": Shape(ref: "AnnotationBody"),
       "op": Shape(kinds: [.string], enumeration: [.string("remove")]),
     ])
-  shapes["BodyOperationReplace"] = Shape(
+  table["BodyOperationReplace"] = Shape(
     kinds: [.object], required: ["op", "oldItem", "newItem"],
     members: [
       "newItem": Shape(ref: "AnnotationBody"), "oldItem": Shape(ref: "AnnotationBody"),
       "op": Shape(kinds: [.string], enumeration: [.string("replace")]),
     ])
-  shapes["BodyPurpose"] = Shape(
+  table["BodyPurpose"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("assessing"), .string("bookmarking"), .string("classifying"), .string("commenting"),
@@ -34698,22 +35195,22 @@ internal let requiredSchemas: [String: Shape] = {
       .string("linking"), .string("moderating"), .string("questioning"), .string("replying"),
       .string("tagging"),
     ])
-  shapes["BrowseAnnotationHistoryRequest"] = Shape(
+  table["BrowseAnnotationHistoryRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "annotationId"],
     members: ["annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["BrowseAnnotationHistoryResult"] = Shape(
+  table["BrowseAnnotationHistoryResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetAnnotationHistoryResponse")])
-  shapes["BrowseAnnotationRequest"] = Shape(
+  table["BrowseAnnotationRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "annotationId"],
     members: ["annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["BrowseAnnotationResult"] = Shape(
+  table["BrowseAnnotationResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetAnnotationResponse")])
-  shapes["BrowseClickEvent"] = Shape(
+  table["BrowseClickEvent"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: ["anchorRect": Shape(ref: "AnchorRect"), "annotationId": Shape(ref: "AnnotationId")])
-  shapes["BrowseConversationsRequest"] = Shape(
+  table["BrowseConversationsRequest"] = Shape(
     kinds: [.object],
     members: [
       "conversationIds": Shape(
@@ -34721,16 +35218,16 @@ internal let requiredSchemas: [String: Shape] = {
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["BrowseConversationsResult"] = Shape(
+  table["BrowseConversationsResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "ListConversationsResponse")])
-  shapes["BrowseDirectoryFailed"] = Shape(
+  table["BrowseDirectoryFailed"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "CommandError"),
       Shape(kinds: [.object], required: ["path"], members: ["path": Shape(kinds: [.string])]),
     ])
-  shapes["BrowseDirectoryRequest"] = Shape(
+  table["BrowseDirectoryRequest"] = Shape(
     kinds: [.object], required: ["path"],
     members: [
       "path": Shape(kinds: [.string]),
@@ -34738,62 +35235,62 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [.string("name"), .string("mtime"), .string("annotationCount")]),
     ])
-  shapes["BrowseDirectoryResult"] = Shape(
+  table["BrowseDirectoryResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "BrowseDirectoryResultResponse")])
-  shapes["BrowseDirectoryResultResponse"] = Shape(
+  table["BrowseDirectoryResultResponse"] = Shape(
     kinds: [.object], required: ["path", "entries"],
     members: [
       "entries": Shape(kinds: [.array], items: Shape(ref: "DirectoryEntry")),
       "path": Shape(kinds: [.string]),
     ], closed: ["entries", "path"])
-  shapes["BrowseEnginesRequest"] = Shape(kinds: [.object])
-  shapes["BrowseEnginesResult"] = Shape(
+  table["BrowseEnginesRequest"] = Shape(kinds: [.object])
+  table["BrowseEnginesResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: [
       "response": Shape(
         kinds: [.object], required: ["engines"],
         members: ["engines": Shape(kinds: [.array], items: Shape(ref: "EngineEntry"))])
     ])
-  shapes["BrowseEntityTypeClickedEvent"] = Shape(
+  table["BrowseEntityTypeClickedEvent"] = Shape(
     kinds: [.object], required: ["entityType"], members: ["entityType": Shape(kinds: [.string])])
-  shapes["BrowseEntityTypesRequest"] = Shape(kinds: [.object])
-  shapes["BrowseEntityTypesResult"] = Shape(
+  table["BrowseEntityTypesRequest"] = Shape(kinds: [.object])
+  table["BrowseEntityTypesResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetEntityTypesResponse")])
-  shapes["BrowseEventsRequest"] = Shape(
+  table["BrowseEventsRequest"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "resourceId": Shape(ref: "ResourceId"), "type": Shape(kinds: [.string]),
       "userId": Shape(ref: "UserId"),
     ])
-  shapes["BrowseEventsResult"] = Shape(
+  table["BrowseEventsResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "GetEventsResponse")]
   )
-  shapes["BrowseExternalNavigateEvent"] = Shape(
+  table["BrowseExternalNavigateEvent"] = Shape(
     kinds: [.object], required: ["url"],
     members: ["resourceId": Shape(ref: "ResourceId"), "url": Shape(kinds: [.string])])
-  shapes["BrowseKbRequest"] = Shape(kinds: [.object])
-  shapes["BrowseKbResult"] = Shape(
+  table["BrowseKbRequest"] = Shape(kinds: [.object])
+  table["BrowseKbResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "KbDescription")])
-  shapes["BrowseLinkClickedEvent"] = Shape(
+  table["BrowseLinkClickedEvent"] = Shape(
     kinds: [.object], required: ["href"],
     members: ["href": Shape(kinds: [.string]), "label": Shape(kinds: [.string])])
-  shapes["BrowsePanelOpenEvent"] = Shape(
+  table["BrowsePanelOpenEvent"] = Shape(
     kinds: [.object], required: ["panel"],
     members: [
       "anchorRect": Shape(ref: "AnchorRect"), "motivation": Shape(ref: "Motivation"),
       "panel": Shape(kinds: [.string]), "scrollToAnnotationId": Shape(ref: "AnnotationId"),
     ])
-  shapes["BrowsePanelToggleEvent"] = Shape(
+  table["BrowsePanelToggleEvent"] = Shape(
     kinds: [.object], required: ["panel"], members: ["panel": Shape(kinds: [.string])])
-  shapes["BrowseProfilesRequest"] = Shape(
+  table["BrowseProfilesRequest"] = Shape(
     kinds: [.object], required: ["dids"],
     members: [
       "dids": Shape(kinds: [.array], minItems: 1, maxItems: 500, items: Shape(ref: "UserId"))
     ], closed: ["dids"])
-  shapes["BrowseProfilesResult"] = Shape(
+  table["BrowseProfilesResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: [
       "response": Shape(
@@ -34801,19 +35298,19 @@ internal let requiredSchemas: [String: Shape] = {
         members: ["profiles": Shape(kinds: [.object], values: Shape(ref: "Profile"))],
         closed: ["profiles"])
     ])
-  shapes["BrowseResourceCloseEvent"] = Shape(
+  table["BrowseResourceCloseEvent"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  shapes["BrowseResourceOpenEvent"] = Shape(
+  table["BrowseResourceOpenEvent"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  shapes["BrowseResourceReorderEvent"] = Shape(
+  table["BrowseResourceReorderEvent"] = Shape(
     kinds: [.object], required: ["oldIndex", "newIndex"],
     members: [
       "newIndex": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "oldIndex": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["BrowseResourceRequest"] = Shape(
+  table["BrowseResourceRequest"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  shapes["BrowseResourceResult"] = Shape(
+  table["BrowseResourceResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: [
       "response": Shape(
@@ -34823,9 +35320,9 @@ internal let requiredSchemas: [String: Shape] = {
           "resource": Shape(ref: "ResourceDescriptor"),
         ], closed: ["lastSequence", "resource"])
     ])
-  shapes["BrowseResourceViewedEvent"] = Shape(
+  table["BrowseResourceViewedEvent"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  shapes["BrowseResourcesRequest"] = Shape(
+  table["BrowseResourcesRequest"] = Shape(
     kinds: [.object],
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
@@ -34833,27 +35330,27 @@ internal let requiredSchemas: [String: Shape] = {
       "madeForConversation": Shape(kinds: [.boolean]),
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["BrowseResourcesResult"] = Shape(
+  table["BrowseResourcesResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "ListResourcesResponse")])
-  shapes["BrowseRouterPushEvent"] = Shape(
+  table["BrowseRouterPushEvent"] = Shape(
     kinds: [.object], required: ["path"],
     members: ["path": Shape(kinds: [.string]), "reason": Shape(kinds: [.string])])
-  shapes["BrowseTagSchemasRequest"] = Shape(kinds: [.object])
-  shapes["BrowseTagSchemasResult"] = Shape(
+  table["BrowseTagSchemasRequest"] = Shape(kinds: [.object])
+  table["BrowseTagSchemasResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetTagSchemasResponse")])
-  shapes["BusEmitAccepted"] = Shape(
+  table["BusEmitAccepted"] = Shape(
     kinds: [.object],
     members: ["subscribers": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)])
-  shapes["BusEmitRequest"] = Shape(
+  table["BusEmitRequest"] = Shape(
     kinds: [.object], required: ["channel", "payload"],
     members: [
       "channel": Shape(kinds: [.string], minLength: 1), "clientId": Shape(kinds: [.string]),
       "correlationId": Shape(kinds: [.string], minLength: 1), "payload": Shape(kinds: [.object]),
       "scope": Shape(ref: "ResourceId"),
     ])
-  shapes["BusEventMessage"] = Shape(
+  table["BusEventMessage"] = Shape(
     kinds: [.object], required: ["event", "id", "data"],
     members: [
       "data": Shape(ref: "BusFrame"),
@@ -34865,20 +35362,20 @@ internal let requiredSchemas: [String: Shape] = {
           Shape(ref: "EphemeralEventId"),
         ]),
     ], closed: ["data", "event", "id"])
-  shapes["BusFrame"] = Shape(
+  table["BusFrame"] = Shape(
     kinds: [.object], required: ["channel", "payload"],
     members: [
       "channel": Shape(kinds: [.string], minLength: 1),
       "correlationId": Shape(kinds: [.string], minLength: 1), "payload": Shape(kinds: [.object]),
       "scope": Shape(ref: "ResourceId"),
     ], closed: ["channel", "correlationId", "payload", "scope"])
-  shapes["BusPingMessage"] = Shape(
+  table["BusPingMessage"] = Shape(
     kinds: [.object], required: ["event", "data"],
     members: [
       "data": Shape(kinds: [.string], maxLength: 0),
       "event": Shape(kinds: [.string], enumeration: [.string("ping")]),
     ], closed: ["data", "event"])
-  shapes["BusResumeGap"] = Shape(
+  table["BusResumeGap"] = Shape(
     kinds: [.object], required: ["scope", "lastSeenId", "reason"],
     members: [
       "lastSeenId": Shape(kinds: [.string]),
@@ -34889,9 +35386,9 @@ internal let requiredSchemas: [String: Shape] = {
           .string("retention-exceeded"), .string("query-error"),
         ]), "scope": Shape(ref: "ResourceId"),
     ], closed: ["lastSeenId", "reason", "scope"])
-  shapes["BusStreamMessage"] = Shape(
+  table["BusStreamMessage"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "BusEventMessage"), Shape(ref: "BusPingMessage")])
-  shapes["BusSubscribeRequest"] = Shape(
+  table["BusSubscribeRequest"] = Shape(
     kinds: [.object], required: ["clientId"],
     members: [
       "clientId": Shape(kinds: [.string], minLength: 1),
@@ -34908,16 +35405,16 @@ internal let requiredSchemas: [String: Shape] = {
             "lastEventId": Shape(kinds: [.string]), "scope": Shape(ref: "ResourceId"),
           ], closed: ["channels", "lastEventId", "scope"])),
     ], closed: ["clientId", "global", "pendingReplies", "scoped"])
-  shapes["CacheStatus"] = Shape(
+  table["CacheStatus"] = Shape(
     kinds: [.string], enumeration: [.string("pending"), .string("ready"), .string("failed")])
-  shapes["CallId"] = Shape(
+  table["CallId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
-  shapes["Cancelled"] = Shape(
+  table["Cancelled"] = Shape(
     kinds: [.object], required: ["requestId"],
     members: ["reason": Shape(kinds: [.string]), "requestId": Shape(ref: "RequestId")],
     closed: ["reason", "requestId"])
-  shapes["CancelledJobConclusion"] = Shape(
+  table["CancelledJobConclusion"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "outcome", "requester"],
     members: [
       "_userId": Shape(ref: "UserId"), "cancelledBy": Shape(ref: "UserId"),
@@ -34925,7 +35422,7 @@ internal let requiredSchemas: [String: Shape] = {
       "outcome": Shape(kinds: [.string], enumeration: [.string("cancelled")]),
       "requester": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["ChannelName"] = Shape(
+  table["ChannelName"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("yield:created"), .string("yield:cloned"), .string("yield:updated"),
@@ -35021,7 +35518,7 @@ internal let requiredSchemas: [String: Shape] = {
       .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
       .string("session:left"),
     ])
-  shapes["ClaimOptions"] = Shape(
+  table["ClaimOptions"] = Shape(
     kinds: [.object], required: ["accepts"],
     members: [
       "accepts": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
@@ -35035,7 +35532,7 @@ internal let requiredSchemas: [String: Shape] = {
       "accepts", "heldJobStallCheckMs", "heldJobStallMs", "jobClaimTimeoutMs", "markCommitAgainMs",
       "markCommitTimeoutMs",
     ])
-  shapes["ClaimRefusal"] = Shape(
+  table["ClaimRefusal"] = Shape(
     kinds: [.object], required: ["code", "message"],
     members: [
       "code": Shape(
@@ -35052,7 +35549,7 @@ internal let requiredSchemas: [String: Shape] = {
             ]),
         ]), "message": Shape(kinds: [.string]),
     ], closed: ["code", "message"])
-  shapes["ClientConnectionStates"] = Shape(
+  table["ClientConnectionStates"] = Shape(
     kinds: [.object], required: ["$comment", "states"],
     members: [
       "$comment": Shape(
@@ -35076,7 +35573,7 @@ internal let requiredSchemas: [String: Shape] = {
             "state": Shape(ref: "ConnectionState"),
           ], closed: ["meaning", "moves", "state"])),
     ], closed: ["$comment", "states"])
-  shapes["ClientOptionDefaults"] = Shape(
+  table["ClientOptionDefaults"] = Shape(
     kinds: [.object], required: ["$comment", "defaults"],
     members: [
       "$comment": Shape(
@@ -35309,7 +35806,7 @@ internal let requiredSchemas: [String: Shape] = {
               ]),
           ], closed: ["docs", "method", "option", "parameter", "schema", "sends", "value"])),
     ], closed: ["$comment", "defaults"])
-  shapes["ClientRefresh"] = Shape(
+  table["ClientRefresh"] = Shape(
     kinds: [.object], required: ["$comment", "queries", "refresh"],
     members: [
       "$comment": Shape(
@@ -35684,13 +36181,13 @@ internal let requiredSchemas: [String: Shape] = {
               ], closed: ["docs", "reach", "refetches", "stream"]),
           ])),
     ], closed: ["$comment", "queries", "refresh"])
-  shapes["ClientSecretForm"] = Shape(
+  table["ClientSecretForm"] = Shape(
     kinds: [.object], required: ["grant_type", "client_id", "client_secret"],
     members: [
       "client_id": Shape(kinds: [.string]), "client_secret": Shape(kinds: [.string]),
       "grant_type": Shape(kinds: [.string], enumeration: [.string("client_credentials")]),
     ])
-  shapes["ClientTesting"] = Shape(
+  table["ClientTesting"] = Shape(
     kinds: [.object],
     required: [
       "$comment", "faultActions", "delayMs", "scheduleLength", "slack", "deliveryOps", "records",
@@ -35795,13 +36292,13 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "$comment", "delayMs", "deliveryOps", "faultActions", "records", "scheduleLength", "slack",
     ])
-  shapes["CloneResourceWithTokenResponse"] = Shape(
+  table["CloneResourceWithTokenResponse"] = Shape(
     kinds: [.object], required: ["token", "expiresAt", "resource"],
     members: [
       "expiresAt": Shape(kinds: [.string]), "resource": Shape(ref: "ResourceDescriptor"),
       "token": Shape(kinds: [.string]),
     ])
-  shapes["CodespaceRoot"] = Shape(
+  table["CodespaceRoot"] = Shape(
     kinds: [.object], required: ["placement", "repo", "codespace", "registered"],
     members: [
       "codespace": Shape(kinds: [.string]), "codespaceState": Shape(kinds: [.string]),
@@ -35816,7 +36313,7 @@ internal let requiredSchemas: [String: Shape] = {
       "codespace", "codespaceState", "did", "forwardPort", "forwarded", "placement", "reachable",
       "registered", "repo", "siteName",
     ])
-  shapes["CommandError"] = Shape(
+  table["CommandError"] = Shape(
     kinds: [.object], required: ["message"],
     members: [
       "code": Shape(
@@ -35824,7 +36321,7 @@ internal let requiredSchemas: [String: Shape] = {
         recognized: ["peer-unavailable", "not-found", "unauthorized", "none-pending"]),
       "details": Shape(kinds: [.string]), "message": Shape(kinds: [.string]),
     ])
-  shapes["CommentingJobParams"] = Shape(
+  table["CommentingJobParams"] = Shape(
     kinds: [.object], required: ["motivation"],
     members: [
       "density": Shape(kinds: [.number]), "instructions": Shape(kinds: [.string]),
@@ -35838,7 +36335,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("technical"),
         ]),
     ], closed: ["density", "instructions", "language", "motivation", "sourceLanguage", "tone"])
-  shapes["ConformanceBusFetch"] = Shape(
+  table["ConformanceBusFetch"] = Shape(
     kinds: [.object], required: ["fetch", "as"],
     members: [
       "as": Shape(
@@ -35854,7 +36351,7 @@ internal let requiredSchemas: [String: Shape] = {
           .step(Step(of: [45...45, 97...122], min: 1, max: nil)),
         ]),
     ], closed: ["as", "fetch", "payload"])
-  shapes["ConformanceCase"] = Shape(
+  table["ConformanceCase"] = Shape(
     kinds: [.object], required: ["about", "source", "steps"],
     members: [
       "about": Shape(kinds: [.string], minLength: 1),
@@ -35866,7 +36363,7 @@ internal let requiredSchemas: [String: Shape] = {
       "telemetry": Shape(kinds: [.string], enumeration: [.string("recorded"), .string("dropped")]),
       "tier": Shape(kinds: [.string], enumeration: [.string("fleet"), .string("parity")]),
     ], closed: ["about", "planes", "source", "steps", "telemetry", "tier"])
-  shapes["ConformanceDriverLine"] = Shape(
+  table["ConformanceDriverLine"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -35970,13 +36467,13 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["stalled"], members: ["stalled": Shape(kinds: [.string])],
         closed: ["stalled"]),
     ])
-  shapes["ConformanceFailure"] = Shape(
+  table["ConformanceFailure"] = Shape(
     kinds: [.object], required: ["detail"],
     members: [
       "code": Shape(kinds: [.string]), "detail": Shape(kinds: [.string]),
       "failureClass": Shape(ref: "FailureClass"), "status": Shape(ref: "HttpStatus"),
     ], closed: ["code", "detail", "failureClass", "status"])
-  shapes["ConformanceHeldJob"] = Shape(
+  table["ConformanceHeldJob"] = Shape(
     kinds: [.object],
     required: [
       "jobId", "jobType", "resourceId", "params", "completedUnits", "unitCursors", "retryCount",
@@ -35996,7 +36493,7 @@ internal let requiredSchemas: [String: Shape] = {
       "completedUnits", "description", "jobId", "jobType", "maxRetries", "params", "resourceId",
       "retryCount", "unitCursors",
     ])
-  shapes["ConformanceHttpFetch"] = Shape(
+  table["ConformanceHttpFetch"] = Shape(
     kinds: [.object], required: ["fetch"],
     members: [
       "fetch": Shape(
@@ -36008,7 +36505,7 @@ internal let requiredSchemas: [String: Shape] = {
           .step(Step(of: [0...1_114_111], min: 0, max: nil)),
         ])
     ], closed: ["fetch", "params"])
-  shapes["ConformanceImplementations"] = Shape(
+  table["ConformanceImplementations"] = Shape(
     kinds: [.object], required: ["launcher", "target", "sdks"],
     members: [
       "launcher": Shape(kinds: [.array], minItems: 1, items: Shape(kinds: [.string], minLength: 1)),
@@ -36033,7 +36530,7 @@ internal let requiredSchemas: [String: Shape] = {
               kinds: [.array], minItems: 1, items: Shape(kinds: [.string], minLength: 1)),
           ], closed: ["exempt", "live", "wire", "worker"])), "target": Shape(ref: "LocalTarget"),
     ], closed: ["launcher", "modelCatalogue", "sdks", "target"])
-  shapes["ConformanceStep"] = Shape(
+  table["ConformanceStep"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -36303,18 +36800,18 @@ internal let requiredSchemas: [String: Shape] = {
       Shape(kinds: [.object], required: ["signalled"], closed: ["signalled"]),
       Shape(kinds: [.object], required: ["stalled"], closed: ["stalled"]),
     ])
-  shapes["ConnectionIdentity"] = Shape(
+  table["ConnectionIdentity"] = Shape(
     kinds: [.object], required: ["did", "description"],
     members: ["description": Shape(ref: "KbDescription"), "did": Shape(ref: "KbDid")],
     closed: ["description", "did"])
-  shapes["ConnectionState"] = Shape(
+  table["ConnectionState"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("initial"), .string("connecting"), .string("open"), .string("reconnecting"),
       .string("degraded"), .string("unauthenticated"), .string("closed"),
     ])
-  shapes["ContentFormat"] = Shape(kinds: [.string])
-  shapes["ContextualSummaryResponse"] = Shape(
+  table["ContentFormat"] = Shape(kinds: [.string])
+  table["ContextualSummaryResponse"] = Shape(
     kinds: [.object], required: ["summary", "relevantFields", "context"],
     members: [
       "context": Shape(
@@ -36331,7 +36828,7 @@ internal let requiredSchemas: [String: Shape] = {
         ], closed: ["entityTypes", "resourceId", "resourceName"]),
       "summary": Shape(kinds: [.string]),
     ])
-  shapes["ControlCli"] = Shape(
+  table["ControlCli"] = Shape(
     kinds: [.object], required: ["$comment", "commands"],
     members: [
       "$comment": Shape(
@@ -36452,7 +36949,7 @@ internal let requiredSchemas: [String: Shape] = {
                 ])),
           ], closed: ["flags", "method", "parser", "positionals"])),
     ], closed: ["$comment", "commands"])
-  shapes["ControlRpcCodes"] = Shape(
+  table["ControlRpcCodes"] = Shape(
     kinds: [.object], required: ["$comment", "codes"],
     members: [
       "$comment": Shape(
@@ -36500,9 +36997,9 @@ internal let requiredSchemas: [String: Shape] = {
               kinds: [.integer], minimum: -9007199254740991.0, maximum: 9007199254740991.0),
           ], closed: ["data", "docs", "name", "number"])),
     ], closed: ["$comment", "codes"])
-  shapes["ControlSender"] = Shape(
+  table["ControlSender"] = Shape(
     kinds: [.string], enumeration: [.string("client"), .string("launcher")])
-  shapes["Conversation"] = Shape(
+  table["Conversation"] = Shape(
     kinds: [.object], required: ["conversationId", "title", "turns", "runs"],
     members: [
       "conversationId": Shape(ref: "ConversationId"), "name": Shape(kinds: [.string], minLength: 1),
@@ -36510,7 +37007,7 @@ internal let requiredSchemas: [String: Shape] = {
       "title": Shape(kinds: [.string]),
       "turns": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ConversationTurn")),
     ], closed: ["conversationId", "name", "runs", "title", "turns"])
-  shapes["ConversationCallToolsCommand"] = Shape(
+  table["ConversationCallToolsCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "calls"],
     members: [
       "_userId": Shape(ref: "UserId"),
@@ -36519,7 +37016,7 @@ internal let requiredSchemas: [String: Shape] = {
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "runId": Shape(ref: "RunId"), "said": Shape(kinds: [.string], minLength: 1),
     ])
-  shapes["ConversationEndRunCommand"] = Shape(
+  table["ConversationEndRunCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "outcome"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
@@ -36527,7 +37024,7 @@ internal let requiredSchemas: [String: Shape] = {
       "outcome": Shape(ref: "RunEnd"), "reason": Shape(kinds: [.string], minLength: 1),
       "runId": Shape(ref: "RunId"),
     ])
-  shapes["ConversationId"] = Shape(
+  table["ConversationId"] = Shape(
     kinds: [.string],
     pattern: [
       .group(
@@ -36727,19 +37224,19 @@ internal let requiredSchemas: [String: Shape] = {
             ], [.step(Step(of: [45...45, 48...57, 95...95, 97...122], min: 5, max: 128))],
           ], min: 1, max: 1))
     ])
-  shapes["ConversationNamedPayload"] = Shape(
+  table["ConversationNamedPayload"] = Shape(
     kinds: [.object], required: ["conversationId", "name"],
     members: [
       "conversationId": Shape(ref: "ConversationId"), "name": Shape(kinds: [.string], minLength: 1),
     ])
-  shapes["ConversationReference"] = Shape(
+  table["ConversationReference"] = Shape(
     kinds: [.object], required: ["kind", "conversationId"],
     members: [
       "conversationId": Shape(ref: "ConversationId"),
       "kind": Shape(kinds: [.string], enumeration: [.string("conversation")]),
       "title": Shape(kinds: [.string], minLength: 1),
     ])
-  shapes["ConversationReturnToolCommand"] = Shape(
+  table["ConversationReturnToolCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "callId", "outcome", "told"],
     members: [
       "_userId": Shape(ref: "UserId"), "callId": Shape(ref: "CallId"),
@@ -36748,7 +37245,7 @@ internal let requiredSchemas: [String: Shape] = {
       "outcome": Shape(ref: "ToolCallOutcome"), "runId": Shape(ref: "RunId"),
       "told": Shape(kinds: [.string]),
     ])
-  shapes["ConversationRun"] = Shape(
+  table["ConversationRun"] = Shape(
     kinds: [.object],
     required: ["runId", "answersTurnId", "given", "shownFromTurnId", "by", "started", "state"],
     members: [
@@ -36764,16 +37261,16 @@ internal let requiredSchemas: [String: Shape] = {
       "answersTurnId", "by", "callsShownFromTurnId", "ended", "given", "instrument", "reason",
       "runId", "shownFromTurnId", "started", "state",
     ])
-  shapes["ConversationRunDetail"] = Shape(
+  table["ConversationRunDetail"] = Shape(
     kinds: [.object], required: ["conversationId", "run", "steps"],
     members: [
       "conversationId": Shape(ref: "ConversationId"), "run": Shape(ref: "ConversationRun"),
       "steps": Shape(kinds: [.array], items: Shape(ref: "ToolCallsMade")),
     ], closed: ["conversationId", "run", "steps"])
-  shapes["ConversationRunState"] = Shape(
+  table["ConversationRunState"] = Shape(
     kinds: [.string],
     enumeration: [.string("open"), .string("answered"), .string("failed"), .string("stopped")])
-  shapes["ConversationStartRunCommand"] = Shape(
+  table["ConversationStartRunCommand"] = Shape(
     kinds: [.object],
     required: ["conversationId", "runId", "answersTurnId", "givenResourceIds", "shownFromTurnId"],
     members: [
@@ -36783,14 +37280,14 @@ internal let requiredSchemas: [String: Shape] = {
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "runId": Shape(ref: "RunId"), "shownFromTurnId": Shape(ref: "TurnId"),
     ])
-  shapes["ConversationSummary"] = Shape(
+  table["ConversationSummary"] = Shape(
     kinds: [.object], required: ["conversationId", "title", "began", "lastAddedTo", "writers"],
     members: [
       "began": Shape(kinds: [.string]), "conversationId": Shape(ref: "ConversationId"),
       "lastAddedTo": Shape(kinds: [.string]), "title": Shape(kinds: [.string]),
       "writers": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Agent")),
     ], closed: ["began", "conversationId", "lastAddedTo", "title", "writers"])
-  shapes["ConversationTurn"] = Shape(
+  table["ConversationTurn"] = Shape(
     kinds: [.object], required: ["turnId", "message", "by", "added"],
     members: [
       "added": Shape(kinds: [.string]), "by": Shape(ref: "Agent"),
@@ -36798,13 +37295,13 @@ internal let requiredSchemas: [String: Shape] = {
       "message": Shape(ref: "ResourceAtChecksum"), "priorTurnId": Shape(ref: "TurnId"),
       "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
     ], closed: ["added", "by", "instrument", "message", "priorTurnId", "runId", "turnId"])
-  shapes["CreateAnnotationRequest"] = Shape(
+  table["CreateAnnotationRequest"] = Shape(
     kinds: [.object], required: ["target", "motivation"],
     members: [
       "body": Shape(ref: "AnnotationBodies"), "motivation": Shape(ref: "Motivation"),
       "target": Shape(ref: "AnnotationTarget"),
     ])
-  shapes["CreateFromTokenOptions"] = Shape(
+  table["CreateFromTokenOptions"] = Shape(
     kinds: [.object], required: ["token", "name", "content", "storageUri"],
     members: [
       "archiveOriginal": Shape(kinds: [.boolean]), "content": Shape(kinds: [.string]),
@@ -36812,10 +37309,10 @@ internal let requiredSchemas: [String: Shape] = {
       "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
       "token": Shape(kinds: [.string]),
     ], closed: ["archiveOriginal", "content", "instrument", "name", "storageUri", "token"])
-  shapes["CreateResourceResponse"] = Shape(
+  table["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  shapes["CursorsPath"] = Shape(kinds: [.string], minLength: 1)
-  shapes["DelegationFailureCode"] = Shape(
+  table["CursorsPath"] = Shape(kinds: [.string], minLength: 1)
+  table["DelegationFailureCode"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("job.failed"), .string("job.cancelled"), .string("job.stalled"),
@@ -36825,30 +37322,30 @@ internal let requiredSchemas: [String: Shape] = {
       .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
       .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
     ])
-  shapes["Delivered"] = Shape(
+  table["Delivered"] = Shape(
     kinds: [.object], required: ["payload"],
     members: [
       "correlationId": Shape(kinds: [.string], minLength: 1), "scope": Shape(ref: "ResourceId"),
       "trace": Shape(ref: "TraceCarrier"), "userId": Shape(ref: "UserId"),
     ], closed: ["correlationId", "payload", "scope", "trace", "userId"])
-  shapes["DeviceCode"] = Shape(
+  table["DeviceCode"] = Shape(
     kinds: [.object], required: ["userCode", "verificationUri", "expiresIn"],
     members: [
       "expiresIn": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "userCode": Shape(kinds: [.string]), "verificationUri": Shape(kinds: [.string]),
       "verificationUriComplete": Shape(kinds: [.string]),
     ], closed: ["expiresIn", "userCode", "verificationUri", "verificationUriComplete"])
-  shapes["DirEntry"] = Shape(
+  table["DirEntry"] = Shape(
     kinds: [.object], required: ["type", "name", "path", "mtime"],
     members: [
       "mtime": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "path": Shape(kinds: [.string]),
       "type": Shape(kinds: [.string], enumeration: [.string("dir")]),
     ], closed: ["mtime", "name", "path", "type"])
-  shapes["DirectoryEntry"] = Shape(
+  table["DirectoryEntry"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "FileEntry"), Shape(ref: "DirEntry")],
     discriminator: Discriminator(property: "type", mapping: ["dir": 1, "file": 0]))
-  shapes["DiscoveredKB"] = Shape(
+  table["DiscoveredKB"] = Shape(
     kinds: [.object], required: ["host", "port", "placement", "did", "managedBy"],
     members: [
       "did": Shape(ref: "KbDid"), "host": Shape(kinds: [.string]),
@@ -36856,7 +37353,7 @@ internal let requiredSchemas: [String: Shape] = {
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "repo": Shape(kinds: [.string]), "siteName": Shape(kinds: [.string]),
     ])
-  shapes["DispatcherConfig"] = Shape(
+  table["DispatcherConfig"] = Shape(
     kinds: [.object],
     required: ["kb", "gatewayUrl", "identity", "queue", "port", "timing", "logLevel", "logFormat"],
     members: [
@@ -36892,65 +37389,65 @@ internal let requiredSchemas: [String: Shape] = {
           "retentionSweepMs", "staleRunningMs", "tickMs",
         ]),
     ], closed: ["gatewayUrl", "identity", "kb", "logFormat", "logLevel", "port", "queue", "timing"])
-  shapes["DispatcherHealth"] = Shape(
+  table["DispatcherHealth"] = Shape(
     kinds: [.object], required: ["status", "queue"],
     members: [
       "queue": Shape(kinds: [.string], enumeration: [.string("jetstream")]),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ], closed: ["queue", "status"])
-  shapes["EmbeddingConfig"] = Shape(
+  table["EmbeddingConfig"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "OllamaEmbeddingConfig"), Shape(ref: "VoyageEmbeddingConfig")],
     discriminator: Discriminator(property: "type", mapping: ["ollama": 0, "voyage": 1]))
-  shapes["Engine"] = Shape(
+  table["Engine"] = Shape(
     kinds: [.object], required: ["provider", "model"],
     members: [
       "model": Shape(kinds: [.string], minLength: 1), "provider": Shape(ref: "InferenceProvider"),
     ], closed: ["model", "provider"])
-  shapes["EngineEntry"] = Shape(
+  table["EngineEntry"] = Shape(
     kinds: [.object], required: ["engine"],
     members: [
       "engine": Shape(ref: "Engine"),
       "jobs": Shape(kinds: [.array], items: Shape(ref: "JobFilter")),
     ], closed: ["engine", "jobs"])
-  shapes["EngineLimits"] = Shape(
+  table["EngineLimits"] = Shape(
     kinds: [.object], required: ["engine", "limits"],
     members: ["engine": Shape(ref: "Engine"), "limits": Shape(ref: "InferenceLimits")],
     closed: ["engine", "limits"])
-  shapes["EngineWithLimits"] = Shape(
+  table["EngineWithLimits"] = Shape(
     kinds: [.object], required: ["engine"],
     members: [
       "engine": Shape(ref: "Engine"),
       "jobs": Shape(kinds: [.array], items: Shape(ref: "JobFilter")),
       "limits": Shape(ref: "InferenceLimits"),
     ], closed: ["engine", "jobs", "limits"])
-  shapes["EnginesWithLimits"] = Shape(kinds: [.array], items: Shape(ref: "EngineWithLimits"))
-  shapes["EnrichedResourceEvent"] = Shape(
+  table["EnginesWithLimits"] = Shape(kinds: [.array], items: Shape(ref: "EngineWithLimits"))
+  table["EnrichedResourceEvent"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "StoredEventResponse"),
       Shape(kinds: [.object], members: ["annotation": Shape(ref: "Annotation")]),
     ])
-  shapes["EntityTagChangedPayload"] = Shape(
+  table["EntityTagChangedPayload"] = Shape(
     kinds: [.object], required: ["entityType"], members: ["entityType": Shape(kinds: [.string])])
-  shapes["EntityTypeAddedPayload"] = Shape(
+  table["EntityTypeAddedPayload"] = Shape(
     kinds: [.object], required: ["entityType"], members: ["entityType": Shape(kinds: [.string])])
-  shapes["EntityTypesProjection"] = Shape(
+  table["EntityTypesProjection"] = Shape(
     kinds: [.object], required: ["entityTypes"],
     members: ["entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string]))],
     closed: ["entityTypes"])
-  shapes["Envelope"] = Shape(
+  table["Envelope"] = Shape(
     kinds: [.object],
     members: [
       "correlationId": Shape(kinds: [.string], minLength: 1), "scope": Shape(ref: "ResourceId"),
     ], closed: ["correlationId", "scope"])
-  shapes["EphemeralEventId"] = Shape(
+  table["EphemeralEventId"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [101...101], min: 1, max: 1)), .step(Step(of: [45...45], min: 1, max: 1)),
       .step(Step(of: [0...57, 59...1_114_111], min: 1, max: nil)),
     ])
-  shapes["ErrorData"] = Shape(
+  table["ErrorData"] = Shape(
     kinds: [.object], required: ["code", "retryable"],
     members: [
       "choices": Shape(kinds: [.array], items: Shape(ref: "Target")),
@@ -36975,13 +37472,13 @@ internal let requiredSchemas: [String: Shape] = {
       "mayStillRun": Shape(kinds: [.boolean]), "retryable": Shape(kinds: [.boolean]),
       "supported": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ], closed: ["choices", "code", "fields", "mayStillRun", "retryable", "supported"])
-  shapes["ErrorResponse"] = Shape(
+  table["ErrorResponse"] = Shape(
     kinds: [.object], required: ["error"],
     members: [
       "code": Shape(kinds: [.string]), "error": Shape(kinds: [.string]),
       "hint": Shape(kinds: [.string]),
     ])
-  shapes["ErrorsCodes"] = Shape(
+  table["ErrorsCodes"] = Shape(
     kinds: [.object],
     required: [
       "$comment", "busRequest", "transport", "job", "session", "signIn", "kbIdentity",
@@ -37474,14 +37971,14 @@ internal let requiredSchemas: [String: Shape] = {
       "$comment", "busRequest", "control", "job", "kbIdentity", "session", "signIn", "spanRefusal",
       "transport",
     ])
-  shapes["EventMetadata"] = Shape(
+  table["EventMetadata"] = Shape(
     kinds: [.object], required: ["sequenceNumber"],
     members: ["sequenceNumber": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)]
   )
-  shapes["Expected"] = Shape(
+  table["Expected"] = Shape(
     kinds: [.object], required: ["did"],
     members: ["did": Shape(ref: "KbDid"), "name": Shape(kinds: [.string])], closed: ["did", "name"])
-  shapes["ExtractedText"] = Shape(
+  table["ExtractedText"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "AnchoredText"),
@@ -37496,27 +37993,27 @@ internal let requiredSchemas: [String: Shape] = {
             items: Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0)),
         ]),
     ])
-  shapes["ExtractionDeclined"] = Shape(
+  table["ExtractionDeclined"] = Shape(
     kinds: [.object], required: ["kind", "declined"],
     members: [
       "declined": Shape(ref: "ExtractionDeclinedReason"),
       "kind": Shape(kinds: [.string], enumeration: [.string("declined")]),
     ])
-  shapes["ExtractionDeclinedReason"] = Shape(
+  table["ExtractionDeclinedReason"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("no-text-layer"), .string("encrypted"), .string("corrupt"), .string("too-large"),
     ])
-  shapes["ExtractionMethod"] = Shape(
+  table["ExtractionMethod"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("text-passthrough"), .string("pdf-text-layer"), .string("table"), .string("form"),
       .string("ocr"),
     ])
-  shapes["ExtractionOutcome"] = Shape(
+  table["ExtractionOutcome"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "ExtractedText"), Shape(ref: "ExtractionDeclined")],
     discriminator: Discriminator(property: "kind", mapping: ["declined": 1, "extracted": 0]))
-  shapes["FailedJobConclusion"] = Shape(
+  table["FailedJobConclusion"] = Shape(
     kinds: [.object],
     required: [
       "jobId", "jobType", "resourceId", "outcome", "requester", "attempt", "error", "failureClass",
@@ -37531,10 +38028,10 @@ internal let requiredSchemas: [String: Shape] = {
       "requester": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId"),
       "willRetry": Shape(kinds: [.boolean]),
     ])
-  shapes["FailureClass"] = Shape(
+  table["FailureClass"] = Shape(
     kinds: [.string],
     enumeration: [.string("transient"), .string("deterministic"), .string("withheld")])
-  shapes["Fault"] = Shape(
+  table["Fault"] = Shape(
     kinds: [.object], required: ["member", "reason"],
     members: [
       "member": Shape(
@@ -37557,11 +38054,11 @@ internal let requiredSchemas: [String: Shape] = {
               ], min: 0, max: 1))
         ]), "reason": Shape(ref: "FrameRefusalReason"),
     ], closed: ["member", "reason"])
-  shapes["FieldFault"] = Shape(
+  table["FieldFault"] = Shape(
     kinds: [.object], required: ["field", "message"],
     members: ["field": Shape(kinds: [.string]), "message": Shape(kinds: [.string])],
     closed: ["field", "message"])
-  shapes["FileEntry"] = Shape(
+  table["FileEntry"] = Shape(
     kinds: [.object], required: ["type", "name", "path", "size", "mtime", "tracked"],
     members: [
       "annotationCount": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -37577,7 +38074,7 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationCount", "creator", "entityTypes", "mtime", "name", "path", "resourceId", "size",
       "tracked", "type",
     ])
-  shapes["FollowerFollowing"] = Shape(
+  table["FollowerFollowing"] = Shape(
     kinds: [.object], required: ["sweep", "stopped", "refused", "streamDrops"],
     members: [
       "refused": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -37587,33 +38084,33 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [.string("pending"), .string("running"), .string("done"), .string("due")]),
     ], closed: ["refused", "stopped", "streamDrops", "sweep"])
-  shapes["FragmentSelector"] = Shape(
+  table["FragmentSelector"] = Shape(
     kinds: [.object], required: ["type", "value"],
     members: [
       "conformsTo": Shape(kinds: [.string]),
       "type": Shape(kinds: [.string], enumeration: [.string("FragmentSelector")]),
       "value": Shape(kinds: [.string]),
     ])
-  shapes["FrameAddEntityTypeCommand"] = Shape(
+  table["FrameAddEntityTypeCommand"] = Shape(
     kinds: [.object], required: ["tag"],
     members: [
       "_userId": Shape(ref: "UserId"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "tag": Shape(kinds: [.string]),
     ])
-  shapes["FrameAddOk"] = Shape(
+  table["FrameAddOk"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "FrameAddOkResponse")])
-  shapes["FrameAddOkResponse"] = Shape(
+  table["FrameAddOkResponse"] = Shape(
     kinds: [.object], required: ["changed"], members: ["changed": Shape(kinds: [.boolean])])
-  shapes["FrameAddTagSchemaCommand"] = Shape(
+  table["FrameAddTagSchemaCommand"] = Shape(
     kinds: [.object], required: ["schema"],
     members: [
       "_userId": Shape(ref: "UserId"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "schema": Shape(ref: "TagSchema"),
     ])
-  shapes["FrameRefusal"] = Shape(
+  table["FrameRefusal"] = Shape(
     kinds: [.object], required: ["channel", "member", "reason"],
     members: [
       "channel": Shape(kinds: [.string], minLength: 1),
@@ -37638,9 +38135,9 @@ internal let requiredSchemas: [String: Shape] = {
               ], min: 0, max: 1))
         ]), "reason": Shape(ref: "FrameRefusalReason"), "scope": Shape(ref: "ResourceId"),
     ], closed: ["channel", "correlationId", "member", "payload", "reason", "scope"])
-  shapes["FrameRefusalReason"] = Shape(
+  table["FrameRefusalReason"] = Shape(
     kinds: [.string], enumeration: [.string("lacks"), .string("malformed")])
-  shapes["GatewayConfig"] = Shape(
+  table["GatewayConfig"] = Shape(
     kinds: [.object],
     required: [
       "kb", "port", "publicUrl", "identity", "archivist", "signal", "logLevel", "logFormat",
@@ -37676,25 +38173,25 @@ internal let requiredSchemas: [String: Shape] = {
       "archivist", "capacity", "identity", "kb", "logFormat", "logLevel", "port", "publicUrl",
       "signal",
     ])
-  shapes["GatherAnnotationComplete"] = Shape(
+  table["GatherAnnotationComplete"] = Shape(
     kinds: [.object], required: ["annotationId", "response"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "response": Shape(ref: "GatheredContext"),
     ])
-  shapes["GatherAnnotationOptions"] = Shape(
+  table["GatherAnnotationOptions"] = Shape(
     kinds: [.object],
     members: [
       "contextWindow": Shape(kinds: [.integer], minimum: 100.0, maximum: 5000.0),
       "includeSourceContext": Shape(kinds: [.boolean]),
       "includeTargetContext": Shape(kinds: [.boolean]),
     ])
-  shapes["GatherAnnotationRequest"] = Shape(
+  table["GatherAnnotationRequest"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "options": Shape(ref: "GatherAnnotationOptions"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["GatherFailed"] = Shape(
+  table["GatherFailed"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "CommandError"),
@@ -37702,7 +38199,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["annotationId"],
         members: ["annotationId": Shape(ref: "AnnotationId")]),
     ])
-  shapes["GatherReferencedByRequest"] = Shape(
+  table["GatherReferencedByRequest"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 100.0),
@@ -37710,13 +38207,13 @@ internal let requiredSchemas: [String: Shape] = {
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["GatherReferencedByResult"] = Shape(
+  table["GatherReferencedByResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetReferencedByResponse")])
-  shapes["GatherResourceComplete"] = Shape(
+  table["GatherResourceComplete"] = Shape(
     kinds: [.object], required: ["resourceId", "response"],
     members: ["resourceId": Shape(ref: "ResourceId"), "response": Shape(ref: "GatheredContext")])
-  shapes["GatherResourceFailed"] = Shape(
+  table["GatherResourceFailed"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "CommandError"),
@@ -37724,7 +38221,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["resourceId"],
         members: ["resourceId": Shape(ref: "ResourceId")]),
     ])
-  shapes["GatherResourceOptions"] = Shape(
+  table["GatherResourceOptions"] = Shape(
     kinds: [.object],
     members: [
       "depth": Shape(kinds: [.integer], minimum: 1.0, maximum: 3.0),
@@ -37732,12 +38229,12 @@ internal let requiredSchemas: [String: Shape] = {
       "includeContent": Shape(kinds: [.boolean]), "includeSummary": Shape(kinds: [.boolean]),
       "maxResources": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
     ], closed: ["depth", "excludeEntityTypes", "includeContent", "includeSummary", "maxResources"])
-  shapes["GatherResourceRequest"] = Shape(
+  table["GatherResourceRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "options"],
     members: [
       "options": Shape(ref: "GatherResourceRequestOptions"), "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["GatherResourceRequestOptions"] = Shape(
+  table["GatherResourceRequestOptions"] = Shape(
     kinds: [.object], required: ["depth", "maxResources", "includeContent", "includeSummary"],
     members: [
       "depth": Shape(kinds: [.integer], minimum: 1.0, maximum: 3.0),
@@ -37745,10 +38242,10 @@ internal let requiredSchemas: [String: Shape] = {
       "includeContent": Shape(kinds: [.boolean]), "includeSummary": Shape(kinds: [.boolean]),
       "maxResources": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
     ])
-  shapes["GatherSummaryRequest"] = Shape(
+  table["GatherSummaryRequest"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId"],
     members: ["annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["GatheredContext"] = Shape(
+  table["GatheredContext"] = Shape(
     kinds: [.object], required: ["focus", "graph", "metadata"],
     members: [
       "focus": Shape(
@@ -37805,7 +38302,7 @@ internal let requiredSchemas: [String: Shape] = {
           "similar": Shape(kinds: [.array], maxItems: 200, items: Shape(ref: "SemanticMatch")),
         ]),
     ])
-  shapes["GenerationJobParams"] = Shape(
+  table["GenerationJobParams"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "GenerationJobRequest"),
@@ -37813,7 +38310,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["context"], members: ["context": Shape(ref: "GatheredContext")]
       ),
     ])
-  shapes["GenerationJobRequest"] = Shape(
+  table["GenerationJobRequest"] = Shape(
     kinds: [.object], required: ["title", "storageUri"],
     members: [
       "cite": Shape(kinds: [.boolean]),
@@ -37826,7 +38323,7 @@ internal let requiredSchemas: [String: Shape] = {
       "task": Shape(kinds: [.string]), "temperature": Shape(kinds: [.number]),
       "title": Shape(kinds: [.string], minLength: 1),
     ])
-  shapes["GetAnnotationHistoryResponse"] = Shape(
+  table["GetAnnotationHistoryResponse"] = Shape(
     kinds: [.object], required: ["events", "total", "annotationId", "resourceId"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
@@ -37834,7 +38331,7 @@ internal let requiredSchemas: [String: Shape] = {
       "resourceId": Shape(ref: "ResourceId"),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["GetAnnotationResponse"] = Shape(
+  table["GetAnnotationResponse"] = Shape(
     kinds: [.object], required: ["annotation", "resource", "resolvedResource"],
     members: [
       "annotation": Shape(ref: "Annotation"),
@@ -37843,24 +38340,24 @@ internal let requiredSchemas: [String: Shape] = {
       "resource": Shape(
         kinds: [.object, .null], oneOf: [Shape(kinds: [.null]), Shape(ref: "ResourceDescriptor")]),
     ])
-  shapes["GetAnnotationsResponse"] = Shape(
+  table["GetAnnotationsResponse"] = Shape(
     kinds: [.object], required: ["annotations", "total"],
     members: [
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
       "motivation": Shape(ref: "Motivation"),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["GetEntityTypesResponse"] = Shape(
+  table["GetEntityTypesResponse"] = Shape(
     kinds: [.object], required: ["entityTypes"],
     members: ["entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string]))])
-  shapes["GetEventsResponse"] = Shape(
+  table["GetEventsResponse"] = Shape(
     kinds: [.object], required: ["events", "total", "resourceId"],
     members: [
       "events": Shape(kinds: [.array], items: Shape(ref: "AttributedEvent")),
       "resourceId": Shape(ref: "ResourceId"),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["GetReferencedByResponse"] = Shape(
+  table["GetReferencedByResponse"] = Shape(
     kinds: [.object], required: ["referencedBy", "total", "offset", "limit"],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
@@ -37868,26 +38365,26 @@ internal let requiredSchemas: [String: Shape] = {
       "referencedBy": Shape(kinds: [.array], items: Shape(ref: "IncomingReference")),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["GetResourceByTokenResponse"] = Shape(
+  table["GetResourceByTokenResponse"] = Shape(
     kinds: [.object], required: ["sourceResource", "expiresAt"],
     members: [
       "expiresAt": Shape(kinds: [.string]), "sourceResource": Shape(ref: "ResourceDescriptor"),
     ])
-  shapes["GetResourceResponse"] = Shape(
+  table["GetResourceResponse"] = Shape(
     kinds: [.object], required: ["resource", "annotations"],
     members: [
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
       "resource": Shape(ref: "ResourceDescriptor"),
     ])
-  shapes["GetTagSchemasResponse"] = Shape(
+  table["GetTagSchemasResponse"] = Shape(
     kinds: [.object], required: ["tagSchemas"],
     members: ["tagSchemas": Shape(kinds: [.array], items: Shape(ref: "TagSchema"))])
-  shapes["GivenTextKind"] = Shape(
+  table["GivenTextKind"] = Shape(
     kinds: [.string], enumeration: [.string("instructions"), .string("tool-definitions")])
-  shapes["GivenTextUpload"] = Shape(
+  table["GivenTextUpload"] = Shape(
     kinds: [.object], required: ["madeAs", "file"],
     members: ["file": Shape(ref: "Binary"), "madeAs": Shape(ref: "GivenTextKind")])
-  shapes["GraphAnnotationNode"] = Shape(
+  table["GraphAnnotationNode"] = Shape(
     kinds: [.object], required: ["id", "type", "label", "annotation"],
     members: [
       "annotation": Shape(ref: "Annotation"),
@@ -37896,11 +38393,11 @@ internal let requiredSchemas: [String: Shape] = {
       "metadata": Shape(kinds: [.object]),
       "type": Shape(kinds: [.string], enumeration: [.string("annotation")]),
     ])
-  shapes["GraphCiter"] = Shape(
+  table["GraphCiter"] = Shape(
     kinds: [.object], required: ["resourceId", "resourceName"],
     members: ["resourceId": Shape(ref: "ResourceId"), "resourceName": Shape(kinds: [.string])],
     closed: ["resourceId", "resourceName"])
-  shapes["GraphConfig"] = Shape(
+  table["GraphConfig"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "Neo4jGraphConfig"), Shape(ref: "JanusGraphConfig"),
@@ -37908,14 +38405,14 @@ internal let requiredSchemas: [String: Shape] = {
     ],
     discriminator: Discriminator(
       property: "type", mapping: ["janusgraph": 1, "memory": 2, "neo4j": 0]))
-  shapes["GraphConnection"] = Shape(
+  table["GraphConnection"] = Shape(
     kinds: [.object], required: ["resourceId", "resourceName", "entityTypes", "bidirectional"],
     members: [
       "bidirectional": Shape(kinds: [.boolean]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "resourceId": Shape(ref: "ResourceId"), "resourceName": Shape(kinds: [.string]),
     ], closed: ["bidirectional", "entityTypes", "resourceId", "resourceName"])
-  shapes["GraphResourceNode"] = Shape(
+  table["GraphResourceNode"] = Shape(
     kinds: [.object], required: ["id", "type", "label"],
     members: [
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -37923,13 +38420,13 @@ internal let requiredSchemas: [String: Shape] = {
       "metadata": Shape(kinds: [.object]),
       "type": Shape(kinds: [.string], enumeration: [.string("resource")]),
     ])
-  shapes["HealthResponse"] = Shape(
+  table["HealthResponse"] = Shape(
     kinds: [.object], required: ["status", "message", "version", "timestamp"],
     members: [
       "message": Shape(kinds: [.string]), "status": Shape(kinds: [.string]),
       "timestamp": Shape(kinds: [.string]), "version": Shape(kinds: [.string]),
     ])
-  shapes["HeldJobRecord"] = Shape(
+  table["HeldJobRecord"] = Shape(
     kinds: [.object],
     required: [
       "jobId", "jobType", "resourceId", "params", "completedUnits", "unitCursors", "retryCount",
@@ -37947,7 +38444,7 @@ internal let requiredSchemas: [String: Shape] = {
       "completedUnits", "jobId", "jobType", "maxRetries", "params", "resourceId", "retryCount",
       "unitCursors",
     ])
-  shapes["HeldJobStall"] = Shape(
+  table["HeldJobStall"] = Shape(
     kinds: [.object],
     required: ["jobId", "jobType", "heldSince", "lastActivityAt", "silentForMs", "thresholdMs"],
     members: [
@@ -37956,20 +38453,20 @@ internal let requiredSchemas: [String: Shape] = {
       "silentForMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "thresholdMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["heldSince", "jobId", "jobType", "lastActivityAt", "silentForMs", "thresholdMs"])
-  shapes["HighlightingJobParams"] = Shape(
+  table["HighlightingJobParams"] = Shape(
     kinds: [.object], required: ["motivation"],
     members: [
       "density": Shape(kinds: [.number]), "instructions": Shape(kinds: [.string]),
       "motivation": Shape(kinds: [.string], enumeration: [.string("highlighting")]),
       "sourceLanguage": Shape(kinds: [.string]),
     ], closed: ["density", "instructions", "motivation", "sourceLanguage"])
-  shapes["HostPort"] = Shape(
+  table["HostPort"] = Shape(
     kinds: [.object], required: ["host", "port"],
     members: [
       "host": Shape(kinds: [.string], minLength: 1),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
     ], closed: ["host", "port"])
-  shapes["HttpEndpoint"] = Shape(
+  table["HttpEndpoint"] = Shape(
     kinds: [.object], required: ["kind", "host", "port", "protocol"],
     members: [
       "host": Shape(kinds: [.string]),
@@ -37977,8 +38474,8 @@ internal let requiredSchemas: [String: Shape] = {
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "protocol": Shape(kinds: [.string], enumeration: [.string("http"), .string("https")]),
     ])
-  shapes["HttpStatus"] = Shape(kinds: [.integer], minimum: 100.0, maximum: 599.0)
-  shapes["IdentifiersKinds"] = Shape(
+  table["HttpStatus"] = Shape(kinds: [.integer], minimum: 100.0, maximum: 599.0)
+  table["IdentifiersKinds"] = Shape(
     kinds: [.object], required: ["$comment", "kinds", "others"],
     members: [
       "$comment": Shape(
@@ -38075,13 +38572,13 @@ internal let requiredSchemas: [String: Shape] = {
               ]),
           ], closed: ["docs", "property"])),
     ], closed: ["$comment", "kinds", "others"])
-  shapes["IdentityUser"] = Shape(
+  table["IdentityUser"] = Shape(
     kinds: [.object], required: ["email", "identity", "enabled"],
     members: [
       "email": Shape(kinds: [.string]), "enabled": Shape(kinds: [.boolean]),
       "identity": Shape(kinds: [.string]),
     ], closed: ["email", "enabled", "identity"])
-  shapes["IdentityUseraddParams"] = Shape(
+  table["IdentityUseraddParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "target", "email", "generatePassword"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "email": Shape(kinds: [.string], minLength: 3),
@@ -38097,26 +38594,26 @@ internal let requiredSchemas: [String: Shape] = {
         members: ["generatePassword": Shape(kinds: [.boolean], enumeration: [.bool(true)])],
         notAll: [["password"]]),
     ])
-  shapes["IdentityUseraddResult"] = Shape(
+  table["IdentityUseraddResult"] = Shape(
     kinds: [.object], required: ["email", "identity", "created"],
     members: [
       "created": Shape(kinds: [.boolean]), "email": Shape(kinds: [.string]),
       "generatedPassword": Shape(kinds: [.string]), "identity": Shape(kinds: [.string]),
     ], closed: ["created", "email", "generatedPassword", "identity"])
-  shapes["IdentityUsersListParams"] = Shape(
+  table["IdentityUsersListParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "target"],
     members: ["apiVersion": Shape(ref: "ApiVersion"), "target": Shape(ref: "LocalTarget")],
     closed: ["apiVersion", "target"])
-  shapes["IdentityUsersListResult"] = Shape(
+  table["IdentityUsersListResult"] = Shape(
     kinds: [.object], required: ["users"],
     members: ["users": Shape(kinds: [.array], items: Shape(ref: "IdentityUser"))], closed: ["users"]
   )
-  shapes["Image"] = Shape(kinds: [.string], minLength: 1)
-  shapes["IncomingReference"] = Shape(
+  table["Image"] = Shape(kinds: [.string], minLength: 1)
+  table["IncomingReference"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "AnnotationReference"), Shape(ref: "ConversationReference")],
     discriminator: Discriminator(property: "kind", mapping: ["annotation": 0, "conversation": 1]))
-  shapes["Inference"] = Shape(
+  table["Inference"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
       "apiVersion": Shape(ref: "StackApiVersion"),
@@ -38131,28 +38628,28 @@ internal let requiredSchemas: [String: Shape] = {
             names: Shape(ref: "InferenceProvider")),
         ], closed: ["engines", "providers"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
-  shapes["InferenceLimits"] = Shape(
+  table["InferenceLimits"] = Shape(
     kinds: [.object], required: ["contextTokens", "maxOutputTokens"],
     members: [
       "acceptsTemperature": Shape(kinds: [.boolean]),
       "contextTokens": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "maxOutputTokens": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
-  shapes["InferenceLimitsRequest"] = Shape(kinds: [.object])
-  shapes["InferenceLimitsResult"] = Shape(
+  table["InferenceLimitsRequest"] = Shape(kinds: [.object])
+  table["InferenceLimitsResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: [
       "response": Shape(
         kinds: [.object], required: ["limits"],
         members: ["limits": Shape(kinds: [.array], items: Shape(ref: "EngineLimits"))])
     ])
-  shapes["InferenceProvider"] = Shape(
+  table["InferenceProvider"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("anthropic"), .string("google"), .string("llamacpp"), .string("ollama"),
       .string("openai"), .string("together"), .string("vllm"),
     ])
-  shapes["Instrument"] = Shape(
+  table["Instrument"] = Shape(
     kinds: [.object], required: ["name"],
     members: [
       "name": Shape(kinds: [.string], minLength: 1),
@@ -38176,11 +38673,11 @@ internal let requiredSchemas: [String: Shape] = {
           Shape(notAll: [["x-api-key"]]), Shape(notAll: [["x-goog-api-key"]]),
         ], minMembers: 1), "version": Shape(kinds: [.string], minLength: 1),
     ], closed: ["name", "provider", "settings", "version"])
-  shapes["IssuedTokens"] = Shape(
+  table["IssuedTokens"] = Shape(
     kinds: [.object], required: ["access", "refresh"],
     members: ["access": Shape(kinds: [.string]), "refresh": Shape(kinds: [.string])],
     closed: ["access", "refresh"])
-  shapes["Issuer"] = Shape(
+  table["Issuer"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
       "apiVersion": Shape(ref: "StackApiVersion"),
@@ -38221,14 +38718,14 @@ internal let requiredSchemas: [String: Shape] = {
           "resources": Shape(ref: "Resources"), "type": Shape(kinds: [.string], minLength: 1),
         ], closed: ["database", "image", "port", "resources", "type"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
-  shapes["JanusGraphConfig"] = Shape(
+  table["JanusGraphConfig"] = Shape(
     kinds: [.object], required: ["type", "host", "port"],
     members: [
       "host": Shape(kinds: [.string], minLength: 1),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
       "type": Shape(kinds: [.string], enumeration: [.string("janusgraph")]),
     ], closed: ["host", "port", "type"])
-  shapes["Job"] = Shape(
+  table["Job"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "JobPending"), Shape(ref: "JobRunning"), Shape(ref: "JobComplete"),
@@ -38237,26 +38734,26 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "status",
       mapping: ["cancelled": 4, "complete": 2, "failed": 3, "pending": 0, "running": 1]))
-  shapes["JobAnnouncement"] = Shape(
+  table["JobAnnouncement"] = Shape(
     kinds: [.object], required: ["jobId"],
     members: [
       "_userId": Shape(ref: "UserId"), "job": Shape(ref: "Job"), "jobId": Shape(ref: "JobId"),
     ])
-  shapes["JobAssignCommand"] = Shape(
+  table["JobAssignCommand"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "holder", "requester"],
     members: [
       "_userId": Shape(ref: "UserId"), "holder": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["JobAssignedPayload"] = Shape(
+  table["JobAssignedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "holder", "requester"],
     members: [
       "holder": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["JobCancelCommand"] = Shape(
+  table["JobCancelCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
@@ -38265,12 +38762,12 @@ internal let requiredSchemas: [String: Shape] = {
       "resourceId": Shape(ref: "ResourceId"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ])
-  shapes["JobCancelRequest"] = Shape(
+  table["JobCancelRequest"] = Shape(
     kinds: [.object], required: ["jobId"],
     members: ["_userId": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId")])
-  shapes["JobCancelResult"] = Shape(
+  table["JobCancelResult"] = Shape(
     kinds: [.object], required: ["cancelled"], members: ["cancelled": Shape(kinds: [.boolean])])
-  shapes["JobCancelled"] = Shape(
+  table["JobCancelled"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "completedAt"],
     members: [
       "cancelledBy": Shape(ref: "UserId"), "completedAt": Shape(kinds: [.string]),
@@ -38278,19 +38775,19 @@ internal let requiredSchemas: [String: Shape] = {
       "startedAt": Shape(kinds: [.string]),
       "status": Shape(kinds: [.string], enumeration: [.string("cancelled")]),
     ], closed: ["cancelledBy", "completedAt", "metadata", "params", "startedAt", "status"])
-  shapes["JobCancelledPayload"] = Shape(
+  table["JobCancelledPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "requester"],
     members: [
       "cancelledBy": Shape(ref: "UserId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"), "requester": Shape(ref: "UserId"),
     ])
-  shapes["JobCheckpoint"] = Shape(
+  table["JobCheckpoint"] = Shape(
     kinds: [.object], required: ["completedUnits"],
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ], closed: ["completedUnits", "unitCursors"])
-  shapes["JobCheckpointCommand"] = Shape(
+  table["JobCheckpointCommand"] = Shape(
     kinds: [.object], required: ["jobId", "completedUnits"],
     members: [
       "_userId": Shape(ref: "UserId"),
@@ -38298,17 +38795,17 @@ internal let requiredSchemas: [String: Shape] = {
       "jobId": Shape(ref: "JobId"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ])
-  shapes["JobClaimCommand"] = Shape(
+  table["JobClaimCommand"] = Shape(
     kinds: [.object], required: ["accepts"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "_userId": Shape(ref: "UserId"),
       "accepts": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
     ])
-  shapes["JobClaimedResult"] = Shape(
+  table["JobClaimedResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobRunning")],
     closed: ["response"])
-  shapes["JobComplete"] = Shape(
+  table["JobComplete"] = Shape(
     kinds: [.object],
     required: ["status", "metadata", "params", "startedAt", "completedAt", "result"],
     members: [
@@ -38317,11 +38814,11 @@ internal let requiredSchemas: [String: Shape] = {
       "startedAt": Shape(kinds: [.string]),
       "status": Shape(kinds: [.string], enumeration: [.string("complete")]),
     ], closed: ["completedAt", "metadata", "params", "result", "startedAt", "status"])
-  shapes["JobCompleteCommand"] = Shape(
+  table["JobCompleteCommand"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "MarkJobCompleteCommand"), Shape(ref: "YieldJobCompleteCommand")],
     discriminator: Discriminator(property: "jobType", mapping: ["mark": 0, "yield": 1]))
-  shapes["JobCompletedPayload"] = Shape(
+  table["JobCompletedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "annotationUri": Shape(kinds: [.string]),
@@ -38331,20 +38828,20 @@ internal let requiredSchemas: [String: Shape] = {
       "result": Shape(kinds: [.object]), "resultResourceId": Shape(ref: "ResourceId"),
       "totalSteps": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["JobConclusion"] = Shape(
+  table["JobConclusion"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "CancelledJobConclusion"), Shape(ref: "FailedJobConclusion")],
     discriminator: Discriminator(property: "outcome", mapping: ["cancelled": 0, "failed": 1]))
-  shapes["JobCreateCommand"] = Shape(
+  table["JobCreateCommand"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "MarkJobCreateCommand"), Shape(ref: "YieldJobCreateCommand")],
     discriminator: Discriminator(property: "jobType", mapping: ["mark": 0, "yield": 1]))
-  shapes["JobCreatedResult"] = Shape(
+  table["JobCreatedResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "JobCreatedResultResponse")])
-  shapes["JobCreatedResultResponse"] = Shape(
+  table["JobCreatedResultResponse"] = Shape(
     kinds: [.object], required: ["jobId"], members: ["jobId": Shape(ref: "JobId")])
-  shapes["JobDeclined"] = Shape(
+  table["JobDeclined"] = Shape(
     kinds: [.object], required: ["declined", "reason"],
     members: [
       "declined": Shape(kinds: [.boolean], enumeration: [.bool(true)]),
@@ -38355,7 +38852,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("empty"),
         ]),
     ], closed: ["declined", "reason"])
-  shapes["JobEvent"] = Shape(
+  table["JobEvent"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -38415,13 +38912,13 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "kind",
       mapping: ["complete": 4, "created": 0, "failed": 2, "progress": 1, "refused": 3]))
-  shapes["JobEventKind"] = Shape(
+  table["JobEventKind"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("created"), .string("progress"), .string("failed"), .string("refused"),
       .string("complete"),
     ])
-  shapes["JobFailCommand"] = Shape(
+  table["JobFailCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType", "error"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
@@ -38434,7 +38931,7 @@ internal let requiredSchemas: [String: Shape] = {
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
       "willRetry": Shape(kinds: [.boolean]),
     ])
-  shapes["JobFailed"] = Shape(
+  table["JobFailed"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "completedAt", "error"],
     members: [
       "completedAt": Shape(kinds: [.string]), "error": Shape(kinds: [.string]),
@@ -38443,7 +38940,7 @@ internal let requiredSchemas: [String: Shape] = {
       "status": Shape(kinds: [.string], enumeration: [.string("failed")]),
     ],
     closed: ["completedAt", "error", "failureClass", "metadata", "params", "startedAt", "status"])
-  shapes["JobFailedPayload"] = Shape(
+  table["JobFailedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "error"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
@@ -38452,27 +38949,27 @@ internal let requiredSchemas: [String: Shape] = {
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "willRetry": Shape(kinds: [.boolean]),
     ])
-  shapes["JobFailure"] = Shape(
+  table["JobFailure"] = Shape(
     kinds: [.object],
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "failureClass": Shape(ref: "FailureClass"),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ], closed: ["completedUnits", "failureClass", "unitCursors"])
-  shapes["JobFilter"] = Shape(
+  table["JobFilter"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "MarkJobFilter"), Shape(ref: "YieldJobFilter")],
     discriminator: Discriminator(property: "jobType", mapping: ["mark": 0, "yield": 1]))
-  shapes["JobId"] = Shape(
+  table["JobId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
-  shapes["JobListRequest"] = Shape(
+  table["JobListRequest"] = Shape(
     kinds: [.object], required: ["limit"],
     members: [
       "after": Shape(ref: "JobPosition"),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
       "resourceId": Shape(ref: "ResourceId"),
     ], closed: ["after", "limit", "resourceId"])
-  shapes["JobListResponse"] = Shape(
+  table["JobListResponse"] = Shape(
     kinds: [.object], required: ["jobs", "total", "limit"],
     members: [
       "jobs": Shape(kinds: [.array], items: Shape(ref: "Job")),
@@ -38480,9 +38977,9 @@ internal let requiredSchemas: [String: Shape] = {
       "next": Shape(ref: "JobPosition"),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["jobs", "limit", "next", "total"])
-  shapes["JobListResult"] = Shape(
+  table["JobListResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobListResponse")])
-  shapes["JobMetadata"] = Shape(
+  table["JobMetadata"] = Shape(
     kinds: [.object],
     required: ["id", "type", "userId", "created", "revision", "retryCount", "maxRetries"],
     members: [
@@ -38499,23 +38996,23 @@ internal let requiredSchemas: [String: Shape] = {
       "completedUnits", "created", "id", "maxRetries", "retryCount", "revision", "type",
       "unitCursors", "userId",
     ])
-  shapes["JobParams"] = Shape(
+  table["JobParams"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
       "schema": Shape(ref: "TagSchema"),
     ])
-  shapes["JobPending"] = Shape(
+  table["JobPending"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params"],
     members: [
       "metadata": Shape(ref: "JobMetadata"), "params": Shape(ref: "JobParams"),
       "status": Shape(kinds: [.string], enumeration: [.string("pending")]),
     ], closed: ["metadata", "params", "status"])
-  shapes["JobPosition"] = Shape(
+  table["JobPosition"] = Shape(
     kinds: [.object], required: ["created", "id"],
     members: ["created": Shape(kinds: [.string]), "id": Shape(ref: "JobId")],
     closed: ["created", "id"])
-  shapes["JobProgress"] = Shape(
+  table["JobProgress"] = Shape(
     kinds: [.object], required: ["percentage"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
@@ -38558,53 +39055,53 @@ internal let requiredSchemas: [String: Shape] = {
               ]), "value": Shape(kinds: [.string]),
           ])), "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["JobProgressAnalyzing"] = Shape(
+  table["JobProgressAnalyzing"] = Shape(
     kinds: [.object], required: ["code"],
     members: ["code": Shape(kinds: [.string], enumeration: [.string("analyzing")])])
-  shapes["JobProgressAnalyzingTags"] = Shape(
+  table["JobProgressAnalyzingTags"] = Shape(
     kinds: [.object], required: ["code"],
     members: ["code": Shape(kinds: [.string], enumeration: [.string("analyzing-tags")])])
-  shapes["JobProgressCompleteCreated"] = Shape(
+  table["JobProgressCompleteCreated"] = Shape(
     kinds: [.object], required: ["code", "count", "motivation"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("complete-created")]),
       "count": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "motivation": Shape(ref: "Motivation"),
     ])
-  shapes["JobProgressCompleteGenerated"] = Shape(
+  table["JobProgressCompleteGenerated"] = Shape(
     kinds: [.object], required: ["code", "truncated"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("complete-generated")]),
       "truncated": Shape(kinds: [.boolean]),
     ])
-  shapes["JobProgressCreatingAnnotations"] = Shape(
+  table["JobProgressCreatingAnnotations"] = Shape(
     kinds: [.object], required: ["code", "count"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("creating-annotations")]),
       "count": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["JobProgressCreatingResource"] = Shape(
+  table["JobProgressCreatingResource"] = Shape(
     kinds: [.object], required: ["code"],
     members: ["code": Shape(kinds: [.string], enumeration: [.string("creating-resource")])])
-  shapes["JobProgressCreatingTagAnnotations"] = Shape(
+  table["JobProgressCreatingTagAnnotations"] = Shape(
     kinds: [.object], required: ["code", "count"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("creating-tag-annotations")]),
       "count": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["JobProgressDetectingEntities"] = Shape(
+  table["JobProgressDetectingEntities"] = Shape(
     kinds: [.object], required: ["code", "entityType"],
     members: [
       "code": Shape(kinds: [.string], enumeration: [.string("detecting-entities")]),
       "entityType": Shape(kinds: [.string]),
     ])
-  shapes["JobProgressGeneratingResource"] = Shape(
+  table["JobProgressGeneratingResource"] = Shape(
     kinds: [.object], required: ["code"],
     members: ["code": Shape(kinds: [.string], enumeration: [.string("generating-resource")])])
-  shapes["JobProgressLoading"] = Shape(
+  table["JobProgressLoading"] = Shape(
     kinds: [.object], required: ["code"],
     members: ["code": Shape(kinds: [.string], enumeration: [.string("loading")])])
-  shapes["JobProgressMessage"] = Shape(
+  table["JobProgressMessage"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "JobProgressLoading"), Shape(ref: "JobProgressAnalyzing"),
@@ -38620,20 +39117,20 @@ internal let requiredSchemas: [String: Shape] = {
         "creating-annotations": 7, "creating-resource": 4, "creating-tag-annotations": 8,
         "detecting-entities": 6, "generating-resource": 3, "loading": 0,
       ]))
-  shapes["JobQueuedEvent"] = Shape(
+  table["JobQueuedEvent"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "MarkJobQueuedEvent"), Shape(ref: "YieldJobQueuedEvent")],
     discriminator: Discriminator(property: "jobType", mapping: ["mark": 0, "yield": 1]))
-  shapes["JobReached"] = Shape(
+  table["JobReached"] = Shape(
     kinds: [.object],
     members: [
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
     ], closed: ["completedUnits", "unitCursors"])
-  shapes["JobRecord"] = Shape(
+  table["JobRecord"] = Shape(
     kinds: [.object], required: ["job", "lastProgressAt"],
     members: ["job": Shape(ref: "Job"), "lastProgressAt": Shape(kinds: [.string])],
     closed: ["job", "lastProgressAt"])
-  shapes["JobReportProgressCommand"] = Shape(
+  table["JobReportProgressCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType", "percentage"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
@@ -38642,10 +39139,10 @@ internal let requiredSchemas: [String: Shape] = {
       "percentage": Shape(kinds: [.number]), "progress": Shape(ref: "JobProgress"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["JobResult"] = Shape(
+  table["JobResult"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "MarkJobDone"), Shape(ref: "YieldJobDone"), Shape(ref: "JobDeclined")])
-  shapes["JobRunning"] = Shape(
+  table["JobRunning"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "startedAt", "progress"],
     members: [
       "cancelRequestedBy": Shape(ref: "UserId"), "metadata": Shape(ref: "JobMetadata"),
@@ -38653,7 +39150,7 @@ internal let requiredSchemas: [String: Shape] = {
       "startedAt": Shape(kinds: [.string]),
       "status": Shape(kinds: [.string], enumeration: [.string("running")]),
     ], closed: ["cancelRequestedBy", "metadata", "params", "progress", "startedAt", "status"])
-  shapes["JobStartCommand"] = Shape(
+  table["JobStartCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
@@ -38662,29 +39159,29 @@ internal let requiredSchemas: [String: Shape] = {
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["JobStartedPayload"] = Shape(
+  table["JobStartedPayload"] = Shape(
     kinds: [.object], required: ["jobId", "jobType"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "jobId": Shape(ref: "JobId"),
       "jobType": Shape(ref: "JobType"),
       "totalSteps": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["JobStatusRequest"] = Shape(
+  table["JobStatusRequest"] = Shape(
     kinds: [.object], required: ["jobId"], members: ["jobId": Shape(ref: "JobId")])
-  shapes["JobStatusResult"] = Shape(
+  table["JobStatusResult"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "Job")])
-  shapes["JobStoredProgress"] = Shape(
+  table["JobStoredProgress"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "JobProgress"), Shape(kinds: [.object], closed: [])])
-  shapes["JobStoredResult"] = Shape(
+  table["JobStoredResult"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "JobResult"), Shape(kinds: [.object], closed: [])])
-  shapes["JobType"] = Shape(kinds: [.string], enumeration: [.string("mark"), .string("yield")])
-  shapes["KbDescription"] = Shape(
+  table["JobType"] = Shape(kinds: [.string], enumeration: [.string("mark"), .string("yield")])
+  table["KbDescription"] = Shape(
     kinds: [.object], required: ["name", "domain"],
     members: [
       "domain": Shape(kinds: [.string]), "gitBranch": Shape(kinds: [.string]),
       "name": Shape(kinds: [.string]),
     ])
-  shapes["KbDid"] = Shape(
+  table["KbDid"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [105...105], min: 1, max: 1)),
@@ -38793,10 +39290,10 @@ internal let requiredSchemas: [String: Shape] = {
             ]
           ], min: 1, max: nil)),
     ])
-  shapes["KbEndpoint"] = Shape(
+  table["KbEndpoint"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "HttpEndpoint"), Shape(ref: "LocalEndpoint")],
     discriminator: Discriminator(property: "kind", mapping: ["http": 0, "local": 1]))
-  shapes["KbIdentity"] = Shape(
+  table["KbIdentity"] = Shape(
     kinds: [.object], required: ["name", "domain"],
     members: [
       "domain": Shape(
@@ -39002,19 +39499,19 @@ internal let requiredSchemas: [String: Shape] = {
               ], min: 0, max: nil)),
         ]), "name": Shape(kinds: [.string], minLength: 1),
     ], closed: ["domain", "name"])
-  shapes["KbIdentityConflict"] = Shape(
+  table["KbIdentityConflict"] = Shape(
     kinds: [.object], required: ["expectedDid", "observedDid"],
     members: ["expectedDid": Shape(ref: "KbDid"), "observedDid": Shape(ref: "KbDid")],
     closed: ["expectedDid", "observedDid"])
-  shapes["KbPlacement"] = Shape(
+  table["KbPlacement"] = Shape(
     kinds: [.string], enumeration: [.string("local"), .string("codespace")])
-  shapes["KbRead"] = Shape(
+  table["KbRead"] = Shape(
     kinds: [.object], required: ["at"],
     members: ["at": Shape(kinds: [.string]), "gitBranch": Shape(kinds: [.string])])
-  shapes["KbReadKind"] = Shape(
+  table["KbReadKind"] = Shape(
     kinds: [.string],
     enumeration: [.string("recorded"), .string("conflict"), .string("no-verdict")])
-  shapes["KbReadVerdict"] = Shape(
+  table["KbReadVerdict"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -39040,18 +39537,18 @@ internal let requiredSchemas: [String: Shape] = {
     ],
     discriminator: Discriminator(
       property: "kind", mapping: ["conflict": 1, "no-verdict": 2, "recorded": 0]))
-  shapes["KbSessionStatus"] = Shape(
+  table["KbSessionStatus"] = Shape(
     kinds: [.string],
     enumeration: [.string("authenticated"), .string("expired"), .string("signed-out")])
-  shapes["KbTarget"] = Shape(
+  table["KbTarget"] = Shape(
     kinds: [.object], required: ["id", "label", "endpoint"],
     members: [
       "endpoint": Shape(ref: "KbEndpoint"), "id": Shape(kinds: [.string]),
       "label": Shape(kinds: [.string]),
     ])
-  shapes["KnowledgeBase"] = Shape(
+  table["KnowledgeBase"] = Shape(
     kinds: [.object], allOf: [Shape(ref: "KbTarget"), Shape(ref: "NewKnowledgeBase")])
-  shapes["KnowledgeBaseStatus"] = Shape(
+  table["KnowledgeBaseStatus"] = Shape(
     kinds: [.object],
     required: ["name", "key", "recorded", "placement", "starting", "healthy", "services"],
     members: [
@@ -39072,7 +39569,7 @@ internal let requiredSchemas: [String: Shape] = {
       "recorded", "repo", "root", "runtime", "secretStore", "services", "session", "siteName",
       "starting", "startsUnder", "workload",
     ])
-  shapes["KnowledgeGraph"] = Shape(
+  table["KnowledgeGraph"] = Shape(
     kinds: [.object], required: ["nodes", "edges"],
     members: [
       "edges": Shape(
@@ -39092,7 +39589,7 @@ internal let requiredSchemas: [String: Shape] = {
           discriminator: Discriminator(property: "type", mapping: ["annotation": 1, "resource": 0]))
       ), "truncated": Shape(kinds: [.boolean]),
     ])
-  shapes["KnowledgeGraphViews"] = Shape(
+  table["KnowledgeGraphViews"] = Shape(
     kinds: [.object], required: ["connections", "citedBy", "citedByCount", "siblingEntityTypes"],
     members: [
       "citedBy": Shape(kinds: [.array], items: Shape(ref: "GraphCiter")),
@@ -39100,7 +39597,7 @@ internal let requiredSchemas: [String: Shape] = {
       "connections": Shape(kinds: [.array], items: Shape(ref: "GraphConnection")),
       "siblingEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ], closed: ["citedBy", "citedByCount", "connections", "siblingEntityTypes"])
-  shapes["KnowledgeIndex"] = Shape(
+  table["KnowledgeIndex"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
       "apiVersion": Shape(ref: "StackApiVersion"),
@@ -39210,9 +39707,9 @@ internal let requiredSchemas: [String: Shape] = {
           "weaver",
         ]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
-  shapes["LastEventIds"] = Shape(
+  table["LastEventIds"] = Shape(
     kinds: [.object], values: Shape(ref: "PersistedEventId"), names: Shape(ref: "ResourceId"))
-  shapes["LibrarianConfig"] = Shape(
+  table["LibrarianConfig"] = Shape(
     kinds: [.object],
     required: [
       "kb", "gatewayUrl", "identity", "archivist", "graph", "vectors", "embedding", "matcher",
@@ -39240,13 +39737,13 @@ internal let requiredSchemas: [String: Shape] = {
       "archivist", "embedding", "gatewayUrl", "gather", "gatherer", "graph", "identity", "kb",
       "logFormat", "logLevel", "matcher", "modelCatalogue", "port", "search", "vectors",
     ])
-  shapes["LibrarianEngineConfig"] = Shape(
+  table["LibrarianEngineConfig"] = Shape(
     kinds: [.object], required: ["engine", "baseUrl"],
     members: [
       "apiKeyEnv": Shape(kinds: [.string], minLength: 1),
       "baseUrl": Shape(kinds: [.string], minLength: 1), "engine": Shape(ref: "Engine"),
     ], closed: ["apiKeyEnv", "baseUrl", "engine"])
-  shapes["LibrarianHealth"] = Shape(
+  table["LibrarianHealth"] = Shape(
     kinds: [.object], required: ["status", "kb", "actors", "stream", "stores", "models"],
     members: [
       "actors": Shape(
@@ -39267,18 +39764,18 @@ internal let requiredSchemas: [String: Shape] = {
           "graph": Shape(ref: "LibrarianStoreAsked"), "vectors": Shape(ref: "LibrarianStoreAsked"),
         ], closed: ["graph", "vectors"]), "stream": Shape(ref: "ConnectionState"),
     ], closed: ["actors", "kb", "models", "status", "stores", "stream"])
-  shapes["LibrarianModelAsked"] = Shape(
+  table["LibrarianModelAsked"] = Shape(
     kinds: [.string], enumeration: [.string("unasked"), .string("answered"), .string("failed")])
-  shapes["LibrarianPromptScore"] = Shape(
+  table["LibrarianPromptScore"] = Shape(
     kinds: [.object], required: ["candidate", "score"],
     members: ["candidate": Shape(kinds: [.number]), "score": Shape(kinds: [.number])],
     closed: ["candidate", "score"])
-  shapes["LibrarianPromptSuggestion"] = Shape(
+  table["LibrarianPromptSuggestion"] = Shape(
     kinds: [.object], required: ["suggestion"], members: ["suggestion": Shape(kinds: [.string])],
     closed: ["suggestion"])
-  shapes["LibrarianStoreAsked"] = Shape(
+  table["LibrarianStoreAsked"] = Shape(
     kinds: [.string], enumeration: [.string("answered"), .string("failed")])
-  shapes["LimitRefusal"] = Shape(
+  table["LimitRefusal"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "ErrorResponse"),
@@ -39293,7 +39790,7 @@ internal let requiredSchemas: [String: Shape] = {
             ])
         ]),
     ])
-  shapes["LinkingJobParams"] = Shape(
+  table["LinkingJobParams"] = Shape(
     kinds: [.object], required: ["motivation", "entityTypes"],
     members: [
       "entityTypes": Shape(kinds: [.array], minItems: 1, items: Shape(kinds: [.string])),
@@ -39304,7 +39801,7 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "entityTypes", "includeDescriptiveReferences", "language", "motivation", "sourceLanguage",
     ])
-  shapes["ListConversationsResponse"] = Shape(
+  table["ListConversationsResponse"] = Shape(
     kinds: [.object], required: ["conversations", "total", "offset", "limit"],
     members: [
       "conversations": Shape(kinds: [.array], items: Shape(ref: "ConversationSummary")),
@@ -39312,7 +39809,7 @@ internal let requiredSchemas: [String: Shape] = {
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["ListResourcesResponse"] = Shape(
+  table["ListResourcesResponse"] = Shape(
     kinds: [.object], required: ["resources", "total", "offset", "limit"],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
@@ -39320,13 +39817,13 @@ internal let requiredSchemas: [String: Shape] = {
       "resources": Shape(kinds: [.array], items: Shape(ref: "ResourceDescriptor")),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["LocalEndpoint"] = Shape(
+  table["LocalEndpoint"] = Shape(
     kinds: [.object], required: ["kind", "kbId"],
     members: [
       "kbId": Shape(kinds: [.string]),
       "kind": Shape(kinds: [.string], enumeration: [.string("local")]),
     ])
-  shapes["LocalRoot"] = Shape(
+  table["LocalRoot"] = Shape(
     kinds: [.object], required: ["placement", "path", "present", "registered", "recorded"],
     members: [
       "config": Shape(kinds: [.string]),
@@ -39342,46 +39839,46 @@ internal let requiredSchemas: [String: Shape] = {
       "config", "configs", "current", "did", "identityError", "lastUsed", "path", "placement",
       "present", "recorded", "registered", "siteName",
     ])
-  shapes["LocalTarget"] = Shape(
+  table["LocalTarget"] = Shape(
     kinds: [.object], required: ["kind", "root"],
     members: [
       "kind": Shape(kinds: [.string], enumeration: [.string("local")]),
       "root": Shape(kinds: [.string], minLength: 1),
     ], closed: ["kind", "root"])
-  shapes["LogFormat"] = Shape(kinds: [.string], enumeration: [.string("json"), .string("simple")])
-  shapes["LogLevel"] = Shape(
+  table["LogFormat"] = Shape(kinds: [.string], enumeration: [.string("json"), .string("simple")])
+  table["LogLevel"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("error"), .string("warn"), .string("info"), .string("http"), .string("debug"),
     ])
-  shapes["LogRecord"] = Shape(
+  table["LogRecord"] = Shape(
     kinds: [.object], required: ["requestId", "service", "stream", "line", "receivedAt"],
     members: [
       "line": Shape(kinds: [.string]), "receivedAt": Shape(kinds: [.string], minLength: 1),
       "requestId": Shape(ref: "RequestId"), "service": Shape(ref: "ServiceRole"),
       "stream": Shape(ref: "OutputStream"),
     ], closed: ["line", "receivedAt", "requestId", "service", "stream"])
-  shapes["LogsFollowParams"] = Shape(
+  table["LogsFollowParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime"),
       "service": Shape(kinds: [.string], minLength: 1), "target": Shape(ref: "Target"),
     ], closed: ["apiVersion", "runtime", "service", "target"])
-  shapes["LogsFollowResult"] = Shape(
+  table["LogsFollowResult"] = Shape(
     kinds: [.object], required: ["services"],
     members: ["services": Shape(kinds: [.array], items: Shape(ref: "ServiceRole"))],
     closed: ["services"])
-  shapes["MadeAs"] = Shape(
+  table["MadeAs"] = Shape(
     kinds: [.string],
     enumeration: [.string("message"), .string("instructions"), .string("tool-definitions")])
-  shapes["MarkArchiveCommand"] = Shape(
+  table["MarkArchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkCommitCommand"] = Shape(
+  table["MarkCommitCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -39390,7 +39887,7 @@ internal let requiredSchemas: [String: Shape] = {
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkCommitOk"] = Shape(
+  table["MarkCommitOk"] = Shape(
     kinds: [.object], required: ["response"],
     members: [
       "response": Shape(
@@ -39400,36 +39897,36 @@ internal let requiredSchemas: [String: Shape] = {
           "persisted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ])
     ])
-  shapes["MarkCreateOk"] = Shape(
+  table["MarkCreateOk"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "MarkCreateOkResponse")])
-  shapes["MarkCreateOkResponse"] = Shape(
+  table["MarkCreateOkResponse"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: ["annotationId": Shape(ref: "AnnotationId")])
-  shapes["MarkCreateRequest"] = Shape(
+  table["MarkCreateRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "request"],
     members: [
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "request": Shape(ref: "CreateAnnotationRequest"), "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkDelegateTimeoutEvent"] = Shape(
+  table["MarkDelegateTimeoutEvent"] = Shape(
     kinds: [.object], required: ["resourceId", "motivation"],
     members: ["motivation": Shape(ref: "Motivation"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["MarkDeleteCommand"] = Shape(
+  table["MarkDeleteCommand"] = Shape(
     kinds: [.object], required: ["annotationId"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkDeleteOk"] = Shape(
+  table["MarkDeleteOk"] = Shape(
     kinds: [.object], required: ["response"],
     members: [
       "response": Shape(
         kinds: [.object], required: ["annotationId"],
         members: ["annotationId": Shape(ref: "AnnotationId")])
     ])
-  shapes["MarkJobCompleteCommand"] = Shape(
+  table["MarkJobCompleteCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
       "_userId": Shape(ref: "UserId"),
@@ -39439,7 +39936,7 @@ internal let requiredSchemas: [String: Shape] = {
       "jobType": Shape(kinds: [.string], enumeration: [.string("mark")]),
       "resourceId": Shape(ref: "ResourceId"), "result": Shape(ref: "MarkJobResult"),
     ])
-  shapes["MarkJobCreateCommand"] = Shape(
+  table["MarkJobCreateCommand"] = Shape(
     kinds: [.object], required: ["jobType", "resourceId", "params"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -39447,7 +39944,7 @@ internal let requiredSchemas: [String: Shape] = {
       "jobType": Shape(kinds: [.string], enumeration: [.string("mark")]),
       "params": Shape(ref: "MarkJobParams"), "resourceId": Shape(ref: "ResourceId"),
     ], closed: ["_roles", "_userId", "jobType", "params", "resourceId"])
-  shapes["MarkJobDone"] = Shape(
+  table["MarkJobDone"] = Shape(
     kinds: [.object], required: ["found", "persisted"],
     members: [
       "byCategory": Shape(
@@ -39462,7 +39959,7 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "byCategory", "errors", "found", "persisted", "uncheckedPieces", "underReportedPieces",
     ])
-  shapes["MarkJobFilter"] = Shape(
+  table["MarkJobFilter"] = Shape(
     kinds: [.object], required: ["jobType", "params"],
     members: [
       "jobType": Shape(kinds: [.string], enumeration: [.string("mark")]),
@@ -39470,7 +39967,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["motivation"],
         members: ["motivation": Shape(ref: "Motivation")], closed: ["motivation"]),
     ], closed: ["jobType", "params"])
-  shapes["MarkJobParams"] = Shape(
+  table["MarkJobParams"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "HighlightingJobParams"), Shape(ref: "CommentingJobParams"),
@@ -39480,7 +39977,7 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "motivation",
       mapping: ["assessing": 2, "commenting": 1, "highlighting": 0, "linking": 3, "tagging": 4]))
-  shapes["MarkJobQueuedEvent"] = Shape(
+  table["MarkJobQueuedEvent"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "userId", "params"],
     members: [
       "jobId": Shape(ref: "JobId"),
@@ -39488,42 +39985,42 @@ internal let requiredSchemas: [String: Shape] = {
       "params": Shape(ref: "MarkJobParams"), "resourceId": Shape(ref: "ResourceId"),
       "userId": Shape(ref: "UserId"),
     ])
-  shapes["MarkJobResult"] = Shape(
+  table["MarkJobResult"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "MarkJobDone"), Shape(ref: "JobDeclined")])
-  shapes["MarkNameConversationCommand"] = Shape(
+  table["MarkNameConversationCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "name"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "name": Shape(kinds: [.string], minLength: 1),
     ])
-  shapes["MarkRequestedEvent"] = Shape(
+  table["MarkRequestedEvent"] = Shape(
     kinds: [.object], required: ["source", "selector", "motivation"],
     members: [
       "motivation": Shape(ref: "Motivation"), "selector": Shape(ref: "AnnotationSelector"),
       "source": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkSubmitEvent"] = Shape(
+  table["MarkSubmitEvent"] = Shape(
     kinds: [.object], required: ["source", "motivation", "selector"],
     members: [
       "body": Shape(ref: "AnnotationBodies"), "motivation": Shape(ref: "Motivation"),
       "selector": Shape(ref: "AnnotationSelector"), "source": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkUnarchiveCommand"] = Shape(
+  table["MarkUnarchiveCommand"] = Shape(
     kinds: [.object], required: ["resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"),
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkUpdateBodyCommand"] = Shape(
+  table["MarkUpdateBodyCommand"] = Shape(
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
       "operations": Shape(kinds: [.array], items: Shape(ref: "BodyOperation")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MarkUpdateEntityTypesCommand"] = Shape(
+  table["MarkUpdateEntityTypesCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "currentEntityTypes", "updatedEntityTypes"],
     members: [
       "_userId": Shape(ref: "UserId"),
@@ -39532,10 +40029,10 @@ internal let requiredSchemas: [String: Shape] = {
       "resourceId": Shape(ref: "ResourceId"),
       "updatedEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ])
-  shapes["MatchQuality"] = Shape(
+  table["MatchQuality"] = Shape(
     kinds: [.string],
     enumeration: [.string("normalized"), .string("case-insensitive"), .string("fuzzy")])
-  shapes["MatchResourcesRequest"] = Shape(
+  table["MatchResourcesRequest"] = Shape(
     kinds: [.object], required: ["search"],
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
@@ -39543,7 +40040,7 @@ internal let requiredSchemas: [String: Shape] = {
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "search": Shape(kinds: [.string]),
     ])
-  shapes["MatchResourcesResponse"] = Shape(
+  table["MatchResourcesResponse"] = Shape(
     kinds: [.object], required: ["resources", "total", "offset", "limit", "matchKind"],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
@@ -39552,10 +40049,10 @@ internal let requiredSchemas: [String: Shape] = {
       "resources": Shape(kinds: [.array], items: Shape(ref: "ResourceDescriptor")),
       "total": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["MatchResourcesResult"] = Shape(
+  table["MatchResourcesResult"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "MatchResourcesResponse")])
-  shapes["MatchSearchFailed"] = Shape(
+  table["MatchSearchFailed"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "CommandError"),
@@ -39563,13 +40060,13 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object], required: ["referenceId"],
         members: ["referenceId": Shape(ref: "AnnotationId")]),
     ])
-  shapes["MatchSearchOptions"] = Shape(
+  table["MatchSearchOptions"] = Shape(
     kinds: [.object],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
       "useSemanticScoring": Shape(kinds: [.boolean]),
     ], closed: ["limit", "useSemanticScoring"])
-  shapes["MatchSearchRequest"] = Shape(
+  table["MatchSearchRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "referenceId", "context"],
     members: [
       "context": Shape(ref: "GatheredContext"),
@@ -39577,13 +40074,13 @@ internal let requiredSchemas: [String: Shape] = {
       "referenceId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
       "useSemanticScoring": Shape(kinds: [.boolean]),
     ])
-  shapes["MatchSearchResult"] = Shape(
+  table["MatchSearchResult"] = Shape(
     kinds: [.object], required: ["referenceId", "response"],
     members: [
       "referenceId": Shape(ref: "AnnotationId"),
       "response": Shape(kinds: [.array], items: Shape(ref: "ScoredResource")),
     ])
-  shapes["McpTools"] = Shape(
+  table["McpTools"] = Shape(
     kinds: [.object], required: ["$comment", "kb", "tools", "leftOut"],
     members: [
       "$comment": Shape(
@@ -39852,20 +40349,20 @@ internal let requiredSchemas: [String: Shape] = {
             "title",
           ])),
     ], closed: ["$comment", "kb", "leftOut", "tools"])
-  shapes["MediaTokenRequest"] = Shape(
+  table["MediaTokenRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "checksum"],
     members: [
       "checksum": Shape(
         kinds: [.string], pattern: [.step(Step(of: [48...57, 97...102], min: 64, max: 64))]),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["MediaTokenResponse"] = Shape(
+  table["MediaTokenResponse"] = Shape(
     kinds: [.object], required: ["token", "expiresInSeconds"],
     members: [
       "expiresInSeconds": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "token": Shape(kinds: [.string]),
     ])
-  shapes["MediaTypesRegistry"] = Shape(
+  table["MediaTypesRegistry"] = Shape(
     kinds: [.object],
     required: ["$comment", "render", "anchoring", "textSource", "extensionAliases", "mediaTypes"],
     members: [
@@ -39977,32 +40474,32 @@ internal let requiredSchemas: [String: Shape] = {
             .step(Step(of: [45...45, 97...122], min: 0, max: nil)),
           ])),
     ], closed: ["$comment", "anchoring", "extensionAliases", "mediaTypes", "render", "textSource"])
-  shapes["MediaUrl"] = Shape(
+  table["MediaUrl"] = Shape(
     kinds: [.object], required: ["url", "expiresInSeconds"],
     members: [
       "expiresInSeconds": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "url": Shape(kinds: [.string]),
     ], closed: ["expiresInSeconds", "url"])
-  shapes["MemoryGraphConfig"] = Shape(
+  table["MemoryGraphConfig"] = Shape(
     kinds: [.object], required: ["type"],
     members: ["type": Shape(kinds: [.string], enumeration: [.string("memory")])], closed: ["type"])
-  shapes["MemoryLimit"] = Shape(
+  table["MemoryLimit"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [49...57], min: 1, max: 1)), .step(Step(of: [48...57], min: 0, max: nil)),
       .step(Step(of: [71...71, 77...77], min: 1, max: 1)),
     ])
-  shapes["MemoryVectorsConfig"] = Shape(
+  table["MemoryVectorsConfig"] = Shape(
     kinds: [.object], required: ["type"],
     members: ["type": Shape(kinds: [.string], enumeration: [.string("memory")])], closed: ["type"])
-  shapes["MessageUpload"] = Shape(
+  table["MessageUpload"] = Shape(
     kinds: [.object], required: ["name", "file", "format"],
     members: [
       "file": Shape(ref: "Binary"), "format": Shape(kinds: [.string]),
       "instrument": Shape(kinds: [.string]), "name": Shape(kinds: [.string], minLength: 1),
       "priorTurnId": Shape(ref: "TurnId"), "runId": Shape(ref: "RunId"),
     ])
-  shapes["Metadata"] = Shape(
+  table["Metadata"] = Shape(
     kinds: [.object], required: ["name"],
     members: [
       "annotations": Shape(kinds: [.object], values: Shape(kinds: [.string])),
@@ -40034,13 +40531,13 @@ internal let requiredSchemas: [String: Shape] = {
               ], min: 0, max: 1)),
         ], maxLength: 63),
     ], closed: ["annotations", "labels", "name", "namespace"])
-  shapes["Motivation"] = Shape(
+  table["Motivation"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("assessing"), .string("commenting"), .string("highlighting"), .string("linking"),
       .string("tagging"),
     ])
-  shapes["Neo4jGraphConfig"] = Shape(
+  table["Neo4jGraphConfig"] = Shape(
     kinds: [.object], required: ["type", "uri", "username", "passwordEnv", "database"],
     members: [
       "database": Shape(kinds: [.string], minLength: 1),
@@ -40048,7 +40545,7 @@ internal let requiredSchemas: [String: Shape] = {
       "type": Shape(kinds: [.string], enumeration: [.string("neo4j")]),
       "uri": Shape(ref: "Neo4jUri"), "username": Shape(kinds: [.string], minLength: 1),
     ], closed: ["database", "passwordEnv", "type", "uri", "username"])
-  shapes["Neo4jUri"] = Shape(
+  table["Neo4jUri"] = Shape(
     kinds: [.string],
     pattern: [
       .group(
@@ -40090,40 +40587,40 @@ internal let requiredSchemas: [String: Shape] = {
             8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
           ], min: 1, max: nil)),
     ])
-  shapes["NewKnowledgeBase"] = Shape(
+  table["NewKnowledgeBase"] = Shape(
     kinds: [.object], required: ["label", "endpoint", "did"],
     members: [
       "did": Shape(ref: "KbDid"), "endpoint": Shape(ref: "KbEndpoint"),
       "label": Shape(kinds: [.string]), "lastRead": Shape(ref: "KbRead"),
     ])
-  shapes["OcrConfidence"] = Shape(
+  table["OcrConfidence"] = Shape(
     kinds: [.object], required: ["mean", "lowConfidenceWords", "totalWords"],
     members: [
       "lowConfidenceWords": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "mean": Shape(kinds: [.number]),
       "totalWords": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["OllamaEmbeddingConfig"] = Shape(
+  table["OllamaEmbeddingConfig"] = Shape(
     kinds: [.object], required: ["type", "model", "baseUrl"],
     members: [
       "baseUrl": Shape(kinds: [.string], minLength: 1),
       "model": Shape(kinds: [.string], minLength: 1),
       "type": Shape(kinds: [.string], enumeration: [.string("ollama")]),
     ], closed: ["baseUrl", "model", "type"])
-  shapes["OneOrMoreAgents"] = Shape(
+  table["OneOrMoreAgents"] = Shape(
     kinds: [.object, .array],
     oneOf: [Shape(ref: "Agent"), Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Agent"))])
-  shapes["OneOrMoreStrings"] = Shape(
+  table["OneOrMoreStrings"] = Shape(
     kinds: [.array, .string],
     oneOf: [
       Shape(kinds: [.string]), Shape(kinds: [.array], minItems: 1, items: Shape(kinds: [.string])),
     ])
-  shapes["OneOrMoreUris"] = Shape(
+  table["OneOrMoreUris"] = Shape(
     kinds: [.array, .string],
     oneOf: [
       Shape(kinds: [.string]), Shape(kinds: [.array], minItems: 1, items: Shape(kinds: [.string])),
     ])
-  shapes["OpenResource"] = Shape(
+  table["OpenResource"] = Shape(
     kinds: [.object], required: ["id", "name", "openedAt", "order"],
     members: [
       "id": Shape(ref: "ResourceId"), "mediaType": Shape(kinds: [.string]),
@@ -40132,7 +40629,7 @@ internal let requiredSchemas: [String: Shape] = {
       "order": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "storageUri": Shape(kinds: [.string]),
     ])
-  shapes["OperationName"] = Shape(
+  table["OperationName"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("bind:update-body"), .string("browse:resource-requested"),
@@ -40158,24 +40655,24 @@ internal let requiredSchemas: [String: Shape] = {
       .string("yield:clone-resource-requested"), .string("yield:clone-token-requested"),
       .string("yield:add-turn"),
     ])
-  shapes["OriginLearned"] = Shape(
+  table["OriginLearned"] = Shape(
     kinds: [.string], enumeration: [.string("given"), .string("read"), .string("stated")])
-  shapes["OutputStream"] = Shape(
+  table["OutputStream"] = Shape(
     kinds: [.string], enumeration: [.string("stdout"), .string("stderr")])
-  shapes["PdfClass"] = Shape(
+  table["PdfClass"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("A"), .string("B"), .string("C"), .string("D"), .string("E"), .string("F"),
       .string("G"),
     ])
-  shapes["PdfCoordinate"] = Shape(
+  table["PdfCoordinate"] = Shape(
     kinds: [.object], required: ["page", "x", "y", "width", "height"],
     members: [
       "height": Shape(kinds: [.number]),
       "page": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "width": Shape(kinds: [.number]), "x": Shape(kinds: [.number]), "y": Shape(kinds: [.number]),
     ], closed: ["height", "page", "width", "x", "y"])
-  shapes["PdfTextItem"] = Shape(
+  table["PdfTextItem"] = Shape(
     kinds: [.object], required: ["start", "end", "page", "x", "y", "width", "height"],
     members: [
       "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -40184,12 +40681,12 @@ internal let requiredSchemas: [String: Shape] = {
       "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "width": Shape(kinds: [.number]), "x": Shape(kinds: [.number]), "y": Shape(kinds: [.number]),
     ])
-  shapes["PendingAnnotation"] = Shape(
+  table["PendingAnnotation"] = Shape(
     kinds: [.object], required: ["selector", "motivation"],
     members: [
       "motivation": Shape(ref: "Motivation"), "selector": Shape(ref: "AnnotationSelector"),
     ], closed: ["motivation", "selector"])
-  shapes["PendingAuthorization"] = Shape(
+  table["PendingAuthorization"] = Shape(
     kinds: [.object], required: ["state", "verifier", "redirectUri", "target", "issuer"],
     members: [
       "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
@@ -40203,17 +40700,17 @@ internal let requiredSchemas: [String: Shape] = {
       "state": Shape(kinds: [.string]), "target": Shape(ref: "HttpEndpoint"),
       "verifier": Shape(kinds: [.string]),
     ])
-  shapes["PermissionDenied"] = Shape(
+  table["PermissionDenied"] = Shape(
     kinds: [.object], required: ["detail"], members: ["detail": Shape(kinds: [.string, .null])],
     closed: ["detail"])
-  shapes["PersistedEventId"] = Shape(
+  table["PersistedEventId"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [112...112], min: 1, max: 1)), .step(Step(of: [45...45], min: 1, max: 1)),
       .step(Step(of: [0...9, 11...12, 14...8231, 8234...1_114_111], min: 1, max: nil)),
       .step(Step(of: [45...45], min: 1, max: 1)), .step(Step(of: [48...57], min: 1, max: nil)),
     ])
-  shapes["PrincipalDid"] = Shape(
+  table["PrincipalDid"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [105...105], min: 1, max: 1)),
@@ -40433,12 +40930,12 @@ internal let requiredSchemas: [String: Shape] = {
             ]
           ], min: 0, max: nil)),
     ])
-  shapes["PrincipalProfileCommand"] = Shape(
+  table["PrincipalProfileCommand"] = Shape(
     kinds: [.object], required: ["name"],
     members: ["_userId": Shape(ref: "UserId"), "name": Shape(kinds: [.string])])
-  shapes["PrincipalProfiledPayload"] = Shape(
+  table["PrincipalProfiledPayload"] = Shape(
     kinds: [.object], required: ["name"], members: ["name": Shape(kinds: [.string])])
-  shapes["PrincipalsRoles"] = Shape(
+  table["PrincipalsRoles"] = Shape(
     kinds: [.object], required: ["$comment", "rolesClaim", "roles", "kindClaim", "agentKind"],
     members: [
       "$comment": Shape(
@@ -40474,15 +40971,15 @@ internal let requiredSchemas: [String: Shape] = {
               ]),
           ], closed: ["docs", "role"])), "rolesClaim": Shape(kinds: [.string], minLength: 1),
     ], closed: ["$comment", "agentKind", "kindClaim", "roles", "rolesClaim"])
-  shapes["Profile"] = Shape(
+  table["Profile"] = Shape(
     kinds: [.object], required: ["name", "since"],
     members: ["name": Shape(kinds: [.string]), "since": Shape(kinds: [.string])],
     closed: ["name", "since"])
-  shapes["ProfilesProjection"] = Shape(
+  table["ProfilesProjection"] = Shape(
     kinds: [.object], required: ["profiles"],
     members: ["profiles": Shape(kinds: [.object], values: Shape(ref: "Profile"))],
     closed: ["profiles"])
-  shapes["Progress"] = Shape(
+  table["Progress"] = Shape(
     kinds: [.object], required: ["requestId", "kind", "text"],
     members: [
       "kind": Shape(
@@ -40493,7 +40990,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("output"),
         ]), "requestId": Shape(ref: "RequestId"), "text": Shape(kinds: [.string]),
     ], closed: ["kind", "requestId", "text"])
-  shapes["ProjectConfig"] = Shape(
+  table["ProjectConfig"] = Shape(
     kinds: [.object], required: ["project", "git", "site"],
     members: [
       "git": Shape(
@@ -40716,7 +41213,7 @@ internal let requiredSchemas: [String: Shape] = {
             ]), "siteName": Shape(kinds: [.string], minLength: 1),
         ], closed: ["domain", "siteName"]),
     ], closed: ["git", "project", "site"])
-  shapes["ProtectedResourceMetadata"] = Shape(
+  table["ProtectedResourceMetadata"] = Shape(
     kinds: [.object], required: ["resource", "authorization_servers", "bearer_methods_supported"],
     members: [
       "authorization_servers": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -40724,11 +41221,11 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.array], items: Shape(kinds: [.string], enumeration: [.string("header")])),
       "resource": Shape(kinds: [.string]), "resource_name": Shape(kinds: [.string]),
     ], closed: ["authorization_servers", "bearer_methods_supported", "resource", "resource_name"])
-  shapes["Provider"] = Shape(
+  table["Provider"] = Shape(
     kinds: [.object],
     members: ["apiKey": Shape(ref: "SecretRef"), "baseURL": Shape(kinds: [.string], minLength: 1)],
     closed: ["apiKey", "baseURL"])
-  shapes["QdrantVectorsConfig"] = Shape(
+  table["QdrantVectorsConfig"] = Shape(
     kinds: [.object], required: ["type", "host", "port", "tokenEnv"],
     members: [
       "host": Shape(kinds: [.string], minLength: 1),
@@ -40736,13 +41233,13 @@ internal let requiredSchemas: [String: Shape] = {
       "tokenEnv": Shape(kinds: [.string], minLength: 1),
       "type": Shape(kinds: [.string], enumeration: [.string("qdrant")]),
     ], closed: ["host", "port", "tokenEnv", "type"])
-  shapes["QuotedText"] = Shape(
+  table["QuotedText"] = Shape(
     kinds: [.object], required: ["exact"],
     members: [
       "exact": Shape(kinds: [.string]), "prefix": Shape(kinds: [.string]),
       "suffix": Shape(kinds: [.string]),
     ], closed: ["exact", "prefix", "suffix"])
-  shapes["ReconciledSpan"] = Shape(
+  table["ReconciledSpan"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -40786,14 +41283,14 @@ internal let requiredSchemas: [String: Shape] = {
     discriminator: Discriminator(
       property: "anchorMethod",
       mapping: ["context-recovered": 1, "first-of-many": 2, "fuzzy-match": 3, "unique-match": 0]))
-  shapes["ReferencedByFilters"] = Shape(
+  table["ReferencedByFilters"] = Shape(
     kinds: [.object],
     members: [
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 100.0),
       "motivation": Shape(ref: "Motivation"),
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["limit", "motivation", "offset"])
-  shapes["ReplyEventId"] = Shape(
+  table["ReplyEventId"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [101...101], min: 1, max: 1)), .step(Step(of: [45...45], min: 1, max: 1)),
@@ -40803,7 +41300,7 @@ internal let requiredSchemas: [String: Shape] = {
       .step(Step(of: [58...58], min: 1, max: 1)),
       .step(Step(of: [0...9, 11...12, 14...8231, 8234...1_114_111], min: 1, max: nil)),
     ])
-  shapes["Representation"] = Shape(
+  table["Representation"] = Shape(
     kinds: [.object], required: ["mediaType"],
     members: [
       "@id": Shape(kinds: [.string]), "@type": Shape(ref: "OneOrMoreStrings"),
@@ -40824,17 +41321,17 @@ internal let requiredSchemas: [String: Shape] = {
       "tags": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "width": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ])
-  shapes["RepresentationAddedPayload"] = Shape(
+  table["RepresentationAddedPayload"] = Shape(
     kinds: [.object], required: ["representation"],
     members: ["representation": Shape(ref: "Representation")])
-  shapes["RepresentationFields"] = Shape(
+  table["RepresentationFields"] = Shape(
     kinds: [.object], required: ["format", "rel", "storageUri"],
     members: [
       "format": Shape(kinds: [.string]), "instrument": Shape(kinds: [.string]),
       "language": Shape(kinds: [.string]), "rel": Shape(ref: "AddedRepresentationRole"),
       "storageUri": Shape(kinds: [.string]),
     ])
-  shapes["RepresentationNotFound"] = Shape(
+  table["RepresentationNotFound"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "ErrorResponse"),
@@ -40845,15 +41342,15 @@ internal let requiredSchemas: [String: Shape] = {
             kinds: [.string], enumeration: [.string("resource"), .string("representation")])
         ]),
     ])
-  shapes["RepresentationRemovedPayload"] = Shape(
+  table["RepresentationRemovedPayload"] = Shape(
     kinds: [.object], required: ["checksum"], members: ["checksum": Shape(kinds: [.string])])
-  shapes["RepresentationUpload"] = Shape(
+  table["RepresentationUpload"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "RepresentationFields"),
       Shape(kinds: [.object], required: ["file"], members: ["file": Shape(ref: "Binary")]),
     ])
-  shapes["RequestFailureCode"] = Shape(
+  table["RequestFailureCode"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("bus.timeout"), .string("bus.rejected"), .string("bus.closed"),
@@ -40862,22 +41359,22 @@ internal let requiredSchemas: [String: Shape] = {
       .string("forbidden"), .string("not-found"), .string("conflict"), .string("bad-request"),
       .string("unprocessable"), .string("rate-limited"), .string("unavailable"), .string("error"),
     ])
-  shapes["RequestId"] = Shape(
+  table["RequestId"] = Shape(
     kinds: [.string, .integer], minimum: -9007199254740991.0, maximum: 9007199254740991.0)
-  shapes["ResourceAnnotations"] = Shape(
+  table["ResourceAnnotations"] = Shape(
     kinds: [.object], required: ["resourceId", "annotations", "version", "updatedAt"],
     members: [
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
       "resourceId": Shape(ref: "ResourceId"), "updatedAt": Shape(kinds: [.string]),
       "version": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["annotations", "resourceId", "updatedAt", "version"])
-  shapes["ResourceArchivedPayload"] = Shape(
+  table["ResourceArchivedPayload"] = Shape(
     kinds: [.object], members: ["reason": Shape(kinds: [.string])])
-  shapes["ResourceAtChecksum"] = Shape(
+  table["ResourceAtChecksum"] = Shape(
     kinds: [.object], required: ["resourceId", "contentChecksum"],
     members: ["contentChecksum": Shape(kinds: [.string]), "resourceId": Shape(ref: "ResourceId")],
     closed: ["contentChecksum", "resourceId"])
-  shapes["ResourceClonedPayload"] = Shape(
+  table["ResourceClonedPayload"] = Shape(
     kinds: [.object],
     required: [
       "name", "format", "contentChecksum", "parentResourceId", "generator", "creator",
@@ -40892,7 +41389,7 @@ internal let requiredSchemas: [String: Shape] = {
       "parentResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
       "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
     ])
-  shapes["ResourceCreatedPayload"] = Shape(
+  table["ResourceCreatedPayload"] = Shape(
     kinds: [.object],
     required: ["name", "format", "contentChecksum", "generator", "creator", "wasAttributedTo"],
     members: [
@@ -40910,7 +41407,7 @@ internal let requiredSchemas: [String: Shape] = {
       "name": Shape(kinds: [.string]), "originatedFrom": Shape(ref: "ResourceOrigin"),
       "storageUri": Shape(kinds: [.string]), "wasAttributedTo": Shape(ref: "OneOrMoreAgents"),
     ])
-  shapes["ResourceDescriptor"] = Shape(
+  table["ResourceDescriptor"] = Shape(
     kinds: [.object], required: ["@context", "@id", "name", "representations"],
     members: [
       "@context": Shape(
@@ -40957,38 +41454,38 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.array, .string],
         oneOf: [Shape(ref: "ResourceId"), Shape(kinds: [.array], items: Shape(ref: "ResourceId"))]),
     ])
-  shapes["ResourceErrorEvent"] = Shape(
+  table["ResourceErrorEvent"] = Shape(
     kinds: [.object], required: ["resourceId", "message"],
     members: ["message": Shape(kinds: [.string]), "resourceId": Shape(ref: "ResourceId")])
-  shapes["ResourceId"] = Shape(
+  table["ResourceId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
-  shapes["ResourceMovedPayload"] = Shape(
+  table["ResourceMovedPayload"] = Shape(
     kinds: [.object], required: ["fromUri", "toUri"],
     members: ["fromUri": Shape(kinds: [.string]), "toUri": Shape(kinds: [.string])])
-  shapes["ResourceOrigin"] = Shape(
+  table["ResourceOrigin"] = Shape(
     kinds: [.object], required: ["address", "learned"],
     members: ["address": Shape(kinds: [.string]), "learned": Shape(ref: "OriginLearned")],
     closed: ["address", "learned"])
-  shapes["ResourceRepresentation"] = Shape(
+  table["ResourceRepresentation"] = Shape(
     kinds: [.object], required: ["data", "contentType"],
     members: ["contentType": Shape(kinds: [.string], minLength: 1), "data": Shape(ref: "Binary")],
     closed: ["contentType", "data"])
-  shapes["ResourceSearchFilters"] = Shape(
+  table["ResourceSearchFilters"] = Shape(
     kinds: [.object],
     members: [
       "archived": Shape(kinds: [.boolean]), "entityType": Shape(kinds: [.string]),
       "limit": Shape(kinds: [.integer], minimum: 1.0, maximum: 200.0),
       "offset": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["archived", "entityType", "limit", "offset"])
-  shapes["ResourceUnarchivedPayload"] = Shape(kinds: [.object])
-  shapes["ResourceUpdatedPayload"] = Shape(
+  table["ResourceUnarchivedPayload"] = Shape(kinds: [.object])
+  table["ResourceUpdatedPayload"] = Shape(
     kinds: [.object], required: ["contentChecksum"],
     members: [
       "contentByteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]),
     ])
-  shapes["ResourceUpload"] = Shape(
+  table["ResourceUpload"] = Shape(
     kinds: [.object], required: ["name", "file", "format", "storageUri"],
     members: [
       "archiveOriginal": Shape(kinds: [.string]), "cloneToken": Shape(kinds: [.string]),
@@ -41002,42 +41499,42 @@ internal let requiredSchemas: [String: Shape] = {
       "sourceAnnotationId": Shape(ref: "AnnotationId"),
       "sourceResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
-  shapes["ResourceView"] = Shape(
+  table["ResourceView"] = Shape(
     kinds: [.object], required: ["resource", "annotations", "lastSequence"],
     members: [
       "annotations": Shape(ref: "ResourceAnnotations"),
       "lastSequence": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "resource": Shape(ref: "ResourceDescriptor"),
     ], closed: ["annotations", "lastSequence", "resource"])
-  shapes["Resources"] = Shape(
+  table["Resources"] = Shape(
     kinds: [.object], required: ["limits"],
     members: [
       "limits": Shape(
         kinds: [.object], required: ["memory"], members: ["memory": Shape(ref: "MemoryLimit")],
         closed: ["memory"])
     ], closed: ["limits"])
-  shapes["RetryBudget"] = Shape(
+  table["RetryBudget"] = Shape(
     kinds: [.object], required: ["attempts", "initialDelayMs", "maxDelayMs"],
     members: [
       "attempts": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "initialDelayMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "maxDelayMs": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ], closed: ["attempts", "initialDelayMs", "maxDelayMs"])
-  shapes["Root"] = Shape(
+  table["Root"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "LocalRoot"), Shape(ref: "CodespaceRoot")],
     discriminator: Discriminator(property: "placement", mapping: ["codespace": 1, "local": 0]))
-  shapes["RootsForgetParams"] = Shape(
+  table["RootsForgetParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "root"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "root": Shape(kinds: [.string], minLength: 1),
     ], closed: ["apiVersion", "root"])
-  shapes["RootsForgetResult"] = Shape(
+  table["RootsForgetResult"] = Shape(
     kinds: [.object], required: ["path", "directoryMissing"],
     members: [
       "directoryMissing": Shape(kinds: [.boolean]), "path": Shape(kinds: [.string]),
       "persistentState": Shape(kinds: [.string]),
     ], closed: ["directoryMissing", "path", "persistentState"])
-  shapes["RootsInitParams"] = Shape(
+  table["RootsInitParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "path", "domain"],
     members: [
       "anthropicEndpoint": Shape(kinds: [.string], minLength: 1),
@@ -41257,29 +41754,29 @@ internal let requiredSchemas: [String: Shape] = {
       "anthropicEndpoint", "apiVersion", "configName", "domain", "embedding", "inference", "model",
       "modelLight", "name", "ollamaBase", "ollamaRegistry", "path", "siteName",
     ])
-  shapes["RootsInitResult"] = Shape(
+  table["RootsInitResult"] = Shape(
     kinds: [.object], required: ["path"], members: ["path": Shape(kinds: [.string], minLength: 1)],
     closed: ["path"])
-  shapes["RootsListParams"] = Shape(
+  table["RootsListParams"] = Shape(
     kinds: [.object], required: ["apiVersion"], members: ["apiVersion": Shape(ref: "ApiVersion")],
     closed: ["apiVersion"])
-  shapes["RootsListResult"] = Shape(
+  table["RootsListResult"] = Shape(
     kinds: [.object], required: ["roots"],
     members: [
       "roots": Shape(kinds: [.array], items: Shape(ref: "Root")),
       "warnings": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ], closed: ["roots", "warnings"])
-  shapes["RunEnd"] = Shape(kinds: [.string], enumeration: [.string("failed"), .string("stopped")])
-  shapes["RunEndedPayload"] = Shape(
+  table["RunEnd"] = Shape(kinds: [.string], enumeration: [.string("failed"), .string("stopped")])
+  table["RunEndedPayload"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "outcome"],
     members: [
       "conversationId": Shape(ref: "ConversationId"), "outcome": Shape(ref: "RunEnd"),
       "reason": Shape(kinds: [.string], minLength: 1), "runId": Shape(ref: "RunId"),
     ])
-  shapes["RunId"] = Shape(
+  table["RunId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
-  shapes["RunInstance"] = Shape(
+  table["RunInstance"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [48...57, 97...122], min: 1, max: nil)),
@@ -41292,13 +41789,13 @@ internal let requiredSchemas: [String: Shape] = {
             ]
           ], min: 0, max: nil)),
     ])
-  shapes["RunService"] = Shape(
+  table["RunService"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("archivist"), .string("dispatcher"), .string("gateway"), .string("librarian"),
       .string("smelter"), .string("weaver"), .string("worker"),
     ])
-  shapes["RunStartedPayload"] = Shape(
+  table["RunStartedPayload"] = Shape(
     kinds: [.object],
     required: ["conversationId", "runId", "answersTurnId", "given", "shownFromTurnId"],
     members: [
@@ -41307,39 +41804,39 @@ internal let requiredSchemas: [String: Shape] = {
       "given": Shape(kinds: [.array], items: Shape(ref: "ResourceAtChecksum")),
       "runId": Shape(ref: "RunId"), "shownFromTurnId": Shape(ref: "TurnId"),
     ])
-  shapes["Runner"] = Shape(
+  table["Runner"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(kinds: [.object], required: ["image", "resources"], notAll: [["external"]]),
       Shape(kinds: [.object], required: ["external"], notAll: [["image"], ["resources"]]),
     ])
-  shapes["Runtime"] = Shape(
+  table["Runtime"] = Shape(
     kinds: [.string], enumeration: [.string("container"), .string("podman"), .string("docker")])
-  shapes["RuntimeStartParams"] = Shape(
+  table["RuntimeStartParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "runtime"],
     members: ["apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime")],
     closed: ["apiVersion", "runtime"])
-  shapes["RuntimeStartResult"] = Shape(
+  table["RuntimeStartResult"] = Shape(
     kinds: [.object], required: ["runtime"], members: ["runtime": Shape(ref: "Runtime")],
     closed: ["runtime"])
-  shapes["RuntimeState"] = Shape(
+  table["RuntimeState"] = Shape(
     kinds: [.object], required: ["name", "found", "verdict"],
     members: [
       "found": Shape(kinds: [.boolean]), "name": Shape(ref: "Runtime"),
       "verdict": Shape(ref: "RuntimeVerdict"),
     ], closed: ["found", "name", "verdict"])
-  shapes["RuntimeVerdict"] = Shape(
+  table["RuntimeVerdict"] = Shape(
     kinds: [.string], enumeration: [.string("answers"), .string("refuses"), .string("no-verdict")])
-  shapes["RuntimesStatusParams"] = Shape(
+  table["RuntimesStatusParams"] = Shape(
     kinds: [.object], required: ["apiVersion"], members: ["apiVersion": Shape(ref: "ApiVersion")],
     closed: ["apiVersion"])
-  shapes["RuntimesStatusResult"] = Shape(
+  table["RuntimesStatusResult"] = Shape(
     kinds: [.object], required: ["runtimes"],
     members: [
       "chosen": Shape(ref: "Runtime"), "preference": Shape(ref: "Runtime"),
       "runtimes": Shape(kinds: [.array], items: Shape(ref: "RuntimeState")),
     ], closed: ["chosen", "preference", "runtimes"])
-  shapes["ScopedChannelName"] = Shape(
+  table["ScopedChannelName"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("yield:representation-added"), .string("yield:representation-removed"),
@@ -41349,7 +41846,7 @@ internal let requiredSchemas: [String: Shape] = {
       .string("job:assigned"), .string("job:completed"), .string("job:failed"),
       .string("job:cancelled"),
     ])
-  shapes["ScoredResource"] = Shape(
+  table["ScoredResource"] = Shape(
     kinds: [.object],
     allOf: [
       Shape(ref: "ResourceDescriptor"),
@@ -41357,7 +41854,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.object],
         members: ["matchReason": Shape(kinds: [.string]), "score": Shape(kinds: [.number])]),
     ])
-  shapes["SdkTelemetryTelemetry"] = Shape(
+  table["SdkTelemetryTelemetry"] = Shape(
     kinds: [.object], required: ["$comment", "spans", "metrics"],
     members: [
       "$comment": Shape(
@@ -41454,11 +41951,11 @@ internal let requiredSchemas: [String: Shape] = {
               kinds: [.string], enumeration: [.string("bus"), .string("content")]),
           ], closed: ["attributes", "kind", "meaning", "name", "transport"])),
     ], closed: ["$comment", "metrics", "spans"])
-  shapes["SearchState"] = Shape(
+  table["SearchState"] = Shape(
     kinds: [.object], required: ["results", "isSearching"],
     members: ["isSearching": Shape(kinds: [.boolean]), "results": Shape(kinds: [.array])],
     closed: ["isSearching", "results"])
-  shapes["SecretRef"] = Shape(
+  table["SecretRef"] = Shape(
     kinds: [.object], required: ["fromEnv"],
     members: [
       "fromEnv": Shape(
@@ -41468,7 +41965,7 @@ internal let requiredSchemas: [String: Shape] = {
           .step(Step(of: [48...57, 65...90, 95...95, 97...122], min: 0, max: nil)),
         ])
     ], closed: ["fromEnv"])
-  shapes["Selector"] = Shape(
+  table["Selector"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(ref: "TextPositionSelector"), Shape(ref: "TextQuoteSelector"),
@@ -41479,7 +41976,7 @@ internal let requiredSchemas: [String: Shape] = {
       mapping: [
         "FragmentSelector": 3, "SvgSelector": 2, "TextPositionSelector": 0, "TextQuoteSelector": 1,
       ]))
-  shapes["SemanticMatch"] = Shape(
+  table["SemanticMatch"] = Shape(
     kinds: [.object], required: ["text", "resourceId", "resourceName", "score"],
     members: [
       "annotationId": Shape(ref: "AnnotationId"),
@@ -41488,42 +41985,42 @@ internal let requiredSchemas: [String: Shape] = {
       "resourceName": Shape(kinds: [.string]), "score": Shape(kinds: [.number]),
       "text": Shape(kinds: [.string]),
     ])
-  shapes["ServiceAddress"] = Shape(
+  table["ServiceAddress"] = Shape(
     kinds: [.object], required: ["host", "port"],
     members: [
       "host": Shape(kinds: [.string], minLength: 1),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
     ], closed: ["host", "port"])
-  shapes["ServiceContainer"] = Shape(
+  table["ServiceContainer"] = Shape(
     kinds: [.object], required: ["name", "image", "memory", "startedAt"],
     members: [
       "image": Shape(ref: "Image"), "memory": Shape(ref: "MemoryLimit"),
       "name": Shape(kinds: [.string], minLength: 1), "startedAt": Shape(kinds: [.string]),
     ], closed: ["image", "memory", "name", "startedAt"])
-  shapes["ServiceGroup"] = Shape(
+  table["ServiceGroup"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("record"), .string("index"), .string("issuer"), .string("knowledge-workers"),
       .string("providers"), .string("telemetry"),
     ])
-  shapes["ServiceHostParams"] = Shape(
+  table["ServiceHostParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: ["apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime")],
     closed: ["apiVersion", "runtime"])
-  shapes["ServiceHostResult"] = Shape(
+  table["ServiceHostResult"] = Shape(
     kinds: [.object], required: ["runtime", "address"],
     members: ["address": Shape(kinds: [.string], minLength: 1), "runtime": Shape(ref: "Runtime")],
     closed: ["address", "runtime"])
-  shapes["ServiceIdentity"] = Shape(
+  table["ServiceIdentity"] = Shape(
     kinds: [.object], required: ["issuer"],
     members: ["issuer": Shape(kinds: [.string], minLength: 1)], closed: ["issuer"])
-  shapes["ServiceOutput"] = Shape(
+  table["ServiceOutput"] = Shape(
     kinds: [.object], required: ["requestId", "instance", "stream", "line"],
     members: [
       "instance": Shape(ref: "RunInstance"), "line": Shape(kinds: [.string]),
       "requestId": Shape(ref: "RequestId"), "stream": Shape(ref: "OutputStream"),
     ], closed: ["instance", "line", "requestId", "stream"])
-  shapes["ServiceRole"] = Shape(
+  table["ServiceRole"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("gateway"), .string("archivist"), .string("dispatcher"), .string("messaging"),
@@ -41532,7 +42029,7 @@ internal let requiredSchemas: [String: Shape] = {
       .string("inference"), .string("embedding"), .string("collector"), .string("traces"),
       .string("metrics"),
     ])
-  shapes["ServiceRunParams"] = Shape(
+  table["ServiceRunParams"] = Shape(
     kinds: [.object],
     required: [
       "apiVersion", "target", "service", "instance", "environment", "mounts", "pathFirst", "ports",
@@ -41568,14 +42065,14 @@ internal let requiredSchemas: [String: Shape] = {
       "apiVersion", "args", "document", "environment", "instance", "mounts", "pathFirst", "ports",
       "runtime", "service", "target",
     ])
-  shapes["ServiceRunResult"] = Shape(
+  table["ServiceRunResult"] = Shape(
     kinds: [.object], required: ["instance", "exitCode", "ranMs"],
     members: [
       "exitCode": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "instance": Shape(ref: "RunInstance"),
       "ranMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["exitCode", "instance", "ranMs"])
-  shapes["ServiceSignalParams"] = Shape(
+  table["ServiceSignalParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "target", "instance", "signal"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "instance": Shape(ref: "RunInstance"),
@@ -41583,10 +42080,10 @@ internal let requiredSchemas: [String: Shape] = {
       "signal": Shape(kinds: [.string], enumeration: [.string("term"), .string("kill")]),
       "target": Shape(ref: "LocalTarget"),
     ], closed: ["apiVersion", "instance", "runtime", "signal", "target"])
-  shapes["ServiceSignalResult"] = Shape(
+  table["ServiceSignalResult"] = Shape(
     kinds: [.object], required: ["delivered"], members: ["delivered": Shape(kinds: [.boolean])],
     closed: ["delivered"])
-  shapes["ServiceStarted"] = Shape(
+  table["ServiceStarted"] = Shape(
     kinds: [.object], required: ["requestId", "instance", "container", "address"],
     members: [
       "address": Shape(kinds: [.string], minLength: 1),
@@ -41598,7 +42095,7 @@ internal let requiredSchemas: [String: Shape] = {
           .step(Step(of: [0...1_114_111], min: 0, max: nil)),
         ]), "instance": Shape(ref: "RunInstance"), "requestId": Shape(ref: "RequestId"),
     ], closed: ["address", "container", "documentPath", "instance", "requestId"])
-  shapes["ServiceStatus"] = Shape(
+  table["ServiceStatus"] = Shape(
     kinds: [.object], required: ["role", "group", "state", "healthy", "counted"],
     members: [
       "container": Shape(ref: "ServiceContainer"), "containerState": Shape(kinds: [.string]),
@@ -41619,7 +42116,7 @@ internal let requiredSchemas: [String: Shape] = {
       "container", "containerState", "counted", "group", "healthy", "page", "probe", "product",
       "realm", "role", "runsOn", "serves", "state",
     ])
-  shapes["Session"] = Shape(
+  table["Session"] = Shape(
     kinds: [.object], required: ["state"],
     members: [
       "email": Shape(kinds: [.string]),
@@ -41627,18 +42124,18 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [.string("valid"), .string("expired"), .string("unverified"), .string("none")]),
     ], closed: ["email", "state"])
-  shapes["SessionEndReason"] = Shape(
+  table["SessionEndReason"] = Shape(
     kinds: [.string], enumeration: [.string("expired"), .string("refused")])
-  shapes["SessionEnded"] = Shape(
+  table["SessionEnded"] = Shape(
     kinds: [.object], required: ["reason"], members: ["reason": Shape(ref: "SessionEndReason")],
     closed: ["reason"])
-  shapes["SessionJoinedEvent"] = Shape(
+  table["SessionJoinedEvent"] = Shape(
     kinds: [.object], required: ["participant", "connectionId"],
     members: ["connectionId": Shape(kinds: [.string]), "participant": Shape(ref: "UserId")])
-  shapes["SessionLeftEvent"] = Shape(
+  table["SessionLeftEvent"] = Shape(
     kinds: [.object], required: ["participant", "connectionId"],
     members: ["connectionId": Shape(kinds: [.string]), "participant": Shape(ref: "UserId")])
-  shapes["SessionOauth"] = Shape(
+  table["SessionOauth"] = Shape(
     kinds: [.object], required: ["$comment", "clients", "scopes"],
     members: [
       "$comment": Shape(
@@ -41686,7 +42183,7 @@ internal let requiredSchemas: [String: Shape] = {
             ]), "value": Shape(kinds: [.string], minLength: 1),
         ], closed: ["docs", "value"]),
     ], closed: ["$comment", "clients", "scopes"])
-  shapes["Setting"] = Shape(
+  table["Setting"] = Shape(
     kinds: [.object], required: ["name", "default", "appliesTo", "values", "settable"],
     members: [
       "appliesTo": Shape(
@@ -41695,63 +42192,63 @@ internal let requiredSchemas: [String: Shape] = {
       "name": Shape(kinds: [.string]), "settable": Shape(kinds: [.boolean]),
       "values": Shape(kinds: [.array], items: Shape(ref: "SettingLine")),
     ], closed: ["appliesTo", "changedBy", "default", "name", "settable", "values"])
-  shapes["SettingLine"] = Shape(
+  table["SettingLine"] = Shape(
     kinds: [.object], required: ["value", "source"],
     members: ["source": Shape(kinds: [.string]), "value": Shape(kinds: [.string])],
     closed: ["source", "value"])
-  shapes["SettingsGetParams"] = Shape(
+  table["SettingsGetParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "name"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "default": Shape(kinds: [.boolean]),
       "name": Shape(kinds: [.string], minLength: 1), "root": Shape(kinds: [.string], minLength: 1),
     ], closed: ["apiVersion", "default", "name", "root"])
-  shapes["SettingsHoverDelayChangedEvent"] = Shape(
+  table["SettingsHoverDelayChangedEvent"] = Shape(
     kinds: [.object], required: ["hoverDelayMs"],
     members: ["hoverDelayMs": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)])
-  shapes["SettingsListParams"] = Shape(
+  table["SettingsListParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "root": Shape(kinds: [.string], minLength: 1),
     ], closed: ["apiVersion", "root"])
-  shapes["SettingsListResult"] = Shape(
+  table["SettingsListResult"] = Shape(
     kinds: [.object], required: ["settings"],
     members: [
       "root": Shape(kinds: [.string]),
       "settings": Shape(kinds: [.array], items: Shape(ref: "Setting")),
       "unresolved": Shape(kinds: [.string]),
     ], closed: ["root", "settings", "unresolved"])
-  shapes["SettingsLocaleChangedEvent"] = Shape(
+  table["SettingsLocaleChangedEvent"] = Shape(
     kinds: [.object], required: ["locale"], members: ["locale": Shape(kinds: [.string])])
-  shapes["SettingsPathParams"] = Shape(
+  table["SettingsPathParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "document"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"),
       "document": Shape(
         kinds: [.string], enumeration: [.string("worker"), .string("issuer"), .string("vectors")]),
     ], closed: ["apiVersion", "document"])
-  shapes["SettingsPathResult"] = Shape(
+  table["SettingsPathResult"] = Shape(
     kinds: [.object], required: ["path"], members: ["path": Shape(kinds: [.string])],
     closed: ["path"])
-  shapes["SettingsSetParams"] = Shape(
+  table["SettingsSetParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "name", "value"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "default": Shape(kinds: [.boolean]),
       "name": Shape(kinds: [.string], minLength: 1), "root": Shape(kinds: [.string], minLength: 1),
       "value": Shape(kinds: [.string], minLength: 1),
     ], closed: ["apiVersion", "default", "name", "root", "value"])
-  shapes["SettingsThemeChangedEvent"] = Shape(
+  table["SettingsThemeChangedEvent"] = Shape(
     kinds: [.object], required: ["theme"],
     members: [
       "theme": Shape(
         kinds: [.string], enumeration: [.string("light"), .string("dark"), .string("system")])
     ])
-  shapes["SettingsUnsetParams"] = Shape(
+  table["SettingsUnsetParams"] = Shape(
     kinds: [.object], required: ["apiVersion", "name"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "default": Shape(kinds: [.boolean]),
       "name": Shape(kinds: [.string], minLength: 1), "root": Shape(kinds: [.string], minLength: 1),
     ], closed: ["apiVersion", "default", "name", "root"])
-  shapes["SignIn"] = Shape(
+  table["SignIn"] = Shape(
     kinds: [.object], required: ["token", "obtainedAt", "issuer", "tokenEndpoint"],
     members: [
       "email": Shape(kinds: [.string]), "expiresAt": Shape(kinds: [.string]),
@@ -41759,11 +42256,11 @@ internal let requiredSchemas: [String: Shape] = {
       "refreshToken": Shape(kinds: [.string]), "revocationEndpoint": Shape(kinds: [.string]),
       "token": Shape(ref: "AccessToken"), "tokenEndpoint": Shape(kinds: [.string]),
     ])
-  shapes["SignInOutcome"] = Shape(
+  table["SignInOutcome"] = Shape(
     kinds: [.object], required: ["kb"],
     members: ["expected": Shape(ref: "Expected"), "kb": Shape(ref: "KnowledgeBase")],
     closed: ["expected", "kb"])
-  shapes["SignInStoreNames"] = Shape(
+  table["SignInStoreNames"] = Shape(
     kinds: [.object],
     required: ["$comment", "document", "lock", "windowsLockOffsetHigh", "windowsLockLength"],
     members: [
@@ -41861,7 +42358,7 @@ internal let requiredSchemas: [String: Shape] = {
             ]), "value": Shape(kinds: [.integer], minimum: 1.0, maximum: 4294967295.0),
         ], closed: ["docs", "value"]),
     ], closed: ["$comment", "document", "lock", "windowsLockLength", "windowsLockOffsetHigh"])
-  shapes["SignInStoreOwnerOnly"] = Shape(
+  table["SignInStoreOwnerOnly"] = Shape(
     kinds: [.object],
     required: ["$comment", "directoryMode", "fileMode", "directoryAccessList", "fileAccessList"],
     members: [
@@ -41973,17 +42470,17 @@ internal let requiredSchemas: [String: Shape] = {
             ]),
         ], closed: ["docs", "value"]),
     ], closed: ["$comment", "directoryAccessList", "directoryMode", "fileAccessList", "fileMode"])
-  shapes["SignedIn"] = Shape(
+  table["SignedIn"] = Shape(
     kinds: [.object], required: ["endpoint", "description", "session"],
     members: [
       "description": Shape(ref: "KbDescription"), "endpoint": Shape(ref: "KbEndpoint"),
       "expectedDid": Shape(ref: "KbDid"), "expectedName": Shape(kinds: [.string]),
       "kbId": Shape(kinds: [.string]), "session": Shape(ref: "StoredSession"),
     ], closed: ["description", "endpoint", "expectedDid", "expectedName", "kbId", "session"])
-  shapes["SmeltRebuildAnchorsCommand"] = Shape(
+  table["SmeltRebuildAnchorsCommand"] = Shape(
     kinds: [.object],
     members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["SmeltSettled"] = Shape(
+  table["SmeltSettled"] = Shape(
     kinds: [.object], required: ["resourceId", "contentChecksum", "outcome"],
     members: [
       "contentChecksum": Shape(kinds: [.string]),
@@ -41995,13 +42492,13 @@ internal let requiredSchemas: [String: Shape] = {
           .string("corrupt"), .string("too-large"),
         ]), "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["SmelterChunking"] = Shape(
+  table["SmelterChunking"] = Shape(
     kinds: [.object], required: ["chunkSize", "overlap"],
     members: [
       "chunkSize": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
       "overlap": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["chunkSize", "overlap"])
-  shapes["SmelterConfig"] = Shape(
+  table["SmelterConfig"] = Shape(
     kinds: [.object],
     required: [
       "kb", "gatewayUrl", "identity", "archivist", "embedding", "vectors", "chunking", "pdfsAtOnce",
@@ -42021,7 +42518,7 @@ internal let requiredSchemas: [String: Shape] = {
       "archivist", "chunking", "cursorsPath", "embedding", "gatewayUrl", "identity", "kb",
       "logFormat", "logLevel", "pdfsAtOnce", "port", "vectors",
     ])
-  shapes["SmelterHealth"] = Shape(
+  table["SmelterHealth"] = Shape(
     kinds: [.object],
     required: ["status", "kb", "stream", "following", "eventsProcessed", "reconcile", "index"],
     members: [
@@ -42056,7 +42553,7 @@ internal let requiredSchemas: [String: Shape] = {
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
       "stream": Shape(ref: "ConnectionState"),
     ], closed: ["eventsProcessed", "following", "index", "kb", "reconcile", "status", "stream"])
-  shapes["SmelterReconcileSummary"] = Shape(
+  table["SmelterReconcileSummary"] = Shape(
     kinds: [.object],
     required: [
       "resourcesEmbedded", "resourcesSkipped", "resourcesUnavailable", "resourcesFailed",
@@ -42086,16 +42583,15 @@ internal let requiredSchemas: [String: Shape] = {
       "resourcesIndexed", "resourcesReanchored", "resourcesRestamped", "resourcesSkipped",
       "resourcesUnavailable",
     ])
-  shapes["SpecificResource"] = Shape(
+  table["SpecificResource"] = Shape(
     kinds: [.object], required: ["type", "source"],
     members: [
       "purpose": Shape(ref: "BodyPurpose"), "selector": Shape(ref: "AnnotationSelector"),
       "source": Shape(ref: "ResourceId"),
       "type": Shape(kinds: [.string], enumeration: [.string("SpecificResource")]),
     ])
-  shapes["StackApiVersion"] = Shape(
-    kinds: [.string], enumeration: [.string("xynolog.org/v1alpha1")])
-  shapes["StackKnowledgeBase"] = Shape(
+  table["StackApiVersion"] = Shape(kinds: [.string], enumeration: [.string("xynolog.org/v1alpha1")])
+  table["StackKnowledgeBase"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
       "apiVersion": Shape(ref: "StackApiVersion"),
@@ -42164,7 +42660,7 @@ internal let requiredSchemas: [String: Shape] = {
             allOf: [Shape(ref: "Runner")]),
         ], closed: ["archivist", "dispatcher", "gateway", "issuer", "logLevel", "messaging"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
-  shapes["StackStartParams"] = Shape(
+  table["StackStartParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"),
@@ -42180,13 +42676,13 @@ internal let requiredSchemas: [String: Shape] = {
       "apiVersion", "codespaceName", "config", "dryRun", "group", "idleTimeout", "machine",
       "observe", "ollamaCache", "retentionPeriod", "runtime", "service", "target",
     ])
-  shapes["StackStartResult"] = Shape(
+  table["StackStartResult"] = Shape(
     kinds: [.object], required: ["dryRun"],
     members: [
       "dryRun": Shape(kinds: [.boolean]), "knowledgeBase": Shape(ref: "KnowledgeBaseStatus"),
       "shared": Shape(kinds: [.array], items: Shape(ref: "ServiceStatus")),
     ], closed: ["dryRun", "knowledgeBase", "shared"])
-  shapes["StackStopParams"] = Shape(
+  table["StackStopParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "delete": Shape(kinds: [.boolean]),
@@ -42197,14 +42693,14 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "apiVersion", "delete", "deleteConfirmed", "dryRun", "group", "runtime", "service", "target",
     ])
-  shapes["StackStopResult"] = Shape(
+  table["StackStopResult"] = Shape(
     kinds: [.object], required: ["dryRun"],
     members: [
       "dryRun": Shape(kinds: [.boolean]),
       "knowledgeBases": Shape(kinds: [.array], items: Shape(ref: "KnowledgeBaseStatus")),
       "shared": Shape(kinds: [.array], items: Shape(ref: "ServiceStatus")),
     ], closed: ["dryRun", "knowledgeBases", "shared"])
-  shapes["StatusResponse"] = Shape(
+  table["StatusResponse"] = Shape(
     kinds: [.object], required: ["status", "version", "features", "message"],
     members: [
       "authenticatedAs": Shape(kinds: [.string]),
@@ -42215,23 +42711,23 @@ internal let requiredSchemas: [String: Shape] = {
         ]), "message": Shape(kinds: [.string]), "status": Shape(kinds: [.string]),
       "version": Shape(kinds: [.string]),
     ])
-  shapes["StatusSnapshotParams"] = Shape(
+  table["StatusSnapshotParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime"),
       "target": Shape(ref: "Target"),
     ], closed: ["apiVersion", "runtime", "target"])
-  shapes["StatusSnapshotResult"] = Shape(
+  table["StatusSnapshotResult"] = Shape(
     kinds: [.object], required: ["knowledgeBases", "shared"],
     members: [
       "knowledgeBases": Shape(kinds: [.array], items: Shape(ref: "KnowledgeBaseStatus")),
       "shared": Shape(kinds: [.array], items: Shape(ref: "ServiceStatus")),
     ], closed: ["knowledgeBases", "shared"])
-  shapes["StorageUriEntry"] = Shape(
+  table["StorageUriEntry"] = Shape(
     kinds: [.object], required: ["uri", "resourceId"],
     members: ["resourceId": Shape(ref: "ResourceId"), "uri": Shape(kinds: [.string])],
     closed: ["resourceId", "uri"])
-  shapes["StoredEventResponse"] = Shape(
+  table["StoredEventResponse"] = Shape(
     kinds: [.object],
     required: ["id", "type", "timestamp", "userId", "version", "payload", "metadata"],
     members: [
@@ -42242,14 +42738,14 @@ internal let requiredSchemas: [String: Shape] = {
       "type": Shape(kinds: [.string]), "userId": Shape(ref: "UserId"),
       "version": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
-  shapes["StoredSession"] = Shape(
+  table["StoredSession"] = Shape(
     kinds: [.object], required: ["access", "refresh", "clientId", "tokenEndpoint"],
     members: [
       "access": Shape(ref: "AccessToken"), "clientId": Shape(kinds: [.string]),
       "personKey": Shape(kinds: [.string]), "refresh": Shape(kinds: [.string]),
       "revocationEndpoint": Shape(kinds: [.string]), "tokenEndpoint": Shape(kinds: [.string]),
     ])
-  shapes["SupportedMediaType"] = Shape(
+  table["SupportedMediaType"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("text/plain"), .string("text/markdown"), .string("text/html"), .string("text/css"),
@@ -42277,15 +42773,15 @@ internal let requiredSchemas: [String: Shape] = {
       .string("text/x-swift"), .string("text/x-kotlin"), .string("text/x-shell"),
       .string("font/woff"), .string("font/woff2"), .string("font/ttf"), .string("font/otf"),
     ])
-  shapes["SvgSelector"] = Shape(
+  table["SvgSelector"] = Shape(
     kinds: [.object], required: ["type", "value"],
     members: [
       "type": Shape(kinds: [.string], enumeration: [.string("SvgSelector")]),
       "value": Shape(kinds: [.string]),
     ])
-  shapes["System"] = Shape(
+  table["System"] = Shape(
     kinds: [.string], enumeration: [.string("macos"), .string("windows"), .string("other")])
-  shapes["TabCheck"] = Shape(
+  table["TabCheck"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -42310,29 +42806,29 @@ internal let requiredSchemas: [String: Shape] = {
     ],
     discriminator: Discriminator(
       property: "verdict", mapping: ["gone": 0, "ready": 1, "unknown": 2]))
-  shapes["TabVerdict"] = Shape(
+  table["TabVerdict"] = Shape(
     kinds: [.string], enumeration: [.string("gone"), .string("ready"), .string("unknown")])
-  shapes["TagCategory"] = Shape(
+  table["TagCategory"] = Shape(
     kinds: [.object], required: ["name", "description", "examples"],
     members: [
       "description": Shape(kinds: [.string]),
       "examples": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "name": Shape(kinds: [.string]),
     ])
-  shapes["TagSchema"] = Shape(
+  table["TagSchema"] = Shape(
     kinds: [.object], required: ["id", "name", "description", "domain", "tags"],
     members: [
       "description": Shape(kinds: [.string]), "domain": Shape(kinds: [.string]),
       "id": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "tags": Shape(kinds: [.array], items: Shape(ref: "TagCategory")),
     ])
-  shapes["TagSchemaAddedPayload"] = Shape(
+  table["TagSchemaAddedPayload"] = Shape(
     kinds: [.object], required: ["schema"], members: ["schema": Shape(ref: "TagSchema")])
-  shapes["TagSchemasProjection"] = Shape(
+  table["TagSchemasProjection"] = Shape(
     kinds: [.object], required: ["tagSchemas"],
     members: ["tagSchemas": Shape(kinds: [.array], items: Shape(ref: "TagSchema"))],
     closed: ["tagSchemas"])
-  shapes["TaggingJobParams"] = Shape(
+  table["TaggingJobParams"] = Shape(
     kinds: [.object], required: ["motivation", "schemaId", "categories"],
     members: [
       "categories": Shape(kinds: [.array], minItems: 1, items: Shape(kinds: [.string])),
@@ -42340,7 +42836,7 @@ internal let requiredSchemas: [String: Shape] = {
       "motivation": Shape(kinds: [.string], enumeration: [.string("tagging")]),
       "schemaId": Shape(kinds: [.string], minLength: 1), "sourceLanguage": Shape(kinds: [.string]),
     ], closed: ["categories", "language", "motivation", "schemaId", "sourceLanguage"])
-  shapes["Target"] = Shape(
+  table["Target"] = Shape(
     kinds: [.object], required: ["kind"],
     members: [
       "kind": Shape(ref: "KbPlacement"),
@@ -42371,21 +42867,21 @@ internal let requiredSchemas: [String: Shape] = {
         members: ["kind": Shape(kinds: [.string], enumeration: [.string("codespace")])],
         notAll: [["root"]]),
     ])
-  shapes["TextPositionSelector"] = Shape(
+  table["TextPositionSelector"] = Shape(
     kinds: [.object], required: ["type", "start", "end"],
     members: [
       "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "type": Shape(kinds: [.string], enumeration: [.string("TextPositionSelector")]),
     ])
-  shapes["TextQuoteSelector"] = Shape(
+  table["TextQuoteSelector"] = Shape(
     kinds: [.object], required: ["type", "exact"],
     members: [
       "exact": Shape(kinds: [.string]), "prefix": Shape(kinds: [.string]),
       "suffix": Shape(kinds: [.string]),
       "type": Shape(kinds: [.string], enumeration: [.string("TextQuoteSelector")]),
     ])
-  shapes["TextSpan"] = Shape(
+  table["TextSpan"] = Shape(
     kinds: [.object], required: ["start", "end", "exact"],
     members: [
       "end": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -42393,7 +42889,7 @@ internal let requiredSchemas: [String: Shape] = {
       "start": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "suffix": Shape(kinds: [.string]),
     ], closed: ["end", "exact", "prefix", "start", "suffix"])
-  shapes["TextualBody"] = Shape(
+  table["TextualBody"] = Shape(
     kinds: [.object], required: ["type", "value"],
     members: [
       "format": Shape(kinds: [.string]), "language": Shape(kinds: [.string]),
@@ -42401,35 +42897,35 @@ internal let requiredSchemas: [String: Shape] = {
       "type": Shape(kinds: [.string], enumeration: [.string("TextualBody")]),
       "value": Shape(kinds: [.string]),
     ])
-  shapes["ToolArgument"] = Shape(
+  table["ToolArgument"] = Shape(
     items: Shape(ref: "ToolArgument"), values: Shape(ref: "ToolArgument"),
     notAll: [
       ["token"], ["cloneToken"], ["accessToken"], ["access_token"], ["refreshToken"],
       ["refresh_token"], ["apiKey"], ["api_key"], ["clientSecret"], ["client_secret"], ["secret"],
       ["password"], ["authorization"], ["Authorization"], ["x-api-key"], ["x-goog-api-key"],
     ])
-  shapes["ToolArguments"] = Shape(
+  table["ToolArguments"] = Shape(
     kinds: [.object], values: Shape(ref: "ToolArgument"),
     notAll: [
       ["token"], ["cloneToken"], ["accessToken"], ["access_token"], ["refreshToken"],
       ["refresh_token"], ["apiKey"], ["api_key"], ["clientSecret"], ["client_secret"], ["secret"],
       ["password"], ["authorization"], ["Authorization"], ["x-api-key"], ["x-goog-api-key"],
     ])
-  shapes["ToolCall"] = Shape(
+  table["ToolCall"] = Shape(
     kinds: [.object], required: ["callId", "tool", "arguments"],
     members: [
       "arguments": Shape(ref: "ToolArguments"), "callId": Shape(ref: "CallId"),
       "tool": Shape(kinds: [.string], minLength: 1),
     ], closed: ["arguments", "callId", "tool"])
-  shapes["ToolCallMade"] = Shape(
+  table["ToolCallMade"] = Shape(
     kinds: [.object], required: ["callId", "tool", "arguments"],
     members: [
       "arguments": Shape(ref: "ToolArguments"), "callId": Shape(ref: "CallId"),
       "result": Shape(ref: "ToolCallResult"), "tool": Shape(kinds: [.string], minLength: 1),
     ], closed: ["arguments", "callId", "result", "tool"])
-  shapes["ToolCallOutcome"] = Shape(
+  table["ToolCallOutcome"] = Shape(
     kinds: [.string], enumeration: [.string("returned"), .string("failed"), .string("declined")])
-  shapes["ToolCallResult"] = Shape(
+  table["ToolCallResult"] = Shape(
     kinds: [.object], required: ["outcome", "told", "by", "returned"],
     members: [
       "by": Shape(ref: "Agent"),
@@ -42437,7 +42933,7 @@ internal let requiredSchemas: [String: Shape] = {
       "outcome": Shape(ref: "ToolCallOutcome"), "returned": Shape(kinds: [.string]),
       "told": Shape(kinds: [.string]),
     ], closed: ["by", "instrument", "outcome", "returned", "told"])
-  shapes["ToolCallsMade"] = Shape(
+  table["ToolCallsMade"] = Shape(
     kinds: [.object], required: ["calls", "by", "called"],
     members: [
       "by": Shape(ref: "Agent"), "called": Shape(kinds: [.string]),
@@ -42445,37 +42941,37 @@ internal let requiredSchemas: [String: Shape] = {
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "said": Shape(kinds: [.string], minLength: 1),
     ], closed: ["by", "called", "calls", "instrument", "said"])
-  shapes["ToolReturnedPayload"] = Shape(
+  table["ToolReturnedPayload"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "callId", "outcome", "told"],
     members: [
       "callId": Shape(ref: "CallId"), "conversationId": Shape(ref: "ConversationId"),
       "outcome": Shape(ref: "ToolCallOutcome"), "runId": Shape(ref: "RunId"),
       "told": Shape(kinds: [.string]),
     ])
-  shapes["ToolsCalledPayload"] = Shape(
+  table["ToolsCalledPayload"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "calls"],
     members: [
       "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCall")),
       "conversationId": Shape(ref: "ConversationId"), "runId": Shape(ref: "RunId"),
       "said": Shape(kinds: [.string], minLength: 1),
     ])
-  shapes["TraceCarrier"] = Shape(
+  table["TraceCarrier"] = Shape(
     kinds: [.object], required: ["traceparent"],
     members: [
       "traceparent": Shape(kinds: [.string], minLength: 1),
       "tracestate": Shape(kinds: [.string], minLength: 1),
     ], closed: ["traceparent", "tracestate"])
-  shapes["TurnAddedPayload"] = Shape(
+  table["TurnAddedPayload"] = Shape(
     kinds: [.object], required: ["conversationId", "turnId", "message"],
     members: [
       "conversationId": Shape(ref: "ConversationId"), "message": Shape(ref: "ResourceAtChecksum"),
       "priorTurnId": Shape(ref: "TurnId"), "runId": Shape(ref: "RunId"),
       "turnId": Shape(ref: "TurnId"),
     ])
-  shapes["TurnId"] = Shape(
+  table["TurnId"] = Shape(
     kinds: [.string],
     pattern: [.step(Step(of: [45...45, 48...57, 65...90, 95...95, 97...122], min: 1, max: 128))])
-  shapes["UnitCursor"] = Shape(
+  table["UnitCursor"] = Shape(
     kinds: [.object], required: ["next", "size", "found", "emitted", "errors"],
     members: [
       "emitted": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -42484,7 +42980,7 @@ internal let requiredSchemas: [String: Shape] = {
       "next": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "size": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
-  shapes["UnscopedChannelName"] = Shape(
+  table["UnscopedChannelName"] = Shape(
     kinds: [.string],
     enumeration: [
       .string("yield:created"), .string("yield:cloned"), .string("yield:updated"),
@@ -42575,13 +43071,13 @@ internal let requiredSchemas: [String: Shape] = {
       .string("settings:hover-delay-changed"), .string("bus:resume-gap"), .string("session:joined"),
       .string("session:left"),
     ])
-  shapes["UpdateAnnotationBodyRequest"] = Shape(
+  table["UpdateAnnotationBodyRequest"] = Shape(
     kinds: [.object], required: ["resourceId", "operations"],
     members: [
       "operations": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "BodyOperation")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
-  shapes["UploadProgress"] = Shape(
+  table["UploadProgress"] = Shape(
     kinds: [.object],
     oneOf: [
       Shape(
@@ -42606,7 +43102,7 @@ internal let requiredSchemas: [String: Shape] = {
     ],
     discriminator: Discriminator(
       property: "phase", mapping: ["finished": 2, "progress": 1, "started": 0]))
-  shapes["UserAction"] = Shape(
+  table["UserAction"] = Shape(
     kinds: [.object], required: ["requestId", "verificationUri", "userCode", "expiresInSeconds"],
     members: [
       "expiresInSeconds": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
@@ -42617,7 +43113,7 @@ internal let requiredSchemas: [String: Shape] = {
     closed: [
       "expiresInSeconds", "requestId", "userCode", "verificationUri", "verificationUriComplete",
     ])
-  shapes["UserId"] = Shape(
+  table["UserId"] = Shape(
     kinds: [.string],
     pattern: [
       .step(Step(of: [100...100], min: 1, max: 1)), .step(Step(of: [105...105], min: 1, max: 1)),
@@ -42629,14 +43125,14 @@ internal let requiredSchemas: [String: Shape] = {
             8240...8286, 8288...12287, 12289...65278, 65280...1_114_111,
           ], min: 1, max: nil)),
     ])
-  shapes["UserResponse"] = Shape(
+  table["UserResponse"] = Shape(
     kinds: [.object], required: ["did", "email", "name", "image", "domain"],
     members: [
       "did": Shape(ref: "UserId"), "domain": Shape(kinds: [.string]),
       "email": Shape(kinds: [.string, .null]), "image": Shape(kinds: [.string, .null]),
       "name": Shape(kinds: [.string, .null]),
     ])
-  shapes["VectorStore"] = Shape(
+  table["VectorStore"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
       "apiVersion": Shape(ref: "StackApiVersion"),
@@ -42650,11 +43146,11 @@ internal let requiredSchemas: [String: Shape] = {
           "resources": Shape(ref: "Resources"), "type": Shape(kinds: [.string], minLength: 1),
         ], closed: ["image", "port", "resources", "type"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
-  shapes["VectorsConfig"] = Shape(
+  table["VectorsConfig"] = Shape(
     kinds: [.object],
     oneOf: [Shape(ref: "QdrantVectorsConfig"), Shape(ref: "MemoryVectorsConfig")],
     discriminator: Discriminator(property: "type", mapping: ["memory": 1, "qdrant": 0]))
-  shapes["VoyageEmbeddingConfig"] = Shape(
+  table["VoyageEmbeddingConfig"] = Shape(
     kinds: [.object], required: ["type", "model", "endpoint", "apiKeyEnv"],
     members: [
       "apiKeyEnv": Shape(kinds: [.string], minLength: 1),
@@ -42662,16 +43158,16 @@ internal let requiredSchemas: [String: Shape] = {
       "model": Shape(kinds: [.string], minLength: 1),
       "type": Shape(kinds: [.string], enumeration: [.string("voyage")]),
     ], closed: ["apiKeyEnv", "endpoint", "model", "type"])
-  shapes["WeaveApplied"] = Shape(
+  table["WeaveApplied"] = Shape(
     kinds: [.object], required: ["resourceId", "sequenceNumber"],
     members: [
       "resourceId": Shape(ref: "ResourceId"),
       "sequenceNumber": Shape(kinds: [.integer], minimum: 1.0, maximum: 9007199254740991.0),
     ])
-  shapes["WeaveRebuildCommand"] = Shape(
+  table["WeaveRebuildCommand"] = Shape(
     kinds: [.object],
     members: ["_userId": Shape(ref: "UserId"), "resourceId": Shape(ref: "ResourceId")])
-  shapes["WeaverConfig"] = Shape(
+  table["WeaverConfig"] = Shape(
     kinds: [.object],
     required: [
       "kb", "gatewayUrl", "identity", "archivist", "graph", "cursorsPath", "port", "logLevel",
@@ -42688,7 +43184,7 @@ internal let requiredSchemas: [String: Shape] = {
       "archivist", "cursorsPath", "gatewayUrl", "graph", "identity", "kb", "logFormat", "logLevel",
       "port",
     ])
-  shapes["WeaverHealth"] = Shape(
+  table["WeaverHealth"] = Shape(
     kinds: [.object], required: ["status", "kb", "following", "reconcile"],
     members: [
       "following": Shape(ref: "FollowerFollowing"), "kb": Shape(ref: "KbDid"),
@@ -42724,12 +43220,12 @@ internal let requiredSchemas: [String: Shape] = {
         ], closed: ["error", "phase", "summary"]),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ], closed: ["following", "kb", "reconcile", "status"])
-  shapes["WorkerActiveJob"] = Shape(
+  table["WorkerActiveJob"] = Shape(
     kinds: [.object], required: ["jobId", "type", "since"],
     members: [
       "jobId": Shape(ref: "JobId"), "since": Shape(kinds: [.string]), "type": Shape(ref: "JobType"),
     ], closed: ["jobId", "since", "type"])
-  shapes["WorkerConfig"] = Shape(
+  table["WorkerConfig"] = Shape(
     kinds: [.object],
     required: ["knowledgeBases", "modelCatalogue", "port", "logLevel", "logFormat"],
     members: [
@@ -42739,14 +43235,14 @@ internal let requiredSchemas: [String: Shape] = {
       "modelCatalogue": Shape(kinds: [.string], minLength: 1),
       "port": Shape(kinds: [.integer], minimum: 1.0, maximum: 65535.0),
     ], closed: ["knowledgeBases", "logFormat", "logLevel", "modelCatalogue", "port"])
-  shapes["WorkerEngineConfig"] = Shape(
+  table["WorkerEngineConfig"] = Shape(
     kinds: [.object], required: ["engine", "jobs", "baseUrl"],
     members: [
       "apiKeyEnv": Shape(kinds: [.string], minLength: 1),
       "baseUrl": Shape(kinds: [.string], minLength: 1), "engine": Shape(ref: "Engine"),
       "jobs": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
     ], closed: ["apiKeyEnv", "baseUrl", "engine", "jobs"])
-  shapes["WorkerEngineHealth"] = Shape(
+  table["WorkerEngineHealth"] = Shape(
     kinds: [.object],
     required: [
       "engine", "jobs", "lastQueuedEventAt", "lastClaimAt", "lastFinishedAt", "lastActivityAt",
@@ -42767,14 +43263,14 @@ internal let requiredSchemas: [String: Shape] = {
       "activeJob", "engine", "jobs", "jobsCompleted", "lastActivityAt", "lastClaimAt",
       "lastFinishedAt", "lastQueuedEventAt",
     ])
-  shapes["WorkerHealth"] = Shape(
+  table["WorkerHealth"] = Shape(
     kinds: [.object], required: ["status", "knowledgeBases"],
     members: [
       "knowledgeBases": Shape(
         kinds: [.array], minItems: 1, items: Shape(ref: "WorkerKnowledgeBaseHealth")),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ], closed: ["knowledgeBases", "status"])
-  shapes["WorkerKnowledgeBaseConfig"] = Shape(
+  table["WorkerKnowledgeBaseConfig"] = Shape(
     kinds: [.object], required: ["domain", "gatewayUrl", "identity", "engines"],
     members: [
       "domain": Shape(kinds: [.string], minLength: 1),
@@ -42787,7 +43283,7 @@ internal let requiredSchemas: [String: Shape] = {
           "issuer": Shape(kinds: [.string], minLength: 1),
         ], closed: ["clientId", "issuer"]),
     ], closed: ["domain", "engines", "gatewayUrl", "identity"])
-  shapes["WorkerKnowledgeBaseHealth"] = Shape(
+  table["WorkerKnowledgeBaseHealth"] = Shape(
     kinds: [.object], required: ["domain", "state"],
     members: [
       "did": Shape(kinds: [.string], minLength: 1), "domain": Shape(kinds: [.string], minLength: 1),
@@ -42796,7 +43292,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [.string("starting"), .string("working"), .string("refused")]),
     ], closed: ["did", "domain", "engines", "state"])
-  shapes["WorkerPool"] = Shape(
+  table["WorkerPool"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
       "apiVersion": Shape(ref: "StackApiVersion"),
@@ -42812,7 +43308,7 @@ internal let requiredSchemas: [String: Shape] = {
             closed: ["image", "resources"]),
         ], closed: ["logLevel", "worker"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
-  shapes["WorkerVitals"] = Shape(
+  table["WorkerVitals"] = Shape(
     kinds: [.object],
     required: [
       "lastQueuedEventAt", "lastClaimAt", "lastFinishedAt", "lastActivityAt", "activeJob",
@@ -42831,7 +43327,7 @@ internal let requiredSchemas: [String: Shape] = {
       "activeJob", "jobsCompleted", "lastActivityAt", "lastClaimAt", "lastFinishedAt",
       "lastQueuedEventAt",
     ])
-  shapes["WorkloadStatus"] = Shape(
+  table["WorkloadStatus"] = Shape(
     kinds: [.object],
     members: [
       "ledger": Shape(
@@ -42849,7 +43345,7 @@ internal let requiredSchemas: [String: Shape] = {
           "running": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
         ], closed: ["completed", "failed", "pending", "running"]),
     ], closed: ["ledger", "queue"])
-  shapes["YieldAddTurnCommand"] = Shape(
+  table["YieldAddTurnCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "turnId", "resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
@@ -42857,7 +43353,7 @@ internal let requiredSchemas: [String: Shape] = {
       "priorTurnId": Shape(ref: "TurnId"), "resourceId": Shape(ref: "ResourceId"),
       "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
     ])
-  shapes["YieldCloneCreateCommand"] = Shape(
+  table["YieldCloneCreateCommand"] = Shape(
     kinds: [.object],
     required: ["token", "name", "storageUri", "contentChecksum", "byteSize", "format"],
     members: [
@@ -42868,9 +43364,9 @@ internal let requiredSchemas: [String: Shape] = {
       "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
       "token": Shape(kinds: [.string]),
     ])
-  shapes["YieldCloneCreated"] = Shape(
+  table["YieldCloneCreated"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
-  shapes["YieldClonePersistCommand"] = Shape(
+  table["YieldClonePersistCommand"] = Shape(
     kinds: [.object],
     required: ["name", "storageUri", "contentChecksum", "byteSize", "format", "parentResourceId"],
     members: [
@@ -42883,13 +43379,13 @@ internal let requiredSchemas: [String: Shape] = {
       "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "parentResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
-  shapes["YieldClonePersistOk"] = Shape(
+  table["YieldClonePersistOk"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
-  shapes["YieldCloneResourceRequest"] = Shape(
+  table["YieldCloneResourceRequest"] = Shape(
     kinds: [.object], required: ["token"], members: ["token": Shape(kinds: [.string])])
-  shapes["YieldCloneTokenRequest"] = Shape(
+  table["YieldCloneTokenRequest"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  shapes["YieldCreateCommand"] = Shape(
+  table["YieldCreateCommand"] = Shape(
     kinds: [.object], required: ["name", "storageUri", "contentChecksum", "byteSize", "format"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -42908,9 +43404,9 @@ internal let requiredSchemas: [String: Shape] = {
       "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
       "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
     ])
-  shapes["YieldCreateOk"] = Shape(
+  table["YieldCreateOk"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
-  shapes["YieldJobCompleteCommand"] = Shape(
+  table["YieldJobCompleteCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "jobId", "jobType"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
@@ -42920,7 +43416,7 @@ internal let requiredSchemas: [String: Shape] = {
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
       "resourceId": Shape(ref: "ResourceId"), "result": Shape(ref: "YieldJobResult"),
     ])
-  shapes["YieldJobCreateCommand"] = Shape(
+  table["YieldJobCreateCommand"] = Shape(
     kinds: [.object], required: ["jobType", "params"],
     members: [
       "_roles": Shape(kinds: [.array], items: Shape(kinds: [.string])),
@@ -42928,7 +43424,7 @@ internal let requiredSchemas: [String: Shape] = {
       "jobType": Shape(kinds: [.string], enumeration: [.string("yield")]),
       "params": Shape(ref: "GenerationJobParams"),
     ], closed: ["_roles", "_userId", "jobType", "params"])
-  shapes["YieldJobDone"] = Shape(
+  table["YieldJobDone"] = Shape(
     kinds: [.object],
     required: ["resourceId", "resourceName", "truncated", "citations", "citationsDropped"],
     members: [
@@ -42937,11 +43433,11 @@ internal let requiredSchemas: [String: Shape] = {
       "resourceId": Shape(ref: "ResourceId"), "resourceName": Shape(kinds: [.string]),
       "truncated": Shape(kinds: [.boolean]),
     ], closed: ["citations", "citationsDropped", "resourceId", "resourceName", "truncated"])
-  shapes["YieldJobFilter"] = Shape(
+  table["YieldJobFilter"] = Shape(
     kinds: [.object], required: ["jobType"],
     members: ["jobType": Shape(kinds: [.string], enumeration: [.string("yield")])],
     closed: ["jobType"])
-  shapes["YieldJobQueuedEvent"] = Shape(
+  table["YieldJobQueuedEvent"] = Shape(
     kinds: [.object], required: ["jobId", "jobType", "resourceId", "userId", "params"],
     members: [
       "jobId": Shape(ref: "JobId"),
@@ -42949,9 +43445,9 @@ internal let requiredSchemas: [String: Shape] = {
       "params": Shape(ref: "GenerationJobRequest"), "resourceId": Shape(ref: "ResourceId"),
       "userId": Shape(ref: "UserId"),
     ])
-  shapes["YieldJobResult"] = Shape(
+  table["YieldJobResult"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "YieldJobDone"), Shape(ref: "JobDeclined")])
-  shapes["YieldUpdateCommand"] = Shape(
+  table["YieldUpdateCommand"] = Shape(
     kinds: [.object], required: ["resourceId", "storageUri", "contentChecksum", "byteSize"],
     members: [
       "_userId": Shape(ref: "UserId"),
@@ -42960,242 +43456,242 @@ internal let requiredSchemas: [String: Shape] = {
       "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
-  shapes["YieldUpdateOk"] = Shape(
+  table["YieldUpdateOk"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
-  shapes["YieldedResource"] = Shape(
+  table["YieldedResource"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
-  return shapes
+  return table
 }()
 internal let requiredPayloadShapes: [String: Shape] = {
-  var shapes: [String: Shape] = [:]
-  shapes["beckon:focus"] = Shape(ref: "BeckonFocusEvent")
-  shapes["beckon:hover"] = Shape(ref: "BeckonHoverEvent")
-  shapes["beckon:sparkle"] = Shape(ref: "BeckonSparkleEvent")
-  shapes["bind:body-error"] = Shape(ref: "ResourceErrorEvent")
-  shapes["bind:body-update-failed"] = Shape(ref: "CommandError")
-  shapes["bind:body-updated"] = Shape(ref: "BindBodyUpdated")
-  shapes["bind:initiate"] = Shape(ref: "BindInitiateCommand")
-  shapes["bind:update-body"] = Shape(ref: "BindUpdateBodyCommand")
-  shapes["browse:annotation-failed"] = Shape(ref: "CommandError")
-  shapes["browse:annotation-history-failed"] = Shape(ref: "CommandError")
-  shapes["browse:annotation-history-requested"] = Shape(ref: "BrowseAnnotationHistoryRequest")
-  shapes["browse:annotation-history-result"] = Shape(ref: "BrowseAnnotationHistoryResult")
-  shapes["browse:annotation-requested"] = Shape(ref: "BrowseAnnotationRequest")
-  shapes["browse:annotation-result"] = Shape(ref: "BrowseAnnotationResult")
-  shapes["browse:click"] = Shape(ref: "BrowseClickEvent")
-  shapes["browse:conversations-failed"] = Shape(ref: "CommandError")
-  shapes["browse:conversations-requested"] = Shape(ref: "BrowseConversationsRequest")
-  shapes["browse:conversations-result"] = Shape(ref: "BrowseConversationsResult")
-  shapes["browse:directory-failed"] = Shape(ref: "BrowseDirectoryFailed")
-  shapes["browse:directory-requested"] = Shape(ref: "BrowseDirectoryRequest")
-  shapes["browse:directory-result"] = Shape(ref: "BrowseDirectoryResult")
-  shapes["browse:engines-failed"] = Shape(ref: "CommandError")
-  shapes["browse:engines-requested"] = Shape(ref: "BrowseEnginesRequest")
-  shapes["browse:engines-result"] = Shape(ref: "BrowseEnginesResult")
-  shapes["browse:entity-type-clicked"] = Shape(ref: "BrowseEntityTypeClickedEvent")
-  shapes["browse:entity-types-failed"] = Shape(ref: "CommandError")
-  shapes["browse:entity-types-requested"] = Shape(ref: "BrowseEntityTypesRequest")
-  shapes["browse:entity-types-result"] = Shape(ref: "BrowseEntityTypesResult")
-  shapes["browse:events-failed"] = Shape(ref: "CommandError")
-  shapes["browse:events-requested"] = Shape(ref: "BrowseEventsRequest")
-  shapes["browse:events-result"] = Shape(ref: "BrowseEventsResult")
-  shapes["browse:kb-failed"] = Shape(ref: "CommandError")
-  shapes["browse:kb-requested"] = Shape(ref: "BrowseKbRequest")
-  shapes["browse:kb-result"] = Shape(ref: "BrowseKbResult")
-  shapes["browse:profiles-failed"] = Shape(ref: "CommandError")
-  shapes["browse:profiles-requested"] = Shape(ref: "BrowseProfilesRequest")
-  shapes["browse:profiles-result"] = Shape(ref: "BrowseProfilesResult")
-  shapes["browse:resource-failed"] = Shape(ref: "CommandError")
-  shapes["browse:resource-open"] = Shape(ref: "BrowseResourceOpenEvent")
-  shapes["browse:resource-requested"] = Shape(ref: "BrowseResourceRequest")
-  shapes["browse:resource-result"] = Shape(ref: "BrowseResourceResult")
-  shapes["browse:resource-viewed"] = Shape(ref: "BrowseResourceViewedEvent")
-  shapes["browse:resources-failed"] = Shape(ref: "CommandError")
-  shapes["browse:resources-requested"] = Shape(ref: "BrowseResourcesRequest")
-  shapes["browse:resources-result"] = Shape(ref: "BrowseResourcesResult")
-  shapes["browse:tag-schemas-failed"] = Shape(ref: "CommandError")
-  shapes["browse:tag-schemas-requested"] = Shape(ref: "BrowseTagSchemasRequest")
-  shapes["browse:tag-schemas-result"] = Shape(ref: "BrowseTagSchemasResult")
-  shapes["bus:resume-gap"] = Shape(ref: "BusResumeGap")
-  shapes["conversation:call-tools"] = Shape(ref: "ConversationCallToolsCommand")
-  shapes["conversation:call-tools-failed"] = Shape(ref: "CommandError")
-  shapes["conversation:call-tools-ok"] = Shape(kinds: [.object])
-  shapes["conversation:end-run"] = Shape(ref: "ConversationEndRunCommand")
-  shapes["conversation:end-run-failed"] = Shape(ref: "CommandError")
-  shapes["conversation:end-run-ok"] = Shape(kinds: [.object])
-  shapes["conversation:return-tool"] = Shape(ref: "ConversationReturnToolCommand")
-  shapes["conversation:return-tool-failed"] = Shape(ref: "CommandError")
-  shapes["conversation:return-tool-ok"] = Shape(kinds: [.object])
-  shapes["conversation:run-ended"] = Shape(ref: "StoredEventResponse")
-  shapes["conversation:run-started"] = Shape(ref: "StoredEventResponse")
-  shapes["conversation:start-run"] = Shape(ref: "ConversationStartRunCommand")
-  shapes["conversation:start-run-failed"] = Shape(ref: "CommandError")
-  shapes["conversation:start-run-ok"] = Shape(kinds: [.object])
-  shapes["conversation:tool-returned"] = Shape(ref: "StoredEventResponse")
-  shapes["conversation:tools-called"] = Shape(ref: "StoredEventResponse")
-  shapes["frame:add-entity-type"] = Shape(ref: "FrameAddEntityTypeCommand")
-  shapes["frame:add-tag-schema"] = Shape(ref: "FrameAddTagSchemaCommand")
-  shapes["frame:entity-type-add-failed"] = Shape(ref: "CommandError")
-  shapes["frame:entity-type-add-ok"] = Shape(ref: "FrameAddOk")
-  shapes["frame:entity-type-added"] = Shape(ref: "StoredEventResponse")
-  shapes["frame:tag-schema-add-failed"] = Shape(ref: "CommandError")
-  shapes["frame:tag-schema-add-ok"] = Shape(ref: "FrameAddOk")
-  shapes["frame:tag-schema-added"] = Shape(ref: "StoredEventResponse")
-  shapes["gather:complete"] = Shape(ref: "GatherAnnotationComplete")
-  shapes["gather:failed"] = Shape(ref: "GatherFailed")
-  shapes["gather:limits-failed"] = Shape(ref: "CommandError")
-  shapes["gather:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
-  shapes["gather:limits-result"] = Shape(ref: "InferenceLimitsResult")
-  shapes["gather:referenced-by-failed"] = Shape(ref: "CommandError")
-  shapes["gather:referenced-by-requested"] = Shape(ref: "GatherReferencedByRequest")
-  shapes["gather:referenced-by-result"] = Shape(ref: "GatherReferencedByResult")
-  shapes["gather:requested"] = Shape(ref: "GatherAnnotationRequest")
-  shapes["gather:resource-complete"] = Shape(ref: "GatherResourceComplete")
-  shapes["gather:resource-failed"] = Shape(ref: "GatherResourceFailed")
-  shapes["gather:resource-requested"] = Shape(ref: "GatherResourceRequest")
-  shapes["gather:summary-failed"] = Shape(ref: "CommandError")
-  shapes["gather:summary-requested"] = Shape(ref: "GatherSummaryRequest")
-  shapes["gather:summary-result"] = Shape(
+  var table: [String: Shape] = [:]
+  table["beckon:focus"] = Shape(ref: "BeckonFocusEvent")
+  table["beckon:hover"] = Shape(ref: "BeckonHoverEvent")
+  table["beckon:sparkle"] = Shape(ref: "BeckonSparkleEvent")
+  table["bind:body-error"] = Shape(ref: "ResourceErrorEvent")
+  table["bind:body-update-failed"] = Shape(ref: "CommandError")
+  table["bind:body-updated"] = Shape(ref: "BindBodyUpdated")
+  table["bind:initiate"] = Shape(ref: "BindInitiateCommand")
+  table["bind:update-body"] = Shape(ref: "BindUpdateBodyCommand")
+  table["browse:annotation-failed"] = Shape(ref: "CommandError")
+  table["browse:annotation-history-failed"] = Shape(ref: "CommandError")
+  table["browse:annotation-history-requested"] = Shape(ref: "BrowseAnnotationHistoryRequest")
+  table["browse:annotation-history-result"] = Shape(ref: "BrowseAnnotationHistoryResult")
+  table["browse:annotation-requested"] = Shape(ref: "BrowseAnnotationRequest")
+  table["browse:annotation-result"] = Shape(ref: "BrowseAnnotationResult")
+  table["browse:click"] = Shape(ref: "BrowseClickEvent")
+  table["browse:conversations-failed"] = Shape(ref: "CommandError")
+  table["browse:conversations-requested"] = Shape(ref: "BrowseConversationsRequest")
+  table["browse:conversations-result"] = Shape(ref: "BrowseConversationsResult")
+  table["browse:directory-failed"] = Shape(ref: "BrowseDirectoryFailed")
+  table["browse:directory-requested"] = Shape(ref: "BrowseDirectoryRequest")
+  table["browse:directory-result"] = Shape(ref: "BrowseDirectoryResult")
+  table["browse:engines-failed"] = Shape(ref: "CommandError")
+  table["browse:engines-requested"] = Shape(ref: "BrowseEnginesRequest")
+  table["browse:engines-result"] = Shape(ref: "BrowseEnginesResult")
+  table["browse:entity-type-clicked"] = Shape(ref: "BrowseEntityTypeClickedEvent")
+  table["browse:entity-types-failed"] = Shape(ref: "CommandError")
+  table["browse:entity-types-requested"] = Shape(ref: "BrowseEntityTypesRequest")
+  table["browse:entity-types-result"] = Shape(ref: "BrowseEntityTypesResult")
+  table["browse:events-failed"] = Shape(ref: "CommandError")
+  table["browse:events-requested"] = Shape(ref: "BrowseEventsRequest")
+  table["browse:events-result"] = Shape(ref: "BrowseEventsResult")
+  table["browse:kb-failed"] = Shape(ref: "CommandError")
+  table["browse:kb-requested"] = Shape(ref: "BrowseKbRequest")
+  table["browse:kb-result"] = Shape(ref: "BrowseKbResult")
+  table["browse:profiles-failed"] = Shape(ref: "CommandError")
+  table["browse:profiles-requested"] = Shape(ref: "BrowseProfilesRequest")
+  table["browse:profiles-result"] = Shape(ref: "BrowseProfilesResult")
+  table["browse:resource-failed"] = Shape(ref: "CommandError")
+  table["browse:resource-open"] = Shape(ref: "BrowseResourceOpenEvent")
+  table["browse:resource-requested"] = Shape(ref: "BrowseResourceRequest")
+  table["browse:resource-result"] = Shape(ref: "BrowseResourceResult")
+  table["browse:resource-viewed"] = Shape(ref: "BrowseResourceViewedEvent")
+  table["browse:resources-failed"] = Shape(ref: "CommandError")
+  table["browse:resources-requested"] = Shape(ref: "BrowseResourcesRequest")
+  table["browse:resources-result"] = Shape(ref: "BrowseResourcesResult")
+  table["browse:tag-schemas-failed"] = Shape(ref: "CommandError")
+  table["browse:tag-schemas-requested"] = Shape(ref: "BrowseTagSchemasRequest")
+  table["browse:tag-schemas-result"] = Shape(ref: "BrowseTagSchemasResult")
+  table["bus:resume-gap"] = Shape(ref: "BusResumeGap")
+  table["conversation:call-tools"] = Shape(ref: "ConversationCallToolsCommand")
+  table["conversation:call-tools-failed"] = Shape(ref: "CommandError")
+  table["conversation:call-tools-ok"] = Shape(kinds: [.object])
+  table["conversation:end-run"] = Shape(ref: "ConversationEndRunCommand")
+  table["conversation:end-run-failed"] = Shape(ref: "CommandError")
+  table["conversation:end-run-ok"] = Shape(kinds: [.object])
+  table["conversation:return-tool"] = Shape(ref: "ConversationReturnToolCommand")
+  table["conversation:return-tool-failed"] = Shape(ref: "CommandError")
+  table["conversation:return-tool-ok"] = Shape(kinds: [.object])
+  table["conversation:run-ended"] = Shape(ref: "StoredEventResponse")
+  table["conversation:run-started"] = Shape(ref: "StoredEventResponse")
+  table["conversation:start-run"] = Shape(ref: "ConversationStartRunCommand")
+  table["conversation:start-run-failed"] = Shape(ref: "CommandError")
+  table["conversation:start-run-ok"] = Shape(kinds: [.object])
+  table["conversation:tool-returned"] = Shape(ref: "StoredEventResponse")
+  table["conversation:tools-called"] = Shape(ref: "StoredEventResponse")
+  table["frame:add-entity-type"] = Shape(ref: "FrameAddEntityTypeCommand")
+  table["frame:add-tag-schema"] = Shape(ref: "FrameAddTagSchemaCommand")
+  table["frame:entity-type-add-failed"] = Shape(ref: "CommandError")
+  table["frame:entity-type-add-ok"] = Shape(ref: "FrameAddOk")
+  table["frame:entity-type-added"] = Shape(ref: "StoredEventResponse")
+  table["frame:tag-schema-add-failed"] = Shape(ref: "CommandError")
+  table["frame:tag-schema-add-ok"] = Shape(ref: "FrameAddOk")
+  table["frame:tag-schema-added"] = Shape(ref: "StoredEventResponse")
+  table["gather:complete"] = Shape(ref: "GatherAnnotationComplete")
+  table["gather:failed"] = Shape(ref: "GatherFailed")
+  table["gather:limits-failed"] = Shape(ref: "CommandError")
+  table["gather:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
+  table["gather:limits-result"] = Shape(ref: "InferenceLimitsResult")
+  table["gather:referenced-by-failed"] = Shape(ref: "CommandError")
+  table["gather:referenced-by-requested"] = Shape(ref: "GatherReferencedByRequest")
+  table["gather:referenced-by-result"] = Shape(ref: "GatherReferencedByResult")
+  table["gather:requested"] = Shape(ref: "GatherAnnotationRequest")
+  table["gather:resource-complete"] = Shape(ref: "GatherResourceComplete")
+  table["gather:resource-failed"] = Shape(ref: "GatherResourceFailed")
+  table["gather:resource-requested"] = Shape(ref: "GatherResourceRequest")
+  table["gather:summary-failed"] = Shape(ref: "CommandError")
+  table["gather:summary-requested"] = Shape(ref: "GatherSummaryRequest")
+  table["gather:summary-result"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "ContextualSummaryResponse")])
-  shapes["job:announce"] = Shape(ref: "JobAnnouncement")
-  shapes["job:assign"] = Shape(ref: "JobAssignCommand")
-  shapes["job:assigned"] = Shape(ref: "StoredEventResponse")
-  shapes["job:cancel"] = Shape(ref: "JobCancelCommand")
-  shapes["job:cancel-failed"] = Shape(ref: "CommandError")
-  shapes["job:cancel-ok"] = Shape(
+  table["job:announce"] = Shape(ref: "JobAnnouncement")
+  table["job:assign"] = Shape(ref: "JobAssignCommand")
+  table["job:assigned"] = Shape(ref: "StoredEventResponse")
+  table["job:cancel"] = Shape(ref: "JobCancelCommand")
+  table["job:cancel-failed"] = Shape(ref: "CommandError")
+  table["job:cancel-ok"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "JobCancelResult")])
-  shapes["job:cancel-requested"] = Shape(ref: "JobCancelRequest")
-  shapes["job:cancelled"] = Shape(ref: "StoredEventResponse")
-  shapes["job:checkpoint"] = Shape(ref: "JobCheckpointCommand")
-  shapes["job:claim"] = Shape(ref: "JobClaimCommand")
-  shapes["job:claim-failed"] = Shape(ref: "CommandError")
-  shapes["job:claimed"] = Shape(ref: "JobClaimedResult")
-  shapes["job:complete"] = Shape(ref: "JobCompleteCommand")
-  shapes["job:completed"] = Shape(ref: "StoredEventResponse")
-  shapes["job:conclude"] = Shape(ref: "JobConclusion")
-  shapes["job:create"] = Shape(ref: "JobCreateCommand")
-  shapes["job:create-failed"] = Shape(ref: "CommandError")
-  shapes["job:created"] = Shape(ref: "JobCreatedResult")
-  shapes["job:fail"] = Shape(ref: "JobFailCommand")
-  shapes["job:failed"] = Shape(ref: "StoredEventResponse")
-  shapes["job:limits-failed"] = Shape(ref: "CommandError")
-  shapes["job:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
-  shapes["job:limits-result"] = Shape(ref: "InferenceLimitsResult")
-  shapes["job:list-failed"] = Shape(ref: "CommandError")
-  shapes["job:list-requested"] = Shape(ref: "JobListRequest")
-  shapes["job:list-result"] = Shape(ref: "JobListResult")
-  shapes["job:queued"] = Shape(ref: "JobQueuedEvent")
-  shapes["job:report-progress"] = Shape(ref: "JobReportProgressCommand")
-  shapes["job:start"] = Shape(ref: "JobStartCommand")
-  shapes["job:started"] = Shape(ref: "StoredEventResponse")
-  shapes["job:status-failed"] = Shape(ref: "CommandError")
-  shapes["job:status-requested"] = Shape(ref: "JobStatusRequest")
-  shapes["job:status-result"] = Shape(ref: "JobStatusResult")
-  shapes["mark:added"] = Shape(ref: "EnrichedResourceEvent")
-  shapes["mark:archive"] = Shape(ref: "MarkArchiveCommand")
-  shapes["mark:archive-failed"] = Shape(ref: "CommandError")
-  shapes["mark:archive-ok"] = Shape(kinds: [.object])
-  shapes["mark:archived"] = Shape(ref: "StoredEventResponse")
-  shapes["mark:body-update-failed"] = Shape(ref: "CommandError")
-  shapes["mark:body-updated"] = Shape(ref: "EnrichedResourceEvent")
-  shapes["mark:commit"] = Shape(ref: "MarkCommitCommand")
-  shapes["mark:commit-failed"] = Shape(ref: "CommandError")
-  shapes["mark:commit-ok"] = Shape(ref: "MarkCommitOk")
-  shapes["mark:conversation-named"] = Shape(ref: "StoredEventResponse")
-  shapes["mark:create-error"] = Shape(ref: "ResourceErrorEvent")
-  shapes["mark:create-failed"] = Shape(ref: "CommandError")
-  shapes["mark:create-ok"] = Shape(ref: "MarkCreateOk")
-  shapes["mark:create-request"] = Shape(ref: "MarkCreateRequest")
-  shapes["mark:delegate-timeout"] = Shape(ref: "MarkDelegateTimeoutEvent")
-  shapes["mark:delete"] = Shape(ref: "MarkDeleteCommand")
-  shapes["mark:delete-error"] = Shape(ref: "ResourceErrorEvent")
-  shapes["mark:delete-failed"] = Shape(ref: "CommandError")
-  shapes["mark:delete-ok"] = Shape(ref: "MarkDeleteOk")
-  shapes["mark:entity-tag-added"] = Shape(ref: "StoredEventResponse")
-  shapes["mark:entity-tag-removed"] = Shape(ref: "StoredEventResponse")
-  shapes["mark:name-conversation"] = Shape(ref: "MarkNameConversationCommand")
-  shapes["mark:name-conversation-failed"] = Shape(ref: "CommandError")
-  shapes["mark:name-conversation-ok"] = Shape(kinds: [.object])
-  shapes["mark:removed"] = Shape(ref: "StoredEventResponse")
-  shapes["mark:requested"] = Shape(ref: "MarkRequestedEvent")
-  shapes["mark:submit"] = Shape(ref: "MarkSubmitEvent")
-  shapes["mark:unarchive"] = Shape(ref: "MarkUnarchiveCommand")
-  shapes["mark:unarchive-failed"] = Shape(ref: "CommandError")
-  shapes["mark:unarchive-ok"] = Shape(kinds: [.object])
-  shapes["mark:unarchived"] = Shape(ref: "StoredEventResponse")
-  shapes["mark:update-body"] = Shape(ref: "MarkUpdateBodyCommand")
-  shapes["mark:update-entity-types"] = Shape(ref: "MarkUpdateEntityTypesCommand")
-  shapes["mark:update-entity-types-failed"] = Shape(ref: "CommandError")
-  shapes["mark:update-entity-types-ok"] = Shape(kinds: [.object])
-  shapes["match:limits-failed"] = Shape(ref: "CommandError")
-  shapes["match:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
-  shapes["match:limits-result"] = Shape(ref: "InferenceLimitsResult")
-  shapes["match:resources-failed"] = Shape(ref: "CommandError")
-  shapes["match:resources-requested"] = Shape(ref: "MatchResourcesRequest")
-  shapes["match:resources-result"] = Shape(ref: "MatchResourcesResult")
-  shapes["match:search-failed"] = Shape(ref: "MatchSearchFailed")
-  shapes["match:search-requested"] = Shape(ref: "MatchSearchRequest")
-  shapes["match:search-results"] = Shape(ref: "MatchSearchResult")
-  shapes["nav:external"] = Shape(ref: "BrowseExternalNavigateEvent")
-  shapes["nav:link-clicked"] = Shape(ref: "BrowseLinkClickedEvent")
-  shapes["nav:push"] = Shape(ref: "BrowseRouterPushEvent")
-  shapes["panel:close"] = Shape(kinds: [.object])
-  shapes["panel:open"] = Shape(ref: "BrowsePanelOpenEvent")
-  shapes["panel:toggle"] = Shape(ref: "BrowsePanelToggleEvent")
-  shapes["principal:profile"] = Shape(ref: "PrincipalProfileCommand")
-  shapes["principal:profiled"] = Shape(ref: "StoredEventResponse")
-  shapes["session:joined"] = Shape(ref: "SessionJoinedEvent")
-  shapes["session:left"] = Shape(ref: "SessionLeftEvent")
-  shapes["settings:hover-delay-changed"] = Shape(ref: "SettingsHoverDelayChangedEvent")
-  shapes["settings:line-numbers-toggled"] = Shape(kinds: [.object])
-  shapes["settings:locale-changed"] = Shape(ref: "SettingsLocaleChangedEvent")
-  shapes["settings:theme-changed"] = Shape(ref: "SettingsThemeChangedEvent")
-  shapes["shell:sidebar-toggle"] = Shape(kinds: [.object])
-  shapes["smelt:rebuild-anchors"] = Shape(ref: "SmeltRebuildAnchorsCommand")
-  shapes["smelt:rebuild-anchors-failed"] = Shape(ref: "CommandError")
-  shapes["smelt:rebuild-anchors-ok"] = Shape(kinds: [.object])
-  shapes["smelt:settled"] = Shape(ref: "SmeltSettled")
-  shapes["tabs:close"] = Shape(ref: "BrowseResourceCloseEvent")
-  shapes["tabs:reorder"] = Shape(ref: "BrowseResourceReorderEvent")
-  shapes["weave:applied"] = Shape(ref: "WeaveApplied")
-  shapes["weave:rebuild"] = Shape(ref: "WeaveRebuildCommand")
-  shapes["weave:rebuild-failed"] = Shape(ref: "CommandError")
-  shapes["weave:rebuild-ok"] = Shape(kinds: [.object])
-  shapes["yield:add-turn"] = Shape(ref: "YieldAddTurnCommand")
-  shapes["yield:add-turn-failed"] = Shape(ref: "CommandError")
-  shapes["yield:add-turn-ok"] = Shape(kinds: [.object])
-  shapes["yield:clone"] = Shape(kinds: [.object])
-  shapes["yield:clone-create"] = Shape(ref: "YieldCloneCreateCommand")
-  shapes["yield:clone-create-failed"] = Shape(ref: "CommandError")
-  shapes["yield:clone-created"] = Shape(ref: "YieldCloneCreated")
-  shapes["yield:clone-persist"] = Shape(ref: "YieldClonePersistCommand")
-  shapes["yield:clone-persist-failed"] = Shape(ref: "CommandError")
-  shapes["yield:clone-persist-ok"] = Shape(ref: "YieldClonePersistOk")
-  shapes["yield:clone-resource-failed"] = Shape(ref: "CommandError")
-  shapes["yield:clone-resource-requested"] = Shape(ref: "YieldCloneResourceRequest")
-  shapes["yield:clone-resource-result"] = Shape(
+  table["job:cancel-requested"] = Shape(ref: "JobCancelRequest")
+  table["job:cancelled"] = Shape(ref: "StoredEventResponse")
+  table["job:checkpoint"] = Shape(ref: "JobCheckpointCommand")
+  table["job:claim"] = Shape(ref: "JobClaimCommand")
+  table["job:claim-failed"] = Shape(ref: "CommandError")
+  table["job:claimed"] = Shape(ref: "JobClaimedResult")
+  table["job:complete"] = Shape(ref: "JobCompleteCommand")
+  table["job:completed"] = Shape(ref: "StoredEventResponse")
+  table["job:conclude"] = Shape(ref: "JobConclusion")
+  table["job:create"] = Shape(ref: "JobCreateCommand")
+  table["job:create-failed"] = Shape(ref: "CommandError")
+  table["job:created"] = Shape(ref: "JobCreatedResult")
+  table["job:fail"] = Shape(ref: "JobFailCommand")
+  table["job:failed"] = Shape(ref: "StoredEventResponse")
+  table["job:limits-failed"] = Shape(ref: "CommandError")
+  table["job:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
+  table["job:limits-result"] = Shape(ref: "InferenceLimitsResult")
+  table["job:list-failed"] = Shape(ref: "CommandError")
+  table["job:list-requested"] = Shape(ref: "JobListRequest")
+  table["job:list-result"] = Shape(ref: "JobListResult")
+  table["job:queued"] = Shape(ref: "JobQueuedEvent")
+  table["job:report-progress"] = Shape(ref: "JobReportProgressCommand")
+  table["job:start"] = Shape(ref: "JobStartCommand")
+  table["job:started"] = Shape(ref: "StoredEventResponse")
+  table["job:status-failed"] = Shape(ref: "CommandError")
+  table["job:status-requested"] = Shape(ref: "JobStatusRequest")
+  table["job:status-result"] = Shape(ref: "JobStatusResult")
+  table["mark:added"] = Shape(ref: "EnrichedResourceEvent")
+  table["mark:archive"] = Shape(ref: "MarkArchiveCommand")
+  table["mark:archive-failed"] = Shape(ref: "CommandError")
+  table["mark:archive-ok"] = Shape(kinds: [.object])
+  table["mark:archived"] = Shape(ref: "StoredEventResponse")
+  table["mark:body-update-failed"] = Shape(ref: "CommandError")
+  table["mark:body-updated"] = Shape(ref: "EnrichedResourceEvent")
+  table["mark:commit"] = Shape(ref: "MarkCommitCommand")
+  table["mark:commit-failed"] = Shape(ref: "CommandError")
+  table["mark:commit-ok"] = Shape(ref: "MarkCommitOk")
+  table["mark:conversation-named"] = Shape(ref: "StoredEventResponse")
+  table["mark:create-error"] = Shape(ref: "ResourceErrorEvent")
+  table["mark:create-failed"] = Shape(ref: "CommandError")
+  table["mark:create-ok"] = Shape(ref: "MarkCreateOk")
+  table["mark:create-request"] = Shape(ref: "MarkCreateRequest")
+  table["mark:delegate-timeout"] = Shape(ref: "MarkDelegateTimeoutEvent")
+  table["mark:delete"] = Shape(ref: "MarkDeleteCommand")
+  table["mark:delete-error"] = Shape(ref: "ResourceErrorEvent")
+  table["mark:delete-failed"] = Shape(ref: "CommandError")
+  table["mark:delete-ok"] = Shape(ref: "MarkDeleteOk")
+  table["mark:entity-tag-added"] = Shape(ref: "StoredEventResponse")
+  table["mark:entity-tag-removed"] = Shape(ref: "StoredEventResponse")
+  table["mark:name-conversation"] = Shape(ref: "MarkNameConversationCommand")
+  table["mark:name-conversation-failed"] = Shape(ref: "CommandError")
+  table["mark:name-conversation-ok"] = Shape(kinds: [.object])
+  table["mark:removed"] = Shape(ref: "StoredEventResponse")
+  table["mark:requested"] = Shape(ref: "MarkRequestedEvent")
+  table["mark:submit"] = Shape(ref: "MarkSubmitEvent")
+  table["mark:unarchive"] = Shape(ref: "MarkUnarchiveCommand")
+  table["mark:unarchive-failed"] = Shape(ref: "CommandError")
+  table["mark:unarchive-ok"] = Shape(kinds: [.object])
+  table["mark:unarchived"] = Shape(ref: "StoredEventResponse")
+  table["mark:update-body"] = Shape(ref: "MarkUpdateBodyCommand")
+  table["mark:update-entity-types"] = Shape(ref: "MarkUpdateEntityTypesCommand")
+  table["mark:update-entity-types-failed"] = Shape(ref: "CommandError")
+  table["mark:update-entity-types-ok"] = Shape(kinds: [.object])
+  table["match:limits-failed"] = Shape(ref: "CommandError")
+  table["match:limits-requested"] = Shape(ref: "InferenceLimitsRequest")
+  table["match:limits-result"] = Shape(ref: "InferenceLimitsResult")
+  table["match:resources-failed"] = Shape(ref: "CommandError")
+  table["match:resources-requested"] = Shape(ref: "MatchResourcesRequest")
+  table["match:resources-result"] = Shape(ref: "MatchResourcesResult")
+  table["match:search-failed"] = Shape(ref: "MatchSearchFailed")
+  table["match:search-requested"] = Shape(ref: "MatchSearchRequest")
+  table["match:search-results"] = Shape(ref: "MatchSearchResult")
+  table["nav:external"] = Shape(ref: "BrowseExternalNavigateEvent")
+  table["nav:link-clicked"] = Shape(ref: "BrowseLinkClickedEvent")
+  table["nav:push"] = Shape(ref: "BrowseRouterPushEvent")
+  table["panel:close"] = Shape(kinds: [.object])
+  table["panel:open"] = Shape(ref: "BrowsePanelOpenEvent")
+  table["panel:toggle"] = Shape(ref: "BrowsePanelToggleEvent")
+  table["principal:profile"] = Shape(ref: "PrincipalProfileCommand")
+  table["principal:profiled"] = Shape(ref: "StoredEventResponse")
+  table["session:joined"] = Shape(ref: "SessionJoinedEvent")
+  table["session:left"] = Shape(ref: "SessionLeftEvent")
+  table["settings:hover-delay-changed"] = Shape(ref: "SettingsHoverDelayChangedEvent")
+  table["settings:line-numbers-toggled"] = Shape(kinds: [.object])
+  table["settings:locale-changed"] = Shape(ref: "SettingsLocaleChangedEvent")
+  table["settings:theme-changed"] = Shape(ref: "SettingsThemeChangedEvent")
+  table["shell:sidebar-toggle"] = Shape(kinds: [.object])
+  table["smelt:rebuild-anchors"] = Shape(ref: "SmeltRebuildAnchorsCommand")
+  table["smelt:rebuild-anchors-failed"] = Shape(ref: "CommandError")
+  table["smelt:rebuild-anchors-ok"] = Shape(kinds: [.object])
+  table["smelt:settled"] = Shape(ref: "SmeltSettled")
+  table["tabs:close"] = Shape(ref: "BrowseResourceCloseEvent")
+  table["tabs:reorder"] = Shape(ref: "BrowseResourceReorderEvent")
+  table["weave:applied"] = Shape(ref: "WeaveApplied")
+  table["weave:rebuild"] = Shape(ref: "WeaveRebuildCommand")
+  table["weave:rebuild-failed"] = Shape(ref: "CommandError")
+  table["weave:rebuild-ok"] = Shape(kinds: [.object])
+  table["yield:add-turn"] = Shape(ref: "YieldAddTurnCommand")
+  table["yield:add-turn-failed"] = Shape(ref: "CommandError")
+  table["yield:add-turn-ok"] = Shape(kinds: [.object])
+  table["yield:clone"] = Shape(kinds: [.object])
+  table["yield:clone-create"] = Shape(ref: "YieldCloneCreateCommand")
+  table["yield:clone-create-failed"] = Shape(ref: "CommandError")
+  table["yield:clone-created"] = Shape(ref: "YieldCloneCreated")
+  table["yield:clone-persist"] = Shape(ref: "YieldClonePersistCommand")
+  table["yield:clone-persist-failed"] = Shape(ref: "CommandError")
+  table["yield:clone-persist-ok"] = Shape(ref: "YieldClonePersistOk")
+  table["yield:clone-resource-failed"] = Shape(ref: "CommandError")
+  table["yield:clone-resource-requested"] = Shape(ref: "YieldCloneResourceRequest")
+  table["yield:clone-resource-result"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "GetResourceByTokenResponse")])
-  shapes["yield:clone-token-failed"] = Shape(ref: "CommandError")
-  shapes["yield:clone-token-generated"] = Shape(
+  table["yield:clone-token-failed"] = Shape(ref: "CommandError")
+  table["yield:clone-token-generated"] = Shape(
     kinds: [.object], required: ["response"],
     members: ["response": Shape(ref: "CloneResourceWithTokenResponse")])
-  shapes["yield:clone-token-requested"] = Shape(ref: "YieldCloneTokenRequest")
-  shapes["yield:cloned"] = Shape(ref: "StoredEventResponse")
-  shapes["yield:create"] = Shape(ref: "YieldCreateCommand")
-  shapes["yield:create-failed"] = Shape(ref: "CommandError")
-  shapes["yield:create-ok"] = Shape(ref: "YieldCreateOk")
-  shapes["yield:created"] = Shape(ref: "StoredEventResponse")
-  shapes["yield:moved"] = Shape(ref: "StoredEventResponse")
-  shapes["yield:representation-added"] = Shape(ref: "StoredEventResponse")
-  shapes["yield:representation-removed"] = Shape(ref: "StoredEventResponse")
-  shapes["yield:turn-added"] = Shape(ref: "StoredEventResponse")
-  shapes["yield:update"] = Shape(ref: "YieldUpdateCommand")
-  shapes["yield:update-failed"] = Shape(ref: "CommandError")
-  shapes["yield:update-ok"] = Shape(ref: "YieldUpdateOk")
-  shapes["yield:updated"] = Shape(ref: "StoredEventResponse")
-  return shapes
+  table["yield:clone-token-requested"] = Shape(ref: "YieldCloneTokenRequest")
+  table["yield:cloned"] = Shape(ref: "StoredEventResponse")
+  table["yield:create"] = Shape(ref: "YieldCreateCommand")
+  table["yield:create-failed"] = Shape(ref: "CommandError")
+  table["yield:create-ok"] = Shape(ref: "YieldCreateOk")
+  table["yield:created"] = Shape(ref: "StoredEventResponse")
+  table["yield:moved"] = Shape(ref: "StoredEventResponse")
+  table["yield:representation-added"] = Shape(ref: "StoredEventResponse")
+  table["yield:representation-removed"] = Shape(ref: "StoredEventResponse")
+  table["yield:turn-added"] = Shape(ref: "StoredEventResponse")
+  table["yield:update"] = Shape(ref: "YieldUpdateCommand")
+  table["yield:update-failed"] = Shape(ref: "CommandError")
+  table["yield:update-ok"] = Shape(ref: "YieldUpdateOk")
+  table["yield:updated"] = Shape(ref: "StoredEventResponse")
+  return table
 }()
 internal enum CacheQuery: String, Codable, Sendable, CaseIterable {
   case resource = "resource"
@@ -43364,29 +43860,29 @@ internal let cacheRefresh: [CacheRefreshRow] = [
     trigger: .frameTagSchemaAdded, when: nil, reach: .subject, resource: nil, annotation: nil,
     conversation: nil, run: nil, carries: nil, refetches: [.tagSchemas], writes: [], removes: []),
 ]
-/// The triggers that are channels of the bus, with the stamps each payload declares.
-internal let cacheRefreshChannels: [CacheRefreshTrigger: Set<String>] = [
-  .busResumeGap: Channels.busResumeGap.stamps,
-  .markAdded: Channels.markAdded.stamps,
-  .markRemoved: Channels.markRemoved.stamps,
-  .markDeleteOk: Channels.markDeleteOk.stamps,
-  .markBodyUpdated: Channels.markBodyUpdated.stamps,
-  .markEntityTagAdded: Channels.markEntityTagAdded.stamps,
-  .markEntityTagRemoved: Channels.markEntityTagRemoved.stamps,
-  .markArchived: Channels.markArchived.stamps,
-  .markUnarchived: Channels.markUnarchived.stamps,
-  .yieldCreated: Channels.yieldCreated.stamps,
-  .yieldUpdated: Channels.yieldUpdated.stamps,
-  .yieldCloned: Channels.yieldCloned.stamps,
-  .yieldMoved: Channels.yieldMoved.stamps,
-  .yieldRepresentationAdded: Channels.yieldRepresentationAdded.stamps,
-  .yieldRepresentationRemoved: Channels.yieldRepresentationRemoved.stamps,
-  .yieldTurnAdded: Channels.yieldTurnAdded.stamps,
-  .markConversationNamed: Channels.markConversationNamed.stamps,
-  .conversationRunStarted: Channels.conversationRunStarted.stamps,
-  .conversationRunEnded: Channels.conversationRunEnded.stamps,
-  .frameEntityTypeAdded: Channels.frameEntityTypeAdded.stamps,
-  .frameTagSchemaAdded: Channels.frameTagSchemaAdded.stamps,
+/// The triggers that are channels of the bus.
+internal let cacheRefreshChannels: Set<CacheRefreshTrigger> = [
+  .busResumeGap,
+  .markAdded,
+  .markRemoved,
+  .markDeleteOk,
+  .markBodyUpdated,
+  .markEntityTagAdded,
+  .markEntityTagRemoved,
+  .markArchived,
+  .markUnarchived,
+  .yieldCreated,
+  .yieldUpdated,
+  .yieldCloned,
+  .yieldMoved,
+  .yieldRepresentationAdded,
+  .yieldRepresentationRemoved,
+  .yieldTurnAdded,
+  .markConversationNamed,
+  .conversationRunStarted,
+  .conversationRunEnded,
+  .frameEntityTypeAdded,
+  .frameTagSchemaAdded,
 ]
 /// The live queries whose answers a client keeps across its lives, for the person
 /// signed in.

@@ -1134,6 +1134,24 @@ let census =
             "   */";
           ]
           (before [] (String.split_on_char '\n' text)));
+    case "Swift's value of a channel says what the registry says of it"
+      (fun () ->
+        let value =
+          Swift_sdk.Channel_facts.value
+            ((every_derived ()).channel "demo:recorded")
+            ~payload:(Swift_syntax.Named "Demo")
+        in
+        Alcotest.(check (list string))
+          "its doc"
+          [
+            "Of the channel itself.";
+            "";
+            "- One thing.";
+            "- Another.";
+            "";
+            "Of the channel's schema.";
+          ]
+          value.doc);
     case "each channel's delivery" (fun () ->
         let bus = every_derived () in
         Alcotest.(check (list (pair string (option string))))
