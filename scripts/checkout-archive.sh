@@ -28,3 +28,11 @@ checkout_archive() {
   done < "$root/.gitignore"
   COPYFILE_DISABLE=1 tar -C "$root" --no-xattrs "${excludes[@]}" -cf - "$@"
 }
+
+# unpack_archive DIRECTORY: unpack the tar on standard input into DIRECTORY, on
+# the host, and read it to its end. Left to itself, macOS's bsdtar stops at the
+# archive's end marker, and the tar still writing the padding that follows the
+# marker fails.
+unpack_archive() {
+  tar -C "$1" --ignore-zeros -xf -
+}

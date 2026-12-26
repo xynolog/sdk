@@ -464,7 +464,7 @@ case "${1:-}" in
     else
       target=$WORK/sdk
       mkdir "$target"
-      checkout_archive "$ROOT" . | tar -C "$target" -xf -
+      checkout_archive "$ROOT" . | unpack_archive "$target"
       in_container "$PYTHON_IMAGE" "git config --global --add safe.directory $COPY
 python3 $COPY/scripts/generated-census.py blank /target" --volume "$target:/target"
     fi

@@ -37,7 +37,7 @@ GO_MODULE_SOURCE="$(mktemp -d)"
 trap 'rm -rf "$GO_MODULE_SOURCE"' EXIT
 git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- go LICENSE \
   | while IFS= read -r -d '' path; do if [[ -e "$ROOT/$path" ]]; then printf '%s\0' "$path"; fi; done \
-  | tar -C "$ROOT" --null -T - -cf - | tar -C "$GO_MODULE_SOURCE" -xf -
+  | tar -C "$ROOT" --null -T - -cf - | unpack_archive "$GO_MODULE_SOURCE"
 checkout_archive "$ROOT" . | run_container_quietly "$RUNTIME" run --rm --interactive \
   --volume "$GO_MODULE_SOURCE:/module-source:ro" \
   --volume "$LOCAL_PACKAGES/go-proxy:/out" --volume "$LOCAL_CACHES/go-mod-cache:/go/pkg/mod" \
