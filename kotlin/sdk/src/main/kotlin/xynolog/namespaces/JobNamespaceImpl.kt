@@ -2,36 +2,24 @@
 
 package xynolog.namespaces
 
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
-import xynolog.Timings
 import xynolog.bus.Operations
 import xynolog.bus.Typed
 import xynolog.channels.Channels
-import xynolog.errors.BusRequestError
-import xynolog.errors.BusRequestErrorCode
 import xynolog.identifiers.JobId
 import xynolog.jobs.Claims
 import xynolog.types.ClaimOptions
 import xynolog.types.Job
 import xynolog.types.JobAnnouncement
 import xynolog.types.JobCancelRequest
-import xynolog.types.JobCancelled
-import xynolog.types.JobComplete
 import xynolog.types.JobCompleteCommand
 import xynolog.types.JobConclusion
 import xynolog.types.JobFailCommand
-import xynolog.types.JobFailed
 import xynolog.types.JobListRequest
 import xynolog.types.JobListResponse
-import xynolog.types.JobPending
-import xynolog.types.JobPollOptions
 import xynolog.types.JobQueuedEvent
 import xynolog.types.JobReportProgressCommand
-import xynolog.types.JobRunning
 import xynolog.types.JobStatusRequest
 import java.util.concurrent.CompletableFuture
-import java.util.function.Consumer
 
 /** Jobs: their lifecycle, their status, the list of those the queue has, their cancellation, and a worker's claiming of them. */
 public class JobNamespaceImpl internal constructor(private val links: Links) : JobNamespace {
@@ -74,42 +62,6 @@ public class JobNamespaceImpl internal constructor(private val links: Links) : J
     /** `status`, for Java. */
     @JvmExposeBoxed
     override fun statusFuture(jobId: JobId): CompletableFuture<Job> = links.future { status(jobId) }
-
-    /**
-     * Ask a job's status every `everyMs` (`jobPollMs` when `options` states
-     * none) until it has ended: the job as it ended. One that has not ended
-     * `withinMs` (`jobPollTimeoutMs`) from the first ask, the asks and the
-     * waits between them included, fails as a timeout at that moment: the last
-     * wait is cut short there, and an ask still unanswered then is given up.
-     * `onStatus` is given the job of each answer.
-     */
-    override suspend fun pollUntilComplete(
-        jobId: JobId,
-        options: JobPollOptions?,
-        onStatus: ((Job) -> Unit)?,
-    ): Job {
-        val everyMs = options?.everyMs ?: Timings.JOB_POLL_MS
-        val withinMs = options?.withinMs ?: Timings.JOB_POLL_TIMEOUT_MS
-        val began = links.clock.markNow()
-        fun left(): Long = withinMs - began.elapsedNow().inWholeMilliseconds
-        while (true) {
-            val answered = withTimeoutOrNull(left()) { status(jobId) } ?: throw BusRequestError(BusRequestErrorCode.Timeout, "Job polling timeout after ${withinMs}ms")
-            onStatus?.invoke(answered)
-            when (answered) {
-                is JobComplete, is JobFailed, is JobCancelled -> return answered
-                is JobPending, is JobRunning -> delay(minOf(everyMs, left()))
-            }
-        }
-    }
-
-    /** `pollUntilComplete`, for Java. */
-    @JvmExposeBoxed
-    override fun pollUntilCompleteFuture(
-        jobId: JobId,
-        options: JobPollOptions?,
-        onStatus: Consumer<Job>?,
-    ): CompletableFuture<Job> =
-        links.future { pollUntilComplete(jobId, options, onStatus?.let { told -> { told.accept(it) } }) }
 
     /**
      * One page of the jobs the knowledge base's queue has, or of one

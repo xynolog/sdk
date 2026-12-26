@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -72,7 +71,6 @@ import xynolog.types.JobAnnouncement;
 import xynolog.types.JobConclusion;
 import xynolog.types.JobFailCommand;
 import xynolog.types.JobListRequest;
-import xynolog.types.JobPollOptions;
 import xynolog.types.JobQueuedEvent;
 import xynolog.types.JobReportProgressCommand;
 import xynolog.types.MarkJobQueuedEvent;
@@ -411,11 +409,6 @@ final class NamespacesTest {
     @Test
     void jobAsksOfAJob() throws Exception {
         assertEquals("job:status-requested", asked(client.getJob().statusFuture(JOB)));
-        List<Object> statuses = new ArrayList<>();
-        assertEquals("job:status-requested", asked(client.getJob().pollUntilCompleteFuture(JOB, null, null)));
-        assertEquals("job:status-requested", asked(client.getJob().pollUntilCompleteFuture(JOB, JobPollOptions.builder().everyMs(10L).withinMs(1_000L).build(), statuses::add)));
-        // The first ask was refused, so no status was told.
-        assertEquals(List.of(), statuses);
         assertEquals("job:list-requested", asked(client.getJob().listFuture(JobListRequest.builder(50).resourceId(RESOURCE).build())));
         assertEquals("job:cancel-requested", asked(client.getJob().cancelFuture(JOB)));
     }

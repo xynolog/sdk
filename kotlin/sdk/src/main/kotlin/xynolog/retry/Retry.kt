@@ -72,11 +72,12 @@ public val REFRESH: RetryRule = RetryRule("refresh") {
 
 /**
  * A job's follower's ask for the job's status (`job:status-requested`), asked
- * about the code the ask failed with: one of the table's `follow.codes` is
- * asked again at the follower's next poll, and any other ends the follower
- * with it, never the job (protocol/contract/JOBS.md, Following a job). And a
- * held job's commit, asked the same: one that failed with such a code is sent
- * again (protocol/contract/WORKER-CONTRACT.md, A5).
+ * about the code the ask failed with. The follower may have missed how its job
+ * ended, so an ask that failed with one of the table's `follow.codes`, a
+ * failure that may pass, is made again after `jobAskAgainMs`. Any other ends
+ * the follower with it, never the job (protocol/contract/JOBS.md, Following a
+ * job). And a held job's commit, asked the same: one that failed with such a
+ * code is sent again (protocol/contract/WORKER-CONTRACT.md, A5).
  */
 public val FOLLOW: RetryRule = RetryRule("follow") { it.code != null && it.code in Tables.RETRY_RULES.follow.codes }
 

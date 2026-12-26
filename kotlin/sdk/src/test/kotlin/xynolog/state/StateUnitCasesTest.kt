@@ -415,7 +415,6 @@ private class Steps(
                 val asked = requestId(step.value.answer, step.value.nth.toInt())
                 transport.deliver(Frame(step.value.reply, resolved(step.value.payload).jsonObject, asked))
             }
-            is ClientStateUnitsStepsItem.QueueReply -> transport.queueReply(step.value.queueReply, listOf(resolved(step.value.response).takeUnless { it is JsonNull }))
             is ClientStateUnitsStepsItem.Invoke -> unit(step.value.of).invoke(step.value.invoke, resolved(JsonObject(step.value.args)).jsonObject)
             is ClientStateUnitsStepsItem.Pass -> {
                 // What is ready runs at the time it became ready, before the clock moves; what falls due runs to its end.
