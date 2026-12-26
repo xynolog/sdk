@@ -64,7 +64,7 @@ extension HttpTransport {
           result: descriptor.result, failure: descriptor.failure,
           cancel: { life.cancel(senderID) }, complete: { continuation.resume(with: $0) })
         let emission = enqueueEmission(
-          channel: operation, payload: body, correlationId: correlation, afterOpen: true,
+          channel: operation, payload: body, correlationId: correlation, awaitsReply: true,
           parent: trace.map(propagated) ?? [:])
         enqueued?()
         let send = spawn(on: self) { transport in
